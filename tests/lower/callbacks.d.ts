@@ -1,4 +1,4 @@
-//! @ts-gen --lib-name callbacks --once Thenable.then.onfulfilled --once queueMicrotask.callback
+//! @ts-gen --lib-name callbacks --attr Thenable.then.onfulfilled=once,queueMicrotask.callback=once
 
 // Callbacks: function types are `fn(...)`, and config marks the
 // ones called at most once `@once`.

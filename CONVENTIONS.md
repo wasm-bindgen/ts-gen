@@ -40,6 +40,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.d.ts` paired with
 * [`@throws` JSDoc → typed error](#throws-jsdoc--typed-error)
 * [`@tw-abi` JSDoc → Rust scalar](#rust-jsdoc--rust-scalar)
 * [`--annotate` side files](#--annotate-side-files)
+* [`--attr` annotations](#--attr-annotations)
 * [Subtyping LUB across unions](#subtyping-lub-across-unions)
 * [Module declarations and namespace nesting](#module-declarations-and-namespace-nesting)
 * [Type aliases and `export { X as Y }`](#type-aliases-and-export--x-as-y-)
@@ -4109,6 +4110,44 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
 * The side file may use `interface` for a class and need not repeat
   type parameters or parameter types other than tagged ones; only names
   matter.
+
+## `--attr` annotations
+
+`--attr` states on the command line what a side file states: an
+annotation at a JS path. It takes `path=attr` pairs, separated by commas
+outside parentheses, and may be repeated:
+
+```sh
+ts-gen --input index.d.ts \
+       --attr Response.status=abi(u16),Response.status=readonly \
+       --attr "Cache.put.ttl=abi(u32),Response.clone=throws(TypeError)" …
+```
+
+The pairs are written out as a side file of the members they name and
+applied as `--annotate` applies one, after any side files, so the rules
+above hold: the same matching, overloads and errors.
+
+| `--attr` | side file |
+|---|---|
+| `Owner.prop=readonly` | `readonly prop: T;` |
+| `Owner.member=abi(u16)` | `/** @tw-abi u16 */` on the member |
+| `Owner.member.param=abi(u32)` | `/** @tw-abi param: u32 */` on the member |
+| `Owner.member=throws(TypeError \| RangeError)` | `/** @throws {TypeError \| RangeError} */` |
+| `Owner.member.param=slice(view)` | `/** @param param {@slice view} */` |
+| `Owner.member=retype(ReadableStream<Uint8Array>)` | `/** @retype */` with that type |
+| `Owner.member.param=once` | — (`@once` in the IR) |
+
+* A path is `Owner.member`, `Owner.member.param`, `function` or
+  `function.param`, in JS names; `Owner.constructor` names the
+  constructor. `Owner` alone takes none of these.
+* Several attributes on one path repeat the path. A property that isn't
+  `readonly` stays writable, unlike a side property declared without a
+  setter.
+* `once` marks a callback parameter called at most once, `@once` in the
+  IR (IR.md §14). It shapes only the IR, so the Rust generator rejects it.
+* An unknown target, an attribute its target can't take (`readonly` on a
+  method, `slice` on a member, `throws` on a parameter), an unknown
+  attribute name or a malformed value fails the run.
 
 ## Subtyping LUB across unions
 

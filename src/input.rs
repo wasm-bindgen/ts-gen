@@ -40,6 +40,9 @@ pub struct Load<'a> {
     /// Side `.d.ts` files or directories whose `@tw-abi` and `@throws`
     /// tags are layered onto the inputs' declarations.
     pub annotate: &'a [PathBuf],
+    /// `--attr` annotations, applied after the side files; `once` is the
+    /// lowering's.
+    pub attrs: &'a [crate::parse::attr::Attr],
 }
 
 /// Parses the inputs and applies `--annotate`, printing the diagnostics.
@@ -71,6 +74,10 @@ pub fn load(
         if !errors.is_empty() {
             bail!("--annotate:\n  {}", errors.join("\n  "));
         }
+    }
+    let errors = crate::parse::attr::apply(&mut gctx, &module, opts.attrs, opts.lib_name);
+    if !errors.is_empty() {
+        bail!("--attr:\n  {}", errors.join("\n  "));
     }
 
     gctx.diagnostics.emit_unseen(&mut seen);

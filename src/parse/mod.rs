@@ -1,6 +1,7 @@
 //! Parser orchestration: parse `.d.ts` files into IR.
 
 pub mod annotate;
+pub mod attr;
 pub mod classify;
 pub mod ctx;
 pub mod docs;

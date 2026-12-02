@@ -189,7 +189,11 @@ fn apply_type_param_defaults(
 
 /// The input declaration a side name targets. A name declared more than
 /// once (globally and in a module) cannot be targeted by bare name.
-fn find_decl(gctx: &GlobalContext, module: &Module, name: &str) -> Result<TypeId, String> {
+pub(crate) fn find_decl(
+    gctx: &GlobalContext,
+    module: &Module,
+    name: &str,
+) -> Result<TypeId, String> {
     let matches: Vec<TypeId> = module
         .types
         .iter()

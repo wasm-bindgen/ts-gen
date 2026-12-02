@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use clap::Parser;
 use ts_gen::input::{resolve_input_files, Load};
 
@@ -53,6 +53,11 @@ struct Cli {
     /// matches nothing is an error.
     #[arg(long = "annotate", num_args = 1..)]
     annotate: Vec<PathBuf>,
+
+    /// Annotations at JS paths, as a side file states them:
+    /// `Response.status=abi(u16),Cache.put.ttl=abi(u32)`. See `ts-gen --help`.
+    #[arg(long = "attr", num_args = 1..)]
+    attr: Vec<String>,
 
     /// JS module specifier (required when .d.ts has top-level exports).
     /// This module is the library the output binds, so it is emitted at
@@ -177,8 +182,6 @@ struct Cli {
 struct IrOptions {
     #[arg(long, hide = true)]
     provides: Option<String>,
-    #[arg(long, hide = true, num_args = 1..)]
-    once: Vec<String>,
     #[arg(long = "no-cancel", hide = true)]
     no_cancel: bool,
     #[arg(long, hide = true, num_args = 1..)]
@@ -195,7 +198,6 @@ impl IrOptions {
     fn given(&self) -> Option<&'static str> {
         [
             ("--provides", self.provides.is_some()),
-            ("--once", !self.once.is_empty()),
             ("--no-cancel", self.no_cancel),
             ("--bound", !self.bound.is_empty()),
             ("--with", !self.with.is_empty()),
@@ -497,9 +499,16 @@ fn load(
     cli: &Cli,
     input_files: &[PathBuf],
 ) -> Result<(ts_gen::ir::Module, ts_gen::context::GlobalContext)> {
+    let attrs = ts_gen::parse::attr::parse_all(&cli.attr).map_err(|e| anyhow!("--attr {e}"))?;
+    if let Some(once) = ts_gen::parse::attr::once_paths(&attrs).first() {
+        bail!(
+            "--attr {once}=once shapes the IR (--ir, --json, --bridge) and doesn't apply to Rust bindings"
+        );
+    }
     let opts = Load {
         lib_name: cli.lib_name.as_deref(),
         annotate: &cli.annotate,
+        attrs: &attrs,
     };
     ts_gen::input::load(input_files, &opts, |externals| {
         if cli.no_web_sys {

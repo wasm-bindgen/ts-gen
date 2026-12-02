@@ -7,7 +7,7 @@
 //! validation.
 //!
 //! Fixtures take `//! @ts-gen` directives: `--lib-name`, `--input`,
-//! `--annotate`, `--provides`, `--once`, `--no-cancel`, `--strict-nullable`,
+//! `--annotate`, `--attr`, `--provides`, `--no-cancel`, `--strict-nullable`,
 //! `--bound` and `--with`. To update snapshots after intentional changes:
 //!
 //! ```sh
@@ -25,6 +25,7 @@ struct Directives {
     lib_name: Option<String>,
     inputs: Vec<PathBuf>,
     annotate: Vec<PathBuf>,
+    attrs: Vec<ts_gen::parse::attr::Attr>,
     provides: Vec<String>,
     opts: ts_gen::lower::Options,
 }
@@ -50,7 +51,12 @@ fn directives(fixture: &Path) -> Directives {
                         s.to_string()
                     }
                 })),
-                "--once" => d.opts.once.extend(args.next().map(Into::into)),
+                "--attr" => d.attrs.extend(
+                    args.next()
+                        .map(|s| ts_gen::parse::attr::parse(s).unwrap())
+                        .into_iter()
+                        .flatten(),
+                ),
                 "--no-cancel" => d.opts.cancel = false,
                 "--strict-nullable" => d.opts.strict_nullable = true,
                 "--with" => d.opts.with.extend(args.next().map(|p| {
@@ -84,6 +90,13 @@ fn produce(fixture: &Path) -> Result<String, String> {
             return Err(errors.join("\n"));
         }
     }
+    let errors = ts_gen::parse::attr::apply(&mut gctx, &module, &d.attrs, d.lib_name.as_deref());
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
+    }
+    d.opts
+        .once
+        .extend(ts_gen::parse::attr::once_paths(&d.attrs));
     for spec in &d.provides {
         let p = ts_gen::provides::resolve(spec, &module, &mut gctx).map_err(|e| e.to_string())?;
         d.opts.provides.fns.extend(p.fns);
@@ -196,4 +209,57 @@ fn every_fixture_lowers() {
         }
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
+/// `--attr` states what a side file does: the same tags at the same
+/// paths lower to the same IR.
+#[test]
+fn attr_matches_a_side_file() {
+    let input = root().join("tests/lower/annotate.d.ts");
+    let side = r#"
+        interface Response {
+          /** @tw-abi u16 */
+          readonly status: number;
+          readonly url: string;
+          /** @retype */
+          readonly body: ReadableStream<Uint8Array> | null;
+          /** @throws {TypeError} */
+          clone(): Response;
+        }
+        declare abstract class Cache {
+          /** @tw-abi ttl: u32 */
+          put(url: string, ttl?: number): Promise<void>;
+        }
+        interface Bucket {
+          /** @param data {@slice view} */
+          upload(key: string, data: any): Promise<void>;
+        }
+        /** @tw-abi i32 */
+        declare function setTimeout(callback: () => void, ms?: number): number;
+    "#;
+    let attrs = ts_gen::parse::attr::parse_all(&[
+        "Response.status=abi(u16),Response.status=readonly,Response.url=readonly".into(),
+        "Response.body=retype(ReadableStream<Uint8Array> | null),Response.body=readonly".into(),
+        "Response.clone=throws(TypeError),Cache.put.ttl=abi(u32)".into(),
+        "Bucket.upload.data=slice(view),setTimeout=abi(i32)".into(),
+    ])
+    .unwrap();
+    let lower = |apply: &dyn Fn(&mut ts_gen::context::GlobalContext, &ts_gen::ir::Module)| {
+        let (module, mut gctx) = ts_gen::parse(&[&input], None).unwrap();
+        apply(&mut gctx, &module);
+        let opts = ts_gen::lower::Options::default();
+        ts_gen_abi::text::print(&ts_gen::lower::lower_with(&module, &gctx, &opts).ir)
+    };
+    let by_side = lower(&|gctx, module| {
+        let (s, sgctx) = ts_gen::parse_source(side, None).unwrap();
+        let errors = ts_gen::parse::annotate::apply(gctx, module, &s, &sgctx);
+        assert!(errors.is_empty(), "{errors:?}");
+    });
+    let by_attr = lower(&|gctx, module| {
+        let errors = ts_gen::parse::attr::apply(gctx, module, &attrs, None);
+        assert!(errors.is_empty(), "{errors:?}");
+    });
+    let plain = lower(&|_, _| {});
+    assert_ne!(by_attr, plain);
+    assert_eq!(by_attr, by_side);
 }
