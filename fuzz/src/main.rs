@@ -1,21 +1,24 @@
 //! `ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N]
-//! [--keep-going] [--no-reduce] [--list]`
+//! [--keep-going] [--no-reduce] [--list] [--print syntax|valid]`
 //!
 //! Runs each oracle (all of them by default) over a range of seeds, and
 //! prints each failure with its seed and its reduced input. `--secs` is the
 //! time the oracles share, over any number of seeds unless `--seeds` bounds
 //! them. `--keep-going` reports one failure of each kind instead of
 //! stopping at the first.
+//! `--print` writes the IR a generator makes of each seed instead.
 
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
-use ts_gen_fuzz::{oracle, run_seed, Oracle, ORACLES};
+use ts_gen_abi::text;
+use ts_gen_fuzz::gen::{syntax, valid};
+use ts_gen_fuzz::{oracle, run_seed, seed_bytes, Oracle, Source, ORACLES};
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage: ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N] [--keep-going] [--no-reduce] [--list]"
+        "usage: ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N] [--keep-going] [--no-reduce] [--list] [--print syntax|valid]"
     );
     ExitCode::from(2)
 }
@@ -25,6 +28,7 @@ fn main() -> ExitCode {
     let (mut from, mut to) = (0u64, 10_000u64);
     let mut secs = None;
     let (mut keep_going, mut shrink, mut ranged) = (false, true, false);
+    let mut print = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().and_then(|v| v.parse::<u64>().ok());
@@ -54,6 +58,11 @@ fn main() -> ExitCode {
                 Some(n) => secs = Some(Duration::from_secs(n)),
                 None => return usage(),
             },
+            "--print" => match args.next().as_deref() {
+                Some("syntax") => print = Some(syntax::ir as fn(&mut Source) -> _),
+                Some("valid") => print = Some(valid::ir),
+                _ => return usage(),
+            },
             "--keep-going" => keep_going = true,
             "--no-reduce" => shrink = false,
             name => match oracle(name) {
@@ -64,6 +73,16 @@ fn main() -> ExitCode {
                 }
             },
         }
+    }
+    if let Some(generate) = print {
+        for seed in from..to {
+            let bytes = seed_bytes(seed);
+            println!(
+                "// seed {seed}\n{}",
+                text::print(&generate(&mut Source::new(&bytes)))
+            );
+        }
+        return ExitCode::SUCCESS;
     }
     if oracles.is_empty() {
         oracles = ORACLES.iter().collect();

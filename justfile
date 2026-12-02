@@ -25,7 +25,7 @@ test *ARGS="":
 
 # Fuzz the IR: every oracle, or those named, over a range of seeds (--list, --seeds A..B, --secs N, --seed N)
 fuzz *ARGS="":
-    cargo +stable run -q --release -p ts-gen-fuzz -- {{ARGS}}
+    cargo +stable run -q --profile fuzz -p ts-gen-fuzz -- {{ARGS}}
 
 # Run the bridge microbenchmarks (Node 26; BENCH=<dir> filters) and print a ns/op table
 bench:

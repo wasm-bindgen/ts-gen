@@ -82,3 +82,9 @@ wat = "1.263"
 [[test]]
 name = "kotlin"
 path = "examples/kotlin-bindgen/tests/kotlin.rs"
+
+# The fuzzer's build: optimized, with the checks a release build drops.
+[profile.fuzz]
+inherits = "release"
+overflow-checks = true
+debug-assertions = true

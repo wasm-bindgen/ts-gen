@@ -4,7 +4,9 @@
 //! the range.
 
 use ts_gen_abi::text;
-use ts_gen_fuzz::gen::syntax;
+use ts_gen_abi::validate::validate;
+use ts_gen_fuzz::gen::mutate::MUTATIONS;
+use ts_gen_fuzz::gen::{syntax, valid};
 use ts_gen_fuzz::oracle::text::{corpus_files, reads_back};
 use ts_gen_fuzz::{run_seed, seed_bytes, Source, ORACLES};
 
@@ -105,17 +107,50 @@ const CONSTRUCTS: &[&str] = &[
     "Null",
 ];
 
+/// The constructs of `CONSTRUCTS` that `generate` never writes.
+fn never_generated(generate: fn(&mut Source) -> ts_gen_abi::ir::Ir) -> Vec<&'static str> {
+    let mut seen = String::new();
+    for seed in 0..2000 {
+        let bytes = seed_bytes(seed);
+        seen.push_str(&format!("{:?}", generate(&mut Source::new(&bytes))));
+    }
+    let words: std::collections::HashSet<&str> =
+        seen.split(|c: char| !c.is_alphanumeric()).collect();
+    let missing = CONSTRUCTS.iter().filter(|c| !words.contains(**c));
+    missing.copied().collect()
+}
+
 /// The generator reaches every construct of the model, so no production of
 /// the grammar goes unchecked.
 #[test]
 fn syntax_covers_the_model() {
-    let mut seen = String::new();
-    for seed in 0..500 {
-        let bytes = seed_bytes(seed);
-        seen.push_str(&format!("{:?}", syntax::ir(&mut Source::new(&bytes))));
+    assert_eq!(never_generated(syntax::ir), [""; 0]);
+}
+
+/// What the valid generator doesn't build yet, so the stages past
+/// validation aren't fuzzed on it: keyed types (§13), `@js(this)`, which
+/// isn't supported, and the templates past a permutation (§7).
+const NOT_BUILT_VALID: &[&str] = &[
+    "Assoc", "KeyOf", "Index", "This", "Super", "Let", "Cancel", "Fill", "Expr", "Ref",
+];
+
+#[test]
+fn valid_covers_the_model() {
+    assert_eq!(never_generated(valid::ir), NOT_BUILT_VALID);
+}
+
+/// Each mutation finds a site in some valid IR, and the validator rejects
+/// what it leaves, for the mutation's rule.
+#[test]
+fn every_mutation_applies() {
+    for m in MUTATIONS {
+        let rejected = (0..2000).any(|seed| {
+            let bytes = seed_bytes(seed);
+            let mut src = Source::new(&bytes);
+            let mut ir = valid::ir(&mut src);
+            (m.apply)(&mut ir, &mut src)
+                && validate(&ir).is_err_and(|es| es.iter().any(|e| e.message.contains(m.rule)))
+        });
+        assert!(rejected, "{} never applies", m.name);
     }
-    let words: std::collections::HashSet<&str> =
-        seen.split(|c: char| !c.is_alphanumeric()).collect();
-    let missing: Vec<&&str> = CONSTRUCTS.iter().filter(|c| !words.contains(**c)).collect();
-    assert!(missing.is_empty(), "never generated: {missing:?}");
 }

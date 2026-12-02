@@ -23,6 +23,9 @@ change for four minutes.
 |---|---|
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
 | `text-reparse` | edited text parses or is an error, and what parses prints to text that parses back equal |
+| `validate-total` | validating any IR the grammar writes gives a verdict |
+| `validate-accepts` | an IR built valid from the spec's rules validates |
+| `validate-rejects` | a valid IR with one rule broken is rejected, for that rule |
 
 ## How a case is made
 
@@ -35,9 +38,38 @@ shrinks a failure by dropping and zeroing them. An exhausted source answers
 grammar spells, valid or not. Its module docs list the model values the
 text has no spelling for.
 
+`gen::valid` writes valid IRs (§2 to §17), from the spec's rules and not
+from the validator's code: it declares every name first, then fills each
+declaration with types that only refer to what its position allows.
+`tests/smoke.rs` lists the constructs it doesn't build yet.
+
+`gen::mutate` is a list of edits that each break one rule, with the error
+the rule earns. A type edit picks its site among every type nested in the
+IR, so a rule is checked wherever a type can stand.
+
 ## Adding an oracle
 
 An oracle is a `fn(&mut Source) -> Result<(), Failure>` listed in `ORACLES`.
 It calls `stage` with its input before the code under test, so a panic
 reports it. A bug an oracle finds is fixed with a test beside the code it
 was in, and the generator isn't narrowed around it.
+
+## Gaps
+
+Where an oracle found something that isn't fixed yet, the generator steps
+around it, and the step is listed here with the input that shows it.
+Fixing one means deleting its step.
+
+* **A generic alias applied to itself.** `gen::valid` gives an alias
+  reference no argument that names an alias. A reference in an argument
+  reads as a back-edge of the alias it's an argument to (§3), so the key
+  keeps the alias's name, and with a type parameter in it the validator
+  rejects it:
+
+  ```ts
+  type Wrap<T> = Arr<T>;
+  class C<T> {
+    f(a: Wrap<Wrap<str>>);   // keyed `C#f(Arr<Wrap<str>>)`, not `C#f(Arr<Arr<str>>)`
+    g(a: Wrap<Wrap<T>>);     // "`Wrap` recurses over a type parameter"
+  }
+  ```

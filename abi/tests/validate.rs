@@ -253,6 +253,14 @@ fn enum_carriers() {
     ok("enum M { @js(\"a\") A = 3; @js(\"b\") B; }");
     bad("enum M { @js(\"a\") A = 0; }", "isn't from 1");
     bad(
+        "enum M { @js(\"a\") A = 9223372036854775807; @js(\"b\") B; }",
+        "isn't from 1",
+    );
+    bad(
+        "enum M { @js(\"a\") A = 9223372036854775807; }\nenum N extends M { @js(\"b\") B; }",
+        "isn't from 1",
+    );
+    bad(
         "enum M { @js(\"a\") A = 2; @js(\"b\") B = 2; }",
         "already has",
     );

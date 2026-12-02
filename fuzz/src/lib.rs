@@ -48,7 +48,13 @@ pub struct Oracle {
     pub check: fn(&mut Source) -> Result<(), Failure>,
 }
 
-pub const ORACLES: &[Oracle] = &[oracle::text::ROUNDTRIP, oracle::text::REPARSE];
+pub const ORACLES: &[Oracle] = &[
+    oracle::text::ROUNDTRIP,
+    oracle::text::REPARSE,
+    oracle::validate::TOTAL,
+    oracle::validate::ACCEPTS,
+    oracle::validate::REJECTS,
+];
 
 pub fn oracle(name: &str) -> Option<&'static Oracle> {
     ORACLES.iter().find(|o| o.name == name)
