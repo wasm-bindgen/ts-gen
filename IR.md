@@ -1077,33 +1077,46 @@ niches are in [§8](#8-enums).
 ### Validation
 
 A value from JS is either **validated**, tested against its type, or
-**trusted** to be of it. `validation` (a profile option, §12) says which:
+**trusted** to be of it. Which one depends on whether the binding that
+receives it is **trusted**, and on `validation` (a profile option, §12):
 
-| `validation` | from the host, through an import | from user code, through an export |
+| `validation` | a trusted binding | an untrusted binding |
 |---|---|---|
 | `on` (the default) | validated | validated |
-| `exports` | trusted | validated |
+| `untrusted` | trusted | validated |
 | `off` | trusted | trusted |
 
-`exports` is the fast path for a host that keeps its declarations: an
-import's results skip their tests, and what user code passes to an export
-is still held to its type. The side is the binding's, not the caller's.
-An import's result is the host's even when its receiver is an object user
-code supplied, and an export's argument is user code's even when the host
-makes the call. A value a box operation reads (`tw:unbox`, `tw:arr get`)
-has no side: it's validated unless `validation = off`, and
+A trusted binding's values are built by the host to their declared types.
+The IR says nothing of it; where the binding is declared decides:
+
+* A global import (`tw:js/global`, a lib IR's included) is trusted.
+* An import from a module whose specifier is a URL with a scheme other
+  than the Fetch standard's fetch schemes (`about`, `blob`, `data`,
+  `file`, `http`, `https`) is trusted: only the host provides
+  `cloudflare:workers` or `node:fs`.
+* Any other import is untrusted: a package (`"some-package"`), a path
+  (`"./lib.mjs"`) or a fetched URL (`"https://esm.sh/x"`) is code the host
+  loads, which may not match its declarations.
+* An export is untrusted: code the host runs can call it with anything.
+
+`untrusted` is the fast path for a host that keeps its declarations, and
+still holds the rest to their types. Under `on` a trusted binding
+validates too. Trust is the binding's, not the receiver's: a trusted
+import's result is trusted even when its receiver is an object untrusted
+code supplied. A value a box operation reads (`tw:unbox`, `tw:arr get`)
+has no binding: it's validated unless `validation = off`, and
 `tw:unboxUnchecked` is how a language trusts one (§13).
 
 A function or future type has values of its own to convert: a callback's
 arguments, a JS function's result, the value `get` reads (§16, §18). They
-take the side of the signatures that reach the type, through any depth of
-arrays, tuples, enums, boxes, futures and function types. The type is the
-host's when only imports reach it, and user code's once an export does, or
-a box operation names it (`tw:box`, `tw:unbox`, `tw:tryUnbox`,
-`tw:arr get`). So under `exports` a callback that only imports take has
-its arguments trusted, and one an export returns has them validated. The
-side is the type's, not the value's: a type that goes both ways is
-validated wherever it's used.
+take the trust of the bindings whose signatures reach the type, through
+any depth of arrays, tuples, enums, boxes, futures and function types.
+The type is trusted when only trusted bindings reach it, and untrusted
+once an untrusted binding does, or a box operation names it (`tw:box`,
+`tw:unbox`, `tw:tryUnbox`, `tw:arr get`). So under `untrusted` a callback
+that only trusted imports take has its arguments trusted, and one an
+export returns has them validated. The trust is the type's, not the
+value's: a type that goes both ways is validated wherever it's used.
 
 Validated:
 
@@ -1150,7 +1163,7 @@ What the conversion itself needs runs in every setting:
   a function the language provided, is a `TypeError` (§14). A `future` is
   paired the same way (§16).
 * Absence: `T?` reads both `null` and `undefined` as none.
-* A literal type an export takes: no wire value carries it, so the
+* A literal type an untrusted binding takes: no wire value carries it, so the
   comparison is all there is of it (§13).
 
 Example: `setStatus(code: u16)` exported to JS.
@@ -1447,7 +1460,7 @@ generator. The IR is unchanged by it.
 | linear memory | none \| `32` \| `64`; defined and exported by the language (default name `memory`) |
 | externref table | defined and exported by the language (default name `tw:table`); alloc/free hook names |
 | exception handling | `modern` (default) \| `legacy` |
-| validation | on (default) \| exports \| off: which values from JS are validated (§10) |
+| validation | on (default) \| untrusted \| off: which values from JS are validated (§10) |
 | strict-null | off (default) \| on: a `@js(null) T?` rejects `undefined` from JS (§10) |
 | `box-none` | `null` (default) \| `unit`: an optional box's none in Wasm (§13) |
 | termination flag | off (default) \| on |
@@ -2316,7 +2329,7 @@ into the language only where it's read.
   that isn't a `T` is a `TypeError`, thrown to `E`'s tag, or left for
   `("tw:err", E)` under `throws = js`. So state 1 says the promise
   fulfilled, not that its value is a `T`. Whether it's validated at all is
-  the future type's side (§10).
+  the future type's trust (§10).
 * `E` is the future's rejection enum, and `get<T>` is `get<T, err>`, as
   `future<T>` is `future<T, err>`. In a name the two are written with no
   space (`get<Response,FetchError>`).
@@ -2434,6 +2447,8 @@ export version(): str;
   imported module's export list. The syntax disambiguates the two.
 * The export boundary is the top-level exports. Callbacks aren't entry
   points, but they share the entry points' error membrane.
+* An export is untrusted: under `validation = untrusted` its arguments are
+  validated (§10).
 
 ### `export class`
 
@@ -2550,7 +2565,7 @@ Function types are first class and structural: `fn(Event)`,
 * The trampoline converts its arguments outgoing to the language (incoming
   from JS) and its result back to JS. The call import does the reverse.
   What comes from JS, the trampoline's arguments and the call import's
-  result, is validated by the function type's side (§10).
+  result, is validated by the function type's trust (§10).
 * `throws E` on a function type follows the import rules for the call import
   and the entry-point rules for the trampoline: **an error escaping a
   language callback into JS is mapped at the trampoline exactly as at entry
