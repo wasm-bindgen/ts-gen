@@ -64,7 +64,6 @@
                 "kind": "vec",
                 "elem": "u8",
                 "carrier": "gc",
-                "writeback": false,
                 "nullable": false
               }
             ],
@@ -1508,7 +1507,6 @@
                 "kind": "vec",
                 "elem": "u8",
                 "carrier": "gc",
-                "writeback": false,
                 "nullable": false
               },
               "rejection": {
@@ -3888,11 +3886,10 @@
             "repr": {
               "ty": "*mut u8[]",
               "wire": ["(ref (array (mut i8)))"],
-              "kind": "vec",
+              "kind": "view",
               "elem": "u8",
-              "carrier": "gc",
-              "writeback": true,
-              "borrowed": true,
+              "mutable": true,
+              "lend": "gc",
               "nullable": false
             }
           }
@@ -4301,7 +4298,6 @@
                         "kind": "vec",
                         "elem": "u8",
                         "carrier": "gc",
-                        "writeback": false,
                         "nullable": false
                       }
                     ],
@@ -5080,7 +5076,6 @@
                         "kind": "vec",
                         "elem": "u8",
                         "carrier": "gc",
-                        "writeback": false,
                         "nullable": false
                       }
                     ],

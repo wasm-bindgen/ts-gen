@@ -1319,6 +1319,10 @@ rely on, which is all that lets a profile choose how to lend:
 * `*T[]` (read) vs `*mut T[]` (write) matters only where there's a copy:
   a callee that writes through a `*T[]` writes into storage that may or
   may not be the language's.
+* The producer writes `*mut T[]` for a `{@slice view}` hint, which says
+  only that the callee uses the array during the call, not whether it
+  writes: a hinted `getRandomValues(buf)` fills the caller's array under
+  every profile. `*T[]` is for a producer that knows the callee only reads.
 * `*T[]?` and `*mut T[]?` are absent as `T[]?` is (`len = u32::MAX`,
   `ref.null`, or a null `externref`), and JS sees the absent value of the
   position.

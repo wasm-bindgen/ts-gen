@@ -291,6 +291,8 @@ class Repr(
     val carrier get() = m.str("carrier")
     val elem get() = Repr.from(m.obj("elem"))
     val vecElem get() = m.str("elem")
+    /** A view with no memory to be over: lent as the `vec` carrier's `T[]`. */
+    val lent get() = kind == "view" && m.str("lend") != "memory"
     val elems get() = m.list("elems").map { Repr.from(it.obj("elem")) }
     val enum get() = EnumL.from(m.obj("enum"))
     /** For `host`: `class`, `interface`, `any`, `box` or `future`. */

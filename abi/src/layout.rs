@@ -286,15 +286,10 @@ pub enum Kind {
     NullScalar(Scalar, ScalarNull),
     /// `str`. Nullable as `len = MAX` (linear) or `ref.null`.
     Str { carrier: StrCarrier, nullable: bool },
-    /// `T[]`, or a view where there's no linear memory to be over (§11).
+    /// `T[]` (§11).
     Vec {
         elem: Scalar,
         carrier: Carrier,
-        /// A view, the callee's for the call only: the `host` carrier
-        /// passes the language's own typed array, uncopied.
-        borrowed: bool,
-        /// `*mut T[]` as a view: a copy is written back after the call.
-        writeback: bool,
         nullable: bool,
         /// `bigint`, as its `u64` limbs (§10); the host bigint itself under
         /// the `host` carrier.
@@ -337,12 +332,13 @@ pub enum Kind {
     /// An erased type parameter: `anyref` with GC handles, else `externref`
     /// (§13).
     Erased { nullable: bool },
-    /// `*T[]` / `*mut T[]` with a linear memory: `(ptr, len)` in it, which
-    /// JS sees as a typed array over it. Nullable as `len = MAX`.
+    /// `*T[]` / `*mut T[]`: the language's storage lent to the callee for
+    /// the call (§11). Nullable as what it's lent as is.
     View {
         elem: Scalar,
         mutable: bool,
         nullable: bool,
+        lend: Lend,
     },
     /// A reference back into a function alias whose expansion is being
     /// laid out (§3): a [`Kind::Fn`] whose layout is `ty`'s, absolute,
@@ -353,6 +349,55 @@ pub enum Kind {
         provided: Option<Carrier>,
         nullable: bool,
     },
+}
+
+/// How a view's storage reaches the callee (§11).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lend {
+    /// `(ptr, len)` into the linear memory, which JS sees as a typed array
+    /// over it.
+    Memory,
+    /// With no memory and `vec = gc`, as the GC array, which is copied out,
+    /// and back after the call for `*mut T[]`.
+    Gc,
+    /// With no memory and `vec = host`, as the language's own typed array.
+    Host,
+}
+
+impl Repr {
+    /// A view with no memory, as the `T[]` it travels as.
+    pub fn lent(&self) -> Option<Repr> {
+        Some(Repr {
+            kind: self.kind.lent()?,
+            ..self.clone()
+        })
+    }
+}
+
+impl Kind {
+    /// The `T[]` a view with no memory travels as.
+    pub fn lent(&self) -> Option<Kind> {
+        let Kind::View {
+            elem,
+            nullable,
+            lend,
+            ..
+        } = *self
+        else {
+            return None;
+        };
+        Some(Kind::Vec {
+            elem,
+            carrier: match lend {
+                Lend::Memory => return None,
+                Lend::Gc => Carrier::Gc,
+                Lend::Host => Carrier::Host,
+            },
+            nullable,
+            bigint: false,
+            buffer: false,
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -859,8 +904,6 @@ impl<'a> Layouts<'a> {
                 Kind::Vec {
                     elem,
                     carrier: p.vec,
-                    borrowed: false,
-                    writeback: false,
                     nullable,
                     bigint: false,
                     buffer: false,
@@ -869,8 +912,6 @@ impl<'a> Layouts<'a> {
             Type::Buffer => Kind::Vec {
                 elem: Scalar::U8,
                 carrier: p.vec,
-                borrowed: false,
-                writeback: false,
                 nullable,
                 bigint: false,
                 buffer: true,
@@ -878,8 +919,6 @@ impl<'a> Layouts<'a> {
             Type::BigInt => Kind::Vec {
                 elem: Scalar::U64,
                 carrier: p.vec,
-                borrowed: false,
-                writeback: false,
                 nullable,
                 bigint: true,
                 buffer: false,
@@ -922,21 +961,17 @@ impl<'a> Layouts<'a> {
                     Type::Scalar(s) if is_vec_elem(s) => s,
                     _ => return invalid("`*T[]`: the element must be a typed-array element type"),
                 };
-                match p.memory {
-                    Some(_) => Kind::View {
-                        elem,
-                        mutable: *mutable,
-                        nullable,
-                    },
-                    // With no memory to view, it's the `vec` carrier's.
-                    None => Kind::Vec {
-                        elem,
-                        carrier: p.vec,
-                        borrowed: true,
-                        writeback: *mutable,
-                        nullable,
-                        bigint: false,
-                        buffer: false,
+                Kind::View {
+                    elem,
+                    mutable: *mutable,
+                    nullable,
+                    lend: match (p.memory, p.vec) {
+                        (Some(_), _) => Lend::Memory,
+                        (None, Carrier::Gc) => Lend::Gc,
+                        (None, Carrier::Host) => Lend::Host,
+                        (None, Carrier::Linear) => {
+                            return invalid("a linear `T[]` needs a linear memory")
+                        }
                     },
                 }
             }
@@ -1439,11 +1474,20 @@ impl<'a> Layouts<'a> {
                 Carrier::Gc => ValType::ANYREF,
                 Carrier::Linear | Carrier::Host => ValType::EXTERNREF,
             }),
-            Kind::View { .. } => {
-                let p = self.ptr("`*T[]`")?;
-                out.push(p.clone());
-                out.push(p);
-            }
+            Kind::View {
+                elem,
+                nullable,
+                lend,
+                ..
+            } => match lend {
+                Lend::Memory => {
+                    let p = self.ptr("`*T[]`")?;
+                    out.push(p.clone());
+                    out.push(p);
+                }
+                Lend::Gc => out.push(gc_ref(*nullable, Def::Array(scalar_storage(*elem)))),
+                Lend::Host => out.push(ValType::EXTERNREF),
+            },
             Kind::Rec { provided, .. } => match provided {
                 Some(c) => out.push(self.handle_wire(*c)?),
                 None => out.push(ValType::EXTERNREF),
@@ -1496,9 +1540,7 @@ impl<'a> Layouts<'a> {
         match &r.kind {
             // A tuple's `unit` element stores nothing.
             Kind::Unit | Kind::Lit(_) => {}
-            Kind::View { .. } | Kind::Vec { borrowed: true, .. } => {
-                return invalid("`*T[]` is legal only in import parameters")
-            }
+            Kind::View { .. } => return invalid("`*T[]` is legal only in import parameters"),
             Kind::Scalar(s) => Self::field(e, native_size(*s), FieldKind::Scalar(*s)),
             Kind::NullScalar(s, _) => {
                 Self::field(e, 1, FieldKind::Present);

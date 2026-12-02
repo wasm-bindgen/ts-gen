@@ -15,7 +15,7 @@
 //! because a shared GC slot has a different linear form per arm.
 
 use ts_gen_abi::ir::Scalar;
-use ts_gen_abi::layout::{carrier, EnumLayout, Kind, Repr, ScalarNull, Shape, ValType};
+use ts_gen_abi::layout::{carrier, EnumLayout, Kind, Lend, Repr, ScalarNull, Shape, ValType};
 use ts_gen_abi::profile::{Carrier, Encoding, MemoryWidth, Profile, StrCarrier};
 
 use crate::{unsupported, Result};
@@ -237,6 +237,7 @@ impl Forms {
         match &r.kind {
             Kind::Str { carrier, .. } => matches!(carrier, StrCarrier::Gc(_)),
             Kind::Vec { carrier, .. } => *carrier == Carrier::Gc,
+            Kind::View { lend, .. } => *lend == Lend::Gc,
             // A linear `T[]`'s GC elements sit in the language's table,
             // converted element by element; a host one's are JS values.
             Kind::Array { carrier, .. } => *carrier == Carrier::Gc,
@@ -334,10 +335,10 @@ impl Forms {
                 }
             },
             Kind::Host { .. } => out.push(Jv::Ext),
-            Kind::View { .. } => {
-                out.push(self.ptr(Space::Lang));
-                out.push(self.ptr(Space::Lang));
-            }
+            Kind::View {
+                lend: Lend::Memory, ..
+            } => self.seq(Space::Lang, out),
+            Kind::View { .. } => self.walk(&r.lent().unwrap(), out)?,
             Kind::Handle { carrier, .. }
             | Kind::Fn {
                 provided: Some(carrier),
@@ -464,9 +465,7 @@ impl Forms {
                 }
             },
             Kind::Unit | Kind::Lit(_) => {}
-            Kind::View { .. } | Kind::Vec { borrowed: true, .. } => {
-                return unsupported("`*T[]` is legal only in import parameters")
-            }
+            Kind::View { .. } => return unsupported("`*T[]` is legal only in import parameters"),
             _ => {
                 for j in self.jsw(r)? {
                     match j {

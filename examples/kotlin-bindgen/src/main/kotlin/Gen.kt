@@ -358,6 +358,7 @@ class Gen(
         "scalar" -> scalarKt(r.scalar) + opt(r)
         "str" -> "String" + opt(r)
         "vec" -> vecKt(r.vecElem) + opt(r)
+        "view" -> if (r.lent) vecKt(r.vecElem) + opt(r) else unsupported("`${r.ty}` over a linear memory")
         // The host carrier's bigint is the JS bigint itself.
         "bigint" -> if (r.carrier == "host") "JsBigInt" + opt(r) else unsupported("`bigint` on the ${r.carrier} carrier")
         // A `JsArray` and a `Future` are invariant: what they hold stays exact.
@@ -433,10 +434,11 @@ class Gen(
                 else -> Conv(emptyList(), listOf("(if ($e == null) 0 else 1)", "(${orElse(e, r.scalar)} ?: ${zero(r.wire[1])})"))
             }
             "str" -> one(if (n) "$e?.toJsString()" else "$e.toJsString()")
-            "vec" -> {
+            "vec", "view" -> {
+                if (r.kind == "view" && !r.lent) unsupported("`${r.ty}` over a linear memory")
                 val ta = typedArray(r.vecElem)
                 val made = if (n) "$e?.let { tsgen.runtime.typedArray(\"$ta\", it) }" else "tsgen.runtime.typedArray(\"$ta\", $e)"
-                if (r.m["writeback"] != true) one(made) else {
+                if (r.kind != "view" || r.m["mutable"] != true) one(made) else {
                     val t = fresh("v")
                     val back = "tsgen.runtime.copyInto($t, $e)"
                     Conv(listOf("val $t = $made"), listOf(t), listOf(if (n) "if ($t != null && $e != null) $back" else back))

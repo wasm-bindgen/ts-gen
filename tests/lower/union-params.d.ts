@@ -44,7 +44,8 @@ declare function configure(s: Universal): void;
 
 // `ArrayBuffer` beside `ArrayBufferView` is a `buffer`, whatever else the
 // union holds and however it's named. As a type argument the two stay an
-// enum. `{@slice view}` writes it by arm, beside its view.
+// enum. `{@slice view}` writes it by arm, beside its view, the one a
+// `u8[]` arm has.
 type BufferSource = ArrayBufferView | ArrayBuffer;
 declare class Box<T> {
   value: T;
@@ -60,6 +61,8 @@ declare function boxed(): Box<BufferSource>;
 declare function hash(data: BufferSource): void;
 /** @param data {@slice view} */
 declare function hashText(data: string | BufferSource): void;
+/** @param data {@slice view} */
+declare function hashBytes(data: BufferSource | Uint8Array): void;
 interface Frame {
   payload: ArrayBuffer | ArrayBufferView;
   tag?: ArrayBufferView | ArrayBuffer | string;

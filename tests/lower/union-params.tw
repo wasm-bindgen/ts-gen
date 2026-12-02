@@ -73,13 +73,21 @@ boxed(): Box<BufferSource> throws;
 /// * `data`
 hash(data: buffer) throws;
 /// * `data`
-hash(data: *buffer) throws;
+hash(data: *mut u8[]) throws;
 /// * `data`
 hashText(data: str) throws;
 /// * `data`
 hashText(data: buffer) throws;
 /// * `data`
-hashText(data: *buffer) throws;
+hashText(data: *mut u8[]) throws;
+/// * `data`
+hashBytes(data: buffer) throws;
+/// * `data`
+hashBytes(data: *mut u8[]) throws;
+/// * `data`
+hashBytes(data: Uint8Array) throws;
+/// * `data`
+hashBytes(data: u8[]) throws;
 
 interface Frame {
   @js(object)
@@ -156,3 +164,5 @@ export namespace default {
 class ArrayBuffer {}
 
 interface ArrayBufferView {}
+
+class Uint8Array {}

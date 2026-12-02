@@ -605,7 +605,7 @@ fn uses(
     memory: &mut bool,
     table: &mut bool,
 ) -> Result<()> {
-    use ts_gen_abi::layout::Kind;
+    use ts_gen_abi::layout::{Kind, Lend};
     use ts_gen_abi::profile::{Carrier, StrCarrier};
     match &r.kind {
         Kind::Str {
@@ -616,7 +616,9 @@ fn uses(
             carrier: Carrier::Linear,
             ..
         }
-        | Kind::View { .. } => *memory = true,
+        | Kind::View {
+            lend: Lend::Memory, ..
+        } => *memory = true,
         Kind::Array { elem, carrier, .. } => {
             if *carrier == Carrier::Linear {
                 let e = f.elem(elem, form::Space::Lang)?;

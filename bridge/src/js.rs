@@ -15,8 +15,8 @@ use ts_gen_abi::enums;
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{location, Keyed, Role};
 use ts_gen_abi::layout::{
-    ArmLayout, EnumLayout, Host, Kind, Layouts, Origin, Pos, Position, Repr, ScalarNull, Shape,
-    Signature,
+    ArmLayout, EnumLayout, Host, Kind, Layouts, Lend, Origin, Pos, Position, Repr, ScalarNull,
+    Shape, Signature,
 };
 use ts_gen_abi::profile::{BoxNone, Carrier, Encoding, StrCarrier, Throws};
 use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
@@ -507,13 +507,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                 );
                 self.nullable_seq(*nullable, s, &w[1], e, absent)
             }
-            // `T[]` is a fresh copy, except a view, which is the language's
-            // own array, and a host bigint, a primitive.
+            // `T[]` is a fresh copy, except a host bigint, a primitive.
             Kind::Vec {
                 elem,
                 carrier: Carrier::Host,
                 nullable,
-                borrowed: false,
                 bigint: false,
                 ..
             } => {
@@ -524,9 +522,15 @@ impl<'a, 'b> Glue<'a, 'b> {
                     format!("{ta}.from({})", w[0])
                 }
             }
-            // A host value is the JS value itself, the receiver's to keep.
+            // A host value is the JS value itself, the receiver's to keep; a
+            // view is the language's own array, for the call.
             Kind::Vec {
                 carrier: Carrier::Host,
+                nullable,
+                ..
+            }
+            | Kind::View {
+                lend: Lend::Host,
                 nullable,
                 ..
             }
@@ -666,7 +670,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                     w[0].clone()
                 }
             }
-            Kind::View { elem, nullable, .. } => self.view(*elem, *nullable, w, false, absent),
+            Kind::View {
+                elem,
+                nullable,
+                lend: Lend::Memory,
+                ..
+            } => self.view(*elem, *nullable, w, false, absent),
+            Kind::View { .. } => return self.lift(&r.lent().unwrap(), w),
             Kind::Handle {
                 class, nullable, ..
             } => {
@@ -2248,7 +2258,12 @@ impl<'a, 'b> Glue<'a, 'b> {
                 Pos::Param(i) => {
                     let param = &m.params[i];
                     let v = match &p.repr.kind {
-                        Kind::View { elem, nullable, .. } => {
+                        Kind::View {
+                            elem,
+                            nullable,
+                            lend: Lend::Memory,
+                            ..
+                        } => {
                             let absent = if p.repr.js_null { "null" } else { "undefined" };
                             self.view(*elem, *nullable, w, param.unshared, absent)
                         }
@@ -2263,9 +2278,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                     // A `*mut T[]` with no memory to view (§11): a GC
                     // array's copy writes back, and a host one is the
                     // language's own array already.
-                    if let Kind::Vec {
-                        writeback: true,
-                        carrier: Carrier::Gc,
+                    if let Kind::View {
+                        mutable: true,
+                        lend: Lend::Gc,
                         nullable,
                         ..
                     } = &p.repr.kind
@@ -2278,6 +2293,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                         Kind::View {
                             mutable: true,
                             nullable,
+                            lend: Lend::Memory,
                             ..
                         },
                         true,

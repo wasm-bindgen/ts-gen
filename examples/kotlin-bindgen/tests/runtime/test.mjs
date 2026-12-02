@@ -2,9 +2,10 @@
 // result, an error set through set:ProbeError, a future that rejects
 // through reject<ProbeError>, `undefined` read as none, the box helpers,
 // a box's none, ref.null, written as each node's default, a suspend lambda
-// as a callback's and a parameter's future, arrays copied each way, and a
-// spread parameter as a vararg, host type arguments kept typed, a future
-// whose value is no `T`, and a cancelled future awaited to its rejection.
+// as a callback's and a parameter's future, arrays copied each way, a
+// hinted view written into, a spread parameter as a vararg, host type
+// arguments kept typed, a future whose value is no `T`, and a cancelled
+// future awaited to its rejection.
 // Prints one line per call.
 import { readFileSync } from 'node:fs';
 const seen = [];
@@ -12,6 +13,7 @@ globalThis.Shelf = class {
   constructor(...items) { this.items = items; }
   first() { return this.items[0]; }
 };
+globalThis.random = (buf) => { buf.fill(7); };
 globalThis.ext = {
   shelf: () => new Shelf('word'),
   stock: async (item) => new Shelf(item),
@@ -70,6 +72,7 @@ lines.push(`box nones: ${String(probe.none())} ${seen.map(String).join(",")}`);
 lines.push(`async callback: ${await probe.asyncCallback(7)}`);
 lines.push(`made: ${await probe.made()}`);
 lines.push(`bytes: ${probe.bytes()}`);
+lines.push(`hinted: ${probe.hinted()}`);
 lines.push(`words: ${probe.words()}`);
 lines.push(`join: ${probe.join()}`);
 lines.push(`callback: ${await probe.soon()}`);

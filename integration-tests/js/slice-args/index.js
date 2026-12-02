@@ -53,6 +53,8 @@ export const peek = describeBuffer;
 export const concat = (parts) => parts.map(describeBuffer).join("+");
 export const owned = (data) => data.buffer.byteLength === data.byteLength;
 export const ownedView = owned;
+export const peekBytes = (data) =>
+  `${ArrayBuffer.isView(data) && !owned(data) ? "view" : "whole"}:${describeBuffer(data)}`;
 export const peekAs = (label, data) =>
   `${typeof label === "string" ? label : label.name}:${describeBuffer(data)}`;
 const slabs = {

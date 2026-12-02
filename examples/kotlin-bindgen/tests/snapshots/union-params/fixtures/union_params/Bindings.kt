@@ -141,6 +141,8 @@ external interface ArrayBuffer : JsAny
 
 external interface ArrayBufferView : JsAny
 
+external interface Uint8Array : JsAny
+
 fun Chunk(): Chunk {
     val r0 = fixtures.union_params.flat.Chunk_new()
     return r0!!.unsafeCast<Chunk>()
@@ -307,7 +309,9 @@ fun hash(data: ByteArray) {
  * * `data`
  */
 fun hashWithView(data: ByteArray) {
-    try { fixtures.union_params.flat.hash_buffer_2(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val v0 = tsgen.runtime.typedArray("Uint8Array", data)
+    try { fixtures.union_params.flat.hash_mut_u8(v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    tsgen.runtime.copyInto(v0, data)
 }
 
 /**
@@ -328,7 +332,39 @@ fun hashText(data: ByteArray) {
  * * `data`
  */
 fun hashTextWithView(data: ByteArray) {
-    try { fixtures.union_params.flat.hashText_buffer_2(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val v0 = tsgen.runtime.typedArray("Uint8Array", data)
+    try { fixtures.union_params.flat.hashText_mut_u8(v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    tsgen.runtime.copyInto(v0, data)
+}
+
+/**
+ * * `data`
+ */
+fun hashBytes(data: ByteArray) {
+    try { fixtures.union_params.flat.hashBytes_buffer(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
+fun hashBytesWithView(data: ByteArray) {
+    val v0 = tsgen.runtime.typedArray("Uint8Array", data)
+    try { fixtures.union_params.flat.hashBytes_mut_u8(v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    tsgen.runtime.copyInto(v0, data)
+}
+
+/**
+ * * `data`
+ */
+fun hashBytes(data: Uint8Array) {
+    try { fixtures.union_params.flat.hashBytes_Uint8Array(data) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
+fun hashBytesWithVec(data: ByteArray) {
+    try { fixtures.union_params.flat.hashBytes_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun Frame(): Frame {

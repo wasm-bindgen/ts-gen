@@ -2552,18 +2552,7 @@
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
   )
-  (func $h53 (param $p0 (ref null $d0)) (result i32 i32)
-    (local $l1 i32)
-    (local $l2 i32)
-    (local $l3 i32)
-    (if (ref.is_null (local.get $p0)) (then (return (i32.const 0) (i32.const -1))))
-    (local.set $l1 (array.len (local.get $p0)))
-    (local.set $l2 (call $salloc (i32.mul (local.get $l1) (i32.const 1)) (i32.const 1)))
-    (block $b (loop $l (br_if $b (i32.ge_u (local.get $l3) (local.get $l1))) (i32.store8 (i32.add (local.get $l2) (i32.mul (local.get $l3) (i32.const 1))) (array.get_u $d0 (local.get $p0) (local.get $l3))) (local.set $l3 (i32.add (local.get $l3) (i32.const 1))) (br $l)))
-    local.get $l2
-    local.get $l1
-  )
-  (func $h54 (param $p0 (ref null $d0)) (param $p1 i32)
+  (func $h53 (param $p0 (ref null $d0)) (param $p1 i32)
     (local $l1 i32)
     (local $l2 i32)
     (if (ref.is_null (local.get $p0)) (then (return)))
@@ -2581,31 +2570,20 @@
     (block $done
     (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
       local.get $p1
-      call $h53
+      call $h6
       local.set $l102
       local.set $l101
       local.get $p0
       local.get $l101
       local.get $l102
       call $g52
-      (call $h54 (local.get $p1) (local.get $l101))
+      (call $h53 (local.get $p1) (local.get $l101))
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
   )
-  (func $h55 (param $p0 (ref null $d0)) (result i32 i32)
-    (local $l1 i32)
-    (local $l2 i32)
-    (local $l3 i32)
-    (if (ref.is_null (local.get $p0)) (then (return (i32.const 0) (i32.const -1))))
-    (local.set $l1 (array.len (local.get $p0)))
-    (local.set $l2 (call $salloc (i32.mul (local.get $l1) (i32.const 1)) (i32.const 1)))
-    (block $b (loop $l (br_if $b (i32.ge_u (local.get $l3) (local.get $l1))) (i32.store8 (i32.add (local.get $l2) (i32.mul (local.get $l3) (i32.const 1))) (array.get_u $d0 (local.get $p0) (local.get $l3))) (local.set $l3 (i32.add (local.get $l3) (i32.const 1))) (br $l)))
-    local.get $l2
-    local.get $l1
-  )
-  (func $h56 (param $p0 (ref null $d0)) (param $p1 i32)
+  (func $h54 (param $p0 (ref null $d0)) (param $p1 i32)
     (local $l1 i32)
     (local $l2 i32)
     (if (ref.is_null (local.get $p0)) (then (return)))
@@ -2623,29 +2601,18 @@
     (block $done
     (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
       local.get $p1
-      call $h55
+      call $h12
       local.set $l102
       local.set $l101
       local.get $p0
       local.get $l101
       local.get $l102
       call $g53
-      (call $h56 (local.get $p1) (local.get $l101))
+      (call $h54 (local.get $p1) (local.get $l101))
     ) (br $done)))
     (call $restore (local.get $l1) (local.get $l2))
     (throw_ref (local.get $l3)))
     (call $restore (local.get $l1) (local.get $l2))
-  )
-  (func $h57 (param $p0 (ref null $d0)) (result i32 i32)
-    (local $l1 i32)
-    (local $l2 i32)
-    (local $l3 i32)
-    (if (ref.is_null (local.get $p0)) (then (return (i32.const 0) (i32.const -1))))
-    (local.set $l1 (array.len (local.get $p0)))
-    (local.set $l2 (call $salloc (i32.mul (local.get $l1) (i32.const 1)) (i32.const 1)))
-    (block $b (loop $l (br_if $b (i32.ge_u (local.get $l3) (local.get $l1))) (i32.store8 (i32.add (local.get $l2) (i32.mul (local.get $l3) (i32.const 1))) (array.get_u $d0 (local.get $p0) (local.get $l3))) (local.set $l3 (i32.add (local.get $l3) (i32.const 1))) (br $l)))
-    local.get $l2
-    local.get $l1
   )
   (func $f54 (export "f54") (param $p0 externref) (param $p1 (ref $d0))
     (local $l1 i32)
@@ -2658,7 +2625,7 @@
     (block $done
     (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
       local.get $p1
-      call $h57
+      call $h6
       local.set $l102
       local.set $l101
       local.get $p0
@@ -2681,7 +2648,7 @@
     (block $done
     (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
       local.get $p1
-      call $h57
+      call $h6
       local.set $l102
       local.set $l101
       local.get $p0

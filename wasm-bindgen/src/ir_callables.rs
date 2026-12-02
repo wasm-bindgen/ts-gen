@@ -679,7 +679,7 @@ fn restated(
                                 && ts_gen::ir::TypedArrayElement::of_typed_array(&segments[0]) == Some(*e)))
                 })
     };
-    // And a `buffer` with its view (`*buffer`), which the parse doesn't
+    // And a `buffer` with its view (`*mut u8[]`), which the parse doesn't
     // bind.
     let view = |i: usize, k: usize| {
         let (o, of) = (&overloads[i], &overloads[k]);

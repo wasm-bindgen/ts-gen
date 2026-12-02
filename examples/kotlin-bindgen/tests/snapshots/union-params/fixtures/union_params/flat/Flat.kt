@@ -193,9 +193,9 @@ external fun hash_buffer(p0: JsAny?)
 /**
  * * `data`
  */
-/** tw:js/global hash(*buffer) */
+/** tw:js/global hash(*mut u8[]) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun hash_buffer_2(p0: JsAny?)
+external fun hash_mut_u8(p0: JsAny?)
 
 /**
  * * `data`
@@ -214,9 +214,37 @@ external fun hashText_buffer(p0: JsAny?)
 /**
  * * `data`
  */
-/** tw:js/global hashText(*buffer) */
+/** tw:js/global hashText(*mut u8[]) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun hashText_buffer_2(p0: JsAny?)
+external fun hashText_mut_u8(p0: JsAny?)
+
+/**
+ * * `data`
+ */
+/** tw:js/global hashBytes(buffer) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun hashBytes_buffer(p0: JsAny?)
+
+/**
+ * * `data`
+ */
+/** tw:js/global hashBytes(*mut u8[]) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun hashBytes_mut_u8(p0: JsAny?)
+
+/**
+ * * `data`
+ */
+/** tw:js/global hashBytes(Uint8Array) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun hashBytes_Uint8Array(p0: JsAny?)
+
+/**
+ * * `data`
+ */
+/** tw:js/global hashBytes(u8[]) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun hashBytes_u8(p0: JsAny?)
 
 /** tw:js/global Frame.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")

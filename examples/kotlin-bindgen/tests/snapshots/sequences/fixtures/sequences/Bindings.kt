@@ -91,7 +91,9 @@ fun random(buf: ByteArray) {
  * * `buf` - filled with random bytes
  */
 fun randomWithView(buf: ByteArray) {
-    try { fixtures.sequences.flat.random_u8_2(tsgen.runtime.typedArray("Uint8Array", buf)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val v0 = tsgen.runtime.typedArray("Uint8Array", buf)
+    try { fixtures.sequences.flat.random_mut_u8(v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    tsgen.runtime.copyInto(v0, buf)
 }
 
 /**
@@ -112,7 +114,9 @@ fun write(offset: Double, data: FloatArray) {
  * * `data` - copied by the callee
  */
 fun writeWithView(offset: Double, data: FloatArray) {
-    try { fixtures.sequences.flat.write_f64_f32_2(offset, tsgen.runtime.typedArray("Float32Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val v0 = tsgen.runtime.typedArray("Float32Array", data)
+    try { fixtures.sequences.flat.write_f64_mut_f32(offset, v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    tsgen.runtime.copyInto(v0, data)
 }
 
 sealed interface Err {

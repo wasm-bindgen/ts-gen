@@ -3,7 +3,7 @@
 // Sequences: a written typed array is the class and its copy
 // `T[]` (a `number[]` beside it is the same copy); `arr<T>` and tuples are
 // JS arrays; type arguments are boxes (`Arr`, `Tuple`, `Str`). A
-// `{@slice view}` adds a zero-copy `*T[]` beside the copy, `@js(unshared)`
+// `{@slice view}` adds a `*mut T[]` view beside the copy, `@js(unshared)`
 // over an `ArrayBuffer`.
 
 declare function digest(data: Uint8Array): Uint8Array;

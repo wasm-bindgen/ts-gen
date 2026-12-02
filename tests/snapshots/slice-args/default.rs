@@ -836,6 +836,56 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes(data: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes(data: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes_with_typed_array(data: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes_with_typed_array(data: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes_with_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes_with_uint8_array(data: &Uint8Array) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes_with_uint8_array(data: &Uint8Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
     #[wasm_bindgen(js_name = "peekAs")]
     fn __peek_as(label: &str, data: BufferSource) -> String;
 }

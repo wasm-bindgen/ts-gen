@@ -80,9 +80,9 @@ external fun random_u8(p0: JsAny?)
 /**
  * * `buf` - filled with random bytes
  */
-/** tw:js/global random(*u8[]) */
+/** tw:js/global random(*mut u8[]) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun random_u8_2(p0: JsAny?)
+external fun random_mut_u8(p0: JsAny?)
 
 /**
  * * `data` - copied by the callee
@@ -101,7 +101,7 @@ external fun write_f64_f32(p0: Double, p1: JsAny?)
 /**
  * * `data` - copied by the callee
  */
-/** tw:js/global write(f64,*f32[]) */
+/** tw:js/global write(f64,*mut f32[]) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun write_f64_f32_2(p0: Double, p1: JsAny?)
+external fun write_f64_mut_f32(p0: Double, p1: JsAny?)
 

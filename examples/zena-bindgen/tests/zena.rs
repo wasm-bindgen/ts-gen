@@ -832,11 +832,15 @@ fn skipped_trampoline_skips_each_member() {
 /// module and the bridge, and runs `<name>.run.mjs` over them in node with
 /// `args`: what it prints.
 fn run_fixture(zena: &(PathBuf, PathBuf), name: &str, args: &[&str]) -> String {
+    let ir = read_ir(&crate_root().join(format!("tests/fixtures/{name}.tw")));
+    run_ir(zena, name, &ir, args)
+}
+
+fn run_ir(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, args: &[&str]) -> String {
     let fixtures = crate_root().join("tests/fixtures");
-    let ir = read_ir(&fixtures.join(format!("{name}.tw")));
     let dir = TempDir::new(&format!("{name}-run-{}", args.join("-")));
     let out = generate(
-        &ir,
+        ir,
         &[],
         &zena_bindgen::Options {
             entry: Some(zena_bindgen::Entry {
@@ -855,7 +859,7 @@ fn run_fixture(zena: &(PathBuf, PathBuf), name: &str, args: &[&str]) -> String {
     let entry = dir.0.join("main.zena");
     std::fs::write(&entry, out.entry.unwrap()).unwrap();
     let language = compile(zena, &entry, &dir.0.join("language.wasm"));
-    let bridge = ts_gen_bridge::generate(&ir, &zena_bindgen::profile(), &language)
+    let bridge = ts_gen_bridge::generate(ir, &zena_bindgen::profile(), &language)
         .unwrap_or_else(|e| panic!("{name}: {e}"));
     std::fs::write(dir.0.join("bridge.js"), bridge.js).unwrap();
     std::fs::write(dir.0.join("bridge.wasm"), bridge.wasm).unwrap();
@@ -887,6 +891,25 @@ fn errors_reach_the_caller() {
         run_fixture(&zena, "unwind", &["sync", "before", "typedAfter"]),
         "sync: SyntaxError: boom!\nbefore: SyntaxError: boom!\ntypedAfter: TypeError: typed!\n"
     );
+}
+
+/// A `{@slice view}` parameter is the caller's array for the call: with no
+/// memory to view, what the callee writes into it is in the Zena array
+/// when the call returns.
+#[test]
+fn hinted_view_is_written_into() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    let fixture = repo_root().join("tests/lower/sequences.d.ts");
+    let (module, gctx) = ts_gen::parse(&[fixture], Some("sequences")).unwrap();
+    let mut ir = ts_gen::lower::lower(&module, &gctx).ir;
+    ir.items.extend(
+        ts_gen_abi::text::parse("ir 1;\n\nexport filled(): u32;\n")
+            .unwrap()
+            .items,
+    );
+    assert_eq!(run_ir(&zena, "view-hint", &ir, &["filled"]), "filled: 28\n");
 }
 
 /// A future fulfilled with a value that isn't its type fails its awaiter

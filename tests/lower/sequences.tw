@@ -22,13 +22,13 @@ random(buf: Uint8Array) throws;
 /// * `buf` - filled with random bytes
 random(buf: u8[]) throws;
 /// * `buf` - filled with random bytes
-random(@js(unshared) buf: *u8[]) throws;
+random(@js(unshared) buf: *mut u8[]) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: Float32Array) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: f32[]) throws;
 /// * `data` - copied by the callee
-write(offset: f64, data: *f32[]) throws;
+write(offset: f64, data: *mut f32[]) throws;
 
 class Uint8Array {}
 

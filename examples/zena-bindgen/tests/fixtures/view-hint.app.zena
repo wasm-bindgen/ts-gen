@@ -1,0 +1,13 @@
+// The app behind `filled`: the hinted `random(buf)` of
+// tests/lower/sequences.d.ts, and what it left in the array.
+import { randomWithView } from './view-hint.zena';
+
+export function filled(): u32 {
+  let buf = new FixedArray<u8>(4, 0 as u8);
+  randomWithView(buf);
+  var sum = 0;
+  for (var i = 0; i < buf.length; i += 1) {
+    sum += buf[i] as i32;
+  }
+  return sum as u32;
+}

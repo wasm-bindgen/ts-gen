@@ -81,6 +81,10 @@ fn a_buffer_is_written_as_either_class() {
     assert_eq!(hash_with_slice(&[1, 2]), "Uint8Array(1,2)");
     assert_eq!(store_with_slice("k", &[4]), "k=Uint8Array(4)");
     assert!(owned_with_slice(&[1, 2]));
+    assert_eq!(peek_bytes(&bytes.buffer()), "whole:ArrayBuffer(1,2)");
+    assert_eq!(peek_bytes_with_typed_array(&bytes), "whole:Uint8Array(1,2)");
+    assert_eq!(peek_bytes_with_uint8_array(&bytes), "whole:Uint8Array(1,2)");
+    assert_eq!(peek_bytes_with_slice(&[1, 2]), "view:Uint8Array(1,2)");
     assert_eq!(decode_with_slice(&[1]), "utf-8:Uint8Array(1)");
 }
 

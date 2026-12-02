@@ -178,7 +178,7 @@ fn views() {
     ok("class Crypto {\n  getRandomValues(@js(unshared) buf: *mut u8[]);\n}");
     ok("@js(args = (b, offset, data)) writeBuffer(b: Any, offset: u53, data: *u8[]);");
     ok("f(p: *u8[]?, q: *mut f32[]?, r: *buffer?);");
-    bad("f(p: *u8[]??);", "is only an import parameter type");
+    bad("f(p: *u8[]??);", "`*u8[]??`: a view takes one `?`");
     // An export's parameters are all the language's to own (§11).
     bad("export f(p: *u8[]);", "is only an import parameter type");
     bad(

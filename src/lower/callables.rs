@@ -27,7 +27,7 @@ use crate::ir::{
 use crate::parse::scope::ScopeId;
 
 /// One arm of a parameter.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 enum Arm {
     Value(abi::Type),
     Const(abi::Literal),
@@ -2085,24 +2085,35 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
         .collect()
 }
 
-/// `{@slice view}`: a zero-copy `*T[]` beside each `T[]` copy, and a
-/// `*buffer` beside a `buffer` (IR.md §11).
+/// `{@slice view}`: a `*mut T[]` view beside each `T[]` copy, and a
+/// `*mut u8[]` beside a `buffer`, zero-copy over a memory (IR.md §11). The
+/// hint doesn't say whether the callee writes, so the view is the one whose
+/// writes always land.
 fn with_views(arms: Vec<Arm>) -> Vec<Arm> {
-    let mut out = Vec::new();
+    let view = |t: &abi::Type| {
+        let elem = match t {
+            abi::Type::Vec(e) => e.clone(),
+            abi::Type::Buffer => Box::new(abi::Type::Scalar(abi::Scalar::U8)),
+            _ => return None,
+        };
+        Some(abi::Type::View {
+            mutable: true,
+            elem,
+        })
+    };
+    let mut out: Vec<Arm> = Vec::new();
     for a in arms {
         let view = match &a {
-            Arm::Value(abi::Type::Vec(e)) => Some(abi::Type::View {
-                mutable: false,
-                elem: e.clone(),
-            }),
-            Arm::Value(abi::Type::Buffer) => Some(abi::Type::View {
-                mutable: false,
-                elem: Box::new(abi::Type::Buffer),
-            }),
+            Arm::Value(t) => view(t),
             _ => None,
         };
         out.push(a);
-        out.extend(view.map(Arm::Value));
+        // A `buffer` and a `u8[]` arm share the one view of bytes.
+        if let Some(v) = view.map(Arm::Value) {
+            if !out.contains(&v) {
+                out.push(v);
+            }
+        }
     }
     out
 }

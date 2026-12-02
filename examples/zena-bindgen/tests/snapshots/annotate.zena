@@ -498,7 +498,7 @@ declare function __Bucket_put(p0: externref, p1: String, p2: Uint8Array): extern
 @external("tw:js/global", "Bucket#put(str,u8[])", "tw")
 declare function __Bucket_put2(p0: externref, p1: String, p2: FixedArray<u8>): externref;
 
-@external("tw:js/global", "Bucket#put(str,*u8[])", "tw")
+@external("tw:js/global", "Bucket#put(str,*mut u8[])", "tw")
 declare function __Bucket_put3(p0: externref, p1: String, p2: FixedArray<u8>): externref;
 
 @external("tw:js/global", "Bucket#upload(str,buffer)", "tw")
@@ -510,7 +510,7 @@ declare function __Bucket_upload2(p0: externref, p1: String, p2: ArrayBuffer): e
 @external("tw:js/global", "Bucket#upload(str,ArrayBufferView)", "tw")
 declare function __Bucket_upload3(p0: externref, p1: String, p2: ArrayBufferView): externref;
 
-@external("tw:js/global", "Bucket#upload(str,*buffer)", "tw")
+@external("tw:js/global", "Bucket#upload(str,*mut u8[])", "tw")
 declare function __Bucket_upload4(p0: externref, p1: String, p2: FixedArray<u8>): externref;
 
 @external("tw:js/global", "Incoming.new()", "tw")

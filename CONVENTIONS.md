@@ -633,6 +633,11 @@ pub fn put_with_typed_array(key: &str, value: &Object);
 pub fn put_with_slice(key: &str, #[wasm_bindgen(slice = "copy")] value: &[u8]);
 ```
 
+A typed array named beside the buffer (`ArrayBuffer | ArrayBufferView |
+Uint8Array`) keeps a handle overload of its own (`_with_uint8_array`) in
+both modes. The bytes stay the one slice, a copy or the `{@slice view}`
+hint's view, a `Uint8Array`'s included.
+
 A `buffer` result reads as its bytes in both modes: a view contributes
 its own window of its `ArrayBuffer`, whatever its element (a
 `Float32Array` of two elements is eight bytes), and an `ArrayBuffer` all

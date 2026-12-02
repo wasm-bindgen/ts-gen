@@ -24,6 +24,11 @@
 //! `"recs"` by its `"ty"`, with `"name"` for a generator that declares it
 //! by name.
 //!
+//! A view (`*T[]`, `*mut T[]`, `*buffer`) is `"kind": "view"` under every
+//! profile, with `"elem"`, `"mutable"` and `"lend"`: `memory` is
+//! `(ptr, len)` into the linear memory, and `gc` or `host` the `vec`
+//! carrier's `T[]` where there's no memory (§11).
+//!
 //! A host class reference with type arguments carries them under `"args"`,
 //! and a class its bases' under `"extendsArgs"` (one list per base), for a
 //! generator that keeps them in its surface. Each is what the argument
@@ -933,8 +938,6 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
         Kind::Vec {
             elem,
             carrier: c,
-            borrowed,
-            writeback,
             nullable: n,
             buffer,
             ..
@@ -942,11 +945,7 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
             let mut o = o
                 .set("kind", Json::str("vec"))
                 .set("elem", Json::str(elem.name()))
-                .set("carrier", Json::str(carrier(*c)))
-                .set("writeback", Json::Bool(*writeback));
-            if *borrowed {
-                o = o.set("borrowed", Json::Bool(true));
-            }
+                .set("carrier", Json::str(carrier(*c)));
             if *buffer {
                 o = o.set("buffer", Json::Bool(true));
             }
@@ -1087,10 +1086,19 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
             elem,
             mutable,
             nullable: n,
+            lend,
         } => nullable(
             o.set("kind", Json::str("view"))
                 .set("elem", Json::str(elem.name()))
-                .set("mutable", Json::Bool(*mutable)),
+                .set("mutable", Json::Bool(*mutable))
+                .set(
+                    "lend",
+                    Json::str(match lend {
+                        Lend::Memory => "memory",
+                        Lend::Gc => "gc",
+                        Lend::Host => "host",
+                    }),
+                ),
             *n,
         ),
     }

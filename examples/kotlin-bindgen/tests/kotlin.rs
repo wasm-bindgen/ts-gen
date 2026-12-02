@@ -735,7 +735,8 @@ fn tour(mode: &str, recorded: &str) {
 /// its second slot through `tw:ret`, a thrown error goes out through
 /// `set:E` (a foreign exception as the fallback arm), a future rejects
 /// through `reject<E>`, a suspend lambda is a callback's or a parameter's
-/// future, `T[]` and `arr<T>` copy into Kotlin arrays and lists, a spread
+/// future, `T[]` and `arr<T>` copy into Kotlin arrays and lists, a
+/// `{@slice view}` parameter the producer lowers is written into, a spread
 /// parameter is a vararg, a task waits for a callback, an enum's function
 /// arm is a Kotlin lambda, a future of a type parameter settles, host
 /// type arguments stay typed, a fulfilled future whose value is no `T`
@@ -755,7 +756,7 @@ fn kotlin_runtime() {
          absent: true,true,false\nimported: true\ncounter: true 7\n\
          modes: [\"off\",5] 0 9\nadder: function 42 2\n\
          box nones: undefined undefined,null\nasync callback: 15\nmade: made!\n\
-         bytes: 256\nwords: AB\njoin: a-b3\ncallback: soon\nlisten: a!nb\nattempt: attempted\n\
+         bytes: 256\nhinted: 28\nwords: AB\njoin: a-b3\ncallback: soon\nlisten: a!nb\nattempt: attempted\n\
          generic: word 42 1\nmistaken: a TypeError, a TypeError\n\
          cancelled: rejected (stopped)\nspill empty: true\n"
     );

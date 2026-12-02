@@ -864,36 +864,35 @@ fn views_per_profile() {
             .unwrap()
             .kind
     };
-    assert!(matches!(
+    assert_eq!(
         kind("all-linear", "*mut u8[]?"),
         Kind::View {
+            elem: Scalar::U8,
             mutable: true,
             nullable: true,
-            ..
+            lend: Lend::Memory,
         }
-    ));
-    // Only `*mut` is written back, and both are the callee's for the call.
-    for (t, w) in [("*u8[]", false), ("*mut u8[]", true), ("*buffer", false)] {
-        for p in ["all-gc", "all-host"] {
-            match kind(p, t) {
-                Kind::Vec {
-                    borrowed,
-                    writeback,
-                    buffer,
-                    ..
-                } => assert_eq!((borrowed, writeback, buffer), (true, w, false), "{p} {t}"),
-                k => panic!("{p} {t}: {k:?}"),
-            }
+    );
+    // A view is a view under every profile, lent as the profile allows.
+    for (t, mutable) in [("*u8[]", false), ("*mut u8[]", true), ("*buffer", false)] {
+        for (p, lend) in [
+            ("all-gc\nmemory = 32", Lend::Memory),
+            ("all-gc", Lend::Gc),
+            ("all-host", Lend::Host),
+        ] {
+            assert_eq!(
+                kind(p, t),
+                Kind::View {
+                    elem: Scalar::U8,
+                    mutable,
+                    nullable: false,
+                    lend,
+                },
+                "{p} {t}"
+            );
         }
     }
-    assert!(matches!(
-        kind("all-host", "u8[]"),
-        Kind::Vec {
-            borrowed: false,
-            writeback: false,
-            ..
-        }
-    ));
+    assert!(matches!(kind("all-host", "u8[]"), Kind::Vec { .. }));
 }
 
 // The golden rendering.

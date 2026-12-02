@@ -1501,6 +1501,9 @@ impl<'a> Validator<'a> {
                 Type::Nullable(t, _) if matches!(**t, Type::Nullable(..)) => {
                     p(format!("`{}`: `?` nests once, as `T??`", text()))
                 }
+                Type::Nullable(t, _) if matches!(**t, Type::View { .. }) => {
+                    p(format!("`{}`: a view takes one `?`", text()))
+                }
                 Type::Nullable(_, inner_null) if *js_null || *inner_null => p(format!(
                     "`{}`: `@js(null)` doesn't apply to `T??`, whose inner absence is `null`",
                     text()
