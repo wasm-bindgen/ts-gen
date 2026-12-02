@@ -1,0 +1,11 @@
+[package]
+name = "ts-gen-fuzz"
+version = "0.1.0"
+edition = "2021"
+description = "Generators and oracles that fuzz the ts-gen IR"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/wasm-bindgen/ts-gen"
+publish = false
+
+[dependencies]
+ts-gen-abi = { path = "../abi", version = "0.1.0" }

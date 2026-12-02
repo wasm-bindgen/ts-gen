@@ -167,7 +167,7 @@ impl<'a> Validator<'a> {
     }
 
     fn builtin_name(&self, span: Span, name: &str) {
-        if BUILTIN_TYPE_NAMES.contains(&name) {
+        if is_builtin_name(name) {
             self.err(
                 span,
                 format!("`{name}` is a built-in type name; declare it escaped, with `@js(name = \"{name}\")`"),

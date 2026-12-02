@@ -21,7 +21,11 @@ clippy:
 
 # Run the unit, snapshot and runtime tests (Node 26; TSGEN_SKIP_KOTLIN / TSGEN_SKIP_ZENA skip those toolchains)
 test *ARGS="":
-    RUST_BACKTRACE=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p ts-gen-abi -p ts-gen-bridge -p zena-bindgen {{ARGS}}
+    RUST_BACKTRACE=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p ts-gen-abi -p ts-gen-bridge -p zena-bindgen -p ts-gen-fuzz {{ARGS}}
+
+# Fuzz the IR: every oracle, or those named, over a range of seeds (--list, --seeds A..B, --secs N, --seed N)
+fuzz *ARGS="":
+    cargo +stable run -q --release -p ts-gen-fuzz -- {{ARGS}}
 
 # Run the bridge microbenchmarks (Node 26; BENCH=<dir> filters) and print a ns/op table
 bench:

@@ -3,6 +3,7 @@ members = [
     "abi",
     "bridge",
     "examples/zena-bindgen",
+    "fuzz",
     "integration-tests",
     "wasm-bindgen",
 ]

@@ -37,6 +37,7 @@ fn errors_are_positioned() {
 #[test]
 fn builtin_names_are_escaped() {
     ok("@js(name = \"Str\") class Str_ {}");
+    ok("f(e: err): arr<err>?;");
     bad("class Str {}", "`Str` is a built-in type name");
     bad(
         "enum err { @fallback E(Str); }",
@@ -44,6 +45,9 @@ fn builtin_names_are_escaped() {
     );
     bad("namespace arr {}", "built-in type name");
     bad("class A<Any> {}", "`Any` is a built-in type name");
+    for name in ["never", "bigint", "BigInt", "buffer", "mut"] {
+        bad(&format!("class {name} {{}}"), "is a built-in type name");
+    }
 }
 
 #[test]

@@ -109,9 +109,9 @@ copies the string into the language's carrier.
 * Keywords are contextual: `ir lib with namespace class interface enum
   extends static get set new export module throws mut fn as in`. A keyword is still a name
   where a name is expected: `get(name: str)` is a method named `get`.
-* **Built-in type names** are reserved: `unit`, `bool`, `i8`, `u8`, `i16`,
-  `u16`, `i32`, `u32`, `i53`, `u53`, `i64`, `u64`, `f16`, `f32`, `f64`,
-  `bigint`, `str`, `arr`, `future`, `fn`, `Any`, `err`, the boxes
+* **Built-in type names** are reserved: `unit`, `never`, `bool`, `i8`, `u8`,
+  `i16`, `u16`, `i32`, `u32`, `i53`, `u53`, `i64`, `u64`, `f16`, `f32`,
+  `f64`, `bigint`, `str`, `buffer`, `arr`, `future`, `fn`, `Any`, `err`, the boxes
   (`Bool`, `I8` … `F64`, `BigInt`, `Str`, `Unit`, `Vec`, `Arr`, `Tuple`).
   * A user declaration with one of these names is written under an escaped
     name, with `@js(name = "...")` carrying the JS name: `@js(name = "List")
@@ -2835,8 +2835,8 @@ ctype       = the canonical spelling of a type (§3)
   a member name (§13).
 * In a `ctype`, a type declared in a `module` block is the path
   `"spec".Name` (§3); `name` already admits the quoted segment.
-* A `jsentry` that's a bare path (the error class) and one that's a string
-  are told apart by token.
+* A `jsentry` that's a lone string is an arm's literal. A class match that
+  starts with a string goes on with `.`, `[` or `|`.
 
 ## 22. Future work
 

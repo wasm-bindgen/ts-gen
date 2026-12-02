@@ -481,3 +481,123 @@ class C<N: M> {
     );
     assert!(text.contains(r#"i(x: ."a-b"[]);"#), "{text}");
 }
+
+#[track_caller]
+fn type_reads_back(t: Type) {
+    let s = text::print_type(&t);
+    let back = text::parse_type(&s).unwrap_or_else(|e| panic!("{e}: {s}"));
+    assert_eq!(back, t, "{s}");
+}
+
+#[test]
+fn an_index_is_parenthesized_as_a_whole_vec() {
+    let index = Type::Index(Box::new(Type::named(["M"])), Box::new(Type::named(["K"])));
+    for mutable in [false, true] {
+        type_reads_back(Type::View {
+            mutable,
+            elem: Box::new(index.clone()),
+        });
+    }
+}
+
+#[test]
+fn a_view_of_a_path_headed_by_mut_is_parenthesized() {
+    for mutable in [false, true] {
+        type_reads_back(Type::View {
+            mutable,
+            elem: Box::new(Type::named(["mut", "A"])),
+        });
+    }
+}
+
+#[test]
+fn a_function_result_keeps_its_bare_throws() {
+    let function = |result: Type, throws: Option<Path>| {
+        Type::Fn(Box::new(FnType {
+            params: Vec::new(),
+            rest: false,
+            result,
+            throws,
+        }))
+    };
+    let inner = function(Type::Unit, Some(Path::err()));
+    type_reads_back(function(inner.clone(), Some(Path::new(["E"]))));
+    type_reads_back(function(inner.clone(), Some(Path::err())));
+    let src = "ir 1;\n\nf(): (fn() -> unit throws) throws E;\ng(): (fn() -> unit throws) throws;\n";
+    let ir = parse(src);
+    for d in &ir.items {
+        let Decl::Member(m) = d else { panic!() };
+        assert_eq!(m.result, inner);
+        assert!(m.throws.is_some());
+    }
+    assert_eq!(text::print(&ir), src);
+}
+
+#[test]
+fn an_error_class_takes_any_path() {
+    let src = "ir 1;\n\nenum E {\n  @js(.A) A(Str);\n  @js(\"m\".B | \"c-d\"[name = \"x\"]) B(Str);\n  @js(\"e-f\" | A) C(Str);\n  @js(\"lit\") D;\n}\n";
+    let ir = parse(src);
+    let Decl::Enum(e) = &ir.items[0] else {
+        panic!()
+    };
+    let classes = |arm: usize| -> Vec<Path> {
+        let preds = e.arms[arm].meta.attrs.js.classes().unwrap();
+        preds.iter().map(|p| p.class.clone()).collect()
+    };
+    assert_eq!(classes(0), [Path::rooted(["A"])]);
+    assert_eq!(
+        classes(1),
+        [Path::in_module("m", ["B"]), Path::new(["c-d"])]
+    );
+    assert_eq!(classes(2), [Path::new(["e-f"]), Path::new(["A"])]);
+    assert_eq!(e.arms[3].meta.attrs.js.literal(), Some("lit"));
+    assert_eq!(text::print(&ir), src);
+}
+
+#[test]
+fn a_parameter_type_named_union_isnt_the_flag() {
+    let src = "ir 1;\n\nf(a: (union.A), b: (union<u8>), c: (@js(null) union?), d: union, e: union union.A);\n";
+    let ir = parse(src);
+    let Decl::Member(m) = &ir.items[0] else {
+        panic!()
+    };
+    let flags: Vec<bool> = m.params.iter().map(|p| p.union).collect();
+    assert_eq!(flags, [false, false, false, false, true]);
+    assert_eq!(m.params[0].ty, Type::named(["union", "A"]));
+    assert_eq!(m.params[3].ty, Type::named(["union"]));
+    assert_eq!(m.params[4].ty, Type::named(["union", "A"]));
+    assert_eq!(text::print(&ir), src);
+}
+
+#[test]
+fn a_lone_mut_isnt_a_type() {
+    let e = text::parse_type("arr<mut>").unwrap_err();
+    assert_eq!(e.to_string(), "1:5: `mut` applies to a whole `T[]`");
+    assert!(text::parse("ir 1;\nf(): f64[mut];").is_err());
+    assert_eq!(
+        text::parse_type("mut.A").unwrap(),
+        Type::named(["mut", "A"])
+    );
+}
+
+#[test]
+fn the_built_in_err_is_a_type() {
+    let src = "ir 1;\n\nf(e: err): arr<err>?;\n";
+    let ir = parse(src);
+    let Decl::Member(m) = &ir.items[0] else {
+        panic!()
+    };
+    assert_eq!(m.params[0].ty, Type::named(["err"]));
+    assert_eq!(text::print(&ir), src);
+}
+
+#[test]
+fn a_view_of_buffer_elements_keeps_its_mut() {
+    let view = |mutable| Type::View {
+        mutable,
+        elem: Box::new(Type::Buffer),
+    };
+    assert_eq!(text::print_type(&view(false)), "*buffer");
+    type_reads_back(view(false));
+    type_reads_back(view(true));
+}

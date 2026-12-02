@@ -61,6 +61,11 @@ integration-tests/
 ├── tests/*.rs                 # hand-written integration tests
 ├── js/<lib-name>/             # backing JS packages for tests that run (file: deps)
 └── build.rs                   # generates per-test bindings via the library API
+
+fuzz/                          # ts-gen-fuzz: generators and oracles over the IR (fuzz/README.md)
+├── src/gen/                   # IR generators, each reading a `Source` of bytes
+├── src/oracle/                # one check per arrow of the IR's pipeline
+└── tests/smoke.rs             # every oracle over a fixed range of seeds
 ```
 
 ## Conventions
@@ -97,6 +102,7 @@ The `justfile` is the single source for repeatable commands:
 ```sh
 just test                # unit + snapshot tests
 just test-overwrite      # bless snapshots after intentional output changes
+just fuzz                # fuzz the IR (fuzz/README.md)
 just test-integration    # wasm-bindgen integration tests (needs wasm32 target)
 just clippy              # workspace clippy with -D warnings
 just fmt                 # apply rustfmt

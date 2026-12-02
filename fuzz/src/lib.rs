@@ -1,0 +1,107 @@
+//! A fuzzer for the ts-gen IR.
+//!
+//! The IR's pipeline is a chain of stages, and each should be total on what
+//! the one before accepts. A generator ([`gen`]) writes IRs from a
+//! [`Source`] of bytes, and an [`Oracle`] checks one arrow of the chain on
+//! each. A case is a function of its bytes, so a seed replays it and
+//! [`reduce`] shrinks it.
+
+pub mod gen;
+pub mod oracle;
+pub mod reduce;
+pub mod source;
+
+use std::cell::RefCell;
+use std::panic::{self, AssertUnwindSafe};
+
+pub use source::{seed_bytes, Source};
+
+/// What an oracle found wrong, with the input that shows it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failure {
+    pub message: String,
+    pub input: String,
+}
+
+impl Failure {
+    pub fn new(message: impl Into<String>, input: impl Into<String>) -> Failure {
+        Failure {
+            message: message.into(),
+            input: input.into(),
+        }
+    }
+
+    /// What tells this failure from another: its first lines, without the
+    /// positions in them.
+    pub fn kind(&self) -> String {
+        let head: Vec<&str> = self.message.lines().take(3).collect();
+        head.join("\n")
+            .chars()
+            .filter(|c| !c.is_ascii_digit())
+            .collect()
+    }
+}
+
+pub struct Oracle {
+    pub name: &'static str,
+    pub about: &'static str,
+    pub check: fn(&mut Source) -> Result<(), Failure>,
+}
+
+pub const ORACLES: &[Oracle] = &[oracle::text::ROUNDTRIP, oracle::text::REPARSE];
+
+pub fn oracle(name: &str) -> Option<&'static Oracle> {
+    ORACLES.iter().find(|o| o.name == name)
+}
+
+thread_local! {
+    static STAGED: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+/// Records the input about to be checked, for the report of a panic.
+pub fn stage(input: &str) {
+    STAGED.with(|s| {
+        let mut s = s.borrow_mut();
+        s.clear();
+        s.push_str(input);
+    });
+}
+
+/// Runs `oracle` on the case `bytes` name. A panic is a failure.
+pub fn run(oracle: &Oracle, bytes: &[u8]) -> Result<(), Failure> {
+    stage("");
+    let mut src = Source::new(bytes);
+    match panic::catch_unwind(AssertUnwindSafe(|| (oracle.check)(&mut src))) {
+        Ok(r) => r,
+        Err(payload) => {
+            let what = payload
+                .downcast_ref::<&str>()
+                .map(|s| s.to_string())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_else(|| "a panic".into());
+            Err(Failure::new(
+                format!("panic: {what}"),
+                STAGED.with(|s| s.borrow().clone()),
+            ))
+        }
+    }
+}
+
+/// Runs `oracle` on seed `seed`, reducing a failure to a smaller case of
+/// the same kind.
+pub fn run_seed(oracle: &Oracle, seed: u64, shrink: bool) -> Result<(), Failure> {
+    let bytes = seed_bytes(seed);
+    let failure = match run(oracle, &bytes) {
+        Ok(()) => return Ok(()),
+        Err(f) => f,
+    };
+    if !shrink {
+        return Err(failure);
+    }
+    let kind = failure.kind();
+    let small = reduce::reduce(
+        &bytes,
+        |b| matches!(run(oracle, b), Err(f) if f.kind() == kind),
+    );
+    Err(run(oracle, &small).err().unwrap_or(failure))
+}

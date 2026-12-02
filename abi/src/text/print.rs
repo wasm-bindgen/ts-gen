@@ -264,9 +264,9 @@ fn member(m: &Member) -> String {
     let params: Vec<String> = m.params.iter().map(param).collect();
     let _ = write!(s, "({})", params.join(", "));
     if matches!(m.kind, MemberKind::Get(_)) || m.result != Type::Unit {
-        // A function result without `throws` would take the member's.
+        // A function result would take the member's `throws`.
         match &m.result {
-            Type::Fn(f) if f.throws.is_none() && m.throws.is_some() => {
+            Type::Fn(f) if takes_throws(f) && m.throws.is_some() => {
                 let _ = write!(s, ": ({})", ty(&m.result));
             }
             t => {
@@ -299,10 +299,19 @@ fn param(p: &Param) -> String {
     let t = match (p.union, t.strip_prefix("@js(null) ")) {
         (true, Some(rest)) => format!("@js(null) union {rest}"),
         (true, None) => format!("union {t}"),
+        (false, _) if reads_as_union(&t) => format!("({t})"),
         (false, _) => t,
     };
     let _ = write!(s, "{}: {t}", name(&p.name));
     s
+}
+
+/// Whether a parameter's type starts with the name `union` and goes on,
+/// which would read as the `union` flag before a type.
+fn reads_as_union(t: &str) -> bool {
+    let t = t.strip_prefix("@js(null) ").unwrap_or(t);
+    t.strip_prefix("union")
+        .is_some_and(|rest| rest.starts_with(|c: char| !super::is_ident(&c.to_string())))
 }
 
 fn tparams(ps: &[TypeParam]) -> String {
@@ -351,11 +360,13 @@ fn type_path(p: &Path) -> String {
         .enumerate()
         .map(|(i, s)| {
             // `"str".X` would read back as a module path, and a lexical
-            // `str.X` is a validation error (§4).
+            // `str.X` is a validation error (§4). `err` is the one built-in
+            // that is a path.
             if i == 0
                 && p.base == Base::Lexical
                 && p.segments.len() == 1
-                && (BUILTIN_TYPE_NAMES.contains(&s.as_str()) || s == "mut")
+                && is_builtin_name(s)
+                && s != ERR
             {
                 quote(s)
             } else {
@@ -383,17 +394,25 @@ fn list(ts: &[Type]) -> String {
 fn is_primary(t: &Type) -> bool {
     !matches!(
         t,
-        Type::Nullable(..) | Type::Vec(_) | Type::Fn(_) | Type::View { .. }
+        Type::Nullable(..) | Type::Vec(_) | Type::Fn(_) | Type::View { .. } | Type::Index(..)
     )
 }
 
-/// The `T[]` that `*` or `*mut` applies to.
+/// The `T[]` that `*` or `*mut` applies to. A path headed by `mut` is
+/// parenthesized, since `*mut` reads first.
 fn whole_vec(t: &Type) -> String {
-    if is_primary(t) {
-        format!("{}[]", ty(t))
+    let elem = ty(t);
+    if is_primary(t) && !elem.starts_with("mut.") {
+        format!("{elem}[]")
     } else {
-        format!("({})[]", ty(t))
+        format!("({elem})[]")
     }
+}
+
+/// Whether a `throws` written after `f` would read as `f`'s own: it has
+/// none, or a bare one, which takes the next name as its enum.
+fn takes_throws(f: &FnType) -> bool {
+    f.throws.as_ref().is_none_or(Path::is_err)
 }
 
 /// The operand of a postfix operator: a function type whose tail would
@@ -435,9 +454,9 @@ pub(super) fn ty(t: &Type) -> String {
             }
             let mut s = format!("fn({})", ps.join(", "));
             if f.result != Type::Unit || f.throws.is_some() {
-                // A result that is itself a function without `throws` would
-                // take this function's `throws`.
-                let absorbs = matches!(&f.result, Type::Fn(g) if g.throws.is_none());
+                // A result that is itself a function would take this
+                // function's `throws`.
+                let absorbs = matches!(&f.result, Type::Fn(g) if takes_throws(g));
                 if absorbs && f.throws.is_some() {
                     let _ = write!(s, " -> ({})", ty(&f.result));
                 } else {
@@ -447,7 +466,10 @@ pub(super) fn ty(t: &Type) -> String {
             s.push_str(&throws(&f.throws));
             s
         }
-        Type::View { elem, .. } if **elem == Type::Buffer => "*buffer".into(),
+        Type::View {
+            mutable: false,
+            elem,
+        } if **elem == Type::Buffer => "*buffer".into(),
         Type::View { mutable, elem } => {
             let m = if *mutable { "mut " } else { "" };
             format!("*{m}{}", whole_vec(elem))

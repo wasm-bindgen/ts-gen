@@ -1147,6 +1147,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ts-gen-fuzz"
+version = "0.1.0"
+dependencies = [
+ "ts-gen-abi",
+]
+
+[[package]]
 name = "ts-gen-integration-tests"
 version = "0.0.0"
 dependencies = [
