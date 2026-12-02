@@ -130,10 +130,8 @@ fun Bucket.put(key: String, bodyBytes: ByteArray): tsgen.runtime.Future<Unit> {
 }
 
 fun Bucket.putWithView(key: String, bodyBytes: ByteArray): tsgen.runtime.Future<Unit> {
-    val v0 = tsgen.runtime.typedArray("Uint8Array", bodyBytes)
-    val r1 = fixtures.annotate.flat.Bucket_put_str_mut_u8(this, key.toJsString(), v0)
-    tsgen.runtime.copyInto(v0, bodyBytes)
-    return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.annotate.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
+    val r0 = fixtures.annotate.flat.Bucket_put_str_u8_2(this, key.toJsString(), tsgen.runtime.typedArray("Uint8Array", bodyBytes))
+    return tsgen.runtime.Future<Unit>(r0!!, { f -> val r1 = try { fixtures.annotate.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r1 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
 fun Bucket.upload(key: String, data: ByteArray): tsgen.runtime.Future<Unit> {
@@ -142,10 +140,8 @@ fun Bucket.upload(key: String, data: ByteArray): tsgen.runtime.Future<Unit> {
 }
 
 fun Bucket.uploadWithView(key: String, data: ByteArray): tsgen.runtime.Future<Unit> {
-    val v0 = tsgen.runtime.typedArray("Uint8Array", data)
-    val r1 = fixtures.annotate.flat.Bucket_upload_str_mut_u8(this, key.toJsString(), v0)
-    tsgen.runtime.copyInto(v0, data)
-    return tsgen.runtime.Future<Unit>(r1!!, { f -> val r2 = try { fixtures.annotate.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r2 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
+    val r0 = fixtures.annotate.flat.Bucket_upload_str_u8(this, key.toJsString(), tsgen.runtime.typedArray("Uint8Array", data))
+    return tsgen.runtime.Future<Unit>(r0!!, { f -> val r1 = try { fixtures.annotate.flat.get_unit(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r1 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorErr(f) })
 }
 
 external interface Incoming : JsAny

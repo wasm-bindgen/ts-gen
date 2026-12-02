@@ -112,7 +112,7 @@ declare function __write(p0: f64, p1: Float32Array): void;
 @external("tw:js/global", "write(f64,f32[])", "tw, throws:err")
 declare function __write2(p0: f64, p1: FixedArray<f32>): void;
 
-@external("tw:js/global", "write(f64,*mut f32[])", "tw, throws:err")
+@external("tw:js/global", "write(f64,*f32[])", "tw, throws:err")
 declare function __write3(p0: f64, p1: FixedArray<f32>): void;
 
 export function ___str_f64__array_in(a: array<var (externref | null, f64) | null>): FixedArray<(String, f64)> {

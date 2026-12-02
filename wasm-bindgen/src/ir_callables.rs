@@ -692,7 +692,10 @@ fn restated(
                     a.name == b.name
                         && (a.type_ref == stated[k][j]
                             || buffers[k][j]
-                                && a.slice_mode == Some(ts_gen::ir::SliceModeHint::View)
+                                && matches!(
+                                    a.slice_mode,
+                                    Some(ts_gen::ir::SliceModeHint::View { .. })
+                                )
                                 && matches!(a.type_ref, TypeRef::TypedSlice(..)))
                 })
     };
@@ -800,7 +803,8 @@ fn matching(
     use super::ir_types::Arg;
     // A slice the callee views, rather than copies.
     let view = |t: &TypeRef, mode| {
-        matches!(t, TypeRef::TypedSlice(..)) && mode == Some(ts_gen::ir::SliceModeHint::View)
+        matches!(t, TypeRef::TypedSlice(..))
+            && matches!(mode, Some(ts_gen::ir::SliceModeHint::View { .. }))
     };
     let candidates: Vec<usize> = (0..overloads.len())
         .filter(|&i| {

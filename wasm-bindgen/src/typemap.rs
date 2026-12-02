@@ -4472,8 +4472,15 @@ pub fn param_slice_mode(
     // lets one hint cover a union whose other alternatives (the
     // typed-array handle overload) aren't slices.
     match (p.slice_mode, inferred) {
+        // `impl BufferSourceLike` takes a shared `&[u8]`, which a written
+        // view would be written behind.
+        (Some(ts_gen::ir::SliceModeHint::View { mutable: true }), Some(_))
+            if crate::signatures::is_buffer(ty) =>
+        {
+            Some(SliceMode::Copy)
+        }
         (Some(hint), Some(_)) => Some(match hint {
-            ts_gen::ir::SliceModeHint::View
+            ts_gen::ir::SliceModeHint::View { .. }
                 if matches!(
                     ty,
                     TypeRef::TypedSlice(_, ts_gen::ir::SharedMemory::Rejected)
@@ -4481,7 +4488,7 @@ pub fn param_slice_mode(
             {
                 SliceMode::UnsharedView
             }
-            ts_gen::ir::SliceModeHint::View => SliceMode::View,
+            ts_gen::ir::SliceModeHint::View { .. } => SliceMode::View,
             ts_gen::ir::SliceModeHint::Array => SliceMode::Array,
             ts_gen::ir::SliceModeHint::Copy => SliceMode::Copy,
         }),
@@ -5186,16 +5193,19 @@ mod tests {
                 p.slice_mode = Some(h);
                 p
             };
-            assert_eq!(mode(&hinted(typed(), H::View)), Some(SliceMode::View));
+            assert_eq!(
+                mode(&hinted(typed(), H::View { mutable: false })),
+                Some(SliceMode::View)
+            );
             let unshared = TypeRef::TypedSlice(E::U8, ts_gen::ir::SharedMemory::Rejected);
             assert_eq!(
-                mode(&hinted(unshared.clone(), H::View)),
+                mode(&hinted(unshared.clone(), H::View { mutable: false })),
                 Some(SliceMode::UnsharedView)
             );
             assert_eq!(
                 mode(&hinted(
                     unshared.clone().with_empties(Nullability::Undefined),
-                    H::View
+                    H::View { mutable: false }
                 )),
                 Some(SliceMode::UnsharedView)
             );
@@ -5205,12 +5215,21 @@ mod tests {
             );
             assert_eq!(mode(&cp("xs", unshared)), Some(SliceMode::Copy));
             assert_eq!(mode(&hinted(typed(), H::Array)), Some(SliceMode::Array));
-            assert_eq!(mode(&hinted(numbers(), H::View)), Some(SliceMode::View));
+            assert_eq!(
+                mode(&hinted(numbers(), H::View { mutable: false })),
+                Some(SliceMode::View)
+            );
             // A string slice has no mode to select (its only shape is a
             // fresh `Array`), so a hint on it is dropped by shape.
             let string_slice = TypeRef::Array(Box::new(TypeRef::String));
-            assert_eq!(mode(&hinted(string_slice, H::View)), None);
-            assert_eq!(mode(&hinted(TypeRef::ident("Plain"), H::View)), None);
+            assert_eq!(
+                mode(&hinted(string_slice, H::View { mutable: false })),
+                None
+            );
+            assert_eq!(
+                mode(&hinted(TypeRef::ident("Plain"), H::View { mutable: false })),
+                None
+            );
         });
     }
 

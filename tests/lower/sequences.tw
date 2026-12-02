@@ -28,7 +28,7 @@ write(offset: f64, data: Float32Array) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: f32[]) throws;
 /// * `data` - copied by the callee
-write(offset: f64, data: *mut f32[]) throws;
+write(offset: f64, data: *f32[]) throws;
 
 class Uint8Array {}
 

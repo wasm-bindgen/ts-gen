@@ -35,6 +35,14 @@ export declare function keepUnsharedView(data: Uint8Array<ArrayBuffer>): void;
 /** @param data {@slice view} */
 export declare function keepSharedView(data: Uint8Array<ArrayBufferLike> | number[]): void;
 
+// `{@slice mut view}` says the callee writes into the view too, so Rust lends
+// `&mut [T]`. An atomics build has no form of an unshared one: a copy's
+// writes would never reach the slice.
+/** @param buf {@slice mut view} filled by the host */
+export declare function fillView(buf: Uint8Array): void;
+/** @param buf {@slice mut view} */
+export declare function fillUnsharedView(buf: Uint8Array<ArrayBuffer>): void;
+
 export interface Target {
   /** The write destination. {@slice view} */
   buffer?: Float64Array | number[];

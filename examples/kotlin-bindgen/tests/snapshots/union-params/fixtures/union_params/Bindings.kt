@@ -309,9 +309,7 @@ fun hash(data: ByteArray) {
  * * `data`
  */
 fun hashWithView(data: ByteArray) {
-    val v0 = tsgen.runtime.typedArray("Uint8Array", data)
-    try { fixtures.union_params.flat.hash_mut_u8(v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    tsgen.runtime.copyInto(v0, data)
+    try { fixtures.union_params.flat.hash_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 /**
@@ -332,9 +330,7 @@ fun hashText(data: ByteArray) {
  * * `data`
  */
 fun hashTextWithView(data: ByteArray) {
-    val v0 = tsgen.runtime.typedArray("Uint8Array", data)
-    try { fixtures.union_params.flat.hashText_mut_u8(v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    tsgen.runtime.copyInto(v0, data)
+    try { fixtures.union_params.flat.hashText_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 /**
@@ -348,9 +344,7 @@ fun hashBytes(data: ByteArray) {
  * * `data`
  */
 fun hashBytesWithView(data: ByteArray) {
-    val v0 = tsgen.runtime.typedArray("Uint8Array", data)
-    try { fixtures.union_params.flat.hashBytes_mut_u8(v0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    tsgen.runtime.copyInto(v0, data)
+    try { fixtures.union_params.flat.hashBytes_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 /**
@@ -364,7 +358,7 @@ fun hashBytes(data: Uint8Array) {
  * * `data`
  */
 fun hashBytesWithVec(data: ByteArray) {
-    try { fixtures.union_params.flat.hashBytes_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.union_params.flat.hashBytes_u8_2(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun Frame(): Frame {

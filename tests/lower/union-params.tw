@@ -73,17 +73,17 @@ boxed(): Box<BufferSource> throws;
 /// * `data`
 hash(data: buffer) throws;
 /// * `data`
-hash(data: *mut u8[]) throws;
+hash(data: *u8[]) throws;
 /// * `data`
 hashText(data: str) throws;
 /// * `data`
 hashText(data: buffer) throws;
 /// * `data`
-hashText(data: *mut u8[]) throws;
+hashText(data: *u8[]) throws;
 /// * `data`
 hashBytes(data: buffer) throws;
 /// * `data`
-hashBytes(data: *mut u8[]) throws;
+hashBytes(data: *u8[]) throws;
 /// * `data`
 hashBytes(data: Uint8Array) throws;
 /// * `data`

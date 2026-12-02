@@ -481,6 +481,23 @@ callee neither retains the buffer past the call nor re-enters wasm —
 ts-gen never infers it, and emits it explicitly rather than as the
 bare default so the assertion is greppable in generated code.
 
+`{@slice mut view}` asserts the same, and that the callee writes into the
+view, so the slice is `&mut [T]` and the writes land in it:
+
+```ts
+/** @param buf {@slice mut view} filled by the host */
+fillView(buf: Uint8Array): void;
+```
+
+```rs
+pub fn fill_view(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
+```
+
+A `view` without `mut` is a shared `&[T]`, which the callee must only
+read. An unshared `mut view` has no atomics form: a copy's writes would
+never reach the slice, so it's emitted only without
+`target_feature = "atomics"`.
+
 A property retains its value, so a view could outlive the call that set
 it: on a property's setter, `view` reads as `copy`, with a warning, as
 the IR offers only the setter's copy.
@@ -615,7 +632,10 @@ digest(float32_array);     // the typed array itself
 `slice = "copy"` makes the bytes a fresh `Uint8Array` the callee owns,
 and is a no-op for the classes. A `{@slice view}` hint, the author
 asserting the callee reads the bytes before it returns, makes them a
-view of linear memory instead (`slice = "view"`). Where `undefined`
+view of linear memory instead (`slice = "view"`). `impl BufferSourceLike`
+takes a shared `&[u8]`, so under `{@slice mut view}` its bytes stay a
+copy, and the `&mut [u8]` view is the `_with_slice` overload's without
+`--experimental-generic-mono`. Where `undefined`
 can't be omitted the argument is `Option<impl js_sys::BufferSourceLike>`,
 still taking a class, and a `None` names its type (`None::<&[u8]>`). A
 list's elements arrive as an `Array` of buffers, bytes as `Uint8Array`

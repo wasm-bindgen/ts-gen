@@ -1316,13 +1316,14 @@ rely on, which is all that lets a profile choose how to lend:
   a typed array's storage, so the bridge copies it out, and for `*mut T[]`
   copies the typed array back over the same array after the call. A `host`
   typed array is passed as it is.
-* `*T[]` (read) vs `*mut T[]` (write) matters only where there's a copy:
-  a callee that writes through a `*T[]` writes into storage that may or
-  may not be the language's.
-* The producer writes `*mut T[]` for a `{@slice view}` hint, which says
-  only that the callee uses the array during the call, not whether it
-  writes: a hinted `getRandomValues(buf)` fills the caller's array under
-  every profile. `*T[]` is for a producer that knows the callee only reads.
+* `*T[]` says the callee only reads, `*mut T[]` that it writes too. Under
+  a copy only a `*mut T[]` is written back, and a generator may lend a
+  `*T[]` as shared and a `*mut T[]` as exclusive (Rust `&[T]`, `&mut [T]`),
+  so a callee that writes through a `*T[]` is a declaration error.
+* The producer writes `*T[]` for a `{@slice view}` hint and `*mut T[]` for
+  `{@slice mut view}`, which says the callee writes into it: a hinted
+  `getRandomValues(buf)` is `{@slice mut view}`, and fills the caller's
+  array under every profile.
 * `*T[]?` and `*mut T[]?` are absent as `T[]?` is (`len = u32::MAX`,
   `ref.null`, or a null `externref`), and JS sees the absent value of the
   position.

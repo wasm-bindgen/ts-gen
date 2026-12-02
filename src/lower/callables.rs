@@ -1670,7 +1670,7 @@ impl Lowerer<'_> {
             .enumerate()
             .map(|(i, p)| {
                 let pcx = Tcx {
-                    view: !cx.export && p.slice_mode == Some(SliceModeHint::View),
+                    view: !cx.export && matches!(p.slice_mode, Some(SliceModeHint::View { .. })),
                     ..cx.param(&p.name)
                 };
                 // A literal the call fills isn't the caller's to give.
@@ -1686,8 +1686,8 @@ impl Lowerer<'_> {
                 // An export receives JS `null` as its own absence.
                 if cx.export {
                     arms = fold_absent(arms, false);
-                } else if p.slice_mode == Some(SliceModeHint::View) {
-                    arms = with_views(arms);
+                } else if let Some(SliceModeHint::View { mutable }) = p.slice_mode {
+                    arms = with_views(arms, mutable);
                 }
                 let admits_undefined = arms.iter().any(|a| matches!(a, Arm::Undefined));
                 (arms, admits_undefined)
@@ -2085,21 +2085,17 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
         .collect()
 }
 
-/// `{@slice view}`: a `*mut T[]` view beside each `T[]` copy, and a
-/// `*mut u8[]` beside a `buffer`, zero-copy over a memory (IR.md §11). The
-/// hint doesn't say whether the callee writes, so the view is the one whose
-/// writes always land.
-fn with_views(arms: Vec<Arm>) -> Vec<Arm> {
+/// `{@slice view}`: a `*T[]` view beside each `T[]` copy, and a `*u8[]`
+/// beside a `buffer`, zero-copy over a memory (IR.md §11). `{@slice mut
+/// view}` says the callee writes into it too, as `*mut T[]`.
+fn with_views(arms: Vec<Arm>, mutable: bool) -> Vec<Arm> {
     let view = |t: &abi::Type| {
         let elem = match t {
             abi::Type::Vec(e) => e.clone(),
             abi::Type::Buffer => Box::new(abi::Type::Scalar(abi::Scalar::U8)),
             _ => return None,
         };
-        Some(abi::Type::View {
-            mutable: true,
-            elem,
-        })
+        Some(abi::Type::View { mutable, elem })
     };
     let mut out: Vec<Arm> = Vec::new();
     for a in arms {

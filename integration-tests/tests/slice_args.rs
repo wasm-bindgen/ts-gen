@@ -85,6 +85,9 @@ fn a_buffer_is_written_as_either_class() {
     assert_eq!(peek_bytes_with_typed_array(&bytes), "whole:Uint8Array(1,2)");
     assert_eq!(peek_bytes_with_uint8_array(&bytes), "whole:Uint8Array(1,2)");
     assert_eq!(peek_bytes_with_slice(&[1, 2]), "view:Uint8Array(1,2)");
+    let mut written = [1, 2, 3];
+    scramble_with_slice(&mut written);
+    assert_eq!(written, [3, 2, 1]);
     assert_eq!(decode_with_slice(&[1]), "utf-8:Uint8Array(1)");
 }
 

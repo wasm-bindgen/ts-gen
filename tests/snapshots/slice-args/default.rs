@@ -886,6 +886,38 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
+    #[wasm_bindgen(js_name = "scramble")]
+    fn __scramble(data: BufferSource);
+}
+#[doc = " * `data`"]
+pub fn scramble(data: impl ::core::convert::Into<BufferSource>) {
+    __scramble(data.into())
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "scramble")]
+    fn __try_scramble(data: BufferSource) -> Result<(), JsValue>;
+}
+#[doc = " * `data`"]
+pub fn try_scramble(data: impl ::core::convert::Into<BufferSource>) -> Result<(), JsValue> {
+    __try_scramble(data.into())
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(js_name = "scramble")]
+    pub fn scramble_with_slice(#[wasm_bindgen(slice = "view")] data: &mut [u8]);
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "scramble")]
+    pub fn try_scramble_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &mut [u8],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
     #[wasm_bindgen(js_name = "peekAs")]
     fn __peek_as(label: &str, data: BufferSource) -> String;
 }

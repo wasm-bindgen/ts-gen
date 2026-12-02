@@ -954,15 +954,16 @@ pub struct Param {
     pub slice_mode: Option<SliceModeHint>,
 }
 
-/// A slice mode named by a `{@slice view|array|copy}` JSDoc inline tag,
-/// mapping 1:1 to wasm-bindgen's `#[wasm_bindgen(slice = "..")]`.
+/// A slice mode named by a `{@slice view|mut view|array|copy}` JSDoc
+/// inline tag, mapping to wasm-bindgen's `#[wasm_bindgen(slice = "..")]`.
 ///
 /// `View` is the author asserting, as a fact about the host API, that the
 /// callee neither retains the buffer past the call nor re-enters wasm —
-/// ts-gen never infers it.
+/// ts-gen never infers it. `mut view` says the callee also writes into it,
+/// so Rust takes `&mut [T]` and the IR `*mut T[]`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SliceModeHint {
-    View,
+    View { mutable: bool },
     Array,
     Copy,
 }
@@ -971,7 +972,8 @@ impl SliceModeHint {
     /// Parse the mode name from a `{@slice <mode>}` tag.
     pub fn parse(name: &str) -> Option<Self> {
         match name {
-            "view" => Some(Self::View),
+            "view" => Some(Self::View { mutable: false }),
+            "mut view" => Some(Self::View { mutable: true }),
             "array" => Some(Self::Array),
             "copy" => Some(Self::Copy),
             _ => None,

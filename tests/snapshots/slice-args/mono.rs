@@ -837,6 +837,14 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch)]
+    pub fn scramble(
+        #[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike,
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
     #[doc = " * `data` - read before the call returns"]
     #[wasm_bindgen(catch, js_name = "peekAs")]
     pub fn peek_as(

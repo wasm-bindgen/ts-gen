@@ -2484,13 +2484,14 @@ pub fn generate_concrete_params(
             } else if matches!(p.type_ref, TypeRef::Null) {
                 super::null_arms::marker()
             } else {
-                typemap::to_syn_type(
+                let ty = typemap::to_syn_type(
                     &p.type_ref,
                     TypePosition::ARGUMENT,
                     cgctx,
                     scope,
                     from_module,
-                )
+                );
+                mut_view(p, ty, cgctx, scope)
             };
             quote! { #attr #name: #ty }
         })
@@ -2621,6 +2622,64 @@ fn bound_name(bound: &TokenStream) -> Option<String> {
 /// it. Cross-overload dedup compares these so two expansions collapse only
 /// when their rendered signatures coincide.
 pub(crate) fn render_param_type(
+    param: &ConcreteParam,
+    cgctx: Option<&CodegenContext<'_>>,
+    scope: ScopeId,
+    from_module: &ts_gen::ir::ModuleContext,
+) -> TokenStream {
+    let ty = render_shared_param_type(param, cgctx, scope, from_module);
+    mut_view(param, ty, cgctx, scope)
+}
+
+/// A `{@slice mut view}` slice is `&mut [T]`: the callee writes through the
+/// view, so a shared borrow would be written behind (IR.md §11).
+fn mut_view(
+    param: &ConcreteParam,
+    ty: TokenStream,
+    cgctx: Option<&CodegenContext<'_>>,
+    scope: ScopeId,
+) -> TokenStream {
+    if param.slice_mode != Some(ts_gen::ir::SliceModeHint::View { mutable: true })
+        || !matches!(
+            typemap::param_slice_mode(param, cgctx, scope),
+            Some(typemap::SliceMode::View | typemap::SliceMode::UnsharedView)
+        )
+    {
+        return ty;
+    }
+    fn make_mut(t: &mut syn::Type) -> bool {
+        match t {
+            syn::Type::Reference(r) if matches!(*r.elem, syn::Type::Slice(_)) => {
+                r.mutability = Some(Default::default());
+                true
+            }
+            syn::Type::Path(p) => {
+                p.path
+                    .segments
+                    .last_mut()
+                    .is_some_and(|s| match &mut s.arguments {
+                        syn::PathArguments::AngleBracketed(a) if s.ident == "Option" => {
+                            a.args.iter_mut().any(|a| match a {
+                                syn::GenericArgument::Type(t) => make_mut(t),
+                                _ => false,
+                            })
+                        }
+                        _ => false,
+                    })
+            }
+            _ => false,
+        }
+    }
+    let Ok(mut t) = syn::parse2::<syn::Type>(ty.clone()) else {
+        return ty;
+    };
+    match make_mut(&mut t) {
+        true => quote! { #t },
+        false => ty,
+    }
+}
+
+fn render_shared_param_type(
     param: &ConcreteParam,
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,

@@ -614,7 +614,7 @@ declare function __boxed(): Box<BufferSourceBox>;
 @external("tw:js/global", "hash(buffer)", "tw, throws:err")
 declare function __hash(p0: FixedArray<u8>): void;
 
-@external("tw:js/global", "hash(*mut u8[])", "tw, throws:err")
+@external("tw:js/global", "hash(*u8[])", "tw, throws:err")
 declare function __hash2(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "hashText(str)", "tw, throws:err")
@@ -623,13 +623,13 @@ declare function __hashText(p0: String): void;
 @external("tw:js/global", "hashText(buffer)", "tw, throws:err")
 declare function __hashText2(p0: FixedArray<u8>): void;
 
-@external("tw:js/global", "hashText(*mut u8[])", "tw, throws:err")
+@external("tw:js/global", "hashText(*u8[])", "tw, throws:err")
 declare function __hashText3(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "hashBytes(buffer)", "tw, throws:err")
 declare function __hashBytes(p0: FixedArray<u8>): void;
 
-@external("tw:js/global", "hashBytes(*mut u8[])", "tw, throws:err")
+@external("tw:js/global", "hashBytes(*u8[])", "tw, throws:err")
 declare function __hashBytes2(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "hashBytes(Uint8Array)", "tw, throws:err")

@@ -736,7 +736,7 @@ fn tour(mode: &str, recorded: &str) {
 /// `set:E` (a foreign exception as the fallback arm), a future rejects
 /// through `reject<E>`, a suspend lambda is a callback's or a parameter's
 /// future, `T[]` and `arr<T>` copy into Kotlin arrays and lists, a
-/// `{@slice view}` parameter the producer lowers is written into, a spread
+/// `{@slice mut view}` parameter the producer lowers is written into, a spread
 /// parameter is a vararg, a task waits for a callback, an enum's function
 /// arm is a Kotlin lambda, a future of a type parameter settles, host
 /// type arguments stay typed, a fulfilled future whose value is no `T`

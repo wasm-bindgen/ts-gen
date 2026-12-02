@@ -14,6 +14,12 @@ export const keepUnsharedView = (data) => {
 export const keepSharedView = (data) => {
   kept = data;
 };
+export const fillView = (buf) => {
+  buf.fill(7);
+};
+export const fillUnsharedView = (buf) => {
+  buf.fill(6);
+};
 export const first = () => Number(kept[0]);
 export const entries = describe;
 export const digest = describe;

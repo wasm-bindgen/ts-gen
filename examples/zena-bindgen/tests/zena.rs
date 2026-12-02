@@ -893,7 +893,7 @@ fn errors_reach_the_caller() {
     );
 }
 
-/// A `{@slice view}` parameter is the caller's array for the call: with no
+/// A `{@slice mut view}` parameter is the caller's array for the call: with no
 /// memory to view, what the callee writes into it is in the Zena array
 /// when the call returns.
 #[test]
