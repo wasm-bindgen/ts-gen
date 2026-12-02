@@ -17,3 +17,7 @@ export tw:call:fn(i8)->i8
 export tw:drop:fn(u8)->u8
 export tw:drop:fn(u16)->u16
 export tw:drop:fn(i8)->i8
+export tw:call:fn(u8)->i16
+export tw:call:fn(u8)->u32
+export tw:drop:fn(u8)->i16
+export tw:drop:fn(u8)->u32

@@ -12,14 +12,14 @@ use std::fmt::Write;
 use std::rc::Rc;
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{location, Keyed, Role};
+use ts_gen_abi::key::{location, Keyed, Role, Trust};
 use ts_gen_abi::layout::{native_size, EnumLayout, Host, Kind, Pos, Repr, Signature};
 use ts_gen_abi::profile::{Carrier, Encoding, Results, StrCarrier, Throws};
 use ts_gen_abi::protocol;
 use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
 use crate::form::Space;
-use crate::js::{is_ident, js_str, lit, lowers_alloc, prop, Body, Glue, Mode, Side};
+use crate::js::{is_ident, js_str, lit, lowers_alloc, prop, Body, Glue, Mode};
 use crate::plan;
 use crate::{unsupported, Error, Result};
 
@@ -486,19 +486,22 @@ impl<'a, 'b> Glue<'a, 'b> {
     }
 
     /// Sorts the function and future types by the signatures that reach
-    /// them (§10): an import's, or an export's and a box operation's. A
-    /// box may hold user code's value, and a function the language boxes
-    /// may be called by it.
+    /// them (§10): a trusted binding's, or an untrusted binding's and a
+    /// box operation's. A box may hold an untrusted value, and a function
+    /// the language boxes may be called by untrusted code.
     pub(crate) fn sides(&mut self, plan: &plan::Plan<'a>) {
-        let (mut host, mut user) = (HashSet::new(), HashSet::new());
-        let (mut hs, mut us) = (HashSet::new(), HashSet::new());
+        let (mut trusted, mut untrusted) = (HashSet::new(), HashSet::new());
+        let (mut ts, mut us) = (HashSet::new(), HashSet::new());
         for func in &plan.funcs {
             match &func.op {
-                plan::Op::Member(_) => self.reach_sig(&func.sig, &mut host, &mut hs),
-                plan::Op::Box(r) | plan::Op::ArrGet(r) | plan::Op::TryUnbox(r) => {
-                    self.reach(r, &mut user, &mut us)
+                plan::Op::Member(k) if k.trust == Trust::Trusted => {
+                    self.reach_sig(&func.sig, &mut trusted, &mut ts)
                 }
-                plan::Op::Unbox { repr, .. } => self.reach(repr, &mut user, &mut us),
+                plan::Op::Member(_) => self.reach_sig(&func.sig, &mut untrusted, &mut us),
+                plan::Op::Box(r) | plan::Op::ArrGet(r) | plan::Op::TryUnbox(r) => {
+                    self.reach(r, &mut untrusted, &mut us)
+                }
+                plan::Op::Unbox { repr, .. } => self.reach(repr, &mut untrusted, &mut us),
                 _ => {}
             }
         }
@@ -510,12 +513,15 @@ impl<'a, 'b> Glue<'a, 'b> {
             for v in self.mono_variants(&k).unwrap_or_default() {
                 let targs = self.mono_targs.get(&v.key).cloned().unwrap_or_default();
                 if let Ok(sig) = self.l.member(&v, &targs) {
-                    self.reach_sig(&sig, &mut user, &mut us);
+                    match k.trust {
+                        Trust::Trusted => self.reach_sig(&sig, &mut trusted, &mut ts),
+                        Trust::Untrusted => self.reach_sig(&sig, &mut untrusted, &mut us),
+                    }
                 }
             }
         }
-        self.host_types = host;
-        self.user_types = user;
+        self.trusted_types = trusted;
+        self.untrusted_types = untrusted;
     }
 
     fn reach_sig(&self, sig: &Signature, out: &mut HashSet<String>, seen: &mut HashSet<String>) {
@@ -650,7 +656,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line(format!(
                 "const env = f[$flagged] === undefined ? h : {reg}.call(f);"
             ));
-            let m = g.mode(g.type_side(&f));
+            let m = g.mode(g.type_trust(&f));
             g.entry_call(&mut b, &export, &sig, &args, None, m)?;
             if fold {
                 b.close("} catch (e) {");
@@ -962,7 +968,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 }
                 let args = entry_args(sig, k.member, binds, None);
                 let on_raw = format!("{reg2}.pair(this, {{r}}, {drop});");
-                g.entry_call(b, &k.key, sig, &args, Some(&on_raw), g.mode(Side::User))
+                g.entry_call(b, &k.key, sig, &args, Some(&on_raw), g.mode(k.trust))
             })?;
         }
         let _ = writeln!(s, "{}", class_member(b.finish("  constructor(...a)")));
@@ -1014,7 +1020,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 let handle = (!k.member.is_static)
                     .then(|| format!("{reg2}.unwrap(this, {var2}, {})", js_str(&cname2)));
                 let args = entry_args(sig, k.member, binds, handle);
-                g.entry_call(b, &k.key, sig, &args, None, g.mode(Side::User))
+                g.entry_call(b, &k.key, sig, &args, None, g.mode(k.trust))
             })?;
             let _ = writeln!(s, "{}", class_member(b.finish(&head)));
         }
@@ -1046,7 +1052,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         };
         self.dispatch(&mut b, js, arms, false, &mut |g, b, k, sig, binds| {
             let args = entry_args(sig, k.member, binds, None);
-            g.entry_call(b, &k.key, sig, &args, None, g.mode(Side::User))
+            g.entry_call(b, &k.key, sig, &args, None, g.mode(k.trust))
         })?;
         Ok(b.finish(&head))
     }

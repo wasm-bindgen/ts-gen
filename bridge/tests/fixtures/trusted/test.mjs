@@ -1,4 +1,18 @@
+import { registerHooks } from "node:module";
 import { assert, lang } from "./harness.mjs";
+
+// Node has no `cloudflare:` modules, and the package and URL load from here.
+const local = {
+  "cloudflare:workers": "./host.mjs",
+  "some-package": "./package.mjs",
+  "https://esm.sh/remote": "./remote.mjs",
+};
+registerHooks({
+  resolve: (spec, cx, next) =>
+    spec in local
+      ? { url: new URL(local[spec], import.meta.url).href, shortCircuit: true }
+      : next(spec, cx),
+});
 
 class Request {}
 class Probe {}
@@ -7,7 +21,7 @@ for (const m of ["u8", "f64", "str", "bytes", "nums", "pair", "method", "request
     return this.next;
   };
 }
-for (const m of ["on", "both"]) {
+for (const m of ["on", "both", "mixed"]) {
   Probe.prototype[m] = function (cb) {
     this.cb = cb;
   };
@@ -43,18 +57,22 @@ const impl = {
   "tw:drop:fn(u8)->u8": () => {},
   "tw:drop:fn(u16)->u16": () => {},
   "tw:drop:fn(i8)->i8": () => {},
+  "tw:call:fn(u8)->i16": (env, x) => x,
+  "tw:call:fn(u8)->u32": (env, x) => x,
+  "tw:drop:fn(u8)->i16": () => {},
+  "tw:drop:fn(u8)->u32": () => {},
 };
 L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm"), { "test:impl": impl }));
-// The receiver is user code's own object: its results are still an
-// import's.
+// The receiver is user code's own object: its results are still a
+// global's, which the host builds.
 const p = new Probe();
 const call = (key, next) => {
   p.next = next;
   return L.call(key, p);
 };
 
-// The same wrong values: trusted as an import's results, a `TypeError` as
-// an export's arguments.
+// The same wrong values: trusted as a global import's results, a
+// `TypeError` as an export's arguments.
 assert.equal(call("Probe#u8()", 300), 44);
 L.throwsType(() => app.u8(300), /u8/);
 assert.equal(call("Probe#f64()", "2.5"), 2.5);
@@ -114,8 +132,8 @@ L.throwsType(() => L.call("unbox:u8", 300), /u8/);
 L.throwsType(() => L.call("arr:get<u8>", [300], 0), /u8/);
 assert.equal(L.call("unboxUnchecked:u8", 300), 44);
 
-// A function or future type takes the side of the signatures that reach
-// it. A callback only imports take is the host's to call, so its
+// A function or future type takes the trust of the signatures that reach
+// it. A callback only trusted imports take is the host's to call, so its
 // arguments are trusted. One an export returns is user code's to call,
 // and so is one that goes both ways.
 L.call("Probe#on(fn(u8)->u8)", p, 8);
@@ -127,8 +145,8 @@ L.call("Probe#both(fn(u16)->u16)", p, 16);
 L.throwsType(() => p.cb(-1), /u16/);
 L.throwsType(() => app.shared()(-1), /u16/);
 
-// So with a JS function's result: one an import returned is the host's,
-// one an export was passed is user code's.
+// So with a JS function's result: one a trusted import returned is the
+// host's, one an export was passed is user code's.
 assert.equal(L.call("call:fn()->u8", call("Probe#hostFn()", () => 300)), 44);
 assert.equal(app.run(() => 7), 7);
 L.throwsType(() => app.run(() => 300), /i8/);
@@ -154,5 +172,33 @@ const err = L.ex["tag:err"];
   // What isn't a future is the language's failure in every setting.
   L.throwsType(() => L.call("future:get<u8>", {}), /a future/);
 }
+
+// A module only the host provides, named by a scheme no fetch loads, is
+// trusted. A package, a relative path or a URL is code the host loads.
+const { Env } = await import("cloudflare:workers");
+const { Pkg } = await import("some-package");
+const { Lib } = await import("./lib.mjs");
+const { Remote } = await import("https://esm.sh/remote");
+Env.next = 300;
+assert.equal(L.call("Env.u8()"), 44);
+for (const [C, key] of [
+  [Pkg, "Pkg.u8()"],
+  [Lib, "Lib.u8()"],
+  [Remote, "Remote.u8()"],
+]) {
+  C.next = 300;
+  L.throwsType(() => L.call(key), /u8/);
+  C.next = 7;
+  assert.equal(L.call(key), 7);
+}
+
+// A callback only a trusted module takes is trusted; one an untrusted
+// module takes too is validated, wherever it's called from.
+L.call("Env.on(fn(u8)->i16)", 32);
+assert.equal(Env.cb(300), 44);
+L.call("Probe#mixed(fn(u8)->u32)", p, 33);
+L.throwsType(() => p.cb(300), /u8/);
+L.call("Pkg.mixed(fn(u8)->u32)", 34);
+L.throwsType(() => Pkg.cb(300), /u8/);
 
 console.log("ok");

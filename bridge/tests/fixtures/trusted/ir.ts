@@ -25,6 +25,7 @@ class Probe {
   maybe(): Request?;
   on(cb: fn(u8) -> u8);
   both(cb: fn(u16) -> u16);
+  mixed(cb: fn(u8) -> u32);
   hostFn(): fn() -> u8;
   later(): future<u8>;
 }
@@ -44,4 +45,34 @@ export namespace app {
   shared(): fn(u16) -> u16;
   run(f: fn() -> i8): i8;
   wait(f: future<i8>): bool;
+}
+
+module "cloudflare:workers" {
+  class Env {
+    static u8(): u8;
+    static on(cb: fn(u8) -> i16);
+  }
+  export { Env };
+}
+
+module "some-package" {
+  class Pkg {
+    static u8(): u8;
+    static mixed(cb: fn(u8) -> u32);
+  }
+  export { Pkg };
+}
+
+module "./lib.mjs" {
+  class Lib {
+    static u8(): u8;
+  }
+  export { Lib };
+}
+
+module "https://esm.sh/remote" {
+  class Remote {
+    static u8(): u8;
+  }
+  export { Remote };
 }

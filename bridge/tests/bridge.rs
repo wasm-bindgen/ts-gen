@@ -768,8 +768,8 @@ fixtures! {
     unions => "unions",
 }
 
-/// An import's glue tests its result against the type only when the
-/// host's side is validated (§10).
+/// A global import's glue tests its result against the type only when
+/// trusted bindings are validated (§10).
 #[test]
 fn trusted_import_results_have_no_type_test() {
     let dir = root().join("fixtures").join("trusted");

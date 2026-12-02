@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use ts_gen_abi::enums;
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::{location, Keyed, Role};
+use ts_gen_abi::key::{location, Keyed, Role, Trust};
 use ts_gen_abi::layout::{
     ArmLayout, EnumLayout, Host, Kind, Layouts, Lend, Origin, Pos, Position, Repr, ScalarNull,
     Shape, Signature,
@@ -129,10 +129,11 @@ pub struct Glue<'a, 'b> {
     /// The lib IRs `ir` resolves against.
     pub libs: Vec<&'a Ir>,
     pub validation: Validation,
-    /// The function and future types an import's signature reaches, and
-    /// those an export's or a box operation's does (§10).
-    pub(crate) host_types: HashSet<String>,
-    pub(crate) user_types: HashSet<String>,
+    /// The function and future types a trusted binding's signature
+    /// reaches, and those an untrusted binding's or a box operation's does
+    /// (§10).
+    pub(crate) trusted_types: HashSet<String>,
+    pub(crate) untrusted_types: HashSet<String>,
     pub helpers: Vec<String>,
     pub(crate) memo: HashMap<String, String>,
     pub modules: Vec<String>,
@@ -179,15 +180,6 @@ struct Leaf {
     rank: u8,
 }
 
-/// Whose value a lowering reads (§10).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Side {
-    /// The host's, through an import.
-    Host,
-    /// User code's, through an export.
-    User,
-}
-
 #[derive(Clone, Copy)]
 pub struct Mode {
     /// Tested against its type, else trusted (§10).
@@ -195,8 +187,9 @@ pub struct Mode {
     /// `tw:unbox` and `tw:arr get`: a nullable box reads `undefined` as
     /// none, where a box position passes it through (§13).
     pub unbox: bool,
-    /// From the host, so a trusted literal isn't compared.
-    pub host: bool,
+    /// From a trusted binding: unless it's validated, a literal isn't
+    /// compared.
+    pub trusted: bool,
 }
 
 impl Mode {
@@ -204,7 +197,7 @@ impl Mode {
     const OWN: Mode = Mode {
         checked: false,
         unbox: false,
-        host: true,
+        trusted: true,
     };
 
     /// What a helper's body depends on.
@@ -213,7 +206,7 @@ impl Mode {
             "{} {} {}",
             self.checked,
             self.unbox,
-            self.host && !self.checked
+            self.trusted && !self.checked
         )
     }
 }
@@ -316,8 +309,8 @@ impl<'a, 'b> Glue<'a, 'b> {
             ir,
             libs,
             validation: l.profile.validation,
-            host_types: HashSet::new(),
-            user_types: HashSet::new(),
+            trusted_types: HashSet::new(),
+            untrusted_types: HashSet::new(),
             helpers: Vec::new(),
             memo: HashMap::new(),
             modules: Vec::new(),
@@ -340,27 +333,28 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
     }
 
-    /// How a value from `side` lowers: `untrusted` trusts the host's (§10).
-    pub(crate) fn mode(&self, side: Side) -> Mode {
-        let host = side == Side::Host;
+    /// How a value a binding of `trust` receives lowers: `untrusted`
+    /// validates only the untrusted ones (§10).
+    pub(crate) fn mode(&self, trust: Trust) -> Mode {
+        let trusted = trust == Trust::Trusted;
         Mode {
             checked: match self.validation {
                 Validation::On => true,
-                Validation::Untrusted => !host,
+                Validation::Untrusted => !trusted,
                 Validation::Off => false,
             },
             unbox: false,
-            host,
+            trusted,
         }
     }
 
-    /// The side of a function or future type's values: the host's only
-    /// when imports alone reach the type (§10).
-    pub(crate) fn type_side(&self, key: &str) -> Side {
-        if self.host_types.contains(key) && !self.user_types.contains(key) {
-            Side::Host
+    /// The trust of a function or future type's values: trusted only when
+    /// trusted bindings alone reach the type (§10).
+    pub(crate) fn type_trust(&self, key: &str) -> Trust {
+        if self.trusted_types.contains(key) && !self.untrusted_types.contains(key) {
+            Trust::Trusted
         } else {
-            Side::User
+            Trust::Untrusted
         }
     }
 
@@ -1138,10 +1132,10 @@ impl<'a, 'b> Glue<'a, 'b> {
         let cx = if lowers_alloc(r) { "cx" } else { "null" };
         Ok(match &r.kind {
             Kind::Unit | Kind::Never => Vec::new(),
-            // No wire value carries a literal, so user code's is compared
+            // No wire value carries a literal, so an untrusted binding's is compared
             // in every setting.
             Kind::Lit(l) => {
-                if m.checked || !m.host {
+                if m.checked || !m.trusted {
                     b.line(format!("if ({v} !== {}) $fail({what}, {v});", literal(l)));
                 }
                 Vec::new()
@@ -2093,7 +2087,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let m = Mode {
                         checked: g.validation != Validation::Off,
                         unbox: true,
-                        host: false,
+                        trusted: false,
                     };
                     g.lower(b, r, "e", m)
                 };
@@ -2118,7 +2112,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 let m = Mode {
                     checked: *checked && self.validation != Validation::Off,
                     unbox: true,
-                    host: false,
+                    trusted: false,
                 };
                 let v = match &repr.kind {
                     Kind::Vec {
@@ -2217,7 +2211,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     .as_ref()
                     .map(|e| Self::future_key(&r.repr.ty, &e.path))
                     .unwrap_or_default();
-                let m = self.mode(self.type_side(&key));
+                let m = self.mode(self.type_trust(&key));
                 self.complete(&mut b, &call, Some(r), throws, &[], Some(m))?;
             }
             Op::States => {
@@ -2257,13 +2251,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                 let mut callee = String::new();
                 let mut rest = false;
                 let mut argv = Vec::new();
-                let mut side = Side::User;
+                let mut trust = Trust::Untrusted;
                 for (p, w) in func.sig.params.iter().zip(&wires) {
                     match (&p.role, &p.repr.kind) {
                         (Pos::Callee, Kind::Fn { sig, .. }) => {
                             callee = w[0].clone();
                             rest = sig.rest;
-                            side = self.type_side(&Self::fn_name(&p.repr));
+                            trust = self.type_trust(&Self::fn_name(&p.repr));
                         }
                         (Pos::Callee, _) => callee = w[0].clone(),
                         _ => {
@@ -2277,7 +2271,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 }
                 let call = format!("{callee}({})", argv.join(", "));
                 let throws = func.sig.throws.clone();
-                let m = self.mode(side);
+                let m = self.mode(trust);
                 self.complete(
                     &mut b,
                     &call,
@@ -2461,7 +2455,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 None => line,
             });
         }
-        let m = (!ctor).then(|| self.mode(Side::Host));
+        let m = (!ctor).then(|| self.mode(k.trust));
         self.complete(b, &call, result, throws, &wb, m)?;
         if fold {
             b.close("} catch (e) {");
