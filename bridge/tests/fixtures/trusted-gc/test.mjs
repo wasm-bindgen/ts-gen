@@ -53,7 +53,7 @@ type(() => app.nums({ length: 2, 0: 7, 1: 8 }), /arr<u32>|u32\[\]/);
   type(() => app.request(o), /Request/);
 }
 
-// A nullable host value reads either empty as none.
+// A nullable trusted value reads either empty as none.
 assert.equal(call("maybe", undefined), null);
 assert.equal(app.maybe(undefined), false);
 assert.equal(app.maybe(new Request()), true);

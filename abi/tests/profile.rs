@@ -63,10 +63,10 @@ fn settings_override_the_preset() {
     assert!(!p.jspi);
     let p = Profile::parse("all-linear, jspi = on").unwrap();
     assert!(p.jspi);
-    let p = Profile::parse("all-linear, validation = exports").unwrap();
-    assert_eq!(p.validation, Validation::Exports);
+    let p = Profile::parse("all-linear, validation = untrusted").unwrap();
+    assert_eq!(p.validation, Validation::Untrusted);
     assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
-    assert!(p.to_string().contains("validation = exports\n"));
+    assert!(p.to_string().contains("validation = untrusted\n"));
     assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
 }
 

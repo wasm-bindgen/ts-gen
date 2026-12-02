@@ -50,7 +50,7 @@ type(() => app.bytes([1, 2]), /u8\[\]/);
 assert.equal(app.len("abc"), 3);
 assert.equal(app.bytes(new Uint8Array(2)), 2);
 
-// A nullable host value reads either empty as none.
+// A nullable trusted value reads either empty as none.
 assert.equal(call("maybe", undefined), null);
 assert.equal(app.maybe(undefined), false);
 assert.equal(app.maybe(new Request()), true);

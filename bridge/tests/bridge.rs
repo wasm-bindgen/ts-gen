@@ -719,9 +719,9 @@ fixtures! {
     boxes => "boxes",
     boxes_null => "boxes-null",
     unchecked => "unchecked",
-    exports => "exports",
-    exports_gc => "exports-gc",
-    exports_host => "exports-host",
+    trusted => "trusted",
+    trusted_gc => "trusted-gc",
+    trusted_carrier => "trusted-carrier",
     memory64 => "memory64",
     all_gc => "all-gc",
     gc_wtf16 => "gc-wtf16",
@@ -772,7 +772,7 @@ fixtures! {
 /// host's side is validated (§10).
 #[test]
 fn trusted_import_results_have_no_type_test() {
-    let dir = root().join("fixtures").join("exports");
+    let dir = root().join("fixtures").join("trusted");
     let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap();
     let ir = text::parse(&read("ir.ts")).unwrap();
     let protocol = read("protocol");
@@ -799,7 +799,7 @@ fn trusted_import_results_have_no_type_test() {
             .any(|f| tests.iter().any(|t| f.contains(t)))
     };
     assert!(tested("on"));
-    assert!(!tested("exports"));
+    assert!(!tested("untrusted"));
     assert!(!tested("off"));
 }
 

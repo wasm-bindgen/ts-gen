@@ -79,9 +79,9 @@ pub enum BoxNone {
 pub enum Validation {
     /// Every value.
     On,
-    /// What user code supplies through an export. What the host supplies
-    /// through an import is trusted.
-    Exports,
+    /// What an untrusted binding receives. What a trusted binding receives
+    /// is trusted.
+    Untrusted,
     /// Nothing: every value is trusted.
     Off,
 }
@@ -289,7 +289,7 @@ impl Profile {
                 "validation" => {
                     p.validation = match value {
                         "on" => Validation::On,
-                        "exports" => Validation::Exports,
+                        "untrusted" => Validation::Untrusted,
                         "off" => Validation::Off,
                         _ => return Err(bad()),
                     }
@@ -365,7 +365,7 @@ impl fmt::Display for Profile {
         writeln!(f, "eh = {eh}")?;
         let validation = match self.validation {
             Validation::On => "on",
-            Validation::Exports => "exports",
+            Validation::Untrusted => "untrusted",
             Validation::Off => "off",
         };
         writeln!(f, "validation = {validation}")?;
