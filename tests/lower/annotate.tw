@@ -51,7 +51,7 @@ interface Bucket {
   put(key: str, bodyBytes: u8[]): future<unit>;
   put(key: str, bodyBytes: *u8[]): future<unit>;
   upload(key: str, data: buffer): future<unit>;
-  upload(key: str, data: *buffer): future<unit>;
+  upload(key: str, data: *u8[]): future<unit>;
 }
 
 get console(): Console;

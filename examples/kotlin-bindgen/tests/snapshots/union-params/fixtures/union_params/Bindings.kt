@@ -141,6 +141,8 @@ external interface ArrayBuffer : JsAny
 
 external interface ArrayBufferView : JsAny
 
+external interface Uint8Array : JsAny
+
 fun Chunk(): Chunk {
     val r0 = fixtures.union_params.flat.Chunk_new()
     return r0!!.unsafeCast<Chunk>()
@@ -306,6 +308,13 @@ fun hash(data: ByteArray) {
 /**
  * * `data`
  */
+fun hashWithView(data: ByteArray) {
+    try { fixtures.union_params.flat.hash_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
 fun hashText(data: String) {
     try { fixtures.union_params.flat.hashText_str(data.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
@@ -315,6 +324,41 @@ fun hashText(data: String) {
  */
 fun hashText(data: ByteArray) {
     try { fixtures.union_params.flat.hashText_buffer(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
+fun hashTextWithView(data: ByteArray) {
+    try { fixtures.union_params.flat.hashText_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
+fun hashBytes(data: ByteArray) {
+    try { fixtures.union_params.flat.hashBytes_buffer(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
+fun hashBytesWithView(data: ByteArray) {
+    try { fixtures.union_params.flat.hashBytes_u8(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
+fun hashBytes(data: Uint8Array) {
+    try { fixtures.union_params.flat.hashBytes_Uint8Array(data) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/**
+ * * `data`
+ */
+fun hashBytesWithVec(data: ByteArray) {
+    try { fixtures.union_params.flat.hashBytes_u8_2(tsgen.runtime.typedArray("Uint8Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun Frame(): Frame {

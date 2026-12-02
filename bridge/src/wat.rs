@@ -11,7 +11,7 @@ use std::fmt::Write;
 
 use ts_gen_abi::layout::spill_name;
 use ts_gen_abi::layout::{
-    scalar_storage, Def, EnumLayout, FuncType, Heap, Kind, Layouts, Repr, Shape, Signature,
+    scalar_storage, Def, EnumLayout, FuncType, Heap, Kind, Layouts, Lend, Repr, Shape, Signature,
     Storage, ValType,
 };
 use ts_gen_abi::profile::{Carrier, Eh, Encoding, Results, StrCarrier, Throws};
@@ -287,6 +287,9 @@ impl<'a, 'b> Wat<'a, 'b> {
     }
 
     fn ser_fn(&mut self, r: &Repr) -> Result<String> {
+        if let Some(vec) = r.lent() {
+            return self.ser_fn(&vec);
+        }
         let key = format!("ser {:?}", r.kind);
         let r = r.clone();
         self.helper(key, move |w, name| {
@@ -896,9 +899,9 @@ impl<'a, 'b> Wat<'a, 'b> {
             let n = p.wire.len();
             let ins = &ps[at..at + n];
             let out = self.ser(&mut body, &p.repr, ins)?;
-            if let Kind::Vec {
-                writeback: true,
-                carrier: Carrier::Gc,
+            if let Kind::View {
+                mutable: true,
+                lend: Lend::Gc,
                 ..
             } = &p.repr.kind
             {
@@ -1368,7 +1371,7 @@ impl<'a, 'b> Wat<'a, 'b> {
         Ok(())
     }
 
-    /// Copies a `mut T[]`'s scratch bytes back into its GC array (§11).
+    /// Copies a `*mut T[]`'s scratch bytes back into its GC array (§11).
     fn writeback_fn(&mut self, ty: &ValType) -> Result<String> {
         let key = format!("wb {ty}");
         let ty = ty.clone();

@@ -78,6 +78,12 @@ export declare function concat(parts: BufferSource[]): string;
 export declare function owned(data: BufferSource): boolean;
 /** @param data {@slice view} read before the call returns */
 export declare function ownedView(data: BufferSource): boolean;
+// A typed array beside the buffer: one view, the `u8` slice's.
+/** @param data {@slice view} read before the call returns */
+export declare function peekBytes(data: ArrayBuffer | ArrayBufferView | Uint8Array): string;
+// A buffer the callee writes into: the bytes as a `&mut [u8]` view.
+/** @param data {@slice mut view} */
+export declare function scramble(data: BufferSource): void;
 // The view beside a second parameter of several types.
 /** @param data {@slice view} read before the call returns */
 export declare function peekAs(label: string | Item, data: BufferSource): string;

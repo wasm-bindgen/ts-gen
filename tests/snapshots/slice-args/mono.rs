@@ -810,6 +810,42 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn peek_bytes(
+        #[wasm_bindgen(slice = "view")] data: impl ::js_sys::BufferSourceLike,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn peek_bytes_js_string(
+        #[wasm_bindgen(slice = "view")] data: impl ::js_sys::BufferSourceLike,
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn peek_bytes_with_uint8_array(data: &Uint8Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn peek_bytes_with_uint8_array_js_string(data: &Uint8Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch)]
+    pub fn scramble(
+        #[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike,
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
     #[wasm_bindgen(catch, js_name = "peekAs")]
     pub fn peek_as(
         label: impl ::wasm_bindgen::JsStringLike,

@@ -275,9 +275,12 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
             let t = ty(cx, &p.ty)?;
             // A view of the module's memory, shared unless the callee
             // rejects it.
-            let view = matches!(p.ty, abi::Type::View { mutable: false, .. });
+            let view = match p.ty {
+                abi::Type::View { mutable, .. } => Some(mutable),
+                _ => None,
+            };
             let t = match t {
-                TypeRef::TypedSlice(e, _) if view => TypeRef::TypedSlice(
+                TypeRef::TypedSlice(e, _) if view.is_some() => TypeRef::TypedSlice(
                     e,
                     match p.unshared {
                         true => ts_gen::ir::SharedMemory::Rejected,
@@ -295,7 +298,7 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
                 },
                 optional: false,
                 variadic: spread(&p.name),
-                slice_mode: view.then_some(ts_gen::ir::SliceModeHint::View),
+                slice_mode: view.map(|mutable| ts_gen::ir::SliceModeHint::View { mutable }),
             })
         })
         .chain(made.iter().map(|(name, t)| {
@@ -622,10 +625,7 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
         T::Any => TypeRef::Any,
         T::Scalar(s) => scalar(*s)?,
         T::Buffer => TypeRef::union(buffer_handles(cx)?),
-        T::View {
-            mutable: false,
-            elem,
-        } if **elem == T::Buffer => TypeRef::TypedSlice(
+        T::View { elem, .. } if **elem == T::Buffer => TypeRef::TypedSlice(
             ts_gen::ir::TypedArrayElement::U8,
             ts_gen::ir::SharedMemory::Accepted,
         ),
@@ -655,11 +655,7 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
         T::StrBox => TypeRef::String,
         T::BigInt | T::BigIntBox => TypeRef::BigInt,
         T::ScalarBox(s) => scalar(*s)?,
-        T::Vec(e)
-        | T::View {
-            mutable: false,
-            elem: e,
-        } => match **e {
+        T::Vec(e) | T::View { elem: e, .. } => match **e {
             T::Scalar(s) => {
                 use ts_gen::ir::TypedArrayElement as E;
                 let element = match s {

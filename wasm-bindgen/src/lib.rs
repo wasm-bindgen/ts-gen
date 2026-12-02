@@ -293,18 +293,23 @@ fn split_unshared_views(items: &mut [syn::Item]) {
                 foreign.items = std::mem::take(&mut foreign.items)
                     .into_iter()
                     .flat_map(|item| match item {
-                        syn::ForeignItem::Fn(f) if has_unshared_view(&f) => vec![
-                            syn::ForeignItem::Fn(with_unshared_views(
+                        syn::ForeignItem::Fn(f) if has_unshared_view(&f) => {
+                            let mut fns = vec![syn::ForeignItem::Fn(with_unshared_views(
                                 &f,
                                 syn::parse_quote!(#[cfg(not(target_feature = "atomics"))]),
                                 "view",
-                            )),
-                            syn::ForeignItem::Fn(with_unshared_views(
-                                &f,
-                                syn::parse_quote!(#[cfg(target_feature = "atomics")]),
-                                "copy",
-                            )),
-                        ],
+                            ))];
+                            // A copy's writes never reach a `&mut [T]`, so a
+                            // written view has no atomics form.
+                            if !has_unshared_mut_view(&f) {
+                                fns.push(syn::ForeignItem::Fn(with_unshared_views(
+                                    &f,
+                                    syn::parse_quote!(#[cfg(target_feature = "atomics")]),
+                                    "copy",
+                                )));
+                            }
+                            fns
+                        }
                         item => vec![item],
                     })
                     .collect();
@@ -324,6 +329,29 @@ fn has_unshared_view(f: &syn::ForeignItemFn) -> bool {
         syn::FnArg::Typed(pat) => pat.attrs.contains(&marker),
         syn::FnArg::Receiver(_) => false,
     })
+}
+
+fn has_unshared_mut_view(f: &syn::ForeignItemFn) -> bool {
+    let marker = unshared_view_attr();
+    f.sig.inputs.iter().any(|arg| match arg {
+        syn::FnArg::Typed(pat) => pat.attrs.contains(&marker) && is_mut_slice(&pat.ty),
+        syn::FnArg::Receiver(_) => false,
+    })
+}
+
+/// `&mut [T]`, or `Option<&mut [T]>`.
+fn is_mut_slice(t: &syn::Type) -> bool {
+    match t {
+        syn::Type::Reference(r) => r.mutability.is_some(),
+        syn::Type::Path(p) => p.path.segments.last().is_some_and(|s| match &s.arguments {
+            syn::PathArguments::AngleBracketed(a) if s.ident == "Option" => a
+                .args
+                .iter()
+                .any(|a| matches!(a, syn::GenericArgument::Type(t) if is_mut_slice(t))),
+            _ => false,
+        }),
+        _ => false,
+    }
 }
 
 fn with_unshared_views(

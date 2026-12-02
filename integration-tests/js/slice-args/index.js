@@ -50,9 +50,14 @@ export const store = (key, value) =>
   `${key}=${typeof value === "string" ? value : describeBuffer(value)}`;
 export const echo = (data) => data;
 export const peek = describeBuffer;
+export const scramble = (data) => {
+  new Uint8Array(data.buffer ?? data, data.byteOffset ?? 0, data.byteLength).reverse();
+};
 export const concat = (parts) => parts.map(describeBuffer).join("+");
 export const owned = (data) => data.buffer.byteLength === data.byteLength;
 export const ownedView = owned;
+export const peekBytes = (data) =>
+  `${ArrayBuffer.isView(data) && !owned(data) ? "view" : "whole"}:${describeBuffer(data)}`;
 export const peekAs = (label, data) =>
   `${typeof label === "string" ? label : label.name}:${describeBuffer(data)}`;
 const slabs = {

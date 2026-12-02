@@ -64,7 +64,6 @@
                 "kind": "vec",
                 "elem": "u8",
                 "carrier": "host",
-                "writeback": false,
                 "nullable": false
               }
             ],
@@ -1508,7 +1507,6 @@
                 "kind": "vec",
                 "elem": "u8",
                 "carrier": "host",
-                "writeback": false,
                 "nullable": false
               },
               "rejection": {
@@ -3857,7 +3855,7 @@
       "construct": null
     },
     {
-      "key": "crypto.getRandomValues(mut u8[])",
+      "key": "crypto.getRandomValues(*mut u8[])",
       "role": "import",
       "module": "tw:js/global",
       "owner": null,
@@ -3886,12 +3884,12 @@
             "role": "param",
             "index": 0,
             "repr": {
-              "ty": "mut u8[]",
+              "ty": "*mut u8[]",
               "wire": ["externref"],
-              "kind": "vec",
+              "kind": "view",
               "elem": "u8",
-              "carrier": "host",
-              "writeback": true,
+              "mutable": true,
+              "lend": "host",
               "nullable": false
             }
           }
@@ -4300,7 +4298,6 @@
                         "kind": "vec",
                         "elem": "u8",
                         "carrier": "host",
-                        "writeback": false,
                         "nullable": false
                       }
                     ],
@@ -5079,7 +5076,6 @@
                         "kind": "vec",
                         "elem": "u8",
                         "carrier": "host",
-                        "writeback": false,
                         "nullable": false
                       }
                     ],

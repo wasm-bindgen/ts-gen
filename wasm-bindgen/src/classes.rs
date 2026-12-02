@@ -336,7 +336,7 @@ impl ClassConfig<'_> {
     ) -> ts_gen::ir::Param {
         // A property retains its value, which a view wouldn't outlive.
         let slice_mode = slice_mode.map(|m| match m {
-            ts_gen::ir::SliceModeHint::View => ts_gen::ir::SliceModeHint::Copy,
+            ts_gen::ir::SliceModeHint::View { .. } => ts_gen::ir::SliceModeHint::Copy,
             m => m,
         });
         let mut type_ref = match self.setter_enum(js_name, ty, scope) {
@@ -3543,7 +3543,9 @@ fn generate_setter(
     ) else {
         return Vec::new();
     };
-    if let (Some(ts_gen::ir::SliceModeHint::View), Some(c)) = (setter.slice_mode, config.cgctx) {
+    if let (Some(ts_gen::ir::SliceModeHint::View { .. }), Some(c)) =
+        (setter.slice_mode, config.cgctx)
+    {
         c.warn(format!(
             "`{}.{}`: `{{@slice view}}` on a property reads as a copy, as the property retains its value",
             config.js_name, setter.js_name

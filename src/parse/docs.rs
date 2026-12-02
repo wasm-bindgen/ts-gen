@@ -597,6 +597,14 @@ mod tests {
         let (doc, info) = clean_jsdoc_with_info(raw);
         assert_eq!(info.slice_mode.as_deref(), Some("copy"));
         assert_eq!(doc, "Buffer contents.");
+
+        let raw = "\n * @param buf {@slice mut view} filled\n ";
+        let (_, info) = clean_jsdoc_with_info(raw);
+        let (_, mode) = &info.param_slice_modes[0];
+        assert_eq!(
+            crate::ir::SliceModeHint::parse(mode),
+            Some(crate::ir::SliceModeHint::View { mutable: true })
+        );
     }
 
     #[test]

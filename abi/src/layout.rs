@@ -286,11 +286,10 @@ pub enum Kind {
     NullScalar(Scalar, ScalarNull),
     /// `str`. Nullable as `len = MAX` (linear) or `ref.null`.
     Str { carrier: StrCarrier, nullable: bool },
-    /// `T[]`, or `mut T[]` with `writeback`.
+    /// `T[]` (§11).
     Vec {
         elem: Scalar,
         carrier: Carrier,
-        writeback: bool,
         nullable: bool,
         /// `bigint`, as its `u64` limbs (§10); the host bigint itself under
         /// the `host` carrier.
@@ -333,9 +332,14 @@ pub enum Kind {
     /// An erased type parameter: `anyref` with GC handles, else `externref`
     /// (§13).
     Erased { nullable: bool },
-    /// `*T[]` / `*mut T[]`: `(ptr, len)` in the linear memory, which JS
-    /// sees as a typed array over it.
-    View { elem: Scalar, mutable: bool },
+    /// `*T[]` / `*mut T[]`: the language's storage lent to the callee for
+    /// the call (§11). Nullable as what it's lent as is.
+    View {
+        elem: Scalar,
+        mutable: bool,
+        nullable: bool,
+        lend: Lend,
+    },
     /// A reference back into a function alias whose expansion is being
     /// laid out (§3): a [`Kind::Fn`] whose layout is `ty`'s, absolute,
     /// laid out afresh with [`Layouts::rec`].
@@ -345,6 +349,55 @@ pub enum Kind {
         provided: Option<Carrier>,
         nullable: bool,
     },
+}
+
+/// How a view's storage reaches the callee (§11).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lend {
+    /// `(ptr, len)` into the linear memory, which JS sees as a typed array
+    /// over it.
+    Memory,
+    /// With no memory and `vec = gc`, as the GC array, which is copied out,
+    /// and back after the call for `*mut T[]`.
+    Gc,
+    /// With no memory and `vec = host`, as the language's own typed array.
+    Host,
+}
+
+impl Repr {
+    /// A view with no memory, as the `T[]` it travels as.
+    pub fn lent(&self) -> Option<Repr> {
+        Some(Repr {
+            kind: self.kind.lent()?,
+            ..self.clone()
+        })
+    }
+}
+
+impl Kind {
+    /// The `T[]` a view with no memory travels as.
+    pub fn lent(&self) -> Option<Kind> {
+        let Kind::View {
+            elem,
+            nullable,
+            lend,
+            ..
+        } = *self
+        else {
+            return None;
+        };
+        Some(Kind::Vec {
+            elem,
+            carrier: match lend {
+                Lend::Memory => return None,
+                Lend::Gc => Carrier::Gc,
+                Lend::Host => Carrier::Host,
+            },
+            nullable,
+            bigint: false,
+            buffer: false,
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -838,7 +891,7 @@ impl<'a> Layouts<'a> {
                 carrier: p.str,
                 nullable,
             },
-            Type::Vec(e) | Type::MutVec(e) => {
+            Type::Vec(e) => {
                 let elem = match **e {
                     Type::Scalar(s) if is_vec_elem(s) => s,
                     _ => {
@@ -851,7 +904,6 @@ impl<'a> Layouts<'a> {
                 Kind::Vec {
                     elem,
                     carrier: p.vec,
-                    writeback: matches!(t, Type::MutVec(_)),
                     nullable,
                     bigint: false,
                     buffer: false,
@@ -860,7 +912,6 @@ impl<'a> Layouts<'a> {
             Type::Buffer => Kind::Vec {
                 elem: Scalar::U8,
                 carrier: p.vec,
-                writeback: false,
                 nullable,
                 bigint: false,
                 buffer: true,
@@ -868,7 +919,6 @@ impl<'a> Layouts<'a> {
             Type::BigInt => Kind::Vec {
                 elem: Scalar::U64,
                 carrier: p.vec,
-                writeback: false,
                 nullable,
                 bigint: true,
                 buffer: false,
@@ -905,24 +955,26 @@ impl<'a> Layouts<'a> {
                 provided: (flow == Flow::ToJs).then_some(p.handles),
                 nullable,
             },
-            Type::View { mutable, elem } if !nullable => match **elem {
-                Type::Buffer if !*mutable => {
-                    self.width("`*buffer`")?;
-                    Kind::View {
-                        elem: Scalar::U8,
-                        mutable: false,
-                    }
+            Type::View { mutable, elem } => {
+                let elem = match **elem {
+                    Type::Buffer if !*mutable => Scalar::U8,
+                    Type::Scalar(s) if is_vec_elem(s) => s,
+                    _ => return invalid("`*T[]`: the element must be a typed-array element type"),
+                };
+                Kind::View {
+                    elem,
+                    mutable: *mutable,
+                    nullable,
+                    lend: match (p.memory, p.vec) {
+                        (Some(_), _) => Lend::Memory,
+                        (None, Carrier::Gc) => Lend::Gc,
+                        (None, Carrier::Host) => Lend::Host,
+                        (None, Carrier::Linear) => {
+                            return invalid("a linear `T[]` needs a linear memory")
+                        }
+                    },
                 }
-                Type::Scalar(s) if is_vec_elem(s) => {
-                    self.width("`*T[]`")?;
-                    Kind::View {
-                        elem: s,
-                        mutable: *mutable,
-                    }
-                }
-                _ => return invalid("`*T[]`: the element must be a typed-array element type"),
-            },
-            Type::View { .. } => return invalid("`?` is invalid on `*T[]`"),
+            }
             // `t` is the `T?` of a `T??`.
             Type::Nullable(inner, _) if nullable => match unboxed(inner) {
                 // Under `box-none = null`, a box's one none is `ref.null`.
@@ -1422,11 +1474,20 @@ impl<'a> Layouts<'a> {
                 Carrier::Gc => ValType::ANYREF,
                 Carrier::Linear | Carrier::Host => ValType::EXTERNREF,
             }),
-            Kind::View { .. } => {
-                let p = self.ptr("`*T[]`")?;
-                out.push(p.clone());
-                out.push(p);
-            }
+            Kind::View {
+                elem,
+                nullable,
+                lend,
+                ..
+            } => match lend {
+                Lend::Memory => {
+                    let p = self.ptr("`*T[]`")?;
+                    out.push(p.clone());
+                    out.push(p);
+                }
+                Lend::Gc => out.push(gc_ref(*nullable, Def::Array(scalar_storage(*elem)))),
+                Lend::Host => out.push(ValType::EXTERNREF),
+            },
             Kind::Rec { provided, .. } => match provided {
                 Some(c) => out.push(self.handle_wire(*c)?),
                 None => out.push(ValType::EXTERNREF),
@@ -1755,7 +1816,6 @@ impl<'a> Layouts<'a> {
         match t {
             Type::Vec(e) => Type::Vec(qb(e)),
             Type::VecBox(e) => Type::VecBox(qb(e)),
-            Type::MutVec(e) => Type::MutVec(qb(e)),
             Type::Array(e) => Type::Array(qb(e)),
             Type::ArrBox(e) => Type::ArrBox(qb(e)),
             Type::Tuple(ts) => Type::Tuple(qs(ts)),

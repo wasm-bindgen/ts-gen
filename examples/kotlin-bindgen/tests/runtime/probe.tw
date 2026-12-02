@@ -73,6 +73,7 @@ export namespace probe {
   asyncCallback(x: u32): future<u32>;
   made(): future<str>;
   bytes(): u32;
+  hinted(): u32;
   words(): str;
   join(): str;
   soon(): future<str>;

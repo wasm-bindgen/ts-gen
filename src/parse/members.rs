@@ -38,7 +38,7 @@ fn slice_hint(
     let hint = crate::ir::SliceModeHint::parse(mode);
     if hint.is_none() {
         diag.warn(format!(
-            "unknown slice mode `{{@slice {mode}}}` on `{site}`; expected `view`, `array` or `copy`"
+            "unknown slice mode `{{@slice {mode}}}` on `{site}`; expected `view`, `mut view`, `array` or `copy`"
         ));
     }
     hint

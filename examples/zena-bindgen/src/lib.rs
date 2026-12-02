@@ -50,8 +50,8 @@ use std::fmt::Write;
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{as_type, location, Keyed, Role};
 use ts_gen_abi::layout::{
-    EnumLayout, Flow, FnLayout, Host, Kind, Layouts, Origin, Pos, Repr, ScalarNull, Shape, Storage,
-    ValType,
+    EnumLayout, Flow, FnLayout, Host, Kind, Layouts, Lend, Origin, Pos, Repr, ScalarNull, Shape,
+    Storage, ValType,
 };
 use ts_gen_abi::naming::Slot;
 use ts_gen_abi::profile::{Profile, StrCarrier};
@@ -2487,9 +2487,15 @@ impl<'a> Gen<'a> {
             Kind::NullScalar(s, _) => format!("Option<{}>", scalar(*s)),
             Kind::Str { nullable, .. } => nullable_str(*nullable),
             Kind::Vec { bigint: true, .. } => return skip("`bigint`, which Zena has no type for"),
-            Kind::Vec { elem, nullable, .. } => {
-                nullable_ty(format!("FixedArray<{}>", vec_elem(*elem)), *nullable)
-            }
+            // With no memory a view is the array itself, which the bridge
+            // copies out and, for `*mut T[]`, back (§11).
+            Kind::Vec { elem, nullable, .. }
+            | Kind::View {
+                elem,
+                nullable,
+                lend: Lend::Gc | Lend::Host,
+                ..
+            } => nullable_ty(format!("FixedArray<{}>", vec_elem(*elem)), *nullable),
             Kind::Array { elem, nullable, .. } => {
                 nullable_ty(format!("FixedArray<{}>", self.surface(elem)?), *nullable)
             }
@@ -2553,7 +2559,7 @@ impl<'a> Gen<'a> {
                 }
             }
             Kind::Erased { .. } => return skip("an erased type parameter"),
-            Kind::View { .. } => return skip("`*T[]` needs a linear memory"),
+            Kind::View { .. } => return skip("`*T[]` over a linear memory"),
         })
     }
 
@@ -3035,7 +3041,14 @@ impl<'a> Gen<'a> {
     /// Whether a value crosses as itself.
     fn direct(&mut self, r: &Repr) -> bool {
         match &r.kind {
-            Kind::Scalar(_) | Kind::Str { .. } | Kind::Vec { .. } | Kind::Host { .. } => true,
+            Kind::Scalar(_)
+            | Kind::Str { .. }
+            | Kind::Vec { .. }
+            | Kind::Host { .. }
+            | Kind::View {
+                lend: Lend::Gc | Lend::Host,
+                ..
+            } => true,
             Kind::Array { elem, .. } => self.transparent(elem),
             Kind::Enum { layout, nullable } => {
                 matches!(layout.shape, Shape::Index | Shape::Carrier(_)) && !nullable
@@ -3831,7 +3844,12 @@ impl<'a> Gen<'a> {
             }
             Kind::Host { of: Host::Any, .. } => vec![v.into()],
             Kind::Host { .. } => vec![format!("({v} as externref)")],
-            Kind::Vec { elem, .. } => vec![format!("({v} as array<var {}>)", vec_elem(*elem))],
+            Kind::Vec { elem, .. }
+            | Kind::View {
+                elem,
+                lend: Lend::Gc | Lend::Host,
+                ..
+            } => vec![format!("({v} as array<var {}>)", vec_elem(*elem))],
             // A tuple's slots are its elements'.
             Kind::Tuple {
                 elems,
@@ -4565,7 +4583,6 @@ fn mentions_tparam(t: &Type, cx: &Context<'_>) -> bool {
         Type::Named(r) => is_tparam(&r.path, cx) || r.args.iter().any(|a| mentions_tparam(a, cx)),
         Type::Vec(t)
         | Type::VecBox(t)
-        | Type::MutVec(t)
         | Type::Array(t)
         | Type::ArrBox(t)
         | Type::Nullable(t, _)

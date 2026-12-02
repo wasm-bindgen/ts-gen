@@ -182,6 +182,58 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
+    #[doc = " * `buf` - filled by the host"]
+    #[wasm_bindgen(js_name = "fillView")]
+    pub fn fill_view(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `buf` - filled by the host"]
+    #[wasm_bindgen(catch, js_name = "fillView")]
+    pub fn try_fill_view(#[wasm_bindgen(slice = "view")] buf: &mut [u8]) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `buf` - filled by the host"]
+    #[wasm_bindgen(js_name = "fillView")]
+    pub fn fill_view_with_uint8_array(buf: &Uint8Array);
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `buf` - filled by the host"]
+    #[wasm_bindgen(catch, js_name = "fillView")]
+    pub fn try_fill_view_with_uint8_array(buf: &Uint8Array) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[cfg(not(target_feature = "atomics"))]
+    #[doc = " * `buf`"]
+    #[wasm_bindgen(js_name = "fillUnsharedView")]
+    pub fn fill_unshared_view(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[cfg(not(target_feature = "atomics"))]
+    #[doc = " * `buf`"]
+    #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
+    pub fn try_fill_unshared_view(
+        #[wasm_bindgen(slice = "view")] buf: &mut [u8],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `buf`"]
+    #[wasm_bindgen(js_name = "fillUnsharedView")]
+    pub fn fill_unshared_view_with_uint8_array(buf: &Uint8Array);
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `buf`"]
+    #[wasm_bindgen(catch, js_name = "fillUnsharedView")]
+    pub fn try_fill_unshared_view_with_uint8_array(buf: &Uint8Array) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Target;

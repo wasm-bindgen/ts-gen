@@ -37,6 +37,18 @@ fn unshared_view_copies_only_under_atomics() {
 }
 
 #[wasm_bindgen_test]
+fn mut_view_writes_land_in_the_slice() {
+    let mut buf = [0u8; 3];
+    fill_view(&mut buf);
+    assert_eq!(buf, [7, 7, 7]);
+    #[cfg(not(target_feature = "atomics"))]
+    {
+        fill_unshared_view(&mut buf);
+        assert_eq!(buf, [6, 6, 6]);
+    }
+}
+
+#[wasm_bindgen_test]
 fn hints_select_the_wire_shape() {
     assert_eq!(entries(&[-1]), "Array(-1)");
     assert_eq!(digest(&[7, 8]), "Uint8Array(7,8)");
