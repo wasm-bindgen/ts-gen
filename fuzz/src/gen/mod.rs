@@ -2,6 +2,7 @@
 //! from a [`Source`].
 
 pub mod mutate;
+pub mod profile;
 pub mod syntax;
 pub mod valid;
 

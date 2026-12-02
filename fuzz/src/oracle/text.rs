@@ -14,6 +14,7 @@ pub const ROUNDTRIP: Oracle = Oracle {
     name: "text-roundtrip",
     about: "a generated IR, and a generated type, print to text that parses back equal",
     check: roundtrip,
+    cost: 1,
 };
 
 pub const REPARSE: Oracle = Oracle {
@@ -21,6 +22,7 @@ pub const REPARSE: Oracle = Oracle {
     about:
         "edited text parses or is an error, and what parses prints to text that parses back equal",
     check: reparse,
+    cost: 1,
 };
 
 fn roundtrip(src: &mut Source) -> Result<(), Failure> {

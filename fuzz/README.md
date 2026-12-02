@@ -26,6 +26,8 @@ change for four minutes.
 | `validate-total` | validating any IR the grammar writes gives a verdict |
 | `validate-accepts` | an IR built valid from the spec's rules validates |
 | `validate-rejects` | a valid IR with one rule broken is rejected, for that rule |
+| `layout-total` | a valid IR has a layout for every member and a JSON lowering, under any profile |
+| `bridge-total` | a valid IR's bridge generates, or isn't supported yet; its module validates and its glue parses |
 
 ## How a case is made
 
@@ -47,6 +49,17 @@ declaration with types that only refer to what its position allows.
 the rule earns. A type edit picks its site among every type nested in the
 IR, so a rule is checked wherever a type can stand.
 
+`gen::profile` writes a profile (§12): a preset, or one with any of its
+settings moved. What a profile doesn't carry isn't a failure: a linear
+carrier without a memory, and under `results = single` a second result
+that isn't a number or an `externref`, or a table of the language's.
+
+`lang` writes the bridge generator's third input, a language module, from
+the IR's layouts. It passes values through: each import is re-exported as
+`call:<key>`, and each export forwards to `("test:impl", key)`. It exports
+what the bridge asks for by name too, a callback's trampoline and a
+handle's drop.
+
 ## Adding an oracle
 
 An oracle is a `fn(&mut Source) -> Result<(), Failure>` listed in `ORACLES`.
@@ -61,10 +74,11 @@ around it, and the step is listed here with the input that shows it.
 Fixing one means deleting its step.
 
 * **A generic alias applied to itself.** `gen::valid` gives an alias
-  reference no argument that names an alias. A reference in an argument
-  reads as a back-edge of the alias it's an argument to (§3), so the key
-  keeps the alias's name, and with a type parameter in it the validator
-  rejects it:
+  reference no argument that names an alias, or a payload enum, whose
+  payloads could name it. A reference in an argument reads as a back-edge
+  of the alias it's an argument to (§3), so the key keeps the alias's
+  name, a type parameter in it is rejected, and a payload naming the alias
+  has no layout:
 
   ```ts
   type Wrap<T> = Arr<T>;
@@ -72,4 +86,34 @@ Fixing one means deleting its step.
     f(a: Wrap<Wrap<str>>);   // keyed `C#f(Arr<Wrap<str>>)`, not `C#f(Arr<Arr<str>>)`
     g(a: Wrap<Wrap<T>>);     // "`Wrap` recurses over a type parameter"
   }
+  type List<T> = arr<T>;
+  enum E { A(List<str>); B(str); }
+  h(a: List<E>);             // validates; "`arr<str>` reaches itself", in its layout
   ```
+
+* **An array element with no wire value.** `gen::valid` puts no `unit`
+  and no literal type inside an array's element, or in an alias's
+  arguments. `arr<unit>` is invalid (§3), but only as written: the same
+  element behind an alias, a tuple of units, and a literal type in an
+  enum's payload validate, and `array = gc` has no element type for them.
+
+  ```ts
+  type List<T> = arr<T>;
+  f(): List<unit>;           // validates; "a `unit` element", in its layout
+  g(): arr<(unit,)>;
+  enum E { A(arr<"key">); B(str); }
+  h(a: E);
+  ```
+
+* **`Unit??`.** `gen::valid` nests `?` on no `Unit`. A box `T??` is a box
+  of the unboxed `T?` (§9), and `unit?` is invalid, so under
+  `box-none = unit` it validates and has no layout:
+
+  ```ts
+  f(): Unit??;               // "`unit?` isn't a type"
+  ```
+
+* **A table under `results = single`.** The bridge defines `tw:table` for
+  its spill and the language must not export one, but a conversion that
+  keeps references in the table asks the language to export it. The
+  oracles take that request as the profile's limit.

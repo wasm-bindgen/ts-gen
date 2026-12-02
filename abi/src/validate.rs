@@ -904,6 +904,19 @@ impl<'a> Validator<'a> {
                     );
                 }
             }
+            MemberKind::Set(_) => {
+                let one = match m.meta.attrs.js.args() {
+                    Some([e]) => !matches!(e, Telem::Spread(_)),
+                    Some(_) => false,
+                    None => true,
+                };
+                if !one {
+                    self.err(
+                        span,
+                        format!("setter `{label}` takes the one value `@js(args = (...))` gives, and not a spread"),
+                    );
+                }
+            }
             _ => {}
         }
         if m.meta.attrs.fallback {

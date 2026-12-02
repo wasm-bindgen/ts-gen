@@ -508,6 +508,20 @@ class Array<T> {
 }
 
 #[test]
+fn a_mono_argument_names_a_module_declaration() {
+    let ir = parse("class Bag<T> { put(v: T); }\nmodule \"m\" { enum E { @js(\"a\") A; } }");
+    let lin = profile("all-linear");
+    let l = Layouts::new(&ir, &lin);
+    let keys = l.keys.members();
+    let e = Type::Named(TypeRef {
+        path: Path::in_module("m", ["E"]),
+        args: Vec::new(),
+    });
+    let s = l.member(member(&keys, "Bag#put(T)"), &[e]).unwrap();
+    assert_eq!(s.params[1].repr.ty, "\"m\".E");
+}
+
+#[test]
 fn keys_read_erased_and_by_their_literal() {
     let ir = parse(
         r#"

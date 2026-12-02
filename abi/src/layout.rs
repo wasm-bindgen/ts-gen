@@ -1859,9 +1859,7 @@ impl<'a> Layouts<'a> {
         let qb = |t: &Type| Box::new(q(t));
         let qs = |ts: &[Type]| ts.iter().map(q).collect::<Vec<_>>();
         let path = |p: &Path| match self.keys.symbols.resolve(p, cx) {
-            Some(Target::Decl(loc, _)) => {
-                Path::new(loc.module.iter().cloned().chain(loc.path.iter().cloned()))
-            }
+            Some(Target::Decl(loc, _)) => loc.absolute(),
             _ => p.clone(),
         };
         match t {

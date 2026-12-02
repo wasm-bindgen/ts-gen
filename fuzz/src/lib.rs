@@ -7,6 +7,7 @@
 //! [`reduce`] shrinks it.
 
 pub mod gen;
+pub mod lang;
 pub mod oracle;
 pub mod reduce;
 pub mod source;
@@ -46,6 +47,9 @@ pub struct Oracle {
     pub name: &'static str,
     pub about: &'static str,
     pub check: fn(&mut Source) -> Result<(), Failure>,
+    /// How many times a case of the text oracles one case costs, which
+    /// the smoke test divides its range by.
+    pub cost: u64,
 }
 
 pub const ORACLES: &[Oracle] = &[
@@ -54,6 +58,8 @@ pub const ORACLES: &[Oracle] = &[
     oracle::validate::TOTAL,
     oracle::validate::ACCEPTS,
     oracle::validate::REJECTS,
+    oracle::downstream::LAYOUT,
+    oracle::downstream::BRIDGE,
 ];
 
 pub fn oracle(name: &str) -> Option<&'static Oracle> {

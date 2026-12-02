@@ -373,6 +373,15 @@ fn member_forms() {
     );
     bad("class A { set x(); }", "must give its one value");
     ok("class A { @js(args = (null)) set xWithNull(); }");
+    ok("class A { @js(args = (v)) set x(v: str); }");
+    bad(
+        "class A { @js(args = (...v)) set x(v: arr<str>); }",
+        "takes the one value",
+    );
+    bad(
+        "class A { @js(args = (v, 1)) set x(v: str); }",
+        "takes the one value",
+    );
 }
 
 #[test]

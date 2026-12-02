@@ -411,6 +411,20 @@ pub const MUTATIONS: &[Mutation] = &[
         },
     },
     Mutation {
+        name: "setter-of-a-spread",
+        rule: "takes the one value",
+        apply: |ir, src| {
+            let want = |m: &Member, _| matches!(m.kind, MemberKind::Set(_)) && !m.params.is_empty();
+            one(ir, src, members, &want, &mut |m| {
+                let p = &mut m.params[0];
+                (p.ty, p.once, p.union, p.unshared) = (arr(Type::Str), false, false, false);
+                let spread = Telem::Spread(p.name.clone());
+                m.meta.attrs.js.retain(|j| !matches!(j, JsEntry::Args(_)));
+                m.meta.attrs.js.push(JsEntry::Args(vec![spread]));
+            })
+        },
+    },
+    Mutation {
         name: "export-in-a-class",
         rule: "`export` marks top-level members",
         apply: |ir, src| {

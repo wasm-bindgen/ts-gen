@@ -590,7 +590,8 @@ The default is the parameters in order. Each parameter appears **at most
 once**, which makes every template invertible. A bare name is a parameter
 or a `let`; `...rest` is the last element and spreads a sequence
 (`arr<T>`, `T[]`). A view parameter (`*T[]`) is a typed array, so
-`@js(args)` passes it directly.
+`@js(args)` passes it directly. A setter assigns one value, so its
+template is one element that isn't a spread.
 
 **One template serves both directions.** The direction comes from the
 declaration's role:

@@ -7,6 +7,7 @@ use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
 use ts_gen_fuzz::gen::mutate::MUTATIONS;
 use ts_gen_fuzz::gen::{syntax, valid};
+use ts_gen_fuzz::oracle::downstream::{generate, Outcome};
 use ts_gen_fuzz::oracle::text::{corpus_files, reads_back};
 use ts_gen_fuzz::{run_seed, seed_bytes, Source, ORACLES};
 
@@ -20,7 +21,7 @@ fn seeds() -> u64 {
 #[test]
 fn oracles_hold() {
     for o in ORACLES {
-        for seed in 0..seeds() {
+        for seed in 0..seeds() / o.cost {
             if let Err(f) = run_seed(o, seed, true) {
                 panic!("{} --seed {seed}\n{}\n\n{}", o.name, f.message, f.input);
             }
@@ -153,4 +154,24 @@ fn every_mutation_applies() {
         });
         assert!(rejected, "{} never applies", m.name);
     }
+}
+
+/// Most valid IRs get a bridge, so `bridge-total` checks the generator
+/// and not its refusals.
+#[test]
+fn bridges_generate() {
+    let mut tally = std::collections::BTreeMap::new();
+    for seed in 0..1000 {
+        let bytes = seed_bytes(seed);
+        let outcome = match generate(&mut Source::new(&bytes)) {
+            Ok(Outcome::Unsupported(m)) => {
+                let digits = |c: char| c.is_ascii_digit();
+                format!("unsupported: {}", m.replace(digits, ""))
+            }
+            Ok(o) => format!("{o:?}"),
+            Err(f) => panic!("bridge-total --seed {seed}\n{}", f.message),
+        };
+        *tally.entry(outcome).or_insert(0) += 1;
+    }
+    assert!(tally["Generated"] > 700, "{tally:#?}");
 }

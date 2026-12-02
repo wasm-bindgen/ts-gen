@@ -13,18 +13,21 @@ pub const TOTAL: Oracle = Oracle {
     about:
         "validating any IR the grammar writes gives a verdict, with every name resolved or opaque",
     check: total,
+    cost: 1,
 };
 
 pub const ACCEPTS: Oracle = Oracle {
     name: "validate-accepts",
     about: "an IR built valid from the spec's rules validates",
     check: accepts,
+    cost: 1,
 };
 
 pub const REJECTS: Oracle = Oracle {
     name: "validate-rejects",
     about: "a valid IR with one rule broken is rejected, for that rule",
     check: rejects,
+    cost: 1,
 };
 
 fn rejects(src: &mut Source) -> Result<(), Failure> {

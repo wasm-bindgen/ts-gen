@@ -24,6 +24,8 @@ pub fn ir(src: &mut Source) -> Ir {
         world: World::default(),
         next: 0,
         no_alias: false,
+        alias_args: false,
+        wired: false,
         enums_before: None,
     };
     g.declare();
@@ -116,9 +118,15 @@ struct Valid<'s, 'a> {
     world: World,
     next: u32,
     /// Inside an alias's body or a reference's arguments to one, where no
-    /// alias is named: a body that names one could recurse, and see
-    /// `GAPS` in the README for the arguments.
+    /// alias is named: a body that names one could recurse, and the
+    /// arguments are in the README's gaps.
     no_alias: bool,
+    /// Inside a reference's arguments to an alias, where no payload enum
+    /// is named either: its payloads could name the alias (the README's gaps).
+    alias_args: bool,
+    /// Inside an array's element or an alias's arguments, where no type
+    /// is `unit` or a literal type (the README's gaps).
+    wired: bool,
     /// Inside an enum's payload, the enums it can name: those declared
     /// before it, so that no enum holds itself.
     enums_before: Option<usize>,
@@ -360,12 +368,17 @@ impl Valid<'_, '_> {
             self.class_ref(i, scope)
         } else if i < classes + enums {
             let e = &self.world.enums[i - classes];
+            if self.alias_args && matches!(e.shape, Shape::Payload | Shape::Union) {
+                return Type::Str;
+            }
             named(e.home.path(&e.name), Vec::new())
         } else if i < classes + enums + aliases {
             let n = self.world.aliases[i - classes - enums].tparams;
-            self.no_alias = true;
+            let outer = (self.alias_args, self.wired);
+            (self.no_alias, self.alias_args, self.wired) = (true, true, true);
             let args = (0..n).map(|_| self.nested(Slot::Arg, scope, 1)).collect();
             self.no_alias = false;
+            (self.alias_args, self.wired) = outer;
             let a = &self.world.aliases[i - classes - enums];
             named(a.home.path(&a.name), args)
         } else {
@@ -383,9 +396,9 @@ impl Valid<'_, '_> {
             6 => Type::BigInt,
             7 => Type::BigIntBox,
             8 if slot != Slot::Arg => Type::Buffer,
-            9 if slot != Slot::Elem => Type::Unit,
+            9 if slot != Slot::Elem && !self.wired => Type::Unit,
             10 => Type::UnitBox,
-            11 if slot == Slot::Value => Type::Lit(match self.src.below(3) {
+            11 if slot == Slot::Value && !self.wired => Type::Lit(match self.src.below(3) {
                 0 => Literal::Bool(self.src.flip()),
                 1 => Literal::Int(self.src.byte() as i64 - 128),
                 _ => Literal::Str(self.fresh("key")),
@@ -404,8 +417,16 @@ impl Valid<'_, '_> {
             0..=6 => self.leaf(slot, scope),
             7 => Type::Vec(Box::new(Type::Scalar(*self.src.pick(&VEC_ELEMS)))),
             8 => Type::VecBox(Box::new(Type::Scalar(*self.src.pick(&VEC_ELEMS)))),
-            9 => Type::Array(Box::new(self.nested(Slot::Elem, scope, d))),
-            10 => Type::ArrBox(Box::new(self.nested(Slot::Elem, scope, d))),
+            9 | 10 => {
+                let boxed = self.src.flip();
+                let outer = std::mem::replace(&mut self.wired, true);
+                let elem = Box::new(self.nested(Slot::Elem, scope, d));
+                self.wired = outer;
+                match boxed {
+                    false => Type::Array(elem),
+                    true => Type::ArrBox(elem),
+                }
+            }
             11 => {
                 let elems = (0..1 + self.src.count(2))
                     .map(|_| self.nested(Slot::Value, scope, d))
@@ -431,8 +452,11 @@ impl Valid<'_, '_> {
             inner = Type::Str;
         }
         match self.src.below(4) {
-            // `@js(null)` isn't for a `T??` or its inner `T?` (§9).
-            0 => Type::Nullable(Box::new(Type::Nullable(Box::new(inner), false)), false),
+            // `@js(null)` isn't for a `T??` or its inner `T?` (§9), and
+            // `Unit??` is in the README's gaps.
+            0 if inner != Type::UnitBox => {
+                Type::Nullable(Box::new(Type::Nullable(Box::new(inner), false)), false)
+            }
             1 => Type::Nullable(Box::new(inner), true),
             _ => Type::Nullable(Box::new(inner), false),
         }
@@ -628,7 +652,11 @@ impl Valid<'_, '_> {
             entries.push(JsEntry::Name(self.fresh("js")));
         }
         if !params.is_empty() && self.src.chance(40) {
-            entries.push(JsEntry::Args(self.args(&params)));
+            entries.push(JsEntry::Args(match kind {
+                // A setter assigns its one value.
+                MemberKind::Set(_) => vec![Telem::Param(params[0].name.clone())],
+                _ => self.args(&params),
+            }));
         }
         let mut meta = js(entries);
         if self.src.chance(24) {

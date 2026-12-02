@@ -1640,9 +1640,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 decl: enums::builtin_err(),
             },
             Origin::Decl(loc) => {
-                let mut segs: Vec<String> = loc.module.iter().cloned().collect();
-                segs.extend(loc.path.iter().cloned());
-                enums::resolve(&self.l.keys.symbols, &Path::new(segs), &Context::default())
+                enums::resolve(&self.l.keys.symbols, &loc.absolute(), &Context::default())
                     .ok_or_else(|| Error::Import(format!("can't resolve the enum `{}`", e.path)))?
             }
         };
