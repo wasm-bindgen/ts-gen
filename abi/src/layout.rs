@@ -30,7 +30,7 @@ use std::rc::Rc;
 use crate::ir::*;
 use crate::key::{location, Keyed, Keys, Role};
 use crate::profile::{BoxNone, Carrier, Encoding, MemoryWidth, Profile, Results, StrCarrier};
-use crate::resolve::{Context, Location, Target, TypeDecl};
+use crate::resolve::{Context, Location, Symbols, Target, TypeDecl};
 
 /// A core Wasm value type.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -719,6 +719,47 @@ pub struct Layouts<'a> {
     warnings: RefCell<Vec<String>>,
 }
 
+/// Whether the type parameter `name` in scope admits none: it has no bound,
+/// or one that admits none itself, through aliases and other parameters
+/// (`U: T`). A key bound is a set of names (§13).
+fn admits_none(sym: &Symbols<'_>, name: &str, cx: &Context<'_>, seen: &mut Vec<String>) -> bool {
+    if seen.iter().any(|n| n == name) {
+        return false;
+    }
+    seen.push(name.to_string());
+    let Some(p) = cx.bounds.iter().rev().find(|p| p.name == name) else {
+        return false;
+    };
+    match &p.bound {
+        None => true,
+        Some(Bound::Subtype(t)) => type_admits_none(sym, t, cx, seen, 0),
+        Some(Bound::In(ts)) => ts.iter().any(|t| type_admits_none(sym, t, cx, seen, 0)),
+        Some(Bound::KeyOf(_)) => false,
+    }
+}
+
+/// Whether `t` admits none, unfolding aliases up to a depth.
+fn type_admits_none(
+    sym: &Symbols<'_>,
+    t: &Type,
+    cx: &Context<'_>,
+    seen: &mut Vec<String>,
+    depth: usize,
+) -> bool {
+    match t {
+        Type::Nullable(..) | Type::Unit => true,
+        Type::Named(r) if depth < 32 => match sym.resolve(&r.path, cx) {
+            Some(Target::TypeParam) => admits_none(sym, &r.path.segments[0], cx, seen),
+            Some(Target::Decl(_, TypeDecl::Alias(_))) => match sym.unfold(r, cx) {
+                Some((loc, u)) => type_admits_none(sym, &u, &loc.context(), seen, depth + 1),
+                None => false,
+            },
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
 /// `t` with each associated type replaced by its first row, the bound's
 /// union, as erased generics read it (§13).
 fn erase_assoc(t: &Type, cx: &Context<'_>) -> Type {
@@ -966,7 +1007,17 @@ impl<'a> Layouts<'a> {
                     self.unfolding.borrow_mut().pop();
                     return kind;
                 }
-                Some(Target::TypeParam) => Kind::Erased { nullable },
+                // An erased `T` admits none unless its bound excludes it:
+                // TS's `<T>` can be `undefined` (§13).
+                Some(Target::TypeParam) => Kind::Erased {
+                    nullable: nullable
+                        || admits_none(
+                            &self.keys.symbols,
+                            &r.path.segments[0],
+                            cx,
+                            &mut Vec::new(),
+                        ),
+                },
                 // Erased, an associated type is its first row's: the
                 // bound's union (§13).
                 Some(Target::Assoc) => match cx.assoc(&r.path).and_then(|a| a.rows.first()) {

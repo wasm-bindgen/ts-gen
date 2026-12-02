@@ -842,17 +842,47 @@ fn erased_op_type(l: &Layouts<'_>, value: &Repr) -> String {
     let Ok(t) = crate::text::parse_type(&value.ty) else {
         return value.ty.clone();
     };
-    let t = t.map_named(&|r| {
-        let param = matches!(&r.path.segments[..], [n] if names.contains(n)) && r.args.is_empty();
-        param.then_some(Type::Any)
+    // A parameter that admits none erases to `Any?`; written `T?`, it's
+    // `Any?` either way.
+    let param = |t: &Type| match t {
+        Type::Named(r) => names
+            .iter()
+            .find(|(n, _)| matches!(&r.path.segments[..], [s] if s == n) && r.args.is_empty())
+            .map(|(_, none)| *none),
+        _ => None,
+    };
+    let any = Type::Nullable(Box::new(Type::Any), false);
+    // In a class's arguments a parameter is the class's to read: `Any`,
+    // or `Any?` where it's written so.
+    let in_class = |t: &Type| {
+        t.map(&|t| match t {
+            Type::Nullable(inner, _) if param(inner).is_some() => Some(any.clone()),
+            t => param(t).map(|_| Type::Any),
+        })
+    };
+    let t = t.map(&|t| match t {
+        Type::Nullable(inner, _) if param(inner).is_some() => Some(any.clone()),
+        Type::Named(r) if param(t).is_none() && !r.args.is_empty() => Some(Type::Named(TypeRef {
+            path: r.path.clone(),
+            args: r.args.iter().map(in_class).collect(),
+        })),
+        t => param(t).map(|none| if none { any.clone() } else { Type::Any }),
     });
     l.keys.ty(&t, &Context::default())
 }
 
-/// The type parameters `r` names, in its layout.
-fn type_params(r: &Repr, out: &mut Vec<String>) {
+/// The type parameters `r` names, in its layout, and whether each admits
+/// none where it's written bare.
+fn type_params(r: &Repr, out: &mut Vec<(String, bool)>) {
     match &r.kind {
-        Kind::Erased { .. } => out.push(r.ty.trim_end_matches('?').into()),
+        Kind::Erased { nullable } => {
+            let name = r.ty.trim_end_matches('?');
+            let none = *nullable && name.len() == r.ty.len();
+            match out.iter_mut().find(|(n, _)| n == name) {
+                Some(e) => e.1 |= none,
+                None => out.push((name.into(), none)),
+            }
+        }
         Kind::Array { elem, .. } => type_params(elem, out),
         Kind::Tuple { elems, .. } => elems.iter().for_each(|e| type_params(e, out)),
         Kind::Fn { sig, .. } => {
@@ -875,9 +905,14 @@ fn type_params(r: &Repr, out: &mut Vec<String>) {
     }
 }
 
-fn arg_params(a: &TypeArg, out: &mut Vec<String>) {
+/// A class's argument names its own erasure: `D1Result<Any>`.
+fn arg_params(a: &TypeArg, out: &mut Vec<(String, bool)>) {
     match &a.of {
-        ArgOf::Param(n) => out.push(n.clone()),
+        ArgOf::Param(n) => {
+            if !out.iter().any(|(m, _)| m == n) {
+                out.push((n.clone(), false));
+            }
+        }
         ArgOf::Class { args, .. } | ArgOf::Tuple(args) => {
             args.iter().for_each(|a| arg_params(a, out))
         }

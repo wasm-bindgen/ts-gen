@@ -8,6 +8,9 @@ class Kv {
   boxed() {
     return Promise.resolve(this.next);
   }
+  run() {
+    return Promise.resolve(this.next);
+  }
 }
 globalThis.Box = Box;
 
@@ -35,5 +38,12 @@ const b = new Box();
 f = await settle("Kv#boxed()", b);
 assert.equal(L.call("future:state", f), 1);
 assert.deepEqual(L.call("future:get<Box<Any>>", f), [1, b]);
+
+// A type parameter with no bound can be undefined: read on its erasure,
+// `Any?`, that's a none. On `Any` it would be a TypeError, thrown to `err`.
+f = await settle("Kv#run()", undefined);
+assert.equal(L.call("future:state", f), 1);
+assert.deepEqual(L.call("future:get<Any?>", f), [1, null]);
+assert.throws(() => L.call("future:get<Any>", f), WebAssembly.Exception);
 
 console.log("ok");

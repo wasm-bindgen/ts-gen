@@ -1,5 +1,6 @@
 tw:future state
 tw:future get<Any?>
+tw:future get<Any>
 tw:future get<Box<Any>>
 tw:future get<fn(Any)->Any>
 tw:future get<Any??>

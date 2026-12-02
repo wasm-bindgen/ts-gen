@@ -2095,7 +2095,7 @@
               "ty": "K",
               "wire": ["anyref"],
               "kind": "erased",
-              "nullable": false
+              "nullable": true
             }
           }
         ],
@@ -2171,7 +2171,7 @@
               "ty": "K",
               "wire": ["anyref"],
               "kind": "erased",
-              "nullable": false
+              "nullable": true
             }
           },
           {
@@ -2181,7 +2181,7 @@
               "ty": "V",
               "wire": ["anyref"],
               "kind": "erased",
-              "nullable": false
+              "nullable": true
             }
           }
         ],

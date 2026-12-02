@@ -1645,8 +1645,11 @@ enumerates them.
     as-is. A language handle goes through `tw:box` and `tw:unbox` (above).
 * The cost is one bridge call per box/unbox, on erased paths only.
   Converting to a JS value has to happen anyway.
-* A future of an erased `T` is read and resolved on its erasure, `Any`
-  ([§16](#16-async)).
+* An erased `T` admits none unless its bound excludes it: TS's `<T>` can
+  be `undefined`, so with no bound, or a bound that is optional itself
+  (`T: C?`, `T in (A, unit)`), `T` is `Any?`. `T: C` is `Any`.
+* A future of an erased `T` is read and resolved on its erasure, `Any?`
+  or `Any` by the rule above ([§16](#16-async)).
 
 ### Bounds
 
@@ -1672,7 +1675,7 @@ class D1PreparedStatement {
 
 * The default is the **erased type**. A generator that erases reads an
   erased or uninferrable parameter as its default, else its bound, else
-  `Any`. A mono generator uses it for an argument the language leaves out.
+  `Any?` (above). A mono generator uses it for an argument the language leaves out.
 * A type reference still gives every argument, so keys always carry the
   full list: the producer writes defaults out (`Fetcher<unit>`).
 * A default may name the parameters before it. An `in` bound's default is
@@ -2273,7 +2276,10 @@ too.
 
 A type parameter names nothing outside its member, so an operation on a
 future whose value names one is named by its erasure: each type parameter
-becomes `Any` (`first<T>(): future<T?>` is read through `get<Any?>`,
+becomes `Any?`, or `Any` under a bound that excludes none (§13), and a
+class's argument stays `Any`, which the class reads as its own parameter
+(`run<T>(): future<T>` and `first<T>(): future<T?>` are read through
+`get<Any?>`, `pick<T: Box>(): future<T>` through `get<Any>`,
 `all<T>(): future<D1Result<T>>` through `get<D1Result<Any>>`). Its wire is
 the erasure's, `externref`, in every profile. Under GC handles the erased
 value itself is `anyref` ([§13](#13-boxes-reference-wire-types-and-generics)),
