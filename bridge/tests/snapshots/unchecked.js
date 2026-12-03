@@ -588,6 +588,12 @@ function $h3(v, cx) {
   $fail("Method", v);
 }
 
+function $h4(v) {
+  if (v === "GET") return true;
+  if (v === "POST") return true;
+  return false;
+}
+
 // ("tw:js/global", "Sizes#get:width()")
 function $f0(w0_0) {
   const r = w0_0.width;
@@ -819,42 +825,49 @@ function $f17(w0_0) {
   return t1;
 }
 
-// ("tw:js/global", "Probe#request()")
+// ("tw:js/global", "Probe#nulMethod()")
 function $f18(w0_0) {
+  const r = w0_0.nulMethod();
+  const t1 = ((r === null || r === undefined && !$h4(r)) ? 0 : $h3(r, null));
+  return t1;
+}
+
+// ("tw:js/global", "Probe#request()")
+function $f19(w0_0) {
   const r = w0_0.request();
   return r;
 }
 
 // ("tw:js/global", "Probe#maybe()")
-function $f19(w0_0) {
+function $f20(w0_0) {
   const r = w0_0.maybe();
   const t1 = (r == null ? null : r);
   return t1;
 }
 
 // ("tw:js/global", "Probe#nul()")
-function $f20(w0_0) {
+function $f21(w0_0) {
   const r = w0_0.nul();
   const t1 = (r == null ? null : r);
   return t1;
 }
 
 // ("tw:js/global", "Probe#any()")
-function $f21(w0_0) {
+function $f22(w0_0) {
   const r = w0_0.any();
   const t1 = (r ?? null);
   return t1;
 }
 
 // ("tw:js/global", "Probe#cb()")
-function $f22(w0_0) {
+function $f23(w0_0) {
   const r = w0_0.cb();
   const t1 = (r == null ? null : r);
   return t1;
 }
 
 // ("tw:unbox", "Request?")
-function $f23(v) {
+function $f24(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -869,7 +882,7 @@ function $f23(v) {
 }
 
 // ("tw:unbox", "u8")
-function $f24(v) {
+function $f25(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -884,7 +897,7 @@ function $f24(v) {
 }
 
 // ("tw:unboxUnchecked", "Request?")
-function $f25(v) {
+function $f26(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -899,7 +912,7 @@ function $f25(v) {
 }
 
 // ("tw:arr", "get<u8>")
-function $f26(v, w1_0) {
+function $f27(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -918,7 +931,7 @@ function $f26(v, w1_0) {
 }
 
 // ("tw:arr", "get<Request?>")
-function $f27(v, w1_0) {
+function $f28(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -937,12 +950,12 @@ function $f27(v, w1_0) {
 }
 
 // ("tw:destroy", "Counter")
-function $f28(w0_0) {
+function $f29(w0_0) {
   $HC.destroy(w0_0);
 }
 
 // ("tw:unbox", "Counter")
-function $f29(v) {
+function $f30(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -957,7 +970,7 @@ function $f29(v) {
 }
 
 // ("tw:js/global", "Keys.echo<"width">(K)")
-function $f30() {
+function $f31() {
   const t1 = "width";
   const r = globalThis.Keys.echo(t1);
   return;
@@ -1057,27 +1070,28 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#strs()": $B.f15,
       "Probe#pair()": $B.f16,
       "Probe#method()": $f17,
-      "Probe#request()": $f18,
-      "Probe#maybe()": $f19,
-      "Probe#nul()": $f20,
-      "Probe#any()": $f21,
-      "Probe#cb()": $f22,
-      "Keys.echo<\"width\">(K)": $f30,
+      "Probe#nulMethod()": $f18,
+      "Probe#request()": $f19,
+      "Probe#maybe()": $f20,
+      "Probe#nul()": $f21,
+      "Probe#any()": $f22,
+      "Probe#cb()": $f23,
+      "Keys.echo<\"width\">(K)": $f31,
     },
     "tw:unbox": {
-      "Request?": $f23,
-      "u8": $f24,
-      "Counter": $f29,
+      "Request?": $f24,
+      "u8": $f25,
+      "Counter": $f30,
     },
     "tw:unboxUnchecked": {
-      "Request?": $f25,
+      "Request?": $f26,
     },
     "tw:arr": {
-      "get<u8>": $f26,
-      "get<Request?>": $f27,
+      "get<u8>": $f27,
+      "get<Request?>": $f28,
     },
     "tw:destroy": {
-      "Counter": $f28,
+      "Counter": $f29,
     },
   });
   $X = instance.exports;

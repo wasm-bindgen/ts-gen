@@ -1131,8 +1131,6 @@ impl<'a, 'b> Glue<'a, 'b> {
         if r.js_null && m.checked && !holds_undefined(r) {
             b.line(format!("if ({v} === undefined) $fail({what}, {v});"));
         }
-        // An enum's arms say whether one holds `undefined`.
-        let eq = if r.js_null { "===" } else { "==" };
         // A non-allocating lowering runs without a cleanup list.
         let cx = if lowers_alloc(r) { "cx" } else { "null" };
         Ok(match &r.kind {
@@ -1328,7 +1326,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                 Shape::Index => {
                     let h = self.enum_lower(layout, m)?;
                     vec![b.bind(if *nullable {
-                        format!("({v} {eq} null ? 0 : {h}({v}, {cx}))")
+                        let none = self.enum_none(r, layout, v, m)?;
+                        format!("({none} ? 0 : {h}({v}, {cx}))")
                     } else {
                         format!("{h}({v}, {cx})")
                     })]
@@ -1338,8 +1337,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let jsw = self.f.jsw(r)?;
                     let t = if *nullable {
                         let zeros: Vec<&str> = jsw.iter().map(|j| j.zero()).collect();
+                        let none = self.enum_none(r, layout, v, m)?;
                         b.bind(format!(
-                            "({v} {eq} null ? [{}] : {h}({v}, {cx}))",
+                            "({none} ? [{}] : {h}({v}, {cx}))",
                             zeros.join(", ")
                         ))
                     } else {
@@ -1914,6 +1914,20 @@ impl<'a, 'b> Glue<'a, 'b> {
             format!("({v} === null || {base})")
         } else {
             format!("({v} == null || {base})")
+        })
+    }
+
+    /// Whether `v` is the none of a nullable enum. An `E!`'s `undefined`
+    /// is the enum's when an arm takes it, and trusted, its absence
+    /// otherwise (§10).
+    fn enum_none(&mut self, r: &Repr, e: &Rc<EnumLayout>, v: &str, m: Mode) -> Result<String> {
+        Ok(if !r.js_null {
+            format!("{v} == null")
+        } else if m.checked {
+            format!("{v} === null")
+        } else {
+            let t = self.enum_test(e)?;
+            format!("({v} === null || {v} === undefined && !{t}({v}))")
         })
     }
 

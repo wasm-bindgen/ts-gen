@@ -31,6 +31,7 @@ class Probe {
   strs(): arr<str>;
   pair(): (u32, str);
   method(): Method;
+  nulMethod(): Method!;
   request(): Request;
   maybe(): Request?;
   nul(): Request!;
