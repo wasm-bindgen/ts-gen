@@ -374,7 +374,12 @@ impl Syntax<'_, '_> {
                     elem,
                 }
             }
-            19 | 20 => Type::Nullable(self.boxed(d), self.src.chance(64)),
+            // Each empty is written once, `?` first (§3).
+            19 | 20 => match self.boxed(d) {
+                t if matches!(*t, Type::Nullable(_, true)) => *t,
+                t if matches!(*t, Type::Nullable(..)) => Type::Nullable(t, true),
+                t => Type::Nullable(t, self.src.chance(64)),
+            },
             21 => Type::Index(self.boxed(d), self.boxed(d)),
             _ => Type::Named(self.typeref(true)),
         }

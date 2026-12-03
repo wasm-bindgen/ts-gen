@@ -541,13 +541,13 @@ function $f5(w0_0, w1_0) {
   return r;
 }
 
-// ("tw:js/global", "Probe#nopt(Str?)")
+// ("tw:js/global", "Probe#nopt(Str!)")
 function $f6(w0_0, w1_0) {
   const t1 = (w1_0 === undefined ? null : w1_0);
   w0_0.nopt(t1);
 }
 
-// ("tw:js/global", "Probe#nested(Str??)")
+// ("tw:js/global", "Probe#nested(Str?!)")
 function $f7(w0_0, w1_0) {
   const r = w0_0.nested(w1_0);
   return r;
@@ -1032,8 +1032,8 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#arr(Arr<str>)": $f3,
       "Probe#tup(Tuple<u32,str>)": $f4,
       "Probe#num(F64)": $f5,
-      "Probe#nopt(Str?)": $f6,
-      "Probe#nested(Str??)": $f7,
+      "Probe#nopt(Str!)": $f6,
+      "Probe#nested(Str?!)": $f7,
     },
     "tw:box": {
       "str": $f8,

@@ -21,7 +21,7 @@ module "store" {
 
   class Store {
     new() throws;
-    get(key: str): @js(null) Entry? throws;
+    get(key: str): Entry! throws;
   }
 
   open(name: str): Store throws;

@@ -47,7 +47,7 @@ const ARRAYS = {
   f64: Float64Array,
 };
 const STRINGS = ["", "a", "hello", "été", "\u{1f980}", "a\u0000b", "ÿĀ￿", "x".repeat(300)];
-const ANYS = [1.5, "s", true, {}, Symbol("s"), 10n, () => 1, -0, NaN];
+const ANYS = [1.5, "s", true, {}, Symbol("s"), 10n, () => 1, -0, NaN, null, undefined];
 
 function scalar(s, rng) {
   if (s === "bool") return rng() < 0.5;

@@ -30,6 +30,11 @@
 //! of `Any` but in a class's own instantiation at a box of its type
 //! parameters, which has no end.
 //!
+//! `Any` holds `null`, so it is an `externref | null`. As a type argument
+//! it is `externref`, the Zena type that spells `Any` (`externref | null`
+//! spells `Any?`), and a `future<Any>` is a `Future<externref | null>`
+//! read and resolved at `externref`.
+//!
 //! The standard library's `Iterator<T>` gains `step()`, which reads one
 //! `next()` result through `IteratorYieldResult<T>` as `(true, value)` or
 //! `(false, _)`, the form a `while (let (true, x) = it.step())` loop takes.
@@ -110,6 +115,9 @@ declare function __tw_future_get<T>(future: externref): inline (i32, T);
 
 @external("tw:future", "get<Any?>", "tw, throws:err")
 declare function __tw_future_get_any(future: externref): inline (i32, externref | null);
+
+@external("tw:future", "get<Any!>", "tw, throws:err")
+declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
 
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
@@ -232,6 +240,21 @@ function __tw_err_get_option<T>(future: externref, completer: Completer<Option<T
   return true;
 }
 
+// A `future<T!>`'s none is an `Any!`'s: `undefined` is read as a `T`.
+function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -248,6 +271,13 @@ export function __tw_await<T>(future: externref): Future<T> {
 export function __tw_await_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_option<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await_option` for a `future<T!>`. */
+export function __tw_await_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
       __tw_err_fail);
 }
 
@@ -283,6 +313,16 @@ export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
 }
 
+// A `future<Any>` crosses at `externref`, which spells `Any`, and its
+// value is an `externref | null` to Zena: `Any` holds `null`.
+export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
+  return await future;
+}
+
+export async function __tw_any_out(future: Future<externref | null>): Future<externref> {
+  return (await future) as externref;
+}
+
 // A wake is a hint: its awaiter may be gone, and `poll` reads the future
 // again.
 @export("tw:future/wake")
@@ -313,9 +353,12 @@ const RUNTIME: &[&str] = &[
     "ErrArm",
     "__tw_await",
     "__tw_await_option",
+    "__tw_await_null",
     "__tw_await_with",
     "__tw_promise",
     "__tw_promise_with",
+    "__tw_any_in",
+    "__tw_any_out",
     "__tw_entered",
 ];
 
@@ -546,6 +589,7 @@ impl<'a> Gen<'a> {
             tags: HashMap::new(),
             owner: None,
             opaque_boxes: false,
+            spelled: false,
         }
     }
 
@@ -630,6 +674,9 @@ struct Gen<'a> {
     /// Inside the type arguments of a reference to [`Gen::owner`], where a
     /// box over type parameters isn't typed ([`Gen::host_ref`]).
     opaque_boxes: bool,
+    /// Inside a type the compiler spells into an import's name, where a
+    /// bare `Any` stays `externref`: `externref | null` spells `Any?`.
+    spelled: bool,
 }
 
 /// The class a `throws` enum's tag carries, the enum of its arms, and the
@@ -1526,7 +1573,11 @@ impl<'a> Gen<'a> {
             .iter()
             .map(|p| {
                 let name = ident(&p.name);
-                match p.default.as_ref().map(|d| self.generic_surface(d, &cx)) {
+                let default = p
+                    .default
+                    .as_ref()
+                    .map(|d| self.with_spelled(true, |g| g.generic_surface(d, &cx)));
+                match default {
                     Some(Ok(d)) => format!("{name} = {d}"),
                     _ => name,
                 }
@@ -1555,7 +1606,7 @@ impl<'a> Gen<'a> {
                 let arg = ts_gen_abi::text::parse_type(&s.arg)
                     .map_err(|e| anyhow::anyhow!("`{}`: {e}", s.arg))?;
                 let zarg = self
-                    .generic_surface(&arg, &Context::default())
+                    .with_spelled(true, |g| g.generic_surface(&arg, &Context::default()))
                     .map_err(|Skip(why)| anyhow::anyhow!("`{}`: {why}", s.arg))?;
                 let spelling = format!("{}<{}>", as_type(canonical.clone()), s.arg);
                 let _ = writeln!(head, "@spelling({})", zena_string(&spelling));
@@ -1750,7 +1801,7 @@ impl<'a> Gen<'a> {
                         }
                         let _ = writeln!(
                             methods,
-                            "  /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */\n  step(): inline (true, {t}) | inline (false, _) {{\n{step}    let result = new {result}<{t}>.__wrap({invoke});\n    let done = result.done;\n    if (done is Some<boolean> && done.value) {{\n      return (false, _);\n    }}\n    return (true, result.value);\n  }}"
+                            "  /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */\n  step(): inline (true, {t}) | inline (false, _) {{\n{step}    let result = new {result}<{t}>.__wrap({invoke} as externref);\n    let done = result.done;\n    if (done is Some<boolean> && done.value) {{\n      return (false, _);\n    }}\n    return (true, result.value);\n  }}"
                         );
                     }
                 }
@@ -2399,7 +2450,8 @@ impl<'a> Gen<'a> {
                 .enum_of(e, &k.cx, Flow::ToLang)
                 .or_else(|e| skip(e.to_string()))?;
             call.raw_results = vec!["externref".into()];
-            call.decode = self.awaited(&error, &inner, "r0")?;
+            let null = matches!(**v, Type::Nullable(_, true));
+            call.decode = self.awaited(&error, &inner, null, "r0")?;
         } else if mentions_tparam(&m.result, &k.cx) {
             let t = self.generic_surface(&m.result, &k.cx)?;
             if t.contains("Future<") {
@@ -2503,12 +2555,14 @@ impl<'a> Gen<'a> {
             Kind::Tuple { elems, nullable } => {
                 let es: R<Vec<String>> = elems.iter().map(|e| self.surface(e)).collect();
                 let es = es?;
-                if es.len() == 1 && *nullable && elems[0].ty.ends_with('?') {
+                if es.len() == 1 && *nullable && non_empty(&elems[0].ty) != elems[0].ty {
                     return skip("a nullable 1-tuple of a nullable value");
                 }
                 nullable_ty(tuple_type(&es), *nullable)
             }
             Kind::Enum { layout, nullable } => match layout.origin {
+                // `T?!`: `none` is its `null`, and `some(null)` its
+                // `undefined`.
                 Origin::Nested => {
                     let inner = &layout.arms[1].payload[0];
                     format!("Option<{}>", self.surface(inner)?)
@@ -2538,7 +2592,8 @@ impl<'a> Gen<'a> {
                         format!("Future<{}>", self.future_value(value)?)
                     }
                 };
-                nullable_ty(t, *nullable)
+                // `Any` holds `null` itself, a `ref.null`.
+                nullable_ty(t, *nullable || (*of == Host::Any && !self.spelled))
             }
             // The app's class, which only the entry module names.
             Kind::Handle {
@@ -2568,7 +2623,7 @@ impl<'a> Gen<'a> {
     /// canonical spelling carries.
     fn class_surface(&mut self, path: &str, ty: &str) -> R<String> {
         let name = self.name_of(path)?;
-        let ty = ty.trim_end_matches('?');
+        let ty = non_empty(ty);
         if !ty.ends_with('>') {
             return Ok(name);
         }
@@ -2589,6 +2644,18 @@ impl<'a> Gen<'a> {
     /// reads the same JS value, and a tuple, array or typed array box, an
     /// enum or a future is a handle class with an `unbox`.
     fn targ_surface(&mut self, t: &Type, cx: &Context<'_>) -> R<String> {
+        self.with_spelled(true, |g| g.targ(t, cx))
+    }
+
+    /// `f` with [`Gen::spelled`] as `spelled`.
+    fn with_spelled<T>(&mut self, spelled: bool, f: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = std::mem::replace(&mut self.spelled, spelled);
+        let t = f(self);
+        self.spelled = outer;
+        t
+    }
+
+    fn targ(&mut self, t: &Type, cx: &Context<'_>) -> R<String> {
         match t {
             Type::StrBox => Ok("String".into()),
             Type::ScalarBox(s) => Ok(scalar(*s).into()),
@@ -2744,10 +2811,14 @@ impl<'a> Gen<'a> {
             Err(e) => return skip(e.to_string()),
         };
         let repr = &sig.results[0].repr;
-        let surface = self.surface(repr)?;
-        let raws = self.raw(repr)?;
-        let names: Vec<String> = (0..raws.len()).map(|i| format!("r{i}")).collect();
-        let decode = self.decode(repr, &names)?;
+        // What `unbox` returns is no type argument.
+        let (surface, raws, names, decode) = self.with_spelled(false, |g| {
+            let surface = g.surface(repr)?;
+            let raws = g.raw(repr)?;
+            let names: Vec<String> = (0..raws.len()).map(|i| format!("r{i}")).collect();
+            let decode = g.decode(repr, &names)?;
+            Ok::<_, Skip>((surface, raws, names, decode))
+        })?;
         let name = match t {
             Type::Named(_) => format!("{}Box", upper_camel(&spelled)),
             _ => upper_camel(&spelled),
@@ -3027,12 +3098,11 @@ impl<'a> Gen<'a> {
                 of: Host::Future { value, error },
                 nullable,
             } => {
-                let t = self.future_value(value)?;
-                let (_, promise) = self.future_fns(error)?;
+                let promise = self.future_out(value, error, v)?;
                 if *nullable {
-                    vec![format!("(if ({v} == null) null else {promise}<{t}>({v}))")]
+                    vec![format!("(if ({v} == null) null else {promise})")]
                 } else {
-                    vec![format!("{promise}<{t}>({v})")]
+                    vec![promise]
                 }
             }
             _ => vec![v.into()],
@@ -3180,7 +3250,14 @@ impl<'a> Gen<'a> {
 
     fn uses_async(&mut self) {
         self.uses_promise = true;
-        for n in ["__tw_await", "__tw_await_option", "__tw_promise"] {
+        for n in [
+            "__tw_await",
+            "__tw_await_option",
+            "__tw_await_null",
+            "__tw_promise",
+            "__tw_any_in",
+            "__tw_any_out",
+        ] {
             self.used.insert(n.into());
         }
     }
@@ -3204,6 +3281,12 @@ impl<'a> Gen<'a> {
         self.surface(value)
     }
 
+    /// A future's value as the type argument `get<{T}>` and `resolve<{T}>`
+    /// spell.
+    fn future_arg(&mut self, value: &Repr) -> R<String> {
+        self.with_spelled(true, |g| g.future_value(value))
+    }
+
     /// The Zena future over a JS future `x`.
     fn future_in(
         &mut self,
@@ -3212,8 +3295,11 @@ impl<'a> Gen<'a> {
         x: &str,
         nullable: bool,
     ) -> R<String> {
-        let t = self.future_value(value)?;
-        let future = self.awaited(error, &t, &format!("{x} as externref"))?;
+        let t = self.future_arg(value)?;
+        let mut future = self.awaited(error, &t, value.js_null, &format!("{x} as externref"))?;
+        if bare_any(value) {
+            future = format!("__tw_any_in({future})");
+        }
         Ok(if nullable {
             format!("(if ({x} == null) null else {future})")
         } else {
@@ -3221,10 +3307,22 @@ impl<'a> Gen<'a> {
         })
     }
 
-    /// The Zena future of a `t` over the JS future `x`.
-    fn awaited(&mut self, error: &EnumLayout, t: &str, x: &str) -> R<String> {
+    /// The JS future over a Zena future `v`.
+    fn future_out(&mut self, value: &Repr, error: &EnumLayout, v: &str) -> R<String> {
+        let t = self.future_arg(value)?;
+        let (_, promise) = self.future_fns(error)?;
+        Ok(if bare_any(value) {
+            format!("{promise}<{t}>(__tw_any_out({v}))")
+        } else {
+            format!("{promise}<{t}>({v})")
+        })
+    }
+
+    /// The Zena future of a `t` over the JS future `x`. `null` is whether
+    /// the none of an `Option` is a `T!`'s.
+    fn awaited(&mut self, error: &EnumLayout, t: &str, null: bool, x: &str) -> R<String> {
         Ok(match option_arg(t) {
-            Some(inner) => format!("{}<{inner}>({x})", self.future_option_fn(error)?),
+            Some(inner) => format!("{}<{inner}>({x})", self.future_option_fn(error, null)?),
             None => format!("{}<{t}>({x})", self.future_fns(error)?.0),
         })
     }
@@ -3298,14 +3396,20 @@ impl<'a> Gen<'a> {
         Ok((wait, promise))
     }
 
-    /// The Zena future over a JS `future<T?, E>`, which reads its none
-    /// apart from its value (the runtime's `__tw_await_option`).
-    fn future_option_fn(&mut self, error: &EnumLayout) -> R<String> {
+    /// The Zena future over a JS `future<T?, E>` or, with `null`,
+    /// `future<T!, E>`, which reads its none apart from its value (the
+    /// runtime's `__tw_await_option` and `__tw_await_null`).
+    fn future_option_fn(&mut self, error: &EnumLayout, null: bool) -> R<String> {
         let (wait, _) = self.future_fns(error)?;
+        let (probe, suffix, any) = if null {
+            ("null", "null", "Any!")
+        } else {
+            ("any", "option", "Any?")
+        };
         if let Origin::Err = error.origin {
-            return Ok("__tw_await_option".into());
+            return Ok(format!("__tw_await_{suffix}"));
         }
-        let key = format!("futureoption {}", error.path);
+        let key = format!("future{suffix} {}", error.path);
         if let Some(n) = self.names.get(&key) {
             return Ok(n.clone());
         }
@@ -3313,10 +3417,10 @@ impl<'a> Gen<'a> {
         let mut fns = fns.split(' ').skip(2);
         let (get_fn, fail) = (fns.next().unwrap(), fns.next().unwrap());
         let id = type_ident(&error.path);
-        let get_any = unique(&mut self.used, format!("__tw_future_get_any_{id}"));
-        let get = unique(&mut self.used, format!("__tw_{id}_get_option"));
-        let wait = unique(&mut self.used, format!("{wait}_option"));
-        let g = zena_string(&format!("get<Any?,{}>", error.path));
+        let get_any = unique(&mut self.used, format!("__tw_future_get_{probe}_{id}"));
+        let get = unique(&mut self.used, format!("__tw_{id}_get_{suffix}"));
+        let wait = unique(&mut self.used, format!("{wait}_{suffix}"));
+        let g = zena_string(&format!("get<{any},{}>", error.path));
         let throws = zena_string(&format!("tw, throws:{}", error.path));
         let _ = writeln!(
             self.helpers,
@@ -3343,7 +3447,7 @@ impl<'a> Gen<'a> {
     fn fn_name(r: &Repr) -> String {
         match &r.kind {
             Kind::Fn { nullable: true, .. } => {
-                let t = r.ty.strip_suffix('?').unwrap_or(&r.ty);
+                let t = non_empty(&r.ty);
                 t.strip_prefix('(')
                     .and_then(|t| t.strip_suffix(')'))
                     .unwrap_or(t)
@@ -3751,6 +3855,7 @@ impl<'a> Gen<'a> {
                     format!("{wrap}({x} as externref)")
                 }
             }
+            Kind::Host { of: Host::Any, .. } => vals[0].clone(),
             Kind::Host { nullable, .. } => {
                 let t = self.surface(&Repr {
                     ty: p.ty.clone(),
@@ -3822,12 +3927,11 @@ impl<'a> Gen<'a> {
                 of: Host::Future { value, error },
                 nullable,
             } => {
-                let t = self.future_value(value)?;
-                let (_, promise) = self.future_fns(error)?;
+                let promise = self.future_out(value, error, v)?;
                 if *nullable {
-                    vec![format!("(if ({v} == null) null else {promise}<{t}>({v}))")]
+                    vec![format!("(if ({v} == null) null else {promise})")]
                 } else {
-                    vec![format!("{promise}<{t}>({v})")]
+                    vec![promise]
                 }
             }
             // A function the language provides is its handle (§18).
@@ -4299,8 +4403,14 @@ fn indent(s: &str) -> String {
 /// A canonical spelling as one `UpperCamel` word: `Tuple<str,f64>` is
 /// `TupleStrF64`.
 fn upper_camel(s: &str) -> String {
-    s.split(|c: char| !(c.is_alphanumeric() || c == '?' || c == '['))
-        .map(|w| upper_first(&w.replace("[", "Array").replace('?', "Opt")))
+    s.split(|c: char| !(c.is_alphanumeric() || matches!(c, '?' | '!' | '[')))
+        .map(|w| {
+            upper_first(
+                &w.replace("[", "Array")
+                    .replace('!', "Null")
+                    .replace('?', "Opt"),
+            )
+        })
         .collect()
 }
 
@@ -4359,6 +4469,17 @@ fn field_name(i: usize, n: usize) -> String {
     }
 }
 
+/// Whether a value is an `Any` with no empty, whose `null` is a value.
+fn bare_any(r: &Repr) -> bool {
+    matches!(
+        r.kind,
+        Kind::Host {
+            of: Host::Any,
+            nullable: false
+        }
+    )
+}
+
 fn nullable_str(n: bool) -> String {
     if n {
         "String | null".into()
@@ -4393,7 +4514,17 @@ fn niche_literal(s: Scalar, n: i64) -> String {
 
 /// A canonical spelling as an identifier fragment.
 fn type_ident(t: &str) -> String {
-    ident(&t.replace("[]", "_array").replace('?', "_opt"))
+    ident(
+        &t.replace("[]", "_array")
+            .replace('!', "_null")
+            .replace('?', "_opt"),
+    )
+}
+
+/// A canonical spelling less its empties: the `T` of `T?`, `T!` and `T?!`.
+fn non_empty(ty: &str) -> &str {
+    let ty = ty.strip_suffix('!').unwrap_or(ty);
+    ty.strip_suffix('?').unwrap_or(ty)
 }
 
 fn zena_string(s: &str) -> String {

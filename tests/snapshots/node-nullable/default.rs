@@ -154,7 +154,7 @@ extern "C" {
 extern "C" {
     #[doc = " `lookup`, resolved asynchronously."]
     #[wasm_bindgen(js_name = "lookupAsync")]
-    pub fn lookup_async_promise(key: &str) -> Promise<JsNullable<JsString>>;
+    pub fn lookup_async_promise(key: &str) -> Promise<JsOption<JsString>>;
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {

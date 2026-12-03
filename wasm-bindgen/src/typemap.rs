@@ -2826,11 +2826,11 @@ pub(crate) fn nullable_carrier(inner: TokenStream, n: ir::Nullability, mono: boo
     }
 }
 
-/// The read carrier of a return, an awaited value or a getter. `@js(null)`
-/// changes nothing JS to Wasm, so `T?` and `@js(null) T?` read as
-/// `Option<T>`, which takes `null` and `undefined` alike as `None`
-/// (wasm-bindgen#5428), where `Nullable<T>` would reject `undefined`. Only
-/// the strict IR's `T??` tells them apart, in the [exact
+/// The read carrier of a return, an awaited value or a getter. `T?` and
+/// `T!` both read as `Option<T>`, which takes `null` and `undefined`
+/// alike as `None` (wasm-bindgen#5428), where `Nullable<T>` would reject
+/// `undefined`. Only
+/// the strict IR's `T?!` tells them apart, in the [exact
 /// carrier](nullable_carrier) of both.
 pub(crate) fn read_carrier(inner: TokenStream, n: ir::Nullability, mono: bool) -> TokenStream {
     match n {
@@ -5020,7 +5020,7 @@ mod tests {
             ret_type(&nullable(Nullability::Undefined)),
             "Option < String >"
         );
-        // A read is `Option` but for the strict IR's `T??`.
+        // A read is `Option` but for the strict IR's `T?!`.
         assert_eq!(ret_type(&nullable(Nullability::Null)), "Option < String >");
         assert_eq!(
             ret_type(&nullable(Nullability::Both)),

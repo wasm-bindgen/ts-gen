@@ -1,6 +1,6 @@
 // `Stepper.Next`: a union over type parameters (Step<T> | Done<R>) reads as `Any`
 // `View.New`: the constructor's own type parameter `S` reads as `Store`
-// `View.New`: the constructor's own type parameter `T` reads as `Any?`
+// `View.New`: the constructor's own type parameter `T` reads as `Any`
 // `first.T extends Signal[]`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `--bound Crate.T` names no type parameter, so it is unused
 ir 1;
@@ -68,7 +68,7 @@ interface RoundingOptions<Units in (DateUnitOrTimeUnit, ExcludeTimeUnitHour, Dat
   get plural(): PluralUnits?;
   set plural(value: PluralUnits);
   get unit(): PluralizeUnits?;
-  set unit(value: @js(null) PluralizeUnits?);
+  set unit(value: PluralizeUnits!);
   get largestUnit(): LargestUnit?;
   set largestUnit(value: LargestUnit);
 }
@@ -125,10 +125,10 @@ class Store {}
 class View {
   new(store: Store) throws;
   new(store: Store, offset: f64) throws;
-  new(value: Any?, offset: f64, length: f64) throws;
+  new(value: Any, offset: f64, length: f64) throws;
 }
 
-class Pipe<I = Any?, O = Any?> {
+class Pipe<I = Any, O = Any> {
   write(chunk: I): O throws;
 }
 

@@ -6,9 +6,9 @@ ir 1;
 
 interface KV {
   @js(name = "get", args = (key, "text"))
-  getText(key: str): future<@js(null) str?>;
+  getText(key: str): future<str!>;
   @js(name = "get", args = (key, "json"))
-  getJson(key: str): future<Any?>;
+  getJson(key: str): future<Any>;
   put(key: str, value: union KVValueKind): future<unit>;
   put(key: str, value: union KVValueKind, options: PutOptions): future<unit>;
 }
@@ -23,8 +23,8 @@ interface PutOptions {
 class Node {
   append(child: union NodeChildKind) throws;
   remove() throws;
-  get signal(): @js(null) AbortSignal?;
-  set signal(value: @js(null) AbortSignal?);
+  get signal(): AbortSignal!;
+  set signal(value: AbortSignal!);
 }
 
 draw(x: f64, y: f64) throws;
@@ -35,10 +35,10 @@ pick(mode: PickMode, n: f64): str throws;
 rest(first: str, more: arr<f64>) throws;
 optionalRest() throws;
 @js(args = (label, ...data))
-optionalRest(label: str?, data: arr<Any?>) throws;
-tupleRest(cb: fn(...arr<Any?>)): f64 throws;
+optionalRest(label: str?, data: arr<Any>) throws;
+tupleRest(cb: fn(...arr<Any>)): f64 throws;
 @js(args = (cb, ms, ...args))
-tupleRest(cb: fn(...arr<Any?>), ms: f64?, args: arr<Any?>): f64 throws;
+tupleRest(cb: fn(...arr<Any>), ms: f64?, args: arr<Any>): f64 throws;
 middle(a: str, b: f64?, c: str) throws;
 
 interface Point {
@@ -60,20 +60,20 @@ interface GetOptions<Type> {
 }
 
 interface Store {
-  read(key: str): future<@js(null) str?>;
-  read(key: str, options: PartialGetOptionsUndefined): future<@js(null) str?>;
+  read(key: str): future<str!>;
+  read(key: str, options: PartialGetOptionsUndefined): future<str!>;
   @js(name = "read", args = (key, options? { type = "text" }))
-  readText(key: str, options: GetOptions<Any?>?): future<@js(null) str?>;
+  readText(key: str, options: GetOptions<Any>?): future<str!>;
   @js(name = "read", args = (key, options? { type = "json" }))
-  readJson<T = Any?>(key: str, options: GetOptions<Any?>?): future<@js(null) T?>;
+  readJson<T = Any>(key: str, options: GetOptions<Any>?): future<T!>;
   @js(name = "read", args = (key, options? { type = "arrayBuffer" }))
-  readArrayBuffer(key: str, options: GetOptions<Any?>?): future<@js(null) ArrayBuffer?>;
+  readArrayBuffer(key: str, options: GetOptions<Any>?): future<ArrayBuffer!>;
   @js(args = (options? { type = "lines" }))
-  tail(options: GetOptions<Any?>?): str throws;
+  tail(options: GetOptions<Any>?): str throws;
   @js(args = (reader? { mode = "byob" }))
   open(reader: StoreReader?): str throws;
-  write(key: str, value: str): future<@js(null) bool?>;
-  write(key: str, value: str, options: StoreOptions): future<@js(null) bool?>;
+  write(key: str, value: str): future<bool!>;
+  write(key: str, value: str, options: StoreOptions): future<bool!>;
   write(key: str, value: str, options: StoreWriteOptions): future<bool>;
   getReader(): str throws;
   @js(name = "getReader", args = (options? { mode = "byob" }), let options = StoreGetReaderOptions.new())

@@ -109,8 +109,6 @@ pub struct Profile {
     pub memory: Option<MemoryWidth>,
     pub eh: Eh,
     pub validation: Validation,
-    /// A `@js(null) T?` rejects `undefined` from JS (§10).
-    pub strict_null: bool,
     pub box_none: BoxNone,
     /// `tw:terminated`, checked on every entry.
     pub termination_flag: bool,
@@ -160,7 +158,6 @@ impl Profile {
             memory: Some(MemoryWidth::M32),
             eh: Eh::Modern,
             validation: Validation::On,
-            strict_null: false,
             box_none: BoxNone::Null,
             termination_flag: false,
             finalizers: true,
@@ -294,7 +291,6 @@ impl Profile {
                         _ => return Err(bad()),
                     }
                 }
-                "strict-null" => p.strict_null = switch(value).ok_or_else(bad)?,
                 "box-none" => {
                     p.box_none = match value {
                         "null" => BoxNone::Null,
@@ -369,7 +365,6 @@ impl fmt::Display for Profile {
             Validation::Off => "off",
         };
         writeln!(f, "validation = {validation}")?;
-        writeln!(f, "strict-null = {}", on(self.strict_null))?;
         let box_none = match self.box_none {
             BoxNone::Null => "null",
             BoxNone::Unit => "unit",

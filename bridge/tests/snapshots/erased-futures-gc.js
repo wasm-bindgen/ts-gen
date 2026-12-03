@@ -27,11 +27,6 @@ function $fail(what, v) {
   throw new TypeError(`expected ${what}, got ${$describe(v)}`);
 }
 
-function $some(v, what) {
-  if (v === null || v === undefined) $fail(what, v);
-  return v;
-}
-
 // A class's value, or null when its path holds no function: its checks
 // then degrade to the interface test, and its arm tests never match (§8).
 function $class(C) {
@@ -404,7 +399,7 @@ function $f3(w0_0) {
     if (r != null) {
       $tuple(r, 1, "(Any?)?");
       const t3 = r[0];
-      const t4 = (t3 == null ? null : $some(t3, "Any?"));
+      const t4 = (t3 == null ? null : t3);
       t1 = 1;
       t2 = t4;
     }

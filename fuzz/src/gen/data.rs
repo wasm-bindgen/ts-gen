@@ -19,15 +19,15 @@ pub enum Shape {
     Scalar(Scalar),
     Str,
     BigInt,
-    /// Any value but an absent one, by identity.
+    /// Any value, an absent one included, by identity.
     Any,
     /// A typed array.
     Vec(Scalar),
     Arr(Box<Shape>),
     Tuple(Vec<Shape>),
-    /// `T?`: `undefined`, or `null` with `@js(null)`.
+    /// `T?`, absent as `undefined`, or `T!`, as `null`.
     Opt(Box<Shape>, bool),
-    /// `T??`: `undefined`, `null` or a `T`.
+    /// `T?!`: `undefined`, `null` or a `T`.
     Opt2(Box<Shape>),
     /// A literal enum: one of its strings.
     Literals(Vec<String>),
@@ -135,11 +135,11 @@ fn nested(src: &mut Source, depth: u32) -> (Type, Shape) {
             };
             (ty, Shape::Tuple(shapes))
         }
-        _ => nullable(src, d, true),
+        _ => nullable(src, d),
     }
 }
 
-/// Whether `t` is a box (§13), whose `T??` a profile may fold into `T?`.
+/// Whether `t` is a box (§13), whose `T?!` a profile may fold into `T?`.
 fn boxed(t: &Type) -> bool {
     matches!(
         t,
@@ -152,10 +152,8 @@ fn boxed(t: &Type) -> bool {
     )
 }
 
-/// `T?` or `T??` of a `T` with no absent value of its own. `js_null` is
-/// whether the position takes `@js(null)`: an export's own parameter
-/// doesn't (§9).
-fn nullable(src: &mut Source, depth: u32, js_null: bool) -> (Type, Shape) {
+/// `T?`, `T!` or `T?!` of a `T` with no absent value of its own.
+fn nullable(src: &mut Source, depth: u32) -> (Type, Shape) {
     let (mut ty, mut shape) = nested(src, depth);
     if let Shape::Opt(s, _) | Shape::Opt2(s) = shape {
         shape = *s;
@@ -169,8 +167,8 @@ fn nullable(src: &mut Source, depth: u32, js_null: bool) -> (Type, Shape) {
     let of = |t: Type, null| Type::Nullable(Box::new(t), null);
     match src.below(3) {
         0 => (of(ty, false), Shape::Opt(Box::new(shape), false)),
-        1 if js_null => (of(ty, true), Shape::Opt(Box::new(shape), true)),
-        2 if !boxed(&ty) => (of(of(ty, false), false), Shape::Opt2(Box::new(shape))),
+        1 => (of(ty, true), Shape::Opt(Box::new(shape), true)),
+        2 if !boxed(&ty) => (of(of(ty, false), true), Shape::Opt2(Box::new(shape))),
         _ => (of(ty, false), Shape::Opt(Box::new(shape), false)),
     }
 }
@@ -201,14 +199,8 @@ fn member(name: &str, export: bool, params: Vec<Param>, result: Type) -> Decl {
 
 pub fn echo(src: &mut Source) -> Echo {
     let (ty, shape) = match src.below(8) {
-        7 => nullable(src, 2, false),
+        7 => nullable(src, 2),
         _ => nested(src, 3),
-    };
-    let (ty, shape) = match (ty, shape) {
-        (Type::Nullable(t, true), Shape::Opt(s, _)) => {
-            (Type::Nullable(t, false), Shape::Opt(s, false))
-        }
-        other => other,
     };
     let arms = LITERALS.iter().enumerate().map(|(i, l)| Arm {
         meta: Meta {

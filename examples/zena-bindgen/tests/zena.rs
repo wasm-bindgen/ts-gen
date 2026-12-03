@@ -944,6 +944,46 @@ fn optional_value_awaits() {
     );
 }
 
+/// A `future<T!>` awaits to its none on `null` alone: `undefined` isn't a
+/// `T`, and fails it.
+#[test]
+fn null_value_awaits() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "unwind", &["nullValue", "nullValueOf"]),
+        "nullValue: none, two, err's TypeError\n\
+         nullValueOf: none, two, err's TypeError\n"
+    );
+}
+
+/// A `future<Any>` awaits to `null` or its value, `undefined` among them,
+/// and a Zena one resolves with `null`.
+#[test]
+fn any_value_awaits() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "unwind", &["anyValue", "anyNull"]),
+        "anyValue: a value, null, text\nanyNull: null\n"
+    );
+}
+
+/// A `T?!` reads and writes its three states: `undefined`, `null` and a
+/// value.
+#[test]
+fn nested_empties_cross() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "unwind", &["threeStates"]),
+        "threeStates: undefined, null, text; undefined, null, text\n"
+    );
+}
+
 /// An exception no `throws` declares, thrown after an await, settles the
 /// export's promise.
 #[test]

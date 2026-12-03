@@ -1,9 +1,10 @@
 // The app behind tests/fixtures/unwind.tw's exports: where a JS
 // exception meets Zena.
 import { Future } from 'zena:async';
-import { Option, Some, None } from 'zena:core';
+import { Option, Some, None, none, some } from 'zena:core';
 import {
-  boom, later, typed, mistyped, mistypedAs, maybe, maybeAs, maybeOf, ErrException, ErrArm,
+  boom, later, typed, mistyped, mistypedAs, maybe, maybeAs, maybeOf, orNull, orNullOf, anyOf, pick, which,
+  ErrException, ErrArm,
   TypeErrException, TypeErrArm,
 } from './unwind.zena';
 
@@ -107,4 +108,66 @@ export async function optionalValueOf(): Future<String> {
     }
     return "another error";
   }
+}
+
+// A `future<T!>`'s none is `null` alone: `undefined` isn't a `T`.
+export async function nullValue(): Future<String> {
+  let none = shown(await orNull(0.0));
+  let some = shown(await orNull(2.0));
+  try {
+    await orNull(-1.0);
+    return "returned";
+  } catch (e) {
+    if (e is ErrException && e.arm == ErrArm.TypeError) {
+      return `${none}, ${some}, err's TypeError`;
+    }
+    return "another error";
+  }
+}
+
+export async function nullValueOf(): Future<String> {
+  let none = shown(await orNullOf<f64>(0.0));
+  let some = shown(await orNullOf<f64>(2.0));
+  try {
+    await orNullOf<f64>(-1.0);
+    return "returned";
+  } catch (e) {
+    if (e is ErrException && e.arm == ErrArm.TypeError) {
+      return `${none}, ${some}, err's TypeError`;
+    }
+    return "another error";
+  }
+}
+
+function held(value: externref | null): String {
+  return if (value == null) "null" else "a value";
+}
+
+// A `future<Any>` reads `null` as itself, and `undefined` as a value.
+export async function anyValue(): Future<String> {
+  let missing = held(await anyOf(-1.0));
+  let nothing = held(await anyOf(0.0));
+  let text = await anyOf(2.0);
+  return `${missing}, ${nothing}, ${String.fromHandle(text as externref)}`;
+}
+
+// And resolves with `null`.
+export async function anyNull(): Future<externref | null> {
+  await later();
+  return null;
+}
+
+function state(value: Option<String | null>): String {
+  return match (value) {
+    case Some {value}: if (value == null) "undefined" else value
+    case None: "null"
+  };
+}
+
+// A `T?!` has three states: `none` is its `null`, and `some(null)` its
+// `undefined`.
+export function threeStates(): String {
+  let read = `${state(pick(-1.0))}, ${state(pick(0.0))}, ${state(pick(2.0))}`;
+  let missing = which(some<String | null>(null));
+  return `${read}; ${missing}, ${which(none)}, ${which(some<String | null>("text"))}`;
 }

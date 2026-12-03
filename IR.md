@@ -149,7 +149,7 @@ an opaque value the bridge hasn't converted
 | `(A, B, …)` | `Tuple<A, B, …>` | fixed-length Array | `(A,)` is a one-tuple; `()` is invalid |
 | `enum` path | itself, as a type argument | per arm | the box is the arm's host value ([§13](#13-boxes-reference-wire-types-and-generics)) |
 | class or interface path | itself | the object | always a reference |
-| `Any` | — | any JS value except null and undefined | |
+| `Any` | — | any JS value, `null` and `undefined` included ([§9](#9-nullability)) | |
 | std `Symbol` | itself | symbol | a class the bridge tests with `typeof === "symbol"`, not `instanceof` |
 | `future<T>`, `future<T, E>` | — | Promise | [§16](#16-async) |
 | `fn(A, …) -> R throws E`, `fn(A, ...arr<T>)` | — | function | [§18](#18-callbacks) |
@@ -157,9 +157,11 @@ an opaque value the bridge hasn't converted
 | type parameter `T` | — | per instantiation | [§13](#13-boxes-reference-wire-types-and-generics) |
 | associated type | — | per instantiation | [§13](#13-boxes-reference-wire-types-and-generics) |
 
-* `T?` is the nullable form of any type except `unit` and `never`, and
-  `T??` its nested optional ([§9](#9-nullability)): `undefined`, `null` or
-  a `T`. `?` nests once, so `T???` is invalid.
+* A type other than `unit` and `never` takes the JS empties
+  ([§9](#9-nullability)): `T?` is a `T`, or `null` or `undefined` as one
+  absence; `T!` is a `T` or `null`; and `T?!` is a `T`, `null` or
+  `undefined`, the two apart. Each is written once, `?` first, so `T??`,
+  `T!!` and `T!?` are invalid.
 * `unit` is allowed in any position (`Pair<unit, Str>`, `x: unit`), except
   as an array element (`arr<unit>` is invalid). It has no wire values. JS →
   Wasm a `unit` value is ignored, not checked, since a TS `() => void`
@@ -177,9 +179,9 @@ an opaque value the bridge hasn't converted
 
 ### Postfix operators and precedence
 
-* `?` and `[]` are postfix, and apply left to right:
+* `?`, `!` and `[]` are postfix, and apply left to right:
   * `u8[]?` is a nullable typed array;
-  * `str??` is `(str?)?`;
+  * `str?!` is `(str?)!`;
   * `arr<str?>` is an array of nullable strings, and `arr<str>?` a
     nullable array.
 * A function type's result extends as far right as it can, so `fn(Event) ->
@@ -187,10 +189,6 @@ an opaque value the bridge hasn't converted
   parentheses: `(fn(Event) -> str)?`. `fn(Event)?` (with no arrow) is a
   nullable function.
 * `(T)` groups. `(T,)` is a one-tuple.
-* `@js(null)` is a prefix attribute on a `T?` at any depth, and takes the
-  whole type after it, postfix included: `arr<@js(null) f64?>`,
-  `fn(@js(null) Str?)`, `@js(null) u8[]?` ([§9](#9-nullability)). As the
-  operand of a postfix operator it's parenthesized, `(@js(null) T?)[]`.
 * `*` and `*mut` are prefixes that apply only to a whole `T[]`, and to
   nothing else: `*u8[]` is a view, not an array of pointers, and `*u8` is a
   syntax error. `*buffer` is the one other view.
@@ -213,7 +211,8 @@ Keys (§6) and protocol names (§19) print types in canonical form:
   `Buffer#concat("node:buffer".Buffer)` and `Buffer#concat(Buffer)` never
   collide;
 * a type parameter or associated type keeps its name;
-* `@js(null)` isn't part of it: `arr<@js(null) f64?>` is `arr<f64?>`.
+* empties are written `?` then `!`, as they apply through aliases
+  ([§9](#9-nullability)): `M!` over `type M = Foo?` is `Foo?!`.
 
 * the built-in error enum is explicit after `throws` (`throws err`), and
   implicit in `future` (`future<T, err>` is `future<T>`);
@@ -545,8 +544,7 @@ class Response {
 
 * `union` is a parameter flag, not part of the type, so not part of
   keys: the member above is `Response#new(BodyInit?)`.
-* It composes with nullability: `union E?`, `@js(null) union E?` and
-  `union E??`.
+* It composes with nullability: `union E?`, `union E!` and `union E?!`.
 * An enum parameter without `union` is a value passed explicitly, never
   expanded. A literal-only enum is always that, so it can't be `union`.
 * **Derived arm variants.** Each `union` parameter, independently, can
@@ -658,11 +656,11 @@ as well, and the producer fills it: a required field typed by the literal
 
 ```
 @js(name = "get", args = (key, options? { type = "arrayBuffer" }))
-getArrayBuffer(key: str, options: GetOptions<Any?>?): future<ArrayBuffer?>;
+getArrayBuffer(key: str, options: GetOptions<Any>?): future<ArrayBuffer?>;
 ```
 
 * The parameter is nullable, as a fill makes the object when it's absent.
-* The type argument giving the literal is left open (`Any?`), and the
+* The type argument giving the literal is left open (`Any`), and the
   field it types is optional on the dictionary, so no caller writes it,
   and one that does is overridden.
 * Overloads that differ only in the literal collide, and are renamed by
@@ -695,20 +693,15 @@ getReaderByob(): ReadableStreamBYOBReader;
 ### Other `@js` entries
 
 * `name = "..."` renames, and only renames.
-* `null` on a member is shorthand for `@js(null)` on its result's `T?`
-  ([§9](#9-nullability)), or on the `T?` a `future<T?>` result resolves
-  to: `@js(null) get s(): Str?` is `get s(): @js(null) Str?`. It's printed
-  in the type position.
 * `object`, `new = ...`, `symbol = ...` and `index` (§6).
 * A string literal on an enum arm ([§8](#8-enums)).
 * An error class match on an enum arm, with optional property predicates:
   `@js(DOMException[name = "NotFoundError"])` ([§15](#15-exceptions)).
 
 **Parameter attributes** are written inline before the parameter:
-`@js(null)`, `@js(unshared)` (§11) and `@once` ([§14](#14-handles)).
-`@js(null) x: Str?` is shorthand for `x: @js(null) Str?`. `@once` needs a
-callback parameter. `@js(null)` and `@once` apply only where the value
-flows to JS, so on an export's own parameters they're validation errors.
+`@js(unshared)` (§11) and `@once` ([§14](#14-handles)). `@once` needs a
+callback parameter, and applies only where the value flows to JS, so on an
+export's own parameters it's a validation error.
 
 Example:
 
@@ -721,7 +714,7 @@ class KVNamespace {
 }
 class RequestInit {
   @js(object) new();
-  set signal(@js(null) value: AbortSignal?);
+  set signal(value: AbortSignal!);
 }
 ```
 
@@ -954,56 +947,81 @@ statics, written `static` after the arms. They key as a class's statics do
 
 ## 9. Nullability
 
-* `T?` is the single absence. There's no `Null` type.
+* A type's **empties** are the JS values read as its absence. Each of
+  the two is a test on the value:
+
+  | type | JS → Wasm, absent when | Wasm → JS, absence is |
+  |---|---|---|
+  | `T?` | `v == null`: `null` or `undefined` | `undefined` |
+  | `T!` | `v === null` | `null` |
+
+  There's no `Null` type.
+* At a `T!`, `undefined` isn't an absence: it's a `T` or nothing. It's a
+  value of an `Any!`, and anywhere else a validation failure
+  ([§10](#10-primitives-and-validation)).
+* **`T?!` keeps the two apart**, for three states (`x?: T | null`, `T |
+  null | undefined`). The layers read from the outside in: the `!` takes
+  `null`, and the `?` under it what's left, `undefined`.
+* `T!?` isn't a type: its `?` would take `null` before the `!` under it
+  saw one.
 * `unit` has no value to cross (§3): "no result" (`future<unit>`), or a
   type argument (`Fetcher<unit>`). JS sees `undefined`.
-* `Any` is non-null; `Any?` is its nullable form.
-
-| direction | absence |
-|---|---|
-| JS → Wasm | `null` and `undefined` both become absence, always |
-| Wasm → JS | `undefined` by default; `null` for a `T?` written `@js(null) T?` |
-
-* `@js(null)` is an attribute of a `T?` node, at any depth (§3). JS → Wasm
-  it changes nothing. The producer derives it from TS `| null`.
+* `Any` is every JS value, `null` and `undefined` included, crossing as it
+  is: `null` is `ref.null`, and `undefined` a non-null `externref`. `Any!`
+  is the same wire with `null` read as its absence, and `Any?` reads both
+  as one. TS `any` and `unknown` are `Any`, and an optional member of
+  either an `Any?`.
+* `T?` and `T!` are one absence in Wasm. The producer derives `!` from TS
+  `| null`.
 * A box's none is the profile's `box-none` (§12, §13): `ref.null` by
-  default, which both JS empties enter as; or under `unit`, the unit box,
-  which the language writes with `("tw:unit")`. A language never reads
-  `@js`: at a `@js(null) T?` box node the bridge writes none as `null`.
-* A null write is a `@js(null) T?` parameter:
-  `set signal(value: @js(null) AbortSignal?)`. The Rust generator expands
-  it into a `_with_null` arm, as wasm-bindgen can't pass `null` for an
-  `Option`.
-* **`T??` is the nested optional**, for three states (`x?: T | null`, `T
-  | null | undefined`). Both directions, its outer absence is `undefined`
-  and its inner absence `null`. `@js(null)` doesn't apply to it or to its
-  inner `T?`, since the inner absence is already `null`.
-  * `?` keeps its operand's box status. An unboxed `T??` lowers exactly as
-    the payload enum `{ Undefined; Value(T?) }` (canonical path `T??`),
-    through the standard flattening and bridge-side discrimination
-    ([§8](#8-enums)): `Undefined` tests `=== undefined` first, and every
-    other value is `Value`. There's no extra import.
-  * A box `T??` (`Str??`) is a box: the JS value itself on one
+  default, which a `T?` box's two empties enter as; or under `unit`, the
+  unit box, which the language writes with `("tw:unit")`. At a `T!` box
+  node the bridge writes none as `null`.
+* A null write is a `T!` parameter: `set signal(value: AbortSignal!)`. The
+  Rust generator expands it into a `_with_null` arm, as wasm-bindgen can't
+  pass `null` for an `Option`.
+* A `T?!` keeps its operand's box status.
+  * An unboxed `T?!` lowers exactly as the payload enum
+    `{ Null; Value(T?) }` (canonical path `T?!`), through the standard
+    flattening and bridge-side discrimination ([§8](#8-enums)): `Null`
+    tests `=== null` first, and every other value is `Value`. There's no
+    extra import.
+  * A box `T?!` (`Str?!`) is a box: the JS value itself on one
     `externref`, with `null` as `ref.null` and `undefined` a non-null
-    `externref`. A language writes its outer none as `tw:unit` and its
-    inner none as `ref.null`. `("tw:unbox", str?)` reads an `undefined` as
-    absent. This needs `box-none = unit`: under `null`, `??` is carried
-    only by unboxed types, and a box `T??` lowers as `T?` with a warning.
+    `externref`. A language writes its outer none as `ref.null` and its
+    inner none as `tw:unit`. `("tw:unbox", str?)` reads the `undefined` as
+    absent. This needs `box-none = unit`: under `null`, `?!` is carried
+    only by unboxed types, and a box `T?!` lowers as `T?` with a warning.
+* **An empty applies to what's under it**, where a type argument is
+  substituted (§13) and where an alias is used. A `?` takes `null` too, so
+  it replaces the empties under it, and a `!` over a `?` is `T?!`:
+
+  | written | `T = Foo` | `T = Foo?` | `T = Foo!` | `T = Foo?!` |
+  |---|---|---|---|---|
+  | `T` | `Foo` | `Foo?` | `Foo!` | `Foo?!` |
+  | `T?` | `Foo?` | `Foo?` | `Foo?` | `Foo?` |
+  | `T!` | `Foo!` | `Foo?!` | `Foo!` | `Foo?!` |
+  | `T?!` | `Foo?!` | `Foo?!` | `Foo?!` | `Foo?!` |
+
+  `Map<str, Foo!>`'s `get(key: K): V?` is `Foo?`: a stored `null` and a
+  missing key are one absence, as they are read erased, through `Any?`.
+  With `type M = Foo?`, `M!` is `Foo?!`.
 
 * **The producer decides how many states a TS union keeps**, once, at the
   TS boundary. The IR always means what it says, so the bridge and every
-  language honour a `T??` wherever it appears. `--strict-nullable` (off by
+  language honour a `T?!` wherever it appears. `--strict-nullable` (off by
   default) keeps three states:
 
   | TypeScript | default | `--strict-nullable` |
   |---|---|---|
-  | `T \| null` | `@js(null) T?` | `@js(null) T?` |
+  | `T \| null` | `T!` | `T!` |
   | `T \| undefined`, `x?: T` | `T?` | `T?` |
-  | `T \| null \| undefined`, `x?: T \| null` | `T?` | `T??` |
+  | `T \| null \| undefined`, `x?: T \| null` | `T?` | `T?!` |
 
   `T | null` writes `null` in both modes, since TS rejects `undefined`
   there. By default, `T | null | undefined` writes `undefined`, which TS
-  accepts, and its reads fold `null` into none. A lib IR is produced in
+  accepts, and its reads fold `null` into none. `any` and `unknown` are
+  `Any` in both, whatever empties the union adds. A lib IR is produced in
   one mode.
 
 * `nullish` is a TypeScript-side tag, spelled `@tw-nullish`. It tells the
@@ -1019,8 +1037,8 @@ Example:
 ```ts
 class AbortSignal {}
 interface RequestInit {
-  get signal(): @js(null) AbortSignal?;
-  set signal(value: @js(null) AbortSignal?);
+  get signal(): AbortSignal!;
+  set signal(value: AbortSignal!);
 }
 ```
 
@@ -1125,12 +1143,11 @@ Validated:
   non-integer, or an out-of-range value alike.
 * There are no implicit Wasm conversions (no wrapping, no `ToInt32`), and no
   `bool` coercion.
-* `strict-null = on` (a profile option, off by default) makes a `@js(null)
-  T?` take only `null` as absence: JS → Wasm, `undefined` there is a
-  `TypeError`, at any depth the bridge validates (a box position
-  included). A plain `T?` still takes both, since a default-mode producer
-  folds `T | null | undefined` into it (§9). Types, wire and language
-  readings are unchanged.
+* At a `T!`, `undefined` is a `TypeError`, at any depth the bridge
+  validates (a box position included), unless it's a `T`: an `Any!`, an
+  erased `T!` (which `box-none = null` folds into `ref.null` all the same),
+  or an enum with an arm that takes it. Where the value is trusted instead,
+  it reads as the absence.
 
 Trusted, a value converts as a valid one does, with no test of its type:
 
@@ -1462,7 +1479,6 @@ generator. The IR is unchanged by it.
 | externref table | defined and exported by the language (default name `tw:table`); alloc/free hook names |
 | exception handling | `modern` (default) \| `legacy` |
 | validation | on (default) \| untrusted \| off: which values from JS are validated (§10) |
-| strict-null | off (default) \| on: a `@js(null) T?` rejects `undefined` from JS (§10) |
 | `box-none` | `null` (default) \| `unit`: an optional box's none in Wasm (§13) |
 | termination flag | off (default) \| on |
 | exported-class finalizers | on \| off |
@@ -1567,15 +1583,16 @@ profile, it is never converted, and its parameters name unboxed inner types
     into a JS array.
   * `("tw:unbox", T)`: `(externref) -> T wire`. It runs a type test and
     throws `TypeError` on mismatch, then copies into the language's carrier
-    and validates. `tw:unbox T?` reads both `undefined` and `null` as none.
+    and validates. `tw:unbox T?` reads both `undefined` and `null` as none, and
+    `tw:unbox T!` `null` alone.
     With `validation = off` it's `tw:unboxUnchecked`.
   * `("tw:unboxUnchecked", T)`: the same with the value trusted (§10), in
     every setting, for a language that knows the type already. It still
     reads both empties as none.
   * `("tw:isNullish")` and `("tw:isUndefined")`, with an empty name:
     `(externref) -> i32`, since Wasm can't compare externrefs. A `T?` box's
-    presence test is `tw:isNullish`. A `T??` box's outer none is
-    `tw:isUndefined`, and its inner none is `ref.is_null`.
+    presence test is `tw:isNullish`. A `T?!` box's outer none is
+    `ref.is_null`, and its inner none is `tw:isUndefined`.
   * `("tw:unit")`, `("tw:true")` and `("tw:false")`, with an empty name:
     `() -> externref`, the unit box (`undefined`) and the `Bool` boxes. The
     bridge module
@@ -1609,23 +1626,23 @@ profile, it is never converted, and its parameters name unboxed inner types
   stay raw: an `Arr<T?>` element or a `Tuple` field keeps its empty, and
   `tw:arr get<B?>` normalizes it as `tw:unbox` does. The JS API's
   conversion to `anyref` gives the `i31ref` form.
-* **A box's none is the profile's `box-none`** (§12). A language never
-  reads `@js` annotations: the bridge applies them.
+* **A box's none is the profile's `box-none`** (§12). Which empty a none
+  is in JS is the bridge's to write.
   * `null` (default): an optional box's none is `ref.null` everywhere in
     Wasm. On entry, the bridge maps `undefined` and `null` to `ref.null` at
-    optional box nodes and erased positions; a non-optional box node stays
-    faithful. On exit, `ref.null` at a typed node writes its default
-    (`undefined`, or `null` under `@js(null)`), and an erased position
-    writes `undefined`. `tw:unit` is only a value constant, read as none.
+    `T?` box nodes and erased positions, where a `T!` box node takes
+    `null` alone; a non-optional box node stays faithful. On exit,
+    `ref.null` writes the node's default (`undefined`, or `null` for a
+    `T!`), and `undefined` at a bare erased position.
+    `tw:unit` is only a value constant, read as none.
     The loss is empties through erased positions: an `Any` `null` read
     through an erased `Arr<T>` goes back out as `undefined`.
   * `unit`: a language writes an optional box's none as the unit box. At a
-    concrete `@js(null) T?` node, the bridge writes a box holding unit as
+    concrete `T!` node, the bridge writes a box holding unit as
     `null`, by an `=== undefined` test that needs no `T`. Everything else
     is faithful: default nodes, erased type arguments, and received boxes
-    passed back (a received `null` goes back as `null`). A `T??` box's
-    outer none is unit and its inner none `ref.null`: that's type
-    semantics, not a JS annotation. `null` is `ref.null`.
+    passed back (a received `null` goes back as `null`). A `T?!` box's
+    outer none is `ref.null` and its inner none unit. `null` is `ref.null`.
 * A box's host representation, its JS binding:
 
   | box | host value |
@@ -1705,7 +1722,9 @@ enumerates them.
 
 * A concrete variant carries its type arguments in the key (§6):
   `Map#get<Str,f64>(K)`. The bridge substitutes them into the generic
-  signature and reuses the per-type converters.
+  signature and reuses the per-type converters. An argument's empties
+  are under the ones written on its parameter ([§9](#9-nullability)):
+  `Map#get<str,Foo!>(K)` returns `Foo?`.
 * **Concrete bounds** `<K in (Str, f64)>` give a finite set of allowed
   concretizations. The bridge rejects any other. Languages without
   per-instantiation import names can enumerate the set as overloads. With
@@ -1740,11 +1759,10 @@ enumerates them.
     as-is. A language handle goes through `tw:box` and `tw:unbox` (above).
 * The cost is one bridge call per box/unbox, on erased paths only.
   Converting to a JS value has to happen anyway.
-* An erased `T` admits none unless its bound excludes it: TS's `<T>` can
-  be `undefined`, so with no bound, or a bound that is optional itself
-  (`T: C?`, `T in (A, unit)`), `T` is `Any?`. `T: C` is `Any`.
-* A future of an erased `T` is read and resolved on its erasure, `Any?`
-  or `Any` by the rule above ([§16](#16-async)).
+* An erased `T` is `Any`, which holds both empties: TS's `<T>` can be
+  `undefined`. An empty written on it stays (`T?` is `Any?`).
+* A future of an erased `T` is read and resolved on its erasure
+  ([§16](#16-async)).
 
 ### Bounds
 
@@ -1764,13 +1782,13 @@ A type parameter may have a default, after its bound: `T = D`, `T: C = D`,
 ```ts
 interface Fetcher<T = unit> {}
 class D1PreparedStatement {
-  all<T = Record<Any?>>(): future<D1Result<T>>;
+  all<T = Record<Any>>(): future<D1Result<T>>;
 }
 ```
 
 * The default is the **erased type**. A generator that erases reads an
   erased or uninferrable parameter as its default, else its bound, else
-  `Any?` (above). A mono generator uses it for an argument the language leaves out.
+  `Any` (above). A mono generator uses it for an argument the language leaves out.
 * A type reference still gives every argument, so keys always carry the
   full list: the producer writes defaults out (`Fetcher<unit>`).
 * A default may name the parameters before it. An `in` bound's default is
@@ -2324,7 +2342,7 @@ into the language only where it's read.
 * A wake says only that a future the waker listened to has settled. The
   language reads the state to learn which, and how.
 * **The option is its own flag**, not `T?`: its none is "no value yet", not
-  a JS value, so it wraps a `T` that has nones of its own (`T?`, `T??`)
+  a JS value, so it wraps a `T` that has nones of its own (`T?`, `T?!`)
   without merging with them. It's laid out as the nullable tuple of the
   value alone (§11), so the value's slots are zero when `present` is 0,
   and a `unit` future's option is the flag alone.
@@ -2372,10 +2390,9 @@ too.
 
 A type parameter names nothing outside its member, so an operation on a
 future whose value names one is named by its erasure: each type parameter
-becomes `Any?`, or `Any` under a bound that excludes none (§13), and a
-class's argument stays `Any`, which the class reads as its own parameter
-(`run<T>(): future<T>` and `first<T>(): future<T?>` are read through
-`get<Any?>`, `pick<T: Box>(): future<T>` through `get<Any>`,
+becomes `Any`, under the empties written on it (§13)
+(`run<T>(): future<T>` is read through `get<Any>`, `first<T>(): future<T?>`
+through `get<Any?>`,
 `all<T>(): future<D1Result<T>>` through `get<D1Result<Any>>`). Its wire is
 the erasure's, `externref`, in every profile. Under GC handles the erased
 value itself is `anyref` ([§13](#13-boxes-reference-wire-types-and-generics)),
@@ -2781,11 +2798,11 @@ member      = "export"? "static"? ( "get" name "(" ")" ":" type throws?
 throws      = "throws" path?
 params      = param ("," param)*
 param       = pattr* name ":" "union"? type
-pattr       = "@js" "(" ("null" | "unshared") ")" | "@once"   // `@js(null)` is the type's
+pattr       = "@js" "(" "unshared" ")" | "@once"
 tparams     = "<" tparam ("," tparam)* ">"
 tparam      = ident (":" type | "in" "(" type ("," type)* ")" | "in" "keyof" type)? ("=" type)?
-type        = "@js" "(" "null" ")" type | prefix postfix*  // the attribute needs a `T?`
-postfix     = "?" | "[" "]" | "[" type "]"            // `M[K]` (§13)
+type        = prefix postfix*
+postfix     = "?" | "!" | "[" "]" | "[" type "]"      // `M[K]` (§13)
 prefix      = "*" "mut"? primary "[" "]" | "*" "buffer" | fntype | primary
 fntype      = "fn" "(" ((type ",")* "..."? type)? ")" ("->" type)? throws?
 primary     = scalar | "bigint" | "str" | "buffer" | "unit" | "never" | "Any" | box
@@ -2804,7 +2821,7 @@ path        = ("." | string ".")? name ("." name)*
 name        = ident | string
 jsentry     = string                                    // enum arm literal
             | classmatch                                // error arm
-            | "name" "=" string | "null" | "object" | "index"   // `null`: a member's result's
+            | "name" "=" string | "object" | "index"
             | "symbol" "=" ident | "this" "=" ident
             | "new" "=" name ("." name)*
             | "args" "=" "(" tmpl? ")" | "super" "=" "(" tmpl? ")"

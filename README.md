@@ -258,7 +258,7 @@ ts-gen --input types.d.ts --output src/bindings.rs -- --promise-returns promise
 Keep `T | null | undefined` three-state. By default a return, awaited value or
 getter admitting `null`, `undefined` or both reads as `Option<T>`, and a
 `T | null | undefined` write passes `undefined`. With the flag the producer
-keeps it as the IR's `T??`, so it reads as `Option<Nullable<T>>` and its
+keeps it as the IR's `T?!`, so it reads as `Option<Nullable<T>>` and its
 writes gain a `_with_null` variant. `T | null` and `T | undefined` are the
 same either way:
 

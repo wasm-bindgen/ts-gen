@@ -67,6 +67,14 @@ enum Gapped {
   Num(u8) = 5;
   Name(str);
 }
+enum Pick {
+  Stream(ReadableStream!);
+  @fallback Other(Any);
+}
+enum Wide {
+  Name(str);
+  @fallback Other(Any);
+}
 
 class Probe {
   method(v: Method): Method;
@@ -84,5 +92,7 @@ class Probe {
   unit(v: AnyUnit): AnyUnit;
   time(v: TimeUnit): TimeUnit;
   gapped(v: Gapped): Gapped;
-  maybe(v: str??): str??;
+  maybe(v: str?!): str?!;
+  pick(): Pick;
+  wide(): Wide!;
 }

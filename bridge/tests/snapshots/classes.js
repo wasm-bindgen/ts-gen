@@ -479,6 +479,7 @@ function $f7(w0_0) {
   const cxm = cx.n;
   try {
     const r = w0_0.missing;
+    if (r === undefined) $fail("str!", r);
     const t1 = (r == null ? [0, -1] : $lowerUtf8($L, $str(r), cx));
     const t2 = t1[0];
     const t3 = t1[1];
@@ -719,8 +720,7 @@ function $f22(w0_0, w1_0, w2_0, w2_1) {
 // ("tw:js/global", "Bag#iterator()")
 function $f23(w0_0) {
   const r = w0_0[Symbol.iterator]();
-  const t1 = $some(r, "Any");
-  return t1;
+  return r;
 }
 
 // ("tw:js/global", "Bag#isBag(Any)")
@@ -751,7 +751,7 @@ function $f27(w0_0, w1_0, w1_1) {
   if ($L.shared) $writeback($L, w1_0, w1_1, t1);
 }
 
-// ("tw:js/global", "Bag#echo(str?)")
+// ("tw:js/global", "Bag#echo(str!)")
 function $f28(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? null : $liftUtf8($L, w1_0, w1_1));
   const cx = $cx;
@@ -928,7 +928,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Bag#fill(*mut u8[])": $f25,
       "Bag#sum(*f64[])": $f26,
       "Bag#fillUnshared(*mut u8[])": $f27,
-      "Bag#echo(str?)": $B.f28,
+      "Bag#echo(str!)": $B.f28,
       "Bag#echoMissing(str?)": $B.f29,
       "get:version()": $B.f30,
       "set:version(str)": $f31,

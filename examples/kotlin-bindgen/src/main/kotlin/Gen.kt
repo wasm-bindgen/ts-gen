@@ -250,12 +250,12 @@ class Gen(
         else -> "$n"
     }
 
-    private fun erasedName(r: Repr) = sanitize(r.ty.removeSuffix("?"))
+    private fun erasedName(r: Repr) = sanitize(r.bare)
 
     private fun enumKt(e: EnumL): String {
-        if (e.path in libNames) return if (e.origin == "nested") kt(undefinedValue(e)).removeSuffix("?") + "?" else typeName(e.path)
+        if (e.path in libNames) return if (e.origin == "nested") kt(nestedValue(e)).removeSuffix("?") + "?" else typeName(e.path)
         enums.putIfAbsent(e.path, e)
-        if (e.origin == "nested") return kt(undefinedValue(e)).removeSuffix("?") + "?"
+        if (e.origin == "nested") return kt(nestedValue(e)).removeSuffix("?") + "?"
         return qual + if (e.origin == "err") "Err" else typeName(e.path)
     }
 
@@ -264,7 +264,8 @@ class Gen(
         for (a in l.arms) for (p in a.payload) if (p.kind == "enum") noteToJs(p.enum)
     }
 
-    private fun undefinedValue(e: EnumL) = e.arms.first { it.name == "Value" }.payload[0]
+    /** The `T?` of a `T?!`. */
+    private fun nestedValue(e: EnumL) = e.arms.first { it.name == "Value" }.payload[0]
 
     private fun appClass(path: String) = "$appPkg.${typeName(path)}"
 
@@ -336,7 +337,7 @@ class Gen(
      * declares: Kotlin's function types can't name themselves.
      */
     private fun recOf(r: Repr): RecL? =
-        if (r.kind == "fn" || r.kind == "rec") low.recs[r.ty.removeSuffix("?")] else null
+        if (r.kind == "fn" || r.kind == "rec") low.recs[r.bare] else null
 
     private fun funInterface(rec: RecL): String {
         funInterfaces.putIfAbsent(rec.ty, rec)
@@ -345,7 +346,7 @@ class Gen(
 
     /** A `rec` as the function layout it stands for. */
     private fun unrolled(r: Repr): Repr {
-        val rec = low.recs[r.ty.removeSuffix("?")] ?: unsupported("`${r.ty}` (rec) with no layout")
+        val rec = low.recs[r.bare] ?: unsupported("`${r.ty}` (rec) with no layout")
         val base = if (r.provided != null) rec.toJs else rec.toLang
         return Repr(base.ty, base.wire, base.kind, r.nullable, base.m)
     }
@@ -382,8 +383,8 @@ class Gen(
         "handle" -> appClass(r.handleClass) + opt(r)
         "fn" -> fnKt(r).let { if (r.nullable) "($it)?" else it }
         // A type parameter is a Kotlin `T : JsAny?`, which admits null
-        // already: only a written `T?` adds one.
-        "erased" -> if (eraseToAny) "JsAny?" else erasedName(r) + (if (r.ty.endsWith("?")) "?" else "")
+        // already: only a written empty adds one.
+        "erased" -> if (eraseToAny) "JsAny?" else erasedName(r) + opt(r)
         else -> unsupported("`${r.ty}` (${r.kind})")
     }
 
@@ -406,7 +407,7 @@ class Gen(
      * `futureOfT(block)`: a `future<T>` the language makes, by running
      * `block` as a task, as [futureExport] does for an export.
      */
-    private fun futureFactory(r: Repr): String = futureFactories.getOrPut(r.ty.removeSuffix("?")) {
+    private fun futureFactory(r: Repr): String = futureFactories.getOrPut(r.bare) {
         val base = "futureOf" + upperFirst(sanitize(r.value.ty))
         var name = base
         var i = 2
@@ -477,7 +478,7 @@ class Gen(
             "handle" -> one(if (n) "$e?.toJsReference()" else "$e.toJsReference()")
             "fn" -> {
                 if (r.provided == null) unsupported("a JS function passed back to JS")
-                trampolines.putIfAbsent(r.ty.removeSuffix("?"), r)
+                trampolines.putIfAbsent(r.bare, r)
                 one(if (n) "$e?.toJsReference()" else "$e.toJsReference()")
             }
             else -> unsupported("`${r.ty}` (${r.kind}) as an argument")
@@ -636,7 +637,7 @@ class Gen(
     private val gets = HashMap<String, String>()
 
     private fun callImport(r: Repr): String {
-        val ty = r.ty.removeSuffix("?")
+        val ty = r.bare
         calls[ty]?.let { return it }
         val op = r.op ?: unsupported("no call operation for `$ty`")
         val name = flatName("call_$ty")
@@ -1296,10 +1297,12 @@ class Gen(
         when {
             l.origin == "nested" -> {
                 val v = l.arms.first { it.name == "Value" }
-                val u = l.arms.first { it.name == "Undefined" }
+                val n = l.arms.first { it.name == "Null" }
+                // Kotlin's one null is written as the value's none, `undefined`, as a `T?` writes it.
+                val w = armWire(v, listOf("v")).let { if (it.startsWith("{")) "run $it" else it }
                 out.append("class $wireClass(${wireDecls()})\n\n")
-                out.append("fun ${encoder(l)}(v: $name): $wireClass =\n    if (v == null) $wireClass(${(listOf(u.index.toString()) + zeros()).joinToString()}) else ${armWire(v, listOf("v"))}\n\n")
-                out.append("fun ${decoder(l)}(${wireDecls().replace("val ", "")}): $name = when (arm) {\n    ${u.index} -> null\n    else -> ${armRead(v)[0]}\n}\n\n")
+                out.append("fun ${encoder(l)}(v: $name): $wireClass =\n    $w\n\n")
+                out.append("fun ${decoder(l)}(${wireDecls().replace("val ", "")}): $name = when (arm) {\n    ${n.index} -> null\n    else -> ${armRead(v)[0]}\n}\n\n")
             }
             l.shape == "index" -> {
                 out.append("enum class $name(val index: Int) {\n")
@@ -1382,7 +1385,7 @@ class Gen(
             val fnType = rec?.let { funInterface(it) } ?: fnKt(r)
             val name = (if (suspends) "SuspendFn" else "Fn") + ps.joinToString("") { ktIdent(it) } + "To" + ktIdent(res)
             if (!boxHelpers.add(name)) return ""
-            return "/** A `${r.ty.removeSuffix("?")}` as its box: a JS function calling it. */\n" +
+            return "/** A `${r.bare}` as its box: a JS function calling it. */\n" +
                 "fun ($fnType).toJs(): JsAny = $box(this.toJsReference())!!\n\n" +
                 "/** The function a box holds; a `JsException` unless it's one this module provided. */\n" +
                 "fun JsAny.to$name(): $fnType = $unbox(this)!!.unsafeCast<JsReference<$fnType>>().get()\n\n"

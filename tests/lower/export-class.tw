@@ -30,7 +30,7 @@ export class Counter extends DurableObject {
   new(ctx: DurableObjectState, env: Env) throws;
   increment(by: f64): future<f64>;
   get count(): f64;
-  get label(): @js(null) str?;
+  get label(): str!;
   set label(value: str?);
   fetch(request: Request): future<Response>;
   static restore(id: str): Counter throws;

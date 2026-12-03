@@ -45,7 +45,6 @@ pub fn profile(src: &mut Source) -> Profile {
         1 => Validation::Untrusted,
         _ => Validation::Off,
     };
-    p.strict_null = src.flip();
     if src.flip() {
         p.box_none = BoxNone::Unit;
     }

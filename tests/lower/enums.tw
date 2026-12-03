@@ -57,7 +57,7 @@ enum Color: i32 {
 mode(m: Mode): Mode throws;
 speed(m: Mode) throws;
 speed(m: Mode, hint: SpeedHint) throws;
-tier(): @js(null) TierKind? throws;
+tier(): TierKind! throws;
 
 class CompressionStream {
   new(format: CompressionStreamFormat) throws;

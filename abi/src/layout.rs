@@ -30,7 +30,7 @@ use std::rc::Rc;
 use crate::ir::*;
 use crate::key::{location, Keyed, Keys, Role};
 use crate::profile::{BoxNone, Carrier, Encoding, MemoryWidth, Profile, Results, StrCarrier};
-use crate::resolve::{Context, Location, Symbols, Target, TypeDecl};
+use crate::resolve::{Context, Location, Target, TypeDecl};
 
 /// A core Wasm value type.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -266,7 +266,7 @@ pub struct Repr {
     /// The canonical spelling (§3): how protocol names refer to the type.
     pub ty: String,
     pub kind: Kind,
-    /// `@js(null)`: a `T?` whose absence crosses Wasm → JS as `null`.
+    /// A `T!`: its absence is `null`, both ways.
     pub js_null: bool,
 }
 
@@ -307,7 +307,7 @@ pub enum Kind {
     /// A tuple in a direct position, flattened; nullable adds a leading
     /// `i32 present`.
     Tuple { elems: Vec<Repr>, nullable: bool },
-    /// An enum, `err`, or `T??`.
+    /// An enum, `err`, or `T?!`.
     Enum {
         layout: Rc<EnumLayout>,
         nullable: bool,
@@ -465,7 +465,7 @@ impl Host {
         matches!(self, Host::Class { path, .. } if path == SYMBOL)
     }
 
-    /// A `T??` box: the JS value itself, with `null` on `ref.null` and
+    /// A `T?!` box: the JS value itself, with `null` on `ref.null` and
     /// `undefined` a non-null `externref`.
     pub fn nested(&self) -> bool {
         matches!(self, Host::Box(r) if r.ty.ends_with('?'))
@@ -487,7 +487,7 @@ pub struct FnLayout {
 /// An enum's arms and wire (§8).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnumLayout {
-    /// The canonical spelling: the enum's path, `err`, or `T??`.
+    /// The canonical spelling: the enum's path, `err`, or `T?!`.
     pub path: String,
     pub origin: Origin,
     pub shape: Shape,
@@ -501,7 +501,7 @@ pub enum Origin {
     Decl(Location),
     /// The built-in `err` (§15).
     Err,
-    /// `T??`: `{ Undefined; Value(T?) }` (§9).
+    /// `T?!`: `{ Null; Value(T?) }` (§9).
     Nested,
 }
 
@@ -772,47 +772,6 @@ pub struct Layouts<'a> {
     warnings: RefCell<Vec<String>>,
 }
 
-/// Whether the type parameter `name` in scope admits none: it has no bound,
-/// or one that admits none itself, through aliases and other parameters
-/// (`U: T`). A key bound is a set of names (§13).
-fn admits_none(sym: &Symbols<'_>, name: &str, cx: &Context<'_>, seen: &mut Vec<String>) -> bool {
-    if seen.iter().any(|n| n == name) {
-        return false;
-    }
-    seen.push(name.to_string());
-    let Some(p) = cx.bounds.iter().rev().find(|p| p.name == name) else {
-        return false;
-    };
-    match &p.bound {
-        None => true,
-        Some(Bound::Subtype(t)) => type_admits_none(sym, t, cx, seen, 0),
-        Some(Bound::In(ts)) => ts.iter().any(|t| type_admits_none(sym, t, cx, seen, 0)),
-        Some(Bound::KeyOf(_)) => false,
-    }
-}
-
-/// Whether `t` admits none, unfolding aliases up to a depth.
-fn type_admits_none(
-    sym: &Symbols<'_>,
-    t: &Type,
-    cx: &Context<'_>,
-    seen: &mut Vec<String>,
-    depth: usize,
-) -> bool {
-    match t {
-        Type::Nullable(..) | Type::Unit => true,
-        Type::Named(r) if depth < 32 => match sym.resolve(&r.path, cx) {
-            Some(Target::TypeParam) => admits_none(sym, &r.path.segments[0], cx, seen),
-            Some(Target::Decl(_, TypeDecl::Alias(_))) => match sym.unfold(r, cx) {
-                Some((loc, u)) => type_admits_none(sym, &u, &loc.context(), seen, depth + 1),
-                None => false,
-            },
-            _ => false,
-        },
-        _ => false,
-    }
-}
-
 /// `t` with each associated type replaced by its first row, the bound's
 /// union, as erased generics read it (§13).
 fn erase_assoc(t: &Type, cx: &Context<'_>) -> Type {
@@ -906,11 +865,41 @@ impl<'a> Layouts<'a> {
     fn lower(&self, t: &Type, cx: &Context<'_>, flow: Flow) -> Result<Repr> {
         let ty = self.keys.ty(t, cx);
         let kind = self.kind(t, cx, flow, false)?;
+        let (_, undefined, null) = self.empties(t, cx);
         Ok(Repr {
             ty,
             kind,
-            js_null: matches!(t, Type::Nullable(_, true)),
+            js_null: null && !undefined,
         })
+    }
+
+    /// [`Symbols::empties`], through what an associated or indexed type
+    /// reads as too (§13), an alias of one included.
+    fn empties(&self, t: &Type, cx: &Context<'_>) -> (Type, bool, bool) {
+        let sym = &self.keys.symbols;
+        let (mut t, mut undefined, mut null) = sym.empties(t, cx);
+        let mut at = t.clone();
+        // A valid IR's aliases reach a type constructor (§3).
+        for _ in 0..64 {
+            let head = sym.head(&at, cx);
+            let read = match &head {
+                Type::Index(..) => crate::keyed::erased(sym, &head, cx),
+                Type::Named(r) if matches!(sym.resolve(&r.path, cx), Some(Target::Assoc)) => {
+                    match cx.assoc(&r.path).and_then(|a| a.rows.first()) {
+                        Some((_, row)) => row.clone(),
+                        None => break,
+                    }
+                }
+                _ => break,
+            };
+            let (inner, u, n) = sym.empties(&read, cx);
+            at = inner;
+            // Without an empty the type stays as written, for `kind` to read.
+            if u || n {
+                (t, null, undefined) = (at.clone(), null | (n && !undefined), undefined | u);
+            }
+        }
+        (t, undefined, null)
     }
 
     fn kind(&self, t: &Type, cx: &Context<'_>, flow: Flow, nullable: bool) -> Result<Kind> {
@@ -1016,34 +1005,41 @@ impl<'a> Layouts<'a> {
                     },
                 }
             }
-            // `t` is the `T?` of a `T??`.
-            Type::Nullable(inner, _) if nullable => {
-                match unboxed(&self.keys.symbols.head(inner, cx)) {
+            Type::Nullable(..) if nullable => return invalid("an empty is written once"),
+            Type::Nullable(..) => {
+                let (inner, undefined, null) = self.empties(t, cx);
+                if !(undefined && null) {
+                    return self.kind(&inner, cx, flow, true);
+                }
+                // `T?!`, over its `T?`.
+                let value = Type::Nullable(Box::new(inner.clone()), false);
+                match unboxed(&self.keys.symbols.head(&inner, cx)) {
                     // Under `box-none = null`, a box's one none is `ref.null`.
                     Some(_) if p.box_none == BoxNone::Null => {
+                        let value = self.keys.ty(&value, cx);
                         let w = format!(
-                            "a `{}?` box is `{}` under `box-none = null`: its two nones are one",
-                            self.keys.ty(t, cx),
-                            self.keys.ty(t, cx)
+                            "a `{value}!` box is `{value}` under `box-none = null`: its two nones are one"
                         );
                         let mut ws = self.warnings.borrow_mut();
                         if !ws.contains(&w) {
                             ws.push(w);
                         }
                         drop(ws);
-                        return self.kind(inner, cx, flow, true);
+                        return self.kind(&inner, cx, flow, true);
                     }
-                    Some(inner) => {
-                        let inner = Type::Nullable(Box::new(inner), false);
-                        host(Host::Box(Box::new(self.lower(&inner, cx, Flow::ToLang)?)))
+                    Some(unboxed) => {
+                        let unboxed = Type::Nullable(Box::new(unboxed), false);
+                        Kind::Host {
+                            of: Host::Box(Box::new(self.lower(&unboxed, cx, Flow::ToLang)?)),
+                            nullable: true,
+                        }
                     }
                     None => Kind::Enum {
-                        layout: self.nested(t, cx, flow)?,
+                        layout: self.nested(&value, cx, flow)?,
                         nullable: false,
                     },
                 }
             }
-            Type::Nullable(inner, _) => return self.kind(inner, cx, flow, true),
             Type::Named(r) => match self.keys.symbols.resolve(&r.path, cx) {
                 Some(Target::Decl(loc, TypeDecl::Alias(_))) => {
                     let at = self
@@ -1061,17 +1057,7 @@ impl<'a> Layouts<'a> {
                     self.unfolding.borrow_mut().pop();
                     return kind;
                 }
-                // An erased `T` admits none unless its bound excludes it:
-                // TS's `<T>` can be `undefined` (§13).
-                Some(Target::TypeParam) => Kind::Erased {
-                    nullable: nullable
-                        || admits_none(
-                            &self.keys.symbols,
-                            &r.path.segments[0],
-                            cx,
-                            &mut Vec::new(),
-                        ),
-                },
+                Some(Target::TypeParam) => Kind::Erased { nullable },
                 // Erased, an associated type is its first row's: the
                 // bound's union (§13).
                 Some(Target::Assoc) => match cx.assoc(&r.path).and_then(|a| a.rows.first()) {
@@ -1112,12 +1098,10 @@ impl<'a> Layouts<'a> {
     }
 
     fn type_arg(&self, t: &Type, cx: &Context<'_>) -> TypeArg {
-        // An alias names what it expands to (§3), under its `?` too.
-        let head = |t: &Type| self.keys.symbols.head(t, cx);
-        let (t, nullable) = match head(t) {
-            Type::Nullable(inner, _) => (head(&inner), true),
-            t => (t, false),
-        };
+        // An alias names what it expands to (§3), under its empties too.
+        let (t, undefined, null) = self.keys.symbols.empties(t, cx);
+        let t = self.keys.symbols.head(&t, cx);
+        let nullable = undefined || null;
         let of = match &t {
             Type::Any => ArgOf::Any,
             Type::Str | Type::StrBox => ArgOf::Box("str"),
@@ -1405,24 +1389,21 @@ impl<'a> Layouts<'a> {
         Ok(())
     }
 
-    /// `T??` other than a box: `undefined` is `Undefined`, and `Value`'s
-    /// absence is `null`.
+    /// `T?!` other than a box, over its `T?`: `null` is `Null`, and
+    /// `Value`'s absence is `undefined`.
     fn nested(&self, v: &Type, cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
-        let value = Repr {
-            js_null: true,
-            ..self.lower(v, cx, flow)?
-        };
+        let value = self.lower(v, cx, flow)?;
         let wire = self.wire(&value)?;
         let slots: Vec<ValType> = wire.iter().map(ValType::nullable).collect();
         Ok(Rc::new(EnumLayout {
-            path: format!("{}?", value.ty),
+            path: format!("{}!", value.ty),
             origin: Origin::Nested,
             shape: Shape::Payload {
                 slots: slots.clone(),
             },
             arms: vec![
                 ArmLayout {
-                    name: "Undefined".into(),
+                    name: "Null".into(),
                     index: 1,
                     fallback: false,
                     js: Vec::new(),
@@ -1884,7 +1865,7 @@ impl<'a> Layouts<'a> {
                 mutable: *mutable,
                 elem: qb(elem),
             },
-            Type::Nullable(t, js_null) => Type::Nullable(qb(t), *js_null),
+            Type::Nullable(t, null) => Type::optional(q(t), *null),
             // A key a type argument gives picks its property. One left a
             // value reads the index as its declaration erases it.
             Type::Index(m, k) => {

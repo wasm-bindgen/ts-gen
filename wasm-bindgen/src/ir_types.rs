@@ -614,8 +614,8 @@ fn constant_write(m: &abi::Member) -> Option<TypeRef> {
     })
 }
 
-/// `t` in the signature model. `@js(null)` reads `T?` as `T | null` rather
-/// than `T | undefined`.
+/// `t` in the signature model. `T!` reads as `T | null` and `T?` as
+/// `T | undefined`.
 fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
     use abi::Type as T;
     Some(match t {

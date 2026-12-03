@@ -38,6 +38,18 @@ class Probe {
   keep(c) {
     this.kept = c;
   }
+  nums() {
+    return this.next;
+  }
+  strs() {
+    return this.next;
+  }
+  probes() {
+    return this.next;
+  }
+  gen() {
+    return this.next;
+  }
 }
 globalThis.Probe = Probe;
 
@@ -103,6 +115,15 @@ p.next = [[1], [2, 3]];
 assert.deepEqual(call("Probe#rows()", p), [[1], [2, 3]]);
 p.next = [[1, "a"]];
 assert.deepEqual(call("Probe#pairs()", p), [[1, "a"]]);
+// A `T!` element is none on `null` alone, and an erased `T` is any value.
+for (const [key, v] of [["nums", 1.5], ["strs", "s"], ["probes", p]]) {
+  p.next = [v, null];
+  assert.deepEqual(call(`Probe#${key}()`, p), [v, null]);
+  p.next = [undefined];
+  assert.throws(() => call(`Probe#${key}()`, p), TypeError);
+}
+p.next = [1, null, undefined];
+assert.deepEqual(call("Probe#gen()", p), [1, null, undefined]);
 
 // Language → JS: `T[]` a fresh copy too, `arr<T>` the value as is; a view
 // is the language's own array, so `*mut T[]` writes land in it.

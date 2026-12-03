@@ -15,7 +15,7 @@ external fun ret_externref(): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Thenable_then_fn_str(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global Thenable#then(fn(str),fn(Any?)) */
+/** tw:js/global Thenable#then(fn(str),fn(Any)) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Thenable_then_fn_str_fn_Any(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
@@ -23,11 +23,11 @@ external fun Thenable_then_fn_str_fn_Any(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun queueMicrotask_fn(p0: JsAny?)
 
-/** tw:js/global on((fn(str)->f64)?) */
+/** tw:js/global on((fn(str)->f64)!) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun on_fn_str_f64(p0: JsAny?)
 
-/** tw:js/global listen(fn(str),fn(str)?) */
+/** tw:js/global listen(fn(str),fn(str)!) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun listen_fn_str_fn_str(p0: JsAny?, p1: JsAny?)
 
@@ -43,11 +43,11 @@ external fun box_fn_str(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_str(p0: JsAny?): JsAny?
 
-/** tw:box fn(Any?) */
+/** tw:box fn(Any) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_fn_Any(p0: JsAny?): JsAny?
 
-/** tw:unbox fn(Any?) */
+/** tw:unbox fn(Any) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_Any(p0: JsAny?): JsAny?
 

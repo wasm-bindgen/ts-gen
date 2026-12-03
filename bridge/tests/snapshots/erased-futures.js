@@ -27,11 +27,6 @@ function $fail(what, v) {
   throw new TypeError(`expected ${what}, got ${$describe(v)}`);
 }
 
-function $some(v, what) {
-  if (v === null || v === undefined) $fail(what, v);
-  return v;
-}
-
 // A class's value, or null when its path holds no function: its checks
 // then degrade to the interface test, and its arm tests never match (§8).
 function $class(C) {
@@ -365,14 +360,14 @@ function $h1(e) {
 }
 
 function $h2(v, cx) {
-  if (v === undefined) {
+  if (v === null) {
     return [1, null];
   }
   if (true) {
-    const t1 = (v == null ? null : $some(v, "Any?"));
+    const t1 = (v == null ? null : v);
     return [2, t1];
   }
-  $fail("Any??", v);
+  $fail("Any?!", v);
 }
 
 function $h3(arm, m) {
@@ -453,7 +448,7 @@ function $f6(w0_0) {
     if (r != null) {
       $tuple(r, 1, "(Any?)?");
       const t3 = r[0];
-      const t4 = (t3 == null ? null : $some(t3, "Any?"));
+      const t4 = (t3 == null ? null : t3);
       t1 = 1;
       t2 = t4;
     }
@@ -475,9 +470,8 @@ function $f7(w0_0) {
     if (r != null) {
       $tuple(r, 1, "(Any)?");
       const t3 = r[0];
-      const t4 = $some(t3, "Any");
       t1 = 1;
-      t2 = t4;
+      t2 = t3;
     }
     const ra = $ret();
     ra.i32[0] = t1;
@@ -532,14 +526,14 @@ function $f9(w0_0) {
   }
 }
 
-// ("tw:future", "get<Any??>")
+// ("tw:future", "get<Any?!>")
 function $f10(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
     let t1 = 0, t2 = 0, t3 = null;
     if (r != null) {
-      $tuple(r, 1, "(Any??)?");
+      $tuple(r, 1, "(Any?!)?");
       const t4 = r[0];
       const t5 = $h2(t4, null);
       t1 = 1;
@@ -578,7 +572,7 @@ export function instantiate(language, bridge, imports = {}) {
       "get<Any>": $B.f7,
       "get<Box<Any>>": $B.f8,
       "get<fn(Any)->Any>": $B.f9,
-      "get<Any??>": $B.f10,
+      "get<Any?!>": $B.f10,
     },
   });
   $X = instance.exports;

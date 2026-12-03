@@ -762,7 +762,6 @@ fixtures! {
     unit => "unit",
     shared_views => "shared-views",
     nullability => "nullability",
-    strict_null => "strict-null",
     symbols => "symbols",
     recursive_callbacks => "recursive-callbacks",
     unions => "unions",

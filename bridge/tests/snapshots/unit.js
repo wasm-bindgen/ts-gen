@@ -429,21 +429,27 @@ function $f5(w0_0, w1_0) {
   return null;
 }
 
+// ("tw:js/global", "Probe#boxedNull(Unit!)")
+function $f6(w0_0, w1_0) {
+  const r = w0_0.boxedNull(undefined);
+  return null;
+}
+
 // ("tw:js/global", "Probe#pairs()")
-function $f6(w0_0) {
+function $f7(w0_0) {
   const r = w0_0.pairs();
   const t1 = $instance(r, $cls0, "Pair<unit,Str>");
   return t1;
 }
 
 // ("tw:js/global", "Pair#get:first<unit,Str>()")
-function $f7(w0_0) {
+function $f8(w0_0) {
   const r = w0_0.first;
   return;
 }
 
 // ("tw:js/global", "Pair#get:second<unit,Str>()")
-function $f8(w0_0) {
+function $f9(w0_0) {
   const r = w0_0.second;
   return r;
 }
@@ -464,9 +470,10 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#give()": $f3,
       "Probe#pair((unit,u32))": $f4,
       "Probe#boxed(Unit)": $f5,
-      "Probe#pairs()": $f6,
-      "Pair#get:first<unit,Str>()": $f7,
-      "Pair#get:second<unit,Str>()": $f8,
+      "Probe#boxedNull(Unit!)": $f6,
+      "Probe#pairs()": $f7,
+      "Pair#get:first<unit,Str>()": $f8,
+      "Pair#get:second<unit,Str>()": $f9,
     },
   });
   $X = instance.exports;

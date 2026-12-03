@@ -8,7 +8,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "arg", "unit", "time", "gapped"]) {
+for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "arg", "unit", "time", "gapped"]) {
   Probe.prototype[m] = function (v) {
     this.seen.push(v);
     return this.next;
@@ -173,18 +173,18 @@ L.balanced(() => {
 assert.deepEqual(call("Probe#gapped(Gapped)", 9, 5, 7, 0).slice(0, 2), [5, 9]);
 assert.throws(() => call("Probe#gapped(Gapped)", 9, 1, 7, 0));
 
-// str??: undefined, null and a value are three states.
-assert.deepEqual(call("Probe#maybe(str??)", undefined, 1, 0, 0).slice(0, 1), [1]);
-assert.deepEqual(call("Probe#maybe(str??)", null, 1, 0, 0), [2, 0, -1]);
+// str?!: null, undefined and a value are three states.
+assert.deepEqual(call("Probe#maybe(str?!)", null, 1, 0, 0).slice(0, 1), [1]);
+assert.deepEqual(call("Probe#maybe(str?!)", undefined, 1, 0, 0), [2, 0, -1]);
 L.balanced(() => {
-  const [arm, ptr, len] = call("Probe#maybe(str??)", "v", 1, 0, 0);
+  const [arm, ptr, len] = call("Probe#maybe(str?!)", "v", 1, 0, 0);
   assert.equal(arm, 2);
   assert.equal(L.takeStr(ptr, len), "v");
 });
-call("Probe#maybe(str??)", undefined, 1, 0, 0);
-assert.equal(seen(), undefined);
-call("Probe#maybe(str??)", undefined, 2, 0, -1);
+call("Probe#maybe(str?!)", undefined, 1, 0, 0);
 assert.equal(seen(), null);
+call("Probe#maybe(str?!)", undefined, 2, 0, -1);
+assert.equal(seen(), undefined);
 
 // Arm tiers: a thenable is a future before an object is an interface.
 assert.equal(call("Probe#arg()", { url: "u" })[0], 3);
@@ -197,5 +197,12 @@ L.balanced(() => {
 });
 L.throwsType(() => call("Probe#arg()", 5), /Arg/);
 L.throwsType(() => call("Probe#arg()", null), /Arg/);
+
+// A `!` tests for `null` alone, so `undefined` is another arm's, or the
+// enum's own under its `!`.
+assert.deepEqual(call("Probe#pick()", null), [1, null]);
+assert.deepEqual(call("Probe#pick()", undefined), [-1, undefined]);
+assert.deepEqual(call("Probe#wide()", null), [0, 0, 0, null]);
+assert.deepEqual(call("Probe#wide()", undefined), [-1, 0, 0, undefined]);
 
 console.log("ok");

@@ -57,7 +57,7 @@ export async function scheduled(controller: ScheduledController, env: Env, ctx: 
 }
 
 /** The default export's `queue`: the helper delivers a batch for `/queue`. */
-export async function queue(batch: MessageBatch<externref | null>, env: Env, ctx: Ctx): Future<void> {
+export async function queue(batch: MessageBatch<externref>, env: Env, ctx: Ctx): Future<void> {
   var bodies = "";
   for (let message in batch.messages) {
     // A message's body is any JS value: these are strings.

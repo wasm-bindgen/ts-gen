@@ -469,7 +469,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     pub(crate) fn fn_name(r: &Repr) -> String {
         match &r.kind {
             Kind::Fn { nullable: true, .. } => {
-                let t = r.ty.strip_suffix('?').unwrap_or(&r.ty);
+                let t = r.ty.trim_end_matches(['?', '!']);
                 t.strip_prefix('(')
                     .and_then(|t| t.strip_suffix(')'))
                     .unwrap_or(t)

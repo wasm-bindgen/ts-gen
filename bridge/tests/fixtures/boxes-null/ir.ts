@@ -8,6 +8,6 @@ class Map<K, V> {
 class Probe {
   take(v: Str): Str;
   opt(v: Str?): Str?;
-  nopt(v: @js(null) Str?): @js(null) Str?;
-  nested(v: Str??): Str??;
+  nopt(v: Str!): Str!;
+  nested(v: Str?!): Str?!;
 }

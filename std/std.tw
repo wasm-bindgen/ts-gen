@@ -24,14 +24,14 @@
 // `NumberFormatOptions.UseGrouping`: `conditional type` has no IR type and reads as `Any`
 // `IteratorYieldResult.Done`: the literal type `false` widens to `bool`
 // `IteratorReturnResult.Done`: the literal type `true` widens to `bool`
-// `Iterator.Next`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any?>) reads as `Any`
+// `Iterator.Next`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any>) reads as `Any`
 // `Iterator.Rest`: an empty tuple type reads as `Any`
-// `Iterator.Return`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any?>) reads as `Any`
-// `Iterator.Throw`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any?>) reads as `Any`
-// `AsyncIterator.Next`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any?>) reads as `Any`
+// `Iterator.Return`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any>) reads as `Any`
+// `Iterator.Throw`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any>) reads as `Any`
+// `AsyncIterator.Next`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any>) reads as `Any`
 // `AsyncIterator.Rest`: an empty tuple type reads as `Any`
-// `AsyncIterator.Return`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any?>) reads as `Any`
-// `AsyncIterator.Throw`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any?>) reads as `Any`
+// `AsyncIterator.Return`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any>) reads as `Any`
+// `AsyncIterator.Throw`: a union over type parameters (IteratorYieldResult<T> | IteratorReturnResult<Any>) reads as `Any`
 // `BigInt64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
 // `BigInt64Array.SymbolToStringTag`: the literal type `"BigInt64Array"` widens to `str`
 // `BigUint64Array.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
@@ -489,7 +489,7 @@ class Date {
   /// Used by the JSON.stringify method to enable the transformation of an object's data for JavaScript Object Notation (JSON) serialization.
   toJSON(): str throws;
   /// Used by the JSON.stringify method to enable the transformation of an object's data for JavaScript Object Notation (JSON) serialization.
-  toJSON(key: Any?): str throws;
+  toJSON(key: Any): str throws;
   /// Converts a Date object to a string.
   @js(args = ("default"), symbol = toPrimitive)
   toPrimitiveDefault(): str throws;
@@ -578,7 +578,7 @@ class RegExp {
   /// Executes a search on a string using a regular expression pattern, and returns an array containing the results of that search.
   ///
   /// * `string` - The String object or string literal on which to perform the search.
-  exec(string: str): @js(null) RegExpExecArray? throws;
+  exec(string: str): RegExpExecArray! throws;
   /// Returns a Boolean value that indicates whether or not a pattern exists in a searched string.
   ///
   /// * `string` - String on which to perform the search.
@@ -619,7 +619,7 @@ class RegExp {
   ///
   /// * `string` - A string to search within.
   @js(symbol = match)
-  match(string: str): @js(null) RegExpMatchArray? throws;
+  match(string: str): RegExpMatchArray! throws;
   /// Replaces text in a string, using this regular expression.
   ///               this regular expression will be replaced
   ///                     successful match of this regular expression.
@@ -634,7 +634,7 @@ class RegExp {
   /// * `string` - A String object or string literal whose contents matching against
   /// * `replacer` - A function that returns the replacement text.
   @js(symbol = replace)
-  replace(string: str, replacer: fn(str, ...arr<Any?>) -> str): str throws;
+  replace(string: str, replacer: fn(str, ...arr<Any>) -> str): str throws;
   /// Finds the position beginning first substring match in a regular expression search
   /// using this regular expression.
   ///
@@ -680,7 +680,7 @@ class Error {
   get stack(): str?;
   set stack(value: str);
   get cause(): Any?;
-  set cause(value: Any?);
+  set cause(value: Any);
 }
 
 interface ArrayLike<T> {
@@ -697,7 +697,7 @@ interface ArrayLike<T> {
 /// buffer as needed.
 class ArrayBuffer {
   new(byteLength: f64) throws;
-  static isView(arg: Any?): bool throws;
+  static isView(arg: Any): bool throws;
   /// Read-only. The length of the ArrayBuffer (in bytes).
   get byteLength(): u32;
   /// Returns a section of an ArrayBuffer.
@@ -981,7 +981,7 @@ class Int8Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Int8Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Int8Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -997,7 +997,7 @@ class Int8Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Int8Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Int8Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -1031,7 +1031,7 @@ class Int8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Int8Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Int8Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -1039,7 +1039,7 @@ class Int8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Int8Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Int8Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -1070,14 +1070,14 @@ class Int8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Int8Array) -> Any?): Int8Array throws;
+  filter(predicate: fn(f64, f64, Int8Array) -> Any): Int8Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Int8Array) -> Any?, thisArg: Any?): Int8Array throws;
+  filter(predicate: fn(f64, f64, Int8Array) -> Any, thisArg: Any): Int8Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -1095,7 +1095,7 @@ class Int8Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Int8Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Int8Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -1113,7 +1113,7 @@ class Int8Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Int8Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Int8Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -1127,7 +1127,7 @@ class Int8Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Int8Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Int8Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -1179,7 +1179,7 @@ class Int8Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Int8Array) -> f64, thisArg: Any?): Int8Array throws;
+  map(callbackfn: fn(f64, f64, Int8Array) -> f64, thisArg: Any): Int8Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -1256,7 +1256,7 @@ class Int8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Int8Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Int8Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -1264,7 +1264,7 @@ class Int8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Int8Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Int8Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -1352,9 +1352,9 @@ class Int8Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Int8Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Int8Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Int8Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Int8Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Int8Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Int8Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -1363,7 +1363,7 @@ class Int8Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Int8Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Int8Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -1372,7 +1372,7 @@ class Int8Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Int8Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Int8Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Int8Array throws;
   /// Copies and sorts the array.
@@ -1446,7 +1446,7 @@ class Uint8Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Uint8Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Uint8Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -1462,7 +1462,7 @@ class Uint8Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Uint8Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Uint8Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -1496,7 +1496,7 @@ class Uint8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint8Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint8Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -1504,7 +1504,7 @@ class Uint8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint8Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint8Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -1535,14 +1535,14 @@ class Uint8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint8Array) -> Any?): Uint8Array throws;
+  filter(predicate: fn(f64, f64, Uint8Array) -> Any): Uint8Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint8Array) -> Any?, thisArg: Any?): Uint8Array throws;
+  filter(predicate: fn(f64, f64, Uint8Array) -> Any, thisArg: Any): Uint8Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -1560,7 +1560,7 @@ class Uint8Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Uint8Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Uint8Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -1578,7 +1578,7 @@ class Uint8Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Uint8Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Uint8Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -1592,7 +1592,7 @@ class Uint8Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Uint8Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Uint8Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -1644,7 +1644,7 @@ class Uint8Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Uint8Array) -> f64, thisArg: Any?): Uint8Array throws;
+  map(callbackfn: fn(f64, f64, Uint8Array) -> f64, thisArg: Any): Uint8Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -1721,7 +1721,7 @@ class Uint8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint8Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint8Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -1729,7 +1729,7 @@ class Uint8Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint8Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint8Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -1817,9 +1817,9 @@ class Uint8Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Uint8Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint8Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint8Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint8Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint8Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint8Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -1828,7 +1828,7 @@ class Uint8Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint8Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint8Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -1837,7 +1837,7 @@ class Uint8Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint8Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint8Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Uint8Array throws;
   /// Copies and sorts the array.
@@ -1911,7 +1911,7 @@ class Uint8ClampedArray {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Uint8ClampedArray throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Uint8ClampedArray throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -1927,7 +1927,7 @@ class Uint8ClampedArray {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Uint8ClampedArray throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Uint8ClampedArray throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -1961,7 +1961,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint8ClampedArray) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -1969,7 +1969,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint8ClampedArray) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -2000,14 +2000,14 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?): Uint8ClampedArray throws;
+  filter(predicate: fn(f64, f64, Uint8ClampedArray) -> Any): Uint8ClampedArray throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?, thisArg: Any?): Uint8ClampedArray throws;
+  filter(predicate: fn(f64, f64, Uint8ClampedArray) -> Any, thisArg: Any): Uint8ClampedArray throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -2025,7 +2025,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Uint8ClampedArray) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Uint8ClampedArray) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -2043,7 +2043,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Uint8ClampedArray) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Uint8ClampedArray) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -2057,7 +2057,7 @@ class Uint8ClampedArray {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Uint8ClampedArray), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Uint8ClampedArray), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -2109,7 +2109,7 @@ class Uint8ClampedArray {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Uint8ClampedArray) -> f64, thisArg: Any?): Uint8ClampedArray throws;
+  map(callbackfn: fn(f64, f64, Uint8ClampedArray) -> f64, thisArg: Any): Uint8ClampedArray throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -2186,7 +2186,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint8ClampedArray) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -2194,7 +2194,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint8ClampedArray) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -2282,9 +2282,9 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Uint8ClampedArray) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint8ClampedArray) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint8ClampedArray) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint8ClampedArray) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -2293,7 +2293,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint8ClampedArray) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -2302,7 +2302,7 @@ class Uint8ClampedArray {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint8ClampedArray) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint8ClampedArray) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Uint8ClampedArray throws;
   /// Copies and sorts the array.
@@ -2376,7 +2376,7 @@ class Int16Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Int16Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Int16Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -2392,7 +2392,7 @@ class Int16Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Int16Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Int16Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -2426,7 +2426,7 @@ class Int16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Int16Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Int16Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -2434,7 +2434,7 @@ class Int16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Int16Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Int16Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -2465,14 +2465,14 @@ class Int16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Int16Array) -> Any?): Int16Array throws;
+  filter(predicate: fn(f64, f64, Int16Array) -> Any): Int16Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Int16Array) -> Any?, thisArg: Any?): Int16Array throws;
+  filter(predicate: fn(f64, f64, Int16Array) -> Any, thisArg: Any): Int16Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -2490,7 +2490,7 @@ class Int16Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Int16Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Int16Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -2508,7 +2508,7 @@ class Int16Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Int16Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Int16Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -2522,7 +2522,7 @@ class Int16Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Int16Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Int16Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -2574,7 +2574,7 @@ class Int16Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Int16Array) -> f64, thisArg: Any?): Int16Array throws;
+  map(callbackfn: fn(f64, f64, Int16Array) -> f64, thisArg: Any): Int16Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -2651,7 +2651,7 @@ class Int16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Int16Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Int16Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -2659,7 +2659,7 @@ class Int16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Int16Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Int16Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -2747,9 +2747,9 @@ class Int16Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Int16Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Int16Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Int16Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Int16Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Int16Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Int16Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -2758,7 +2758,7 @@ class Int16Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Int16Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Int16Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -2767,7 +2767,7 @@ class Int16Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Int16Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Int16Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Int16Array throws;
   /// Copies and sorts the array.
@@ -2841,7 +2841,7 @@ class Uint16Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Uint16Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Uint16Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -2857,7 +2857,7 @@ class Uint16Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Uint16Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Uint16Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -2891,7 +2891,7 @@ class Uint16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint16Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint16Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -2899,7 +2899,7 @@ class Uint16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint16Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint16Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -2930,14 +2930,14 @@ class Uint16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint16Array) -> Any?): Uint16Array throws;
+  filter(predicate: fn(f64, f64, Uint16Array) -> Any): Uint16Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint16Array) -> Any?, thisArg: Any?): Uint16Array throws;
+  filter(predicate: fn(f64, f64, Uint16Array) -> Any, thisArg: Any): Uint16Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -2955,7 +2955,7 @@ class Uint16Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Uint16Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Uint16Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -2973,7 +2973,7 @@ class Uint16Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Uint16Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Uint16Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -2987,7 +2987,7 @@ class Uint16Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Uint16Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Uint16Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -3039,7 +3039,7 @@ class Uint16Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Uint16Array) -> f64, thisArg: Any?): Uint16Array throws;
+  map(callbackfn: fn(f64, f64, Uint16Array) -> f64, thisArg: Any): Uint16Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -3116,7 +3116,7 @@ class Uint16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint16Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint16Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -3124,7 +3124,7 @@ class Uint16Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint16Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint16Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -3212,9 +3212,9 @@ class Uint16Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Uint16Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint16Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint16Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint16Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint16Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint16Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -3223,7 +3223,7 @@ class Uint16Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint16Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint16Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -3232,7 +3232,7 @@ class Uint16Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint16Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint16Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Uint16Array throws;
   /// Copies and sorts the array.
@@ -3306,7 +3306,7 @@ class Int32Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Int32Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Int32Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -3322,7 +3322,7 @@ class Int32Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Int32Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Int32Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -3356,7 +3356,7 @@ class Int32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Int32Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Int32Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -3364,7 +3364,7 @@ class Int32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Int32Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Int32Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -3395,14 +3395,14 @@ class Int32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Int32Array) -> Any?): Int32Array throws;
+  filter(predicate: fn(f64, f64, Int32Array) -> Any): Int32Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Int32Array) -> Any?, thisArg: Any?): Int32Array throws;
+  filter(predicate: fn(f64, f64, Int32Array) -> Any, thisArg: Any): Int32Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -3420,7 +3420,7 @@ class Int32Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Int32Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Int32Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -3438,7 +3438,7 @@ class Int32Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Int32Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Int32Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -3452,7 +3452,7 @@ class Int32Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Int32Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Int32Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -3504,7 +3504,7 @@ class Int32Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Int32Array) -> f64, thisArg: Any?): Int32Array throws;
+  map(callbackfn: fn(f64, f64, Int32Array) -> f64, thisArg: Any): Int32Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -3581,7 +3581,7 @@ class Int32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Int32Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Int32Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -3589,7 +3589,7 @@ class Int32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Int32Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Int32Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -3677,9 +3677,9 @@ class Int32Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Int32Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Int32Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Int32Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Int32Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Int32Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Int32Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -3688,7 +3688,7 @@ class Int32Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Int32Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Int32Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -3697,7 +3697,7 @@ class Int32Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Int32Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Int32Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Int32Array throws;
   /// Copies and sorts the array.
@@ -3771,7 +3771,7 @@ class Uint32Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Uint32Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Uint32Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -3787,7 +3787,7 @@ class Uint32Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Uint32Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Uint32Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -3821,7 +3821,7 @@ class Uint32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint32Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint32Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -3829,7 +3829,7 @@ class Uint32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Uint32Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Uint32Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -3860,14 +3860,14 @@ class Uint32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint32Array) -> Any?): Uint32Array throws;
+  filter(predicate: fn(f64, f64, Uint32Array) -> Any): Uint32Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Uint32Array) -> Any?, thisArg: Any?): Uint32Array throws;
+  filter(predicate: fn(f64, f64, Uint32Array) -> Any, thisArg: Any): Uint32Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -3885,7 +3885,7 @@ class Uint32Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Uint32Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Uint32Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -3903,7 +3903,7 @@ class Uint32Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Uint32Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Uint32Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -3917,7 +3917,7 @@ class Uint32Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Uint32Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Uint32Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -3969,7 +3969,7 @@ class Uint32Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Uint32Array) -> f64, thisArg: Any?): Uint32Array throws;
+  map(callbackfn: fn(f64, f64, Uint32Array) -> f64, thisArg: Any): Uint32Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -4046,7 +4046,7 @@ class Uint32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint32Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint32Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -4054,7 +4054,7 @@ class Uint32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Uint32Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Uint32Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -4142,9 +4142,9 @@ class Uint32Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Uint32Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint32Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Uint32Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint32Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint32Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Uint32Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -4153,7 +4153,7 @@ class Uint32Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint32Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint32Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -4162,7 +4162,7 @@ class Uint32Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Uint32Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Uint32Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Uint32Array throws;
   /// Copies and sorts the array.
@@ -4236,7 +4236,7 @@ class Float32Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Float32Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Float32Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -4252,7 +4252,7 @@ class Float32Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Float32Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Float32Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -4286,7 +4286,7 @@ class Float32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Float32Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Float32Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -4294,7 +4294,7 @@ class Float32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Float32Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Float32Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -4325,14 +4325,14 @@ class Float32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Float32Array) -> Any?): Float32Array throws;
+  filter(predicate: fn(f64, f64, Float32Array) -> Any): Float32Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Float32Array) -> Any?, thisArg: Any?): Float32Array throws;
+  filter(predicate: fn(f64, f64, Float32Array) -> Any, thisArg: Any): Float32Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -4350,7 +4350,7 @@ class Float32Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Float32Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Float32Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -4368,7 +4368,7 @@ class Float32Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Float32Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Float32Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -4382,7 +4382,7 @@ class Float32Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Float32Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Float32Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -4434,7 +4434,7 @@ class Float32Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Float32Array) -> f64, thisArg: Any?): Float32Array throws;
+  map(callbackfn: fn(f64, f64, Float32Array) -> f64, thisArg: Any): Float32Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -4511,7 +4511,7 @@ class Float32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Float32Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Float32Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -4519,7 +4519,7 @@ class Float32Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Float32Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Float32Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -4607,9 +4607,9 @@ class Float32Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Float32Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Float32Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Float32Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Float32Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Float32Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Float32Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -4618,7 +4618,7 @@ class Float32Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Float32Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Float32Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -4627,7 +4627,7 @@ class Float32Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Float32Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Float32Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Float32Array throws;
   /// Copies and sorts the array.
@@ -4701,7 +4701,7 @@ class Float64Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any?): Float64Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> f64)?, thisArg: Any): Float64Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `arrayLike` - An array-like object to convert to an array.
@@ -4717,7 +4717,7 @@ class Float64Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any?): Float64Array throws;
+  static from<T>(arrayLike: ArrayLike<T>, mapfn: fn(T, f64) -> f64, thisArg: Any): Float64Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -4751,7 +4751,7 @@ class Float64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Float64Array) -> Any?): bool throws;
+  every(predicate: fn(f64, f64, Float64Array) -> Any): bool throws;
   /// Determines whether all the members of an array satisfy the specified test.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value false, or until the end of the array.
@@ -4759,7 +4759,7 @@ class Float64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(f64, f64, Float64Array) -> Any?, thisArg: Any?): bool throws;
+  every(predicate: fn(f64, f64, Float64Array) -> Any, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -4790,14 +4790,14 @@ class Float64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Float64Array) -> Any?): Float64Array throws;
+  filter(predicate: fn(f64, f64, Float64Array) -> Any): Float64Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(f64, f64, Float64Array) -> Any?, thisArg: Any?): Float64Array throws;
+  filter(predicate: fn(f64, f64, Float64Array) -> Any, thisArg: Any): Float64Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -4815,7 +4815,7 @@ class Float64Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(f64, f64, Float64Array) -> bool, thisArg: Any?): f64? throws;
+  find(predicate: fn(f64, f64, Float64Array) -> bool, thisArg: Any): f64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -4833,7 +4833,7 @@ class Float64Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(f64, f64, Float64Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(f64, f64, Float64Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -4847,7 +4847,7 @@ class Float64Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(f64, f64, Float64Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(f64, f64, Float64Array), thisArg: Any) throws;
   /// Returns the index of the first occurrence of a value in an array, or -1 if it is not present.
   /// search starts at index 0.
   ///
@@ -4899,7 +4899,7 @@ class Float64Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(f64, f64, Float64Array) -> f64, thisArg: Any?): Float64Array throws;
+  map(callbackfn: fn(f64, f64, Float64Array) -> f64, thisArg: Any): Float64Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -4976,7 +4976,7 @@ class Float64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Float64Array) -> Any?): bool throws;
+  some(predicate: fn(f64, f64, Float64Array) -> Any): bool throws;
   /// Determines whether the specified callback function returns true for any element of an array.
   /// the predicate function for each element in the array until the predicate returns a value
   /// which is coercible to the Boolean value true, or until the end of the array.
@@ -4984,7 +4984,7 @@ class Float64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(f64, f64, Float64Array) -> Any?, thisArg: Any?): bool throws;
+  some(predicate: fn(f64, f64, Float64Array) -> Any, thisArg: Any): bool throws;
   /// Sorts an array.
   /// a negative value if first argument is less than second argument, zero if they're equal and a positive
   /// value otherwise. If omitted, the elements are sorted in ascending order.
@@ -5072,9 +5072,9 @@ class Float64Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(f64, f64, Float64Array) -> bool, thisArg: Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Float64Array) -> Any?): f64? throws;
-  findLast(predicate: fn(f64, f64, Float64Array) -> Any?, thisArg: Any?): f64? throws;
+  findLast(predicate: fn(f64, f64, Float64Array) -> bool, thisArg: Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Float64Array) -> Any): f64? throws;
+  findLast(predicate: fn(f64, f64, Float64Array) -> Any, thisArg: Any): f64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -5083,7 +5083,7 @@ class Float64Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Float64Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Float64Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -5092,7 +5092,7 @@ class Float64Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(f64, f64, Float64Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(f64, f64, Float64Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): Float64Array throws;
   /// Copies and sorts the array.
@@ -5512,7 +5512,7 @@ class Map<K, V> {
   /// Executes a provided function once per each key/value pair in the Map, in insertion order.
   forEach(callbackfn: fn(V, K, Map<K, V>)) throws;
   /// Executes a provided function once per each key/value pair in the Map, in insertion order.
-  forEach(callbackfn: fn(V, K, Map<K, V>), thisArg: Any?) throws;
+  forEach(callbackfn: fn(V, K, Map<K, V>), thisArg: Any) throws;
   /// Returns a specified element from the Map object. If the value that is associated to the provided key is an object, then you will get a reference to that object and any change made to that object will effectively modify it inside the Map.
   ///
   /// Returns: Returns the element associated with the specified key. If no element is associated with the specified key, undefined is returned.
@@ -5551,7 +5551,7 @@ class Set<T> {
   /// Executes a provided function once per each value in the Set object, in insertion order.
   forEach(callbackfn: fn(T, T, Set<T>)) throws;
   /// Executes a provided function once per each value in the Set object, in insertion order.
-  forEach(callbackfn: fn(T, T, Set<T>), thisArg: Any?) throws;
+  forEach(callbackfn: fn(T, T, Set<T>), thisArg: Any) throws;
   /// Returns: a boolean indicating whether an element with the specified value exists in the Set or not.
   has(value: T): bool throws;
   /// Returns: the number of (unique) elements in the Set.
@@ -5593,9 +5593,9 @@ interface Iterator<T> {
   @js(args = (...rest))
   next(rest: arr<AnyOrTuple>): Any throws;
   return(): Any throws;
-  return(value: Any?): Any throws;
+  return(value: Any): Any throws;
   throw(): Any throws;
-  throw(e: Any?): Any throws;
+  throw(e: Any): Any throws;
 }
 
 interface Iterable<T> {
@@ -5634,10 +5634,10 @@ interface AsyncIterator<T> {
   @js(args = (...rest))
   next(rest: arr<AnyOrTuple>): future<Any>;
   return(): future<Any>;
-  return(value: Any?): future<Any>;
-  return(value: future<Any?>): future<Any>;
+  return(value: Any): future<Any>;
+  return(value: future<Any>): future<Any>;
   throw(): future<Any>;
-  throw(e: Any?): future<Any>;
+  throw(e: Any): future<Any>;
 }
 
 interface AsyncIterable<T> {
@@ -5689,7 +5689,7 @@ class BigInt64Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<U>(arrayLike: ArrayLike<U>, mapfn: fn(U, f64) -> i64, thisArg: Any?): BigInt64Array throws;
+  static from<U>(arrayLike: ArrayLike<U>, mapfn: fn(U, f64) -> i64, thisArg: Any): BigInt64Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -5711,7 +5711,7 @@ class BigInt64Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> i64)?, thisArg: Any?): BigInt64Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> i64)?, thisArg: Any): BigInt64Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -5755,7 +5755,7 @@ class BigInt64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any?): bool throws;
+  every(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -5786,14 +5786,14 @@ class BigInt64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(i64, f64, BigInt64Array) -> Any?): BigInt64Array throws;
+  filter(predicate: fn(i64, f64, BigInt64Array) -> Any): BigInt64Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(i64, f64, BigInt64Array) -> Any?, thisArg: Any?): BigInt64Array throws;
+  filter(predicate: fn(i64, f64, BigInt64Array) -> Any, thisArg: Any): BigInt64Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -5811,7 +5811,7 @@ class BigInt64Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any?): i64? throws;
+  find(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any): i64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -5829,7 +5829,7 @@ class BigInt64Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -5843,7 +5843,7 @@ class BigInt64Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(i64, f64, BigInt64Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(i64, f64, BigInt64Array), thisArg: Any) throws;
   /// Determines whether an array includes a certain element, returning true or false as appropriate.
   ///
   /// * `searchElement` - The element to search for.
@@ -5907,7 +5907,7 @@ class BigInt64Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(i64, f64, BigInt64Array) -> i64, thisArg: Any?): BigInt64Array throws;
+  map(callbackfn: fn(i64, f64, BigInt64Array) -> i64, thisArg: Any): BigInt64Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -5990,7 +5990,7 @@ class BigInt64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any?): bool throws;
+  some(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any): bool throws;
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
@@ -6058,9 +6058,9 @@ class BigInt64Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any?): i64? throws;
-  findLast(predicate: fn(i64, f64, BigInt64Array) -> Any?): i64? throws;
-  findLast(predicate: fn(i64, f64, BigInt64Array) -> Any?, thisArg: Any?): i64? throws;
+  findLast(predicate: fn(i64, f64, BigInt64Array) -> bool, thisArg: Any): i64? throws;
+  findLast(predicate: fn(i64, f64, BigInt64Array) -> Any): i64? throws;
+  findLast(predicate: fn(i64, f64, BigInt64Array) -> Any, thisArg: Any): i64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -6069,7 +6069,7 @@ class BigInt64Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(i64, f64, BigInt64Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(i64, f64, BigInt64Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -6078,7 +6078,7 @@ class BigInt64Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(i64, f64, BigInt64Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(i64, f64, BigInt64Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): BigInt64Array throws;
   /// Copies and sorts the array.
@@ -6147,7 +6147,7 @@ class BigUint64Array {
   /// * `arrayLike` - An array-like object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<U>(arrayLike: ArrayLike<U>, mapfn: fn(U, f64) -> u64, thisArg: Any?): BigUint64Array throws;
+  static from<U>(arrayLike: ArrayLike<U>, mapfn: fn(U, f64) -> u64, thisArg: Any): BigUint64Array throws;
   /// Creates an array from an array-like or iterable object.
   ///
   /// * `elements` - An iterable object to convert to an array.
@@ -6169,7 +6169,7 @@ class BigUint64Array {
   /// * `elements` - An iterable object to convert to an array.
   /// * `mapfn` - A mapping function to call on every element of the array.
   /// * `thisArg` - Value of 'this' used to invoke the mapfn.
-  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> u64)?, thisArg: Any?): BigUint64Array throws;
+  static from<T>(elements: Iterable<T>, mapfn: (fn(T, f64) -> u64)?, thisArg: Any): BigUint64Array throws;
   /// The size in bytes of each element in the array.
   get BYTES_PER_ELEMENT(): u32;
   /// The ArrayBuffer instance referenced by the array.
@@ -6213,7 +6213,7 @@ class BigUint64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The every method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  every(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any?): bool throws;
+  every(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any): bool throws;
   /// Changes all array elements from `start` to `end` index to a static `value` and returns the modified array
   /// length+start where length is the length of the array.
   /// length+end.
@@ -6244,14 +6244,14 @@ class BigUint64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(u64, f64, BigUint64Array) -> Any?): BigUint64Array throws;
+  filter(predicate: fn(u64, f64, BigUint64Array) -> Any): BigUint64Array throws;
   /// Returns the elements of an array that meet the condition specified in a callback function.
   /// the predicate function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
   ///
   /// * `predicate` - A function that accepts up to three arguments. The filter method calls
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  filter(predicate: fn(u64, f64, BigUint64Array) -> Any?, thisArg: Any?): BigUint64Array throws;
+  filter(predicate: fn(u64, f64, BigUint64Array) -> Any, thisArg: Any): BigUint64Array throws;
   /// Returns the value of the first element in the array where predicate is true, and undefined
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found, find
@@ -6269,7 +6269,7 @@ class BigUint64Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  find(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any?): u64? throws;
+  find(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any): u64? throws;
   /// Returns the index of the first element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -6287,7 +6287,7 @@ class BigUint64Array {
   ///
   /// * `predicate` - find calls predicate once for each element of the array, in ascending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findIndex(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any?): f64 throws;
+  findIndex(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any): f64 throws;
   /// Performs the specified action for each element in an array.
   /// callbackfn function one time for each element in the array.
   /// If thisArg is omitted, undefined is used as the this value.
@@ -6301,7 +6301,7 @@ class BigUint64Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. forEach calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  forEach(callbackfn: fn(u64, f64, BigUint64Array), thisArg: Any?) throws;
+  forEach(callbackfn: fn(u64, f64, BigUint64Array), thisArg: Any) throws;
   /// Determines whether an array includes a certain element, returning true or false as appropriate.
   ///
   /// * `searchElement` - The element to search for.
@@ -6365,7 +6365,7 @@ class BigUint64Array {
   ///
   /// * `callbackfn` - A function that accepts up to three arguments. The map method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the callbackfn function.
-  map(callbackfn: fn(u64, f64, BigUint64Array) -> u64, thisArg: Any?): BigUint64Array throws;
+  map(callbackfn: fn(u64, f64, BigUint64Array) -> u64, thisArg: Any): BigUint64Array throws;
   /// Calls the specified callback function for all the elements in an array. The return value of
   /// the callback function is the accumulated result, and is provided as an argument in the next
   /// call to the callback function.
@@ -6448,7 +6448,7 @@ class BigUint64Array {
   ///
   /// * `predicate` - A function that accepts up to three arguments. The some method calls the
   /// * `thisArg` - An object to which the this keyword can refer in the predicate function.
-  some(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any?): bool throws;
+  some(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any): bool throws;
   /// Sorts the array.
   ///
   /// * `compareFn` - The function used to determine the order of the elements. If omitted, the elements are sorted in ascending order.
@@ -6516,9 +6516,9 @@ class BigUint64Array {
   ///
   /// * `predicate` - findLast calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLast(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any?): u64? throws;
-  findLast(predicate: fn(u64, f64, BigUint64Array) -> Any?): u64? throws;
-  findLast(predicate: fn(u64, f64, BigUint64Array) -> Any?, thisArg: Any?): u64? throws;
+  findLast(predicate: fn(u64, f64, BigUint64Array) -> bool, thisArg: Any): u64? throws;
+  findLast(predicate: fn(u64, f64, BigUint64Array) -> Any): u64? throws;
+  findLast(predicate: fn(u64, f64, BigUint64Array) -> Any, thisArg: Any): u64? throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -6527,7 +6527,7 @@ class BigUint64Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(u64, f64, BigUint64Array) -> Any?): f64 throws;
+  findLastIndex(predicate: fn(u64, f64, BigUint64Array) -> Any): f64 throws;
   /// Returns the index of the last element in the array where predicate is true, and -1
   /// otherwise.
   /// order, until it finds one where predicate returns true. If such an element is found,
@@ -6536,7 +6536,7 @@ class BigUint64Array {
   ///
   /// * `predicate` - findLastIndex calls predicate once for each element of the array, in descending
   /// * `thisArg` - If provided, it will be used as the this value for each invocation of
-  findLastIndex(predicate: fn(u64, f64, BigUint64Array) -> Any?, thisArg: Any?): f64 throws;
+  findLastIndex(predicate: fn(u64, f64, BigUint64Array) -> Any, thisArg: Any): f64 throws;
   /// Copies the array and returns the copy with the elements in reverse order.
   toReversed(): BigUint64Array throws;
   /// Copies and sorts the array.
@@ -6577,7 +6577,7 @@ interface ErrorOptions {
   @js(object)
   new();
   get cause(): Any?;
-  set cause(value: Any?);
+  set cause(value: Any);
 }
 
 interface Disposable {
@@ -6597,7 +6597,7 @@ enum TypeErr {
 
 enum AnyOrTuple {
   Any(Any);
-  Tuple((Any?,));
+  Tuple((Any,));
 }
 
 enum F64OrBigInt {

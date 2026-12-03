@@ -18,9 +18,9 @@ pub(super) struct Token {
 }
 
 /// Longest first.
-const PUNCT: [&str; 20] = [
+const PUNCT: [&str; 21] = [
     "...", "->", "=>", "{", "}", "(", ")", "[", "]", "<", ">", ",", ";", ":", ".", "|", "=", "?",
-    "@", "*",
+    "!", "@", "*",
 ];
 
 pub(super) fn lex(src: &str) -> Result<Vec<Token>, Error> {

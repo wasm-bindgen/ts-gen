@@ -25,7 +25,7 @@ pub fn enum_path(t: &Type) -> Option<&Path> {
 /// `t` with the type its `?`s wrap replaced by `with`.
 pub fn substitute(t: &Type, with: &Type) -> Type {
     match t {
-        Type::Nullable(t, n) => Type::Nullable(Box::new(substitute(t, with)), *n),
+        Type::Nullable(t, n) => Type::optional(substitute(t, with), *n),
         _ => with.clone(),
     }
 }

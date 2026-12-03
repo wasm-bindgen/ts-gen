@@ -67,7 +67,7 @@ external fun RoundingOptions_get_plural(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun RoundingOptions_set_plural_PluralUnits(p0: JsAny?, p1: Int)
 
-/** tw:js/global RoundingOptions#set:unit(PluralizeUnits?) */
+/** tw:js/global RoundingOptions#set:unit(PluralizeUnits!) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun RoundingOptions_set_unit_PluralizeUnits(p0: JsAny?, p1: Int)
 
@@ -163,7 +163,7 @@ external fun View_new_Store(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun View_new_Store_f64(p0: JsAny?, p1: Double): JsAny?
 
-/** tw:js/global View.new(Any?,f64,f64) */
+/** tw:js/global View.new(Any,f64,f64) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun View_new_Any_f64_f64(p0: JsAny?, p1: Double, p2: Double): JsAny?
 

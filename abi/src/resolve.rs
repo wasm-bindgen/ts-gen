@@ -304,6 +304,33 @@ impl<'a> Symbols<'a> {
         t
     }
 
+    /// `t` without its empties, and whether it has a `?` and a `!` (§9),
+    /// read from the outside in through its aliases: `M!` over
+    /// `type M = Foo?` is `Foo?!`, and a `!` under a `?` is gone.
+    pub fn empties(&self, t: &Type, cx: &Context<'_>) -> (Type, bool, bool) {
+        let (mut t, mut undefined, mut null) = (t.clone(), false, false);
+        // A valid IR's aliases reach a type constructor (§3).
+        for _ in 0..64 {
+            t = match t {
+                Type::Nullable(inner, n) => {
+                    null |= n && !undefined;
+                    undefined |= !n;
+                    *inner
+                }
+                Type::Named(_) => match self.head(&t, cx) {
+                    h @ Type::Nullable(..) => h,
+                    _ => break,
+                },
+                _ => break,
+            };
+        }
+        // An alias that reaches itself through its empty isn't valid.
+        while let Type::Nullable(inner, _) = t {
+            t = *inner;
+        }
+        (t, undefined, null)
+    }
+
     /// `t`, written in `cx`, with every declaration's path absolute and
     /// the type parameters `subst` maps replaced.
     pub fn absolute(&self, t: &Type, cx: &Context<'_>, subst: &HashMap<&str, Type>) -> Type {
@@ -332,7 +359,7 @@ impl<'a> Symbols<'a> {
                 mutable: *mutable,
                 elem: qb(elem),
             },
-            Type::Nullable(t, js_null) => Type::Nullable(qb(t), *js_null),
+            Type::Nullable(t, null) => Type::optional(q(t), *null),
             Type::Index(m, k) => Type::Index(qb(m), qb(k)),
             Type::Named(r) => match (self.resolve(&r.path, cx), &r.path.segments[..]) {
                 (Some(Target::TypeParam), [name]) if subst.contains_key(name.as_str()) => {

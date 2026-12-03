@@ -56,6 +56,35 @@ fun Res.find(name: String): String? {
     return r0?.unsafeCast<JsString>()?.toString()
 }
 
+external interface Bag : JsAny
+
+var Bag.value: JsAny?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Bag_get_value(this)
+        return r0
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Bag_set_value_Any(this, value)
+    }
+
+var Bag.nullable: JsAny?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Bag_get_nullable(this)
+        return r0
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Bag_set_nullable_Any(this, value)
+    }
+
+var Bag.missing: JsAny?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Bag_get_missing(this)
+        return r0
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Bag_set_missing_Any(this, value)
+    }
+
 external interface Record<V : JsAny?> : JsAny
 
 fun <V : JsAny?> Record<V>.at(key: String): V? {
@@ -78,6 +107,11 @@ fun nested(xs: tsgen.runtime.Future<String?>, ys: List<String?>, r: Record<out J
 }
 
 fun nested(xs: suspend () -> String?, ys: List<String?>, r: Record<out JsString?>, cb: (String?) -> String?): tsgen.runtime.Future<String?> = nested(futureOfStr(xs), ys, r, cb)
+
+fun later(): tsgen.runtime.Future<String?> {
+    val r0 = fixtures.nullability_strict.flat.later()
+    return tsgen.runtime.Future<String?>(r0!!, { f -> val r1 = try { fixtures.nullability_strict.flat.get_str_2(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.nullability_strict.flat.ret_i32(); val s3 = fixtures.nullability_strict.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(decodeNested_str(s2, s3)) }, { f -> futureErrorErr(f) })
+}
 
 fun greet() {
     try { fixtures.nullability_strict.flat.greet() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -121,7 +155,36 @@ fun leadOpt(x: String?, y: Double) {
     try { fixtures.nullability_strict.flat.leadOpt_str_f64(w0.arm, w0.s0, y) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-/** A `future<str?>` that runs `block` as a task and settles with its outcome. */
+fun Bag(): Bag {
+    val r0 = fixtures.nullability_strict.flat.Bag_new()
+    return r0!!.unsafeCast<Bag>()
+}
+
+fun take(a: JsAny?, b: JsAny?) {
+    try { fixtures.nullability_strict.flat.take_Any_Any(a, b) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun take(a: JsAny?, b: JsAny?, c: JsAny?) {
+    try { fixtures.nullability_strict.flat.take_Any_Any_Any(a, b, c) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun leadAny() {
+    try { fixtures.nullability_strict.flat.leadAny() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun leadAny(a: JsAny?) {
+    try { fixtures.nullability_strict.flat.leadAny_Any(a) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun leadAny(a: JsAny?, b: Double) {
+    try { fixtures.nullability_strict.flat.leadAny_Any_f64(a, b) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun listen(cb: (String?, JsAny?) -> Unit) {
+    try { fixtures.nullability_strict.flat.listen_fn_str_Any(cb.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/** A `future<str!>` that runs `block` as a task and settles with its outcome. */
 fun futureOfStr(block: suspend () -> String?): tsgen.runtime.Future<String?> {
     val future = fixtures.nullability_strict.flat.future_new()
     val resolver = fixtures.nullability_strict.flat.ret_externref()
@@ -132,7 +195,7 @@ fun futureOfStr(block: suspend () -> String?): tsgen.runtime.Future<String?> {
 class Nested_SignalWire(val arm: Int, val s0: JsAny?)
 
 fun encodeNested_Signal(v: Signal?): Nested_SignalWire =
-    if (v == null) Nested_SignalWire(1, null) else Nested_SignalWire(2, v)
+    Nested_SignalWire(2, v)
 
 fun decodeNested_Signal(arm: Int, s0: JsAny?): Signal? = when (arm) {
     1 -> null
@@ -162,7 +225,7 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
 class Nested_strWire(val arm: Int, val s0: JsAny?)
 
 fun encodeNested_str(v: String?): Nested_strWire =
-    if (v == null) Nested_strWire(1, null) else Nested_strWire(2, v?.toJsString())
+    Nested_strWire(2, v?.toJsString())
 
 fun decodeNested_str(arm: Int, s0: JsAny?): String? = when (arm) {
     1 -> null

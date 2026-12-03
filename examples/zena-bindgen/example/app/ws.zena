@@ -55,9 +55,9 @@ export async function ws(env: Env): Future<Response> {
 
 /** A Durable Object without a base class, using the hibernation API. */
 export class Room {
-  #state: DurableObjectState<externref | null>;
+  #state: DurableObjectState<externref>;
 
-  new(state: DurableObjectState<externref | null>, env: Env) : #state = state {}
+  new(state: DurableObjectState<externref>, env: Env) : #state = state {}
 
   async fetch(request: ObjectReq): Future<Response> {
     let pair = new WebSocketPair();

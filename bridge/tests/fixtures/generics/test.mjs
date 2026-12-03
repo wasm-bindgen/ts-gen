@@ -34,6 +34,15 @@ assert.deepEqual(L.call("Map#get<str,u32>(K)", m, ...L.str("b")), [0, 0]);
 m.set("c", "nope");
 L.throwsType(() => L.call("Map#get<str,u32>(K)", m, ...L.str("c")), /u32/);
 
+// The member's `V?` takes null too, so it replaces the argument's empty:
+// at `str!` as at `str?`, a stored null and a missing key are one none.
+m.set("n", null);
+for (const k of ["n", "none"]) {
+  assert.deepEqual(L.call("Map#get<str,str?>(K)", m, ...L.str(k)), [0, -1]);
+  assert.deepEqual(L.call("Map#get<str,str!>(K)", m, ...L.str(k)), [0, -1]);
+}
+m.delete("n");
+
 // Erased: every `T` is its JS value.
 assert.equal(L.call("Map#set(K,V)", m, "d", { x: 1 }), m);
 const d = L.call("Map#get(K)", m, "d");

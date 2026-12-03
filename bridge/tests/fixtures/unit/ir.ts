@@ -10,5 +10,6 @@ class Probe {
   give(): unit;
   pair(v: (unit, u32)): (unit, u32);
   boxed(v: Unit): Unit;
+  boxedNull(v: Unit!): Unit!;
   pairs(): Pair<unit, Str>;
 }

@@ -27,7 +27,7 @@ pub const TRY_UNBOX: &str = "tw:tryUnbox";
 pub const NEW: &str = "tw:new";
 pub const ARR: &str = "tw:arr";
 /// `(externref) -> i32` presence tests of a box, with an empty name: a `T?`
-/// box is none on either empty, and a `T??` box's outer none is `undefined`
+/// box is none on either empty, and a `T?!` box's inner none is `undefined`
 /// (§13).
 pub const IS_NULLISH: &str = "tw:isNullish";
 pub const IS_UNDEFINED: &str = "tw:isUndefined";

@@ -688,7 +688,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     w[0].clone()
                 };
                 if self.null_none() {
-                    format!("({v} ?? undefined)")
+                    format!("({v} ?? {absent})")
                 } else {
                     v
                 }
@@ -704,7 +704,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 nullable: true,
             } if self.null_none() => format!("({} ?? {absent})", w[0]),
             // Under `box-none = unit`, a box is faithful, except that a
-            // `@js(null) T?` writes the unit box, the language's none, as
+            // `T!` writes the unit box, the language's none, as
             // `null` (§13).
             Kind::Host {
                 of: Host::Box(_), ..
@@ -712,8 +712,9 @@ impl<'a, 'b> Glue<'a, 'b> {
             Kind::Host {
                 of: Host::Box(_), ..
             } => w[0].clone(),
-            Kind::Host { nullable, .. } => {
-                if *nullable {
+            // `Any` holds both empties, so an `Any!` is the value as it is.
+            Kind::Host { of, nullable } => {
+                if *nullable && !(*of == Host::Any && r.js_null) {
                     format!("({} ?? {absent})", w[0])
                 } else {
                     w[0].clone()
@@ -1092,7 +1093,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     fn arm_value(&mut self, e: &EnumLayout, a: &ArmLayout, w: &[String]) -> Result<String> {
         if a.payload.is_empty() {
             if e.origin == Origin::Nested {
-                return Ok("undefined".into());
+                return Ok("null".into());
             }
             return Ok(match a.js.literal() {
                 Some(l) => js_str(l),
@@ -1125,9 +1126,13 @@ impl<'a, 'b> Glue<'a, 'b> {
             return self.lower(b, &self.l.rec(r)?, v, m);
         }
         let what = js_str(&r.ty);
-        if r.js_null && m.checked && self.l.profile.strict_null {
+        // A `T!`'s none is `null` alone: `undefined` is a `T` or nothing
+        // (§9).
+        if r.js_null && m.checked && !holds_undefined(r) {
             b.line(format!("if ({v} === undefined) $fail({what}, {v});"));
         }
+        // An enum's arms say whether one holds `undefined`.
+        let eq = if r.js_null { "===" } else { "==" };
         // A non-allocating lowering runs without a cleanup list.
         let cx = if lowers_alloc(r) { "cx" } else { "null" };
         Ok(match &r.kind {
@@ -1323,7 +1328,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 Shape::Index => {
                     let h = self.enum_lower(layout, m)?;
                     vec![b.bind(if *nullable {
-                        format!("({v} == null ? 0 : {h}({v}, {cx}))")
+                        format!("({v} {eq} null ? 0 : {h}({v}, {cx}))")
                     } else {
                         format!("{h}({v}, {cx})")
                     })]
@@ -1334,7 +1339,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let t = if *nullable {
                         let zeros: Vec<&str> = jsw.iter().map(|j| j.zero()).collect();
                         b.bind(format!(
-                            "({v} == null ? [{}] : {h}({v}, {cx}))",
+                            "({v} {eq} null ? [{}] : {h}({v}, {cx}))",
                             zeros.join(", ")
                         ))
                     } else {
@@ -1387,10 +1392,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                             let c = self.class_value(path)?;
                             format!("$instance({v}, {c}, {what})")
                         }
+                        Host::Any => v.to_string(),
                         _ => format!("$some({v}, {what})"),
                     }
                 };
-                vec![b.bind(if *nullable {
+                vec![b.bind(if *nullable && !(*of == Host::Any && r.js_null) {
                     format!("({v} == null ? null : {check})")
                 } else {
                     check
@@ -1426,11 +1432,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                 })]
             }
             Kind::Erased { nullable } => {
-                vec![b.bind(if *nullable && m.unbox || self.null_none() {
-                    format!("({v} ?? null)")
-                } else {
-                    v.to_string()
-                })]
+                vec![
+                    b.bind(if *nullable && !r.js_null && m.unbox || self.null_none() {
+                        format!("({v} ?? null)")
+                    } else {
+                        v.to_string()
+                    }),
+                ]
             }
             _ => return unsupported(format!("`{}`", r.ty)),
         })
@@ -1478,14 +1486,18 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line("const e = v[i];");
             // Scalars and strings normalize as they validate.
             let norm = |s: Scalar| lift_scalar(s, &lower_scalar(s, "e", m));
+            let none = if elem.js_null && m.checked {
+                "e === null"
+            } else {
+                "e == null"
+            };
             match &elem.kind {
                 Kind::Scalar(s) => b.line(format!("out[i] = {};", norm(*s))),
-                Kind::NullScalar(s, _) => b.line(format!("out[i] = e == null ? e : {};", norm(*s))),
-                Kind::Str { nullable, .. } => b.line(if *nullable {
-                    "out[i] = e == null ? e : $str(e);"
-                } else {
-                    "out[i] = $str(e);"
-                }),
+                Kind::NullScalar(s, _) => b.line(format!("out[i] = {none} ? e : {};", norm(*s))),
+                Kind::Str { nullable: true, .. } => {
+                    b.line(format!("out[i] = {none} ? e : $str(e);"))
+                }
+                Kind::Str { .. } => b.line("out[i] = $str(e);"),
                 _ => {
                     let t = g.value_test(&elem, "e")?;
                     if t != "true" {
@@ -1655,7 +1667,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         })
     }
 
-    /// The flattened enum behind a layout; `None` for `T??`.
+    /// The flattened enum behind a layout; `None` for `T?!`.
     fn flat_of(&self, e: &EnumLayout) -> Result<Option<enums::Flat<'b>>> {
         let r = match &e.origin {
             Origin::Nested => return Ok(None),
@@ -1860,7 +1872,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     ..
                 } => format!("$isValue({v}, {})", self.class_value(path)?),
                 Host::Class { .. } => format!("$isObject({v})"),
-                Host::Any => format!("{v} != null"),
+                Host::Any => "true".into(),
                 Host::Box(inner) => self.test_as(inner, v, arm)?,
                 Host::Future { .. } => format!("$isThenable({v})"),
             },
@@ -1880,7 +1892,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 format!("{reg}.owns({v}, Function)")
             }
             Kind::Fn { .. } => format!("typeof {v} === \"function\""),
-            Kind::Erased { .. } => format!("{v} != null"),
+            Kind::Erased { .. } => "true".into(),
             _ => return unsupported(format!("an arm test for `{}`", r.ty)),
         };
         let nullable = match &r.kind {
@@ -1896,10 +1908,10 @@ impl<'a, 'b> Glue<'a, 'b> {
             | Kind::Erased { nullable } => *nullable,
             _ => false,
         };
-        Ok(if !nullable {
+        Ok(if !nullable || base == "true" {
             base
-        } else if base == format!("{v} != null") {
-            "true".into()
+        } else if r.js_null {
+            format!("({v} === null || {base})")
         } else {
             format!("({v} == null || {base})")
         })
@@ -1934,7 +1946,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         if e.origin == Origin::Nested {
             return Ok(if a.payload.is_empty() {
-                format!("{v} === undefined")
+                format!("{v} === null")
             } else {
                 "true".into()
             });
@@ -2116,8 +2128,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                 self.returning(&mut b, body)?;
                 return Ok(b.finish(&format!("function {name}(v, w1_0)")));
             }
-            // `tw:box T?` writes none as the box's none, whatever the
-            // subject's `@js`.
+            // `tw:box T?` writes none as the box's none, whichever empty
+            // the subject has.
             Op::Box(r) => {
                 let r = &Repr {
                     js_null: self.null_none(),
@@ -2872,6 +2884,21 @@ fn ret(w: &[String]) -> String {
 /// The settle-time rule of a `future<never>`, which only rejects (§3).
 fn never_check(value: &Repr) -> Option<&'static str> {
     (value.kind == Kind::Never).then_some("$neverResolves")
+}
+
+/// Whether `undefined` may be a value of `r` under its empty: `Any` holds
+/// it, `unit` ignores it, and a type parameter or an enum's arm may hold it.
+fn holds_undefined(r: &Repr) -> bool {
+    match &r.kind {
+        Kind::Unit | Kind::Erased { .. } => true,
+        Kind::Enum { layout, .. } => !matches!(layout.shape, Shape::Carrier(_)),
+        Kind::Host { of: Host::Any, .. } => true,
+        Kind::Host {
+            of: Host::Box(inner),
+            ..
+        } => holds_undefined(inner),
+        _ => false,
+    }
 }
 
 /// Whether lowering `r` allocates in the language's space.

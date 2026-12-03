@@ -247,37 +247,37 @@ function $h2(arm, s0, s1) {
 function $h3(arm, s0, s1, s2) {
   switch (arm) {
     case 1: {
-      return undefined;
+      return null;
     }
     case 2: {
-      return (s0 === 0 ? null : $h2(s0, s1, s2));
+      return (s0 === 0 ? undefined : $h2(s0, s1, s2));
     }
   }
-  throw new TypeError("an invalid `Id??` arm");
+  throw new TypeError("an invalid `Id?!` arm");
 }
 
 function $h4(arm, s0, s1) {
   switch (arm) {
     case 1: {
-      return undefined;
+      return null;
     }
     case 2: {
-      return (s1 === -1 ? null : $liftUtf8($L, s0, s1));
+      return (s1 === -1 ? undefined : $liftUtf8($L, s0, s1));
     }
   }
-  throw new TypeError("an invalid `str??` arm");
+  throw new TypeError("an invalid `str?!` arm");
 }
 
 function $h5(arm, s0, s1) {
   switch (arm) {
     case 1: {
-      return undefined;
+      return null;
     }
     case 2: {
-      return (s0 !== 0 ? (s1 >>> 0) : null);
+      return (s0 !== 0 ? (s1 >>> 0) : undefined);
     }
   }
-  throw new TypeError("an invalid `u32??` arm");
+  throw new TypeError("an invalid `u32?!` arm");
 }
 
 // ("tw:js/global", "Sink#write(Body)")
@@ -423,7 +423,7 @@ function $f16(w0_0, w1_0) {
   return t2;
 }
 
-// ("tw:js/global", "Sink#nul(Id?)")
+// ("tw:js/global", "Sink#nul(Id!)")
 function $f17(w0_0, w1_0, w1_1, w1_2) {
   const t1 = (w1_0 === 0 ? null : $h2(w1_0, w1_1, w1_2));
   const r = w0_0.nul(t1);
@@ -431,7 +431,7 @@ function $f17(w0_0, w1_0, w1_1, w1_2) {
   return t2;
 }
 
-// ("tw:js/global", "Sink#nul(str?)")
+// ("tw:js/global", "Sink#nul(str!)")
 function $f18(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? null : $liftUtf8($L, w1_0, w1_1));
   const r = w0_0.nul(t1);
@@ -439,7 +439,7 @@ function $f18(w0_0, w1_0, w1_1) {
   return t2;
 }
 
-// ("tw:js/global", "Sink#nul(u32?)")
+// ("tw:js/global", "Sink#nul(u32!)")
 function $f19(w0_0, w1_0, w1_1) {
   const t1 = (w1_0 !== 0 ? (w1_1 >>> 0) : null);
   const r = w0_0.nul(t1);
@@ -447,7 +447,7 @@ function $f19(w0_0, w1_0, w1_1) {
   return t2;
 }
 
-// ("tw:js/global", "Sink#both(Id??)")
+// ("tw:js/global", "Sink#both(Id?!)")
 function $f20(w0_0, w1_0, w1_1, w1_2, w1_3) {
   const t1 = $h3(w1_0, w1_1, w1_2, w1_3);
   const r = w0_0.both(t1);
@@ -455,7 +455,7 @@ function $f20(w0_0, w1_0, w1_1, w1_2, w1_3) {
   return t2;
 }
 
-// ("tw:js/global", "Sink#both(str??)")
+// ("tw:js/global", "Sink#both(str?!)")
 function $f21(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h4(w1_0, w1_1, w1_2);
   const r = w0_0.both(t1);
@@ -463,7 +463,7 @@ function $f21(w0_0, w1_0, w1_1, w1_2) {
   return t2;
 }
 
-// ("tw:js/global", "Sink#both(u32??)")
+// ("tw:js/global", "Sink#both(u32?!)")
 function $f22(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h5(w1_0, w1_1, w1_2);
   const r = w0_0.both(t1);
@@ -523,12 +523,12 @@ export function instantiate(language, bridge, imports = {}) {
       "Sink#opt(str?)": $f14,
       "Sink#opt(f64?)": $f15,
       "Sink#opt(Stream?)": $f16,
-      "Sink#nul(Id?)": $f17,
-      "Sink#nul(str?)": $f18,
-      "Sink#nul(u32?)": $f19,
-      "Sink#both(Id??)": $f20,
-      "Sink#both(str??)": $f21,
-      "Sink#both(u32??)": $f22,
+      "Sink#nul(Id!)": $f17,
+      "Sink#nul(str!)": $f18,
+      "Sink#nul(u32!)": $f19,
+      "Sink#both(Id?!)": $f20,
+      "Sink#both(str?!)": $f21,
+      "Sink#both(u32?!)": $f22,
       "Sink#set:body(Body)": $f23,
       "Sink#set:body(str)": $f24,
       "Sink#set:body(f64)": $f25,

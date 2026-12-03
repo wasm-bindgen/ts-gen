@@ -12,7 +12,7 @@ class Options {
   set mode(v: str);
   @js(name = "mode", args = (null)) set modeWithNull();
   get mode(): str?;
-  @js(null) get missing(): str?;
+  get missing(): str!;
 }
 class Bag {
   new(name: str);
@@ -35,7 +35,7 @@ class Bag {
   fill(buf: *mut u8[]);
   @js(args = (p)) sum(p: *f64[]): f64;
   fillUnshared(@js(unshared) buf: *mut u8[]);
-  echo(@js(null) v: str?): str;
+  echo(v: str!): str;
   echoMissing(v: str?): str;
 }
 class Sub extends Bag {}

@@ -30,11 +30,6 @@ function $str(v) {
   return v;
 }
 
-function $some(v, what) {
-  if (v === null || v === undefined) $fail(what, v);
-  return v;
-}
-
 function $isInstance(v, C) {
   return typeof C === "function" && v instanceof C;
 }
@@ -381,9 +376,8 @@ function $h1(v, cx) {
   const x0 = n ? $S.talloc(n * 1, cx) : 0;
   for (let i = 0; i < n; i++) {
     const e = v[i];
-    const t1 = $some(e, "Any");
     const x = x0 + i * 1;
-    $S.table.set(x + 0, t1);
+    $S.table.set(x + 0, e);
   }
   return [x0, n];
 }

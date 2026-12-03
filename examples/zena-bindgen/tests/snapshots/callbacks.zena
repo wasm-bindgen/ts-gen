@@ -30,16 +30,16 @@ export extension class Thenable on externref {
 @external("tw:js/global", "Thenable#then(fn(str))", "tw, throws:err")
 declare function __Thenable_then(p0: externref, p1: anyref): void;
 
-@external("tw:js/global", "Thenable#then(fn(str),fn(Any?))", "tw, throws:err")
+@external("tw:js/global", "Thenable#then(fn(str),fn(Any))", "tw, throws:err")
 declare function __Thenable_then2(p0: externref, p1: anyref, p2: anyref): void;
 
 @external("tw:js/global", "queueMicrotask(fn())", "tw, throws:err")
 declare function __queueMicrotask(p0: anyref): void;
 
-@external("tw:js/global", "on((fn(str)->f64)?)", "tw, throws:err")
+@external("tw:js/global", "on((fn(str)->f64)!)", "tw, throws:err")
 declare function __on_(p0: anyref | null): void;
 
-@external("tw:js/global", "listen(fn(str),fn(str)?)", "tw, throws:err")
+@external("tw:js/global", "listen(fn(str),fn(str)!)", "tw, throws:err")
 declare function __listen(p0: anyref, p1: anyref | null): void;
 
 @export("tw:call:fn(str)", "tw")
@@ -50,7 +50,7 @@ export function __tw_trampoline(env: anyref, p0_0: String): void {
   __tw_entered();
 }
 
-@export("tw:call:fn(Any?)", "tw")
+@export("tw:call:fn(Any)", "tw")
 export function __tw_trampoline2(env: anyref, p0_0: externref | null): void {
   let f = env as (a0: externref | null) => void;
   let a0: externref | null = p0_0;

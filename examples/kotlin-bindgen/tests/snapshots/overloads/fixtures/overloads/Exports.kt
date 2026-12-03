@@ -6,13 +6,13 @@ package fixtures.overloads
 import kotlin.wasm.WasmExport
 
 @JsExport
-@JsName("tw:call:fn(...arr<Any?>)")
+@JsName("tw:call:fn(...arr<Any>)")
 fun trampoline_fn_arr_Any(p0: JsAny?, p1: JsAny?) {
     val f = p0!!.unsafeCast<JsReference<(List<JsAny?>) -> Unit>>().get()
     f(p1!!.unsafeCast<JsArray<JsAny?>>().let { a -> a.toList() })
 }
 
-/** A `fn(...arr<Any?>)` as its box: a JS function calling it. */
+/** A `fn(...arr<Any>)` as its box: a JS function calling it. */
 fun ((List<JsAny?>) -> Unit).toJs(): JsAny = fixtures.overloads.flat.box_fn_arr_Any(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */

@@ -296,11 +296,10 @@ fn param(p: &Param) -> String {
         s.push_str("@once ");
     }
     let t = ty(&p.ty);
-    let t = match (p.union, t.strip_prefix("@js(null) ")) {
-        (true, Some(rest)) => format!("@js(null) union {rest}"),
-        (true, None) => format!("union {t}"),
-        (false, _) if reads_as_union(&t) => format!("({t})"),
-        (false, _) => t,
+    let t = match p.union {
+        true => format!("union {t}"),
+        false if reads_as_union(&t) => format!("({t})"),
+        false => t,
     };
     let _ = write!(s, "{}: {t}", name(&p.name));
     s
@@ -309,7 +308,6 @@ fn param(p: &Param) -> String {
 /// Whether a parameter's type starts with the name `union` and goes on,
 /// which would read as the `union` flag before a type.
 fn reads_as_union(t: &str) -> bool {
-    let t = t.strip_prefix("@js(null) ").unwrap_or(t);
     t.strip_prefix("union")
         .is_some_and(|rest| rest.starts_with(|c: char| !super::is_ident(&c.to_string())))
 }
@@ -420,7 +418,6 @@ fn takes_throws(f: &FnType) -> bool {
 fn operand(t: &Type) -> String {
     match t {
         Type::Fn(f) if f.result != Type::Unit || f.throws.is_some() => format!("({})", ty(t)),
-        Type::Nullable(_, true) => format!("({})", ty(t)),
         _ => ty(t),
     }
 }
@@ -475,7 +472,7 @@ pub(super) fn ty(t: &Type) -> String {
             format!("*{m}{}", whole_vec(elem))
         }
         Type::Nullable(t, false) => format!("{}?", operand(t)),
-        Type::Nullable(t, true) => format!("@js(null) {}?", operand(t)),
+        Type::Nullable(t, true) => format!("{}!", operand(t)),
         // A lone quoted name would read back as a literal type.
         Type::Named(r) if r.path.base == Base::Lexical && r.path.segments.len() == 1 => {
             let s = typeref(r);

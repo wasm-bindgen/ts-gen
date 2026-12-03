@@ -177,7 +177,7 @@ impl<'a> Expander<'a> {
                 mutable: *mutable,
                 elem: qb(elem),
             },
-            Type::Nullable(t, js_null) => Type::Nullable(qb(t), *js_null),
+            Type::Nullable(t, null) => Type::optional(q(t), *null),
             t => t.clone(),
         }
     }

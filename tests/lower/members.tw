@@ -6,14 +6,14 @@ class Counter {
   get value(): f64;
   set value(value: f64);
   get label(): str;
-  get maybe(): @js(null) str?;
-  set maybe(value: @js(null) str?);
+  get maybe(): str!;
+  set maybe(value: str!);
   get missing(): str?;
   set missing(value: str);
   get either(): str?;
   set either(value: str?);
-  get handler(): Any?;
-  set handler(value: @js(null) Any?);
+  get handler(): Any;
+  set handler(value: Any);
   static get zero(): Counter;
   static from(n: f64): Counter throws;
   increment(): f64 throws;
@@ -30,7 +30,7 @@ interface Options {
   get retries(): f64?;
   set retries(value: f64);
   get signal(): AbortSignal?;
-  set signal(value: @js(null) AbortSignal?);
+  set signal(value: AbortSignal!);
 }
 
 interface Bag {
@@ -60,7 +60,7 @@ class Lock {
   @js(symbol = dispose)
   dispose() throws;
   @js(symbol = hasInstance)
-  static hasInstance(value: Any?): bool throws;
+  static hasInstance(value: Any): bool throws;
   @js(symbol = species)
   get species(): Lock;
   @js(symbol = toPrimitive)

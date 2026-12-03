@@ -14,6 +14,9 @@ declare function __tw_future_get<T>(future: externref): inline (i32, T);
 @external("tw:future", "get<Any?>", "tw, throws:err")
 declare function __tw_future_get_any(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<Any!>", "tw, throws:err")
+declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -135,6 +138,21 @@ function __tw_err_get_option<T>(future: externref, completer: Completer<Option<T
   return true;
 }
 
+// A `future<T!>`'s none is an `Any!`'s: `undefined` is read as a `T`.
+function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -151,6 +169,13 @@ export function __tw_await<T>(future: externref): Future<T> {
 export function __tw_await_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_option<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await_option` for a `future<T!>`. */
+export function __tw_await_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
       __tw_err_fail);
 }
 
@@ -184,6 +209,16 @@ export function __tw_promise_with<T>(
 
 export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
+}
+
+// A `future<Any>` crosses at `externref`, which spells `Any`, and its
+// value is an `externref | null` to Zena: `Any` holds `null`.
+export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
+  return await future;
+}
+
+export async function __tw_any_out(future: Future<externref | null>): Future<externref> {
+  return (await future) as externref;
 }
 
 // A wake is a hint: its awaiter may be gone, and `poll` reads the future
@@ -269,6 +304,34 @@ export extension class Res on externref {
   }
 }
 
+export extension class Bag on externref {
+  missing: externref | null {
+    get {
+      return __Bag_missing((this as externref));
+    }
+    set(value) {
+      __Bag_missing2((this as externref), value);
+    }
+  }
+  nullable: externref | null {
+    get {
+      return __Bag_nullable((this as externref));
+    }
+    set(value) {
+      __Bag_nullable2((this as externref), value);
+    }
+  }
+  value: externref | null {
+    get {
+      return __Bag_value((this as externref));
+    }
+    set(value) {
+      __Bag_value2((this as externref), value);
+    }
+  }
+  new() : super(__Bag_new());
+}
+
 export extension class Record<V> on externref {
   at(key: String): Option<V> {
     return __Record_at<V>((this as externref), key);
@@ -284,7 +347,7 @@ declare function __Init_new(): externref;
 @external("tw:js/global", "Init#get:signal()", "tw")
 declare function __Init_signal(p0: externref): Signal | null;
 
-@external("tw:js/global", "Init#set:signal(Signal?)", "tw")
+@external("tw:js/global", "Init#set:signal(Signal!)", "tw")
 declare function __Init_signal2(p0: externref, p1: Signal | null): void;
 
 @external("tw:js/global", "Init#get:body()", "tw")
@@ -299,7 +362,7 @@ declare function __Res_body(p0: externref): String | null;
 @external("tw:js/global", "Res#get:text()", "tw")
 declare function __Res_text(p0: externref): String | null;
 
-@external("tw:js/global", "Res#get(str?)", "tw, throws:err")
+@external("tw:js/global", "Res#get(str!)", "tw, throws:err")
 declare function __Res_get(p0: externref, p1: String | null): String | null;
 
 @external("tw:js/global", "Res#find()", "tw, throws:err")
@@ -308,14 +371,38 @@ declare function __Res_find(p0: externref): String | null;
 @external("tw:js/global", "Res#find(str)", "tw, throws:err")
 declare function __Res_find2(p0: externref, p1: String): String | null;
 
+@external("tw:js/global", "Bag.new()", "tw")
+declare function __Bag_new(): externref;
+
+@external("tw:js/global", "Bag#get:value()", "tw")
+declare function __Bag_value(p0: externref): externref | null;
+
+@external("tw:js/global", "Bag#set:value(Any)", "tw")
+declare function __Bag_value2(p0: externref, p1: externref | null): void;
+
+@external("tw:js/global", "Bag#get:nullable()", "tw")
+declare function __Bag_nullable(p0: externref): externref | null;
+
+@external("tw:js/global", "Bag#set:nullable(Any)", "tw")
+declare function __Bag_nullable2(p0: externref, p1: externref | null): void;
+
+@external("tw:js/global", "Bag#get:missing()", "tw")
+declare function __Bag_missing(p0: externref): externref | null;
+
+@external("tw:js/global", "Bag#set:missing(Any)", "tw")
+declare function __Bag_missing2(p0: externref, p1: externref | null): void;
+
 @external("tw:js/global", "Record#at<{V}>(str)", "tw")
 declare function __Record_at<V>(p0: externref, p1: String): Option<V>;
 
 @external("tw:js/global", "Record#setAt<{V}>(str,V)", "tw")
 declare function __Record_setAt<V>(p0: externref, p1: String, p2: V): void;
 
-@external("tw:js/global", "nested(future<str?>,arr<str?>,Record<Str?>,fn(str?)->str?)", "tw")
+@external("tw:js/global", "nested(future<str!>,arr<str!>,Record<Str!>,fn(str!)->str!)", "tw")
 declare function __nested(p0: externref, p1: array<var externref | null>, p2: Record<String | null>, p3: anyref): externref;
+
+@external("tw:js/global", "later()", "tw")
+declare function __later(): externref;
 
 @external("tw:js/global", "greet()", "tw, throws:err")
 declare function __greet(): void;
@@ -347,7 +434,25 @@ declare function __leadOpt2(p0: String): void;
 @external("tw:js/global", "leadOpt(str?,f64)", "tw, throws:err")
 declare function __leadOpt3(p0: String | null, p1: f64): void;
 
-export function __str_opt_array_out(a: FixedArray<String | null>): array<var externref | null> {
+@external("tw:js/global", "take(Any,Any)", "tw, throws:err")
+declare function __take(p0: externref | null, p1: externref | null): void;
+
+@external("tw:js/global", "take(Any,Any,Any)", "tw, throws:err")
+declare function __take2(p0: externref | null, p1: externref | null, p2: externref | null): void;
+
+@external("tw:js/global", "leadAny()", "tw, throws:err")
+declare function __leadAny(): void;
+
+@external("tw:js/global", "leadAny(Any)", "tw, throws:err")
+declare function __leadAny2(p0: externref | null): void;
+
+@external("tw:js/global", "leadAny(Any?,f64)", "tw, throws:err")
+declare function __leadAny3(p0: externref | null, p1: f64): void;
+
+@external("tw:js/global", "listen(fn(str?,Any?))", "tw, throws:err")
+declare function __listen(p0: anyref): void;
+
+export function __str_null_array_out(a: FixedArray<String | null>): array<var externref | null> {
   let out = new FixedArray<externref | null>(a.length, null);
   for (var i = 0; i < a.length; i += 1) {
     let e = a[i];
@@ -356,7 +461,7 @@ export function __str_opt_array_out(a: FixedArray<String | null>): array<var ext
   return out as array<var externref | null>;
 }
 
-@export("tw:call:fn(str?)->str?", "tw")
+@export("tw:call:fn(str!)->str!", "tw")
 export function __tw_trampoline(env: anyref, p0_0: String | null): String | null {
   let f = env as (a0: String | null) => String | null;
   let a0: String | null = p0_0;
@@ -365,8 +470,22 @@ export function __tw_trampoline(env: anyref, p0_0: String | null): String | null
   return result;
 }
 
+@export("tw:call:fn(str?,Any?)", "tw")
+export function __tw_trampoline2(env: anyref, p0_0: String | null, p1_0: externref | null): void {
+  let f = env as (a0: String | null, a1: externref | null) => void;
+  let a0: String | null = p0_0;
+  let a1: externref | null = p1_0;
+  f(a0, a1);
+  __tw_entered();
+}
+
 export function nested(xs: Future<String | null>, ys: FixedArray<String | null>, r: Record<String | null>, cb: (a0: String | null) => String | null): Future<String | null> {
-  let r0 = __nested(__tw_promise<String | null>(xs), __str_opt_array_out(ys), r, (cb as anyref));
+  let r0 = __nested(__tw_promise<String | null>(xs), __str_null_array_out(ys), r, (cb as anyref));
+  return __tw_await<String | null>(r0 as externref);
+}
+
+export function later(): Future<String | null> {
+  let r0 = __later();
   return __tw_await<String | null>(r0 as externref);
 }
 
@@ -408,4 +527,28 @@ export function leadOptWithX(x: String): void {
 
 export function leadOptWithXAndY(x: String | null, y: f64): void {
   __leadOpt3(x, y);
+}
+
+export function take(a: externref | null, b: externref | null): void {
+  __take(a, b);
+}
+
+export function takeWithC(a: externref | null, b: externref | null, c: externref | null): void {
+  __take2(a, b, c);
+}
+
+export function leadAny(): void {
+  __leadAny();
+}
+
+export function leadAnyWithA(a: externref | null): void {
+  __leadAny2(a);
+}
+
+export function leadAnyWithAAndB(a: externref | null, b: f64): void {
+  __leadAny3(a, b);
+}
+
+export function listen(cb: (a0: String | null, a1: externref | null) => void): void {
+  __listen((cb as anyref));
 }

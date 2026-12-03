@@ -2,7 +2,7 @@
 //!
 //! A TypeScript signature becomes one IR overload per combination of its
 //! parameters' arms: each union member is an arm, `null` rides on a value
-//! arm as `@js(null) T?`, and trailing omittable parameters give arity
+//! arm as `T!`, and trailing omittable parameters give arity
 //! overloads. Constants move
 //! into `@js(args = (...))`. Overloads whose keys still collide are renamed
 //! after their constants.
@@ -15,7 +15,8 @@ use ts_gen_abi::naming;
 use ts_gen_abi::text::print_type;
 
 use super::types::{
-    boxed, int_carrier, int_literals, pair_typed_arrays, Leaf, Leaves, Named, Read, Tcx,
+    boxed, int_carrier, int_literals, pair_typed_arrays, split_empties, with_empties, Leaf, Leaves,
+    Named, Read, Tcx,
 };
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
@@ -462,7 +463,7 @@ impl Lowerer<'_> {
                         Some(abi::Bound::Subtype(t))
                     }
                     // `T extends unknown` is unbounded as written.
-                    abi::Type::Nullable(t, _) if *t == abi::Type::Any && is_top(c) => None,
+                    abi::Type::Any if is_top(c) => None,
                     _ => {
                         let at = key.map_or_else(String::new, |k| format!("{k}."));
                         self.warn(format!(
@@ -1007,19 +1008,9 @@ impl Lowerer<'_> {
             } => self.union_alias_name(segments, generic_args, cx),
             _ => None,
         };
-        // `any | null` writes `null` as `@js(null) Any?`, as any `T | null`
-        // does (IR.md §9); `any` alone takes either absence as `Any?`.
-        if l.top && l.null {
-            return (whole(abi::Type::Any, true, true, true), false);
-        }
+        // `any` holds `null` and `undefined` itself (IR.md §9).
         if l.top {
-            return (
-                vec![Arm::Value(abi::Type::Nullable(
-                    Box::new(abi::Type::Any),
-                    false,
-                ))],
-                false,
-            );
+            return (vec![Arm::Value(abi::Type::Any)], false);
         }
         // `BodyInit | null` names its enum too.
         let alias = match ty {
@@ -1226,10 +1217,10 @@ impl Lowerer<'_> {
     ) -> Vec<Overload> {
         let place = cx.place.clone();
         // The IR has no constructor type parameters: they read as their
-        // default, else a class or interface they're bounded by, else `Any?`.
+        // default, else a class or interface they're bounded by, else `Any`.
         let ctor_cx;
         let (own_tparams, cx) = if matches!(form, Form::Ctor) && !tparams.is_empty() {
-            let any = abi::Type::Nullable(Box::new(abi::Type::Any), false);
+            let any = abi::Type::Any;
             let mut subst = (*cx.subst).clone();
             for p in tparams {
                 subst.insert(p.name.clone(), any.clone());
@@ -1273,10 +1264,7 @@ impl Lowerer<'_> {
                     let bound = p.constraint.as_ref().expect("an array bound");
                     let t = match self.ty(bound, cx) {
                         t @ abi::Type::Array(_) => t,
-                        _ => abi::Type::Array(Box::new(abi::Type::Nullable(
-                            Box::new(abi::Type::Any),
-                            false,
-                        ))),
+                        _ => abi::Type::Array(Box::new(abi::Type::Any)),
                     };
                     subst.insert(p.name.clone(), t);
                     ctor_cx = Tcx {
@@ -1739,47 +1727,25 @@ impl Lowerer<'_> {
                 let absent = arms[i].1 || fixed[i].optional;
                 if absent && (followed || !omittable[i]) {
                     match a.iter_mut().find(|a| matches!(a, Arm::Value(_))) {
-                        Some(Arm::Value(t)) => match t {
+                        Some(Arm::Value(t)) => {
                             // `x?: T | null` is three states under
                             // `--strict-nullable`, else one absence.
-                            abi::Type::Nullable(v, true) if !self.opts.strict_nullable => {
-                                let v = std::mem::replace(&mut **v, abi::Type::Unit);
-                                *t = abi::Type::Nullable(Box::new(v), false);
-                            }
-                            abi::Type::Nullable(v, true) => {
-                                let v = std::mem::replace(&mut **v, abi::Type::Unit);
-                                *t = abi::Type::Nullable(
-                                    Box::new(abi::Type::Nullable(Box::new(v), false)),
-                                    false,
-                                );
-                            }
-                            abi::Type::Nullable(..) => {}
-                            _ => *t = abi::Type::Nullable(Box::new(t.clone()), false),
-                        },
+                            let v = std::mem::replace(t, abi::Type::Unit);
+                            *t = with_empties(v, false, true, self.opts.strict_nullable);
+                        }
                         _ => a.push(Arm::Undefined),
                     }
                 } else if absent && omittable[i] && !cx.export {
                     // Omitting the argument is its `undefined`, so a value
                     // arm keeps only the `null` that's left: none by
-                    // default, as for `T | undefined`, and `@js(null) T?`
-                    // under `--strict-nullable`.
+                    // default, as for `T | undefined`, and `T!` under
+                    // `--strict-nullable`.
                     if let Some(Arm::Value(t)) = a.iter_mut().find(|a| matches!(a, Arm::Value(_))) {
-                        *t = match std::mem::replace(t, abi::Type::Unit) {
-                            abi::Type::Nullable(v, n) if *v == abi::Type::Any => {
-                                abi::Type::Nullable(v, n)
-                            }
-                            abi::Type::Nullable(v, _) => {
-                                let v = match *v {
-                                    abi::Type::Nullable(v, _) => *v,
-                                    v => v,
-                                };
-                                if self.opts.strict_nullable {
-                                    abi::Type::Nullable(Box::new(v), true)
-                                } else {
-                                    v
-                                }
-                            }
-                            v => v,
+                        let (v, undefined, null) =
+                            split_empties(std::mem::replace(t, abi::Type::Unit));
+                        *t = match (undefined || null) && self.opts.strict_nullable {
+                            true => abi::Type::optional(v, true),
+                            false => v,
                         };
                     }
                 }
@@ -1956,24 +1922,15 @@ fn whole(t: abi::Type, null: bool, undefined: bool, strict: bool) -> Vec<Arm> {
     absent_arms(vec![Arm::Value(t)], null, undefined, strict)
 }
 
-/// `null` rides on the first value arm, as `@js(null) T?`, or beside
-/// `undefined` as `T??` under `--strict-nullable` and plain `T?` otherwise
+/// `null` rides on the first value arm, as `T!`, or beside
+/// `undefined` as `T?!` under `--strict-nullable` and plain `T?` otherwise
 /// (IR.md §9). Only without a value arm is it a constant.
 fn absent_arms(mut arms: Vec<Arm>, null: bool, undefined: bool, strict: bool) -> Vec<Arm> {
     if null {
         match arms.iter_mut().find(|a| matches!(a, Arm::Value(_))) {
             Some(Arm::Value(t)) => {
-                let v = match std::mem::replace(t, abi::Type::Unit) {
-                    abi::Type::Nullable(v, _) => *v,
-                    v => v,
-                };
-                *t = if undefined && !strict {
-                    abi::Type::Nullable(Box::new(v), false)
-                } else if undefined && v != abi::Type::Any {
-                    abi::Type::Nullable(Box::new(abi::Type::Nullable(Box::new(v), false)), false)
-                } else {
-                    abi::Type::Nullable(Box::new(v), true)
-                };
+                let v = std::mem::replace(t, abi::Type::Unit);
+                *t = with_empties(v, true, undefined, strict);
             }
             _ => arms.push(Arm::Const(abi::Literal::Null)),
         }
@@ -2061,14 +2018,11 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
         Arm::Undefined => undefined,
         _ => false,
     };
-    // JS → Wasm, `null` and `undefined` are both absence.
+    // A JS caller may pass either empty, which only `T?` reads as none.
     let arms: Vec<Arm> = arms
         .into_iter()
         .map(|a| match a {
-            Arm::Value(abi::Type::Nullable(v, _)) => Arm::Value(match *v {
-                abi::Type::Nullable(v, _) => abi::Type::Nullable(v, false),
-                v => abi::Type::Nullable(Box::new(v), false),
-            }),
+            Arm::Value(t @ abi::Type::Nullable(..)) => Arm::Value(abi::Type::optional(t, false)),
             a => a,
         })
         .collect();
@@ -2139,7 +2093,7 @@ fn nullable(t: abi::Type) -> abi::Type {
 }
 
 /// A result whose absence crosses to JS as `null`: its `T?`, or its
-/// `future<T?>`'s. A `T??` already has both.
+/// `future<T?>`'s. A `T?!` already has both.
 pub(super) fn with_null(t: abi::Type) -> abi::Type {
     match t {
         abi::Type::Nullable(t, _) if !matches!(*t, abi::Type::Nullable(..)) => {

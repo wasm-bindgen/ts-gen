@@ -162,8 +162,8 @@ fn never_is_only_a_result() {
 #[test]
 fn nullable_once() {
     ok("f(x: str?);");
-    ok("f(x: (str?)?);");
-    bad("f(x: str???);", "`?` nests once");
+    ok("f(x: str!);");
+    ok("f(x: str?!);");
 }
 
 #[test]
@@ -182,7 +182,7 @@ fn views() {
     ok("class Crypto {\n  getRandomValues(@js(unshared) buf: *mut u8[]);\n}");
     ok("@js(args = (b, offset, data)) writeBuffer(b: Any, offset: u53, data: *u8[]);");
     ok("f(p: *u8[]?, q: *mut f32[]?, r: *buffer?);");
-    bad("f(p: *u8[]??);", "`*u8[]??`: a view takes one `?`");
+    bad("f(p: *u8[]?!);", "`*u8[]?!`: a view takes one empty");
     // An export's parameters are all the language's to own (§11).
     bad("export f(p: *u8[]);", "is only an import parameter type");
     bad(
@@ -394,24 +394,31 @@ fn member_forms() {
 
 #[test]
 fn nested_optionals() {
-    ok("f(a: str??, b: Str??, c: arr<@js(null) f64?>, d: fn(@js(null) Str?)): Request??;\nclass Request {}");
-    bad("f(a: str???);", "`?` nests once");
-    bad(
-        "f(a: (@js(null) str?)?);",
-        "`@js(null)` doesn't apply to `T??`",
-    );
-    bad(
-        "f(a: @js(null) str??);",
-        "`@js(null)` doesn't apply to `T??`",
-    );
-    bad("f(a: unit??);", "`unit?` is invalid");
+    ok("f(a: str?!, b: Str?!, c: arr<f64!>, d: fn(Str!)): Request?!;\nclass Request {}");
+    // Each empty is written once, `?` first: of a type built, not read.
+    let mut ir = text::parse("ir 1;\nf(a: str?!);").unwrap();
+    let ts_gen_abi::ir::Decl::Member(m) = &mut ir.items[0] else {
+        unreachable!()
+    };
+    let ts_gen_abi::ir::Type::Nullable(inner, _) = &mut m.params[0].ty else {
+        unreachable!()
+    };
+    **inner = ts_gen_abi::ir::Type::Nullable(Box::new(ts_gen_abi::ir::Type::Str), true);
+    let es = validate::validate(&ir).unwrap_err();
+    assert!(es[0].to_string().contains("a type's empties are"), "{es:?}");
+    bad("f(a: unit?!);", "`unit?` is invalid");
+    // An empty applies over an alias's.
+    ok("type M = str?;\ntype N = str!;\nf(a: M?, b: M!, c: N?, d: N!);");
+    // An alias through an empty to itself reaches no type.
+    bad("type A = A?;\nf(a: A);", "reaches itself");
+    bad("type A = B!;\ntype B = A?;\nf(a: A);", "reaches itself");
 }
 
 #[test]
 fn parameters() {
-    ok("f(a: str, @js(null) b: Str?, @once cb: fn(u8));");
+    ok("f(a: str, b: Str!, @once cb: fn(u8));");
     bad("f(a: str, a: u8);", "parameter `a` is declared twice");
-    bad("export f(@js(null) b: Str?);", "has no effect");
+    ok("export f(b: Str!);");
     bad(
         "f(@once cb: u8);",
         "`@once` applies to a callback parameter",
@@ -443,7 +450,7 @@ fn attributes_belong_somewhere() {
 
 #[test]
 fn js_member_entries() {
-    ok("class A {\n  @js(null) get s(): Str?;\n  @js(null) f(): future<Str?>;\n}");
+    ok("class A {\n  get s(): Str!;\n  f(): future<Str!>;\n}");
     ok("interface I { @js(object) new(); }");
     bad(
         "interface I { @js(object) new(a: u8); }",

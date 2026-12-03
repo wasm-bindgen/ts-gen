@@ -451,7 +451,7 @@ impl Valid<'_, '_> {
         }
     }
 
-    /// `T?` or `T??`, of a `T` that isn't `unit` or itself nullable.
+    /// `T?`, `T!` or `T?!`, of a `T` that isn't `unit` or itself nullable.
     fn nullable(&mut self, slot: Slot, scope: &[String], depth: u32) -> Type {
         let mut inner = self.nested(slot, scope, depth);
         while let Type::Nullable(t, _) = inner {
@@ -465,10 +465,9 @@ impl Valid<'_, '_> {
             return inner;
         }
         match self.src.below(4) {
-            // `@js(null)` isn't for a `T??` or its inner `T?` (§9), and
-            // `Unit??` is in the README's gaps.
+            // `Unit?!` is in the README's gaps.
             0 if inner != Type::UnitBox => {
-                Type::Nullable(Box::new(Type::Nullable(Box::new(inner), false)), false)
+                Type::Nullable(Box::new(Type::Nullable(Box::new(inner), false)), true)
             }
             1 => Type::Nullable(Box::new(inner), true),
             _ => Type::Nullable(Box::new(inner), false),
@@ -553,12 +552,7 @@ impl Valid<'_, '_> {
                 }
             };
         }
-        match (role, self.nested(Slot::Value, scope, 3)) {
-            // `@js(null)` says how absence reaches JS, where an export's
-            // own parameter never goes (§7).
-            (Role::Export, Type::Nullable(t, true)) => Type::Nullable(t, false),
-            (_, t) => t,
-        }
+        self.nested(Slot::Value, scope, 3)
     }
 
     fn params(&mut self, role: Role, scope: &[String], max: usize) -> Vec<Param> {

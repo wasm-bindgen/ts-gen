@@ -209,8 +209,8 @@ fn nullable_encodings() {
         ("str?", "(i32, i32)"),
         ("C?", "(externref)"),
         ("(u32, bool)?", "(i32, i32, i32)"),
-        ("str??", "(i32, i32, i32)"),
-        ("Str??", "(externref)"),
+        ("str?!", "(i32, i32, i32)"),
+        ("Str?!", "(externref)"),
     ];
     for (t, w) in cases {
         assert_eq!(wire_of(&ir, &lin, t, Flow::ToJs), w, "{t}");
@@ -507,6 +507,123 @@ class Array<T> {
     assert!(l.member(member(&keys, "Map#get(K)"), &[Type::Str]).is_err());
 }
 
+/// An empty applies to what a substitution or an alias puts under it: a `?`
+/// takes `null` too, so it replaces the empties there, and a `!` over a `?`
+/// is `T?!`.
+#[test]
+fn empties_compose() {
+    let ir = parse(
+        "class Foo {}\ntype M = Foo!;\ntype N = Foo?;\n\
+         class Widget<T> {\n  get(): T?;\n  peek(): T;\n  take(): T!;\n  both(): T?!;\n}\n\
+         a(): M?;\nb(): M!;\nc(): M;\nd(): N!;\ne(): N?;\n",
+    );
+    let p = Profile::all_linear();
+    let l = Layouts::new(&ir, &p);
+    let keys = l.keys.members();
+    let result = |key: &str, arg: Option<&str>| {
+        let args: Vec<Type> = arg.map(ty).into_iter().collect();
+        let s = l.member(member(&keys, key), &args).unwrap();
+        let r = &s.results[0];
+        (r.repr.ty.clone(), r.wire.len(), r.repr.js_null)
+    };
+    for (key, arg, spelled, wire, null) in [
+        ("Widget#get()", "Foo", "Foo?", 1, false),
+        ("Widget#get()", "Foo?", "Foo?", 1, false),
+        ("Widget#get()", "Foo!", "Foo?", 1, false),
+        ("Widget#get()", "Foo?!", "Foo?", 1, false),
+        ("Widget#peek()", "Foo!", "Foo!", 1, true),
+        ("Widget#peek()", "Foo?!", "Foo?!", 2, false),
+        ("Widget#take()", "Foo", "Foo!", 1, true),
+        ("Widget#take()", "Foo!", "Foo!", 1, true),
+        ("Widget#take()", "Foo?", "Foo?!", 2, false),
+        ("Widget#take()", "Foo?!", "Foo?!", 2, false),
+        ("Widget#both()", "Foo?", "Foo?!", 2, false),
+        ("Widget#both()", "Foo!", "Foo?!", 2, false),
+        ("Widget#both()", "Foo?!", "Foo?!", 2, false),
+    ] {
+        assert_eq!(
+            result(key, Some(arg)),
+            (spelled.to_string(), wire, null),
+            "{key} at {arg}"
+        );
+    }
+    // Erased, a type parameter keeps the empties written on it.
+    assert_eq!(result("Widget#get()", None).0, "T?");
+    assert_eq!(result("Widget#both()", None), ("T?!".to_string(), 2, false));
+    // An alias's empties are its type's, where it's written bare too.
+    assert_eq!(result("a()", None), ("Foo?".to_string(), 1, false));
+    assert_eq!(result("b()", None), ("Foo!".to_string(), 1, true));
+    assert_eq!(result("c()", None), ("Foo!".to_string(), 1, true));
+    assert_eq!(result("d()", None), ("Foo?!".to_string(), 2, false));
+    assert_eq!(result("e()", None), ("Foo?".to_string(), 1, false));
+
+    // An indexed type's empties are under the ones written on it.
+    let ir = parse(
+        "interface Sizes {\n  get width(): u32;\n  get label(): Foo!;\n  get tag(): Foo?;\n}\n\
+         class Foo {}\n\
+         class Shape {\n  static read<K in keyof Sizes>(key: K): Sizes[K]?;\n  \
+         static take<K in keyof Sizes>(key: K): Sizes[K]!;\n}\n",
+    );
+    let l = Layouts::new(&ir, &p);
+    let keys = l.keys.members();
+    for (key, at, spelled, wire) in [
+        ("Shape.read(K)", "\"label\"", "Foo?", 1),
+        ("Shape.take(K)", "\"label\"", "Foo!", 1),
+        ("Shape.take(K)", "\"tag\"", "Foo?!", 2),
+    ] {
+        let s = l.member(member(&keys, key), &[ty(at)]).unwrap();
+        let r = &s.results[0];
+        assert_eq!(
+            (r.repr.ty.as_str(), r.wire.len()),
+            (spelled, wire),
+            "{key} at {at}"
+        );
+    }
+
+    // And through an alias of one, written bare too.
+    let ir = parse(
+        "interface Sizes {\n  get label(): Foo!;\n  get tag(): Foo?;\n}\nclass Foo {}\n\
+         type L = Sizes[\"label\"];\ntype LL = L;\ntype G = Sizes[\"tag\"];\n\
+         a(): L?;\nb(): L;\nc(): LL?;\nd(): G!;\n",
+    );
+    let l = Layouts::new(&ir, &p);
+    let keys = l.keys.members();
+    for (key, wire, null) in [
+        ("a()", 1, false),
+        ("b()", 1, true),
+        ("c()", 1, false),
+        ("d()", 2, false),
+    ] {
+        let s = l.member(member(&keys, key), &[]).unwrap();
+        let r = &s.results[0];
+        assert_eq!((r.wire.len(), r.repr.js_null), (wire, null), "{key}");
+    }
+}
+
+/// An alias of a box is a box under `?!` too, and a type argument's
+/// empties are read whole.
+#[test]
+fn aliased_box_and_argument_empties() {
+    let ir = parse("class W<T> {}\ntype B = Str;\na(): B?!;\nb(): Str?!;\nc(): W<Str?!>;\n");
+    let p = Profile::parse("box-none = unit").unwrap();
+    let l = Layouts::new(&ir, &p);
+    let keys = l.keys.members();
+    let repr = |key: &str| {
+        let s = l.member(member(&keys, key), &[]).unwrap();
+        s.results[0].repr.clone()
+    };
+    assert_eq!(repr("a()").kind, repr("b()").kind);
+    assert!(matches!(repr("a()").kind, Kind::Host { .. }));
+    let Kind::Host {
+        of: Host::Class { args, .. },
+        ..
+    } = repr("c()").kind
+    else {
+        panic!()
+    };
+    assert_eq!((&args[0].of, args[0].nullable), (&ArgOf::Box("str"), true));
+}
+
 #[test]
 fn an_alias_is_transparent_as_a_type_argument() {
     let ir = parse(
@@ -527,13 +644,13 @@ fn an_alias_is_transparent_as_a_type_argument() {
 
 #[test]
 fn an_alias_of_a_box_nests_as_its_box() {
-    let ir = parse("type List<T> = Arr<T>;\nf(a: List<str>??, b: Arr<str>??);");
+    let ir = parse("type List<T> = Arr<T>;\nf(a: List<str>?!, b: Arr<str>?!);");
     for p in ["all-linear", "all-linear\nbox-none = unit"] {
         let p = profile(p);
         let l = Layouts::new(&ir, &p);
         let keys = l.keys.members();
         let s = l
-            .member(member(&keys, "f(Arr<str>??,Arr<str>??)"), &[])
+            .member(member(&keys, "f(Arr<str>?!,Arr<str>?!)"), &[])
             .unwrap();
         assert_eq!(s.params[0].repr, s.params[1].repr);
     }
@@ -1232,7 +1349,7 @@ class Fixture<T> {
   callbacks(a: fn(Event, u32) -> str, b: fn(str?) -> Body throws err): fn(Request) -> u32;
   handles(a: Counter, b: Counter?): arr<Counter>;
   erased(a: T, b: T?, c: arr<T>): fn(T) -> T;
-  undef(a: str??): Request??;
+  undef(a: str?!): Request?!;
   view(a: *u8[], b: *mut f64[], c: *u8[]?, d: *mut f64[]?, e: *buffer);
 }
 export takeCallback(cb: fn(Event)): fn(u32) -> str;

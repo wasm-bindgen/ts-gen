@@ -1319,7 +1319,7 @@ fn state_at(
     theirs: &TypeRef,
 ) -> Option<TypeRef> {
     exact(cgctx, scope, ours, theirs).or_else(|| {
-        // The IR reads `T | null | undefined` as `T?`, or `@js(null) T?`
+        // The IR reads `T | null | undefined` as `T?`, or `T!`
         // nested, but under `--strict-nullable`.
         [TypeRef::Null, TypeRef::Undefined].iter().find_map(|drop| {
             let c = collapsed(cgctx, scope, theirs, drop);
@@ -1650,7 +1650,7 @@ fn projects(t: &TypeRef, cgctx: &CodegenContext<'_>, scope: ScopeId) -> bool {
 
 /// The IR's `ours` standing for the parse's `theirs`, or `None` when it
 /// can't. The IR reads a type it can't name as `Any`, fills in a generic's
-/// omitted arguments, the default `Any?` dropped here, and reads a typed
+/// omitted arguments, the default `Any` dropped here, and reads a typed
 /// array as a vector, which the parse's slice keeps clamping and shared
 /// memory on.
 fn restate(ours: &TypeRef, theirs: &TypeRef) -> Option<TypeRef> {
@@ -2189,7 +2189,7 @@ fn synthesised(
 /// Whether the parse reads `t` as more than its IR type says: a record,
 /// `object` or `symbol` (all `Any` in the IR), a type alias, which the IR
 /// resolves, `this`, or a callback with a rest parameter. Inside another
-/// type, `null` too: the IR's `@js(null)` marks only a parameter or result.
+/// type, `null` too: the generator reads `!` only on a parameter or result.
 fn lossy_type(t: &TypeRef, cgctx: &CodegenContext<'_>, scope: ScopeId) -> bool {
     lossy_at(t, cgctx, scope, true)
 }

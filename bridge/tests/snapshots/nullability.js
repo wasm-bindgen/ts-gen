@@ -28,6 +28,11 @@ function $fail(what, v) {
   throw new TypeError(`expected ${what}, got ${$describe(v)}`);
 }
 
+function $int(v, lo, hi, what) {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < lo || v > hi) $fail(what, v);
+  return v;
+}
+
 function $str(v) {
   if (typeof v !== "string") $fail("str", v);
   return v;
@@ -349,17 +354,17 @@ const $E = [];
 function $h1(arm, s0, s1) {
   switch (arm) {
     case 1: {
-      return undefined;
+      return null;
     }
     case 2: {
-      return (s1 === -1 ? null : $liftUtf8($L, s0, s1));
+      return (s1 === -1 ? undefined : $liftUtf8($L, s0, s1));
     }
   }
-  throw new TypeError("an invalid `str??` arm");
+  throw new TypeError("an invalid `str?!` arm");
 }
 
 function $h2(v, cx) {
-  if (v === undefined) {
+  if (v === null) {
     return [1, 0, 0];
   }
   if (true) {
@@ -368,23 +373,23 @@ function $h2(v, cx) {
     const t3 = t1[1];
     return [2, t2, t3];
   }
-  $fail("str??", v);
+  $fail("str?!", v);
 }
 
-// ("tw:js/global", "Probe#flags(bool?,bool?)")
+// ("tw:js/global", "Probe#flags(bool!,bool?)")
 function $f0(w0_0, w1_0, w2_0) {
   const t1 = (w1_0 === 2 ? null : (w1_0 !== 0));
   const t2 = (w2_0 === 2 ? undefined : (w2_0 !== 0));
   w0_0.flags(t1, t2);
 }
 
-// ("tw:js/global", "Probe#pair((f64?,f64?))")
+// ("tw:js/global", "Probe#pair((f64!,f64?))")
 function $f1(w0_0, w1_0, w1_1, w1_2, w1_3) {
   const t1 = [(w1_0 !== 0 ? w1_1 : null), (w1_2 !== 0 ? w1_3 : undefined)];
   w0_0.pair(t1);
 }
 
-// ("tw:js/global", "Probe#maybe(str??)")
+// ("tw:js/global", "Probe#maybe(str?!)")
 function $f2(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h1(w1_0, w1_1, w1_2);
   const cx = $cx;
@@ -407,7 +412,7 @@ function $f2(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
-// ("tw:js/global", "Probe#boxed(Str??)")
+// ("tw:js/global", "Probe#boxed(Str?!)")
 function $f3(w0_0, w1_0) {
   const t1 = (w1_0 ?? undefined);
   const r = w0_0.boxed(t1);
@@ -415,12 +420,33 @@ function $f3(w0_0, w1_0) {
   return t2;
 }
 
+// ("tw:js/global", "Probe#any(Any)")
+function $f4(w0_0, w1_0) {
+  const r = w0_0.any(w1_0);
+  return r;
+}
+
+// ("tw:js/global", "Probe#anyNull(Any!)")
+function $f5(w0_0, w1_0) {
+  const r = w0_0.anyNull(w1_0);
+  return r;
+}
+
+// ("tw:js/global", "Probe#anyOpt(Any?)")
+function $f6(w0_0, w1_0) {
+  const t1 = (w1_0 ?? undefined);
+  const r = w0_0.anyOpt(t1);
+  const t2 = (r == null ? null : r);
+  return t2;
+}
+
 // ("tw:js/global", "Probe#get:missing()")
-function $f4(w0_0) {
+function $f7(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
     const r = w0_0.missing;
+    if (r === undefined) $fail("str!", r);
     const t1 = (r == null ? [0, -1] : $lowerUtf8($L, $str(r), cx));
     const t2 = t1[0];
     const t3 = t1[1];
@@ -435,8 +461,47 @@ function $f4(w0_0) {
   }
 }
 
+// ("tw:js/global", "Probe#get:loose()")
+function $f8(w0_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.loose;
+    const t1 = (r == null ? [0, -1] : $lowerUtf8($L, $str(r), cx));
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Probe#get:count()")
+function $f9(w0_0) {
+  const r = w0_0.count;
+  if (r === undefined) $fail("u32!", r);
+  const t1 = (r == null ? 0 : 1);
+  const t2 = (r == null ? 0 : $int(r, 0, 4294967295, "u32"));
+  const ra = $ret();
+  ra.i32[0] = t2;
+  return t1;
+}
+
+// ("tw:js/global", "Probe#get:held()")
+function $f10(w0_0) {
+  const r = w0_0.held;
+  if (r === undefined) $fail("Str!", r);
+  const t1 = (r ?? null);
+  return t1;
+}
+
 // ("tw:unbox", "str?")
-function $f5(v) {
+function $f11(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -457,20 +522,26 @@ function $f5(v) {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r2: $f2, r4: $f4, r5: $f5 },
+    "tw:glue": { r2: $f2, r7: $f7, r8: $f8, r9: $f9, r11: $f11 },
   }).exports;
   $S = new $Scratch($B);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
     "tw:js/global": {
-      "Probe#flags(bool?,bool?)": $f0,
-      "Probe#pair((f64?,f64?))": $f1,
-      "Probe#maybe(str??)": $B.f2,
-      "Probe#boxed(Str??)": $f3,
-      "Probe#get:missing()": $B.f4,
+      "Probe#flags(bool!,bool?)": $f0,
+      "Probe#pair((f64!,f64?))": $f1,
+      "Probe#maybe(str?!)": $B.f2,
+      "Probe#boxed(Str?!)": $f3,
+      "Probe#any(Any)": $f4,
+      "Probe#anyNull(Any!)": $f5,
+      "Probe#anyOpt(Any?)": $f6,
+      "Probe#get:missing()": $B.f7,
+      "Probe#get:loose()": $B.f8,
+      "Probe#get:count()": $B.f9,
+      "Probe#get:held()": $f10,
     },
     "tw:unbox": {
-      "str?": $B.f5,
+      "str?": $B.f11,
     },
   });
   $X = instance.exports;

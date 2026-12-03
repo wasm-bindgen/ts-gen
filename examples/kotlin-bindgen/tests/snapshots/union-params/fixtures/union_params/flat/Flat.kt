@@ -83,7 +83,7 @@ external fun Handler_receive_Body(p0: JsAny?, p1: Int, p2: JsAny?)
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Handler_take_Piece(p0: JsAny?, p1: Int, p2: JsAny?)
 
-/** tw:js/global scalar(VKind?) */
+/** tw:js/global scalar(VKind!) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun scalar_VKind(p0: Int, p1: JsAny?, p2: Double)
 

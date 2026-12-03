@@ -216,14 +216,8 @@ fn equivalent_spellings_read_equal() {
         ("f(a: fn(E) -> unit);", "f(a: fn(E));"),
         ("f(a: ((u8)));", "f(a: u8);"),
         (
-            "@js(name = \"x\") @js(null) get y(): u8?;",
-            "@js(name = \"x\") get y(): @js(null) u8?;",
-        ),
-        ("@js(null) f(): future<u8?>;", "f(): future<@js(null) u8?>;"),
-        ("f(@js(null) a: u8?);", "f(a: @js(null) u8?);"),
-        (
-            "f(a: arr<@js(null) u8?>, b: (@js(null) u8?)?, c: str??);",
-            "f(a: arr<@js(null) u8?>, b: (@js(null) u8?)?, c: str??);",
+            "f(a: arr<u8!>, b: (u8?)!, c: (fn() -> u8)!);",
+            "f(a: arr<u8!>, b: u8?!, c: (fn() -> u8)!);",
         ),
         ("f(a: *(u8)[]);", "f(a: *u8[]);"),
         ("f(a: *mut (u8)[]?);", "f(a: *mut u8[]?);"),
@@ -314,7 +308,7 @@ fn errors_are_positioned() {
         ),
         (
             "ir 1;\nf(@js(name = \"a\") a: u8);",
-            "2:3: only `@js(null)` and `@js(unshared)` are allowed on a parameter",
+            "2:3: only `@js(unshared)` is allowed on a parameter",
         ),
         (
             "ir 1;\nenum E: f64 { A; }",
@@ -348,20 +342,36 @@ fn errors_are_positioned() {
         ),
         ("ir 1;\nf(a: Map<>);", "2:10: an empty type argument list"),
         (
-            "ir 1;\nf(@js(null) a: Str);",
-            "2:3: `@js(null)` applies to a `T?`, not `Str`",
+            "ir 1;\nf(@js(null) a: Str?);",
+            "2:3: `@js(null) T?` is written `T!`",
         ),
         (
-            "ir 1;\nclass A { @js(null) get s(): Str; }",
-            "2:11: `@js(null)` applies to a `T?`, not `Str`",
+            "ir 1;\nclass A { @js(null) get s(): Str?; }",
+            "2:15: `@js(null) T?` is written `T!`",
         ),
         (
-            "ir 1;\n@js(null) class A {}",
-            "2:1: `@js(null)` goes on a member or a `T?`",
+            "ir 1;\nf(a: @js(null) Str?);",
+            "2:6: `@js(null) T?` is written `T!`",
+        ),
+        (
+            "ir 1;\nf(a: str??);",
+            "2:10: a type's empties are `?`, `!` or `?!`",
+        ),
+        (
+            "ir 1;\nf(a: str!?);",
+            "2:10: a type's empties are `?`, `!` or `?!`",
+        ),
+        (
+            "ir 1;\nf(a: str!!);",
+            "2:10: a type's empties are `?`, `!` or `?!`",
+        ),
+        (
+            "ir 1;\nf(a: (str?!)?);",
+            "2:13: a type's empties are `?`, `!` or `?!`",
         ),
         ("ir 1;\n@js() f();", "2:1: empty `@js()`"),
         (
-            "ir 1;\n@js(null)\n/// late\nf();",
+            "ir 1;\n@js(object)\n/// late\nf();",
             "3:1: a doc comment must come before the attributes",
         ),
         ("ir 1;\nf(a: u8 b: u8);", "2:9: expected `)`, found `b`"),
@@ -556,7 +566,8 @@ fn an_error_class_takes_any_path() {
 
 #[test]
 fn a_parameter_type_named_union_isnt_the_flag() {
-    let src = "ir 1;\n\nf(a: (union.A), b: (union<u8>), c: (@js(null) union?), d: union, e: union union.A);\n";
+    let src =
+        "ir 1;\n\nf(a: (union.A), b: (union<u8>), c: (union!), d: union, e: union union.A);\n";
     let ir = parse(src);
     let Decl::Member(m) = &ir.items[0] else {
         panic!()

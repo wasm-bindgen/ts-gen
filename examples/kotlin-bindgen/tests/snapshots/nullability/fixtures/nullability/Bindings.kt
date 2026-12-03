@@ -55,6 +55,35 @@ fun Res.find(name: String): String? {
     return r0?.unsafeCast<JsString>()?.toString()
 }
 
+external interface Bag : JsAny
+
+var Bag.value: JsAny?
+    get() {
+        val r0 = fixtures.nullability.flat.Bag_get_value(this)
+        return r0
+    }
+    set(value) {
+        fixtures.nullability.flat.Bag_set_value_Any(this, value)
+    }
+
+var Bag.nullable: JsAny?
+    get() {
+        val r0 = fixtures.nullability.flat.Bag_get_nullable(this)
+        return r0
+    }
+    set(value) {
+        fixtures.nullability.flat.Bag_set_nullable_Any(this, value)
+    }
+
+var Bag.missing: JsAny?
+    get() {
+        val r0 = fixtures.nullability.flat.Bag_get_missing(this)
+        return r0
+    }
+    set(value) {
+        fixtures.nullability.flat.Bag_set_missing_Any(this, value)
+    }
+
 external interface Record<V : JsAny?> : JsAny
 
 fun <V : JsAny?> Record<V>.at(key: String): V? {
@@ -77,6 +106,11 @@ fun nested(xs: tsgen.runtime.Future<String?>, ys: List<String?>, r: Record<out J
 }
 
 fun nested(xs: suspend () -> String?, ys: List<String?>, r: Record<out JsString?>, cb: (String?) -> String?): tsgen.runtime.Future<String?> = nested(futureOfStr(xs), ys, r, cb)
+
+fun later(): tsgen.runtime.Future<String?> {
+    val r0 = fixtures.nullability.flat.later()
+    return tsgen.runtime.Future<String?>(r0!!, { f -> val r1 = try { fixtures.nullability.flat.get_str_2(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.nullability.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2?.unsafeCast<JsString>()?.toString()) }, { f -> futureErrorErr(f) })
+}
 
 fun greet() {
     try { fixtures.nullability.flat.greet() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -118,7 +152,36 @@ fun leadOpt(x: String?, y: Double) {
     try { fixtures.nullability.flat.leadOpt_str_f64(x?.toJsString(), y) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-/** A `future<str?>` that runs `block` as a task and settles with its outcome. */
+fun Bag(): Bag {
+    val r0 = fixtures.nullability.flat.Bag_new()
+    return r0!!.unsafeCast<Bag>()
+}
+
+fun take(a: JsAny?, b: JsAny?) {
+    try { fixtures.nullability.flat.take_Any_Any(a, b) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun take(a: JsAny?, b: JsAny?, c: JsAny?) {
+    try { fixtures.nullability.flat.take_Any_Any_Any(a, b, c) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun leadAny() {
+    try { fixtures.nullability.flat.leadAny() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun leadAny(a: JsAny?) {
+    try { fixtures.nullability.flat.leadAny_Any(a) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun leadAny(a: JsAny?, b: Double) {
+    try { fixtures.nullability.flat.leadAny_Any_f64(a, b) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun listen(cb: (String?, JsAny?) -> Unit) {
+    try { fixtures.nullability.flat.listen_fn_str_Any(cb.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+/** A `future<str!>` that runs `block` as a task and settles with its outcome. */
 fun futureOfStr(block: suspend () -> String?): tsgen.runtime.Future<String?> {
     val future = fixtures.nullability.flat.future_new()
     val resolver = fixtures.nullability.flat.ret_externref()
