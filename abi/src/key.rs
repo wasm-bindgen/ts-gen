@@ -32,10 +32,48 @@ pub enum Role {
     Export,
 }
 
+/// Whether a binding's values are built to their declared types (§10).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Trust {
+    Trusted,
+    Untrusted,
+}
+
+impl Trust {
+    /// The host builds a global's values and those of a module only it
+    /// provides, which a specifier with a scheme the Fetch standard doesn't
+    /// fetch names (`cloudflare:workers`, `node:fs`). A package, a relative
+    /// path or a fetched URL is code the host loads, and an export is
+    /// called by code the host runs.
+    pub fn of(role: &Role) -> Trust {
+        match role {
+            Role::Import(field) if field == protocol::GLOBAL || host_scheme(field) => {
+                Trust::Trusted
+            }
+            _ => Trust::Untrusted,
+        }
+    }
+}
+
+/// Whether `spec` is a URL whose scheme isn't one of the Fetch standard's
+/// fetch schemes.
+pub fn host_scheme(spec: &str) -> bool {
+    let Some((scheme, _)) = spec.split_once(':') else {
+        return false;
+    };
+    let mut chars = scheme.chars();
+    chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+        && !["about", "blob", "data", "file", "http", "https"]
+            .iter()
+            .any(|f| scheme.eq_ignore_ascii_case(f))
+}
+
 /// A declared member with its key, as [`Keys::members`] lists them.
 #[derive(Clone, Debug)]
 pub struct Keyed<'a> {
     pub role: Role,
+    pub trust: Trust,
     pub key: String,
     pub member: &'a Member,
     /// The enclosing class or interface; `None` for a top-level function.
@@ -304,12 +342,14 @@ impl<'a> Keys<'a> {
                             continue;
                         }
                         let mcx = class_cx.with_tparams(&m.tparams);
+                        let role = if c.export || exported {
+                            Role::Export
+                        } else {
+                            Role::Import(module_field.clone())
+                        };
                         out.push(Keyed {
-                            role: if c.export || exported {
-                                Role::Export
-                            } else {
-                                Role::Import(module_field.clone())
-                            },
+                            trust: Trust::of(&role),
+                            role,
                             key: self.member(&owner, true, m, &[], &mcx),
                             member: m,
                             owner: Some(c),
@@ -328,12 +368,14 @@ impl<'a> Keys<'a> {
                         continue;
                     }
                     let mcx = cx.with_tparams(&m.tparams);
+                    let role = if exported || m.export {
+                        Role::Export
+                    } else {
+                        Role::Import(module_field.clone())
+                    };
                     out.push(Keyed {
-                        role: if exported || m.export {
-                            Role::Export
-                        } else {
-                            Role::Import(module_field.clone())
-                        },
+                        trust: Trust::of(&role),
+                        role,
                         key: self.member(&cx.namespace, false, m, &[], &mcx),
                         member: m,
                         owner: None,
@@ -349,12 +391,14 @@ impl<'a> Keys<'a> {
                     }
                     for m in &e.members {
                         let mcx = cx.with_tparams(&m.tparams);
+                        let role = if exported {
+                            Role::Export
+                        } else {
+                            Role::Import(module_field.clone())
+                        };
                         out.push(Keyed {
-                            role: if exported {
-                                Role::Export
-                            } else {
-                                Role::Import(module_field.clone())
-                            },
+                            trust: Trust::of(&role),
+                            role,
                             key: self.member(&owner, true, m, &[], &mcx),
                             member: m,
                             owner: None,

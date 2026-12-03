@@ -512,3 +512,39 @@ module "m" {
     assert_eq!(path(None, &["Vec_", "C"]), "Vec_.C");
     assert_eq!(path(Some("m"), &["Any_"]), "Any_");
 }
+
+#[test]
+fn trust_follows_where_an_import_is_declared() {
+    use ts_gen_abi::key::{host_scheme, Trust};
+    for spec in [
+        "cloudflare:workers",
+        "node:fs",
+        "bun:sqlite",
+        "CLOUDFLARE:sockets",
+        "x-y.z+w:a",
+    ] {
+        assert!(host_scheme(spec), "{spec}");
+    }
+    for spec in [
+        "some-package",
+        "@scope/pkg",
+        "./lib.mjs",
+        "../lib.mjs",
+        "/abs/lib.mjs",
+        "https://esm.sh/x",
+        "HTTP://x",
+        "data:text/javascript,",
+        "blob:x",
+        "file:///x.mjs",
+        "about:blank",
+        "1x:y",
+        ":x",
+    ] {
+        assert!(!host_scheme(spec), "{spec}");
+    }
+    let import = |f: &str| Trust::of(&Role::Import(f.into()));
+    assert_eq!(import(protocol::GLOBAL), Trust::Trusted);
+    assert_eq!(import("cloudflare:workers"), Trust::Trusted);
+    assert_eq!(import("some-package"), Trust::Untrusted);
+    assert_eq!(Trust::of(&Role::Export), Trust::Untrusted);
+}

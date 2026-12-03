@@ -2254,6 +2254,7 @@ impl<'a> Gen<'a> {
         cx.tparams.retain(|t| !subst.contains_key(t));
         let keyed = Keyed {
             role: k.role.clone(),
+            trust: k.trust,
             key: k.key.clone(),
             member: &member,
             owner: k.owner,
