@@ -390,6 +390,17 @@ function $h7(v) {
   return out;
 }
 
+function $h8(v) {
+  $array(v, "Str?[]");
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) {
+    const e = v[i];
+    if (!((e == null || typeof e === "string"))) $fail("Str?", e);
+    out[i] = e;
+  }
+  return out;
+}
+
 // ("tw:js/global", "Probe#bytes()")
 function $f0(w0_0) {
   const r = w0_0.bytes();
@@ -612,6 +623,19 @@ const $N0 = {
     }
     throw new TypeError("`maybe` doesn't match its arguments");
   },
+  boxes(...a) {
+    if (a.length >= 1) {
+      try {
+        const t1 = a[0];
+        const t2 = $h8(t1);
+        const r = $E[8](t2);
+        return r;
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`boxes` doesn't match its arguments");
+  },
   apply(...a) {
     if (a.length >= 2) {
       try {
@@ -619,7 +643,7 @@ const $N0 = {
         const t2 = $fn(t1, "fn(u32)->u32");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[8](t2, t4);
+        const r = $E[9](t2, t4);
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -680,7 +704,8 @@ export function instantiate(language, bridge, imports = {}) {
   $E[5] = $X["util.names(arr<str>)"];
   $E[6] = $X["util.counters(arr<Counter>)"];
   $E[7] = $X["util.maybe(f64[]?)"];
-  $E[8] = $X["util.apply(fn(u32)->u32,u32)"];
+  $E[8] = $X["util.boxes(arr<Str?>)"];
+  $E[9] = $X["util.apply(fn(u32)->u32,u32)"];
   return instance;
 }
 

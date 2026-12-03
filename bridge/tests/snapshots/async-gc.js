@@ -444,7 +444,7 @@ function $f3(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
-    let t1 = 0, t2 = null;
+    let t1 = 0, t2 = "";
     if (r != null) {
       $tuple(r, 1, "(str)?");
       const t3 = r[0];

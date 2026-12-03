@@ -65,6 +65,7 @@ const impl = {
     return [...xs].reverse();
   },
   "util.maybe(f64[]?)": (xs) => xs,
+  "util.boxes(arr<Str?>)": (xs) => xs,
   "util.apply(fn(u32)->u32,u32)": (f, x) => ex["call:call:fn(u32)->u32"](f, x) + 1,
   "tw:call:fn(u32)->str": (env, x) => `${env.name}:${x}`,
 };
@@ -83,6 +84,9 @@ assert.deepEqual(util.names(["a", "b"]), ["A", "B"]);
 assert.throws(() => util.names(["a", 1]), TypeError);
 assert.equal(util.maybe(null), undefined);
 assert.deepEqual(util.maybe(new Float64Array([1.5])), new Float64Array([1.5]));
+// A box's none is an element like any other.
+assert.deepEqual(util.boxes(["a", undefined, null]), ["a", undefined, null]);
+assert.throws(() => util.boxes(["a", 1]), TypeError);
 p.next = new Uint8Array([4, 5]);
 const b = call("Probe#bytes()", p);
 assert.deepEqual(b, p.next);

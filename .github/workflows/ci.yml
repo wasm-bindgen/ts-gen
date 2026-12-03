@@ -65,6 +65,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
+    # The runtime oracle runs its bridges in Node.
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '26'
     - uses: extractions/setup-just@v2
     - run: just fuzz --secs 240 --keep-going
 

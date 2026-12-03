@@ -1,6 +1,7 @@
 //! Generators of [`ts_gen_abi::ir::Ir`] values, each reading its decisions
 //! from a [`Source`].
 
+pub mod data;
 pub mod mutate;
 pub mod profile;
 pub mod syntax;

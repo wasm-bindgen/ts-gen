@@ -31,6 +31,7 @@ change for four minutes.
 | `order-invariant` | declarations in another order have the same keys and signatures |
 | `alias-transparent` | an IR with its aliases written out has the same keys and signatures |
 | `spelling-reads-back` | a type's canonical spelling parses, to a type spelled the same |
+| `runtime-echo` | a value sent through the language comes back as it went, under every profile, and leaves no allocation |
 
 ## How a case is made
 
@@ -62,6 +63,20 @@ the IR's layouts. It passes values through: each import is re-exported as
 `call:<key>`, and each export forwards to `("test:impl", key)`. It exports
 what the bridge asks for by name too, a callback's trampoline and a
 handle's drop.
+
+`gen::data` writes a type whose values JS can make and compare (§10 to
+§13), in an IR that echoes one through the language: an export `echo`
+lends its argument to an import and returns it, and an export `make`
+returns what an import gives. `lang` writes the module doing so, over
+`bridge/tests/runtime.wat`, which counts its live allocations.
+`js/runner.mjs` instantiates the bridge under each preset and one
+generated profile, sends seeded values of the type, and compares what
+comes back and what the language's import saw. A profile under which
+the type's wire differs by direction, which the module can't forward, is
+left out. It needs Node 26, and
+without one `runtime-echo` passes unrun, except under `CI`.
+`FUZZ_DUMP=<dir>` keeps the IR, profile, language module and bridge of
+each case run, to read or to run by hand.
 
 ## Adding an oracle
 

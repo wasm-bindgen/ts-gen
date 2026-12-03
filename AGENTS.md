@@ -65,6 +65,7 @@ integration-tests/
 fuzz/                          # ts-gen-fuzz: generators and oracles over the IR (fuzz/README.md)
 ├── src/gen/                   # IR generators, each reading a `Source` of bytes
 ├── src/oracle/                # one check per arrow of the IR's pipeline
+├── js/runner.mjs              # the runtime oracle's JS half, run in Node
 └── tests/smoke.rs             # every oracle over a fixed range of seeds
 ```
 

@@ -291,3 +291,74 @@ pub fn passthrough(ir: &Ir, profile: &Profile, asked: &[String]) -> layout::Resu
     let decls = types.decls();
     Ok(format!("(module\n{decls}{imports}{runtime}{funcs})\n"))
 }
+
+/// The echo language module of a [`crate::gen::data`] IR: `echo` lends its
+/// argument to `observe` and returns it, and `make` returns what `produce`
+/// gives. `None` when the type's wire differs by direction, so that a
+/// value can't be forwarded as it is.
+pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
+    let l = Layouts::new(ir, profile);
+    let keys = Keys::new(ir);
+    let members = keys.members();
+    let named = |name: &str| {
+        let k = members.iter().find(|k| k.member.kind.name() == Some(name));
+        k.expect("an echo IR's member")
+    };
+    let [observe, produce, echo, make] = ["observe", "produce", "echo", "make"].map(named);
+    let core = |k: &Keyed<'_>| l.member(k, &[]).map(|s| s.core());
+    let (o, p, e, m) = (core(observe)?, core(produce)?, core(echo)?, core(make)?);
+    let forwards = o.params == e.params
+        && e.results == e.params
+        && o.results.is_empty()
+        && p.params.is_empty()
+        && m.params.is_empty()
+        && m.results == p.results;
+    if !forwards {
+        return Ok(None);
+    }
+    let mut types = Types::default();
+    let module = |k: &Keyed<'_>| match &k.role {
+        Role::Import(m) => wat_str(m),
+        Role::Export => unreachable!("an echo IR's import"),
+    };
+    let mut imports = String::new();
+    for (name, k, f) in [("observe", observe, &o), ("produce", produce, &p)] {
+        let _ = writeln!(
+            imports,
+            "  (import {} {} (func ${name}{}))",
+            module(k),
+            wat_str(&k.key),
+            types.sig(f)
+        );
+    }
+    let args: String = (0..e.params.len())
+        .map(|i| format!(" (local.get {i})"))
+        .collect();
+    let funcs = format!(
+        "  (func (export {}){}{args} (call $observe){args})\n  (func (export {}){} (call $produce))\n",
+        wat_str(&echo.key),
+        types.sig(&e),
+        wat_str(&make.key),
+        types.sig(&m),
+    );
+    let (width, mem) = match profile.memory {
+        Some(MemoryWidth::M64) => ("i64", "i64"),
+        _ => ("i32", ""),
+    };
+    let mut runtime = RUNTIME.replace("{P}", width).replace("{MEM}", mem);
+    if profile.termination_flag {
+        let g = match profile.memory {
+            Some(_) => format!("{width} ({width}.const 8)"),
+            None => "(mut i32) (i32.const 0)".into(),
+        };
+        let _ = writeln!(
+            runtime,
+            "  (global (export {}) {g})",
+            wat_str(protocol::TERMINATED)
+        );
+    }
+    let decls = types.decls();
+    Ok(Some(format!(
+        "(module\n{decls}{imports}{runtime}{funcs})\n"
+    )))
+}

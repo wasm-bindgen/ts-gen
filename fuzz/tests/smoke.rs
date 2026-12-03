@@ -8,6 +8,7 @@ use ts_gen_abi::validate::validate;
 use ts_gen_fuzz::gen::mutate::MUTATIONS;
 use ts_gen_fuzz::gen::{syntax, valid};
 use ts_gen_fuzz::oracle::downstream::{generate, Outcome};
+use ts_gen_fuzz::oracle::runtime;
 use ts_gen_fuzz::oracle::text::{corpus_files, reads_back};
 use ts_gen_fuzz::{run_seed, seed_bytes, Source, ORACLES};
 
@@ -174,4 +175,27 @@ fn bridges_generate() {
         *tally.entry(outcome).or_insert(0) += 1;
     }
     assert!(tally["Generated"] > 700, "{tally:#?}");
+}
+
+/// Most echo IRs run, under most of their profiles, so `runtime-echo`
+/// checks values and not what a profile doesn't carry.
+#[test]
+fn values_echo() {
+    let (mut ran, mut profiles) = (0, 0);
+    for seed in 0..200 {
+        let bytes = seed_bytes(seed);
+        match runtime::run(&mut Source::new(&bytes)) {
+            Ok(runtime::Outcome::Ran(n)) => {
+                ran += 1;
+                profiles += n;
+            }
+            Ok(runtime::Outcome::Skipped) => {}
+            Ok(runtime::Outcome::NoNode) => return,
+            Err(f) => panic!("runtime-echo --seed {seed}\n{}", f.message),
+        }
+    }
+    assert!(
+        ran > 180 && profiles > 500,
+        "{ran} ran, under {profiles} profiles"
+    );
 }

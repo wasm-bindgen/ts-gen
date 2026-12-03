@@ -8,6 +8,7 @@
 
 pub mod gen;
 pub mod lang;
+pub mod node;
 pub mod oracle;
 pub mod reduce;
 pub mod source;
@@ -63,6 +64,7 @@ pub const ORACLES: &[Oracle] = &[
     oracle::metamorphic::ORDER,
     oracle::metamorphic::ALIAS,
     oracle::metamorphic::SPELLING,
+    oracle::runtime::ECHO,
 ];
 
 pub fn oracle(name: &str) -> Option<&'static Oracle> {

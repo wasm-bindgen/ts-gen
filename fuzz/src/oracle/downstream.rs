@@ -42,7 +42,7 @@ fn case(ir: &Ir, profile: &Profile) -> String {
 /// carrier without a memory (§11), and under `results = single` a second
 /// result that isn't a number or an `externref`, or a table of the
 /// language's (§12).
-fn limit(profile: &Profile, message: &str) -> bool {
+pub(crate) fn limit(profile: &Profile, message: &str) -> bool {
     let single = profile.results == Results::Single;
     profile.memory.is_none() && message.contains("needs a linear memory")
         || single && message.contains("can't spill")
