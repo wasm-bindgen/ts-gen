@@ -34,7 +34,7 @@ interface Handler {
   take(piece: Piece) throws;
 }
 
-scalar(v: @js(null) union VKind?) throws;
+scalar(v: union VKind!) throws;
 
 interface Settings {
   @js(object)
@@ -66,7 +66,7 @@ class Box<T> {
 digest(data: buffer): ArrayBuffer throws;
 store(key: str, value: union ValueKind) throws;
 storeBlob(value: union ValueKind2) throws;
-load(): @js(null) buffer? throws;
+load(): buffer! throws;
 loadText(): BufferOrStr throws;
 join(parts: arr<buffer>): future<buffer>;
 boxed(): Box<BufferSource> throws;

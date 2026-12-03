@@ -54,3 +54,41 @@ declare module "m" {
     assert!(!text.contains("make"), "{text}");
     assert!(text.contains("export { Shown };"), "{text}");
 }
+
+#[test]
+fn a_unions_empties_join_a_types_own() {
+    use super::types::with_empties;
+    use ts_gen_abi::ir::Type as T;
+    let foo = || T::named(["Foo"]);
+    let q = |t| T::Nullable(Box::new(t), false);
+    let bang = |t| T::Nullable(Box::new(t), true);
+    for strict in [false, true] {
+        assert_eq!(with_empties(foo(), false, false, strict), foo());
+        assert_eq!(with_empties(foo(), true, false, strict), bang(foo()));
+        assert_eq!(with_empties(foo(), false, true, strict), q(foo()));
+    }
+    assert_eq!(with_empties(foo(), true, true, false), q(foo()));
+    assert_eq!(with_empties(foo(), true, true, true), bang(q(foo())));
+    assert_eq!(with_empties(bang(foo()), false, true, false), q(foo()));
+    assert_eq!(with_empties(bang(foo()), false, true, true), bang(q(foo())));
+    assert_eq!(with_empties(q(foo()), true, false, false), q(foo()));
+    assert_eq!(with_empties(q(foo()), true, false, true), bang(q(foo())));
+    // `Any` holds both, so it never needs the two apart.
+    assert_eq!(with_empties(T::Any, true, true, true), q(T::Any));
+}
+
+#[test]
+fn any_holds_null_and_undefined() {
+    let text = ir(r#"
+interface Bag { value: any; nullable: unknown | null; missing?: any; }
+declare function take(a: any | undefined, b?: unknown): void;
+declare function lead(a?: any, b?: number): void;
+"#);
+    assert!(text.contains("get value(): Any;"), "{text}");
+    assert!(text.contains("get nullable(): Any;"), "{text}");
+    assert!(text.contains("set nullable(value: Any);"), "{text}");
+    assert!(text.contains("get missing(): Any?;"), "{text}");
+    assert!(text.contains("take(a: Any) throws;"), "{text}");
+    assert!(text.contains("take(a: Any, b: Any) throws;"), "{text}");
+    assert!(text.contains("lead(a: Any?, b: f64) throws;"), "{text}");
+}

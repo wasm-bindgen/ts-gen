@@ -13,7 +13,7 @@ fun trampoline_fn_str(p0: JsAny?, p1: JsAny?) {
 }
 
 @JsExport
-@JsName("tw:call:fn(Any?)")
+@JsName("tw:call:fn(Any)")
 fun trampoline_fn_Any(p0: JsAny?, p1: JsAny?) {
     val f = p0!!.unsafeCast<JsReference<(JsAny?) -> Unit>>().get()
     f(p1)
@@ -27,7 +27,7 @@ fun trampoline_fn(p0: JsAny?) {
 }
 
 @JsExport
-@JsName("tw:call:(fn(str)->f64)?")
+@JsName("tw:call:(fn(str)->f64)!")
 fun trampoline_fn_str_f64(p0: JsAny?, p1: JsAny?): Double {
     val f = p0!!.unsafeCast<JsReference<(String) -> Double>>().get()
     val r = f(p1!!.unsafeCast<JsString>().toString())
@@ -48,7 +48,7 @@ fun ((String) -> Unit).toJs(): JsAny = fixtures.callbacks.flat.box_fn_str(this.t
 /** The function a box holds; a `JsException` unless it's one this module provided. */
 fun JsAny.toFnStringToUnit(): (String) -> Unit = fixtures.callbacks.flat.unbox_fn_str(this)!!.unsafeCast<JsReference<(String) -> Unit>>().get()
 
-/** A `fn(Any?)` as its box: a JS function calling it. */
+/** A `fn(Any)` as its box: a JS function calling it. */
 fun ((JsAny?) -> Unit).toJs(): JsAny = fixtures.callbacks.flat.box_fn_Any(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */

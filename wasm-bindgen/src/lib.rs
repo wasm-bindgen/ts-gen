@@ -120,7 +120,7 @@ pub struct GenerateOptions {
     /// `JsGeneric` bounds and cross the ABI at their concrete Rust types.
     experimental_generic_mono: bool,
 
-    /// Keep `T | null | undefined` three-state in the IR, as `T??` (see
+    /// Keep `T | null | undefined` three-state in the IR, as `T?!` (see
     /// the `strict_nullable` method).
     strict_nullable: bool,
 
@@ -208,7 +208,7 @@ impl GenerateOptions {
     }
 
     /// Keep `T | null | undefined` and `x?: T | null` three-state, as the
-    /// IR's `T??`: a read is `Option<Nullable<T>>` and a write gains a
+    /// IR's `T?!`: a read is `Option<Nullable<T>>` and a write gains a
     /// `_with_null` form. By default they're `T?`, which reads as
     /// `Option<T>` and writes `undefined`. `T | null` reads as `Option<T>`
     /// either way.

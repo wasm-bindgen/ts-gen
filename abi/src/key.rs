@@ -148,11 +148,15 @@ impl<'a> Keys<'a> {
     }
 
     fn operand(&self, t: &Type, cx: &Context<'_>) -> String {
-        match t {
-            Type::Fn(f) if f.result != Type::Unit || f.throws.is_some() => {
-                format!("({})", self.ty(t, cx))
+        let s = self.ty(t, cx);
+        // An alias spells as its type does, unless it's a back edge.
+        match self.symbols.head(t, cx) {
+            Type::Fn(f)
+                if (f.result != Type::Unit || f.throws.is_some()) && s.starts_with("fn(") =>
+            {
+                format!("({s})")
             }
-            _ => self.ty(t, cx),
+            _ => s,
         }
     }
 
@@ -220,7 +224,17 @@ impl<'a> Keys<'a> {
                 let m = if *mutable { "mut " } else { "" };
                 format!("*{m}{}", self.whole_vec(elem, cx))
             }
-            Type::Nullable(t, _) => format!("{}?", self.operand(t, cx)),
+            Type::Nullable(..) => {
+                let (t, undefined, null) = self.symbols.empties(t, cx);
+                let mut s = self.operand(&t, cx);
+                if undefined {
+                    s.push('?');
+                }
+                if null {
+                    s.push('!');
+                }
+                s
+            }
             Type::Lit(l) => crate::text::print_type(&Type::Lit(l.clone())),
             Type::Index(m, k) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
             Type::Named(r) => {

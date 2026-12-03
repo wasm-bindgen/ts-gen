@@ -39,11 +39,11 @@ f = await settle("Kv#boxed()", b);
 assert.equal(L.call("future:state", f), 1);
 assert.deepEqual(L.call("future:get<Box<Any>>", f), [1, b]);
 
-// A type parameter with no bound can be undefined: read on its erasure,
-// `Any?`, that's a none. On `Any` it would be a TypeError, thrown to `err`.
+// A type parameter can be undefined: read on its erasure, `Any`, that's
+// the value. On `Any?` it's a none.
 f = await settle("Kv#run()", undefined);
 assert.equal(L.call("future:state", f), 1);
+assert.deepEqual(L.call("future:get<Any>", f), [1, undefined]);
 assert.deepEqual(L.call("future:get<Any?>", f), [1, null]);
-assert.throws(() => L.call("future:get<Any>", f), WebAssembly.Exception);
 
 console.log("ok");

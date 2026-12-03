@@ -7,8 +7,8 @@
 //! * declarations: built-in names are escaped, type names are unique in
 //!   their scope, module export lists name the block's declarations;
 //! * types: every path resolves, with the right number of type arguments;
-//!   `unit` not in an array; no `T??`; `T[]` element types; `*T[]` only
-//!   in import parameters;
+//!   `unit` not in an array; each empty written once, `?` first; `T[]`
+//!   element types; `*T[]` only in import parameters;
 //! * enums: through [`enums::flatten`] (indices, names, `@fallback`,
 //!   aliases, carriers), plus literals on every implicit unit arm, unique
 //!   literals, and `throws` enums that end in a `@fallback` with only
@@ -938,15 +938,6 @@ impl<'a> Validator<'a> {
                     format!("`@js(unshared)` applies to a view, not `{}`", p.name),
                 );
             }
-            if matches!(p.ty, Type::Nullable(_, true)) && role == Pos::ExportParam {
-                self.err(
-                    p.span,
-                    format!(
-                        "`@js(null)` on `{}` has no effect: an export's parameters come from JS",
-                        p.name
-                    ),
-                );
-            }
             if p.union {
                 if role == Pos::ExportParam {
                     self.err(
@@ -1508,19 +1499,21 @@ impl<'a> Validator<'a> {
                 }
                 self.element(t, elem, cx, span);
             }
-            Type::Nullable(inner, js_null) => match &**inner {
-                Type::Unit => p("`unit?` is invalid".into()),
-                Type::Never => p("`never?` is invalid".into()),
-                Type::Nullable(t, _) if matches!(**t, Type::Nullable(..)) => {
-                    p(format!("`{}`: `?` nests once, as `T??`", text()))
-                }
+            Type::Nullable(inner, null) => match &**inner {
+                Type::Unit | Type::Never => p(format!("`{}` is invalid", text())),
                 Type::Nullable(t, _) if matches!(**t, Type::View { .. }) => {
-                    p(format!("`{}`: a view takes one `?`", text()))
+                    p(format!("`{}`: a view takes one empty", text()))
                 }
-                Type::Nullable(_, inner_null) if *js_null || *inner_null => p(format!(
-                    "`{}`: `@js(null)` doesn't apply to `T??`, whose inner absence is `null`",
-                    text()
-                )),
+                // Each empty is written once, `?` first: a `?` over a `!`
+                // would take its `null`.
+                Type::Nullable(t, inner_null)
+                    if !*null || *inner_null || matches!(**t, Type::Nullable(..)) =>
+                {
+                    p(format!(
+                        "`{}`: a type's empties are `?`, `!` or `?!`",
+                        text()
+                    ))
+                }
                 Type::View { .. } => self.ty(inner, pos, cx, span),
                 _ => self.ty(inner, Pos::Inner, cx, span),
             },

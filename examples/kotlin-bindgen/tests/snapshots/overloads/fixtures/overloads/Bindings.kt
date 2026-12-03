@@ -131,7 +131,7 @@ fun Store.readText(key: String, options: GetOptions<*>?): tsgen.runtime.Future<S
 
 fun <T : JsAny?> Store.readJson(key: String, options: GetOptions<*>?): tsgen.runtime.Future<T?> {
     val r0 = fixtures.overloads.flat.Store_readJson_str_GetOptions_Any(this, key.toJsString(), options)
-    return tsgen.runtime.Future<T?>(r0!!, { f -> val r1 = try { fixtures.overloads.flat.get_Any(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.overloads.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled((s2 as T?)) }, { f -> futureErrorErr(f) })
+    return tsgen.runtime.Future<T?>(r0!!, { f -> val r1 = try { fixtures.overloads.flat.get_T(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.overloads.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled((s2 as T?)) }, { f -> futureErrorErr(f) })
 }
 
 fun Store.readArrayBuffer(key: String, options: GetOptions<*>?): tsgen.runtime.Future<ArrayBuffer?> {

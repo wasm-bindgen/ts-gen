@@ -25,14 +25,14 @@ topic is a file in `app/`.
 | route | file | from the platform | from the IR |
 |---|---|---|---|
 | `/` | `app.zena` | a text binding | exported function, `future<Response>` |
-| `/echo` | `http.zena` | method, URL, headers, body; a `Response` built from parts | `@js(null) str?` (`Headers#get`), a repeating callback (`forEach`), an iterator of `Str` (`keys`), an options object, `u16` from `@tw-abi` (`status`), a payload enum to write (`BodyInit`, `HeadersInit`) |
-| `/url` | `http.zena` | `URL`, `URLSearchParams` | an iterator of `Tuple<str, str>` unboxed to a tuple, `err`'s `TypeError` arm caught, `@js(null) URL?` (`URL.parse`), statics |
+| `/echo` | `http.zena` | method, URL, headers, body; a `Response` built from parts | `str!` (`Headers#get`), a repeating callback (`forEach`), an iterator of `Str` (`keys`), an options object, `u16` from `@tw-abi` (`status`), a payload enum to write (`BodyInit`, `HeadersInit`) |
+| `/url` | `http.zena` | `URL`, `URLSearchParams` | an iterator of `Tuple<str, str>` unboxed to a tuple, `err`'s `TypeError` arm caught, `URL!` (`URL.parse`), statics |
 | `/form` | `http.zena` | `FormData`, `File` | a payload enum to read (`File \| string`), inside a tuple box; `future<Uint8Array>` |
 | `/json` | `http.zena` | `Request#json`, `JSON`, `Response.json` | a generic member at a declared interface (`json<Order>`), `Any`, optional properties (`f64?`, `arr<str>?`), a global from `env.d.ts` |
 | `/crypto` | `crypto.zena` | `crypto.subtle.digest`, `getRandomValues`, `TextEncoder`, `btoa` | a `union` parameter's arm overloads, a typed array `u8[]`, `future<ArrayBuffer>`, a generic `T -> T`, a callback per byte |
 | `/stream` | `streams.zena` | `ReadableStream`, `TransformStream`, `pipeTo`, `pipeThrough`, a streamed body | mono generics (`ReadableStream<str>`, imports per instantiation), callbacks returning `future<unit>?`, `T?` in `read()`'s result |
 | `/timers` | `timers.zena` | `setTimeout`, `queueMicrotask`, `scheduler.wait`, `ctx.waitUntil` | one-shot callbacks, a variadic (`setTimeout`'s arguments), a Zena future given to JS |
-| `/fetch` | `fetch.zena` | a service binding, the global `fetch` with `RequestInit`, `AbortSignal.timeout`, `AbortController` | a literal enum (`cache`), `@js(null)` setters (`body`, `signal`), a caller's signal joined with the bridge's, cancellation (`TaskGroup.race` cancels the loser, which requests its JS future's cancellation; it had no init to carry a signal), a function in a payload enum (the event listener) |
+| `/fetch` | `fetch.zena` | a service binding, the global `fetch` with `RequestInit`, `AbortSignal.timeout`, `AbortController` | a literal enum (`cache`), `T!` setters (`body`, `signal`), a caller's signal joined with the bridge's, cancellation (`TaskGroup.race` cancels the loser, which requests its JS future's cancellation; it had no init to carry a signal), a function in a payload enum (the event listener) |
 | `/rewrite` | `rewrite.zena` | `HTMLRewriter` | a callback property of an options object, a `union` parameter (`append`) |
 | `/cache` | `cache.zena` | `caches.default`: `put`, `match`, `delete` | `future<Response?>`, `future<bool>` |
 | `/counter/kv` | `durable.zena` | an id from a name, `stub.fetch`; storage `get`, `put`, `list`, `delete` | an exported class with an imported base, generic members at scalars (`get<f64>`: `f64?`), `Map<Str, T>` and its key iterator |
@@ -42,7 +42,7 @@ topic is a file in `app/`.
 | `/ws` | `ws.zena` | `WebSocketPair`, `accept`, message events; `acceptWebSocket` and `webSocketMessage` in a Durable Object | a tuple-like class (`pair[0]`), a base-less exported class, exported overloads (`string \| ArrayBuffer`), `arr<WebSocket>` |
 | `/rpc` | `durable.zena` | a Durable Object method and a `WorkerEntrypoint` method over RPC | exported classes with imported bases, constructed through JS (`tw:new`); stubs declared in `env.d.ts` |
 | `/fail` | `fail.zena` | errors in both directions | a `@throws` enum (`DOMExceptionErr`), `err`'s arms, a rejected future; Zena's `ErrException` and plain `Error` leaving as a JS `TypeError` and `Error` |
-| `/scheduled`, `/queue` | `app.zena` | the `scheduled` and `queue` handlers | exported functions, a generic class to read (`MessageBatch<Any?>`) |
+| `/scheduled`, `/queue` | `app.zena` | the `scheduled` and `queue` handlers | exported functions, a generic class to read (`MessageBatch<Any>`) |
 
 `helper.js` is a second service: the target of the service binding and of
 the global `fetch`, the backing of the Cache API, and the caller of the

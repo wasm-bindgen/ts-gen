@@ -111,7 +111,7 @@ methodOf(m: Method, f: Flags?): Flags;
 pair(): (u32, bool);
 total(xs: arr<f64>): f64;
 big(n: i64, m: u64): i64;
-maybe(): Str??;
+maybe(): Str?!;
 
 export class Counter {
   new(start: u32);

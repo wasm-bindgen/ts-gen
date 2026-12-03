@@ -14,6 +14,9 @@ declare function __tw_future_get<T>(future: externref): inline (i32, T);
 @external("tw:future", "get<Any?>", "tw, throws:err")
 declare function __tw_future_get_any(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<Any!>", "tw, throws:err")
+declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -135,6 +138,21 @@ function __tw_err_get_option<T>(future: externref, completer: Completer<Option<T
   return true;
 }
 
+// A `future<T!>`'s none is an `Any!`'s: `undefined` is read as a `T`.
+function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -151,6 +169,13 @@ export function __tw_await<T>(future: externref): Future<T> {
 export function __tw_await_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_option<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await_option` for a `future<T!>`. */
+export function __tw_await_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
       __tw_err_fail);
 }
 
@@ -184,6 +209,16 @@ export function __tw_promise_with<T>(
 
 export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
+}
+
+// A `future<Any>` crosses at `externref`, which spells `Any`, and its
+// value is an `externref | null` to Zena: `Any` holds `null`.
+export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
+  return await future;
+}
+
+export async function __tw_any_out(future: Future<externref | null>): Future<externref> {
+  return (await future) as externref;
 }
 
 // A wake is a hint: its awaiter may be gone, and `poll` reads the future
@@ -262,6 +297,21 @@ declare function __maybeAs(p0: f64): externref;
 @external("tw:js/global", "maybeOf<{T}>(f64)", "tw")
 declare function __maybeOf<T>(p0: f64): externref;
 
+@external("tw:js/global", "orNull(f64)", "tw")
+declare function __orNull(p0: f64): externref;
+
+@external("tw:js/global", "orNullOf<{T}>(f64)", "tw")
+declare function __orNullOf<T>(p0: f64): externref;
+
+@external("tw:js/global", "anyOf(f64)", "tw")
+declare function __anyOf(p0: f64): externref;
+
+@external("tw:js/global", "pick(f64)", "tw")
+declare function __pick(p0: f64): inline (i32, externref | null);
+
+@external("tw:js/global", "which(str?!)", "tw")
+declare function __which(p0: i32, p1: externref | null): String;
+
 @external("tw:future", "get<{T},TypeErr>", "tw, throws:TypeErr")
 declare function __tw_future_get_TypeErr<T>(future: externref): inline (i32, T);
 
@@ -324,6 +374,18 @@ export function __tw_await_TypeErr_option<T>(future: externref): Future<Option<T
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_TypeErr_get_option<T>(f, c), __tw_TypeErr_fail);
 }
 
+export function __nested_str_opt_null_decode(arm: i32, s0: externref | null): Option<String | null> {
+  if (arm == 1) { return none; }
+  if (arm == 2) { return some<String | null>((if (s0 == null) null else String.fromHandle(s0 as externref))); }
+  return none;
+}
+
+export function __nested_str_opt_null_encode(v: Option<String | null>): inline (i32, externref | null) {
+  if (v is None) { return (1, null); }
+  if (v is Some<String | null>) { return (2, (if (v.value == null) null else v.value.handle)); }
+  return (0, null);
+}
+
 /**
  * Throws a `SyntaxError`, which no `throws` declares.
  */
@@ -374,6 +436,41 @@ export function maybeOf<T>(n: f64): Future<Option<T>> {
   return __tw_await_option<T>(r0);
 }
 
+/**
+ * Fulfils with `undefined` for a negative `n`, `null` for 0, and else `n`.
+ */
+export function orNull(n: f64): Future<Option<f64>> {
+  let r0 = __orNull(n);
+  return __tw_await_null<f64>(r0 as externref);
+}
+
+export function orNullOf<T>(n: f64): Future<Option<T>> {
+  let r0 = __orNullOf<T>(n);
+  return __tw_await_null<T>(r0);
+}
+
+/**
+ * Fulfils with `undefined` for a negative `n`, `null` for 0, and else a
+ * string.
+ */
+export function anyOf(n: f64): Future<externref | null> {
+  let r0 = __anyOf(n);
+  return __tw_any_in(__tw_await<externref>(r0 as externref));
+}
+
+export function pick(n: f64): Option<String | null> {
+  let (r0, r1) = __pick(n);
+  return __nested_str_opt_null_decode(r0, r1);
+}
+
+/**
+ * Names what it's given: `undefined`, `null`, or the string.
+ */
+export function which(x: Option<String | null>): String {
+  let (t1, t2) = __nested_str_opt_null_encode(x);
+  return __which(t1, t2);
+}
+
 // export sync(): the entry module's __export_sync, over the app's sync
 // export before(): the entry module's __export_before, over the app's before
 // export after(): the entry module's __export_after, over the app's after
@@ -383,3 +480,8 @@ export function maybeOf<T>(n: f64): Future<Option<T>> {
 // export optionalValue(): the entry module's __export_optionalValue, over the app's optionalValue
 // export optionalValueAs(): the entry module's __export_optionalValueAs, over the app's optionalValueAs
 // export optionalValueOf(): the entry module's __export_optionalValueOf, over the app's optionalValueOf
+// export nullValue(): the entry module's __export_nullValue, over the app's nullValue
+// export nullValueOf(): the entry module's __export_nullValueOf, over the app's nullValueOf
+// export anyValue(): the entry module's __export_anyValue, over the app's anyValue
+// export anyNull(): the entry module's __export_anyNull, over the app's anyNull
+// export threeStates(): the entry module's __export_threeStates, over the app's threeStates

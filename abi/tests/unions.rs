@@ -28,7 +28,7 @@ enum Id { Name(str); Num(u32); }
 #[test]
 fn round_trips() {
     let src = format!(
-        "ir 1;\n{ENUMS}class C {{\n  f(a: union Body, b: union Id?, c: @js(null) union Id?, d: union Id??, union: str): u32;\n}}\n"
+        "ir 1;\n{ENUMS}class C {{\n  f(a: union Body, b: union Id?, c: union Id!, d: union Id?!, union: str): u32;\n}}\n"
     );
     let ir = text::parse(&src).unwrap();
     let m = match &ir.items[3] {
@@ -39,7 +39,9 @@ fn round_trips() {
     assert_eq!(flags, [true, true, true, true, false]);
     let printed = text::print(&ir);
     assert!(
-        printed.contains("f(a: union Body, b: union Id?, c: @js(null) union Id?, d: union Id??, union: str): u32;"),
+        printed.contains(
+            "f(a: union Body, b: union Id?, c: union Id!, d: union Id?!, union: str): u32;"
+        ),
         "{printed}"
     );
     assert_eq!(text::print(&text::parse(&printed).unwrap()), printed);

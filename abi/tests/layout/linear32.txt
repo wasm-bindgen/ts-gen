@@ -41,7 +41,7 @@ import tw:js/global KVNamespace#getText(str): (externref, i32, i32) -> (externre
 import tw:js/global KVNamespace#getJson(str): (externref, i32, i32) -> (externref)
   future future<Any?>: take (externref) error (i32, externref)
 import tw:js/global RequestInit.new(): () -> (externref)
-import tw:js/global RequestInit#set:signal(AbortSignal?): (externref, externref)
+import tw:js/global RequestInit#set:signal(AbortSignal!): (externref, externref)
 
 ## 8. Enums
 enum Method: (i32)
@@ -65,7 +65,7 @@ enum DateUnitOrTimeUnit: (i32)
 
 ## 9. Nullability
 import tw:js/global RequestInit#get:signal(): (externref) -> (externref)
-import tw:js/global RequestInit#set:signal(AbortSignal?): (externref, externref)
+import tw:js/global RequestInit#set:signal(AbortSignal!): (externref, externref)
 
 ## Sequence types
 import tw:js/global Kv#put(str,buffer): (externref, i32, i32, i32, i32)
@@ -172,9 +172,9 @@ import tw:js/global Fixture#handles(Counter,Counter?): (externref, i32, i32) -> 
 import tw:js/global Fixture#erased(T,T?,arr<T>): (externref, externref, externref, i32, i32) -> (externref)
   elem arr<T>: memory 0 align 1 [] table [externref]
   call fn(T)->T: (externref, externref) -> (externref)
-import tw:js/global Fixture#undef(str??): (externref, i32, i32, i32) -> (i32, externref)
-  enum str??: slots (i32, i32); Undefined=1 Value=2[0,1]
-  enum Request??: slots (externref); Undefined=1 Value=2[0]
+import tw:js/global Fixture#undef(str?!): (externref, i32, i32, i32) -> (i32, externref)
+  enum str?!: slots (i32, i32); Null=1 Value=2[0,1]
+  enum Request?!: slots (externref); Null=1 Value=2[0]
 import tw:js/global Fixture#view(*u8[],*mut f64[],*u8[]?,*mut f64[]?,*buffer): (externref, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32)
 export takeCallback(fn(Event)): (externref) -> (i32)
   call fn(Event): (externref, externref)

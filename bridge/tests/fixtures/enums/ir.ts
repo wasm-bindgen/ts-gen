@@ -84,5 +84,5 @@ class Probe {
   unit(v: AnyUnit): AnyUnit;
   time(v: TimeUnit): TimeUnit;
   gapped(v: Gapped): Gapped;
-  maybe(v: str??): str??;
+  maybe(v: str?!): str?!;
 }

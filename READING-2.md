@@ -14,7 +14,7 @@ Rust externref work names it. Classes are newtypes over it.
 | `str` / `Str` (§3, §13) | `&str` / `String`, and `JsString` in generic arguments | `&str` in, `String` out over the linear profile's string layout. `Str` is a `JsString(ExternRef)` | Boxes stay newtypes. No copy for `Str` |
 | Scalars, `i53`/`u53` (§10) | `f64`, `SafeInteger` | Native integers, validated at the bridge (§10 validation) | The bridge does the validation, so Rust needs no checks |
 | `bigint` / `i64` / `u64` (§10) | `BigInt` / `i64` / `u64` | `i64` / `u64` scalars. `BigInt` is a box over `ExternRef` | — |
-| `T?`, `T??` and `@js(null)` (§9) | `Option<T>`, with `JsValue::NULL` arms as wrappers | `Option<T>`, and `Option<Option<T>>` for `T??`. `null` vs `undefined` is the bridge's job, from `@js(null)` | The wrappers for null arms go away |
+| `T?`, `T!` and `T?!` (§9) | `Option<T>`, with `JsValue::NULL` arms as wrappers | `Option<T>`, and `Option<Option<T>>` for `T?!`, the outer `None` its `null`. `null` vs `undefined` is the bridge's job, from `!` | The wrappers for null arms go away |
 | Classes and interfaces (§4) | `extern type`, `extends`, getters and setters as methods | `#[repr(transparent)] struct C(ExternRef)`. Parents through `Deref`/`AsRef`. Members are imported functions taking `&C` | An interface stays structural: no check, unchecked casts |
 | Namespaces and modules (§4, §5) | `js_namespace`, `module = "…"` | Import module fields, one Rust `mod` per namespace | — |
 | Lib IRs and `with` (§5) | `js_sys` / `web_sys` paths from the external map | Lib crates generated from the lib IR (std as `tw-std`) and depended on by path | Externals keep mapping lib paths to crates |
@@ -55,7 +55,7 @@ Rust externref work names it. Classes are newtypes over it.
 
 ## Known IR limits
 
-- `@js(null)` marks any `T?` node (§9), so in a nested position (an
+- `T!` is the type whose empty is `null` (§9), so in a nested position (an
   element, a type argument, a callback parameter) a `| null` write crosses
   as `null` in reading 2 too, and reading 1 reads it from the IR, as
   `JsNullable`, a future parameter's value included.

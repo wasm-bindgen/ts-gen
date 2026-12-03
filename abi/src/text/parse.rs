@@ -7,17 +7,11 @@ type Res<T> = Result<T, Error>;
 pub(super) struct Parser<'a> {
     toks: &'a [Token],
     pos: usize,
-    /// A member's `@js(null)`, which its result takes.
-    js_null: Option<Span>,
 }
 
 impl<'a> Parser<'a> {
     pub(super) fn new(toks: &'a [Token]) -> Self {
-        Parser {
-            toks,
-            pos: 0,
-            js_null: None,
-        }
+        Parser { toks, pos: 0 }
     }
 
     fn peek(&self) -> &'a Tok {
@@ -190,7 +184,6 @@ impl<'a> Parser<'a> {
         while *self.peek() != Tok::Eof {
             items.push(self.decl()?);
         }
-        self.stray_null()?;
         Ok(Ir { lib, with, items })
     }
 
@@ -217,7 +210,6 @@ impl<'a> Parser<'a> {
     }
 
     fn meta(&mut self) -> Res<Meta> {
-        self.stray_null()?;
         let doc = self.docs();
         let span = self.here();
         let mut attrs = Attrs::default();
@@ -231,12 +223,7 @@ impl<'a> Parser<'a> {
                     if entries.is_empty() {
                         return self.err_at(at, "empty `@js()`");
                     }
-                    for e in entries {
-                        match e {
-                            Some(e) => attrs.js.push(e),
-                            None => self.js_null = Some(at),
-                        }
-                    }
+                    attrs.js.extend(entries);
                     self.expect(")")?;
                 }
                 "fallback" => attrs.fallback = true,
@@ -250,25 +237,9 @@ impl<'a> Parser<'a> {
         Ok(Meta { doc, attrs, span })
     }
 
-    fn stray_null(&mut self) -> Res<()> {
-        match self.js_null.take() {
-            Some(at) => self.err_at(at, "`@js(null)` goes on a member or a `T?`"),
-            None => Ok(()),
-        }
-    }
-
-    /// `@js(null)` on `t`, which must be a `T?`.
-    fn with_null(&self, at: Span, t: Type) -> Res<Type> {
-        match t {
-            Type::Nullable(t, _) => Ok(Type::Nullable(t, true)),
-            t => self.err_at(
-                at,
-                format!(
-                    "`@js(null)` applies to a `T?`, not `{}`",
-                    super::print::ty(&t)
-                ),
-            ),
-        }
+    /// The attribute `T!` replaced.
+    fn js_null<T>(&self, at: Span) -> Res<T> {
+        self.err_at(at, "`@js(null) T?` is written `T!`")
     }
 
     fn decl(&mut self) -> Res<Decl> {
@@ -586,12 +557,6 @@ impl<'a> Parser<'a> {
             MemberKind::Method(_) if self.eat(":") => self.ty()?,
             _ => Type::Unit,
         };
-        // A member's `@js(null)` is its result's, or its `future<T?>`'s.
-        let result = match (self.js_null.take(), result) {
-            (Some(at), Type::Future(v, e)) => Type::Future(Box::new(self.with_null(at, *v)?), e),
-            (Some(at), t) => self.with_null(at, t)?,
-            (None, t) => t,
-        };
         let throws = self.throws()?;
         self.expect(";")?;
         Ok(Member {
@@ -619,22 +584,19 @@ impl<'a> Parser<'a> {
 
     fn param(&mut self) -> Res<Param> {
         let span = self.here();
-        let (mut js_null, mut once, mut unshared) = (None, false, false);
+        let (mut once, mut unshared) = (false, false);
         while self.is("@") {
             let at = self.here();
             self.bump();
             match self.ident("an attribute name")?.as_str() {
                 "js" => {
                     self.expect("(")?;
-                    if self.eat_kw("null") {
-                        js_null = Some(at);
-                    } else if self.eat_kw("unshared") {
+                    if self.eat_kw("unshared") {
                         unshared = true;
+                    } else if self.is_kw("null") {
+                        return self.js_null(at);
                     } else {
-                        return self.err_at(
-                            at,
-                            "only `@js(null)` and `@js(unshared)` are allowed on a parameter",
-                        );
+                        return self.err_at(at, "only `@js(unshared)` is allowed on a parameter");
                     }
                     self.expect(")")?;
                 }
@@ -646,31 +608,12 @@ impl<'a> Parser<'a> {
         }
         let name = self.name("a parameter name")?;
         self.expect(":")?;
-        // `@js(null) union E?`: the type-position attribute ahead of `union`.
-        let keyword = |p: &Self, at: usize| {
-            is_kw(p.peek_at(at), "union") && !matches!(p.peek_at(at + 1), Tok::P("," | ")" | "="))
-        };
-        if js_null.is_none()
-            && self.is("@")
-            && is_kw(self.peek_at(1), "js")
-            && is_p(self.peek_at(2), "(")
-            && is_kw(self.peek_at(3), "null")
-            && is_p(self.peek_at(4), ")")
-            && keyword(self, 5)
-        {
-            js_null = Some(self.here());
-            for _ in 0..5 {
-                self.bump();
-            }
-        }
-        let union = keyword(self, 0);
+        let union =
+            is_kw(self.peek(), "union") && !matches!(self.peek_at(1), Tok::P("," | ")" | "="));
         if union {
             self.bump();
         }
-        let mut ty = self.ty()?;
-        if let Some(at) = js_null {
-            ty = self.with_null(at, ty)?;
-        }
+        let ty = self.ty()?;
         Ok(Param {
             name,
             ty,
@@ -682,7 +625,6 @@ impl<'a> Parser<'a> {
     }
 
     pub(super) fn end(&mut self) -> Res<()> {
-        self.stray_null()?;
         match self.peek() {
             Tok::Eof => Ok(()),
             _ => self.unexpected("the end of the input"),
@@ -695,18 +637,19 @@ impl<'a> Parser<'a> {
             && is_p(self.peek_at(2), "(")
             && is_kw(self.peek_at(3), "null")
         {
-            let at = self.here();
-            for _ in 0..4 {
-                self.bump();
-            }
-            self.expect(")")?;
-            let t = self.ty()?;
-            return self.with_null(at, t);
+            return self.js_null(self.here());
         }
         let mut t = self.prefix()?;
         loop {
-            if self.eat("?") {
-                t = Type::Nullable(Box::new(t), false);
+            if self.is("?") || self.is("!") {
+                let null = self.is("!");
+                // Each empty is written once, `?` first: a key is read
+                // unvalidated.
+                if matches!(&t, Type::Nullable(_, n) if !null || *n) {
+                    return self.err("a type's empties are `?`, `!` or `?!`");
+                }
+                self.bump();
+                t = Type::Nullable(Box::new(t), null);
             } else if self.eat_brackets() {
                 t = Type::Vec(Box::new(t));
             } else if self.eat("[") {
@@ -915,24 +858,18 @@ impl<'a> Parser<'a> {
         Ok(TypeRef { path, args })
     }
 
-    /// `None` for `null`, which isn't an entry: a member's result takes it.
-    fn js_entry(&mut self) -> Res<Option<JsEntry>> {
+    fn js_entry(&mut self) -> Res<JsEntry> {
         // A string before `.`, `[` or `|` heads a class match.
         if let (Tok::Str(s), false) = (
             self.peek(),
             matches!(self.peek_at(1), Tok::P("." | "[" | "|")),
         ) {
             self.bump();
-            return Ok(Some(JsEntry::Literal(s.clone())));
+            return Ok(JsEntry::Literal(s.clone()));
         }
         if self.is_kw("null") && matches!(self.peek_at(1), Tok::P(",") | Tok::P(")")) {
-            self.bump();
-            return Ok(None);
+            return self.js_null(self.here());
         }
-        self.js_entry_some().map(Some)
-    }
-
-    fn js_entry_some(&mut self) -> Res<JsEntry> {
         let keyed = is_p(self.peek_at(1), "=");
         let bare = matches!(self.peek_at(1), Tok::P(",") | Tok::P(")"));
         let id = match self.peek() {

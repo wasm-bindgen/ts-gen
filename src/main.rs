@@ -95,10 +95,10 @@ struct Cli {
     #[arg(long = "annotate", num_args = 1..)]
     annotate: Vec<PathBuf>,
 
-    /// Keep `T | null | undefined` three-state in the IR, as `T??`.
+    /// Keep `T | null | undefined` three-state in the IR, as `T?!`.
     ///
     /// By default it's `T?`, which writes `undefined`, a value TS accepts
-    /// there. `T | null` is `@js(null) T?` either way, since TS rejects
+    /// there. `T | null` is `T!` either way, since TS rejects
     /// `undefined` for it. Every target reads the IR this produces.
     #[arg(long = "strict-nullable")]
     strict_nullable: bool,

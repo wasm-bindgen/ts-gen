@@ -190,6 +190,21 @@ impl Type {
 }
 
 impl Type {
+    /// `t` under an empty, `!` or else `?` (§9). A `?` takes `null` too,
+    /// so it replaces the empties under it; a `!` over a `?` is `T?!`.
+    pub fn optional(mut t: Type, null: bool) -> Type {
+        if null {
+            return match t {
+                Type::Nullable(_, true) => t,
+                t => Type::Nullable(Box::new(t), true),
+            };
+        }
+        while let Type::Nullable(inner, _) = t {
+            t = *inner;
+        }
+        Type::Nullable(Box::new(t), false)
+    }
+
     /// `self` with each named type that `f` maps replaced, innermost
     /// last: a replacement isn't mapped again.
     pub fn map_named(&self, f: &impl Fn(&TypeRef) -> Option<Type>) -> Type {
@@ -215,7 +230,7 @@ impl Type {
             Type::Tuple(ts) => Type::Tuple(ts.iter().map(m).collect()),
             Type::TupleBox(ts) => Type::TupleBox(ts.iter().map(m).collect()),
             Type::Future(t, e) => Type::Future(mb(t), e.clone()),
-            Type::Nullable(t, js_null) => Type::Nullable(mb(t), *js_null),
+            Type::Nullable(t, null) => Type::optional(m(t), *null),
             Type::View { mutable, elem } => Type::View {
                 mutable: *mutable,
                 elem: mb(elem),
@@ -549,8 +564,8 @@ pub enum Type {
         mutable: bool,
         elem: Box<Type>,
     },
-    /// `T?`, and `T??` nested (§9). With `@js(null)`, its absence crosses
-    /// Wasm → JS as `null`.
+    /// `T?`, absent on `null` or `undefined`, or `T!`, absent on `null`
+    /// alone (the flag). `T?!` keeps them apart: a `T?` under `!` (§9).
     Nullable(Box<Type>, bool),
     /// A class, interface, enum or type parameter, resolved by
     /// [`crate::resolve`].

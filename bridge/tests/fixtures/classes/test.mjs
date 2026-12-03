@@ -142,8 +142,8 @@ assert.equal(L.call("Bag#isBag(Any)", bag, bag), 1);
   assert.equal(L.call("Bag#sum(*f64[])", bag, q, 3), 6.5);
   L.throwsType(() => L.call("Bag#sum(*f64[])", bag, L.ex.memory.buffer.byteLength - 8, 2));
 }
-// @js(null) on a parameter: absence flows to JS as null.
-assert.equal(str(L.call("Bag#echo(str?)", bag, 0, -1)), "null");
+// A `str!` parameter: absence flows to JS as null.
+assert.equal(str(L.call("Bag#echo(str!)", bag, 0, -1)), "null");
 assert.equal(str(L.call("Bag#echoMissing(str?)", bag, 0, -1)), "undefined");
 
 // @js(object) constructors and null-writing setters.

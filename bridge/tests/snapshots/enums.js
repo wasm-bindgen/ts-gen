@@ -693,8 +693,7 @@ function $h11(v, cx) {
     return [3, 0, 0, t10, 0, 0, null];
   }
   {
-    const t11 = $some(v, "Any");
-    return [-1, 0, 0, 0n, 0, 0, t11];
+    return [-1, 0, 0, 0n, 0, 0, v];
   }
 }
 
@@ -833,17 +832,17 @@ function $h21(v, cx) {
 function $h22(arm, s0, s1) {
   switch (arm) {
     case 1: {
-      return undefined;
+      return null;
     }
     case 2: {
-      return (s1 === -1 ? null : $liftUtf8($L, s0, s1));
+      return (s1 === -1 ? undefined : $liftUtf8($L, s0, s1));
     }
   }
-  throw new TypeError("an invalid `str??` arm");
+  throw new TypeError("an invalid `str?!` arm");
 }
 
 function $h23(v, cx) {
-  if (v === undefined) {
+  if (v === null) {
     return [1, 0, 0];
   }
   if (true) {
@@ -852,7 +851,7 @@ function $h23(v, cx) {
     const t3 = t1[1];
     return [2, t2, t3];
   }
-  $fail("str??", v);
+  $fail("str?!", v);
 }
 
 // ("tw:js/global", "Init#get:url()")
@@ -1116,7 +1115,7 @@ function $f15(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
-// ("tw:js/global", "Probe#maybe(str??)")
+// ("tw:js/global", "Probe#maybe(str?!)")
 function $f16(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h22(w1_0, w1_1, w1_2);
   const cx = $cx;
@@ -1166,7 +1165,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#unit(AnyUnit)": $f13,
       "Probe#time(TimeUnit)": $f14,
       "Probe#gapped(Gapped)": $B.f15,
-      "Probe#maybe(str??)": $B.f16,
+      "Probe#maybe(str?!)": $B.f16,
     },
   });
   $X = instance.exports;

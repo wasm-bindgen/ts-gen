@@ -4,7 +4,7 @@ interface Init {
   @js(object)
   new();
   get signal(): Signal?;
-  set signal(value: @js(null) Signal?);
+  set signal(value: Signal!);
   get body(): str?;
   set body(value: str);
 }
@@ -12,14 +12,14 @@ interface Init {
 class Signal {}
 
 class Res {
-  get body(): @js(null) str?;
+  get body(): str!;
   get text(): str?;
-  get(name: @js(null) str?): @js(null) str? throws;
+  get(name: str!): str! throws;
   find(): str? throws;
   find(name: str): str? throws;
 }
 
-nested(xs: future<@js(null) str?>, ys: arr<@js(null) str?>, r: Record<@js(null) Str?>, cb: fn(@js(null) str?) -> @js(null) str?): future<@js(null) str?>;
+nested(xs: future<str!>, ys: arr<str!>, r: Record<Str!>, cb: fn(str!) -> str!): future<str!>;
 greet() throws;
 greet(name: str) throws;
 both() throws;
@@ -30,6 +30,24 @@ lead(x: str?, y: f64) throws;
 leadOpt() throws;
 leadOpt(x: str) throws;
 leadOpt(x: str?, y: f64) throws;
+
+interface Bag {
+  @js(object)
+  new();
+  get value(): Any;
+  set value(value: Any);
+  get nullable(): Any;
+  set nullable(value: Any);
+  get missing(): Any?;
+  set missing(value: Any);
+}
+
+take(a: Any, b: Any) throws;
+take(a: Any, b: Any, c: Any) throws;
+leadAny() throws;
+leadAny(a: Any) throws;
+leadAny(a: Any?, b: f64) throws;
+listen(cb: fn(str?, Any?)) throws;
 
 interface Record<V> {
   @js(index)

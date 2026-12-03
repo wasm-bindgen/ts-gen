@@ -9,7 +9,6 @@
     "memory": "none",
     "eh": "modern",
     "validation": "on",
-    "strict-null": "off",
     "box-none": "null",
     "termination": "off",
     "finalizers": "off",
@@ -2093,7 +2092,7 @@
               "ty": "K",
               "wire": ["externref"],
               "kind": "erased",
-              "nullable": true
+              "nullable": false
             }
           }
         ],
@@ -2169,7 +2168,7 @@
               "ty": "K",
               "wire": ["externref"],
               "kind": "erased",
-              "nullable": true
+              "nullable": false
             }
           },
           {
@@ -2179,7 +2178,7 @@
               "ty": "V",
               "wire": ["externref"],
               "kind": "erased",
-              "nullable": true
+              "nullable": false
             }
           }
         ],
@@ -4706,7 +4705,7 @@
           {
             "role": "result",
             "repr": {
-              "ty": "Str??",
+              "ty": "Str?!",
               "wire": ["externref"],
               "kind": "host",
               "of": "box",
@@ -4737,7 +4736,7 @@
         }
       },
       "construct": null,
-      "warnings": ["a `Str??` box is `Str?` under `box-none = null`: its two nones are one"]
+      "warnings": ["a `Str?!` box is `Str?` under `box-none = null`: its two nones are one"]
     },
     {
       "key": "Counter.new(u32)",

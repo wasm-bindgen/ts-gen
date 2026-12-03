@@ -854,9 +854,9 @@ fn inherited<'a>(
     None
 }
 
-/// Rust's bindings of `members`: each `@js(null) T?` parameter or
+/// Rust's bindings of `members`: each `T!` parameter or
 /// setter value is a value overload beside a constant `null` one (`f(x)`
-/// and `f_with_null()`), and a `T??` one omittable as well (`f()`,
+/// and `f_with_null()`), and a `T?!` one omittable as well (`f()`,
 /// `f_with_x(x)`, `f_with_null()`).
 fn null_arms(members: Vec<&abi::Member>) -> Vec<abi::Member> {
     members
@@ -865,23 +865,16 @@ fn null_arms(members: Vec<&abi::Member>) -> Vec<abi::Member> {
         .collect()
 }
 
-fn expand(mut m: abi::Member) -> Vec<abi::Member> {
-    for p in &mut m.params {
-        p.ty = plain_inner(&p.ty, true);
-    }
-    m.result = plain_inner(&m.result, true);
+fn expand(m: abi::Member) -> Vec<abi::Member> {
     if m.export {
         return vec![m];
     }
     let last = m.params.len().saturating_sub(1);
     let Some((i, value)) = m.params.iter().enumerate().find_map(|(i, p)| match &p.ty {
-        abi::Type::Nullable(t, true) => Some((i, (**t).clone())),
-        abi::Type::Nullable(t, false) => match &**t {
-            abi::Type::Nullable(v, _) if i < last => {
-                Some((i, abi::Type::Nullable(v.clone(), false)))
-            }
-            abi::Type::Nullable(v, _) => Some((i, (**v).clone())),
-            _ => None,
+        abi::Type::Nullable(t, true) => match &**t {
+            // A trailing `T?!` is omitted in place of its `undefined`.
+            abi::Type::Nullable(v, _) if i == last => Some((i, (**v).clone())),
+            t => Some((i, t.clone())),
         },
         _ => None,
     }) else {
@@ -929,41 +922,4 @@ fn expand(mut m: abi::Member) -> Vec<abi::Member> {
     let mut out = expand(with_value);
     out.extend(expand(null));
     out
-}
-
-/// `t` with `@js(null)` and `T??` read as plain `T?` below its top node,
-/// or below a top `future`'s value.
-fn plain_inner(t: &abi::Type, top: bool) -> abi::Type {
-    use abi::Type as T;
-    let inner = |t: &T| plain_inner(t, false);
-    let b = |t: &T| Box::new(inner(t));
-    match t {
-        T::Nullable(v, null) if top => match &**v {
-            T::Nullable(w, _) => T::Nullable(Box::new(T::Nullable(b(w), false)), false),
-            v => T::Nullable(b(v), *null),
-        },
-        T::Nullable(v, null) => T::Nullable(b(v), *null),
-        T::Vec(e) => T::Vec(b(e)),
-        T::VecBox(e) => T::VecBox(b(e)),
-        T::Array(e) => T::Array(b(e)),
-        T::ArrBox(e) => T::ArrBox(b(e)),
-        T::Tuple(ts) => T::Tuple(ts.iter().map(inner).collect()),
-        T::TupleBox(ts) => T::TupleBox(ts.iter().map(inner).collect()),
-        T::Future(v, e) => T::Future(Box::new(plain_inner(v, top)), e.clone()),
-        T::Fn(f) => T::Fn(Box::new(abi::FnType {
-            params: f.params.iter().map(inner).collect(),
-            rest: f.rest,
-            result: inner(&f.result),
-            throws: f.throws.clone(),
-        })),
-        T::View { mutable, elem } => T::View {
-            mutable: *mutable,
-            elem: b(elem),
-        },
-        T::Named(r) => T::Named(abi::TypeRef {
-            path: r.path.clone(),
-            args: r.args.iter().map(inner).collect(),
-        }),
-        t => t.clone(),
-    }
 }

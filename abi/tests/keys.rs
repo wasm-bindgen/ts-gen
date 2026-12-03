@@ -208,6 +208,23 @@ fn canon(src: &str) -> String {
     Keys::new(&ir).ty(&m.params[0].ty, &Context::default())
 }
 
+/// An alias of a function type with a result keeps its parentheses under
+/// an empty, as the type written out does.
+#[test]
+fn aliased_fn_keeps_its_parens() {
+    let ir = text::parse("ir 1;\ntype F = fn() -> u8;\na(x: F?, y: F!, z: F?!);").unwrap();
+    let Decl::Member(m) = &ir.items[1] else {
+        panic!()
+    };
+    let keys = Keys::new(&ir);
+    let got: Vec<String> = m
+        .params
+        .iter()
+        .map(|p| keys.ty(&p.ty, &Context::default()))
+        .collect();
+    assert_eq!(got, ["(fn()->u8)?", "(fn()->u8)!", "(fn()->u8)?!"]);
+}
+
 #[test]
 fn canonical_spelling() {
     let cases = [
@@ -252,8 +269,9 @@ fn canonical_spelling() {
         ("Tuple<str, u16>", "Tuple<str,u16>"),
         ("Vec<u8>", "Vec<u8>"),
         ("Arr<U32>", "Arr<U32>"),
-        ("str??", "str??"),
-        ("arr<@js(null) f64?>", "arr<f64?>"),
+        ("str?!", "str?!"),
+        ("arr<f64!>", "arr<f64!>"),
+        ("(fn() -> u8)!", "(fn()->u8)!"),
         ("Any?", "Any?"),
         ("\"node:buffer\".Buffer", "\"node:buffer\".Buffer"),
         ("Buffer", "Buffer"),

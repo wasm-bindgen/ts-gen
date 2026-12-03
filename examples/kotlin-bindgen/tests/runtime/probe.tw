@@ -34,7 +34,8 @@ namespace ext {
   none(): Str?;
   apply(f: fn(u32) -> u32, x: u32): u32;
   seen(v: Str?);
-  seenNull(v: @js(null) Str?);
+  seenNull(v: Str!);
+  pair(v: str?!): str?!;
   later(f: fn(u32) -> future<u32>, x: u32): future<u32>;
   settle(p: future<str>): future<str>;
   bytes(v: u8[]): u8[];
@@ -61,6 +62,8 @@ export namespace probe {
   check(n: u32): u32 throws ProbeError;
   settle(ok: bool): future<str, ProbeError>;
   absent(v: Str?): bool;
+  anyNone(v: Any): bool;
+  pairs(): str;
   imported(): bool;
   counter(): Any;
   count(v: Any): u32;

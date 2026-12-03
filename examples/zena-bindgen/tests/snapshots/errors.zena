@@ -14,6 +14,9 @@ declare function __tw_future_get<T>(future: externref): inline (i32, T);
 @external("tw:future", "get<Any?>", "tw, throws:err")
 declare function __tw_future_get_any(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<Any!>", "tw, throws:err")
+declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -135,6 +138,21 @@ function __tw_err_get_option<T>(future: externref, completer: Completer<Option<T
   return true;
 }
 
+// A `future<T!>`'s none is an `Any!`'s: `undefined` is read as a `T`.
+function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -151,6 +169,13 @@ export function __tw_await<T>(future: externref): Future<T> {
 export function __tw_await_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_option<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await_option` for a `future<T!>`. */
+export function __tw_await_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
       __tw_err_fail);
 }
 
@@ -184,6 +209,16 @@ export function __tw_promise_with<T>(
 
 export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
+}
+
+// A `future<Any>` crosses at `externref`, which spells `Any`, and its
+// value is an `externref | null` to Zena: `Any` holds `null`.
+export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
+  return await future;
+}
+
+export async function __tw_any_out(future: Future<externref | null>): Future<externref> {
+  return (await future) as externref;
 }
 
 // A wake is a hint: its awaiter may be gone, and `poll` reads the future
@@ -526,7 +561,7 @@ declare function __AbortController_signal(p0: externref): AbortSignal;
 @external("tw:js/global", "AbortController#abort()", "tw, throws:err")
 declare function __AbortController_abort(p0: externref): void;
 
-@external("tw:js/global", "AbortController#abort(Any?)", "tw, throws:err")
+@external("tw:js/global", "AbortController#abort(Any)", "tw, throws:err")
 declare function __AbortController_abort2(p0: externref, p1: externref | null): void;
 
 @external("tw:js/global", "RequestInit.new()", "tw")
@@ -541,7 +576,7 @@ declare function __RequestInit_method2(p0: externref, p1: String): void;
 @external("tw:js/global", "RequestInit#get:signal()", "tw")
 declare function __RequestInit_signal(p0: externref): AbortSignal | null;
 
-@external("tw:js/global", "RequestInit#set:signal(AbortSignal?)", "tw")
+@external("tw:js/global", "RequestInit#set:signal(AbortSignal!)", "tw")
 declare function __RequestInit_signal2(p0: externref, p1: AbortSignal | null): void;
 
 @external("tw:js/global", "open()", "tw, throws:StorageOrDOMExceptionErr")

@@ -28,8 +28,8 @@ It reads the language module as `.wasm` or `.wat`, and writes
 The input can also be the `.d.ts` files, lowered on the way.
 `<profile>` is a file holding the profile text, or the text itself
 (`all-host, results = single, throws = js`). It defaults to `all-linear`.
-The settings are IR.md §12's; `strict-null = on`, for example, makes a
-`@js(null) T?` reject `undefined` from JS.
+The settings are IR.md §12's; `box-none = unit`, for example, keeps a box's
+`null` and `undefined` apart.
 `--with` supplies the lib IRs the IR's `with` names. `--factory` shapes
 `bridge.js` as a factory (below).
 

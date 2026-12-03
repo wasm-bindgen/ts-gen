@@ -122,7 +122,6 @@ Fixing one means deleting its step.
   f(): List<unit>;           // `arr<unit>`: validates; "a `unit` element", in its layout
   type Opt<T> = T?;
   g(a: Opt<unit>);           // `unit?`: validates; "`unit?` isn't a type"
-  h(a: Opt<str??>);          // `str???`: validates
   ```
 
 * **An array element with no wire value**
@@ -151,14 +150,14 @@ Fixing one means deleting its step.
   g(a: (false, u8));         // `(i32, i32)`, for the same spelling
   ```
 
-* **`Unit??`**
+* **`Unit?!`**
   ([#271](https://github.com/wasm-bindgen/ts-gen/issues/271)).
-  `gen::valid` nests `?` on no `Unit`. A box `T??` is a box
+  `gen::valid` writes no `Unit?!`. A box `T?!` is a box
   of the unboxed `T?` (§9), and `unit?` is invalid, so under
   `box-none = unit` it validates and has no layout:
 
   ```ts
-  f(): Unit??;               // "`unit?` isn't a type"
+  f(): Unit?!;               // "`unit?` isn't a type"
   ```
 
 * **A table under `results = single`**

@@ -6,16 +6,29 @@ package fixtures.nullability_strict
 import kotlin.wasm.WasmExport
 
 @JsExport
-@JsName("tw:call:fn(str?)->str?")
+@JsName("tw:call:fn(str!)->str!")
 fun trampoline_fn_str_str(p0: JsAny?, p1: JsAny?): JsAny? {
     val f = p0!!.unsafeCast<JsReference<(String?) -> String?>>().get()
     val r = f(p1?.unsafeCast<JsString>()?.toString())
     return r?.toJsString()
 }
 
-/** A `fn(str?)->str` as its box: a JS function calling it. */
+@JsExport
+@JsName("tw:call:fn(str?!,Any?)")
+fun trampoline_fn_str_Any(p0: JsAny?, p1: Int, p2: JsAny?, p3: JsAny?) {
+    val f = p0!!.unsafeCast<JsReference<(String?, JsAny?) -> Unit>>().get()
+    f(decodeNested_str(p1, p2), p3)
+}
+
+/** A `fn(str!)->str` as its box: a JS function calling it. */
 fun ((String?) -> String?).toJs(): JsAny = fixtures.nullability_strict.flat.box_fn_str_str(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */
 fun JsAny.toFnStringOptToStringOpt(): (String?) -> String? = fixtures.nullability_strict.flat.unbox_fn_str_str(this)!!.unsafeCast<JsReference<(String?) -> String?>>().get()
+
+/** A `fn(str?!,Any?)` as its box: a JS function calling it. */
+fun ((String?, JsAny?) -> Unit).toJs(): JsAny = fixtures.nullability_strict.flat.box_fn_str_Any(this.toJsReference())!!
+
+/** The function a box holds; a `JsException` unless it's one this module provided. */
+fun JsAny.toFnStringOptJsAnyOptToUnit(): (String?, JsAny?) -> Unit = fixtures.nullability_strict.flat.unbox_fn_str_Any(this)!!.unsafeCast<JsReference<(String?, JsAny?) -> Unit>>().get()
 

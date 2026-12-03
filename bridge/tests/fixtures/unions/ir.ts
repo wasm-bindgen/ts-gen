@@ -16,7 +16,7 @@ class Sink {
   write(b: union Body): u32;
   pair(a: union Id, b: union Id): u32;
   opt(b: union Body?): u32;
-  nul(b: @js(null) union Id?): u32;
-  both(b: union Id??): u32;
+  nul(b: union Id!): u32;
+  both(b: union Id?!): u32;
   set body(b: union Body);
 }

@@ -51,7 +51,7 @@ class Enums {
   index(a: Method, b: Method?): Method?;
   carrier(a: Flags, b: Flags?): Flags;
   payload(a: Body, b: Body?): Body;
-  maybe(a: str??): Str??;
+  maybe(a: str?!): Str?!;
   boxed(a: Str?): Str?;
   any(a: Any, b: Any?): Any?;
 }
@@ -76,7 +76,7 @@ class Widget {
 interface Options {
   @js(object)
   new();
-  get signal(): Widget??;
+  get signal(): Widget?!;
   set signal(value: Widget);
 }
 

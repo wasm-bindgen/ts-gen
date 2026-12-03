@@ -242,17 +242,22 @@ pub const MUTATIONS: &[Mutation] = &[
         apply: |ir, src| put(ir, src, nullable(Type::Never)),
     },
     Mutation {
-        name: "three-optionals",
-        rule: "`?` nests once",
-        apply: |ir, src| put(ir, src, nullable(nullable(nullable(Type::Str)))),
+        name: "empty-over-the-pair",
+        rule: "a type's empties are",
+        apply: |ir, src| {
+            let pair = Type::Nullable(Box::new(nullable(Type::Str)), true);
+            let bad = Type::Nullable(Box::new(pair), src.flip());
+            put(ir, src, bad)
+        },
     },
     Mutation {
-        name: "js-null-on-nested-optional",
-        rule: "`@js(null)` doesn't apply to `T??`",
+        name: "empty-out-of-order",
+        rule: "a type's empties are",
         apply: |ir, src| {
-            let inner = Type::Nullable(Box::new(Type::Str), src.flip());
-            let outer = !matches!(inner, Type::Nullable(_, true));
-            put(ir, src, Type::Nullable(Box::new(inner), outer))
+            let null = src.flip();
+            let inner = Type::Nullable(Box::new(Type::Str), null);
+            let bad = Type::Nullable(Box::new(inner), null && src.flip());
+            put(ir, src, bad)
         },
     },
     Mutation {
@@ -302,7 +307,7 @@ pub const MUTATIONS: &[Mutation] = &[
     },
     Mutation {
         name: "view-nullable-twice",
-        rule: "a view takes one `?`",
+        rule: "a view takes one empty",
         apply: |ir, src| {
             let want = |_: &Type, site| site == Site::ImportParam;
             let bad = match src.flip() {

@@ -38,11 +38,6 @@ function $str(v) {
   return v;
 }
 
-function $some(v, what) {
-  if (v === null || v === undefined) $fail(what, v);
-  return v;
-}
-
 // Whether `a` holds nothing past its first `n` arguments but `undefined`s.
 function $upTo(a, n) {
   for (let i = n; i < a.length; i++) {
@@ -1056,12 +1051,11 @@ class $C3 extends globalThis.Plain {
   constructor(...a) {
     const arm = $newArm;
     $newArm = undefined;
-    if ((arm ?? "Dual.new(Any)") === "Dual.new(Any)" && a.length >= 1 && a[0] != null) {
+    if ((arm ?? "Dual.new(Any)") === "Dual.new(Any)" && a.length >= 1) {
       super(...a);
       try {
         const t1 = a[0];
-        const t2 = $some(t1, "Any");
-        const r = $E[18](this, t2);
+        const r = $E[18](this, t1);
         $HC.pair(this, r, "tw:drop:Dual");
       } catch (e) {
         throw $outgoing(e);
@@ -1073,12 +1067,12 @@ class $C3 extends globalThis.Plain {
       const cx = $cx;
       const cxm = cx.n;
       try {
-        const t3 = a[0];
-        const t4 = $lowerUtf8($L, $str(t3), cx);
-        const t5 = t4[0];
-        const t6 = t4[1];
+        const t2 = a[0];
+        const t3 = $lowerUtf8($L, $str(t2), cx);
+        const t4 = t3[0];
+        const t5 = t3[1];
         cx.n = cxm;
-        const r = $E[19](this, t5, t6);
+        const r = $E[19](this, t4, t5);
         $HC.pair(this, r, "tw:drop:Dual");
       } catch (e) {
         $release(cx, cxm);
@@ -1108,9 +1102,9 @@ class $C4 extends globalThis.Plain {
       super(...a);
       try {
         const t1 = a[0];
-        const t2 = (t1 == null ? null : $some(t1, "Any?"));
+        const t2 = (t1 == null ? null : t1);
         const t3 = a[0]?.tag;
-        const t4 = (t3 == null ? null : $some(t3, "Any?"));
+        const t4 = (t3 == null ? null : t3);
         const r = $E[21](this, t2, t4);
         $HC.pair(this, r, "tw:drop:Rest");
       } catch (e) {
@@ -1235,9 +1229,9 @@ const $N1 = {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
         const t3 = a[1];
-        const t4 = (t3 == null ? null : $some(t3, "Any?"));
+        const t4 = (t3 == null ? null : t3);
         const t5 = a[1]?.tag;
-        const t6 = (t5 == null ? null : $some(t5, "Any?"));
+        const t6 = (t5 == null ? null : t5);
         const r = $E[29](t2, t4, t6);
         return (r >>> 0);
       } catch (e) {
@@ -1249,7 +1243,7 @@ const $N1 = {
         const t7 = a[0];
         const t8 = $int(t7, 0, 4294967295, "u32");
         const t9 = a[1];
-        const t10 = (t9 == null ? null : $some(t9, "Any?"));
+        const t10 = (t9 == null ? null : t9);
         const r = $E[30](t8, t10);
         return (r >>> 0);
       } catch (e) {

@@ -376,15 +376,16 @@ function $f3(w0_0, w1_0) {
   return t2;
 }
 
-// ("tw:js/global", "Probe#nopt(Str?)")
+// ("tw:js/global", "Probe#nopt(Str!)")
 function $f4(w0_0, w1_0) {
   const t1 = (w1_0 ?? null);
   const r = w0_0.nopt(t1);
+  if (r === undefined) $fail("Str!", r);
   const t2 = (r ?? null);
   return t2;
 }
 
-// ("tw:js/global", "Probe#nested(Str??)")
+// ("tw:js/global", "Probe#nested(Str?!)")
 function $f5(w0_0, w1_0) {
   const t1 = (w1_0 ?? undefined);
   const r = w0_0.nested(t1);
@@ -430,8 +431,8 @@ export function instantiate(language, bridge, imports = {}) {
       "Map#set(K,V)": $f1,
       "Probe#take(Str)": $f2,
       "Probe#opt(Str?)": $f3,
-      "Probe#nopt(Str?)": $f4,
-      "Probe#nested(Str??)": $f5,
+      "Probe#nopt(Str!)": $f4,
+      "Probe#nested(Str?!)": $f5,
     },
     "tw:unit": {
       "": $B.unit,

@@ -18,7 +18,7 @@ js_code	fixtures.union_params.flat.wrapBlob_WrappedBlob	tw:js/global	wrapBlob(Wr
 js_code	fixtures.union_params.flat.tagged_Tagged	tw:js/global	tagged(Tagged)
 js_code	fixtures.union_params.flat.Handler_receive_Body	tw:js/global	Handler#receive(Body)
 js_code	fixtures.union_params.flat.Handler_take_Piece	tw:js/global	Handler#take(Piece)
-js_code	fixtures.union_params.flat.scalar_VKind	tw:js/global	scalar(VKind?)
+js_code	fixtures.union_params.flat.scalar_VKind	tw:js/global	scalar(VKind!)
 js_code	fixtures.union_params.flat.Settings_new	tw:js/global	Settings.new()
 js_code	fixtures.union_params.flat.Settings_get_id	tw:js/global	Settings#get:id()
 js_code	fixtures.union_params.flat.Settings_set_id_str	tw:js/global	Settings#set:id(str)

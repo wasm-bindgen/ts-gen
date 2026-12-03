@@ -1,6 +1,7 @@
 // Calls the probe's Kotlin exports through the bridge: a spilled tuple
 // result, an error set through set:ProbeError, a future that rejects
-// through reject<ProbeError>, `undefined` read as none, the box helpers,
+// through reject<ProbeError>, `undefined` read as none, either empty
+// passed as an `Any`, a `str?!` read and written, the box helpers,
 // a box's none, ref.null, written as each node's default, a suspend lambda
 // as a callback's and a parameter's future, arrays copied each way, a
 // hinted view written into, a spread parameter as a vararg, host type
@@ -9,6 +10,7 @@
 // Prints one line per call.
 import { readFileSync } from 'node:fs';
 const seen = [];
+const pairs = [];
 globalThis.Shelf = class {
   constructor(...items) { this.items = items; }
   first() { return this.items[0]; }
@@ -19,6 +21,7 @@ globalThis.ext = {
   stock: async (item) => new Shelf(item),
   size: (s) => s.items.length,
   none: () => undefined, seen: (v) => seen.push(v), seenNull: (v) => seen.push(v),
+  pair: (v) => [null, undefined, 'y'][pairs.push(v) - 1],
   later: async (f, x) => (await f(x)) + 1,
   settle: async (p) => (await p) + '!',
   bytes: (v) => v.map((b) => b + 1),
@@ -61,6 +64,8 @@ for (const ok of [true, false]) {
   }
 }
 lines.push(`absent: ${[undefined, null, "x"].map((v) => probe.absent(v)).join(",")}`);
+lines.push(`any nones: ${[undefined, null, 1].map((v) => probe.anyNone(v)).join(",")}`);
+lines.push(`pairs: ${probe.pairs()} ${pairs.map(String).join(",")}`);
 lines.push(`imported: ${probe.imported()}`);
 const c = probe.counter();
 lines.push(`counter: ${c instanceof Counter} ${probe.count(c)}`);

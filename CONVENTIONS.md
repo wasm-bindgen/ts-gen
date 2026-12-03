@@ -105,17 +105,17 @@ Rust follows them with no setting of its own. The producer's
 | TS                                   | IR (default)    | IR (`--strict-nullable`) |
 | ------------------------------------ | --------------- | ------------------------ |
 | `T \| undefined`, `x?: T`            | `T?`            | `T?`                     |
-| `T \| null`                          | `@js(null) T?`  | `@js(null) T?`           |
-| `T \| null \| undefined`, `x?: T \| null` | `T?`     | `T??`                    |
+| `T \| null`                          | `T!`            | `T!`                     |
+| `T \| null \| undefined`, `x?: T \| null` | `T?`     | `T?!`                    |
 
 By default either empty is valid TypeScript there, so a write passes
 `undefined`; strict keeps the two apart. Lowering then picks a carrier
-for each top-level position by direction. `@js(null)` changes nothing
-from JS to Wasm, so a read takes the flexible `Option<T>`, which reads
+for each top-level position by direction. A read of `T!` takes the
+flexible `Option<T>`, as one of `T?` does, which reads
 `null` and `undefined` alike as `None` (wasm-bindgen#5428), where
 `Nullable<T>` rejects `undefined`. A write has to choose what an empty
 crosses as: `IntoWasmAbi` sends `None` as `undefined`, so `Nullable<T>`
-carries `null`, and the two nest for `T??`. Top-level parameters and
+carries `null`, and the two nest for `T?!`. Top-level parameters and
 setters don't take a carrier for `null` but [expand](#writes); the
 carriers are for the writes that can't (type arguments, callback
 results).
@@ -123,8 +123,8 @@ results).
 | IR             | Read                  | Top-level parameter                      | Other writes, type arguments |
 | -------------- | --------------------- | ---------------------------------------- | ---------------------------- |
 | `T?`           | `Option<T>`           | omitted, or `Option<T>` as its first arm | `Option<T>`                  |
-| `@js(null) T?` | `Option<T>`           | `f(x: &T)`, `f_with_null()`              | `Nullable<T>`                |
-| `T??`          | `Option<Nullable<T>>` | `f()`, `f_with_x(x: &T)`, `f_with_null()` | `Option<Nullable<T>>`       |
+| `T!`           | `Option<T>`           | `f(x: &T)`, `f_with_null()`              | `Nullable<T>`                |
+| `T?!`          | `Option<Nullable<T>>` | `f()`, `f_with_x(x: &T)`, `f_with_null()` | `Option<Nullable<T>>`       |
 
 `Nullable<T>` is wasm-bindgen's two-state `enum Nullable<T> { Null,
 Value(T) }` (in the prelude, and re-exported as `js_sys::Nullable`), so a
@@ -146,7 +146,7 @@ Getters, static getters, function and method returns (the `Ok` of a
 `catch` `Result` included), the awaited value of an async function and
 a [named union alias](#named-union-aliases) read whole are reads:
 `T | null`, `T | undefined` and, by default, `T | null | undefined` are
-all `Option<T>`; the strict IR's `T??` reads as `Option<Nullable<T>>`,
+all `Option<T>`; the strict IR's `T?!` reads as `Option<Nullable<T>>`,
 so a caller that must tell a received `null` from a received `undefined`
 (a Node-style `lookup(): string | null | undefined` returning `null` for
 an unknown key) gets each state as itself. A read admits `undefined`
@@ -157,13 +157,14 @@ undefined` with nothing else holds no value but an empty, which the IR
 reads as `any`, so it is a bare `JsValue` like the top type. A read whose type
 erases to `JsValue` (an unrelated intersection, a union with no useful
 bound, an unresolved name) takes the same carrier when it admits an
-empty (`Option<JsValue>`, `Option<Nullable<JsValue>>` for `T??`), so an
+empty (`Option<JsValue>`, `Option<Nullable<JsValue>>` for `T?!`), so an
 absent field or a stored `null` reads as `None` there too. The top type is the one exception: `any` and `unknown`
-already admit `undefined` and `null` in-band (`is_undefined`,
-`is_null`), TypeScript itself erases a `| null` or `| undefined` on
-them, and an `Option` would only fold what the `JsValue` already tells
-apart, so `x?: any`, `any | null` and `unknown | null | undefined` stay
-a bare `JsValue`.
+are the IR's `Any`, which holds `undefined` and `null` in-band
+(`is_undefined`, `is_null`). TypeScript itself erases a `| null` or
+`| undefined` on them, as the IR does, and an `Option` would only fold
+what the `JsValue` already tells apart, so `x?: any` (the IR's `Any?`,
+the `?` being the member's), `any | null` and
+`unknown | null | undefined` stay a bare `JsValue`.
 
 | TS                                  | Rust read                                       |
 | ----------------------------------- | ----------------------------------------------- |
@@ -183,7 +184,7 @@ so the carrier holds the read form (`String`, `f64`, an enum), not the
 `JsString` / `Number` handle. An awaited carrier around a type
 parameter is bounded whole (`Option<T>: FromWasmAbi`; a native such as
 `f64` has an `Option` ABI of its own without being `OptionFromWasmAbi`),
-and a `T??` read, `Option<Nullable<T>>`, bounds `T: NullableFromWasmAbi`,
+and a `T?!` read, `Option<Nullable<T>>`, bounds `T: NullableFromWasmAbi`,
 its only impl. Type arguments have no direction
 and keep the exact carrier (`Map<String, Nullable<String>>`,
 `Holder<Nullable<String>>`, the `Function<fn(..)>` signature slots), as
@@ -195,7 +196,7 @@ reads its `T` as such).
 
 Function, method and constructor arguments, setters, builder methods and
 factories expand the union instead: each empty is an arm, so a call never
-spells `f(null, undefined, x)`. The arms are the IR's: `@js(null)` gives
+spells `f(null, undefined, x)`. The arms are the IR's: `T!` gives
 a `null` arm, and a `T?` omission. By default `T | null | undefined` is
 `T?`, so it has no `null` arm: `f(x?: T | null)` gives `f()` and
 `f_with_x(x: &T)`, and passing `undefined` stands for either empty.
@@ -290,7 +291,7 @@ A position inside a generic container (a `Promise<T | null>` argument
 or [`_promise` form](#name_promise--the-un-awaited-form) return,
 `Array<T | undefined>`, a callback's arguments and return value) cannot
 expand, and needs a `JsGeneric` handle: `JsNullable<T>` when the IR
-admits `null` (`@js(null) T?`, `T??`; `is_empty` covers both),
+admits `null` (`T!`, `T?!`; `is_empty` covers both),
 `JsOption<T>` for `T?`, which reads a stray `null` as empty too. A
 `JsValue` inner stays bare.
 A nullable alias declaration (`type MaybeStr = string | null`) is
@@ -326,7 +327,7 @@ the element.
 ### `--strict-nullable`
 
 `--strict-nullable` (`GenerateOptions::strict_nullable(true)`) is the
-producer's: it lowers `T | null | undefined` and `x?: T | null` to `T??`
+producer's: it lowers `T | null | undefined` and `x?: T | null` to `T?!`
 rather than `T?` (see [the table above](#optional-and-nullable-types)).
 Rust reads the IR it is given, so the flag changes exactly the positions
 admitting both empties, and every name besides their `null` arms:
@@ -343,8 +344,9 @@ admitting both empties, and every name besides their `null` arms:
 [Per-monomorphization](#per-monomorphization) builds on wasm-bindgen's
 unreleased stack, where the carrier of both empties is `Nullable<Option<T>>`
 (`Nullable::Null`, `Nullable::Value(None)` for `undefined`) and
-`Option<Nullable<T>>` no longer crosses, so it nests `T??` that way round
-wherever the default writes `Option<Nullable<T>>`.
+`Option<Nullable<T>>` no longer crosses, so it nests `T?!` as the IR
+does, a `T?` under the `!`, wherever the default writes
+`Option<Nullable<T>>`.
 
 The `nullability`, `node-nullable` and `optional-reads` fixtures carry a
 `strict.rs` and a `mono-strict.rs` snapshot beside their `default.rs` and
@@ -2927,7 +2929,7 @@ for an argument (`T: RefIntoWasmAbi` for a borrowed `&T` and for the element
 of a borrowed `&[T]`), `FromWasmAbi` for a return,
 `Option<T>: IntoWasmAbi`/`Option<T>: FromWasmAbi` for an `Option<T>`,
 `NullableIntoWasmAbi` for a written `Nullable<T>` (and
-`NullableFromWasmAbi` for a `T??` read's), and `'static`
+`NullableFromWasmAbi` for a `T?!` read's), and `'static`
 when awaited. Imported types such as `Holder<T>` need only `'static`:
 
 ```rust
@@ -5773,13 +5775,13 @@ lists them for workers-types. The kinds are:
     cases. Literal parameters are kept as `@js(args)` constants instead.
   * `null` alone reads as `Any?`.
   * A constructor's own type parameter, which the IR has no place for,
-    reads as its default, its class or interface bound, or `Any?`.
+    reads as its default, its class or interface bound, or `Any`.
   * A union over type parameters reads as `Any`, since an enum has no
     type parameters to carry it.
 * **Absent values merged**
   * `T | null | undefined` reads as `T?`, one absence writing
-    `undefined`, or as `T??` under `--strict-nullable`. `T | null` keeps
-    `null` at any depth (`@js(null) T?`).
+    `undefined`, or as `T?!` under `--strict-nullable`. `T | null` keeps
+    `null` at any depth (`T!`).
   * `undefined`, `void` or `never` inside another type, other than as a
     type argument, reads as `Any?`.
   * `never` as a type argument reads as `unit`, except `Promise<never>`,

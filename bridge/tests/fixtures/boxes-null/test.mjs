@@ -26,18 +26,19 @@ const call = (key, next, v) => {
 const seen = () => p.seen.pop();
 const unit = L.call("unit:");
 
-// Under `box-none = null`, both empties enter an optional box as ref.null,
-// and ref.null leaves as the node's default: undefined, or null under
-// `@js(null)`. Unit is a value constant, read as none too.
+// Under `box-none = null`, both empties enter a `T?` box as ref.null, and
+// ref.null leaves as the node's default: undefined, or null for a `T!`,
+// which null alone enters. Unit is a value constant, read as none too.
 for (const next of [undefined, null]) {
   assert.equal(call("Probe#opt(Str?)", next, null), null);
   assert.equal(seen(), undefined);
-  assert.equal(call("Probe#nopt(Str?)", next, null), null);
-  assert.equal(seen(), null);
 }
+assert.equal(call("Probe#nopt(Str!)", null, null), null);
+assert.equal(seen(), null);
+L.throwsType(() => call("Probe#nopt(Str!)", undefined, null), /Str!/);
 call("Probe#opt(Str?)", "s", unit);
 assert.equal(seen(), undefined);
-call("Probe#nopt(Str?)", "s", unit);
+call("Probe#nopt(Str!)", "s", unit);
 assert.equal(seen(), null);
 assert.equal(call("Probe#opt(Str?)", "s", "t"), "s");
 assert.equal(seen(), "t");
@@ -46,8 +47,8 @@ assert.equal(seen(), "t");
 assert.equal(call("Probe#take(Str)", undefined, "t"), undefined);
 assert.equal(call("Probe#take(Str)", null, "t"), null);
 
-// A box `Str??` is `Str?`, with a warning.
-assert.equal(call("Probe#nested(Str??)", undefined, null), null);
+// A box `Str?!` is `Str?`, with a warning.
+assert.equal(call("Probe#nested(Str?!)", undefined, null), null);
 assert.equal(seen(), undefined);
 
 // tw:box writes none as ref.null, and tw:unbox reads both empties as none.

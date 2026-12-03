@@ -734,7 +734,8 @@ fn tour(mode: &str, recorded: &str) {
 /// the bridge, for what the fixtures only compile. A tuple result pushes
 /// its second slot through `tw:ret`, a thrown error goes out through
 /// `set:E` (a foreign exception as the fallback arm), a future rejects
-/// through `reject<E>`, a suspend lambda is a callback's or a parameter's
+/// through `reject<E>`, an `Any` takes either empty, a `T?!` reads both
+/// as null and writes `undefined`, a suspend lambda is a callback's or a parameter's
 /// future, `T[]` and `arr<T>` copy into Kotlin arrays and lists, a
 /// `{@slice mut view}` parameter the producer lowers is written into, a spread
 /// parameter is a vararg, a task waits for a callback, an enum's function
@@ -753,7 +754,8 @@ fn kotlin_runtime() {
         "split(7) = [3,true]\nsplit(8) = [4,false]\ncheck(3) = 30\n\
          check(0) threw RangeError: busy\ncheck(1) threw Error: one\n\
          settle(true) = settled\nsettle(false) rejected RangeError: later\n\
-         absent: true,true,false\nimported: true\ncounter: true 7\n\
+         absent: true,true,false\nany nones: true,true,false\n\
+         pairs: null,null,y undefined,x,undefined\nimported: true\ncounter: true 7\n\
          modes: [\"off\",5] 0 9\nadder: function 42 2\n\
          box nones: undefined undefined,null\nasync callback: 15\nmade: made!\n\
          bytes: 256\nhinted: 28\nwords: AB\njoin: a-b3\ncallback: soon\nlisten: a!nb\nattempt: attempted\n\

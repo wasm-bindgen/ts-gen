@@ -14,6 +14,9 @@ declare function __tw_future_get<T>(future: externref): inline (i32, T);
 @external("tw:future", "get<Any?>", "tw, throws:err")
 declare function __tw_future_get_any(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<Any!>", "tw, throws:err")
+declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -135,6 +138,21 @@ function __tw_err_get_option<T>(future: externref, completer: Completer<Option<T
   return true;
 }
 
+// A `future<T!>`'s none is an `Any!`'s: `undefined` is read as a `T`.
+function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -151,6 +169,13 @@ export function __tw_await<T>(future: externref): Future<T> {
 export function __tw_await_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_option<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await_option` for a `future<T!>`. */
+export function __tw_await_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
       __tw_err_fail);
 }
 
@@ -186,6 +211,16 @@ export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
 }
 
+// A `future<Any>` crosses at `externref`, which spells `Any`, and its
+// value is an `externref | null` to Zena: `Any` holds `null`.
+export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
+  return await future;
+}
+
+export async function __tw_any_out(future: Future<externref | null>): Future<externref> {
+  return (await future) as externref;
+}
+
 // A wake is a hint: its awaiter may be gone, and `poll` reads the future
 // again.
 @export("tw:future/wake")
@@ -217,7 +252,7 @@ export sealed class TypeErr {
 }
 
 export sealed class RequestInfo {
-  case RequestInfoRequest(value: Request<externref | null, Incoming>)
+  case RequestInfoRequest(value: Request<externref, Incoming>)
   case RequestInfoStr(value: String)
 }
 
@@ -293,7 +328,7 @@ export extension class ResponseInit on externref {
   new() : super(__ResponseInit_new());
 }
 
-export extension class ReadableStream<R = externref | null> on externref {
+export extension class ReadableStream<R = externref> on externref {
   locked: boolean {
     get {
       return __ReadableStream_locked<R>((this as externref));
@@ -387,7 +422,7 @@ export extension class Outgoing on externref {
   new() : super(__Outgoing_new());
 }
 
-export extension class Request<Meta = externref | null, Cf = Incoming> on externref {
+export extension class Request<Meta = externref, Cf = Incoming> on externref {
   cf: Option<Cf> {
     get {
       return __Request_cf<Meta, Cf>((this as externref));
@@ -489,7 +524,7 @@ declare function __Storage_delete(p0: externref, p1: String): externref;
 @external("tw:js/global", "Storage#delete(arr<str>)", "tw")
 declare function __Storage_delete2(p0: externref, p1: array<var externref | null>): externref;
 
-@external("tw:js/global", "Console#log(arr<Any?>)", "tw")
+@external("tw:js/global", "Console#log(arr<Any>)", "tw")
 declare function __Console_log(p0: externref, p1: FixedArray<externref | null>): void;
 
 @external("tw:js/global", "Bucket#put(str,Uint8Array)", "tw")
@@ -615,8 +650,8 @@ export function sizeWithKeysAndN(keys: FixedArray<String>, n: u32): u32 {
   return __size2(__str_array_out(keys), n);
 }
 
-export function fetch(input: RequestInfo): Future<Request<externref | null, Incoming>> {
+export function fetch(input: RequestInfo): Future<Request<externref, Incoming>> {
   let (t1, t2) = __RequestInfo_encode(input);
   let r0 = __fetch(t1, t2);
-  return __tw_await<Request<externref | null, Incoming>>(r0 as externref);
+  return __tw_await<Request<externref, Incoming>>(r0 as externref);
 }

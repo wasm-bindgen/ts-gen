@@ -203,67 +203,45 @@ fn spread_params() {
 
 #[test]
 fn box_nested_warns_under_box_none_null() {
-    let ir = text::parse("ir 1;\nf(v: Str??): Str??;\ng(v: Str?);").unwrap();
+    let ir = text::parse("ir 1;\nf(v: Str?!): Str?!;\ng(v: Str?);").unwrap();
     let out = json::lower(&ir, &Profile::default()).pretty();
     check(&out);
-    let w = "a `Str??` box is `Str?` under `box-none = null`: its two nones are one";
+    let w = "a `Str?!` box is `Str?` under `box-none = null`: its two nones are one";
     assert_eq!(out.matches(w).count(), 1);
     let p = Profile::parse("box-none = unit").unwrap();
     assert!(!json::lower(&ir, &p).pretty().contains("\"warnings\""));
 }
 
-/// A type parameter with no bound erases to `Any?`: TS's `<T>` can be
-/// `undefined`, as `transaction<T>(f: () => Promise<T>): Promise<T>` is when
-/// `f` returns nothing. A bound that excludes none keeps it `Any`.
+/// A type parameter erases to `Any`, which holds both empties: TS's `<T>`
+/// can be `undefined`, as `transaction<T>(f: () => Promise<T>): Promise<T>`
+/// is when `f` returns nothing. An empty written on it stays.
 #[test]
-fn unbounded_type_param_admits_none() {
+fn type_param_erases_to_any() {
     let ir = text::parse(
-        "ir 1;\n\nclass Box {}\n\nclass S {\n  run<T>(f: fn() -> future<T>): future<T>;\n}\n",
+        "ir 1;\n\nclass Box {}\n\nclass Result<T> {}\n\nclass S {\n  run<T>(f: fn() -> future<T>): future<T>;\n  \
+         pick<T: Box?>(): future<(T, Result<T>)>;\n  opt<T>(): future<Result<T?>>;\n  \
+         null<T>(): future<T!>;\n  both<T>(): future<T?!>;\n}\n",
     )
     .unwrap();
     let out = json::lower(&ir, &Profile::all_linear()).pretty();
     check(&out);
-    assert!(out.contains("\"name\": \"get<Any?>\""), "{out}");
-    assert!(!out.contains("\"name\": \"get<Any>\""), "{out}");
-    let ir = text::parse(
-        "ir 1;\n\nclass Box {}\n\nclass S {\n  pick<T: Box>(): future<T>;\n  maybe<T: Box?>(): future<T>;\n}\n",
-    )
-    .unwrap();
-    let out = json::lower(&ir, &Profile::all_linear()).pretty();
-    check(&out);
-    assert!(out.contains("\"name\": \"get<Any>\""), "{out}");
-    assert!(out.contains("\"name\": \"get<Any?>\""), "{out}");
-    // Through another parameter and through an alias.
-    for (decl, member) in [
-        ("", "via<T, U: T>(): future<U>;"),
-        ("type Maybe = Box?;\n", "alias<T: Maybe>(): future<T>;"),
+    for name in [
+        "get<Any>",
+        "get<(Any,Result<Any>)>",
+        "get<Result<Any?>>",
+        "get<Any!>",
+        "get<Any?!>",
     ] {
-        let ir = text::parse(&format!(
-            "ir 1;\n\nclass Box {{}}\n{decl}\nclass S {{\n  {member}\n}}\n"
-        ))
-        .unwrap();
-        let out = json::lower(&ir, &Profile::all_linear()).pretty();
-        check(&out);
-        assert!(out.contains("\"name\": \"get<Any?>\""), "{member}:\n{out}");
-        assert!(!out.contains("\"name\": \"get<Any>\""), "{member}:\n{out}");
+        assert!(
+            out.contains(&format!("\"name\": \"{name}\"")),
+            "{name}:\n{out}"
+        );
     }
-    // A class's argument is `Any` however the parameter appears beside it.
-    let ir = text::parse(
-        "ir 1;\n\nclass Result<T> {}\n\nclass S {\n  pair<T>(): future<(T, Result<T>)>;\n  opt<T>(): future<Result<T?>>;\n}\n",
-    )
-    .unwrap();
-    let out = json::lower(&ir, &Profile::all_linear()).pretty();
-    check(&out);
-    assert!(
-        out.contains("\"name\": \"get<(Any?,Result<Any>)>\""),
-        "{out}"
-    );
-    assert!(out.contains("\"name\": \"get<Result<Any?>>\""), "{out}");
+    assert!(!out.contains("\"name\": \"get<Any?>\""), "{out}");
 }
 
 /// A future of a type parameter is read and resolved through the operations
-/// on its erasure: a type parameter names nothing in a protocol key. One
-/// with no bound admits none, so it erases to `Any?`.
+/// on its erasure: a type parameter names nothing in a protocol key.
 #[test]
 fn erased_future_ops() {
     let ir = text::parse(
@@ -276,7 +254,7 @@ fn erased_future_ops() {
         "get<Any?>",
         "resolve<Any?>",
         "get<Result<Any>>",
-        "get<arr<Any?>>",
+        "get<arr<Any>>",
         "get<str>",
         "get<Any>",
     ] {
@@ -292,12 +270,12 @@ fn erased_future_ops() {
     // A function type's and a nested optional's type parameters are
     // erased too.
     let ir2 = text::parse(
-        "ir 1;\n\nclass Kv {\n  call<T>(): future<fn(T) -> T>;\n  nested<T>(): future<T??>;\n}\n",
+        "ir 1;\n\nclass Kv {\n  call<T>(): future<fn(T) -> T>;\n  nested<T>(): future<T?!>;\n}\n",
     )
     .unwrap();
     let out2 = json::lower(&ir2, &Profile::all_linear()).pretty();
     check(&out2);
-    for name in ["get<fn(Any?)->Any?>", "get<Any??>"] {
+    for name in ["get<fn(Any)->Any>", "get<Any?!>"] {
         assert!(
             out2.contains(&format!("\"name\": \"{name}\"")),
             "{name}:\n{out2}"

@@ -62,11 +62,6 @@ function $str(v) {
   return v;
 }
 
-function $some(v, what) {
-  if (v === null || v === undefined) $fail(what, v);
-  return v;
-}
-
 // A class's value, or null when its path holds no function: its checks
 // then degrade to the interface test, and its arm tests never match (§8).
 function $class(C) {
@@ -816,8 +811,7 @@ function $h29(v, cx) {
     return [1, t8, 0, 0, 0, 0, 0, null];
   }
   {
-    const t9 = $some(v, "Any");
-    return [-1, 0, 0, 0, 0, 0, 0, t9];
+    return [-1, 0, 0, 0, 0, 0, 0, v];
   }
 }
 

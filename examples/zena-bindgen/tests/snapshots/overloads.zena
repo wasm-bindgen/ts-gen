@@ -14,6 +14,9 @@ declare function __tw_future_get<T>(future: externref): inline (i32, T);
 @external("tw:future", "get<Any?>", "tw, throws:err")
 declare function __tw_future_get_any(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<Any!>", "tw, throws:err")
+declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -135,6 +138,21 @@ function __tw_err_get_option<T>(future: externref, completer: Completer<Option<T
   return true;
 }
 
+// A `future<T!>`'s none is an `Any!`'s: `undefined` is read as a `T`.
+function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -151,6 +169,13 @@ export function __tw_await<T>(future: externref): Future<T> {
 export function __tw_await_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_option<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await_option` for a `future<T!>`. */
+export function __tw_await_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
       __tw_err_fail);
 }
 
@@ -184,6 +209,16 @@ export function __tw_promise_with<T>(
 
 export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
+}
+
+// A `future<Any>` crosses at `externref`, which spells `Any`, and its
+// value is an `externref | null` to Zena: `Any` holds `null`.
+export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
+  return await future;
+}
+
+export async function __tw_any_out(future: Future<externref | null>): Future<externref> {
+  return (await future) as externref;
 }
 
 // A wake is a hint: its awaiter may be gone, and `poll` reads the future
@@ -233,7 +268,7 @@ export extension class KV on externref {
   }
   getJson(key: String): Future<externref | null> {
     let r0 = __KV_getJson((this as externref), key);
-    return __tw_await<externref | null>(r0 as externref);
+    return __tw_any_in(__tw_await<externref>(r0 as externref));
   }
   put(key: String, value: KVValueKind): Future<void> {
     let (t1, t2) = __KVValueKind_encode(value);
@@ -363,19 +398,19 @@ export extension class Store on externref {
     let r0 = __Store_read2((this as externref), key, options);
     return __tw_await<String | null>(r0 as externref);
   }
-  readText(key: String, options: GetOptions<externref | null> | null): Future<String | null> {
+  readText(key: String, options: GetOptions<externref> | null): Future<String | null> {
     let r0 = __Store_readText((this as externref), key, options);
     return __tw_await<String | null>(r0 as externref);
   }
-  readJson<T>(key: String, options: GetOptions<externref | null> | null): Future<Option<T>> {
+  readJson<T>(key: String, options: GetOptions<externref> | null): Future<Option<T>> {
     let r0 = __Store_readJson<T>((this as externref), key, options);
-    return __tw_await_option<T>(r0);
+    return __tw_await_null<T>(r0);
   }
-  readArrayBuffer(key: String, options: GetOptions<externref | null> | null): Future<ArrayBuffer | null> {
+  readArrayBuffer(key: String, options: GetOptions<externref> | null): Future<ArrayBuffer | null> {
     let r0 = __Store_readArrayBuffer((this as externref), key, options);
     return __tw_await<ArrayBuffer | null>(r0 as externref);
   }
-  tail(options: GetOptions<externref | null> | null): String {
+  tail(options: GetOptions<externref> | null): String {
     return __Store_tail((this as externref), options);
   }
   open(reader: StoreReader | null): String {
@@ -383,11 +418,11 @@ export extension class Store on externref {
   }
   write(key: String, value: String): Future<Option<boolean>> {
     let r0 = __Store_write((this as externref), key, value);
-    return __tw_await_option<boolean>(r0 as externref);
+    return __tw_await_null<boolean>(r0 as externref);
   }
   write(key: String, value: String, options: StoreOptions): Future<Option<boolean>> {
     let r0 = __Store_write2((this as externref), key, value, options);
-    return __tw_await_option<boolean>(r0 as externref);
+    return __tw_await_null<boolean>(r0 as externref);
   }
   write(key: String, value: String, options: StoreWriteOptions): Future<boolean> {
     let r0 = __Store_write3((this as externref), key, value, options);
@@ -540,7 +575,7 @@ declare function __Node_remove(p0: externref): void;
 @external("tw:js/global", "Node#get:signal()", "tw")
 declare function __Node_signal(p0: externref): AbortSignal | null;
 
-@external("tw:js/global", "Node#set:signal(AbortSignal?)", "tw")
+@external("tw:js/global", "Node#set:signal(AbortSignal!)", "tw")
 declare function __Node_signal2(p0: externref, p1: AbortSignal | null): void;
 
 @external("tw:js/global", "Point.new()", "tw")
@@ -579,17 +614,17 @@ declare function __Store_read(p0: externref, p1: String): externref;
 @external("tw:js/global", "Store#read(str,PartialGetOptionsUndefined)", "tw")
 declare function __Store_read2(p0: externref, p1: String, p2: PartialGetOptionsUndefined): externref;
 
-@external("tw:js/global", "Store#readText(str,GetOptions<Any?>?)", "tw")
-declare function __Store_readText(p0: externref, p1: String, p2: GetOptions<externref | null> | null): externref;
+@external("tw:js/global", "Store#readText(str,GetOptions<Any>?)", "tw")
+declare function __Store_readText(p0: externref, p1: String, p2: GetOptions<externref> | null): externref;
 
-@external("tw:js/global", "Store#readJson<{T}>(str,GetOptions<Any?>?)", "tw")
-declare function __Store_readJson<T>(p0: externref, p1: String, p2: GetOptions<externref | null> | null): externref;
+@external("tw:js/global", "Store#readJson<{T}>(str,GetOptions<Any>?)", "tw")
+declare function __Store_readJson<T>(p0: externref, p1: String, p2: GetOptions<externref> | null): externref;
 
-@external("tw:js/global", "Store#readArrayBuffer(str,GetOptions<Any?>?)", "tw")
-declare function __Store_readArrayBuffer(p0: externref, p1: String, p2: GetOptions<externref | null> | null): externref;
+@external("tw:js/global", "Store#readArrayBuffer(str,GetOptions<Any>?)", "tw")
+declare function __Store_readArrayBuffer(p0: externref, p1: String, p2: GetOptions<externref> | null): externref;
 
-@external("tw:js/global", "Store#tail(GetOptions<Any?>?)", "tw, throws:err")
-declare function __Store_tail(p0: externref, p1: GetOptions<externref | null> | null): String;
+@external("tw:js/global", "Store#tail(GetOptions<Any>?)", "tw, throws:err")
+declare function __Store_tail(p0: externref, p1: GetOptions<externref> | null): String;
 
 @external("tw:js/global", "Store#open(StoreReader?)", "tw, throws:err")
 declare function __Store_open(p0: externref, p1: StoreReader | null): String;
@@ -690,13 +725,13 @@ declare function __rest(p0: String, p1: FixedArray<f64>): void;
 @external("tw:js/global", "optionalRest()", "tw, throws:err")
 declare function __optionalRest(): void;
 
-@external("tw:js/global", "optionalRest(str?,arr<Any?>)", "tw, throws:err")
+@external("tw:js/global", "optionalRest(str?,arr<Any>)", "tw, throws:err")
 declare function __optionalRest2(p0: String | null, p1: FixedArray<externref | null>): void;
 
-@external("tw:js/global", "tupleRest(fn(...arr<Any?>))", "tw, throws:err")
+@external("tw:js/global", "tupleRest(fn(...arr<Any>))", "tw, throws:err")
 declare function __tupleRest(p0: anyref): f64;
 
-@external("tw:js/global", "tupleRest(fn(...arr<Any?>),f64?,arr<Any?>)", "tw, throws:err")
+@external("tw:js/global", "tupleRest(fn(...arr<Any>),f64?,arr<Any>)", "tw, throws:err")
 declare function __tupleRest2(p0: anyref, p1: i32, p2: f64, p3: FixedArray<externref | null>): f64;
 
 @external("tw:js/global", "middle(str,f64?,str)", "tw, throws:err")
@@ -716,7 +751,7 @@ export function __NodeChildKind_encode(v: NodeChildKind | null): inline (i32, ex
   return (0, null);
 }
 
-@export("tw:call:fn(...arr<Any?>)", "tw")
+@export("tw:call:fn(...arr<Any>)", "tw")
 export function __tw_trampoline(env: anyref, p0_0: FixedArray<externref | null>): void {
   let f = env as (a0: FixedArray<externref | null>) => void;
   let a0: FixedArray<externref | null> = p0_0;

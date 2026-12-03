@@ -6,11 +6,11 @@ import {
 } from '../bindings.zena';
 
 /** The request and context a fetch handler is given. */
-export type Req = Request<externref | null, IncomingRequestCfProperties<externref | null>>;
-export type Ctx = ExecutionContext<externref | null>;
+export type Req = Request<externref, IncomingRequestCfProperties<externref>>;
+export type Ctx = ExecutionContext<externref>;
 
 /** The request a Durable Object's fetch is given. */
-export type ObjectReq = Request<externref | null, CfPropertiesBox>;
+export type ObjectReq = Request<externref, CfPropertiesBox>;
 
 /** A plain-text response with a status. */
 export function reply(status: u16, body: String): Response {

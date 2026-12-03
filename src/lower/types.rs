@@ -2,7 +2,7 @@
 //!
 //! Unions are read off as [`Leaf`]s, through aliases, so a parameter can
 //! expand them into overloads ([`super::callables`]) and any other position
-//! can join them into one type: `T?`, `T??`, or an enum.
+//! can join them into one type: `T?`, `T?!`, or an enum.
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -316,8 +316,8 @@ impl Named {
 /// How a joined union reads.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Read {
-    /// A member's own result: `null` and `undefined` stay distinct (`T??`)
-    /// under `--strict-nullable`, and a lone `null` asks for `@js(null)`.
+    /// A member's own result: `null` and `undefined` stay distinct (`T?!`)
+    /// under `--strict-nullable`, and a lone `null` asks for `T!`.
     Result,
     /// Anywhere else: one absence.
     Inner,
@@ -366,7 +366,7 @@ impl Lowerer<'_> {
                 self.warn(format!("{}: `null` alone reads as `Any?`", cx.location()));
                 T::Nullable(Box::new(T::Any), false)
             }
-            TypeRef::Any | TypeRef::Unknown => T::Nullable(Box::new(T::Any), false),
+            TypeRef::Any | TypeRef::Unknown => T::Any,
             // An interface, so the bridge tests for a non-null object.
             TypeRef::Object => self.stub("Object", Vec::new(), abi::ClassKind::Interface, cx),
             TypeRef::Symbol => self.stub("Symbol", Vec::new(), abi::ClassKind::Class, cx),
@@ -444,7 +444,7 @@ impl Lowerer<'_> {
     }
 
     /// A member result: `Promise<T>` is `future<T>`, and a union joins with
-    /// [`Read::Result`]. The flag asks for `@js(null)`.
+    /// [`Read::Result`]. The flag asks for `T!`.
     pub(crate) fn result(&mut self, t: &TypeRef, cx: &Tcx, optional: bool) -> (abi::Type, bool) {
         let t = if optional {
             TypeRef::union([t.clone(), TypeRef::Undefined])
@@ -452,6 +452,11 @@ impl Lowerer<'_> {
             t.clone()
         };
         let (ty, js_null) = self.join_type(&t, cx, Read::Result);
+        // The `?` is the member's, which `any` keeps as any type does.
+        let ty = match ty {
+            abi::Type::Any if optional => abi::Type::optional(ty, false),
+            ty => ty,
+        };
         // A future resolving to `null` reads it at the member, as a sync
         // result does.
         let js_null = js_null
@@ -465,7 +470,7 @@ impl Lowerer<'_> {
     }
 
     /// A [`result`](Self::result) nested in another type, which carries its
-    /// own `@js(null)`.
+    /// own `!`.
     fn nulled(&mut self, t: &TypeRef, cx: &Tcx) -> abi::Type {
         match self.result(t, cx, false) {
             (t, true) => super::callables::with_null(t),
@@ -764,8 +769,9 @@ impl Lowerer<'_> {
         named: Option<Named>,
     ) -> (abi::Type, bool) {
         use abi::Type as T;
+        // `any` holds `null` and `undefined`, so they add nothing to it.
         if l.top {
-            return (T::Nullable(Box::new(T::Any), false), false);
+            return (T::Any, false);
         }
         if cx.arg && l.buffer_only() {
             l.unfold_buffer();
@@ -836,18 +842,11 @@ impl Lowerer<'_> {
         if !(l.null || l.undefined) {
             return (value, false);
         }
-        let value = match value {
-            T::Nullable(inner, _) => *inner,
-            v => v,
-        };
-        let null = l.null && !l.undefined;
-        match read {
-            _ if l.null && l.undefined && value != T::Any && self.opts.strict_nullable => (
-                T::Nullable(Box::new(T::Nullable(Box::new(value), false)), false),
-                false,
-            ),
-            Read::Result => (T::Nullable(Box::new(value), false), null),
-            Read::Inner => (T::Nullable(Box::new(value), null), false),
+        match with_empties(value, l.null, l.undefined, self.opts.strict_nullable) {
+            T::Nullable(v, true) if read == Read::Result && !matches!(*v, T::Nullable(..)) => {
+                (T::Nullable(v, false), true)
+            }
+            t => (t, false),
         }
     }
 
@@ -1588,8 +1587,8 @@ impl Lowerer<'_> {
                         abi::Type::Array(_) => t,
                         t => abi::Type::Array(Box::new(t)),
                     }
-                } else if p.optional && !matches!(t, abi::Type::Nullable(_, _)) {
-                    abi::Type::Nullable(Box::new(t), false)
+                } else if p.optional {
+                    with_empties(t, false, true, self.opts.strict_nullable)
                 } else {
                     t
                 }
@@ -2052,7 +2051,7 @@ impl Lowerer<'_> {
                     };
                     self.type_arg(d, false, &dcx)
                 }
-                (None, None) => abi::Type::Nullable(Box::new(abi::Type::Any), false),
+                (None, None) => abi::Type::Any,
             };
             map.insert(p.name.clone(), t);
         }
@@ -2258,10 +2257,7 @@ impl Lowerer<'_> {
             "ArrayBufferLike" => self.reference(&["ArrayBuffer".to_string()], &[], cx),
             "Array" | "ReadonlyArray" => match args.first() {
                 Some(a) => abi::Type::Array(Box::new(self.inner(a, cx))),
-                None => abi::Type::Array(Box::new(abi::Type::Nullable(
-                    Box::new(abi::Type::Any),
-                    false,
-                ))),
+                None => abi::Type::Array(Box::new(abi::Type::Any)),
             },
             // The buffer type parameter is the TS lib's, with nothing to cross.
             _ if typed_array_scalar(name).is_some() => {
@@ -2309,7 +2305,7 @@ impl Lowerer<'_> {
         };
         let value = match args.get(1) {
             Some(v) => self.inner(v, &cx.arg()),
-            None => abi::Type::Nullable(Box::new(abi::Type::Any), false),
+            None => abi::Type::Any,
         };
         self.taken.insert(name.to_string());
         self.declared.insert((None, vec![name.to_string()]));
@@ -2329,7 +2325,7 @@ impl Lowerer<'_> {
     ) -> abi::Type {
         if let Some((lib, arity, _)) = self.lib_types.get(name).cloned() {
             self.with_used.insert(lib);
-            args.resize(arity, abi::Type::Nullable(Box::new(abi::Type::Any), false));
+            args.resize(arity, abi::Type::Any);
             return abi::Type::Named(abi::TypeRef {
                 path: self.global_path(name.split('.').map(String::from).collect(), &cx.place),
                 args,
@@ -2506,6 +2502,32 @@ impl Lowerer<'_> {
 
 pub(crate) fn abi_scalar(s: crate::ir::AbiScalar) -> abi::Scalar {
     abi::Scalar::from_name(s.as_str()).expect("every tag scalar is an IR scalar")
+}
+
+/// `t` without the empties written on it, and whether it had a `?` and a
+/// `!`.
+pub(crate) fn split_empties(mut t: abi::Type) -> (abi::Type, bool, bool) {
+    let (mut undefined, mut null) = (false, false);
+    while let abi::Type::Nullable(inner, n) = t {
+        undefined |= !n;
+        null |= n;
+        t = *inner;
+    }
+    (t, undefined, null)
+}
+
+/// `t` under a TS union's `null` and `undefined`, beside the empties it
+/// has: the two together are `T?`, or `T?!` under `--strict-nullable`
+/// (IR.md §9).
+pub(crate) fn with_empties(t: abi::Type, null: bool, undefined: bool, strict: bool) -> abi::Type {
+    use abi::Type as T;
+    let (t, had_undefined, had_null) = split_empties(t);
+    match (undefined || had_undefined, null || had_null) {
+        (false, false) => t,
+        (true, true) if strict && t != T::Any => T::optional(T::optional(t, false), true),
+        (true, _) => T::optional(t, false),
+        (false, true) => T::optional(t, true),
+    }
 }
 
 /// A type argument: the box of an unboxed type (IR.md §13).

@@ -4,7 +4,7 @@
 //! evaluates type-level constructs. Lowering makes the TypeScript-level
 //! decisions the IR leaves out: unions in parameters expand into overloads,
 //! constants move into `@js(args = (...))`, other unions become enums, and
-//! `null`/`undefined` become `T?`, `@js(null) T?` or `T??`. The result
+//! `null`/`undefined` become `T?`, `T!` or `T?!`. The result
 //! is one canonical IR per input, independent of any language generator.
 
 mod assoc;
@@ -52,7 +52,7 @@ pub struct Options {
     /// Lib IRs that declare the lib types the input references, instead
     /// of stubs (`with`, §5).
     pub with: Vec<abi::Ir>,
-    /// `T | null | undefined` keeps three states as `T??`. Otherwise it's
+    /// `T | null | undefined` keeps three states as `T?!`. Otherwise it's
     /// `T?`, writing `undefined`, which TS accepts there (§9).
     pub strict_nullable: bool,
     /// Keep `K extends keyof M` and `M[K]` as written (§13). Otherwise

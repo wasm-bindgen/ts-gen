@@ -16,6 +16,12 @@ globalThis.mistyped = globalThis.mistypedAs = () =>
   new Promise((resolve) => setTimeout(resolve, 1, 'text'));
 globalThis.maybe = globalThis.maybeAs = globalThis.maybeOf = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? 'text' : n));
+globalThis.orNull = globalThis.orNullOf = (n) =>
+  new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? null : n));
+globalThis.anyOf = (n) =>
+  new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? null : 'text'));
+globalThis.pick = (n) => (n < 0 ? undefined : n === 0 ? null : 'text');
+globalThis.which = (x) => (x === undefined ? 'undefined' : x === null ? 'null' : x);
 
 // What the loop throws, where no promise carries it.
 process.on('uncaughtException', () => {});

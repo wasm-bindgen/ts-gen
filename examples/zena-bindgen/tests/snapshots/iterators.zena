@@ -38,13 +38,13 @@ export class ErrException extends Error {
 
 export extension class Iterator<T> on externref {
   new __wrap(value: externref) : super(value);
-  next(rest: FixedArray<externref | null>): externref {
+  next(rest: FixedArray<externref | null>): externref | null {
     return __Iterator_next<T>((this as externref), rest);
   }
   /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */
   step(): inline (true, T) | inline (false, _) {
     let rest: FixedArray<externref | null> = [];
-    let result = new IteratorYieldResult<T>.__wrap(__Iterator_next<T>((this as externref), rest));
+    let result = new IteratorYieldResult<T>.__wrap(__Iterator_next<T>((this as externref), rest) as externref);
     let done = result.done;
     if (done is Some<boolean> && done.value) {
       return (false, _);
@@ -99,7 +99,7 @@ declare function __IteratorYieldResult_done<TYield>(p0: externref): i32;
 declare function __IteratorYieldResult_value<TYield>(p0: externref): TYield;
 
 @external("tw:js/global", "Iterator#next<{T}>(arr<Any?>)", "tw, throws:err")
-declare function __Iterator_next<T>(p0: externref, p1: FixedArray<externref | null>): externref;
+declare function __Iterator_next<T>(p0: externref, p1: FixedArray<externref | null>): externref | null;
 
 @external("tw:js/global", "IterableIterator#iterator<{T}>()", "tw, throws:err")
 declare function __IterableIterator_iterator<T>(p0: externref): IterableIterator<T>;

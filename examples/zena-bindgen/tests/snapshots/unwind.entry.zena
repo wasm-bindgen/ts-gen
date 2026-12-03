@@ -2,8 +2,8 @@
 // The IR's exports, under their keys, over the app's functions.
 
 import { Future } from 'zena:async';
-import { __tw_promise } from "./unwind.zena";
-import { after, before, mistypedValue, mistypedValueAs, optionalValue, optionalValueAs, optionalValueOf, sync, typedAfter } from "./app.zena";
+import { __tw_any_out, __tw_promise } from "./unwind.zena";
+import { after, anyNull, anyValue, before, mistypedValue, mistypedValueAs, nullValue, nullValueOf, optionalValue, optionalValueAs, optionalValueOf, sync, threeStates, typedAfter } from "./app.zena";
 
 @export("sync()", "tw")
 export function __export_sync(): String {
@@ -57,4 +57,34 @@ export function __export_optionalValueAs(): externref {
 export function __export_optionalValueOf(): externref {
   let result: Future<String> = optionalValueOf();
   return __tw_promise<String>(result);
+}
+
+@export("nullValue()", "tw")
+export function __export_nullValue(): externref {
+  let result: Future<String> = nullValue();
+  return __tw_promise<String>(result);
+}
+
+@export("nullValueOf()", "tw")
+export function __export_nullValueOf(): externref {
+  let result: Future<String> = nullValueOf();
+  return __tw_promise<String>(result);
+}
+
+@export("anyValue()", "tw")
+export function __export_anyValue(): externref {
+  let result: Future<String> = anyValue();
+  return __tw_promise<String>(result);
+}
+
+@export("anyNull()", "tw")
+export function __export_anyNull(): externref {
+  let result: Future<externref | null> = anyNull();
+  return __tw_promise<externref>(__tw_any_out(result));
+}
+
+@export("threeStates()", "tw")
+export function __export_threeStates(): String {
+  let result: String = threeStates();
+  return result;
 }

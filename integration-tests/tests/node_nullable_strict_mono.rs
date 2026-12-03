@@ -2,7 +2,7 @@
 
 #![cfg(target_arch = "wasm32")]
 
-// Under `--strict-nullable` the IR keeps `T | null | undefined` as `T??`:
+// Under `--strict-nullable` the IR keeps `T | null | undefined` as `T?!`:
 // a write sends each state, and a read tells a received `null` from a
 // received `undefined`. The pinned wasm-bindgen crosses only
 // per-monomorphization's `Nullable<Option<T>>` for it, and the released one

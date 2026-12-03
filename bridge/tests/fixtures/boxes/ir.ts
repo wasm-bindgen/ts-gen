@@ -16,6 +16,6 @@ class Probe {
   arr(v: Arr<str>): Arr<str>;
   tup(v: Tuple<u32, str>): Tuple<u32, str>;
   num(v: F64): F64;
-  nopt(v: @js(null) Str?);
-  nested(v: Str??): Str??;
+  nopt(v: Str!);
+  nested(v: Str?!): Str?!;
 }

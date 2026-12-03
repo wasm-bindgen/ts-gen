@@ -7,7 +7,7 @@ interface Entry {
   get created(): Date;
   get tags(): Map<Str, F64>;
   get body(): Uint8Array;
-  get pattern(): @js(null) RegExp?;
+  get pattern(): RegExp!;
   get other(): WeakRef<Entry>;
 }
 

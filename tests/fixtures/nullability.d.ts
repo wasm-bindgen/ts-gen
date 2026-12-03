@@ -2,7 +2,7 @@
 
 // Every combination of `null` and `undefined` a declaration can admit, at
 // top-level and inner positions. Reads are `Option<T>`, but for the
-// `strict` snapshot's `T??` (`Option<Nullable<T>>`); writes take
+// `strict` snapshot's `T?!` (`Option<Nullable<T>>`); writes take
 // `null` as an arm of its own (`f(x)` and `f_with_null()`), and `undefined`
 // in an omittable parameter as omission (`f()`), or as `None` on its first
 // arm when a later argument follows it. The mono fixture shares this file,

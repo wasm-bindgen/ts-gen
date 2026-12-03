@@ -42,7 +42,7 @@ for (const v of ["s", 5, {}, undefined, null]) {
 L.balanced(() => L.throwsType(() => L.call("unbox:str", L.call("Probe#take(Str)", p, undefined)), /str/));
 
 // A `T?` box is none on either empty, which tw:unbox reads as none, and a
-// `T??` box's outer none is undefined.
+// `T?!` box's outer none is undefined.
 for (const [v, nullish, undef] of [
   [undefined, 1, 1],
   [null, 1, 0],
@@ -68,19 +68,19 @@ assert.equal(L.call("false:"), false);
 assert.equal(L.call("box:bool?", 2), undefined);
 assert.equal(L.call("box:bool?", 1), true);
 
-// A box crosses faithfully, except that a `@js(null) T?` writes unit as
-// null. A received null passed back stays null, a `T??` box keeps both
+// A box crosses faithfully, except that a `T!` writes unit as
+// null. A received null passed back stays null, a `T?!` box keeps both
 // nones, and an erased position stores unit as undefined.
 for (const [v, seen] of [
   [unit, null],
   [null, null],
   ["s", "s"],
 ]) {
-  L.call("Probe#nopt(Str?)", p, v);
+  L.call("Probe#nopt(Str!)", p, v);
   assert.equal(p.seen, seen);
 }
 for (const v of [unit, null, "s"]) {
-  assert.equal(L.call("Probe#nested(Str??)", p, v), v);
+  assert.equal(L.call("Probe#nested(Str?!)", p, v), v);
   assert.equal(p.seen, v);
 }
 {

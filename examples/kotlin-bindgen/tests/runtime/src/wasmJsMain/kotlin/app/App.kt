@@ -28,6 +28,12 @@ fun probe_check(n: UInt): UInt = when (n) {
 /** Whether a `Str?` box is none: either empty. */
 fun probe_absent(v: JsString?): Boolean = v == null
 
+/** Whether an `Any` is null to Kotlin: it takes either empty, and Kotlin reads `undefined` as null. */
+fun probe_anyNone(v: JsAny?): Boolean = v == null
+
+/** A `str?!` is one nullable: either none reads as null, and null is written as `undefined`. */
+fun probe_pairs(): String = listOf(probe.ext.pair(null), probe.ext.pair("x"), probe.ext.pair(null)).joinToString(",")
+
 /** Whether an import's `Str?` box result of `undefined` reads as none. */
 fun probe_imported(): Boolean = probe.ext.none() == null
 
@@ -61,7 +67,7 @@ fun probe_callBoxed(f: JsAny?, x: UInt): UInt = f!!.toFnUIntToUInt()(x)
 /** A `Str?` box's none, `ref.null`, which JS sees as `undefined`. */
 fun probe_none(): JsString? = null
 
-/** Writes none to a default and a `@js(null)` `Str?` box. */
+/** Writes none to a `Str?` and a `Str!` box. */
 fun probe_writeNones() {
     probe.ext.seen(null)
     probe.ext.seenNull(null)

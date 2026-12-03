@@ -14,6 +14,9 @@ declare function __tw_future_get<T>(future: externref): inline (i32, T);
 @external("tw:future", "get<Any?>", "tw, throws:err")
 declare function __tw_future_get_any(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<Any!>", "tw, throws:err")
+declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -135,6 +138,21 @@ function __tw_err_get_option<T>(future: externref, completer: Completer<Option<T
   return true;
 }
 
+// A `future<T!>`'s none is an `Any!`'s: `undefined` is read as a `T`.
+function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -151,6 +169,13 @@ export function __tw_await<T>(future: externref): Future<T> {
 export function __tw_await_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_option<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await_option` for a `future<T!>`. */
+export function __tw_await_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
       __tw_err_fail);
 }
 
@@ -184,6 +209,16 @@ export function __tw_promise_with<T>(
 
 export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
+}
+
+// A `future<Any>` crosses at `externref`, which spells `Any`, and its
+// value is an `externref | null` to Zena: `Any` holds `null`.
+export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
+  return await future;
+}
+
+export async function __tw_any_out(future: Future<externref | null>): Future<externref> {
+  return (await future) as externref;
 }
 
 // A wake is a hint: its awaiter may be gone, and `poll` reads the future
@@ -1079,7 +1114,7 @@ export extension class Done<R> on externref {
 }
 
 export extension class Stepper<T, R> on externref {
-  next(): externref {
+  next(): externref | null {
     return __Stepper_next<T, R>((this as externref));
   }
 }
@@ -1093,7 +1128,7 @@ export extension class View on externref {
   new newWithValueAndOffsetAndLength(value: externref | null, offset: f64, length: f64) : super(__View_new3(value, offset, length));
 }
 
-export extension class Pipe<I = externref | null, O = externref | null> on externref {
+export extension class Pipe<I = externref, O = externref> on externref {
   new __wrap(value: externref) : super(value);
   write(chunk: I): O {
     return __Pipe_write<I, O>((this as externref), chunk);
@@ -1364,9 +1399,9 @@ export extension class Sizes on externref {
 }
 
 export extension class Ai on externref {
-  run(model: String, inputs: externref): Future<externref> {
+  run(model: String, inputs: externref | null): Future<externref | null> {
     let r0 = __Ai_run((this as externref), model, inputs);
-    return __tw_await<externref>(r0 as externref);
+    return __tw_any_in(__tw_await<externref>(r0 as externref));
   }
   size(key: String): F64OrStr {
     let (r0, r1, r2) = __Ai_size((this as externref), key);
@@ -1495,7 +1530,7 @@ declare function __RoundingOptions_plural2(p0: externref, p1: Plural): void;
 @external("tw:js/global", "RoundingOptions#get:unit<DateUnitOrTimeUnit>()", "tw")
 declare function __RoundingOptions_unit(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DateUnitOrTimeUnit>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<DateUnitOrTimeUnit>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit2(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<DateUnitOrTimeUnit>()", "tw")
@@ -1528,7 +1563,7 @@ declare function __RoundingOptions_plural4(p0: externref, p1: PluralExcludeTimeU
 @external("tw:js/global", "RoundingOptions#get:unit<ExcludeTimeUnitHour>()", "tw")
 declare function __RoundingOptions_unit3(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<ExcludeTimeUnitHour>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<ExcludeTimeUnitHour>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit4(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<ExcludeTimeUnitHour>()", "tw")
@@ -1561,7 +1596,7 @@ declare function __RoundingOptions_plural6(p0: externref, p1: PluralDateUnit): v
 @external("tw:js/global", "RoundingOptions#get:unit<DateUnit>()", "tw")
 declare function __RoundingOptions_unit5(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DateUnit>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<DateUnit>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit6(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<DateUnit>()", "tw")
@@ -1594,7 +1629,7 @@ declare function __RoundingOptions_plural8(p0: externref, p1: PluralTimeUnit): v
 @external("tw:js/global", "RoundingOptions#get:unit<TimeUnit>()", "tw")
 declare function __RoundingOptions_unit7(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<TimeUnit>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<TimeUnit>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit8(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<TimeUnit>()", "tw")
@@ -1627,7 +1662,7 @@ declare function __RoundingOptions_plural10(p0: externref, p1: PluralYearOrMonth
 @external("tw:js/global", "RoundingOptions#get:unit<YearOrMonth>()", "tw")
 declare function __RoundingOptions_unit9(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<YearOrMonth>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<YearOrMonth>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit10(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<YearOrMonth>()", "tw")
@@ -1660,7 +1695,7 @@ declare function __RoundingOptions_plural12(p0: externref, p1: PluralHour): void
 @external("tw:js/global", "RoundingOptions#get:unit<Hour>()", "tw")
 declare function __RoundingOptions_unit11(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<Hour>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<Hour>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit12(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<Hour>()", "tw")
@@ -1693,7 +1728,7 @@ declare function __RoundingOptions_plural14(p0: externref, p1: PluralDayOrTimeUn
 @external("tw:js/global", "RoundingOptions#get:unit<DayOrTimeUnit>()", "tw")
 declare function __RoundingOptions_unit13(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DayOrTimeUnit>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<DayOrTimeUnit>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit14(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<DayOrTimeUnit>()", "tw")
@@ -1726,7 +1761,7 @@ declare function __RoundingOptions_plural16(p0: externref, p1: PluralMonthOrDay)
 @external("tw:js/global", "RoundingOptions#get:unit<MonthOrDay>()", "tw")
 declare function __RoundingOptions_unit15(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<MonthOrDay>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<MonthOrDay>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit16(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<MonthOrDay>()", "tw")
@@ -1759,7 +1794,7 @@ declare function __RoundingOptions_plural18(p0: externref, p1: PluralHourOrMinut
 @external("tw:js/global", "RoundingOptions#get:unit<HourOrMinute>()", "tw")
 declare function __RoundingOptions_unit17(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<HourOrMinute>(PluralizeUnits?)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<HourOrMinute>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit18(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<HourOrMinute>()", "tw")
@@ -1802,7 +1837,7 @@ declare function __Done_new<R>(): externref;
 declare function __Done_result<R>(p0: externref): R;
 
 @external("tw:js/global", "Stepper#next<{T},{R}>()", "tw, throws:err")
-declare function __Stepper_next<T, R>(p0: externref): externref;
+declare function __Stepper_next<T, R>(p0: externref): externref | null;
 
 @external("tw:js/global", "View.new(Store)", "tw, throws:err")
 declare function __View_new(p0: Store): externref;
@@ -1810,7 +1845,7 @@ declare function __View_new(p0: Store): externref;
 @external("tw:js/global", "View.new(Store,f64)", "tw, throws:err")
 declare function __View_new2(p0: Store, p1: f64): externref;
 
-@external("tw:js/global", "View.new(Any?,f64,f64)", "tw, throws:err")
+@external("tw:js/global", "View.new(Any,f64,f64)", "tw, throws:err")
 declare function __View_new3(p0: externref | null, p1: f64, p2: f64): externref;
 
 @external("tw:js/global", "Pipe#write<{I},{O}>(I)", "tw, throws:err")
@@ -1985,7 +2020,7 @@ declare function __Sizes_label(p0: externref): String;
 declare function __Sizes_label2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Ai#run(Name,AiModelList[Name][\"inputs\"])", "tw")
-declare function __Ai_run(p0: externref, p1: String, p2: externref): externref;
+declare function __Ai_run(p0: externref, p1: String, p2: externref | null): externref;
 
 @external("tw:js/global", "Ai#size(K)", "tw, throws:err")
 declare function __Ai_size(p0: externref, p1: String): inline (i32, f64, externref | null);
