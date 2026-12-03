@@ -49,7 +49,9 @@ use crate::typemap::{self, CodegenContext, TypePosition};
 use crate::PromiseReturns;
 use ts_gen::ir::{ModuleContext, Nullability, Param, SharedMemory, Throws, TypeRef};
 use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::naming::{ident_chars, snake_ident, to_snake_case, LocalScope, Suffix};
+use ts_gen::util::naming::{
+    ident_chars, literal_snake, snake_ident, to_snake_case, LocalScope, Suffix,
+};
 
 /// What kind of callable an emitter is producing — drives default-naming
 /// (`new`, `set_x`, snake-case, …) and which `wasm_bindgen` attributes to
@@ -1024,7 +1026,7 @@ pub(crate) fn build_signatures_postfixed(
                 let tag = arm
                     .values
                     .iter()
-                    .map(|(_, v)| to_snake_case(v))
+                    .map(|(_, v)| literal_snake(v))
                     .collect::<Vec<_>>()
                     .join("_");
                 let candidate =
@@ -1065,7 +1067,7 @@ pub(crate) fn build_signatures_postfixed(
             let literals: Vec<String> = arm.values.iter().map(|(_, v)| v.clone()).collect();
             let tag = literals
                 .iter()
-                .map(|l| to_snake_case(l))
+                .map(|l| literal_snake(l))
                 .collect::<Vec<_>>()
                 .join("_");
             let candidate = public_rust_name(&format!("{base}_{tag}{}{postfix}", exp.name_suffix));

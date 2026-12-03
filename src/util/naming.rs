@@ -104,6 +104,20 @@ pub fn snake_ident(js_name: &str) -> String {
     ident_chars(&to_snake_case(js_name))
 }
 
+/// The `snake_case` name part a string literal gives a binding: its words,
+/// which the characters an identifier can't hold separate (`text/plain` →
+/// `text_plain`), or `empty` for a literal without any.
+pub fn literal_snake(literal: &str) -> String {
+    let words: Vec<&str> = literal
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    match to_snake_case(&words.join("_")) {
+        name if name.is_empty() => "empty".to_string(),
+        name => name,
+    }
+}
+
 /// The characters of `name` a Rust identifier can hold.
 pub fn ident_chars(name: &str) -> String {
     name.chars()
@@ -405,6 +419,19 @@ mod tests {
         assert_eq!(to_snake_case("Uint8ClampedArray"), "uint8_clamped_array");
         assert_eq!(to_snake_case("BigInt64Array"), "big_int64_array");
         assert_eq!(to_snake_case("Float64"), "float64");
+    }
+
+    #[test]
+    fn test_literal_snake() {
+        assert_eq!(literal_snake("arrayBuffer"), "array_buffer");
+        assert_eq!(literal_snake("Set-Cookie"), "set_cookie");
+        assert_eq!(literal_snake("utf-8"), to_snake_case("utf-8"));
+        assert_eq!(literal_snake("a/b"), "a_b");
+        assert_eq!(literal_snake("a.b:c"), "a_b_c");
+        assert_eq!(literal_snake("image/*"), "image");
+        assert_eq!(literal_snake("9lives"), "9_lives");
+        assert_eq!(literal_snake(""), "empty");
+        assert_eq!(literal_snake(" / "), "empty");
     }
 
     #[test]

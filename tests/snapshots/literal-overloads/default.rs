@@ -1060,6 +1060,126 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "store")]
     pub fn try_store() -> Result<Store, JsValue>;
 }
+#[wasm_bindgen(module = "literal-overloads")]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Markup;
+    #[wasm_bindgen(method, js_name = "create")]
+    fn __create_http_www_w3_org1999_xhtml(this: &Markup, ns: &str, name: &str) -> String;
+    #[wasm_bindgen(method, catch, js_name = "create")]
+    fn __try_create_http_www_w3_org1999_xhtml(
+        this: &Markup,
+        ns: &str,
+        name: &str,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "create")]
+    fn __create_http_www_w3_org2000_svg(this: &Markup, ns: &str, name: &str) -> f64;
+    #[wasm_bindgen(method, catch, js_name = "create")]
+    fn __try_create_http_www_w3_org2000_svg(
+        this: &Markup,
+        ns: &str,
+        name: &str,
+    ) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, js_name = "accept")]
+    fn __accept(this: &Markup, r#type: &str);
+    #[wasm_bindgen(method, catch, js_name = "accept")]
+    fn __try_accept(this: &Markup, r#type: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, js_name = "parse")]
+    fn __parse_text_plain_with_options(this: &Markup, options: &GetOptions) -> String;
+    #[wasm_bindgen(method, catch, js_name = "parse")]
+    fn __try_parse_text_plain_with_options(
+        this: &Markup,
+        options: &GetOptions,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, js_name = "parse")]
+    fn __parse_image_with_options(this: &Markup, options: &GetOptions) -> f64;
+    #[wasm_bindgen(method, catch, js_name = "parse")]
+    fn __try_parse_image_with_options(this: &Markup, options: &GetOptions) -> Result<f64, JsValue>;
+}
+impl Markup {
+    pub fn create_http_www_w3_org1999_xhtml(&self, name: &str) -> String {
+        self.__create_http_www_w3_org1999_xhtml("http://www.w3.org/1999/xhtml", name)
+    }
+    pub fn try_create_http_www_w3_org1999_xhtml(&self, name: &str) -> Result<String, JsValue> {
+        self.__try_create_http_www_w3_org1999_xhtml("http://www.w3.org/1999/xhtml", name)
+    }
+    pub fn create_http_www_w3_org2000_svg(&self, name: &str) -> f64 {
+        self.__create_http_www_w3_org2000_svg("http://www.w3.org/2000/svg", name)
+    }
+    pub fn try_create_http_www_w3_org2000_svg(&self, name: &str) -> Result<f64, JsValue> {
+        self.__try_create_http_www_w3_org2000_svg("http://www.w3.org/2000/svg", name)
+    }
+    pub fn accept_text_plain(&self) {
+        self.__accept("text/plain")
+    }
+    pub fn accept_a_b_c(&self) {
+        self.__accept("a.b:c")
+    }
+    pub fn accept_empty(&self) {
+        self.__accept("")
+    }
+    pub fn try_accept_text_plain(&self) -> Result<(), JsValue> {
+        self.__try_accept("text/plain")
+    }
+    pub fn try_accept_a_b_c(&self) -> Result<(), JsValue> {
+        self.__try_accept("a.b:c")
+    }
+    pub fn try_accept_empty(&self) -> Result<(), JsValue> {
+        self.__try_accept("")
+    }
+    pub fn parse_text_plain_with_options(&self, options: &GetOptions) -> String {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("text/plain"),
+        );
+        self.__parse_text_plain_with_options(::wasm_bindgen::JsCast::unchecked_ref(&options))
+    }
+    pub fn try_parse_text_plain_with_options(
+        &self,
+        options: &GetOptions,
+    ) -> Result<String, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("text/plain"),
+        );
+        self.__try_parse_text_plain_with_options(::wasm_bindgen::JsCast::unchecked_ref(&options))
+    }
+    pub fn parse_image_with_options(&self, options: &GetOptions) -> f64 {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("image/*"),
+        );
+        self.__parse_image_with_options(::wasm_bindgen::JsCast::unchecked_ref(&options))
+    }
+    pub fn try_parse_image_with_options(&self, options: &GetOptions) -> Result<f64, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("image/*"),
+        );
+        self.__try_parse_image_with_options(::wasm_bindgen::JsCast::unchecked_ref(&options))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KVNamespaceKind {

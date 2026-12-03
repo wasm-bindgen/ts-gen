@@ -114,3 +114,15 @@ export interface Store {
   lock(how: { mode: "exclusive" }): string;
 }
 export declare function store(): Store;
+
+// A literal that isn't an identifier names its arm by its words, and one
+// without any is `empty`.
+export interface Markup {
+  create(ns: "http://www.w3.org/1999/xhtml", name: string): string;
+  create(ns: "http://www.w3.org/2000/svg", name: string): number;
+  accept(type: "text/plain"): void;
+  accept(type: "a.b:c"): void;
+  accept(type: ""): void;
+  parse(options: GetOptions<"text/plain">): string;
+  parse(options: GetOptions<"image/*">): number;
+}
