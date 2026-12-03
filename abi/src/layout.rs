@@ -1017,30 +1017,32 @@ impl<'a> Layouts<'a> {
                 }
             }
             // `t` is the `T?` of a `T??`.
-            Type::Nullable(inner, _) if nullable => match unboxed(inner) {
-                // Under `box-none = null`, a box's one none is `ref.null`.
-                Some(_) if p.box_none == BoxNone::Null => {
-                    let w = format!(
-                        "a `{}?` box is `{}` under `box-none = null`: its two nones are one",
-                        self.keys.ty(t, cx),
-                        self.keys.ty(t, cx)
-                    );
-                    let mut ws = self.warnings.borrow_mut();
-                    if !ws.contains(&w) {
-                        ws.push(w);
+            Type::Nullable(inner, _) if nullable => {
+                match unboxed(&self.keys.symbols.head(inner, cx)) {
+                    // Under `box-none = null`, a box's one none is `ref.null`.
+                    Some(_) if p.box_none == BoxNone::Null => {
+                        let w = format!(
+                            "a `{}?` box is `{}` under `box-none = null`: its two nones are one",
+                            self.keys.ty(t, cx),
+                            self.keys.ty(t, cx)
+                        );
+                        let mut ws = self.warnings.borrow_mut();
+                        if !ws.contains(&w) {
+                            ws.push(w);
+                        }
+                        drop(ws);
+                        return self.kind(inner, cx, flow, true);
                     }
-                    drop(ws);
-                    return self.kind(inner, cx, flow, true);
+                    Some(inner) => {
+                        let inner = Type::Nullable(Box::new(inner), false);
+                        host(Host::Box(Box::new(self.lower(&inner, cx, Flow::ToLang)?)))
+                    }
+                    None => Kind::Enum {
+                        layout: self.nested(t, cx, flow)?,
+                        nullable: false,
+                    },
                 }
-                Some(inner) => {
-                    let inner = Type::Nullable(Box::new(inner), false);
-                    host(Host::Box(Box::new(self.lower(&inner, cx, Flow::ToLang)?)))
-                }
-                None => Kind::Enum {
-                    layout: self.nested(t, cx, flow)?,
-                    nullable: false,
-                },
-            },
+            }
             Type::Nullable(inner, _) => return self.kind(inner, cx, flow, true),
             Type::Named(r) => match self.keys.symbols.resolve(&r.path, cx) {
                 Some(Target::Decl(loc, TypeDecl::Alias(_))) => {
@@ -1110,11 +1112,13 @@ impl<'a> Layouts<'a> {
     }
 
     fn type_arg(&self, t: &Type, cx: &Context<'_>) -> TypeArg {
-        let (t, nullable) = match t {
-            Type::Nullable(inner, _) => (&**inner, true),
+        // An alias names what it expands to (§3), under its `?` too.
+        let head = |t: &Type| self.keys.symbols.head(t, cx);
+        let (t, nullable) = match head(t) {
+            Type::Nullable(inner, _) => (head(&inner), true),
             t => (t, false),
         };
-        let of = match t {
+        let of = match &t {
             Type::Any => ArgOf::Any,
             Type::Str | Type::StrBox => ArgOf::Box("str"),
             Type::BigInt | Type::BigIntBox => ArgOf::Box("bigint"),

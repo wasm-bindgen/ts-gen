@@ -25,6 +25,7 @@ pub fn ir(src: &mut Source) -> Ir {
         next: 0,
         no_alias: false,
         alias_args: false,
+        alias_body: false,
         wired: false,
         enums_before: None,
     };
@@ -124,8 +125,11 @@ struct Valid<'s, 'a> {
     /// Inside a reference's arguments to an alias, where no payload enum
     /// is named either: its payloads could name the alias (the README's gaps).
     alias_args: bool,
-    /// Inside an array's element or an alias's arguments, where no type
-    /// is `unit` or a literal type (the README's gaps).
+    /// Inside an alias's body, where `?` applies to no type parameter: an
+    /// argument could be `unit`, or have its own (the README's gaps).
+    alias_body: bool,
+    /// Inside an array's element, or an alias's arguments or body, where
+    /// no type is `unit` or a literal type (the README's gaps).
     wired: bool,
     /// Inside an enum's payload, the enums it can name: those declared
     /// before it, so that no enum holds itself.
@@ -274,7 +278,12 @@ impl Valid<'_, '_> {
                     2 => Some(Bound::Subtype(Type::Any)),
                     3 if !self.world.classes.is_empty() => {
                         let c = self.src.below(self.world.classes.len());
-                        Some(Bound::Subtype(self.class_ref(c, &[])))
+                        // An alias's body can take the bound as its
+                        // argument, so it has no literal type either.
+                        let outer = std::mem::replace(&mut self.wired, true);
+                        let bound = self.class_ref(c, &[]);
+                        self.wired = outer;
+                        Some(Bound::Subtype(bound))
                     }
                     _ => Some(Bound::In(match self.src.below(3) {
                         0 => vec![Type::StrBox, Type::Scalar(Scalar::F64)],
@@ -450,6 +459,10 @@ impl Valid<'_, '_> {
         }
         if inner == Type::Unit {
             inner = Type::Str;
+        }
+        let param = |t: &Type| matches!(t, Type::Named(r) if r.args.is_empty() && scope.contains(&r.path.segments[0]));
+        if self.alias_body && param(&inner) {
+            return inner;
         }
         match self.src.below(4) {
             // `@js(null)` isn't for a `T??` or its inner `T?` (§9), and
@@ -937,9 +950,9 @@ impl Valid<'_, '_> {
                 })
                 .collect();
             let scope: Vec<String> = tparams.iter().map(|p| p.name.clone()).collect();
-            self.no_alias = true;
+            (self.no_alias, self.wired, self.alias_body) = (true, true, true);
             let ty = self.alias_body(&scope);
-            self.no_alias = false;
+            (self.no_alias, self.wired, self.alias_body) = (false, false, false);
             out.put(
                 home,
                 Decl::Alias(Alias {

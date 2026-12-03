@@ -28,6 +28,9 @@ change for four minutes.
 | `validate-rejects` | a valid IR with one rule broken is rejected, for that rule |
 | `layout-total` | a valid IR has a layout for every member and a JSON lowering, under any profile |
 | `bridge-total` | a valid IR's bridge generates, or isn't supported yet; its module validates and its glue parses |
+| `order-invariant` | declarations in another order have the same keys and signatures |
+| `alias-transparent` | an IR with its aliases written out has the same keys and signatures |
+| `spelling-reads-back` | a type's canonical spelling parses, to a type spelled the same |
 
 ## How a case is made
 
@@ -91,18 +94,38 @@ Fixing one means deleting its step.
   h(a: List<E>);             // validates; "`arr<str>` reaches itself", in its layout
   ```
 
-* **An array element with no wire value.** `gen::valid` puts no `unit`
-  and no literal type inside an array's element, or in an alias's
-  arguments. `arr<unit>` is invalid (§3), but only as written: the same
-  element behind an alias, a tuple of units, and a literal type in an
-  enum's payload validate, and `array = gc` has no element type for them.
+* **A rule broken through an alias.** `gen::valid` puts no `unit` in an
+  alias's arguments, and no `?` on an alias's parameter. A rule that
+  reads a type as it's written isn't checked on an alias's expansion:
 
   ```ts
   type List<T> = arr<T>;
-  f(): List<unit>;           // validates; "a `unit` element", in its layout
-  g(): arr<(unit,)>;
+  f(): List<unit>;           // `arr<unit>`: validates; "a `unit` element", in its layout
+  type Opt<T> = T?;
+  g(a: Opt<unit>);           // `unit?`: validates; "`unit?` isn't a type"
+  h(a: Opt<str??>);          // `str???`: validates
+  ```
+
+* **An array element with no wire value.** `gen::valid` puts no `unit`
+  and no literal type inside an array's element. `arr<unit>` is invalid
+  (§3), but a tuple of units and a literal type in an enum's payload
+  validate, and `array = gc` has no element type for them:
+
+  ```ts
+  f(): arr<(unit,)>;         // validates; "a `unit` element", in its layout
   enum E { A(arr<"key">); B(str); }
-  h(a: E);
+  g(a: E);
+  ```
+
+* **A literal type behind an alias.** `gen::valid` writes no literal type
+  in an alias's body. An erasing reading has a literal type as its base
+  type (§13), but not through an alias, so a member's wire depends on how
+  its type is written:
+
+  ```ts
+  type A = (false, u8);
+  f(a: A);                   // `(i32)`: the literal has no wire value
+  g(a: (false, u8));         // `(i32, i32)`, for the same spelling
   ```
 
 * **`Unit??`.** `gen::valid` nests `?` on no `Unit`. A box `T??` is a box

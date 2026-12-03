@@ -60,6 +60,9 @@ pub const ORACLES: &[Oracle] = &[
     oracle::validate::REJECTS,
     oracle::downstream::LAYOUT,
     oracle::downstream::BRIDGE,
+    oracle::metamorphic::ORDER,
+    oracle::metamorphic::ALIAS,
+    oracle::metamorphic::SPELLING,
 ];
 
 pub fn oracle(name: &str) -> Option<&'static Oracle> {

@@ -508,6 +508,38 @@ class Array<T> {
 }
 
 #[test]
+fn an_alias_is_transparent_as_a_type_argument() {
+    let ir = parse(
+        "type Name = str;\ntype Opt<T> = T?;\nclass Box<T> {}\nf(a: Box<Name>, b: Box<str>, c: Box<Opt<Box<Name>>>, d: Box<Box<str>?>);",
+    );
+    let lin = profile("all-linear");
+    let l = Layouts::new(&ir, &lin);
+    let keys = l.keys.members();
+    let s = l
+        .member(
+            member(&keys, "f(Box<str>,Box<str>,Box<Box<str>?>,Box<Box<str>?>)"),
+            &[],
+        )
+        .unwrap();
+    assert_eq!(s.params[0].repr, s.params[1].repr);
+    assert_eq!(s.params[2].repr, s.params[3].repr);
+}
+
+#[test]
+fn an_alias_of_a_box_nests_as_its_box() {
+    let ir = parse("type List<T> = Arr<T>;\nf(a: List<str>??, b: Arr<str>??);");
+    for p in ["all-linear", "all-linear\nbox-none = unit"] {
+        let p = profile(p);
+        let l = Layouts::new(&ir, &p);
+        let keys = l.keys.members();
+        let s = l
+            .member(member(&keys, "f(Arr<str>??,Arr<str>??)"), &[])
+            .unwrap();
+        assert_eq!(s.params[0].repr, s.params[1].repr);
+    }
+}
+
+#[test]
 fn a_mono_argument_names_a_module_declaration() {
     let ir = parse("class Bag<T> { put(v: T); }\nmodule \"m\" { enum E { @js(\"a\") A; } }");
     let lin = profile("all-linear");
