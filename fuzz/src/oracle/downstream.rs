@@ -233,12 +233,16 @@ pub(crate) fn parses(js: &str, input: &str) -> Result<(), Failure> {
 mod tests {
     use super::*;
 
-    /// Each refusal the oracles take is a gap the README lists.
+    /// Each refusal the oracles take is a gap the README lists, with its
+    /// issue.
     #[test]
     fn refusals_are_listed() {
         let readme = include_str!("../../README.md");
         for (shape, gap) in REFUSALS {
-            assert!(readme.contains(&format!("* **{gap}.**")), "{shape}: {gap}");
+            assert!(
+                readme.contains(&format!("* **{gap}**\n  ([#")),
+                "{shape}: {gap}"
+            );
         }
     }
 

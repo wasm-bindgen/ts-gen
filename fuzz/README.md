@@ -253,7 +253,8 @@ supported yet.
   f(a: arr<Any>);            // `all-linear, results = single`: "it must export `tw:table`"
   ```
 
-* **A function the language gives a box, a future or an enum.**
+* **A function the language gives a box, a future or an enum**
+  ([#275](https://github.com/wasm-bindgen/ts-gen/issues/275), [#276](https://github.com/wasm-bindgen/ts-gen/issues/276)).
   `names-link` leaves out the `box` of a host box holding a function
   type, the `resolve` of a future of one, and the `box` of an enum with
   one in a payload. The JSON lays a box's inner type, a future's value
@@ -268,7 +269,8 @@ supported yet.
   enum E { A(fn()); }        // ("tw:box", "E") is `(i32, externref)`; "the layout is (i32, i32)"
   ```
 
-* **An operation named with a type parameter.**
+* **An operation named with a type parameter**
+  ([#274](https://github.com/wasm-bindgen/ts-gen/issues/274)).
   `names-link` leaves out a `call`, `box` or `unbox` whose layout holds
   an erased type parameter. The JSON names it with the type as it's
   written, where a future's operations are named on its erasure, and
@@ -282,7 +284,8 @@ supported yet.
   }
   ```
 
-* **A future of a function over a type parameter.**
+* **A future of a function over a type parameter**
+  ([#277](https://github.com/wasm-bindgen/ts-gen/issues/277)).
   `names-link` leaves out the `resolve` of a future whose value holds a
   function type and a type parameter. `resolve` is named on the erasure
   and so asks for the erasure's trampoline, where the JSON's trampoline
@@ -294,7 +297,8 @@ supported yet.
   }
   ```
 
-* **`throws` after an alias of a function type.**
+* **`throws` after an alias of a function type**
+  ([#278](https://github.com/wasm-bindgen/ts-gen/issues/278)).
   `names-link`'s shapes put no `throws` on a function type whose result
   is an alias. A result that is a function type is spelled in
   parentheses before `throws`, which would read as its own otherwise,
@@ -309,7 +313,8 @@ supported yet.
   // the bridge, of `f`: "it must export `tw:call:fn()->fn()->unit throws err`"
   ```
 
-* **An `i64` arm takes a number.**
+* **An `i64` arm takes a number**
+  ([#280](https://github.com/wasm-bindgen/ts-gen/issues/280)).
   `gen::data` writes no number arm beside an `i64` or `u64` arm, and the
   runner sends such an enum's `@fallback` no number. A `union`'s
   validation tells an `i64` arm from a number arm (§7), as a `bigint`,
@@ -324,7 +329,8 @@ supported yet.
   export g(x: F): F;         // `g(1.5)`: "expected u64, got the number 1.5"
   ```
 
-* **A host array is converted one level deep.**
+* **A host array is converted one level deep**
+  ([#279](https://github.com/wasm-bindgen/ts-gen/issues/279)).
   The runner puts its wrong value no deeper than a host array's own
   element. Under `array = host` an element that is an array or a tuple
   is tested as one and passed on: what it holds isn't validated (§10),
@@ -349,7 +355,8 @@ supported yet.
   // the JSON: `"trampoline": "tw:call:fn()"`; the bridge: "it must export `__call_fn`"
   ```
 
-* **A future's `get` over a quoted name.**
+* **A future's `get` over a quoted name**
+  ([#284](https://github.com/wasm-bindgen/ts-gen/issues/284)).
   `names-link` leaves out the `get` of a future whose name quotes a
   module specifier with a comma or a bracket in it. The bridge splits
   `get<T,E>` at its commas and brackets, a quoted string's too:
@@ -359,7 +366,8 @@ supported yet.
   f(): future<never, "a,b".E1>;  // ("tw:future", "get<never,\"a,b\".E1>"): "unterminated string"
   ```
 
-* **A mono key over a quoted name.**
+* **A mono key over a quoted name**
+  ([#284](https://github.com/wasm-bindgen/ts-gen/issues/284)).
   `lang` takes no mono variant at a key whose name has a bracket that
   doesn't pair, and an export with such a key is taken erased. The bridge
   splits a mono key into its member's and its type arguments by counting
@@ -371,7 +379,8 @@ supported yet.
   // importing ("tw:js/global", "f<\"a>b\">(K)"): "no IR member or protocol operation has this name"
   ```
 
-* **A carrier enum's test.**
+* **A carrier enum's test**
+  ([#286](https://github.com/wasm-bindgen/ts-gen/issues/286)).
   `gen::data` writes no carrier enum where the bridge tests one: alone in
   an arm's payload, or as an array's element. A carrier enum is an open
   set of its carrier's numbers (§8), but its test passes no value:
@@ -384,7 +393,8 @@ supported yet.
   // `all-host`: `g([255])`: "expected F, got the number 255"
   ```
 
-* **A literal type tested from JS.**
+* **A literal type tested from JS**
+  ([#287](https://github.com/wasm-bindgen/ts-gen/issues/287)).
   `bridge-total` and `names-link` take the refusal. A literal type's
   value is checked with `===` (§13), but the bridge has no test of one
   as an arm's payload, or as the key of an exported mono variant:
@@ -397,7 +407,8 @@ supported yet.
   // exporting `read<"small">(K)`: "unsupported: an arm test for `"small"`"
   ```
 
-* **A recursive alias where the bridge tests or translates.**
+* **A recursive alias where the bridge tests or translates**
+  ([#288](https://github.com/wasm-bindgen/ts-gen/issues/288), [#307](https://github.com/wasm-bindgen/ts-gen/issues/307)).
   `bridge-total` and `names-link` take the refusal. A recursive function
   alias is one type with one trampoline (§3), but the bridge has no test
   of its back-edge, and under `all-gc` no translation of one:
@@ -409,7 +420,8 @@ supported yet.
   g(p: Next);                // `all-gc`: "unsupported: translating `fn()->(Next,u8)`"
   ```
 
-* **Two constructors of an exported class.**
+* **Two constructors of an exported class**
+  ([#308](https://github.com/wasm-bindgen/ts-gen/issues/308)).
   `bridge-total` and `names-link` take the refusal. A named constructor
   keeps a key apart (§6), and dispatch takes the first arm in declaration
   order whose tests pass (§7), `tw:new` the one it names (§17), but the
@@ -420,7 +432,8 @@ supported yet.
   // "unsupported: `C.new()` and `C.new:make()` can't be told apart by their arguments"
   ```
 
-* **A GC value in a linear array's payload.**
+* **A GC value in a linear array's payload**
+  ([#309](https://github.com/wasm-bindgen/ts-gen/issues/309)).
   `bridge-total` and `names-link` take the refusal. A linear array keeps
   a reference that isn't an `externref` externalized in the table, a
   payload enum's too (§11), but not beside a number in one payload:
@@ -431,7 +444,8 @@ supported yet.
   // "unsupported: `E`: the payload `(str,u8)` mixes GC and other values inside a linear `T[]`"
   ```
 
-* **A default from the root, under a type parameter of its name.**
+* **A default from the root, under a type parameter of its name**
+  ([#304](https://github.com/wasm-bindgen/ts-gen/issues/304)).
   `gen::valid` gives a type parameter no default that names, from the
   root, a declaration a type parameter of the list is named like. `.Body`
   is the declaration whatever is in scope (§4), but the validator reads
@@ -443,7 +457,8 @@ supported yet.
   // "`Body`'s default names `Body`, which isn't declared before it"
   ```
 
-* **A member's type parameter named like its class.**
+* **A member's type parameter named like its class**
+  ([#305](https://github.com/wasm-bindgen/ts-gen/issues/305)).
   `gen::valid` names no type parameter of a member like the class the
   member is in. It validates, and the layout looks its owner up by a path
   of one segment, which names the parameter (§4):
@@ -454,7 +469,8 @@ supported yet.
   }
   ```
 
-* **An enum that reaches itself through a function type.**
+* **An enum that reaches itself through a function type**
+  ([#306](https://github.com/wasm-bindgen/ts-gen/issues/306)).
   `gen::valid` gives a recursive alias no enum whose arm holds the alias.
   An enum that takes itself in a function type's parameter or result
   validates and has no layout, and behind an alias it has one or not by
@@ -468,7 +484,8 @@ supported yet.
   g(x: G);                   // has a layout, a back-edge of `Cb`; with `fn() -> G` it has none
   ```
 
-* **A recursive alias's name, read back.**
+* **A recursive alias's name, read back**
+  ([#282](https://github.com/wasm-bindgen/ts-gen/issues/282)).
   `names-link` leaves out the `call`, `box` and `unbox` of a function
   type that holds a back-edge, the `box` and `unbox` of a host box of
   one, and the `resolve` of a future of one, and `spelling-reads-back`
@@ -482,7 +499,8 @@ supported yet.
   // the bridge: "it must export `tw:call:fn(fn(Cb))`"
   ```
 
-* **A function type over a type parameter named like a declaration.**
+* **A function type over a type parameter named like a declaration**
+  ([#281](https://github.com/wasm-bindgen/ts-gen/issues/281)).
   `gen::valid` names no type parameter that a declaration is named like
   in a function type, or in an alias's argument, and
   `spelling-reads-back` skips a type that names one. A path of one
