@@ -647,7 +647,7 @@ impl Lowerer<'_> {
                     abi::Type::Scalar(abi::Scalar::F64) => abi::Type::Scalar(abi::Scalar::U32),
                     _ => {
                         let owner = cx.owner.as_deref().unwrap_or("<anonymous>");
-                        self.warn(format!(
+                        self.unlowered(format!(
                             "`{owner}[{}]`: an index signature keyed by neither string nor number is not lowered",
                             i.key_type.format_ts()
                         ));
@@ -682,7 +682,7 @@ impl Lowerer<'_> {
         // `onmessage: never` is a property TS forbids.
         if result == abi::Type::Unit {
             let owner = cx.owner.as_ref().map_or(String::new(), |o| format!("{o}."));
-            self.warn(format!(
+            self.unlowered(format!(
                 "`{owner}{js}: {}` holds no value, so it is not lowered",
                 ty.format_ts()
             ));
@@ -823,7 +823,7 @@ impl Lowerer<'_> {
                     }
                     return Vec::new();
                 }
-                None => self.warn(format!(
+                None => self.unlowered(format!(
                     "`{}`: construct signatures returning other than a class or interface are not lowered",
                     v.js_name
                 )),
@@ -1701,7 +1701,7 @@ impl Lowerer<'_> {
             .collect();
         // No argument is a `never`, so nothing can call the overload.
         if let Some(i) = never {
-            self.warn(format!(
+            self.unlowered(format!(
                 "{}: parameter `{}` is `never`, so the overload is uncallable and isn't lowered",
                 cx.location(),
                 pnames[i]

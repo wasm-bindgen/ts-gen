@@ -127,7 +127,10 @@ pub(crate) fn build_postfixed(
         }
     };
     let Some((ir, scopes, expansions)) = overloads(cgctx, spec, &site) else {
-        if postfix.is_empty() {
+        // One the IR leaves out, the lowering has reported.
+        let scope = spec.overloads.first().map(|o| o.body_scope);
+        let declared = scope.is_some_and(|s| declares(cgctx, &site, spec.js_name, s));
+        if postfix.is_empty() && declared {
             let at = [site.path, &[spec.js_name.to_string()]].concat().join(".");
             let module = site.module.map(|m| format!("{m}:")).unwrap_or_default();
             cgctx.warn(format!(
@@ -902,11 +905,19 @@ fn matching(
 
 /// Whether the IR, declaring `site`, leaves the accessor `js_name` unread
 /// (an accessor it drops, or doesn't state as the parse reads it), so the
-/// binding is skipped.
-pub fn unread(cgctx: Option<&CodegenContext<'_>>, site: Option<Site<'_>>, js_name: &str) -> bool {
+/// binding is skipped. One it drops, the lowering has reported.
+pub fn unread(
+    cgctx: Option<&CodegenContext<'_>>,
+    site: Option<Site<'_>>,
+    js_name: &str,
+    scope: ScopeId,
+) -> bool {
     let (Some(c), Some(site)) = (cgctx.filter(|c| c.ir.is_some()), site) else {
         return false;
     };
+    if !declares(c, &site, js_name, scope) {
+        return true;
+    }
     let at = [site.path, &[js_name.to_string()]].concat().join(".");
     let module = site.module.map(|m| format!("{m}:")).unwrap_or_default();
     c.warn(format!(
@@ -914,6 +925,11 @@ pub fn unread(cgctx: Option<&CodegenContext<'_>>, site: Option<Site<'_>>, js_nam
         site.form
     ));
     true
+}
+
+fn declares(cgctx: &CodegenContext<'_>, site: &Site<'_>, js_name: &str, scope: ScopeId) -> bool {
+    let ir = cgctx.ir.as_ref();
+    ir.is_some_and(|ir| ir.declares(cgctx.gctx, site, js_name, scope))
 }
 
 /// The type of the accessor at `site`, when the IR states the parse's

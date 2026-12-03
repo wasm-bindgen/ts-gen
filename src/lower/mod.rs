@@ -29,6 +29,9 @@ use crate::provides::Provides;
 pub struct Lowered {
     pub ir: abi::Ir,
     pub diagnostics: Vec<String>,
+    /// Those of [`Self::diagnostics`] for a declaration left out of the
+    /// IR, which a generator has nothing to bind.
+    pub unlowered: Vec<String>,
     /// Where each parsed type declaration is in the IR, for generators
     /// that still read the parse alongside it.
     pub locations: HashMap<TypeId, Location>,
@@ -401,6 +404,7 @@ pub(crate) struct Lowerer<'a> {
     /// constructor runs, which the module keeps exporting.
     new_values: HashSet<(String, String)>,
     diagnostics: Vec<String>,
+    unlowered: Vec<String>,
 }
 
 /// An inline payload enum named by its first anchor.
@@ -462,6 +466,7 @@ impl<'a> Lowerer<'a> {
             folded: HashMap::new(),
             new_values: HashSet::new(),
             diagnostics: Vec::new(),
+            unlowered: Vec::new(),
         }
     }
 
@@ -523,6 +528,15 @@ impl<'a> Lowerer<'a> {
         if !self.diagnostics.contains(&message) {
             self.diagnostics.push(message);
         }
+    }
+
+    /// [`Self::warn`], of a declaration left out of the IR.
+    pub(crate) fn unlowered(&mut self, message: impl Into<String>) {
+        let message = message.into();
+        if !self.unlowered.contains(&message) {
+            self.unlowered.push(message.clone());
+        }
+        self.warn(message);
     }
 
     /// Record every type declaration's IR name and place before lowering,
@@ -928,6 +942,7 @@ impl<'a> Lowerer<'a> {
         Lowered {
             ir,
             diagnostics: self.diagnostics,
+            unlowered: self.unlowered,
             locations,
         }
     }

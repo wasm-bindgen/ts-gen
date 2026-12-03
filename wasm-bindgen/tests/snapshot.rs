@@ -458,11 +458,12 @@ fn a_required_field_without_a_setter_skips_the_factories() {
     assert!(!stderr.contains("`Unsealed.seal`: a required"), "{stderr}");
 }
 
-/// An accessor the IR skips is warned once, at its class and form.
+/// A member that holds no value isn't in the IR, so it has no binding: the
+/// lowering reports it, once.
 #[test]
-fn a_skipped_accessor_is_located_once() {
+fn a_member_without_a_value_is_reported_once() {
     let fixture = crate_root().join("tests/fixtures/unwritable-fields.d.ts");
-    let out_dir = TempDir::new("skipped-accessor");
+    let out_dir = TempDir::new("unlowered-member");
     let output = Command::new(ts_gen_bin())
         .arg("--input")
         .arg(&fixture)
@@ -472,11 +473,12 @@ fn a_skipped_accessor_is_located_once() {
         .expect("Failed to execute ts-gen binary");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
-    for form in ["Get", "Set"] {
+    for owner in ["Sealed", "Unsealed"] {
         let warning =
-            format!("`Sealed.seal` ({form}): the IR doesn't state the parse's reading; skipped");
+            format!("[ts-gen warning]: `{owner}.seal: never` holds no value, so it is not lowered");
         assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
     }
+    assert!(!stderr.contains("the IR doesn't state"), "{stderr}");
 }
 
 /// Diagnostics aren't part of a snapshot, so the absence of the dropped

@@ -347,6 +347,20 @@ impl IrDecls {
         })
     }
 
+    /// Whether the IR declares a member binding `js_name` at `site`.
+    pub fn declares(
+        &self,
+        gctx: &ts_gen::context::GlobalContext,
+        site: &ir_callables::Site<'_>,
+        js_name: &str,
+        scope: ts_gen::parse::scope::ScopeId,
+    ) -> bool {
+        self.members(gctx, site, js_name, scope, &[], |_, members| {
+            Some(!members.is_empty())
+        })
+        .unwrap_or(false)
+    }
+
     /// The members at `site` that bind `js_name` in its form.
     fn members<R>(
         &self,

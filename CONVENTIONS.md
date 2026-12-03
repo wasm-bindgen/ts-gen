@@ -5898,6 +5898,9 @@ lists them for workers-types. The kinds are:
   * Construct signatures returning anything but a class or interface:
     the value keeps its getter.
   * An unevaluated TS `enum`.
+
+  A dropped member, property, index signature or construct signature has
+  no Rust binding, and the Rust generator repeats its warning.
 * **Renamed**
   * Overloads whose keys collide, and a parameter repeating an earlier
     one's name.

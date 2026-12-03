@@ -431,7 +431,7 @@ pub fn generate_variable(
         scope,
     ) {
         Some(t) => t,
-        None if super::ir_callables::unread(cgctx, Some(site), &decl.js_name) => {
+        None if super::ir_callables::unread(cgctx, Some(site), &decl.js_name, scope) => {
             return TokenStream::new();
         }
         None => decl.type_ref.clone(),
