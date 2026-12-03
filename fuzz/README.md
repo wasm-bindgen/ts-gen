@@ -91,7 +91,9 @@ Where an oracle found something that isn't fixed yet, the generator steps
 around it, and the step is listed here with the input that shows it.
 Fixing one means deleting its step.
 
-* **A generic alias applied to itself.** `gen::valid` gives an alias
+* **A generic alias applied to itself**
+  ([#267](https://github.com/wasm-bindgen/ts-gen/issues/267)).
+  `gen::valid` gives an alias
   reference no argument that names an alias, or a payload enum, whose
   payloads could name it. A reference in an argument reads as a back-edge
   of the alias it's an argument to (§3), so the key keeps the alias's
@@ -109,7 +111,9 @@ Fixing one means deleting its step.
   h(a: List<E>);             // validates; "`arr<str>` reaches itself", in its layout
   ```
 
-* **A rule broken through an alias.** `gen::valid` puts no `unit` in an
+* **A rule broken through an alias**
+  ([#268](https://github.com/wasm-bindgen/ts-gen/issues/268)).
+  `gen::valid` puts no `unit` in an
   alias's arguments, and no `?` on an alias's parameter. A rule that
   reads a type as it's written isn't checked on an alias's expansion:
 
@@ -121,7 +125,9 @@ Fixing one means deleting its step.
   h(a: Opt<str??>);          // `str???`: validates
   ```
 
-* **An array element with no wire value.** `gen::valid` puts no `unit`
+* **An array element with no wire value**
+  ([#269](https://github.com/wasm-bindgen/ts-gen/issues/269)).
+  `gen::valid` puts no `unit`
   and no literal type inside an array's element. `arr<unit>` is invalid
   (§3), but a tuple of units and a literal type in an enum's payload
   validate, and `array = gc` has no element type for them:
@@ -132,7 +138,9 @@ Fixing one means deleting its step.
   g(a: E);
   ```
 
-* **A literal type behind an alias.** `gen::valid` writes no literal type
+* **A literal type behind an alias**
+  ([#270](https://github.com/wasm-bindgen/ts-gen/issues/270)).
+  `gen::valid` writes no literal type
   in an alias's body. An erasing reading has a literal type as its base
   type (§13), but not through an alias, so a member's wire depends on how
   its type is written:
@@ -143,7 +151,9 @@ Fixing one means deleting its step.
   g(a: (false, u8));         // `(i32, i32)`, for the same spelling
   ```
 
-* **`Unit??`.** `gen::valid` nests `?` on no `Unit`. A box `T??` is a box
+* **`Unit??`**
+  ([#271](https://github.com/wasm-bindgen/ts-gen/issues/271)).
+  `gen::valid` nests `?` on no `Unit`. A box `T??` is a box
   of the unboxed `T?` (§9), and `unit?` is invalid, so under
   `box-none = unit` it validates and has no layout:
 
@@ -151,7 +161,13 @@ Fixing one means deleting its step.
   f(): Unit??;               // "`unit?` isn't a type"
   ```
 
-* **A table under `results = single`.** The bridge defines `tw:table` for
+* **A table under `results = single`**
+  ([#272](https://github.com/wasm-bindgen/ts-gen/issues/272)).
+  The bridge defines `tw:table` for
   its spill and the language must not export one, but a conversion that
   keeps references in the table asks the language to export it. The
-  oracles take that request as the profile's limit.
+  oracles take that request as the profile's limit:
+
+  ```ts
+  f(a: arr<Any>);            // `all-linear, results = single`: "it must export `tw:table`"
+  ```
