@@ -381,7 +381,9 @@ class Gen(
         }
         "handle" -> appClass(r.handleClass) + opt(r)
         "fn" -> fnKt(r).let { if (r.nullable) "($it)?" else it }
-        "erased" -> if (eraseToAny) "JsAny?" else erasedName(r) + opt(r)
+        // A type parameter is a Kotlin `T : JsAny?`, which admits null
+        // already: only a written `T?` adds one.
+        "erased" -> if (eraseToAny) "JsAny?" else erasedName(r) + (if (r.ty.endsWith("?")) "?" else "")
         else -> unsupported("`${r.ty}` (${r.kind})")
     }
 

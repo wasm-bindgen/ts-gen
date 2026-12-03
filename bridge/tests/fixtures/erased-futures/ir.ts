@@ -9,4 +9,5 @@ class Kv {
   boxed<T>(): future<Box<T>>;
   mapper<T>(): future<fn(T) -> T>;
   nested<T>(): future<T??>;
+  run<T>(): future<T>;
 }

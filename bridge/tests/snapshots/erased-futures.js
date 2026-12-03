@@ -428,13 +428,24 @@ function $f3(w0_0) {
   }
 }
 
+// ("tw:js/global", "Kv#run()")
+function $f4(w0_0) {
+  try {
+    const r = w0_0.run();
+    const t1 = $future(r);
+    return t1;
+  } catch (e) {
+    return $rejected(e);
+  }
+}
+
 // ("tw:future", "state")
-function $f4(f) {
+function $f5(f) {
   return $isFuture(f).state;
 }
 
 // ("tw:future", "get<Any?>")
-function $f5(w0_0) {
+function $f6(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -455,8 +466,30 @@ function $f5(w0_0) {
   }
 }
 
+// ("tw:future", "get<Any>")
+function $f7(w0_0) {
+  const f = $isFuture(w0_0);
+  try {
+    const r = $option(f, false);
+    let t1 = 0, t2 = null;
+    if (r != null) {
+      $tuple(r, 1, "(Any)?");
+      const t3 = r[0];
+      const t4 = $some(t3, "Any");
+      t1 = 1;
+      t2 = t4;
+    }
+    const ra = $ret();
+    ra.i32[0] = t1;
+    return t2;
+  } catch (e) {
+    if (e instanceof WebAssembly.Exception) throw e;
+    throw new WebAssembly.Exception($tag0, $h1(e));
+  }
+}
+
 // ("tw:future", "get<Box<Any>>")
-function $f6(w0_0) {
+function $f8(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -478,7 +511,7 @@ function $f6(w0_0) {
 }
 
 // ("tw:future", "get<fn(Any)->Any>")
-function $f7(w0_0) {
+function $f9(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -500,7 +533,7 @@ function $f7(w0_0) {
 }
 
 // ("tw:future", "get<Any??>")
-function $f8(w0_0) {
+function $f10(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -527,7 +560,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Box);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r5: $f5, r6: $f6, r7: $f7, r8: $f8 },
+    "tw:glue": { r6: $f6, r7: $f7, r8: $f8, r9: $f9, r10: $f10 },
   }).exports;
   $S = new $Scratch($B);
   const instance = new WebAssembly.Instance(language, {
@@ -537,13 +570,15 @@ export function instantiate(language, bridge, imports = {}) {
       "Kv#boxed()": $f1,
       "Kv#mapper()": $f2,
       "Kv#nested()": $f3,
+      "Kv#run()": $f4,
     },
     "tw:future": {
-      "state": $f4,
-      "get<Any?>": $B.f5,
-      "get<Box<Any>>": $B.f6,
-      "get<fn(Any)->Any>": $B.f7,
-      "get<Any??>": $B.f8,
+      "state": $f5,
+      "get<Any?>": $B.f6,
+      "get<Any>": $B.f7,
+      "get<Box<Any>>": $B.f8,
+      "get<fn(Any)->Any>": $B.f9,
+      "get<Any??>": $B.f10,
     },
   });
   $X = instance.exports;
