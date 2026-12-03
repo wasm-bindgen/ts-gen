@@ -261,6 +261,14 @@ fn enum_carriers() {
         "isn't from 1",
     );
     bad(
+        "enum M { @js(\"a\") A = 2147483647; @js(\"b\") B; }",
+        "arm `B` takes the index 2147483648, which isn't from 1",
+    );
+    bad(
+        "enum M { @js(\"a\") A = 2147483647; }\nenum N extends M { @js(\"b\") B; }",
+        "arm `B` takes the index 2147483648, which isn't from 1",
+    );
+    bad(
         "enum M { @js(\"a\") A = 2; @js(\"b\") B = 2; }",
         "already has",
     );

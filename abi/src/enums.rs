@@ -443,6 +443,16 @@ impl<'a> Flattener<'_, 'a> {
                     }
                     _ => {
                         let v = next;
+                        if v > i32::MAX as i64 {
+                            self.err(
+                                a.meta.span,
+                                format!(
+                                    "arm `{}` takes the index {v}, which isn't from 1 to {}",
+                                    a.name,
+                                    i32::MAX
+                                ),
+                            );
+                        }
                         next += 1;
                         v
                     }
