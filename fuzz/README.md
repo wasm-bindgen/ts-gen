@@ -344,7 +344,8 @@ supported yet.
   // `all-host`: `g([[undefined]])` is `[[undefined]]`
   ```
 
-* **The lowered JSON under `rename.*`.**
+* **The lowered JSON under `rename.*`**
+  ([#322](https://github.com/wasm-bindgen/ts-gen/issues/322)).
   `names-link` gives each protocol name of the JSON the profile's name
   for it. Every default name is configurable (§19) and the bridge takes
   the profile's, but the JSON lowers each as its default, so a module
@@ -519,7 +520,8 @@ supported yet.
 The rest are the producer's and the Rust generator's, found from
 `gen::dts`. Each step there is commented "the README's gaps".
 
-* **A synthesized name that isn't an identifier.**
+* **A synthesized name that isn't an identifier**
+  ([#311](https://github.com/wasm-bindgen/ts-gen/issues/311)).
   A text of `gen::dts` has utility types or a namespace, not both. An
   evaluated type is named for the text it's written as, and inside a
   namespace the name is read as a path:
@@ -532,7 +534,8 @@ The rest are the producer's and the Rust generator's, found from
   // Rust generator has "Unresolved type `Promise(...rest:Partial<d>[])=>A`"
   ```
 
-* **A generic alias's argument that isn't a value.**
+* **A generic alias's argument that isn't a value**
+  ([#312](https://github.com/wasm-bindgen/ts-gen/issues/312)).
   `gen::dts` gives a generic alias an argument with a value, no
   `undefined`, and not `any` or `unknown`. §9 has an empty apply to what's
   under it where a type argument is substituted:
@@ -545,7 +548,8 @@ The rest are the producer's and the Rust generator's, found from
   interface I { p: G<A | undefined>; }                   // `set p(value: A?)`; written out, `A`
   ```
 
-* **An overload's name, taken already.**
+* **An overload's name, taken already**
+  ([#313](https://github.com/wasm-bindgen/ts-gen/issues/313), [#314](https://github.com/wasm-bindgen/ts-gen/issues/314)).
   `gen::dts` ends a member's name in `x`, and names no alias of a
   function type in an overload's parameters, and gives an alias no
   parameter its body leaves out. Two members lower to one key:
@@ -558,7 +562,8 @@ The rest are the producer's and the Rust generator's, found from
   declare function g(a: () => void): void;  // "the key `g(fn())` is declared twice"
   ```
 
-* **An alias under `NonNullable` and `Exclude`.**
+* **An alias under `NonNullable` and `Exclude`**
+  ([#291](https://github.com/wasm-bindgen/ts-gen/issues/291)).
   `gen::dts` names no alias in a utility type's argument, and `siblings`
   writes no `nn` over an alias with an empty:
 
@@ -568,7 +573,8 @@ The rest are the producer's and the Rust generator's, found from
   declare function g(): NonNullable<A | null>;  // `A`
   ```
 
-* **An alias promoted to an interface.**
+* **An alias promoted to an interface**
+  ([#316](https://github.com/wasm-bindgen/ts-gen/issues/316), [#317](https://github.com/wasm-bindgen/ts-gen/issues/317)).
   `gen::dts` gives an alias no body that is a utility type leaving a
   class, a class whose argument is evaluated, or a utility type over a
   `Partial`, and `siblings` writes no `_s` member for one. An alias is
@@ -585,7 +591,8 @@ The rest are the producer's and the Rust generator's, found from
 
   The last validates, and `lower-total` checks for it by name.
 
-* **A type with no value, and one literal.**
+* **A type with no value, and one literal**
+  ([#291](https://github.com/wasm-bindgen/ts-gen/issues/291), [#292](https://github.com/wasm-bindgen/ts-gen/issues/292)).
   `siblings` writes no `_s`, `_g` or nested member for `null`,
   `undefined`, `never`, or one string literal. Each reads by where it
   stands:
@@ -605,7 +612,8 @@ The rest are the producer's and the Rust generator's, found from
   declare function g(): S;                              // `unit`
   ```
 
-* **A setter of both empties.**
+* **A setter of both empties**
+  ([#323](https://github.com/wasm-bindgen/ts-gen/issues/323)).
   `siblings` makes a property `readonly` where its type has `null` and
   `undefined`, and by default where it's optional with `null`.
   CONVENTIONS.md's "Writes" has a setter express `undefined` by not being
@@ -621,7 +629,8 @@ The rest are the producer's and the Rust generator's, found from
   }
   ```
 
-* **`@tw-nullish` out of reach.**
+* **`@tw-nullish` out of reach**
+  ([#293](https://github.com/wasm-bindgen/ts-gen/issues/293), [#315](https://github.com/wasm-bindgen/ts-gen/issues/315)).
   `siblings` writes no `nul` for a type with a `null` in a tuple, a
   function type, an indexed access, an alias or a utility type. §9 has
   the tag collapse a declaration's `null` into `undefined`:
@@ -638,7 +647,8 @@ The rest are the producer's and the Rust generator's, found from
   }
   ```
 
-* **A binding the Rust generator skips**: "the IR doesn't state the
+* **A binding the Rust generator skips**
+  ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "the IR doesn't state the
   parse's reading; skipped". For Rust, `gen::dts` writes none of these in
   any position, each of which skips the member below, and `rust-total`
   allows no skip that isn't in its `SKIPS`:
@@ -678,7 +688,8 @@ The rest are the producer's and the Rust generator's, found from
   declare function y(): () => Map<string, "a" | "b">;
   ```
 
-* **A string literal that isn't an identifier, in an overload.**
+* **A string literal that isn't an identifier, in an overload**
+  ([#302](https://github.com/wasm-bindgen/ts-gen/issues/302)).
   For Rust, `gen::dts` writes the literals that case to an identifier.
   The generator names an overload for its literal, and panics:
 
@@ -689,7 +700,8 @@ The rest are the producer's and the Rust generator's, found from
   }
   ```
 
-* **An alias the Rust generator declares from the parse.**
+* **An alias the Rust generator declares from the parse**
+  ([#301](https://github.com/wasm-bindgen/ts-gen/issues/301)).
   For Rust, `siblings` writes no `_s` member and no `later` for a type
   with both empties, and `gen::dts` gives a function type no optional
   parameter. The alias isn't the type its members have:
@@ -702,7 +714,8 @@ The rest are the producer's and the Rust generator's, found from
   declare function h(x: (a?: A) => void): void;          // `&Function<fn(JsOption<A>) -> Undefined>`
   ```
 
-* **Literals an alias has too, written out.**
+* **Literals an alias has too, written out**
+  ([#321](https://github.com/wasm-bindgen/ts-gen/issues/321)).
   For Rust, `siblings` writes no `_s` member for a union of literals.
   With the alias declared the parameter is a method per literal, and
   without it an enum:
@@ -713,7 +726,8 @@ The rest are the producer's and the Rust generator's, found from
   // `lead_a(&self, n: f64)` and `lead_b(&self, n: f64)`; without `S`, `lead(this: &C, x: CX, n: f64)`
   ```
 
-* **What `rust-total` doesn't look for.**
+* **What `rust-total` doesn't look for**
+  ([#318](https://github.com/wasm-bindgen/ts-gen/issues/318)).
   A variable's setter (`declare let v: string` is a `static`, and the IR
   has `set v`), and the members of a type the producer names for where
   it's written, which the generator names itself. A `Partial` is such a

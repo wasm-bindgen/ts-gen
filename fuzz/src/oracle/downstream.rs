@@ -246,6 +246,20 @@ mod tests {
         }
     }
 
+    /// Each gap has an issue, where its step is deleted from.
+    #[test]
+    fn gaps_link_issues() {
+        let readme = include_str!("../../README.md");
+        let gaps = readme.split("\n## Gaps\n").nth(1).unwrap();
+        let mut lines = gaps.lines().peekable();
+        while let Some(line) = lines.next() {
+            if line.starts_with("* **") {
+                let next = lines.peek().copied().unwrap_or_default();
+                assert!(next.starts_with("  ([#"), "{line}");
+            }
+        }
+    }
+
     #[test]
     fn shapes_match() {
         let told = "`C.new()` and `C.new:m()` can't be told apart by their arguments";
