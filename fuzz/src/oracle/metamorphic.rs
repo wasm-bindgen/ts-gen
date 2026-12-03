@@ -56,7 +56,7 @@ fn surface(ir: &Ir, profile: &Profile) -> Result<BTreeMap<String, String>, Strin
 
 /// Where two renderings part: each from a little before their first
 /// difference.
-fn difference<'a>(a: &'a str, b: &'a str) -> (&'a str, &'a str) {
+pub(crate) fn difference<'a>(a: &'a str, b: &'a str) -> (&'a str, &'a str) {
     let same = a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).count();
     let mut from = same.saturating_sub(60);
     while !a.is_char_boundary(from) {

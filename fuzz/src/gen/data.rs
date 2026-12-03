@@ -1,4 +1,4 @@
-//! Types whose values JS can make and compare (IR.md §10 to §13), in an
+//! Types whose values JS can make and compare (IR.md §8 to §13), in an
 //! IR that echoes one through the language.
 //!
 //! ```ts
@@ -25,18 +25,62 @@ pub enum Shape {
     Vec(Scalar),
     Arr(Box<Shape>),
     Tuple(Vec<Shape>),
+    /// A box (§13): its type's JS value, crossing as it is.
+    Boxed(Box<Shape>),
     /// `T?`, absent as `undefined`, or `T!`, as `null`.
     Opt(Box<Shape>, bool),
     /// `T?!`: `undefined`, `null` or a `T`.
     Opt2(Box<Shape>),
-    /// A literal enum: one of its strings.
-    Literals(Vec<String>),
+    /// An enum, by its arms as declared.
+    Enum(Vec<ArmShape>),
+}
+
+/// What JS reads an arm's values as.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ArmShape {
+    /// A unit arm: its `@js` string.
+    Literal(String),
+    /// A payload's value, or an array of several.
+    Payload(Vec<Shape>),
+    /// `@fallback`, holding an `Any`.
+    Fallback,
+}
+
+/// What an arm's test takes (§8).
+#[derive(Clone, Debug, PartialEq)]
+enum Takes {
+    Literal(String),
+    Str,
+    Bool,
+    Number,
+    BigInt,
+    Vec(Scalar),
+    /// An array of any length.
+    Array,
+    /// An array of this length.
+    Tuple(usize),
+    Null,
+    Undefined,
+    All,
+}
+
+impl Takes {
+    /// Whether some value passes both tests. A literal is tested before
+    /// the strings, so the two are apart.
+    fn meets(&self, other: &Takes) -> bool {
+        match (self, other) {
+            (Takes::All, _) | (_, Takes::All) => true,
+            (Takes::Array, Takes::Tuple(_)) | (Takes::Tuple(_), Takes::Array) => true,
+            _ => self == other,
+        }
+    }
 }
 
 impl Shape {
     /// One line of JSON, for the runner.
     pub fn json(&self) -> String {
         let of = |k: &str, s: Scalar| format!("{{\"k\":\"{k}\",\"s\":\"{}\"}}", s.name());
+        let list = |ss: &[Shape]| ss.iter().map(Shape::json).collect::<Vec<_>>().join(",");
         match self {
             Shape::Scalar(s) => of("scalar", *s),
             Shape::Str => "{\"k\":\"str\"}".into(),
@@ -44,16 +88,63 @@ impl Shape {
             Shape::Any => "{\"k\":\"any\"}".into(),
             Shape::Vec(s) => of("vec", *s),
             Shape::Arr(e) => format!("{{\"k\":\"arr\",\"e\":{}}}", e.json()),
-            Shape::Tuple(es) => {
-                let es: Vec<String> = es.iter().map(Shape::json).collect();
-                format!("{{\"k\":\"tuple\",\"es\":[{}]}}", es.join(","))
-            }
+            Shape::Tuple(es) => format!("{{\"k\":\"tuple\",\"es\":[{}]}}", list(es)),
+            Shape::Boxed(e) => format!("{{\"k\":\"box\",\"e\":{}}}", e.json()),
             Shape::Opt(e, null) => format!("{{\"k\":\"opt\",\"null\":{null},\"e\":{}}}", e.json()),
             Shape::Opt2(e) => format!("{{\"k\":\"opt2\",\"e\":{}}}", e.json()),
-            Shape::Literals(ls) => {
-                let ls: Vec<String> = ls.iter().map(|l| format!("\"{l}\"")).collect();
-                format!("{{\"k\":\"literals\",\"ls\":[{}]}}", ls.join(","))
+            Shape::Enum(arms) => {
+                let arms: Vec<String> = arms
+                    .iter()
+                    .map(|a| match a {
+                        ArmShape::Literal(l) => format!("{{\"lit\":\"{l}\"}}"),
+                        ArmShape::Payload(es) => format!("{{\"es\":[{}]}}", list(es)),
+                        ArmShape::Fallback => "{\"rest\":true}".into(),
+                    })
+                    .collect();
+                format!("{{\"k\":\"enum\",\"arms\":[{}]}}", arms.join(","))
             }
+        }
+    }
+
+    /// What the test of an arm holding the shape takes.
+    fn takes(&self, out: &mut Vec<Takes>) {
+        match self {
+            Shape::Scalar(Scalar::Bool) => out.push(Takes::Bool),
+            // Gap: an `i64` arm's test passes a number too (README, "Gaps").
+            Shape::Scalar(Scalar::I64 | Scalar::U64) => out.extend([Takes::BigInt, Takes::Number]),
+            Shape::BigInt => out.push(Takes::BigInt),
+            Shape::Scalar(_) => out.push(Takes::Number),
+            Shape::Str => out.push(Takes::Str),
+            Shape::Any => out.push(Takes::All),
+            Shape::Vec(s) => out.push(Takes::Vec(*s)),
+            Shape::Arr(_) => out.push(Takes::Array),
+            Shape::Tuple(es) => out.push(Takes::Tuple(es.len())),
+            Shape::Boxed(e) => e.takes(out),
+            Shape::Opt(e, null) => {
+                e.takes(out);
+                out.push(Takes::Null);
+                if !null {
+                    out.push(Takes::Undefined);
+                }
+            }
+            Shape::Opt2(e) => {
+                e.takes(out);
+                out.extend([Takes::Null, Takes::Undefined]);
+            }
+            Shape::Enum(arms) => arms.iter().for_each(|a| a.takes(out)),
+        }
+    }
+}
+
+impl ArmShape {
+    fn takes(&self, out: &mut Vec<Takes>) {
+        match self {
+            ArmShape::Literal(l) => out.push(Takes::Literal(l.clone())),
+            ArmShape::Payload(es) => match es.as_slice() {
+                [e] => e.takes(out),
+                es => out.push(Takes::Tuple(es.len())),
+            },
+            ArmShape::Fallback => out.push(Takes::All),
         }
     }
 }
@@ -79,97 +170,187 @@ const VEC_ELEMS: [Scalar; 11] = [
 
 const LITERALS: [&str; 3] = ["get", "", "a b"];
 
-const ENUM: &str = "Method";
+/// How many payload enums a case declares.
+const ENUMS: usize = 3;
 
-fn leaf(src: &mut Source) -> (Type, Shape) {
-    match src.below(9) {
-        0 => (Type::Str, Shape::Str),
-        1 | 2 => {
-            let s = *src.pick(&Scalar::ALL);
-            (Type::Scalar(s), Shape::Scalar(s))
-        }
-        3 => {
-            let s = *src.pick(&Scalar::ALL);
-            (Type::ScalarBox(s), Shape::Scalar(s))
-        }
-        4 => (Type::StrBox, Shape::Str),
-        5 => (Type::BigInt, Shape::BigInt),
-        6 => (Type::BigIntBox, Shape::BigInt),
-        7 => (Type::Any, Shape::Any),
-        _ => {
-            let literals = LITERALS.iter().map(|l| l.to_string()).collect();
-            (Type::named([ENUM]), Shape::Literals(literals))
-        }
+fn arm(at: usize, literal: Option<&str>, payload: Vec<Type>, fallback: bool) -> Arm {
+    Arm {
+        meta: Meta {
+            attrs: Attrs {
+                js: literal
+                    .map(|l| JsEntry::Literal(l.to_string()))
+                    .into_iter()
+                    .collect(),
+                fallback,
+                ..Attrs::default()
+            },
+            ..Meta::default()
+        },
+        name: format!("A{at}"),
+        payload,
+        value: None,
     }
 }
 
-fn nested(src: &mut Source, depth: u32) -> (Type, Shape) {
-    if depth == 0 {
-        return leaf(src);
-    }
-    let d = depth - 1;
-    match src.below(12) {
-        0..=3 => leaf(src),
-        4 | 5 => {
-            let s = *src.pick(&VEC_ELEMS);
-            let elem = Box::new(Type::Scalar(s));
-            let ty = match src.flip() {
-                false => Type::Vec(elem),
-                true => Type::VecBox(elem),
-            };
-            (ty, Shape::Vec(s))
-        }
-        6 | 7 => {
-            let (elem, shape) = nested(src, d);
-            let ty = match src.flip() {
-                false => Type::Array(Box::new(elem)),
-                true => Type::ArrBox(Box::new(elem)),
-            };
-            (ty, Shape::Arr(Box::new(shape)))
-        }
-        8 | 9 => {
-            let (tys, shapes) = (0..1 + src.count(2)).map(|_| nested(src, d)).unzip();
-            let ty = match src.flip() {
-                false => Type::Tuple(tys),
-                true => Type::TupleBox(tys),
-            };
-            (ty, Shape::Tuple(shapes))
-        }
-        _ => nullable(src, d),
-    }
+struct Gen<'a, 'b> {
+    src: &'a mut Source<'b>,
+    /// The enums declared, the literal enum first.
+    enums: Vec<(Enum, Vec<ArmShape>)>,
+    /// How many enums are being written, each declared once its arms
+    /// are, so that none holds itself.
+    writing: usize,
 }
 
-/// Whether `t` is a box (§13), whose `T?!` a profile may fold into `T?`.
-fn boxed(t: &Type) -> bool {
-    matches!(
-        t,
-        Type::ScalarBox(_)
-            | Type::StrBox
-            | Type::BigIntBox
-            | Type::VecBox(_)
-            | Type::ArrBox(_)
-            | Type::TupleBox(_)
-    )
-}
+impl Gen<'_, '_> {
+    fn declare(&mut self, name: String, arms: Vec<Arm>, shapes: Vec<ArmShape>) -> usize {
+        let decl = Enum {
+            meta: Meta::default(),
+            name,
+            carrier: None,
+            extends: Vec::new(),
+            arms,
+            members: Vec::new(),
+        };
+        self.enums.push((decl, shapes));
+        self.enums.len() - 1
+    }
 
-/// `T?`, `T!` or `T?!` of a `T` with no absent value of its own.
-fn nullable(src: &mut Source, depth: u32) -> (Type, Shape) {
-    let (mut ty, mut shape) = nested(src, depth);
-    if let Shape::Opt(s, _) | Shape::Opt2(s) = shape {
-        shape = *s;
+    fn named(&self, e: usize) -> (Type, Shape) {
+        let (decl, arms) = &self.enums[e];
+        (Type::named([decl.name.as_str()]), Shape::Enum(arms.clone()))
     }
-    while let Type::Nullable(t, _) = ty {
-        ty = *t;
+
+    /// An enum with payload arms (§8), each value of which one arm takes:
+    /// an arm whose test passes what an earlier arm's does is left out.
+    fn payloads(&mut self) -> usize {
+        self.writing += 1;
+        let (mut arms, mut shapes, mut taken) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..1 + self.src.count(4) {
+            let (literal, payload, shape) = match self.src.below(6) {
+                0..=3 => {
+                    let (ty, shape) = self.nested(2);
+                    (None, vec![ty], ArmShape::Payload(vec![shape]))
+                }
+                4 => {
+                    let n = 2 + self.src.count(1);
+                    let (tys, shapes) = (0..n).map(|_| self.nested(1)).unzip();
+                    (None, tys, ArmShape::Payload(shapes))
+                }
+                _ => {
+                    let l = *self.src.pick(&LITERALS);
+                    (Some(l), Vec::new(), ArmShape::Literal(l.into()))
+                }
+            };
+            let mut takes = Vec::new();
+            shape.takes(&mut takes);
+            if takes.iter().any(|t| taken.iter().any(|u| t.meets(u))) {
+                continue;
+            }
+            taken.extend(takes);
+            arms.push(arm(arms.len(), literal, payload, false));
+            shapes.push(shape);
+        }
+        if !taken.contains(&Takes::All) && self.src.flip() {
+            arms.push(arm(arms.len(), None, vec![Type::Any], true));
+            shapes.push(ArmShape::Fallback);
+        }
+        self.writing -= 1;
+        self.declare(format!("E{}", self.enums.len()), arms, shapes)
     }
-    if ty == Type::Any {
-        (ty, shape) = (Type::Str, Shape::Str);
+
+    /// An enum already declared, or more often a new payload enum.
+    fn enumeration(&mut self) -> (Type, Shape) {
+        let e = match self.enums.len() + self.writing <= ENUMS && self.src.chance(192) {
+            true => self.payloads(),
+            false => self.src.below(self.enums.len()),
+        };
+        self.named(e)
     }
-    let of = |t: Type, null| Type::Nullable(Box::new(t), null);
-    match src.below(3) {
-        0 => (of(ty, false), Shape::Opt(Box::new(shape), false)),
-        1 => (of(ty, true), Shape::Opt(Box::new(shape), true)),
-        2 if !boxed(&ty) => (of(of(ty, false), true), Shape::Opt2(Box::new(shape))),
-        _ => (of(ty, false), Shape::Opt(Box::new(shape), false)),
+
+    fn leaf(&mut self) -> (Type, Shape) {
+        let boxed = |s: Shape| Shape::Boxed(Box::new(s));
+        match self.src.below(10) {
+            0 => (Type::Str, Shape::Str),
+            1 | 2 => {
+                let s = *self.src.pick(&Scalar::ALL);
+                (Type::Scalar(s), Shape::Scalar(s))
+            }
+            3 => {
+                let s = *self.src.pick(&Scalar::ALL);
+                (Type::ScalarBox(s), boxed(Shape::Scalar(s)))
+            }
+            4 => (Type::StrBox, boxed(Shape::Str)),
+            5 => (Type::BigInt, Shape::BigInt),
+            6 => (Type::BigIntBox, boxed(Shape::BigInt)),
+            7 => (Type::Any, Shape::Any),
+            8 => self.named(0),
+            _ => self.enumeration(),
+        }
+    }
+
+    fn nested(&mut self, depth: u32) -> (Type, Shape) {
+        if depth == 0 {
+            return self.leaf();
+        }
+        let d = depth - 1;
+        let boxed = |s: Shape| Shape::Boxed(Box::new(s));
+        match self.src.below(12) {
+            0..=3 => self.leaf(),
+            4 | 5 => {
+                let s = *self.src.pick(&VEC_ELEMS);
+                let elem = Box::new(Type::Scalar(s));
+                match self.src.flip() {
+                    false => (Type::Vec(elem), Shape::Vec(s)),
+                    true => (Type::VecBox(elem), boxed(Shape::Vec(s))),
+                }
+            }
+            6 | 7 => {
+                let (elem, shape) = self.nested(d);
+                let shape = Shape::Arr(Box::new(shape));
+                match self.src.flip() {
+                    false => (Type::Array(Box::new(elem)), shape),
+                    true => (Type::ArrBox(Box::new(elem)), boxed(shape)),
+                }
+            }
+            8 | 9 => {
+                let (tys, shapes) = (0..1 + self.src.count(2)).map(|_| self.nested(d)).unzip();
+                let shape = Shape::Tuple(shapes);
+                match self.src.flip() {
+                    false => (Type::Tuple(tys), shape),
+                    true => (Type::TupleBox(tys), boxed(shape)),
+                }
+            }
+            _ => {
+                let of = self.operand(d);
+                self.empty(of)
+            }
+        }
+    }
+
+    /// What an empty is of: an `Any`, whose own empties each reads its
+    /// way (§9), one time in four.
+    fn operand(&mut self, depth: u32) -> (Type, Shape) {
+        match self.src.below(4) {
+            0 => (Type::Any, Shape::Any),
+            _ => self.nested(depth),
+        }
+    }
+
+    /// `T?`, `T!` or `T?!` of a type, in place of the empties it has.
+    fn empty(&mut self, (mut ty, mut shape): (Type, Shape)) -> (Type, Shape) {
+        if let Shape::Opt(s, _) | Shape::Opt2(s) = shape {
+            shape = *s;
+        }
+        while let Type::Nullable(t, _) = ty {
+            ty = *t;
+        }
+        let of = |t: Type, null| Type::Nullable(Box::new(t), null);
+        let shape = Box::new(shape);
+        match self.src.below(3) {
+            0 => (of(ty, false), Shape::Opt(shape, false)),
+            1 => (of(ty, true), Shape::Opt(shape, true)),
+            _ => (of(of(ty, false), true), Shape::Opt2(shape)),
+        }
     }
 }
 
@@ -198,40 +379,45 @@ fn member(name: &str, export: bool, params: Vec<Param>, result: Type) -> Decl {
 }
 
 pub fn echo(src: &mut Source) -> Echo {
-    let (ty, shape) = match src.below(8) {
-        7 => nullable(src, 2),
-        _ => nested(src, 3),
+    let mut g = Gen {
+        src,
+        enums: Vec::new(),
+        writing: 0,
     };
-    let arms = LITERALS.iter().enumerate().map(|(i, l)| Arm {
-        meta: Meta {
-            attrs: Attrs {
-                js: vec![JsEntry::Literal(l.to_string())],
-                ..Attrs::default()
-            },
-            ..Meta::default()
-        },
-        name: format!("A{i}"),
-        payload: Vec::new(),
-        value: None,
-    });
-    let literals = Decl::Enum(Enum {
-        meta: Meta::default(),
-        name: ENUM.into(),
-        carrier: None,
-        extends: Vec::new(),
-        arms: arms.collect(),
-        members: Vec::new(),
-    });
+    let (arms, shapes) = LITERALS
+        .iter()
+        .enumerate()
+        .map(|(i, l)| {
+            (
+                arm(i, Some(l), Vec::new(), false),
+                ArmShape::Literal(l.to_string()),
+            )
+        })
+        .unzip();
+    g.declare("Method".into(), arms, shapes);
+    let (ty, shape) = match g.src.below(8) {
+        5 => g.enumeration(),
+        6 => {
+            let of = g.enumeration();
+            g.empty(of)
+        }
+        7 => {
+            let of = g.operand(2);
+            g.empty(of)
+        }
+        _ => g.nested(3),
+    };
+    let mut items: Vec<Decl> = g.enums.into_iter().map(|(e, _)| Decl::Enum(e)).collect();
+    items.extend([
+        member("observe", false, vec![param(&ty)], Type::Unit),
+        member("produce", false, Vec::new(), ty.clone()),
+        member("echo", true, vec![param(&ty)], ty.clone()),
+        member("make", true, Vec::new(), ty),
+    ]);
     let ir = Ir {
         lib: None,
         with: Vec::new(),
-        items: vec![
-            literals,
-            member("observe", false, vec![param(&ty)], Type::Unit),
-            member("produce", false, Vec::new(), ty.clone()),
-            member("echo", true, vec![param(&ty)], ty.clone()),
-            member("make", true, Vec::new(), ty),
-        ],
+        items,
     };
     Echo { ir, shape }
 }

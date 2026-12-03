@@ -29,7 +29,7 @@ pub const BRIDGE: Oracle = Oracle {
 };
 
 /// The case as one text: the profile in comments over the IR.
-fn case(ir: &Ir, profile: &Profile) -> String {
+pub(crate) fn case(ir: &Ir, profile: &Profile) -> String {
     let profile: Vec<String> = profile
         .to_string()
         .lines()
@@ -134,13 +134,18 @@ pub fn generate(src: &mut Source) -> Result<Outcome, Failure> {
             },
         }
     };
+    parses(&bridge.js, &input).map(|()| Outcome::Generated)
+}
+
+/// The bridge's glue is a module of JS.
+pub(crate) fn parses(js: &str, input: &str) -> Result<(), Failure> {
     let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, &bridge.js, SourceType::mjs()).parse();
+    let parsed = Parser::new(&allocator, js, SourceType::mjs()).parse();
     match parsed.diagnostics.first() {
-        None => Ok(Outcome::Generated),
+        None => Ok(()),
         Some(e) => Err(Failure::new(
             format!("the glue doesn't parse\n{e}"),
-            format!("{input}\n{}", bridge.js),
+            format!("{input}\n{js}"),
         )),
     }
 }

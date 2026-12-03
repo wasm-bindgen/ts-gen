@@ -61,8 +61,10 @@ pub const ORACLES: &[Oracle] = &[
     oracle::validate::REJECTS,
     oracle::downstream::LAYOUT,
     oracle::downstream::BRIDGE,
+    oracle::names::NAMES,
     oracle::metamorphic::ORDER,
     oracle::metamorphic::ALIAS,
+    oracle::mono::MONO,
     oracle::metamorphic::SPELLING,
     oracle::runtime::ECHO,
 ];

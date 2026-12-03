@@ -1,7 +1,7 @@
 //! At run time (IR.md §10 to §13): a value crosses into the language and
 //! back unchanged, whatever the profile carries it as.
 
-use ts_gen_abi::profile::{Profile, Results};
+use ts_gen_abi::profile::{BoxNone, Carrier, Profile, Results, Validation};
 use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
 use ts_gen_bridge::Error;
@@ -114,8 +114,15 @@ pub fn run(src: &mut Source) -> Result<Outcome, Failure> {
             let _ = std::fs::write(at.join("bridge.wat"), &bridge.wat);
         }
         variants.push(format!(
-            "{{\"name\":{},\"js\":{},\"bridge\":\"{}\",\"lang\":\"{}\"}}",
+            "{{\"name\":{},\"unit\":{},\"host\":{},\"validation\":\"{}\",\"js\":{},\"bridge\":\"{}\",\"lang\":\"{}\"}}",
             js_str(&name),
+            profile.box_none == BoxNone::Unit,
+            profile.array == Carrier::Host,
+            match profile.validation {
+                Validation::On => "on",
+                Validation::Untrusted => "untrusted",
+                Validation::Off => "off",
+            },
             js_str(&bridge.js),
             hex(&bridge.wasm),
             hex(&language)
