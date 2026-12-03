@@ -1147,6 +1147,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ts-gen-fuzz"
+version = "0.1.0"
+dependencies = [
+ "oxc_allocator",
+ "oxc_parser",
+ "oxc_span",
+ "ts-gen-abi",
+ "ts-gen-bridge",
+ "wat",
+]
+
+[[package]]
 name = "ts-gen-integration-tests"
 version = "0.0.0"
 dependencies = [

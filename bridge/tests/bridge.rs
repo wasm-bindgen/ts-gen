@@ -1093,6 +1093,17 @@ fn mono_variants_respect_concrete_bounds() {
 }
 
 #[test]
+fn an_enum_of_a_module_resolves() {
+    let ir = text::parse(
+        "ir 1;\nf() throws \"m\".E;\nmodule \"m\" { enum E extends err { @js(TypeError) T(Str); } }",
+    )
+    .unwrap();
+    let p = Profile::all_host();
+    let lang = wat::parse_str(passthrough(&ir, &[], &p, "")).unwrap();
+    ts_gen_bridge::generate(&ir, &p, &lang).unwrap();
+}
+
+#[test]
 fn mono_keys_name_a_property() {
     let ir = text::parse(
         "ir 1;\ninterface Sizes { get width(): u32; }\nclass Shape { static read<K in keyof Sizes>(key: K): Sizes[K]; }",

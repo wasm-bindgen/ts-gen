@@ -167,7 +167,7 @@ impl<'a> Validator<'a> {
     }
 
     fn builtin_name(&self, span: Span, name: &str) {
-        if BUILTIN_TYPE_NAMES.contains(&name) {
+        if is_builtin_name(name) {
             self.err(
                 span,
                 format!("`{name}` is a built-in type name; declare it escaped, with `@js(name = \"{name}\")`"),
@@ -901,6 +901,19 @@ impl<'a> Validator<'a> {
                     self.err(
                         span,
                         format!("setter `{label}` has no parameter, so `@js(args = (...))` must give its one value"),
+                    );
+                }
+            }
+            MemberKind::Set(_) => {
+                let one = match m.meta.attrs.js.args() {
+                    Some([e]) => !matches!(e, Telem::Spread(_)),
+                    Some(_) => false,
+                    None => true,
+                };
+                if !one {
+                    self.err(
+                        span,
+                        format!("setter `{label}` takes the one value `@js(args = (...))` gives, and not a spread"),
                     );
                 }
             }

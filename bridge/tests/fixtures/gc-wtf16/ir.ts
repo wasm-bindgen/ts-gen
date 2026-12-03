@@ -14,6 +14,8 @@ class Probe {
   seeStrs(v: arr<str>);
   makePair(): (u32, str);
   seePair(v: (u32, str));
+  makeOptPair(): (u32, str)?;
+  seeOptPair(v: (u32, str)?);
   makeBody(): Body;
   seeBody(v: Body);
   echo(v: str): str;

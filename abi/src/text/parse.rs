@@ -898,6 +898,10 @@ impl<'a> Parser<'a> {
         ) {
             return self.err(format!("`{id}` needs type arguments"));
         }
+        // A lone `mut` is the prefix without its `T[]`; `mut.A` is a path.
+        if id == "mut" && !(is_p(self.peek_at(1), ".") && self.is_name_at(2)) {
+            return self.err("`mut` applies to a whole `T[]`");
+        }
         self.typeref().map(Type::Named)
     }
 
@@ -913,7 +917,11 @@ impl<'a> Parser<'a> {
 
     /// `None` for `null`, which isn't an entry: a member's result takes it.
     fn js_entry(&mut self) -> Res<Option<JsEntry>> {
-        if let Tok::Str(s) = self.peek() {
+        // A string before `.`, `[` or `|` heads a class match.
+        if let (Tok::Str(s), false) = (
+            self.peek(),
+            matches!(self.peek_at(1), Tok::P("." | "[" | "|")),
+        ) {
             self.bump();
             return Ok(Some(JsEntry::Literal(s.clone())));
         }
@@ -927,10 +935,12 @@ impl<'a> Parser<'a> {
     fn js_entry_some(&mut self) -> Res<JsEntry> {
         let keyed = is_p(self.peek_at(1), "=");
         let bare = matches!(self.peek_at(1), Tok::P(",") | Tok::P(")"));
-        let Tok::Ident(id) = self.peek() else {
-            return self.unexpected("a `@js` entry");
+        let id = match self.peek() {
+            Tok::Ident(id) => id.as_str(),
+            Tok::Str(_) | Tok::P(".") => "",
+            _ => return self.unexpected("a `@js` entry"),
         };
-        match id.as_str() {
+        match id {
             "name" if keyed => {
                 self.bump();
                 self.bump();

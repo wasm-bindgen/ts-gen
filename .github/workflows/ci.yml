@@ -58,6 +58,20 @@ jobs:
         TSGEN_SKIP_KOTLIN: '1'
         TSGEN_SKIP_ZENA: '1'
 
+  fuzz:
+    name: Fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    # The runtime oracle runs its bridges in Node.
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '26'
+    - uses: extractions/setup-just@v2
+    - run: just fuzz --secs 240 --keep-going
+
   test_kotlin:
     name: Test examples (Kotlin)
     runs-on: ubuntu-latest

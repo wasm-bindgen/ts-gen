@@ -5,7 +5,7 @@ class Probe {
     return v + "|";
   }
 }
-for (const n of ["Str", "OptStr", "Strs", "Pair", "Body"]) {
+for (const n of ["Str", "OptStr", "Strs", "Pair", "OptPair", "Body"]) {
   Probe.prototype["make" + n] = function () {
     return this.next;
   };
@@ -42,6 +42,8 @@ for (const builtins of [true, false]) {
   roundTrip("OptStr", "o");
   roundTrip("Strs", ["a", "\ud83d", ""]);
   roundTrip("Pair", [5, "p"]);
+  roundTrip("OptPair", [5, "p"]);
+  roundTrip("OptPair", null, undefined);
   roundTrip("Body", "t");
   roundTrip("Body", 2);
   p.next = 5;

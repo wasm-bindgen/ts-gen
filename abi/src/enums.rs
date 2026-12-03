@@ -384,7 +384,7 @@ impl<'a> Flattener<'_, 'a> {
         let mut next = arms
             .iter()
             .map(|a| a.value)
-            .filter(|&v| v > 0)
+            .filter(|v| (1..=i32::MAX as i64).contains(v))
             .max()
             .unwrap_or(0)
             + 1;
@@ -425,8 +425,9 @@ impl<'a> Flattener<'_, 'a> {
                                     i32::MAX
                                 ),
                             );
+                        } else {
+                            next = next.max(*v + 1);
                         }
-                        next = next.max(*v + 1);
                         *v
                     }
                     (None, Some(c)) => {
@@ -442,6 +443,16 @@ impl<'a> Flattener<'_, 'a> {
                     }
                     _ => {
                         let v = next;
+                        if v > i32::MAX as i64 {
+                            self.err(
+                                a.meta.span,
+                                format!(
+                                    "arm `{}` takes the index {v}, which isn't from 1 to {}",
+                                    a.name,
+                                    i32::MAX
+                                ),
+                            );
+                        }
                         next += 1;
                         v
                     }

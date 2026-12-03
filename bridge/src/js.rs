@@ -1286,11 +1286,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                 let jsw = self.f.jsw(r)?;
                 if *nullable {
                     let outs: Vec<String> = jsw.iter().map(|_| b.fresh()).collect();
+                    let mut zeros = Vec::new();
+                    self.absent(r, &mut zeros)?;
                     b.line(format!(
                         "let {};",
                         outs.iter()
-                            .zip(&jsw)
-                            .map(|(o, j)| format!("{o} = {}", j.zero()))
+                            .zip(&zeros)
+                            .map(|(o, z)| format!("{o} = {z}"))
                             .collect::<Vec<_>>()
                             .join(", ")
                     ));
@@ -1524,6 +1526,28 @@ impl<'a, 'b> Glue<'a, 'b> {
         ]
     }
 
+    /// The glue wire values standing in for `r` in an absent tuple: zeros,
+    /// but for a GC WTF-16 `str`, whose wire is a non-null reference the
+    /// bridge makes of a JS string.
+    fn absent(&self, r: &Repr, out: &mut Vec<&'static str>) -> Result<()> {
+        match &r.kind {
+            Kind::Tuple { elems, nullable } => {
+                if *nullable {
+                    out.push("0");
+                }
+                for e in elems {
+                    self.absent(e, out)?;
+                }
+            }
+            Kind::Str {
+                carrier: StrCarrier::Gc(Encoding::Wtf16),
+                nullable: false,
+            } => out.push("\"\""),
+            _ => out.extend(self.f.jsw(r)?.iter().map(|j| j.zero())),
+        }
+        Ok(())
+    }
+
     fn tuple_lower(
         &mut self,
         b: &mut Body,
@@ -1640,9 +1664,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 decl: enums::builtin_err(),
             },
             Origin::Decl(loc) => {
-                let mut segs: Vec<String> = loc.module.iter().cloned().collect();
-                segs.extend(loc.path.iter().cloned());
-                enums::resolve(&self.l.keys.symbols, &Path::new(segs), &Context::default())
+                enums::resolve(&self.l.keys.symbols, &loc.absolute(), &Context::default())
                     .ok_or_else(|| Error::Import(format!("can't resolve the enum `{}`", e.path)))?
             }
         };
@@ -1839,7 +1861,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 } => format!("$isValue({v}, {})", self.class_value(path)?),
                 Host::Class { .. } => format!("$isObject({v})"),
                 Host::Any => format!("{v} != null"),
-                Host::Box(inner) => return self.test_as(inner, v, arm),
+                Host::Box(inner) => self.test_as(inner, v, arm)?,
                 Host::Future { .. } => format!("$isThenable({v})"),
             },
             Kind::Enum { layout, .. } => {

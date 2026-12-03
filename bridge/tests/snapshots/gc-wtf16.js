@@ -297,8 +297,34 @@ function $f7(w0_0, w1_0, w1_1) {
   w0_0.seePair(t1);
 }
 
-// ("tw:js/global", "Probe#makeBody()")
+// ("tw:js/global", "Probe#makeOptPair()")
 function $f8(w0_0) {
+  const r = w0_0.makeOptPair();
+  let t1 = 0, t2 = 0, t3 = "";
+  if (r != null) {
+    $tuple(r, 2, "(u32,str)?");
+    const t4 = r[0];
+    const t5 = $int(t4, 0, 4294967295, "u32");
+    const t6 = r[1];
+    const t7 = $str(t6);
+    t1 = 1;
+    t2 = t5;
+    t3 = t7;
+  }
+  const ra = $ret();
+  ra.i32[0] = t1;
+  ra.i32[2] = t2;
+  return t3;
+}
+
+// ("tw:js/global", "Probe#seeOptPair((u32,str)?)")
+function $f9(w0_0, w1_0, w1_1, w1_2) {
+  const t1 = (w1_0 !== 0 ? [(w1_1 >>> 0), w1_2] : undefined);
+  w0_0.seeOptPair(t1);
+}
+
+// ("tw:js/global", "Probe#makeBody()")
+function $f10(w0_0) {
   const r = w0_0.makeBody();
   const t1 = $h3(r, null);
   const t2 = t1[0];
@@ -311,13 +337,13 @@ function $f8(w0_0) {
 }
 
 // ("tw:js/global", "Probe#seeBody(Body)")
-function $f9(w0_0, w1_0, w1_1, w1_2) {
+function $f11(w0_0, w1_0, w1_1, w1_2) {
   const t1 = $h4(w1_0, w1_1, w1_2);
   w0_0.seeBody(t1);
 }
 
 // ("tw:js/global", "Probe#echo(str)")
-function $f10(w0_0, w1_0) {
+function $f12(w0_0, w1_0) {
   const r = w0_0.echo(w1_0);
   const t1 = $str(r);
   return t1;
@@ -326,7 +352,7 @@ function $f10(w0_0, w1_0) {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g0: $f0, g1: $f1, g2: $f2, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g7: $f7, g8: $f8, g9: $f9, g10: $f10 },
+    "tw:glue": { g0: $f0, g1: $f1, g2: $f2, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g7: $f7, g8: $f8, g9: $f9, g10: $f10, g11: $f11, g12: $f12 },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {
@@ -352,9 +378,11 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#seeStrs(arr<str>)": $B.f5,
       "Probe#makePair()": $B.f6,
       "Probe#seePair((u32,str))": $B.f7,
-      "Probe#makeBody()": $B.f8,
-      "Probe#seeBody(Body)": $B.f9,
-      "Probe#echo(str)": $B.f10,
+      "Probe#makeOptPair()": $B.f8,
+      "Probe#seeOptPair((u32,str)?)": $B.f9,
+      "Probe#makeBody()": $B.f10,
+      "Probe#seeBody(Body)": $B.f11,
+      "Probe#echo(str)": $B.f12,
     },
   });
   $X = instance.exports;

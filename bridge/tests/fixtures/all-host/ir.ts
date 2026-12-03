@@ -11,6 +11,7 @@ export namespace util {
   names(xs: arr<str>): arr<str>;
   counters(xs: arr<Counter>): arr<Counter>;
   maybe(xs: f64[]?): f64[]?;
+  boxes(xs: arr<Str?>): arr<Str?>;
   apply(cb: fn(u32) -> u32, x: u32): u32;
 }
 

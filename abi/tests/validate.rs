@@ -37,6 +37,7 @@ fn errors_are_positioned() {
 #[test]
 fn builtin_names_are_escaped() {
     ok("@js(name = \"Str\") class Str_ {}");
+    ok("f(e: err): arr<err>?;");
     bad("class Str {}", "`Str` is a built-in type name");
     bad(
         "enum err { @fallback E(Str); }",
@@ -44,6 +45,9 @@ fn builtin_names_are_escaped() {
     );
     bad("namespace arr {}", "built-in type name");
     bad("class A<Any> {}", "`Any` is a built-in type name");
+    for name in ["never", "bigint", "BigInt", "buffer", "mut"] {
+        bad(&format!("class {name} {{}}"), "is a built-in type name");
+    }
 }
 
 #[test]
@@ -249,6 +253,22 @@ fn enum_carriers() {
     ok("enum M { @js(\"a\") A = 3; @js(\"b\") B; }");
     bad("enum M { @js(\"a\") A = 0; }", "isn't from 1");
     bad(
+        "enum M { @js(\"a\") A = 9223372036854775807; @js(\"b\") B; }",
+        "isn't from 1",
+    );
+    bad(
+        "enum M { @js(\"a\") A = 9223372036854775807; }\nenum N extends M { @js(\"b\") B; }",
+        "isn't from 1",
+    );
+    bad(
+        "enum M { @js(\"a\") A = 2147483647; @js(\"b\") B; }",
+        "arm `B` takes the index 2147483648, which isn't from 1",
+    );
+    bad(
+        "enum M { @js(\"a\") A = 2147483647; }\nenum N extends M { @js(\"b\") B; }",
+        "arm `B` takes the index 2147483648, which isn't from 1",
+    );
+    bad(
         "enum M { @js(\"a\") A = 2; @js(\"b\") B = 2; }",
         "already has",
     );
@@ -361,6 +381,15 @@ fn member_forms() {
     );
     bad("class A { set x(); }", "must give its one value");
     ok("class A { @js(args = (null)) set xWithNull(); }");
+    ok("class A { @js(args = (v)) set x(v: str); }");
+    bad(
+        "class A { @js(args = (...v)) set x(v: arr<str>); }",
+        "takes the one value",
+    );
+    bad(
+        "class A { @js(args = (v, 1)) set x(v: str); }",
+        "takes the one value",
+    );
 }
 
 #[test]
