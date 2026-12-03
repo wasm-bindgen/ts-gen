@@ -32,7 +32,7 @@ use ts_gen_abi::validate::validate;
 use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
-use crate::oracle::downstream::{case, limit, parses, Outcome};
+use crate::oracle::downstream::{case, limit, parses, refusal, Outcome};
 use crate::{lang, stage, Failure, Oracle, Source};
 
 pub const NAMES: Oracle = Oracle {
@@ -146,7 +146,7 @@ fn holds(j: &Json, test: fn(&Json) -> bool) -> bool {
 
 /// The README's gaps: the imports the layout `j` gives that the bridge
 /// doesn't take, each by its path from `j`.
-fn gaps(j: &Json) -> &'static [&'static str] {
+fn gaps(j: &Json) -> Vec<&'static str> {
     fn function(j: &Json) -> bool {
         string(j, "kind") == Some("fn")
     }
@@ -159,24 +159,47 @@ fn gaps(j: &Json) -> &'static [&'static str] {
     fn param(j: &Json) -> bool {
         erased(j) || string(j, "of") == Some("param")
     }
+    fn recursive(j: &Json) -> bool {
+        string(j, "kind") == Some("rec")
+    }
+    /// A module's specifier with what `get`'s name is split at.
+    fn split(name: &str) -> bool {
+        let mut quoted = name.split('"').skip(1).step_by(2);
+        quoted.any(|spec| spec.contains([',', '<', '>', '(', ')']))
+    }
     let inner = |key, test| field(j, key).is_some_and(|v| holds(v, test));
+    let mut out: Vec<&'static str> = Vec::new();
     match (string(j, "kind"), string(j, "of")) {
         // Named with a type parameter, which the bridge can't resolve.
-        (Some("fn"), _) if holds(j, erased) => &["call", "box.import", "unbox.import"],
-        (Some("host"), Some("box")) if inner("inner", erased) => &["box", "unbox"],
+        (Some("fn"), _) if holds(j, erased) => out.extend(["call", "box.import", "unbox.import"]),
+        (Some("host"), Some("box")) if inner("inner", erased) => out.extend(["box", "unbox"]),
+        // Named with a recursive alias, which the bridge reads back as its
+        // unrolling, and so asks a trampoline of that name for.
+        (Some("fn"), _) if holds(j, recursive) => {
+            out.extend(["call", "box.import", "unbox.import"])
+        }
+        (Some("host"), Some("box")) if inner("inner", recursive) => out.extend(["box", "unbox"]),
+        (Some("host"), Some("future")) if inner("value", recursive) => out.push("resolve"),
         // The language provides a function it boxes or resolves a future
         // with, where the JSON has the one JS provides, and so no
         // trampoline.
-        (Some("host"), Some("box")) if inner("inner", received) => &["box"],
-        (Some("host"), Some("future")) if inner("value", received) => &["resolve"],
-        (Some("enum"), _) if inner("layout", function) => &["box.import"],
+        (Some("host"), Some("box")) if inner("inner", received) => out.push("box"),
+        (Some("host"), Some("future")) if inner("value", received) => out.push("resolve"),
+        (Some("enum"), _) if inner("layout", function) => out.push("box.import"),
         // `resolve` is named on the erasure, and so is the trampoline it
         // asks for, where the JSON's keeps the type parameter.
         (Some("host"), Some("future")) if inner("value", function) && inner("value", param) => {
-            &["resolve"]
+            out.push("resolve")
         }
-        _ => &[],
+        _ => {}
     }
+    // `get<T,E>` is split at a comma or a bracket inside a quoted module
+    // specifier.
+    let get = field(j, "get").and_then(import_name);
+    if get.is_some_and(|(_, name)| split(name)) {
+        out.push("get");
+    }
+    out
 }
 
 impl Named {
@@ -376,7 +399,7 @@ impl Named {
             with: Vec::new(),
             items: Vec::new(),
         };
-        let shell = lang::passthrough(&empty, profile, &[]).map_err(|e| e.to_string())?;
+        let shell = lang::passthrough(&empty, profile, &[], false).map_err(|e| e.to_string())?;
         let (head, runtime) = shell
             .trim_end()
             .strip_suffix(')')
@@ -609,6 +632,14 @@ impl Named {
         input: &str,
         what: &str,
     ) -> Result<Outcome, Failure> {
+        // Gap: the JSON gives a protocol name as its default, where the
+        // bridge takes the profile's (README, "Gaps").
+        for i in &mut self.imports {
+            i.module = profile.name(&i.module).to_string();
+        }
+        for x in &mut self.exports {
+            x.name = profile.name(&x.name).to_string();
+        }
         // Each round but the last takes half the type of an import that
         // is only named.
         for _ in 0..=4 * self.imports.len() {
@@ -623,7 +654,7 @@ impl Named {
             })?;
             let e = match ts_gen_bridge::generate(ir, profile, &language) {
                 Ok(bridge) => return parses(&bridge.js, input).map(|()| Outcome::Generated),
-                Err(Error::Unsupported(m)) => return Ok(Outcome::Unsupported(m)),
+                Err(Error::Unsupported(m)) => return refusal(m, input),
                 Err(e) if limit(profile, &e.to_string()) => return Ok(Outcome::Limit),
                 Err(Error::Module(m)) if self.imports_only && m.starts_with("it must export") => {
                     return Ok(Outcome::Generated)

@@ -31,6 +31,7 @@ use quote::quote;
 
 use ts_gen::ir::{InterfaceClassification, Module, TypeDeclaration, TypeKind, TypeRef};
 use ts_gen::parse::scope::ScopeId;
+use ts_gen::util::diagnostics::DiagnosticCollector;
 
 use typemap::CodegenContext;
 
@@ -251,7 +252,23 @@ pub fn generate_with_options(
     gctx: &ts_gen::context::GlobalContext,
     options: &GenerateOptions,
 ) -> anyhow::Result<String> {
-    let tokens = generate_tokens(module, gctx, options)?;
+    let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
+    diagnostics.emit();
+    format_tokens(tokens, options)
+}
+
+/// [`generate_with_options`], giving the generator's diagnostics instead of
+/// printing them.
+pub fn generate_with_diagnostics(
+    module: &Module,
+    gctx: &ts_gen::context::GlobalContext,
+    options: &GenerateOptions,
+) -> anyhow::Result<(String, DiagnosticCollector)> {
+    let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
+    Ok((format_tokens(tokens, options)?, diagnostics))
+}
+
+fn format_tokens(tokens: TokenStream, options: &GenerateOptions) -> anyhow::Result<String> {
     // Validate that the tokens are valid Rust syntax.
     let mut file = syn::parse2::<syn::File>(tokens.clone()).map_err(|e| {
         anyhow::anyhow!("generated tokens are not valid syn:\n{e}\n\nTokens:\n{tokens}")
@@ -422,7 +439,7 @@ fn generate_tokens(
     module: &Module,
     gctx: &ts_gen::context::GlobalContext,
     options: &GenerateOptions,
-) -> anyhow::Result<TokenStream> {
+) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
     let surface = surface::Surface::build(module, gctx, options);
     let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
     if !options.legacy_codegen {
@@ -543,10 +560,10 @@ fn generate_tokens(
             cgctx.diagnostics.borrow_mut().info(format!("zip: {d}"));
         }
     }
-    cgctx.take_diagnostics().emit();
+    let diagnostics = cgctx.take_diagnostics();
     let keyed = cgctx.keyed.as_ref().map(|k| k.support());
 
-    Ok(quote! {
+    let tokens = quote! {
         #preamble
         #external_uses
         #(#global_items)*
@@ -554,7 +571,8 @@ fn generate_tokens(
         #(#instances)*
         #error_enum
         #keyed
-    })
+    };
+    Ok((tokens, diagnostics))
 }
 
 /// Emit the synthesised dynamic-union enums collected on `cgctx`

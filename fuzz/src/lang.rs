@@ -8,12 +8,13 @@
 
 use std::fmt::Write;
 
-use ts_gen_abi::ir::{FnType, Ir, Path, Type, TypeRef};
+use ts_gen_abi::ir::{Bound, FnType, Ir, Literal, Path, Type, TypeRef};
 use ts_gen_abi::key::{Keyed, Keys, Role};
+use ts_gen_abi::keyed::{self, Map};
 use ts_gen_abi::layout::{self, spill_name, Def, FuncType, Heap, Layouts, Storage, ValType};
 use ts_gen_abi::profile::{MemoryWidth, Profile, Results};
 use ts_gen_abi::resolve::Context;
-use ts_gen_abi::{keyed, protocol, text, union};
+use ts_gen_abi::{protocol, text, union};
 
 /// The allocator and table the bridge's own tests count with.
 const RUNTIME: &str = include_str!("../../bridge/tests/runtime.wat");
@@ -136,18 +137,121 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
     all
 }
 
+/// Gap: whether the bridge splits a mono key inside `t`, a key's name whose
+/// brackets don't pair: it counts those of a quoted name too (README,
+/// "Gaps").
+fn miscounted(t: &Type) -> bool {
+    let Type::Lit(Literal::Str(name)) = t else {
+        return false;
+    };
+    let mut depth = 0i32;
+    for c in name.chars() {
+        match c {
+            '<' | '(' => depth += 1,
+            '>' | ')' if depth == 0 => return true,
+            '>' | ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    depth != 0
+}
+
+/// The mono variants of `k` over its keys (§13): a member of a class with
+/// no type parameters whose own are each a key of a closed map, at each
+/// property of the first's map. A key is the member's with the type
+/// arguments after its name (§6).
+pub fn keyed_variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
+    let m = k.member;
+    let maps: Option<Vec<Vec<String>>> = m
+        .tparams
+        .iter()
+        .map(|p| match &p.bound {
+            Some(Bound::KeyOf(map)) => match keyed::map(&keys.symbols, map, &k.cx)? {
+                Map::Closed(props) => Some(props.into_iter().map(|p| p.0).collect()),
+                Map::Open(_) => None,
+            },
+            _ => None,
+        })
+        .collect();
+    let generic = k.owner.is_some_and(|c| !c.tparams.is_empty());
+    let Some(maps) = maps.filter(|maps| !maps.is_empty() && !generic) else {
+        return Vec::new();
+    };
+    let params: Vec<String> = m.params.iter().map(|p| keys.ty(&p.ty, &k.cx)).collect();
+    let Some(head) = k.key.strip_suffix(&format!("({})", params.join(","))) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for at in 0..maps[0].len() {
+        // The keys after the first's take their maps' in step.
+        let targs: Option<Vec<Type>> = maps
+            .iter()
+            .map(|props| {
+                Some(Type::Lit(Literal::Str(
+                    props.get(at % props.len().max(1))?.clone(),
+                )))
+            })
+            .collect();
+        let Some(targs) = targs else { continue };
+        let spelled: Vec<String> = targs
+            .iter()
+            .map(|t| keys.ty(t, &Context::default()))
+            .collect();
+        let key = format!("{head}<{}>({})", spelled.join(","), params.join(","));
+        out.push((key, targs));
+    }
+    out
+}
+
+/// Each function type `t` holds, behind an alias too, with its spelling
+/// in `cx`.
+fn functions(
+    keys: &Keys<'_>,
+    t: &Type,
+    cx: &Context<'_>,
+    depth: u32,
+    out: &mut Vec<(String, FnType)>,
+) {
+    t.walk(&mut |t| match t {
+        Type::Fn(f) => out.push((keys.ty(t, cx), (**f).clone())),
+        Type::Named(r) if depth > 0 => {
+            if let Some((_, unfolded)) = keys.symbols.unfold(r, cx) {
+                functions(keys, &unfolded, cx, depth - 1, out);
+            }
+        }
+        _ => {}
+    });
+}
+
+/// The runtime's exports under the profile's names (§12).
+fn renamed(mut runtime: String, profile: &Profile) -> String {
+    for (from, to) in &profile.renames {
+        let export = |name: &str| format!("(export {})", wat_str(name));
+        runtime = runtime.replace(&export(from), &export(to));
+    }
+    runtime
+}
+
 /// The pass-through language module of `ir` under `profile`, as WAT,
-/// exporting `asked` too. An error is a layout that can't be computed.
-pub fn passthrough(ir: &Ir, profile: &Profile, asked: &[String]) -> layout::Result<String> {
+/// exporting `asked` too, with a keyed member as its mono variants when
+/// `mono`. A protocol name is the profile's (§12). An error is a layout
+/// that can't be computed.
+pub fn passthrough(
+    ir: &Ir,
+    profile: &Profile,
+    asked: &[String],
+    mono: bool,
+) -> layout::Result<String> {
     let l = Layouts::new(ir, profile);
     let keys = Keys::new(ir);
     let mut types = Types::default();
     let (mut imports, mut funcs) = (String::new(), String::new());
     if profile.results == Results::Single {
+        let ret = wat_str(profile.name(protocol::RET));
         for vt in protocol::SPILL_TYPES {
             let _ = writeln!(
                 imports,
-                "  (import \"tw:ret\" \"{vt}\" (func $ret_{vt} (result {vt})))\n  (import \"tw:ret\" \"push:{vt}\" (func $push_{vt} (param {vt})))"
+                "  (import {ret} \"{vt}\" (func $ret_{vt} (result {vt})))\n  (import {ret} \"push:{vt}\" (func $push_{vt} (param {vt})))"
             );
         }
     }
@@ -158,7 +262,7 @@ pub fn passthrough(ir: &Ir, profile: &Profile, asked: &[String]) -> layout::Resu
         let _ = writeln!(
             imports,
             "  (import {} {} (func $i{n}{isig}))",
-            wat_str(module),
+            wat_str(profile.name(module)),
             wat_str(key)
         );
         let mut body = String::new();
@@ -191,6 +295,12 @@ pub fn passthrough(ir: &Ir, profile: &Profile, asked: &[String]) -> layout::Resu
         for (key, tys) in variants(&keys, k) {
             import(module, &key, &l.member_as(k, &[], Some(&tys))?.core())?;
         }
+        if mono {
+            let split = |(_, targs): &(String, Vec<Type>)| !targs.iter().any(miscounted);
+            for (key, targs) in keyed_variants(&keys, k).into_iter().filter(split) {
+                import(module, &key, &l.member(k, &targs)?.core())?;
+            }
+        }
     }
     // A callback type is named by its canonical spelling as the member
     // erases it (§13), which keeps a type parameter's name: its layout is
@@ -199,18 +309,42 @@ pub fn passthrough(ir: &Ir, profile: &Profile, asked: &[String]) -> layout::Resu
     for k in &members {
         let m = k.member;
         for t in m.params.iter().map(|p| &p.ty).chain([&m.result]) {
-            keyed::erased(&keys.symbols, t, &k.cx).walk(&mut |t| {
-                if let Type::Fn(f) = t {
-                    callbacks.push((keys.ty(t, &k.cx), (**f).clone(), &k.cx));
-                }
-            });
+            let mut found = Vec::new();
+            functions(
+                &keys,
+                &keyed::erased(&keys.symbols, t, &k.cx),
+                &k.cx,
+                4,
+                &mut found,
+            );
+            callbacks.extend(found.into_iter().map(|(name, f)| (name, f, &k.cx)));
         }
     }
     let mut exports: Vec<(String, FuncType)> = Vec::new();
     for k in members.iter().filter(|k| k.role == Role::Export) {
-        exports.push((k.key.clone(), l.member(k, &[])?.core()));
+        let mut variants = match mono {
+            true => keyed_variants(&keys, k),
+            false => Vec::new(),
+        };
+        // The variants stand in for the member, so all of them or none.
+        if variants
+            .iter()
+            .any(|(_, targs)| targs.iter().any(miscounted))
+        {
+            variants.clear();
+        }
+        if variants.is_empty() {
+            exports.push((k.key.clone(), l.member(k, &[])?.core()));
+        }
+        for (key, targs) in variants {
+            exports.push((key, l.member(k, &targs)?.core()));
+        }
     }
-    for name in asked {
+    for asked in asked {
+        // The bridge asks by the profile's name, for what the default
+        // names.
+        let renamed = profile.renames.iter().find(|(_, to)| *to == asked);
+        let name = renamed.map_or(asked, |(from, _)| from);
         let f = if let Some(f) = l.fixed_op(None, name) {
             f
         } else if let Some(spelling) = name.strip_prefix("tw:call:") {
@@ -228,7 +362,7 @@ pub fn passthrough(ir: &Ir, profile: &Profile, asked: &[String]) -> layout::Resu
         } else {
             l.handle_op()?
         };
-        exports.push((name.clone(), f));
+        exports.push((asked.clone(), f));
     }
     for (x, (key, f)) in exports.iter().enumerate() {
         let lc = l.lang_core(f)?;
@@ -288,6 +422,7 @@ pub fn passthrough(ir: &Ir, profile: &Profile, asked: &[String]) -> layout::Resu
             wat_str(protocol::TERMINATED)
         );
     }
+    let runtime = renamed(runtime, profile);
     let decls = types.decls();
     Ok(format!("(module\n{decls}{imports}{runtime}{funcs})\n"))
 }
@@ -318,7 +453,7 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     }
     let mut types = Types::default();
     let module = |k: &Keyed<'_>| match &k.role {
-        Role::Import(m) => wat_str(m),
+        Role::Import(m) => wat_str(profile.name(m)),
         Role::Export => unreachable!("an echo IR's import"),
     };
     let mut imports = String::new();
@@ -357,6 +492,7 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
             wat_str(protocol::TERMINATED)
         );
     }
+    let runtime = renamed(runtime, profile);
     let decls = types.decls();
     Ok(Some(format!(
         "(module\n{decls}{imports}{runtime}{funcs})\n"

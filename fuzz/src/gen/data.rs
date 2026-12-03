@@ -7,6 +7,9 @@
 //! export echo(x: T): T;     // observes its argument, and returns it
 //! export make(): T;         // returns what `produce` gives
 //! ```
+//!
+//! `T` is the type as it's written, or an alias of it: `type A = T`, the
+//! generic `type G<X> = X` as `G<T>`, and an empty over `A` (§9).
 
 use ts_gen_abi::ir::*;
 
@@ -170,6 +173,17 @@ const VEC_ELEMS: [Scalar; 11] = [
 
 const LITERALS: [&str; 3] = ["get", "", "a b"];
 
+/// The carriers of a carrier enum (§8) whose value is a number: a 64-bit
+/// one is a bigint (§10).
+const CARRIERS: [Scalar; 6] = [
+    Scalar::U8,
+    Scalar::I8,
+    Scalar::I16,
+    Scalar::U16,
+    Scalar::I32,
+    Scalar::U32,
+];
+
 /// How many payload enums a case declares.
 const ENUMS: usize = 3;
 
@@ -199,6 +213,11 @@ struct Gen<'a, 'b> {
     /// How many enums are being written, each declared once its arms
     /// are, so that none holds itself.
     writing: usize,
+    /// The carrier enums declared, one a carrier.
+    carriers: Vec<Enum>,
+    /// Inside what the bridge tests the type of: an arm's lone payload,
+    /// and an array's element.
+    tested: bool,
 }
 
 impl Gen<'_, '_> {
@@ -226,12 +245,15 @@ impl Gen<'_, '_> {
         self.writing += 1;
         let (mut arms, mut shapes, mut taken) = (Vec::new(), Vec::new(), Vec::new());
         for _ in 0..1 + self.src.count(4) {
+            let outer = self.tested;
             let (literal, payload, shape) = match self.src.below(6) {
                 0..=3 => {
+                    self.tested = true;
                     let (ty, shape) = self.nested(2);
                     (None, vec![ty], ArmShape::Payload(vec![shape]))
                 }
                 4 => {
+                    self.tested = false;
                     let n = 2 + self.src.count(1);
                     let (tys, shapes) = (0..n).map(|_| self.nested(1)).unzip();
                     (None, tys, ArmShape::Payload(shapes))
@@ -241,6 +263,7 @@ impl Gen<'_, '_> {
                     (Some(l), Vec::new(), ArmShape::Literal(l.into()))
                 }
             };
+            self.tested = outer;
             let mut takes = Vec::new();
             shape.takes(&mut takes);
             if takes.iter().any(|t| taken.iter().any(|u| t.meets(u))) {
@@ -258,6 +281,30 @@ impl Gen<'_, '_> {
         self.declare(format!("E{}", self.enums.len()), arms, shapes)
     }
 
+    /// A carrier enum (§8): an open set, so every value of its carrier is
+    /// one of its own, named by an arm or not.
+    fn carrier(&mut self) -> (Type, Shape) {
+        let s = *self.src.pick(&CARRIERS);
+        let name = format!("F{}", s.name());
+        if !self.carriers.iter().any(|e| e.name == name) {
+            let arm = |name: &str, value| Arm {
+                meta: Meta::default(),
+                name: name.into(),
+                payload: Vec::new(),
+                value: Some(ArmValue::Int(value)),
+            };
+            self.carriers.push(Enum {
+                meta: Meta::default(),
+                name: name.clone(),
+                carrier: Some(s),
+                extends: Vec::new(),
+                arms: vec![arm("R", 1), arm("W", 2)],
+                members: Vec::new(),
+            });
+        }
+        (Type::named([name]), Shape::Scalar(s))
+    }
+
     /// An enum already declared, or more often a new payload enum.
     fn enumeration(&mut self) -> (Type, Shape) {
         let e = match self.enums.len() + self.writing <= ENUMS && self.src.chance(192) {
@@ -269,7 +316,7 @@ impl Gen<'_, '_> {
 
     fn leaf(&mut self) -> (Type, Shape) {
         let boxed = |s: Shape| Shape::Boxed(Box::new(s));
-        match self.src.below(10) {
+        match self.src.below(11) {
             0 => (Type::Str, Shape::Str),
             1 | 2 => {
                 let s = *self.src.pick(&Scalar::ALL);
@@ -284,7 +331,11 @@ impl Gen<'_, '_> {
             6 => (Type::BigIntBox, boxed(Shape::BigInt)),
             7 => (Type::Any, Shape::Any),
             8 => self.named(0),
-            _ => self.enumeration(),
+            9 => self.enumeration(),
+            // Gap: the bridge's test of a carrier enum passes no value
+            // (README, "Gaps").
+            _ if self.tested => (Type::Scalar(Scalar::U8), Shape::Scalar(Scalar::U8)),
+            _ => self.carrier(),
         }
     }
 
@@ -305,7 +356,9 @@ impl Gen<'_, '_> {
                 }
             }
             6 | 7 => {
+                let outer = std::mem::replace(&mut self.tested, true);
                 let (elem, shape) = self.nested(d);
+                self.tested = outer;
                 let shape = Shape::Arr(Box::new(shape));
                 match self.src.flip() {
                     false => (Type::Array(Box::new(elem)), shape),
@@ -313,7 +366,9 @@ impl Gen<'_, '_> {
                 }
             }
             8 | 9 => {
+                let outer = std::mem::replace(&mut self.tested, false);
                 let (tys, shapes) = (0..1 + self.src.count(2)).map(|_| self.nested(d)).unzip();
+                self.tested = outer;
                 let shape = Shape::Tuple(shapes);
                 match self.src.flip() {
                     false => (Type::Tuple(tys), shape),
@@ -352,6 +407,40 @@ impl Gen<'_, '_> {
             _ => (of(of(ty, false), true), Shape::Opt2(shape)),
         }
     }
+
+    /// An empty over an alias of a type, which applies to what is under it
+    /// (§9): a `?` replaces the type's empties, and a `!` over its `?` is
+    /// `?!`.
+    fn over(&mut self, (ty, shape): (Type, Shape)) -> (Type, Shape) {
+        let of = |t: Type, null| Type::Nullable(Box::new(t), null);
+        let (shape, undefined) = match shape {
+            Shape::Opt(s, false) | Shape::Opt2(s) => (s, true),
+            Shape::Opt(s, true) => (s, false),
+            s => (Box::new(s), false),
+        };
+        match self.src.below(3) {
+            0 => (of(ty, false), Shape::Opt(shape, false)),
+            1 if undefined => (of(ty, true), Shape::Opt2(shape)),
+            1 => (of(ty, true), Shape::Opt(shape, true)),
+            _ => (of(of(ty, false), true), Shape::Opt2(shape)),
+        }
+    }
+}
+
+fn alias(name: &str, tparams: &[&str], ty: Type) -> Decl {
+    Decl::Alias(Alias {
+        meta: Meta::default(),
+        name: name.into(),
+        tparams: tparams
+            .iter()
+            .map(|p| TypeParam {
+                name: p.to_string(),
+                bound: None,
+                default: None,
+            })
+            .collect(),
+        ty,
+    })
 }
 
 fn param(ty: &Type) -> Param {
@@ -383,6 +472,8 @@ pub fn echo(src: &mut Source) -> Echo {
         src,
         enums: Vec::new(),
         writing: 0,
+        carriers: Vec::new(),
+        tested: false,
     };
     let (arms, shapes) = LITERALS
         .iter()
@@ -407,7 +498,27 @@ pub fn echo(src: &mut Source) -> Echo {
         }
         _ => g.nested(3),
     };
+    let mut aliases = Vec::new();
+    let (ty, shape) = match g.src.below(4) {
+        0 => (ty, shape),
+        1 => {
+            aliases.push(alias("A", &[], ty));
+            (Type::named(["A"]), shape)
+        }
+        2 => {
+            aliases.push(alias("G", &["X"], Type::named(["X"])));
+            let path = Path::new(["G"]);
+            let args = vec![ty];
+            (Type::Named(TypeRef { path, args }), shape)
+        }
+        _ => {
+            aliases.push(alias("A", &[], ty));
+            g.over((Type::named(["A"]), shape))
+        }
+    };
     let mut items: Vec<Decl> = g.enums.into_iter().map(|(e, _)| Decl::Enum(e)).collect();
+    items.extend(g.carriers.into_iter().map(Decl::Enum));
+    items.extend(aliases);
     items.extend([
         member("observe", false, vec![param(&ty)], Type::Unit),
         member("produce", false, Vec::new(), ty.clone()),

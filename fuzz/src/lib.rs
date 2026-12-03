@@ -54,6 +54,10 @@ pub struct Oracle {
 }
 
 pub const ORACLES: &[Oracle] = &[
+    oracle::front::LOWER,
+    oracle::front::SIBLINGS,
+    oracle::front::RUST,
+    oracle::front::RUST_SIBLINGS,
     oracle::text::ROUNDTRIP,
     oracle::text::REPARSE,
     oracle::validate::TOTAL,

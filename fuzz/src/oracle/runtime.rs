@@ -7,7 +7,7 @@ use ts_gen_abi::validate::validate;
 use ts_gen_bridge::Error;
 
 use crate::gen::{data, profile};
-use crate::oracle::downstream::limit;
+use crate::oracle::downstream::{limit, refusal};
 use crate::{lang, node, stage, Failure, Oracle, Source};
 
 pub const ECHO: Oracle = Oracle {
@@ -99,7 +99,10 @@ pub fn run(src: &mut Source) -> Result<Outcome, Failure> {
         })?;
         let bridge = match ts_gen_bridge::generate(&case.ir, profile, &language) {
             Ok(b) => b,
-            Err(Error::Unsupported(_)) => continue,
+            Err(Error::Unsupported(m)) => {
+                refusal(m, &printed).map_err(|f| fail(&f.message, String::new()))?;
+                continue;
+            }
             Err(e) if limit(profile, &e.to_string()) => continue,
             Err(e) => return Err(fail("an echo has no bridge", e.to_string())),
         };

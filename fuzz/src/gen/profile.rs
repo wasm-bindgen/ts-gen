@@ -1,18 +1,67 @@
-//! A profile (IR.md §12): a preset, or one with any of its settings moved.
+//! A profile (IR.md §12): a preset, or one with any of its settings moved,
+//! and with some of its protocol names renamed.
 
 use ts_gen_abi::profile::{
     BoxNone, Carrier, Eh, Encoding, MemoryWidth, Profile, Results, StrCarrier, Throws, Validation,
 };
 
+use ts_gen_abi::protocol;
+
 use crate::source::Source;
 
 pub const PRESETS: [fn() -> Profile; 3] = [Profile::all_linear, Profile::all_gc, Profile::all_host];
 
+/// Default names a profile renames (§12, §19): the language's exports, an
+/// import's group, and a typed export by its whole name.
+const RENAMED: &[&str] = &[
+    protocol::TERMINATED,
+    protocol::MEMORY,
+    protocol::TABLE,
+    protocol::REALLOC,
+    protocol::FREE,
+    protocol::TABLE_ALLOC,
+    protocol::TABLE_FREE,
+    protocol::TABLE_STACK_BASE,
+    protocol::GLOBAL,
+    protocol::BOX,
+    protocol::CALL,
+    protocol::FUTURE,
+    protocol::RET,
+    protocol::TAG,
+    protocol::INSTANCEOF,
+    protocol::NEW,
+    protocol::LOOP_TICK,
+    protocol::FUTURE_WAKE,
+    "tw:call:fn()",
+    "tw:call:fn(str)",
+    "tw:drop:fn()",
+    "tw:drop:C1",
+];
+
 pub fn profile(src: &mut Source) -> Profile {
     let preset = PRESETS[src.below(3)]();
-    if !src.chance(96) {
-        return preset;
+    let mut p = match src.chance(96) {
+        false => preset,
+        true => moved(src, preset),
+    };
+    for _ in 0..src.count(3) {
+        let default = *src.pick(RENAMED);
+        let plain: String = default
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+            .collect();
+        // A toolchain's own name (`__instance_terminated`), or another of
+        // the protocol's shape.
+        let name = match src.flip() {
+            false => format!("__{plain}"),
+            true => format!("tw:x/{plain}"),
+        };
+        p.renames.insert(default.into(), name);
     }
+    p
+}
+
+fn moved(src: &mut Source, preset: Profile) -> Profile {
     let mut p = preset.clone();
     let carrier = |src: &mut Source, own: Carrier| match src.below(4) {
         0 => own,
