@@ -4119,9 +4119,12 @@ outside parentheses, and may be repeated:
 
 ```sh
 ts-gen --input index.d.ts \
-       --attr Response.status=abi(u16),Response.status=readonly \
+       --attr "Response.status=abi(u16),Response.status=readonly" \
        --attr "Cache.put.ttl=abi(u32),Response.clone=throws(TypeError)" …
 ```
+
+A value in parentheses needs quoting in the shell, which would read the
+parentheses itself.
 
 The pairs are written out as a side file of the members they name and
 applied as `--annotate` applies one, after any side files, so the rules
@@ -4140,6 +4143,9 @@ above hold: the same matching, overloads and errors.
 * A path is `Owner.member`, `Owner.member.param`, `function` or
   `function.param`, in JS names; `Owner.constructor` names the
   constructor. `Owner` alone takes none of these.
+* A name that is both an instance and a static member (an interface's
+  `json()` and its `declare var`'s static `json()`) is an error, since the
+  path can't say which: a side file's `static` can.
 * Several attributes on one path repeat the path. A property that isn't
   `readonly` stays writable, unlike a side property declared without a
   setter.

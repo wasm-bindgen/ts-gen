@@ -170,7 +170,7 @@ pub fn apply(
     annotate::apply(gctx, module, &side, &sgctx)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 enum Kind {
     Method,
     StaticMethod,
@@ -240,9 +240,12 @@ fn side_source(gctx: &GlobalContext, module: &Module, attrs: &[Attr]) -> (String
                 continue;
             }
             (TypeKind::Class(_) | TypeKind::Interface(_), [owner, member, ..]) => {
-                let Some((kind, params)) = input_member(gctx, id, member) else {
-                    err(format!("`{owner}` has no member `{member}`"));
-                    continue;
+                let (kind, params) = match input_member(gctx, id, owner, member) {
+                    Ok(found) => found,
+                    Err(e) => {
+                        err(e);
+                        continue;
+                    }
                 };
                 let site = owners
                     .entry(owner)
@@ -369,22 +372,38 @@ fn js_name(p: &Param) -> String {
 }
 
 /// The kind of `owner`'s member `name` and its parameters' JS names, over
-/// every overload. `constructor` names the constructor.
-fn input_member(gctx: &GlobalContext, owner: TypeId, name: &str) -> Option<(Kind, Vec<String>)> {
+/// every overload. `constructor` names the constructor. A name that is
+/// more than one kind (an instance method and a static one) is
+/// ambiguous: a path can't say which, where a side file's `static` can.
+fn input_member(
+    gctx: &GlobalContext,
+    owner: TypeId,
+    owner_name: &str,
+    name: &str,
+) -> Result<(Kind, Vec<String>), String> {
     let members = match &gctx.get_type(owner).kind {
         TypeKind::Class(c) => &c.members,
         TypeKind::Interface(i) => &i.members,
-        _ => return None,
+        _ => &Vec::new(),
     };
-    let of = |m| member_of(m, name);
-    let kind = members.iter().find_map(|m| of(m).map(|(k, _)| k))?;
-    let params = members
-        .iter()
-        .filter_map(of)
-        .filter(|(k, _)| *k == kind)
-        .flat_map(|(_, ps)| ps.iter().map(js_name))
-        .collect();
-    Some((kind, params))
+    let mut kinds: Vec<Kind> = Vec::new();
+    let mut params = Vec::new();
+    for (k, ps) in members.iter().filter_map(|m| member_of(m, name)) {
+        if !kinds.contains(&k) {
+            kinds.push(k);
+        }
+        params.extend(ps.iter().map(js_name));
+    }
+    kinds.sort();
+    match kinds.as_slice() {
+        [] => Err(format!("`{owner_name}` has no member `{name}`")),
+        [kind] => Ok((*kind, params)),
+        [a, b, ..] => Err(format!(
+            "`{owner_name}.{name}` is both a {} and a {}; annotate it with a side file, where `static` says which",
+            a.describe(),
+            b.describe()
+        )),
+    }
 }
 
 fn member_of<'m>(m: &'m Member, name: &str) -> Option<(Kind, &'m [Param])> {
@@ -603,6 +622,19 @@ mod tests {
                 "{spec}: {errs:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_name_both_instance_and_static_is_an_error() {
+        let input = "
+            interface Thing { make(): Thing; }
+            declare var Thing: { new (): Thing; make(): Thing };
+        ";
+        let errs = errors(input, &["Thing.make=throws(TypeError)"]);
+        assert!(
+            errs.len() == 1 && errs[0].contains("both a method and a static method"),
+            "{errs:?}"
+        );
     }
 
     #[test]
