@@ -28,4 +28,8 @@ class Probe {
   pairs(): arr<(u32, str)>;
   on(cb: fn(u32) -> str);
   keep(c: Counter);
+  nums(): arr<f64!>;
+  strs(): arr<str!>;
+  probes(): arr<Probe!>;
+  gen<T>(): arr<T>;
 }

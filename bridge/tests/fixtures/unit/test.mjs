@@ -14,7 +14,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["take", "give", "pair", "boxed", "pairs"]) {
+for (const m of ["take", "give", "pair", "boxed", "boxedNull", "pairs"]) {
   Probe.prototype[m] = function (...args) {
     this.seen.push(args);
     return this.next;
@@ -47,6 +47,11 @@ assert.deepEqual(seen(), [[undefined, 7]]);
 // `Unit` boxes `unit`: JS sees `undefined`, and the language `ref.null`.
 assert.equal(call("Probe#boxed(Unit)", undefined, null), null);
 assert.deepEqual(seen(), [undefined]);
+// What JS gives a `Unit!` is ignored too.
+for (const v of [undefined, null, 5]) {
+  assert.equal(call("Probe#boxedNull(Unit!)", v, null), null);
+}
+p.seen.length = 0;
 
 // A mono `unit` argument has no wire either.
 const pair = new Pair();

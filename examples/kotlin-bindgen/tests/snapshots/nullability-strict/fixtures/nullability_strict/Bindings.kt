@@ -108,6 +108,11 @@ fun nested(xs: tsgen.runtime.Future<String?>, ys: List<String?>, r: Record<out J
 
 fun nested(xs: suspend () -> String?, ys: List<String?>, r: Record<out JsString?>, cb: (String?) -> String?): tsgen.runtime.Future<String?> = nested(futureOfStr(xs), ys, r, cb)
 
+fun later(): tsgen.runtime.Future<String?> {
+    val r0 = fixtures.nullability_strict.flat.later()
+    return tsgen.runtime.Future<String?>(r0!!, { f -> val r1 = try { fixtures.nullability_strict.flat.get_str_2(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.nullability_strict.flat.ret_i32(); val s3 = fixtures.nullability_strict.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(decodeNested_str(s2, s3)) }, { f -> futureErrorErr(f) })
+}
+
 fun greet() {
     try { fixtures.nullability_strict.flat.greet() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }

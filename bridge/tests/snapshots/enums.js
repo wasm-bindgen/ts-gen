@@ -854,6 +854,29 @@ function $h23(v, cx) {
   $fail("str?!", v);
 }
 
+function $h24(v, cx) {
+  if ((v === null || $isInstance(v, $cls0))) {
+    if (v === undefined) $fail("ReadableStream!", v);
+    const t1 = (v == null ? null : $instance(v, $cls0, "ReadableStream!"));
+    return [1, t1];
+  }
+  {
+    return [-1, v];
+  }
+}
+
+function $h25(v, cx) {
+  if (typeof v === "string") {
+    const t1 = $lowerUtf8($L, $str(v), cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    return [1, t2, t3, null];
+  }
+  {
+    return [-1, 0, 0, v];
+  }
+}
+
 // ("tw:js/global", "Init#get:url()")
 function $f0(w0_0) {
   const cx = $cx;
@@ -1138,12 +1161,47 @@ function $f16(w0_0, w1_0, w1_1, w1_2) {
   }
 }
 
+// ("tw:js/global", "Probe#pick()")
+function $f17(w0_0) {
+  const r = w0_0.pick();
+  const t1 = $h24(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const ra = $ret();
+  ra.i32[0] = t2;
+  return t3;
+}
+
+// ("tw:js/global", "Probe#wide()")
+function $f18(w0_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.wide();
+    const t1 = (r === null ? [0, 0, 0, null] : $h25(r, cx));
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const t5 = t1[3];
+    const ra = $ret();
+    ra.i32[0] = t2;
+    ra.i32[2] = t3;
+    ra.i32[4] = t4;
+    return t5;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.ReadableStream);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r5: $f5, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, r15: $f15, r16: $f16 },
+    "tw:glue": { r0: $f0, r5: $f5, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, r15: $f15, r16: $f16, r17: $f17, r18: $f18 },
   }).exports;
   $S = new $Scratch($B);
   const instance = new WebAssembly.Instance(language, {
@@ -1166,6 +1224,8 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#time(TimeUnit)": $f14,
       "Probe#gapped(Gapped)": $B.f15,
       "Probe#maybe(str?!)": $B.f16,
+      "Probe#pick()": $B.f17,
+      "Probe#wide()": $B.f18,
     },
   });
   $X = instance.exports;

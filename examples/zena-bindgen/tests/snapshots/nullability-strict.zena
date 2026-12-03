@@ -500,6 +500,7 @@ export function nested(xs: Future<String | null>, ys: FixedArray<String | null>,
   return __tw_await<String | null>(r0 as externref);
 }
 
+// skipped later(): a future of `str?!`, which is converted
 export function greet(): void {
   __greet();
 }

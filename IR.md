@@ -969,7 +969,8 @@ statics, written `static` after the arms. They key as a class's statics do
 * `Any` is every JS value, `null` and `undefined` included, crossing as it
   is: `null` is `ref.null`, and `undefined` a non-null `externref`. `Any!`
   is the same wire with `null` read as its absence, and `Any?` reads both
-  as one.
+  as one. TS `any` and `unknown` are `Any`, and an optional member of
+  either an `Any?`.
 * `T?` and `T!` are one absence in Wasm. The producer derives `!` from TS
   `| null`.
 * A box's none is the profile's `box-none` (§12, §13): `ref.null` by
@@ -1143,8 +1144,10 @@ Validated:
 * There are no implicit Wasm conversions (no wrapping, no `ToInt32`), and no
   `bool` coercion.
 * At a `T!`, `undefined` is a `TypeError`, at any depth the bridge
-  validates (a box position included), unless it's a `T`: an `Any!`, or an
-  erased `T!`. Where the value is trusted instead, it reads as the absence.
+  validates (a box position included), unless it's a `T`: an `Any!`, an
+  erased `T!` (which `box-none = null` folds into `ref.null` all the same),
+  or an enum with an arm that takes it. Where the value is trusted instead,
+  it reads as the absence.
 
 Trusted, a value converts as a valid one does, with no test of its type:
 

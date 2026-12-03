@@ -20,6 +20,7 @@ class Res {
 }
 
 nested(xs: future<str!>, ys: arr<str!>, r: Record<Str!>, cb: fn(str!) -> str!): future<str!>;
+later(): future<str?!>;
 greet() throws;
 greet(name: str!) throws;
 both() throws;

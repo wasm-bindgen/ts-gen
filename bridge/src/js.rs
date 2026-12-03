@@ -1131,6 +1131,8 @@ impl<'a, 'b> Glue<'a, 'b> {
         if r.js_null && m.checked && !holds_undefined(r) {
             b.line(format!("if ({v} === undefined) $fail({what}, {v});"));
         }
+        // An enum's arms say whether one holds `undefined`.
+        let eq = if r.js_null { "===" } else { "==" };
         // A non-allocating lowering runs without a cleanup list.
         let cx = if lowers_alloc(r) { "cx" } else { "null" };
         Ok(match &r.kind {
@@ -1326,7 +1328,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 Shape::Index => {
                     let h = self.enum_lower(layout, m)?;
                     vec![b.bind(if *nullable {
-                        format!("({v} == null ? 0 : {h}({v}, {cx}))")
+                        format!("({v} {eq} null ? 0 : {h}({v}, {cx}))")
                     } else {
                         format!("{h}({v}, {cx})")
                     })]
@@ -1337,7 +1339,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let t = if *nullable {
                         let zeros: Vec<&str> = jsw.iter().map(|j| j.zero()).collect();
                         b.bind(format!(
-                            "({v} == null ? [{}] : {h}({v}, {cx}))",
+                            "({v} {eq} null ? [{}] : {h}({v}, {cx}))",
                             zeros.join(", ")
                         ))
                     } else {
@@ -1484,14 +1486,18 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line("const e = v[i];");
             // Scalars and strings normalize as they validate.
             let norm = |s: Scalar| lift_scalar(s, &lower_scalar(s, "e", m));
+            let none = if elem.js_null && m.checked {
+                "e === null"
+            } else {
+                "e == null"
+            };
             match &elem.kind {
                 Kind::Scalar(s) => b.line(format!("out[i] = {};", norm(*s))),
-                Kind::NullScalar(s, _) => b.line(format!("out[i] = e == null ? e : {};", norm(*s))),
-                Kind::Str { nullable, .. } => b.line(if *nullable {
-                    "out[i] = e == null ? e : $str(e);"
-                } else {
-                    "out[i] = $str(e);"
-                }),
+                Kind::NullScalar(s, _) => b.line(format!("out[i] = {none} ? e : {};", norm(*s))),
+                Kind::Str { nullable: true, .. } => {
+                    b.line(format!("out[i] = {none} ? e : $str(e);"))
+                }
+                Kind::Str { .. } => b.line("out[i] = $str(e);"),
                 _ => {
                     let t = g.value_test(&elem, "e")?;
                     if t != "true" {
@@ -1886,7 +1892,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 format!("{reg}.owns({v}, Function)")
             }
             Kind::Fn { .. } => format!("typeof {v} === \"function\""),
-            Kind::Erased { .. } => format!("{v} != null"),
+            Kind::Erased { .. } => "true".into(),
             _ => return unsupported(format!("an arm test for `{}`", r.ty)),
         };
         let nullable = match &r.kind {
@@ -1902,10 +1908,10 @@ impl<'a, 'b> Glue<'a, 'b> {
             | Kind::Erased { nullable } => *nullable,
             _ => false,
         };
-        Ok(if !nullable {
+        Ok(if !nullable || base == "true" {
             base
-        } else if base == "true" || base == format!("{v} != null") {
-            "true".into()
+        } else if r.js_null {
+            format!("({v} === null || {base})")
         } else {
             format!("({v} == null || {base})")
         })
@@ -2880,13 +2886,19 @@ fn never_check(value: &Repr) -> Option<&'static str> {
     (value.kind == Kind::Never).then_some("$neverResolves")
 }
 
-/// Whether `undefined` is a value of `r` under its empty: `Any` holds it,
-/// and so may a type parameter.
+/// Whether `undefined` may be a value of `r` under its empty: `Any` holds
+/// it, `unit` ignores it, and a type parameter or an enum's arm may hold it.
 fn holds_undefined(r: &Repr) -> bool {
-    matches!(
-        r.kind,
-        Kind::Host { of: Host::Any, .. } | Kind::Erased { .. }
-    )
+    match &r.kind {
+        Kind::Unit | Kind::Erased { .. } => true,
+        Kind::Enum { layout, .. } => !matches!(layout.shape, Shape::Carrier(_)),
+        Kind::Host { of: Host::Any, .. } => true,
+        Kind::Host {
+            of: Host::Box(inner),
+            ..
+        } => holds_undefined(inner),
+        _ => false,
+    }
 }
 
 /// Whether lowering `r` allocates in the language's space.

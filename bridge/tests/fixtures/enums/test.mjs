@@ -8,7 +8,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "arg", "unit", "time", "gapped"]) {
+for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "arg", "unit", "time", "gapped"]) {
   Probe.prototype[m] = function (v) {
     this.seen.push(v);
     return this.next;
@@ -197,5 +197,12 @@ L.balanced(() => {
 });
 L.throwsType(() => call("Probe#arg()", 5), /Arg/);
 L.throwsType(() => call("Probe#arg()", null), /Arg/);
+
+// A `!` tests for `null` alone, so `undefined` is another arm's, or the
+// enum's own under its `!`.
+assert.deepEqual(call("Probe#pick()", null), [1, null]);
+assert.deepEqual(call("Probe#pick()", undefined), [-1, undefined]);
+assert.deepEqual(call("Probe#wide()", null), [0, 0, 0, null]);
+assert.deepEqual(call("Probe#wide()", undefined), [-1, 0, 0, undefined]);
 
 console.log("ok");

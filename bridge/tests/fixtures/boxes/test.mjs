@@ -41,8 +41,8 @@ for (const v of ["s", 5, {}, undefined, null]) {
 }
 L.balanced(() => L.throwsType(() => L.call("unbox:str", L.call("Probe#take(Str)", p, undefined)), /str/));
 
-// A `T?` box is none on either empty, which tw:unbox reads as none, and a
-// `T?!` box's outer none is undefined.
+// A `T?` box is none on either empty, which tw:unbox reads as none, and
+// `isUndefined` tells a `T?!` box's two nones apart.
 for (const [v, nullish, undef] of [
   [undefined, 1, 1],
   [null, 1, 0],

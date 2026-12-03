@@ -75,6 +75,18 @@ external fun reject_err(p0: JsAny?, p1: Int, p2: JsAny?)
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun nested_future_str_arr_str_Record_Str_fn_str_str(p0: JsAny?, p1: JsAny?, p2: JsAny?, p3: JsAny?): JsAny?
 
+/** tw:future get<str?!> */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun get_str_2(p0: JsAny?): Int
+
+/** tw:ret i32 */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun ret_i32(): Int
+
+/** tw:js/global later() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun later(): JsAny?
+
 /** tw:js/global greet() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun greet()

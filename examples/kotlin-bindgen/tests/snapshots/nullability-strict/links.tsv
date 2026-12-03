@@ -16,6 +16,9 @@ js_code	fixtures.nullability_strict.flat.error_err	tw:future	error<err>
 js_code	fixtures.nullability_strict.flat.future_new	tw:future	new
 js_code	fixtures.nullability_strict.flat.future_resolve_str	tw:future	resolve<str!>
 js_code	fixtures.nullability_strict.flat.reject_err	tw:future	reject<err>
+js_code	fixtures.nullability_strict.flat.later	tw:js/global	later()
+js_code	fixtures.nullability_strict.flat.get_str_2	tw:future	get<str?!>
+js_code	fixtures.nullability_strict.flat.ret_i32	tw:ret	i32
 js_code	fixtures.nullability_strict.flat.greet	tw:js/global	greet()
 js_code	fixtures.nullability_strict.flat.greet_str	tw:js/global	greet(str!)
 js_code	fixtures.nullability_strict.flat.both	tw:js/global	both()

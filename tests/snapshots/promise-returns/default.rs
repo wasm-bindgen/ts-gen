@@ -110,7 +110,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
     #[wasm_bindgen(js_name = "peek")]
-    pub fn peek_promise(key: &str) -> Promise<JsNullable<JsString>>;
+    pub fn peek_promise(key: &str) -> Promise<JsOption<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {

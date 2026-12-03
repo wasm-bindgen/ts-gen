@@ -363,7 +363,10 @@ impl Lowerer<'_> {
             },
             TypeRef::Void | TypeRef::Undefined | TypeRef::Never => T::Unit,
             TypeRef::Null => {
-                self.warn(format!("{}: `null` alone reads as `Any?`", cx.location()));
+                self.warn(format!(
+                    "{}: `null` alone reads as an absent `Any`",
+                    cx.location()
+                ));
                 T::Nullable(Box::new(T::Any), false)
             }
             TypeRef::Any | TypeRef::Unknown => T::Any,
@@ -457,14 +460,15 @@ impl Lowerer<'_> {
             abi::Type::Any if optional => abi::Type::optional(ty, false),
             ty => ty,
         };
-        // A future resolving to `null` reads it at the member, as a sync
-        // result does.
+        // A future resolving to `null` alone reads it at the member, as a
+        // sync result does.
         let js_null = js_null
             || matches!(ty, abi::Type::Future(..))
                 && t.as_promise_inner().is_some_and(|inner| {
                     let mut leaves = Vec::new();
                     self.leaves(inner, cx, &mut leaves);
-                    leaves.iter().any(|(l, _)| matches!(l, Leaf::Null))
+                    let has = |leaf: Leaf| leaves.iter().any(|(l, _)| *l == leaf);
+                    has(Leaf::Null) && !has(Leaf::Undefined)
                 });
         (ty, js_null)
     }

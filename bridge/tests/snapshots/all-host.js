@@ -30,9 +30,30 @@ function $int(v, lo, hi, what) {
   return v;
 }
 
+function $num(v, what) {
+  if (typeof v !== "number") $fail(what, v);
+  return v;
+}
+
 function $str(v) {
   if (typeof v !== "string") $fail("str", v);
   return v;
+}
+
+// A class's value, or null when its path holds no function: its checks
+// then degrade to the interface test, and its arm tests never match (§8).
+function $class(C) {
+  return typeof C === "function" ? C : null;
+}
+
+// Whether `v` is a valid value of class `C`: an instance, or any object
+// when the class has no value (§8).
+function $isValue(v, C) {
+  return C === null ? $isObject(v) : v instanceof C;
+}
+
+function $isObject(v) {
+  return (typeof v === "object" && v !== null) || typeof v === "function";
 }
 
 function $array(v, what) {
@@ -318,6 +339,7 @@ const $E = [];
 
 const $H0 = new $Handles("a `fn(u32)->str` function", false, null);
 const $HC = new $Handles("an exported class instance", false, null);
+let $cls0 = null;
 
 function $h1(v) {
   $array(v, "u32[]");
@@ -370,6 +392,47 @@ function $h4(env) {
 }
 
 function $h6(v) {
+  $array(v, "f64![]");
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) {
+    const e = v[i];
+    out[i] = e === null ? e : $num(e, "f64");
+  }
+  return out;
+}
+
+function $h7(v) {
+  $array(v, "str![]");
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) {
+    const e = v[i];
+    out[i] = e === null ? e : $str(e);
+  }
+  return out;
+}
+
+function $h8(v) {
+  $array(v, "Probe![]");
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) {
+    const e = v[i];
+    if (!((e === null || $isValue(e, $cls0)))) $fail("Probe!", e);
+    out[i] = e;
+  }
+  return out;
+}
+
+function $h9(v) {
+  $array(v, "T[]");
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) {
+    const e = v[i];
+    out[i] = e;
+  }
+  return out;
+}
+
+function $h10(v) {
   $array(v, "str[]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -379,7 +442,7 @@ function $h6(v) {
   return out;
 }
 
-function $h7(v) {
+function $h11(v) {
   $array(v, "Counter[]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -390,7 +453,7 @@ function $h7(v) {
   return out;
 }
 
-function $h8(v) {
+function $h12(v) {
   $array(v, "Str?[]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -473,13 +536,41 @@ function $f11(w0_0, w1_0) {
   w0_0.keep(t1);
 }
 
+// ("tw:js/global", "Probe#nums()")
+function $f12(w0_0) {
+  const r = w0_0.nums();
+  const t1 = $h6(r);
+  return t1;
+}
+
+// ("tw:js/global", "Probe#strs()")
+function $f13(w0_0) {
+  const r = w0_0.strs();
+  const t1 = $h7(r);
+  return t1;
+}
+
+// ("tw:js/global", "Probe#probes()")
+function $f14(w0_0) {
+  const r = w0_0.probes();
+  const t1 = $h8(r);
+  return t1;
+}
+
+// ("tw:js/global", "Probe#gen()")
+function $f15(w0_0) {
+  const r = w0_0.gen();
+  const t1 = $h9(r);
+  return t1;
+}
+
 // ("tw:arr", "len")
-function $f12(v) {
+function $f16(v) {
   return $array(v, "Arr").length;
 }
 
 // ("tw:arr", "get<u32>")
-function $f13(v, w1_0) {
+function $f17(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -498,12 +589,12 @@ function $f13(v, w1_0) {
 }
 
 // ("tw:destroy", "fn(u32)->str")
-function $f14(w0_0) {
+function $f18(w0_0) {
   $H0.destroy(w0_0);
 }
 
 // ("tw:call", "fn(u32)->u32")
-function $f15(w0_0, w1_0) {
+function $f19(w0_0, w1_0) {
   const t1 = (w1_0 >>> 0);
   const r = w0_0(t1);
   const t2 = $int(r, 0, 4294967295, "u32");
@@ -511,12 +602,12 @@ function $f15(w0_0, w1_0) {
 }
 
 // ("tw:box", "Counter")
-function $f16(w0_0) {
+function $f20(w0_0) {
   return $HC.wrap(w0_0, () => Object.create($C0.prototype), null);
 }
 
 // ("tw:unbox", "Counter")
-function $f17(v) {
+function $f21(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -588,7 +679,7 @@ const $N0 = {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
-        const t2 = $h6(t1);
+        const t2 = $h10(t1);
         const r = $E[5](t2);
         return r;
       } catch (e) {
@@ -601,7 +692,7 @@ const $N0 = {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
-        const t2 = $h7(t1);
+        const t2 = $h11(t1);
         const r = $E[6](t2);
         return r;
       } catch (e) {
@@ -627,7 +718,7 @@ const $N0 = {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
-        const t2 = $h8(t1);
+        const t2 = $h12(t1);
         const r = $E[8](t2);
         return r;
       } catch (e) {
@@ -657,6 +748,7 @@ export { $C0 as Counter, $N0 as util };
 
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
+  $cls0 = $class(globalThis.Probe);
   $B = new WebAssembly.Instance(bridge, {
     "tw:glue": {  },
   }).exports;
@@ -676,22 +768,26 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#pairs()": $f9,
       "Probe#on(fn(u32)->str)": $f10,
       "Probe#keep(Counter)": $f11,
+      "Probe#nums()": $f12,
+      "Probe#strs()": $f13,
+      "Probe#probes()": $f14,
+      "Probe#gen()": $f15,
     },
     "tw:arr": {
-      "len": $f12,
-      "get<u32>": $f13,
+      "len": $f16,
+      "get<u32>": $f17,
     },
     "tw:destroy": {
-      "fn(u32)->str": $f14,
+      "fn(u32)->str": $f18,
     },
     "tw:call": {
-      "fn(u32)->u32": $f15,
+      "fn(u32)->u32": $f19,
     },
     "tw:box": {
-      "Counter": $f16,
+      "Counter": $f20,
     },
     "tw:unbox": {
-      "Counter": $f17,
+      "Counter": $f21,
     },
   });
   $X = instance.exports;

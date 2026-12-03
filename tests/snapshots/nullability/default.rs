@@ -1239,7 +1239,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
     #[wasm_bindgen(js_name = "fetchBoth")]
-    pub fn fetch_both_promise() -> Promise<JsNullable<JsString>>;
+    pub fn fetch_both_promise() -> Promise<JsOption<JsString>>;
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {

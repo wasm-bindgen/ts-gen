@@ -25,6 +25,8 @@ declare function nested(
   r: Record<string, string | null>,
   cb: (x: string | null) => string | null,
 ): Promise<string | null>;
+// A future's value with both reads as one absence, the `T?` it is.
+declare function later(): Promise<string | null | undefined>;
 // An omittable parameter's omission is its `undefined`, so a trailing
 // `x?: T | null` or `T | null | undefined` lowers like `T | undefined`,
 // keeping only `T!` under `--strict-nullable`.
