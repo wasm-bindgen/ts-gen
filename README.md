@@ -75,9 +75,15 @@ ts-gen --input worker.d.ts --provides ExportedHandler.fetch --ir -o worker.tw
 ts-gen --input worker.tw --json --profile "all-host, results = single, throws = js" > worker.json
 ```
 
-`.d.ts` input takes the producer options: `--provides`, `--once`,
+`.d.ts` input takes the producer options: `--provides`, `--attr`,
 `--no-cancel`, `--bound`, `--with`, `--emit-lib`, `--root` and
-`--strict-nullable`. See `ts-gen --help` for each.
+`--strict-nullable`. See `ts-gen --help` for each. `--attr` states an
+annotation at a JS path, as an `--annotate` side file would, and `once`
+marks a callback parameter called at most once:
+
+```sh
+ts-gen --input lib.d.ts --attr Thenable.then.onfulfilled=once --ir -o lib.tw
+```
 
 ## The tw bridge
 

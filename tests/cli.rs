@@ -280,6 +280,7 @@ mod generators {
             .args(["--lang", "fake-lang", "-i", "a.d.ts", "types", "-o", "out"])
             .args(["--lib-name", "lib", "--annotate", "tags.d.ts"])
             .args(["--strict-nullable", "--provides", "Handler.fetch"])
+            .args(["--attr", "Response.status=abi(u16),f.cb=once"])
             .args(["--", "--fallible", "--export", "a b"])
             .output()
             .unwrap();
@@ -299,6 +300,8 @@ mod generators {
                 "tags.d.ts",
                 "--provides",
                 "Handler.fetch",
+                "--attr",
+                "Response.status=abi(u16),f.cb=once",
                 "--strict-nullable",
                 "--fallible",
                 "--export",

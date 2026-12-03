@@ -23,7 +23,7 @@ fn error(args: &[&str]) -> String {
 fn ir_options_do_not_apply() {
     for (flag, args) in [
         ("--provides", &["--provides", "Handler.fetch"][..]),
-        ("--once", &["--once", "f.cb"]),
+        ("--attr f.cb=once", &["--attr", "f.cb=once"]),
         ("--no-cancel", &["--no-cancel"]),
         ("--bound", &["--bound", "Map.K=Str"]),
         ("--with", &["--with", "std.tw"]),

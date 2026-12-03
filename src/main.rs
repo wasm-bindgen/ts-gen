@@ -109,10 +109,14 @@ struct Cli {
     #[arg(long)]
     provides: Option<String>,
 
-    /// A callback parameter called at most once, `Owner.member.param` or
-    /// `function.param` in JS names: `@once` in the IR.
-    #[arg(long = "once", num_args = 1..)]
-    once: Vec<String>,
+    /// Annotations at JS paths, as an `--annotate` side file states them:
+    /// `path=attr` pairs, comma-separated (`Thenable.then.onfulfilled=once,
+    /// Response.status=abi(u16)`). A path is `Owner.member`,
+    /// `Owner.member.param`, `function` or `function.param`; an attribute
+    /// is `once`, `readonly`, `abi(<scalar>)`, `throws(<types>)`,
+    /// `slice(<mode>)` or `retype(<type>)`.
+    #[arg(long = "attr", num_args = 1..)]
+    attr: Vec<String>,
 
     /// Don't make future-returning calls cancellable through an
     /// `AbortSignal` dictionary field.
@@ -152,7 +156,7 @@ impl Cli {
         list("--lib-name", strs(self.lib_name.as_slice()));
         list("--annotate", paths(&self.annotate));
         list("--provides", strs(self.provides.as_slice()));
-        list("--once", strs(&self.once));
+        list("--attr", strs(&self.attr));
         list("--bound", strs(&self.bound));
         list("--with", paths(&self.with));
         list("--emit-lib", strs(self.emit_lib.as_slice()));
@@ -173,7 +177,7 @@ impl Cli {
             ("--annotate", !self.annotate.is_empty()),
             ("--strict-nullable", self.strict_nullable),
             ("--provides", self.provides.is_some()),
-            ("--once", !self.once.is_empty()),
+            ("--attr", !self.attr.is_empty()),
             ("--no-cancel", self.no_cancel),
             ("--bound", !self.bound.is_empty()),
             ("--emit-lib", self.emit_lib.is_some()),
@@ -322,13 +326,15 @@ fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Ir> {
         bail!("No .d.ts files found in the specified input paths");
     }
     eprintln!("[ts-gen] Processing {} file(s)...", files.len());
+    let attrs = ts_gen::parse::attr::parse_all(&cli.attr).map_err(|e| anyhow!("--attr {e}"))?;
     let load = input::Load {
         lib_name: cli.lib_name.as_deref(),
         annotate: &cli.annotate,
+        attrs: &attrs,
     };
     let (module, mut gctx) = input::load(&files, &load, |_| {})?;
     let mut opts = ts_gen::lower::Options {
-        once: cli.once.clone(),
+        once: ts_gen::parse::attr::once_paths(&attrs),
         cancel: !cli.no_cancel,
         strict_nullable: cli.strict_nullable,
         with: libs.to_vec(),
