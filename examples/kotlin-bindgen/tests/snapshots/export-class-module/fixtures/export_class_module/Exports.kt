@@ -84,7 +84,7 @@ fun trampoline_fn_future_unit(p0: JsAny?): JsAny? {
     return future
 }
 
-/** A `fn()->future<unit>` as its box: a JS function calling it. */
+/** A `fn()->future<unit>?` as its box: a JS function calling it. */
 fun (suspend () -> Unit).toJs(): JsAny = fixtures.export_class_module.flat.box_fn_future_unit(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */

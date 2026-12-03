@@ -36,7 +36,7 @@ fun trampoline_fn_str(p0: JsAny?, p1: JsAny?) {
     f(p1!!.unsafeCast<JsString>().toString())
 }
 
-/** A `fn(Element2)->future<unit>` as its box: a JS function calling it. */
+/** A `fn(Element2)->future<unit>?` as its box: a JS function calling it. */
 fun (suspend (Element2) -> Unit).toJs(): JsAny = fixtures.optional_methods.flat.box_fn_Element2_future_unit(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */

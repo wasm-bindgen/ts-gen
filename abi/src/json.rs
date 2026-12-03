@@ -22,7 +22,9 @@
 //! A function type reaching itself through a recursive alias (§3) has
 //! `"kind": "rec"` where it recurs: its layouts, each way, are under
 //! `"recs"` by its `"ty"`, with `"name"` for a generator that declares it
-//! by name.
+//! by name. A function type's `"fn"` is the type as its operations and its
+//! `"recs"` entry name it: its `"ty"` without the empties of where it
+//! stands.
 //!
 //! A view (`*T[]`, `*mut T[]`, `*buffer`) is `"kind": "view"` under every
 //! profile, with `"elem"`, `"mutable"` and `"lend"`: `memory` is
@@ -1030,14 +1032,15 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
             nullable: n,
         } => {
             let params = Json::Arr(sig.params.iter().map(|p| repr(l, p)).collect());
+            let ty = r.fn_name();
             let o = o
                 .set("kind", Json::str("fn"))
+                .set("fn", Json::str(ty))
                 .set("params", params)
                 .set("result", repr(l, &sig.result))
                 .set("throws", throws(l, sig.throws.as_deref()));
             let o = match provided {
                 Some(c) => {
-                    let ty = r.ty.trim_end_matches(['?', '!']);
                     let some = Repr {
                         ty: ty.into(),
                         kind: Kind::Fn {
@@ -1049,13 +1052,13 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                     };
                     let (box_, unbox) = boxing(l, ty, Ok(some));
                     o.set("provided", Json::str(carrier(*c)))
-                        .set("trampoline", Json::str(protocol::call_export(&r.ty)))
+                        .set("trampoline", Json::str(protocol::call_export(ty)))
                         .some("box", box_)
                         .some("unbox", unbox)
                 }
                 None => o
                     .set("provided", Json::Null)
-                    .set("call", import(protocol::call(&r.ty))),
+                    .set("call", import(protocol::call(ty))),
             };
             let op = l
                 .fn_op(r)
@@ -1071,16 +1074,16 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
             ..
         } => {
             RECS.with(|recs| {
-                recs.borrow_mut().push((
-                    r.ty.trim_end_matches(['?', '!']).to_string(),
-                    (**ty).clone(),
-                ))
+                recs.borrow_mut()
+                    .push((r.fn_name().to_string(), (**ty).clone()))
             });
             nullable(
-                o.set("kind", Json::str("rec")).set(
-                    "provided",
-                    provided.map_or(Json::Null, |c| Json::str(carrier(c))),
-                ),
+                o.set("kind", Json::str("rec"))
+                    .set("fn", Json::str(r.fn_name()))
+                    .set(
+                        "provided",
+                        provided.map_or(Json::Null, |c| Json::str(carrier(c))),
+                    ),
                 *n,
             )
         }

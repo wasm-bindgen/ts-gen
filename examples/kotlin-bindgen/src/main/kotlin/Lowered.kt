@@ -309,6 +309,8 @@ class Repr(
     val fnResult get() = Repr.from(m.obj("result"))
     /** The handle carrier when the language provides the function. */
     val provided get() = m.strOrNull("provided")
+    /** A function type as its operations and its `recs` entry name it. */
+    val fnName get() = m.str("fn")
     val trampoline get() = m.str("trampoline")
     /** A function type the language provides: its `tw:box` and `tw:unbox`. */
     val box get() = BoxOp.of(m, "box")

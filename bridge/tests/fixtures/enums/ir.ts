@@ -75,6 +75,10 @@ enum Wide {
   Name(str);
   @fallback Other(Any);
 }
+enum Tri {
+  Name(str?!);
+  Num(u32);
+}
 
 class Probe {
   method(v: Method): Method;
@@ -95,4 +99,5 @@ class Probe {
   maybe(v: str?!): str?!;
   pick(): Pick;
   wide(): Wide!;
+  tri(): Tri;
 }

@@ -365,6 +365,20 @@ pub enum Lend {
 }
 
 impl Repr {
+    /// A function type as its protocol operations name it (§18): without
+    /// the empties of where it stands, which a result's own aren't.
+    pub fn fn_name(&self) -> &str {
+        match &self.kind {
+            Kind::Fn { nullable: true, .. } | Kind::Rec { nullable: true, .. } => {
+                let t = self.ty.trim_end_matches(['?', '!']);
+                t.strip_prefix('(')
+                    .and_then(|t| t.strip_suffix(')'))
+                    .unwrap_or(t)
+            }
+            _ => &self.ty,
+        }
+    }
+
     /// A view with no memory, as the `T[]` it travels as.
     pub fn lent(&self) -> Option<Repr> {
         Some(Repr {
@@ -906,7 +920,7 @@ impl<'a> Layouts<'a> {
         let p = self.profile;
         let host = |of| Kind::Host { of, nullable };
         Ok(match t {
-            Type::Unit if nullable => return invalid("`unit?` isn't a type"),
+            Type::Unit if nullable => return invalid("`unit` takes no empty"),
             Type::Unit => Kind::Unit,
             Type::Lit(l) => Kind::Lit(l.clone()),
             Type::Index(..) => {

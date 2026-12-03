@@ -16,7 +16,7 @@ registerHooks({
 
 class Request {}
 class Probe {}
-for (const m of ["u8", "f64", "str", "bytes", "nums", "pair", "method", "request", "maybe", "hostFn", "later"]) {
+for (const m of ["u8", "f64", "str", "bytes", "nums", "pair", "method", "request", "maybe", "nul", "any", "hostFn", "later"]) {
   Probe.prototype[m] = function () {
     return this.next;
   };
@@ -45,6 +45,7 @@ const impl = {
   "app.method(Method)": (m) => m,
   "app.request(Request)": () => 1,
   "app.maybe(Request?)": (r) => (r === null ? 0 : 1),
+  "app.nul(Request!)": (r) => (r === null ? 0 : 1),
   'app.pick<"width">(K)': () => 7,
   "app.handler()": () => 8,
   "app.shared()": () => 16,
@@ -113,6 +114,15 @@ assert.equal(call("Probe#maybe()", undefined), null);
 assert.equal(call("Probe#maybe()", null), null);
 assert.equal(app.maybe(undefined), false);
 assert.equal(app.maybe(new Request()), true);
+// A trusted `T!` reads `undefined` as its absence, where a validated one
+// throws. An erased `T` is never tested: `box-none = null` folds both
+// empties into `ref.null`.
+assert.equal(call("Probe#nul()", undefined), null);
+assert.equal(call("Probe#nul()", null), null);
+assert.equal(call("Probe#any()", undefined), null);
+assert.equal(call("Probe#any()", 5), 5);
+assert.equal(app.nul(null), false);
+assert.throws(() => app.nul(undefined), TypeError);
 
 // A literal result isn't compared. One an export takes is.
 Keys.next = "height";

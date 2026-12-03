@@ -1929,7 +1929,12 @@ impl<'a, 'b> Glue<'a, 'b> {
                     b.line("return true;");
                     return Ok(b.finish(&format!("function {name}(v)")));
                 }
-                let t = g.arm_test(&e, a, "v")?;
+                // A `T?!`'s value arm, which the enum's own lowering takes
+                // untested, holds only a `T?` to an enum it's an arm of.
+                let t = match a.payload.as_slice() {
+                    [p] if e.origin == Origin::Nested => g.test(p, "v")?,
+                    _ => g.arm_test(&e, a, "v")?,
+                };
                 b.line(format!("if ({t}) return true;"));
             }
             b.line("return false;");
@@ -2376,8 +2381,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                     };
                     let v = b.bind(v);
                     if param.once {
-                        let reg = self.fn_handles(&Self::fn_name(&p.repr));
-                        b.line(format!("{reg}.once({v});"));
+                        let f = callback(&p.repr);
+                        let reg = self.fn_handles(&Self::fn_name(f));
+                        b.line(if f.kind == p.repr.kind && !nullable(f) {
+                            format!("{reg}.once({v});")
+                        } else {
+                            format!("if ({v} != null) {reg}.once({v});")
+                        });
                     }
                     let present = format!("{v} !== undefined && {v} !== null");
                     // A `*mut T[]` with no memory to view (§11): a GC
@@ -2899,6 +2909,26 @@ fn holds_undefined(r: &Repr) -> bool {
         } => holds_undefined(inner),
         _ => false,
     }
+}
+
+/// The function type under a `@once` parameter's empties: a `T?!`'s is its
+/// value arm's.
+fn callback(r: &Repr) -> &Repr {
+    match &r.kind {
+        Kind::Enum { layout, .. } if layout.origin == Origin::Nested => layout
+            .arms
+            .iter()
+            .find_map(|a| a.payload.first())
+            .map_or(r, callback),
+        _ => r,
+    }
+}
+
+fn nullable(r: &Repr) -> bool {
+    matches!(
+        r.kind,
+        Kind::Fn { nullable: true, .. } | Kind::Rec { nullable: true, .. }
+    )
 }
 
 /// Whether lowering `r` allocates in the language's space.

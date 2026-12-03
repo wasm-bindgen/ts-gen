@@ -187,11 +187,11 @@ external fun Record_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Record_setAt_str_V(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
-/** tw:box fn(str!)->str */
+/** tw:box fn(str!)->str! */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_fn_str_str(p0: JsAny?): JsAny?
 
-/** tw:unbox fn(str!)->str */
+/** tw:unbox fn(str!)->str! */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_str_str(p0: JsAny?): JsAny?
 

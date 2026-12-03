@@ -337,7 +337,7 @@ class Gen(
      * declares: Kotlin's function types can't name themselves.
      */
     private fun recOf(r: Repr): RecL? =
-        if (r.kind == "fn" || r.kind == "rec") low.recs[r.bare] else null
+        if (r.kind == "fn" || r.kind == "rec") low.recs[r.fnName] else null
 
     private fun funInterface(rec: RecL): String {
         funInterfaces.putIfAbsent(rec.ty, rec)
@@ -346,7 +346,7 @@ class Gen(
 
     /** A `rec` as the function layout it stands for. */
     private fun unrolled(r: Repr): Repr {
-        val rec = low.recs[r.bare] ?: unsupported("`${r.ty}` (rec) with no layout")
+        val rec = low.recs[r.fnName] ?: unsupported("`${r.ty}` (rec) with no layout")
         val base = if (r.provided != null) rec.toJs else rec.toLang
         return Repr(base.ty, base.wire, base.kind, r.nullable, base.m)
     }
@@ -478,7 +478,7 @@ class Gen(
             "handle" -> one(if (n) "$e?.toJsReference()" else "$e.toJsReference()")
             "fn" -> {
                 if (r.provided == null) unsupported("a JS function passed back to JS")
-                trampolines.putIfAbsent(r.bare, r)
+                trampolines.putIfAbsent(r.fnName, r)
                 one(if (n) "$e?.toJsReference()" else "$e.toJsReference()")
             }
             else -> unsupported("`${r.ty}` (${r.kind}) as an argument")
@@ -637,7 +637,7 @@ class Gen(
     private val gets = HashMap<String, String>()
 
     private fun callImport(r: Repr): String {
-        val ty = r.bare
+        val ty = r.fnName
         calls[ty]?.let { return it }
         val op = r.op ?: unsupported("no call operation for `$ty`")
         val name = flatName("call_$ty")
@@ -1385,7 +1385,7 @@ class Gen(
             val fnType = rec?.let { funInterface(it) } ?: fnKt(r)
             val name = (if (suspends) "SuspendFn" else "Fn") + ps.joinToString("") { ktIdent(it) } + "To" + ktIdent(res)
             if (!boxHelpers.add(name)) return ""
-            return "/** A `${r.bare}` as its box: a JS function calling it. */\n" +
+            return "/** A `${r.fnName}` as its box: a JS function calling it. */\n" +
                 "fun ($fnType).toJs(): JsAny = $box(this.toJsReference())!!\n\n" +
                 "/** The function a box holds; a `JsException` unless it's one this module provided. */\n" +
                 "fun JsAny.to$name(): $fnType = $unbox(this)!!.unsafeCast<JsReference<$fnType>>().get()\n\n"

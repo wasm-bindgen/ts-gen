@@ -131,6 +131,9 @@ fn unit_goes_anywhere_but_an_array() {
     ok("f(): unit;\ng(): future<unit>;\nh(cb: fn(u8) -> unit throws);");
     ok("class Pair<A, B> {}\nf(x: unit, p: Pair<unit, Str>, t: (unit, u8), u: Unit?): Unit;");
     bad("f(): unit?;", "`unit?` is invalid");
+    bad("f(): unit!;", "`unit!` is invalid");
+    bad("type U = unit;\nf(): U!;", "`U!` is invalid");
+    bad("type V<T> = T;\nf(): V<never>?;", "`V<never>?` is invalid");
     bad("f(): arr<unit>;", "an array element can't be `unit`");
 }
 
@@ -425,6 +428,12 @@ fn parameters() {
     );
     bad("export f(@once cb: fn(u8));", "comes from JS");
     ok("f(@once cb: fn(u8)?);");
+    ok("f(@once cb: fn(u8)!);");
+    ok("f(@once cb: fn(u8)?!);");
+    bad(
+        "f(@once cb: u8?!);",
+        "`@once` applies to a callback parameter",
+    );
     ok("f(cb: fn(str, ...arr<f64>));\nf(cb: fn(...Arr<Any>));");
     bad(
         "f(cb: fn(...u8));",

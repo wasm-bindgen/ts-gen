@@ -2,7 +2,7 @@ js_code	fixtures.export_class_module.flat.DurableObjectState_new	tw:js/global	Du
 js_code	fixtures.export_class_module.flat.DurableObjectState_get_id	tw:js/global	DurableObjectState#get:id()
 js_code	fixtures.export_class_module.flat.DurableObject_new	tw:js/global	DurableObject.new()
 js_code	fixtures.export_class_module.flat.DurableObject_get_alarm	tw:js/global	DurableObject#get:alarm()
-js_code	fixtures.export_class_module.flat.call_fn_future_unit	tw:call	(fn()->future<unit>?)?
+js_code	fixtures.export_class_module.flat.call_fn_future_unit	tw:call	fn()->future<unit>?
 js_code	fixtures.export_class_module.flat.get_unit	tw:future	get<unit>
 js_code	fixtures.export_class_module.flat.err_err	tw:err	err
 js_code	fixtures.export_class_module.flat.ret_externref	tw:ret	externref
@@ -19,8 +19,8 @@ js_code	fixtures.export_class_module.flat.unbox_Greeter	tw:unbox	Greeter
 js_code	fixtures.export_class_module.flat.box_Counter	tw:box	Counter
 js_code	fixtures.export_class_module.flat.box_Greeter	tw:box	Greeter
 js_code	fixtures.export_class_module.flat.future_resolve_unit	tw:future	resolve<unit>
-js_code	fixtures.export_class_module.flat.box_fn_future_unit	tw:box	fn()->future<unit>
-js_code	fixtures.export_class_module.flat.unbox_fn_future_unit	tw:unbox	fn()->future<unit>
+js_code	fixtures.export_class_module.flat.box_fn_future_unit	tw:box	fn()->future<unit>?
+js_code	fixtures.export_class_module.flat.unbox_fn_future_unit	tw:unbox	fn()->future<unit>?
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

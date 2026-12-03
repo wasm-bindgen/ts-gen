@@ -33,6 +33,8 @@ class Probe {
   method(): Method;
   request(): Request;
   maybe(): Request?;
+  nul(): Request!;
+  any<T>(): T;
   cb(): (fn(u32))?;
 }
 

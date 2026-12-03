@@ -512,7 +512,19 @@ function $h1(env) {
   });
 }
 
-function $h4(f, h, a0) {
+function $h3(arm, s0) {
+  switch (arm) {
+    case 1: {
+      return null;
+    }
+    case 2: {
+      return (s0 === 0 ? undefined : $h1(s0));
+    }
+  }
+  throw new TypeError("an invalid `fn(u32)?!` arm");
+}
+
+function $h5(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H1.call(f);
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
@@ -529,14 +541,14 @@ function $h4(f, h, a0) {
   }
 }
 
-function $h3(env) {
+function $h4(env) {
   return $H1.wrap(env, () => {
-    const f = function (a0) { return $h4(f, env, a0); };
+    const f = function (a0) { return $h5(f, env, a0); };
     return f;
   });
 }
 
-function $h5(p, len) {
+function $h6(p, len) {
   const base = p;
   const n = len;
   const out = new Array(n);
@@ -550,7 +562,7 @@ function $h5(p, len) {
   return out;
 }
 
-function $h6(p, len) {
+function $h7(p, len) {
   if (len === -1 || len === 0) return;
   const n = len;
   const base = p;
@@ -564,7 +576,7 @@ function $h6(p, len) {
   $L.free(base, n * 8, 4);
 }
 
-function $h7(arm, m) {
+function $h8(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
     case 1: return $construct(globalThis.TypeError, msg, {  });
@@ -634,37 +646,51 @@ function $f4(w0_0, w1_0) {
   w0_0.listen(t1);
 }
 
-// ("tw:js/global", "Target#on(fn(u32)->str)")
+// ("tw:js/global", "Target#listenOpt(fn(u32)?)")
 function $f5(w0_0, w1_0) {
-  const t1 = $h3(w1_0);
+  const t1 = (w1_0 === 0 ? undefined : $h1(w1_0));
+  if (t1 != null) $H0.once(t1);
+  w0_0.listenOpt(t1);
+}
+
+// ("tw:js/global", "Target#listenBoth(fn(u32)?!)")
+function $f6(w0_0, w1_0, w1_1) {
+  const t1 = $h3(w1_0, w1_1);
+  if (t1 != null) $H0.once(t1);
+  w0_0.listenBoth(t1);
+}
+
+// ("tw:js/global", "Target#on(fn(u32)->str)")
+function $f7(w0_0, w1_0) {
+  const t1 = $h4(w1_0);
   w0_0.on(t1);
 }
 
 // ("tw:js/global", "Target#keep(Counter)")
-function $f6(w0_0, w1_0) {
+function $f8(w0_0, w1_0) {
   const t1 = $HC.wrap(w1_0, () => Object.create($C0.prototype), "tw:drop:Counter");
   w0_0.keep(t1);
 }
 
 // ("tw:js/global", "Target#give()")
-function $f7(w0_0) {
+function $f9(w0_0) {
   const r = w0_0.give();
   const t1 = $HC.unwrap(r, $C0, "Counter");
   return t1;
 }
 
 // ("tw:destroy", "fn(u32)")
-function $f8(w0_0) {
+function $f10(w0_0) {
   $H0.destroy(w0_0);
 }
 
 // ("tw:destroy", "Counter")
-function $f9(w0_0) {
+function $f11(w0_0) {
   $HC.destroy(w0_0);
 }
 
 // ("tw:call", "fn(u32)->u32")
-function $f10(w0_0, w1_0) {
+function $f12(w0_0, w1_0) {
   const t1 = (w1_0 >>> 0);
   const r = w0_0(t1);
   const t2 = $int(r, 0, 4294967295, "u32");
@@ -672,12 +698,12 @@ function $f10(w0_0, w1_0) {
 }
 
 // ("tw:box", "Counter")
-function $f11(w0_0) {
+function $f13(w0_0) {
   return $HC.wrap(w0_0, () => Object.create($C0.prototype), "tw:drop:Counter");
 }
 
 // ("tw:unbox", "Counter")
-function $f12(v) {
+function $f14(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -692,13 +718,13 @@ function $f12(v) {
 }
 
 // ("tw:tryUnbox", "Counter")
-function $f13(v) {
+function $f15(v) {
   const h = $HC.tryUnwrap(v, $C0);
   return (h == null ? 0 : h);
 }
 
 // ("tw:unbox", "Sub")
-function $f14(v) {
+function $f16(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -713,7 +739,7 @@ function $f14(v) {
 }
 
 // ("tw:unbox", "Orphan")
-function $f15(v) {
+function $f17(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -728,7 +754,7 @@ function $f15(v) {
 }
 
 // ("tw:unbox", "Dual")
-function $f16(v) {
+function $f18(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -743,7 +769,7 @@ function $f16(v) {
 }
 
 // ("tw:unbox", "Rest")
-function $f17(v) {
+function $f19(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -758,28 +784,28 @@ function $f17(v) {
 }
 
 // ("tw:new", "Sub.new(u32)")
-function $f18(w0_0) {
+function $f20(w0_0) {
   const t1 = (w0_0 >>> 0);
   const r = ($newArm = "Sub.new(u32)", new $C1(t1));
   return r;
 }
 
 // ("tw:new", "Orphan.new(u32)")
-function $f19(w0_0) {
+function $f21(w0_0) {
   const t1 = (w0_0 >>> 0);
   const r = ($newArm = "Orphan.new(u32)", new $C2(t1));
   return r;
 }
 
 // ("tw:new", "Dual.new(str)")
-function $f20(w0_0, w0_1) {
+function $f22(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
   const r = ($newArm = "Dual.new(str)", new $C3(t1));
   return r;
 }
 
 // ("tw:new", "Rest.new(Any?,Any?)")
-function $f21(w0_0, w1_0) {
+function $f23(w0_0, w1_0) {
   const t1 = (w0_0 ?? undefined);
   const t2 = (w1_0 ?? undefined);
   const t3 = { ...t1 };
@@ -789,12 +815,12 @@ function $f21(w0_0, w1_0) {
 }
 
 // ("tw:box", "fn(u32)->str")
-function $f22(w0_0) {
-  return $h3(w0_0);
+function $f24(w0_0) {
+  return $h4(w0_0);
 }
 
 // ("tw:unbox", "fn(u32)->str")
-function $f23(v) {
+function $f25(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -809,14 +835,14 @@ function $f23(v) {
 }
 
 // ("tw:tryUnbox", "fn(u32)->str")
-function $f24(v) {
+function $f26(v) {
   const h = $H1.tryUnwrap(v, Function);
   return (h == null ? 0 : h);
 }
 
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
-    if (e.is($tag0)) return $h7(e.getArg($tag0, 0), e.getArg($tag0, 1));
+    if (e.is($tag0)) return $h8(e.getArg($tag0, 0), e.getArg($tag0, 1));
   }
   return e;
 }
@@ -1118,7 +1144,7 @@ class $C4 extends globalThis.Plain {
 
 const $X0 = function version(...a) {
   try {
-    const r = $E[34]();
+    const r = $E[36]();
     const t1 = r[0];
     const t2 = r[1];
     try {
@@ -1200,9 +1226,9 @@ const $N1 = {
       const t1 = r[0];
       const t2 = r[1];
       try {
-        return $h5(t1, t2);
+        return $h6(t1, t2);
       } finally {
-        $h6(t1, t2);
+        $h7(t1, t2);
       }
     } catch (e) {
       throw $outgoing(e);
@@ -1286,6 +1312,29 @@ const $N1 = {
     }
     throw new TypeError("no overload of `arity` matches its arguments");
   },
+  either(...a) {
+    if (a.length >= 1 && typeof a[0] === "number") {
+      try {
+        const t1 = a[0];
+        const t2 = $int(t1, 0, 4294967295, "u32");
+        const r = $E[34](t2);
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    if (a.length >= 1) {
+      try {
+        const t3 = a[0];
+        const t4 = (t3 ?? null);
+        const r = $E[35](t4);
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("no overload of `either` matches its arguments");
+  },
 };
 
 export { $C0 as Counter, $C1 as Sub, $C2 as Orphan, $C3 as Dual, $C4 as Rest, $X0 as version, $N1 as util };
@@ -1304,38 +1353,40 @@ export function instantiate(language, bridge, imports = {}) {
       "Needy.new(u32)": $f2,
       "Mode.get:FAST()": $B.f3,
       "Target#listen(fn(u32))": $f4,
-      "Target#on(fn(u32)->str)": $f5,
-      "Target#keep(Counter)": $f6,
-      "Target#give()": $f7,
+      "Target#listenOpt(fn(u32)?)": $f5,
+      "Target#listenBoth(fn(u32)?!)": $f6,
+      "Target#on(fn(u32)->str)": $f7,
+      "Target#keep(Counter)": $f8,
+      "Target#give()": $f9,
     },
     "tw:destroy": {
-      "fn(u32)": $f8,
-      "Counter": $f9,
+      "fn(u32)": $f10,
+      "Counter": $f11,
     },
     "tw:call": {
-      "fn(u32)->u32": $f10,
+      "fn(u32)->u32": $f12,
     },
     "tw:box": {
-      "Counter": $f11,
-      "fn(u32)->str": $f22,
-    },
-    "tw:unbox": {
-      "Counter": $f12,
-      "Sub": $f14,
-      "Orphan": $f15,
-      "Dual": $f16,
-      "Rest": $f17,
-      "fn(u32)->str": $f23,
-    },
-    "tw:tryUnbox": {
       "Counter": $f13,
       "fn(u32)->str": $f24,
     },
+    "tw:unbox": {
+      "Counter": $f14,
+      "Sub": $f16,
+      "Orphan": $f17,
+      "Dual": $f18,
+      "Rest": $f19,
+      "fn(u32)->str": $f25,
+    },
+    "tw:tryUnbox": {
+      "Counter": $f15,
+      "fn(u32)->str": $f26,
+    },
     "tw:new": {
-      "Sub.new(u32)": $f18,
-      "Orphan.new(u32)": $f19,
-      "Dual.new(str)": $f20,
-      "Rest.new(Any?,Any?)": $f21,
+      "Sub.new(u32)": $f20,
+      "Orphan.new(u32)": $f21,
+      "Dual.new(str)": $f22,
+      "Rest.new(Any?,Any?)": $f23,
     },
     "tw:tag": {
       "KvError": $tag0,
@@ -1377,7 +1428,9 @@ export function instantiate(language, bridge, imports = {}) {
   $E[31] = $X["util.fastOnly()"];
   $E[32] = $X["util.arity0()"];
   $E[33] = $X["util.arity2(u32,u32)"];
-  $E[34] = $X["version()"];
+  $E[34] = $X["util.eitherNum(u32)"];
+  $E[35] = $X["util.eitherAny(T)"];
+  $E[36] = $X["version()"];
   $L = new $Lang(instance.exports, { memory: "memory", table: "tw:table", realloc: "tw:realloc", free: "tw:free", talloc: "tw:table/alloc", tfree: "tw:table/free" }, false);
   return instance;
 }

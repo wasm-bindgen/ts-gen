@@ -3445,16 +3445,7 @@ impl<'a> Gen<'a> {
     /// The name protocol operations give a function type: its spelling,
     /// less any nullability.
     fn fn_name(r: &Repr) -> String {
-        match &r.kind {
-            Kind::Fn { nullable: true, .. } => {
-                let t = non_empty(&r.ty);
-                t.strip_prefix('(')
-                    .and_then(|t| t.strip_suffix(')'))
-                    .unwrap_or(t)
-                    .to_string()
-            }
-            _ => r.ty.clone(),
-        }
+        r.fn_name().to_string()
     }
 
     /// The trampoline of a function type over type parameters, generic in
