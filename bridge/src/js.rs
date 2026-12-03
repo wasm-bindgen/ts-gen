@@ -1131,8 +1131,6 @@ impl<'a, 'b> Glue<'a, 'b> {
         if r.js_null && m.checked && !holds_undefined(r) {
             b.line(format!("if ({v} === undefined) $fail({what}, {v});"));
         }
-        // An enum's arms say whether one holds `undefined`.
-        let eq = if r.js_null { "===" } else { "==" };
         // A non-allocating lowering runs without a cleanup list.
         let cx = if lowers_alloc(r) { "cx" } else { "null" };
         Ok(match &r.kind {
@@ -1328,7 +1326,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                 Shape::Index => {
                     let h = self.enum_lower(layout, m)?;
                     vec![b.bind(if *nullable {
-                        format!("({v} {eq} null ? 0 : {h}({v}, {cx}))")
+                        let none = self.enum_none(r, layout, v, m)?;
+                        format!("({none} ? 0 : {h}({v}, {cx}))")
                     } else {
                         format!("{h}({v}, {cx})")
                     })]
@@ -1338,8 +1337,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let jsw = self.f.jsw(r)?;
                     let t = if *nullable {
                         let zeros: Vec<&str> = jsw.iter().map(|j| j.zero()).collect();
+                        let none = self.enum_none(r, layout, v, m)?;
                         b.bind(format!(
-                            "({v} {eq} null ? [{}] : {h}({v}, {cx}))",
+                            "({none} ? [{}] : {h}({v}, {cx}))",
                             zeros.join(", ")
                         ))
                     } else {
@@ -1917,6 +1917,20 @@ impl<'a, 'b> Glue<'a, 'b> {
         })
     }
 
+    /// Whether `v` is the none of a nullable enum. An `E!`'s `undefined`
+    /// is the enum's when an arm takes it, and trusted, its absence
+    /// otherwise (§10).
+    fn enum_none(&mut self, r: &Repr, e: &Rc<EnumLayout>, v: &str, m: Mode) -> Result<String> {
+        Ok(if !r.js_null {
+            format!("{v} == null")
+        } else if m.checked {
+            format!("{v} === null")
+        } else {
+            let t = self.enum_test(e)?;
+            format!("({v} === null || {v} === undefined && !{t}({v}))")
+        })
+    }
+
     /// Whether `v` is some arm of the enum, for a nested enum's arm test.
     fn enum_test(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
         let key = format!("etest {}", e.path);
@@ -1929,7 +1943,12 @@ impl<'a, 'b> Glue<'a, 'b> {
                     b.line("return true;");
                     return Ok(b.finish(&format!("function {name}(v)")));
                 }
-                let t = g.arm_test(&e, a, "v")?;
+                // A `T?!`'s value arm, which the enum's own lowering takes
+                // untested, holds only a `T?` to an enum it's an arm of.
+                let t = match a.payload.as_slice() {
+                    [p] if e.origin == Origin::Nested => g.test(p, "v")?,
+                    _ => g.arm_test(&e, a, "v")?,
+                };
                 b.line(format!("if ({t}) return true;"));
             }
             b.line("return false;");
@@ -2376,8 +2395,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                     };
                     let v = b.bind(v);
                     if param.once {
-                        let reg = self.fn_handles(&Self::fn_name(&p.repr));
-                        b.line(format!("{reg}.once({v});"));
+                        let f = callback(&p.repr);
+                        let reg = self.fn_handles(&Self::fn_name(f));
+                        b.line(if f.kind == p.repr.kind && !nullable(f) {
+                            format!("{reg}.once({v});")
+                        } else {
+                            format!("if ({v} != null) {reg}.once({v});")
+                        });
                     }
                     let present = format!("{v} !== undefined && {v} !== null");
                     // A `*mut T[]` with no memory to view (§11): a GC
@@ -2899,6 +2923,26 @@ fn holds_undefined(r: &Repr) -> bool {
         } => holds_undefined(inner),
         _ => false,
     }
+}
+
+/// The function type under a `@once` parameter's empties: a `T?!`'s is its
+/// value arm's.
+fn callback(r: &Repr) -> &Repr {
+    match &r.kind {
+        Kind::Enum { layout, .. } if layout.origin == Origin::Nested => layout
+            .arms
+            .iter()
+            .find_map(|a| a.payload.first())
+            .map_or(r, callback),
+        _ => r,
+    }
+}
+
+fn nullable(r: &Repr) -> bool {
+    matches!(
+        r.kind,
+        Kind::Fn { nullable: true, .. } | Kind::Rec { nullable: true, .. }
+    )
 }
 
 /// Whether lowering `r` allocates in the language's space.

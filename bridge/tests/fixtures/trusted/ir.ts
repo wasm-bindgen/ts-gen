@@ -23,6 +23,8 @@ class Probe {
   method(): Method;
   request(): Request;
   maybe(): Request?;
+  nul(): Request!;
+  any<T>(): T;
   on(cb: fn(u8) -> u8);
   both(cb: fn(u16) -> u16);
   mixed(cb: fn(u8) -> u32);
@@ -40,6 +42,7 @@ export namespace app {
   method(m: Method): u32;
   request(r: Request): bool;
   maybe(r: Request?): bool;
+  nul(r: Request!): bool;
   pick<K in keyof Sizes>(key: K): u32;
   handler(): fn(i8) -> i8;
   shared(): fn(u16) -> u16;

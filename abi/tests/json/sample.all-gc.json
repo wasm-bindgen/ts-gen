@@ -692,6 +692,7 @@
               "ty": "fn(Event)",
               "wire": ["anyref"],
               "kind": "fn",
+              "fn": "fn(Event)",
               "params": [
                 {
                   "ty": "Event",
@@ -1916,6 +1917,7 @@
               "ty": "fn(str,str)",
               "wire": ["anyref"],
               "kind": "fn",
+              "fn": "fn(str,str)",
               "params": [
                 {
                   "ty": "str",
@@ -4138,6 +4140,7 @@
               "ty": "fn()",
               "wire": ["anyref"],
               "kind": "fn",
+              "fn": "fn()",
               "params": [],
               "result": {
                 "ty": "unit",

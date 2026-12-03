@@ -8,7 +8,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "arg", "unit", "time", "gapped"]) {
+for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "arg", "unit", "time", "gapped"]) {
   Probe.prototype[m] = function (v) {
     this.seen.push(v);
     return this.next;
@@ -204,5 +204,12 @@ assert.deepEqual(call("Probe#pick()", null), [1, null]);
 assert.deepEqual(call("Probe#pick()", undefined), [-1, undefined]);
 assert.deepEqual(call("Probe#wide()", null), [0, 0, 0, null]);
 assert.deepEqual(call("Probe#wide()", undefined), [-1, 0, 0, undefined]);
+
+// A `T?!` arm takes its two nones and a `T`, and leaves the rest to the
+// arms after it.
+assert.deepEqual(call("Probe#tri()", null), [1, 1, 0, 0]);
+assert.deepEqual(call("Probe#tri()", undefined), [1, 2, 0, -1]);
+assert.deepEqual(call("Probe#tri()", 5), [2, 5, 0, 0]);
+L.throwsType(() => call("Probe#tri()", true), /Tri/);
 
 console.log("ok");

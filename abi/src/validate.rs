@@ -952,12 +952,8 @@ impl<'a> Validator<'a> {
                 }
             }
             if p.once {
-                let head = |t: &Type| self.symbols.head(t, cx);
-                let callback = match head(&p.ty) {
-                    Type::Fn(_) => true,
-                    Type::Nullable(t, _) => matches!(head(&t), Type::Fn(_)),
-                    _ => false,
-                };
+                let (t, ..) = self.symbols.empties(&p.ty, cx);
+                let callback = matches!(self.symbols.head(&t, cx), Type::Fn(_));
                 if !callback {
                     self.err(
                         p.span,
@@ -1501,6 +1497,11 @@ impl<'a> Validator<'a> {
             }
             Type::Nullable(inner, null) => match &**inner {
                 Type::Unit | Type::Never => p(format!("`{}` is invalid", text())),
+                Type::Named(_)
+                    if matches!(self.symbols.head(inner, cx), Type::Unit | Type::Never) =>
+                {
+                    p(format!("`{}` is invalid", text()))
+                }
                 Type::Nullable(t, _) if matches!(**t, Type::View { .. }) => {
                     p(format!("`{}`: a view takes one empty", text()))
                 }

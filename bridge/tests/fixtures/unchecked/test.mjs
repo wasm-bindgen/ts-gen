@@ -4,7 +4,7 @@ class Request {}
 class Probe {}
 const members = [
   "u8", "i8", "u16", "i32", "f64", "bool", "i53", "i64", "str", "bytes", "buf",
-  "nums", "strs", "pair", "method", "request", "maybe", "cb",
+  "nums", "strs", "pair", "method", "nulMethod", "request", "maybe", "nul", "any", "cb",
 ];
 for (const m of members) {
   Probe.prototype[m] = function () {
@@ -104,6 +104,10 @@ L.call('Keys.echo<"width">(K)');
 
 // A nullable host value or function still reads either empty as none.
 assert.equal(call("Probe#maybe()", undefined), null);
+assert.equal(call("Probe#nul()", undefined), null);
+assert.equal(call("Probe#nul()", null), null);
+assert.equal(call("Probe#any()", undefined), null);
+assert.equal(call("Probe#any()", 5), 5);
 assert.equal(call("Probe#cb()", undefined), null);
 assert.equal(L.call("unbox:Request?", undefined), null);
 assert.equal(L.call("unboxUnchecked:Request?", undefined), null);
@@ -119,6 +123,10 @@ L.throwsType(() => L.call("arr:get<u8>", { length: 1, 0: 1 }, 0), /Arr/);
 // Dispatch still runs: an unmatched enum value is a TypeError.
 assert.equal(call("Probe#method()", "POST"), 2);
 L.throwsType(() => call("Probe#method()", "PUT"), /Method/);
+// Trusted, an `E!` with no arm for `undefined` reads it as its absence.
+assert.equal(call("Probe#nulMethod()", undefined), 0);
+assert.equal(call("Probe#nulMethod()", null), 0);
+assert.equal(call("Probe#nulMethod()", "POST"), 2);
 
 // So do handle lookups, and a literal an export takes is still compared.
 const c = new Counter(1);

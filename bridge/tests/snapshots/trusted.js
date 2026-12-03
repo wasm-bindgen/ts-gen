@@ -761,7 +761,7 @@ function $h15(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H4.call(f);
   try {
     const t1 = $int(a0, -128, 127, "i8");
-    const r = $E[15](env, t1);
+    const r = $E[16](env, t1);
     return (r << 24 >> 24);
   } catch (e) {
     throw $outgoing(e);
@@ -926,32 +926,46 @@ function $f10(w0_0) {
   return t1;
 }
 
+// ("tw:js/global", "Probe#nul()")
+function $f11(w0_0) {
+  const r = w0_0.nul();
+  const t1 = (r == null ? null : r);
+  return t1;
+}
+
+// ("tw:js/global", "Probe#any()")
+function $f12(w0_0) {
+  const r = w0_0.any();
+  const t1 = (r ?? null);
+  return t1;
+}
+
 // ("tw:js/global", "Probe#on(fn(u8)->u8)")
-function $f11(w0_0, w1_0) {
+function $f13(w0_0, w1_0) {
   const t1 = $h3(w1_0);
   w0_0.on(t1);
 }
 
 // ("tw:js/global", "Probe#both(fn(u16)->u16)")
-function $f12(w0_0, w1_0) {
+function $f14(w0_0, w1_0) {
   const t1 = $h5(w1_0);
   w0_0.both(t1);
 }
 
 // ("tw:js/global", "Probe#mixed(fn(u8)->u32)")
-function $f13(w0_0, w1_0) {
+function $f15(w0_0, w1_0) {
   const t1 = $h7(w1_0);
   w0_0.mixed(t1);
 }
 
 // ("tw:js/global", "Probe#hostFn()")
-function $f14(w0_0) {
+function $f16(w0_0) {
   const r = w0_0.hostFn();
   return r;
 }
 
 // ("tw:js/global", "Probe#later()")
-function $f15(w0_0) {
+function $f17(w0_0) {
   try {
     const r = w0_0.later();
     const t1 = $future(r);
@@ -962,47 +976,47 @@ function $f15(w0_0) {
 }
 
 // ("cloudflare:workers", "Env.u8()")
-function $f16() {
+function $f18() {
   const r = $m0.Env.u8();
   const t1 = (r & 255);
   return t1;
 }
 
 // ("cloudflare:workers", "Env.on(fn(u8)->i16)")
-function $f17(w0_0) {
+function $f19(w0_0) {
   const t1 = $h9(w0_0);
   $m0.Env.on(t1);
 }
 
 // ("some-package", "Pkg.u8()")
-function $f18() {
+function $f20() {
   const r = $m1.Pkg.u8();
   const t1 = $int(r, 0, 255, "u8");
   return t1;
 }
 
 // ("some-package", "Pkg.mixed(fn(u8)->u32)")
-function $f19(w0_0) {
+function $f21(w0_0) {
   const t1 = $h7(w0_0);
   $m1.Pkg.mixed(t1);
 }
 
 // ("./lib.mjs", "Lib.u8()")
-function $f20() {
+function $f22() {
   const r = $m2.Lib.u8();
   const t1 = $int(r, 0, 255, "u8");
   return t1;
 }
 
 // ("https://esm.sh/remote", "Remote.u8()")
-function $f21() {
+function $f23() {
   const r = $m3.Remote.u8();
   const t1 = $int(r, 0, 255, "u8");
   return t1;
 }
 
 // ("tw:unbox", "u8")
-function $f22(v) {
+function $f24(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1017,7 +1031,7 @@ function $f22(v) {
 }
 
 // ("tw:unboxUnchecked", "u8")
-function $f23(v) {
+function $f25(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -1032,7 +1046,7 @@ function $f23(v) {
 }
 
 // ("tw:arr", "get<u8>")
-function $f24(v, w1_0) {
+function $f26(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -1051,33 +1065,33 @@ function $f24(v, w1_0) {
 }
 
 // ("tw:call", "fn()->u8")
-function $f25(w0_0) {
+function $f27(w0_0) {
   const r = w0_0();
   const t1 = (r & 255);
   return t1;
 }
 
 // ("tw:call", "fn()->i8")
-function $f26(w0_0) {
+function $f28(w0_0) {
   const r = w0_0();
   const t1 = $int(r, -128, 127, "i8");
   return t1;
 }
 
 // ("tw:call", "fn()->u16")
-function $f27(w0_0) {
+function $f29(w0_0) {
   const r = w0_0();
   const t1 = $int(r, 0, 65535, "u16");
   return t1;
 }
 
 // ("tw:future", "state")
-function $f28(f) {
+function $f30(f) {
   return $isFuture(f).state;
 }
 
 // ("tw:future", "get<u8>")
-function $f29(w0_0) {
+function $f31(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -1098,7 +1112,7 @@ function $f29(w0_0) {
 }
 
 // ("tw:future", "get<i8>")
-function $f30(w0_0) {
+function $f32(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -1120,7 +1134,7 @@ function $f30(w0_0) {
 }
 
 // ("tw:js/global", "Keys.echo<"width">(K)")
-function $f31() {
+function $f33() {
   const t1 = "width";
   const r = globalThis.Keys.echo(t1);
   return;
@@ -1276,12 +1290,26 @@ const $N0 = {
     }
     throw new TypeError("`maybe` doesn't match its arguments");
   },
+  nul(...a) {
+    if (a.length >= 1) {
+      try {
+        const t1 = a[0];
+        if (t1 === undefined) $fail("Request!", t1);
+        const t2 = (t1 == null ? null : $instance(t1, $cls0, "Request!"));
+        const r = $E[13](t2);
+        return (r !== 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`nul` doesn't match its arguments");
+  },
   pick(...a) {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
         if (t1 !== "width") $fail("\"width\"", t1);
-        const r = $E[13]();
+        const r = $E[14]();
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1291,7 +1319,7 @@ const $N0 = {
   },
   handler(...a) {
     try {
-      const r = $E[14]();
+      const r = $E[15]();
       return $h14(r);
     } catch (e) {
       throw $outgoing(e);
@@ -1299,7 +1327,7 @@ const $N0 = {
   },
   shared(...a) {
     try {
-      const r = $E[16]();
+      const r = $E[17]();
       return $h5(r);
     } catch (e) {
       throw $outgoing(e);
@@ -1310,7 +1338,7 @@ const $N0 = {
       try {
         const t1 = a[0];
         const t2 = $fn(t1, "fn()->i8");
-        const r = $E[17](t2);
+        const r = $E[18](t2);
         return (r << 24 >> 24);
       } catch (e) {
         throw $outgoing(e);
@@ -1323,7 +1351,7 @@ const $N0 = {
       try {
         const t1 = a[0];
         const t2 = $future(t1);
-        const r = $E[18](t2);
+        const r = $E[19](t2);
         return (r !== 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1339,7 +1367,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r1: $f1, r4: $f4, r5: $f5, r6: $f6, r7: $f7, r29: $f29, r30: $f30 },
+    "tw:glue": { r1: $f1, r4: $f4, r5: $f5, r6: $f6, r7: $f7, r31: $f31, r32: $f32 },
   }).exports;
   $S = new $Scratch($B);
   const instance = new WebAssembly.Instance(language, {
@@ -1356,45 +1384,47 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#method()": $f8,
       "Probe#request()": $f9,
       "Probe#maybe()": $f10,
-      "Probe#on(fn(u8)->u8)": $f11,
-      "Probe#both(fn(u16)->u16)": $f12,
-      "Probe#mixed(fn(u8)->u32)": $f13,
-      "Probe#hostFn()": $f14,
-      "Probe#later()": $f15,
-      "Keys.echo<\"width\">(K)": $f31,
+      "Probe#nul()": $f11,
+      "Probe#any()": $f12,
+      "Probe#on(fn(u8)->u8)": $f13,
+      "Probe#both(fn(u16)->u16)": $f14,
+      "Probe#mixed(fn(u8)->u32)": $f15,
+      "Probe#hostFn()": $f16,
+      "Probe#later()": $f17,
+      "Keys.echo<\"width\">(K)": $f33,
     },
     "cloudflare:workers": {
-      "Env.u8()": $f16,
-      "Env.on(fn(u8)->i16)": $f17,
+      "Env.u8()": $f18,
+      "Env.on(fn(u8)->i16)": $f19,
     },
     "some-package": {
-      "Pkg.u8()": $f18,
-      "Pkg.mixed(fn(u8)->u32)": $f19,
+      "Pkg.u8()": $f20,
+      "Pkg.mixed(fn(u8)->u32)": $f21,
     },
     "./lib.mjs": {
-      "Lib.u8()": $f20,
+      "Lib.u8()": $f22,
     },
     "https://esm.sh/remote": {
-      "Remote.u8()": $f21,
+      "Remote.u8()": $f23,
     },
     "tw:unbox": {
-      "u8": $f22,
+      "u8": $f24,
     },
     "tw:unboxUnchecked": {
-      "u8": $f23,
+      "u8": $f25,
     },
     "tw:arr": {
-      "get<u8>": $f24,
+      "get<u8>": $f26,
     },
     "tw:call": {
-      "fn()->u8": $f25,
-      "fn()->i8": $f26,
-      "fn()->u16": $f27,
+      "fn()->u8": $f27,
+      "fn()->i8": $f28,
+      "fn()->u16": $f29,
     },
     "tw:future": {
-      "state": $f28,
-      "get<u8>": $B.f29,
-      "get<i8>": $B.f30,
+      "state": $f30,
+      "get<u8>": $B.f31,
+      "get<i8>": $B.f32,
     },
     "tw:tag": {
       "err": $tag0,
@@ -1415,12 +1445,13 @@ export function instantiate(language, bridge, imports = {}) {
   $E[10] = $X["app.method(Method)"];
   $E[11] = $X["app.request(Request)"];
   $E[12] = $X["app.maybe(Request?)"];
-  $E[13] = $X["app.pick<\"width\">(K)"];
-  $E[14] = $X["app.handler()"];
-  $E[15] = $X["tw:call:fn(i8)->i8"];
-  $E[16] = $X["app.shared()"];
-  $E[17] = $X["app.run(fn()->i8)"];
-  $E[18] = $X["app.wait(future<i8>)"];
+  $E[13] = $X["app.nul(Request!)"];
+  $E[14] = $X["app.pick<\"width\">(K)"];
+  $E[15] = $X["app.handler()"];
+  $E[16] = $X["tw:call:fn(i8)->i8"];
+  $E[17] = $X["app.shared()"];
+  $E[18] = $X["app.run(fn()->i8)"];
+  $E[19] = $X["app.wait(future<i8>)"];
   $L = new $Lang(instance.exports, { memory: "memory", table: "tw:table", realloc: "tw:realloc", free: "tw:free", talloc: "tw:table/alloc", tfree: "tw:table/free" }, false);
   return instance;
 }

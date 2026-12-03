@@ -64,6 +64,8 @@ export namespace util {
   @js(args = (Mode.FAST)) fastOnly(): u32;
   @js(name = "arity") arity0(): u32;
   @js(name = "arity") arity2(a: u32, b: u32): u32;
+  @js(name = "either") eitherNum(x: u32): u32;
+  @js(name = "either") eitherAny<T>(x: T): u32;
 }
 
 class Mode {
@@ -74,6 +76,8 @@ export version(): str;
 
 class Target {
   listen(@once cb: fn(u32));
+  listenOpt(@once cb: fn(u32)?);
+  listenBoth(@once cb: fn(u32)?!);
   on(cb: fn(u32) -> str);
   keep(c: Counter);
   give(): Counter;

@@ -43,8 +43,8 @@ js_code	fixtures.nullability.flat.leadAny_Any_f64	tw:js/global	leadAny(Any?,f64)
 js_code	fixtures.nullability.flat.listen_fn_str_Any	tw:js/global	listen(fn(str?,Any?))
 js_code	fixtures.nullability.flat.Record_at_str	tw:js/global	Record#at(str)
 js_code	fixtures.nullability.flat.Record_setAt_str_V	tw:js/global	Record#setAt(str,V)
-js_code	fixtures.nullability.flat.box_fn_str_str	tw:box	fn(str!)->str
-js_code	fixtures.nullability.flat.unbox_fn_str_str	tw:unbox	fn(str!)->str
+js_code	fixtures.nullability.flat.box_fn_str_str	tw:box	fn(str!)->str!
+js_code	fixtures.nullability.flat.unbox_fn_str_str	tw:unbox	fn(str!)->str!
 js_code	fixtures.nullability.flat.box_fn_str_Any	tw:box	fn(str?,Any?)
 js_code	fixtures.nullability.flat.unbox_fn_str_Any	tw:unbox	fn(str?,Any?)
 js_code	tsgen.runtime.futureState	tw:future	state

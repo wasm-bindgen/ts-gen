@@ -17,6 +17,12 @@ class Target {
   listen(cb) {
     this.listened = cb;
   }
+  listenOpt(cb) {
+    this.listened = cb;
+  }
+  listenBoth(cb) {
+    this.listened = cb;
+  }
   on(cb) {
     this.cb = cb;
   }
@@ -101,6 +107,8 @@ const impl = {
   "util.fastOnly()": () => 300,
   "util.arity0()": () => 0,
   "util.arity2(u32,u32)": (a, b) => a + b,
+  "util.eitherNum(u32)": () => 1,
+  "util.eitherAny(T)": (x) => (seen = [x], 2),
   "version()": () => L.own("1.0"),
   "tw:call:fn(u32)": (env, x) => {
     calls.push([env, x]);
@@ -224,6 +232,13 @@ assert.equal(util.arity(7), 0);
 assert.equal(util.arity(7, undefined), 0);
 assert.equal(util.arity(7, 8), 15);
 assert.equal(util.arity(7, 8, 9), 15);
+// An erased `T` takes any value the overloads before it don't, an empty
+// included (`box-none = null` gives the language both as `ref.null`).
+assert.equal(util.either(7), 1);
+for (const [v, got] of [["s", "s"], [null, null], [undefined, null]]) {
+  assert.equal(util.either(v), 2);
+  assert.deepEqual(seen, [got]);
+}
 L.throwsType(() => util.arity(7, "x"), /no overload of `arity`/);
 
 // Handles reaching JS through imports.
@@ -273,6 +288,19 @@ L.call("Target#listen(fn(u32))", t, 308);
 assert.notEqual(t.listened, doomed, "destroy unpairs");
 t.listened(3);
 
+// `@once` under an empty: an absent callback is no wrapper to revoke.
+L.call("Target#listenOpt(fn(u32)?)", t, 0);
+assert.equal(t.listened, undefined);
+L.call("Target#listenBoth(fn(u32)?!)", t, 1, 0);
+assert.equal(t.listened, null);
+L.call("Target#listenBoth(fn(u32)?!)", t, 2, 0);
+assert.equal(t.listened, undefined);
+for (const [key, wire] of [["listenOpt(fn(u32)?)", [324]], ["listenBoth(fn(u32)?!)", [2, 332]]]) {
+  L.call(`Target#${key}`, t, ...wire);
+  t.listened(4);
+  L.throwsType(() => t.listened(5), /destroyed/);
+}
+
 // Callbacks share the entry error membrane.
 thrown = new WebAssembly.Exception(L.ex["tag:KvError"], [3, "coded"]);
 L.call("Target#listen(fn(u32))", t, 316);
@@ -296,7 +324,7 @@ assert.ok(!dropped("fn(u32)->str").includes(200), "a live wrapper isn't dropped"
 for (const h of counters) assert.ok(dropped("Counter").includes(h), `counter ${h} dropped`);
 // `@once` keeps the finalizer; the destroyed 308 wrapper's drop is gone,
 // and its successor drops 308 once.
-assert.deepEqual(dropped("fn(u32)"), [300, 308, 316]);
+assert.deepEqual(dropped("fn(u32)"), [300, 308, 316, 324, 332]);
 for (const kind of ["fn(u32)", "fn(u32)->str", "Counter"]) {
   const hs = dropped(kind);
   assert.equal(new Set(hs).size, hs.length, `${kind}: each handle dropped once`);

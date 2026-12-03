@@ -15,7 +15,7 @@ external fun DurableObjectState_get_id(p0: JsAny?): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun DurableObject_new(): JsAny?
 
-/** tw:call (fn()->future<unit>?)? */
+/** tw:call fn()->future<unit>? */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun call_fn_future_unit(p0: JsAny?): JsAny?
 
@@ -87,11 +87,11 @@ external fun box_Greeter(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun future_resolve_unit(p0: JsAny?)
 
-/** tw:box fn()->future<unit> */
+/** tw:box fn()->future<unit>? */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_fn_future_unit(p0: JsAny?): JsAny?
 
-/** tw:unbox fn()->future<unit> */
+/** tw:unbox fn()->future<unit>? */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_future_unit(p0: JsAny?): JsAny?
 

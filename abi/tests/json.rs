@@ -316,3 +316,35 @@ fn namespace_js_name() {
     assert_eq!(js_name("default_"), Some(Json::Str("default".into())));
     assert_eq!(js_name("plain"), Some(Json::Null));
 }
+
+/// A function type's operations are named for the type, without the
+/// empties of where it stands, and with a result's own kept.
+#[test]
+fn fn_ops_are_named_for_the_fn_type() {
+    let ir = text::parse(
+        "ir 1;\n\nclass Probe {\n  a(cb: fn() -> u8?);\n  b(cb: (fn() -> u8?)?);\n  c(cb: (fn(u8))!);\n  \
+         d(): (fn(str))?;\n}\n",
+    )
+    .unwrap();
+    let out = json::lower(&ir, &Profile::all_linear()).pretty();
+    check(&out);
+    for has in [
+        "\"trampoline\": \"tw:call:fn()->u8?\"",
+        "\"trampoline\": \"tw:call:fn(u8)\"",
+        "\"name\": \"fn()->u8?\"",
+        "\"name\": \"fn(u8)\"",
+        "\"name\": \"fn(str)\"",
+        "\"fn\": \"fn()->u8?\"",
+    ] {
+        assert!(out.contains(has), "{has}:\n{out}");
+    }
+    for not in [
+        "\"name\": \"fn()->u8\"",
+        "\"name\": \"(fn()->u8?)\"",
+        "\"name\": \"fn(str)?\"",
+        "tw:call:fn(u8)!",
+        "tw:call:(fn",
+    ] {
+        assert!(!out.contains(not), "{not}:\n{out}");
+    }
+}

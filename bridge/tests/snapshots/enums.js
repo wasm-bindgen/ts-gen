@@ -877,6 +877,24 @@ function $h25(v, cx) {
   }
 }
 
+function $h27(v) {
+  if (v === null) return true;
+  if ((v == null || typeof v === "string")) return true;
+  return false;
+}
+
+function $h26(v, cx) {
+  if ($h27(v)) {
+    const t1 = $h23(v, cx);
+    return [1, t1[0], t1[1], t1[2]];
+  }
+  if (typeof v === "number") {
+    const t2 = $int(v, 0, 4294967295, "u32");
+    return [2, t2, 0, 0];
+  }
+  $fail("Tri", v);
+}
+
 // ("tw:js/global", "Init#get:url()")
 function $f0(w0_0) {
   const cx = $cx;
@@ -1196,12 +1214,36 @@ function $f18(w0_0) {
   }
 }
 
+// ("tw:js/global", "Probe#tri()")
+function $f19(w0_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0.tri();
+    const t1 = $h26(r, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const t4 = t1[2];
+    const t5 = t1[3];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    ra.i32[2] = t4;
+    ra.i32[4] = t5;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.ReadableStream);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r5: $f5, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, r15: $f15, r16: $f16, r17: $f17, r18: $f18 },
+    "tw:glue": { r0: $f0, r5: $f5, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19 },
   }).exports;
   $S = new $Scratch($B);
   const instance = new WebAssembly.Instance(language, {
@@ -1226,6 +1268,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#maybe(str?!)": $B.f16,
       "Probe#pick()": $B.f17,
       "Probe#wide()": $B.f18,
+      "Probe#tri()": $B.f19,
     },
   });
   $X = instance.exports;

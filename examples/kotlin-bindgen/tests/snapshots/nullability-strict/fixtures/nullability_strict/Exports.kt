@@ -20,7 +20,7 @@ fun trampoline_fn_str_Any(p0: JsAny?, p1: Int, p2: JsAny?, p3: JsAny?) {
     f(decodeNested_str(p1, p2), p3)
 }
 
-/** A `fn(str!)->str` as its box: a JS function calling it. */
+/** A `fn(str!)->str!` as its box: a JS function calling it. */
 fun ((String?) -> String?).toJs(): JsAny = fixtures.nullability_strict.flat.box_fn_str_str(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */

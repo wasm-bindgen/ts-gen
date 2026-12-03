@@ -59,11 +59,11 @@ external fun box_fn(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn(p0: JsAny?): JsAny?
 
-/** tw:box (fn(str)->f64) */
+/** tw:box fn(str)->f64 */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_fn_str_f64(p0: JsAny?): JsAny?
 
-/** tw:unbox (fn(str)->f64) */
+/** tw:unbox fn(str)->f64 */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_str_f64(p0: JsAny?): JsAny?
 

@@ -20,7 +20,7 @@ fun trampoline_fn_str_Any(p0: JsAny?, p1: JsAny?, p2: JsAny?) {
     f(p1?.unsafeCast<JsString>()?.toString(), p2)
 }
 
-/** A `fn(str!)->str` as its box: a JS function calling it. */
+/** A `fn(str!)->str!` as its box: a JS function calling it. */
 fun ((String?) -> String?).toJs(): JsAny = fixtures.nullability.flat.box_fn_str_str(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */

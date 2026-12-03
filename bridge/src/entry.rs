@@ -467,16 +467,7 @@ impl<'a, 'b> Glue<'a, 'b> {
 
     /// The name of a function type, as its protocol operations spell it.
     pub(crate) fn fn_name(r: &Repr) -> String {
-        match &r.kind {
-            Kind::Fn { nullable: true, .. } => {
-                let t = r.ty.trim_end_matches(['?', '!']);
-                t.strip_prefix('(')
-                    .and_then(|t| t.strip_suffix(')'))
-                    .unwrap_or(t)
-                    .to_string()
-            }
-            _ => r.ty.clone(),
-        }
+        r.fn_name().to_string()
     }
 
     /// A future type as its `get` names it: the option of its value, and

@@ -1042,8 +1042,9 @@ interface RequestInit {
 }
 ```
 
-* Reading `init.signal` when it's `null` or `undefined` gives the language
-  `ref.null extern`.
+* Reading `init.signal` when it's `null` gives the language
+  `ref.null extern`. When it's `undefined`, the read is a `TypeError`, or
+  `ref.null extern` too where the value is trusted (§10).
 * Writing `ref.null extern` sets `init.signal = null`.
 
 ## 10. Primitives and validation
