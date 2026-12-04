@@ -123,7 +123,7 @@ extern "C" {
     pub fn send_async_promise<Meta, Body>(
         this: &Courier,
         envelope: &Envelope<Meta, Body>,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "sendEither")]
     pub fn send_either<Meta, Body>(
         this: &Courier,
@@ -190,9 +190,7 @@ extern "C" {
 #[wasm_bindgen(module = "generic-hoisting", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "postAsync")]
-    pub fn post_async_promise<Meta, Body>(
-        envelope: &Envelope<Meta, Body>,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn post_async_promise<Meta, Body>(envelope: &Envelope<Meta, Body>) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "generic-hoisting", experimental_generic_mono)]
 extern "C" {

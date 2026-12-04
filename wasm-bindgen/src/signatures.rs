@@ -13,7 +13,7 @@ use quote::quote;
 
 use crate::typemap::{self, CodegenContext, TypePosition};
 use crate::PromiseReturns;
-use ts_gen_model::ir::{ModuleContext, Param, Throws, TypeRef};
+use ts_gen_model::ir::{Param, Throws, TypeRef};
 use ts_gen_model::scope::ScopeId;
 use ts_gen_model::util::naming::{ident_chars, snake_ident, to_snake_case, LocalScope, Suffix};
 
@@ -332,8 +332,10 @@ pub enum PromiseForm {
     Async,
     /// The sync `_promise` form beside an `async fn`: the promise itself,
     /// as a handle (`Promise<JsString>`) rejecting with what its `async fn`
-    /// returns as `Err`.
-    Handle(Throws),
+    /// returns as `Err`. A catching one returns a synchronous throw as
+    /// that rejection too, unless the IR states the throw `apart`, which
+    /// is then the call's `Err`.
+    Handle { rejects: Throws, apart: bool },
 }
 
 impl FunctionSignature {
@@ -475,6 +477,9 @@ pub struct Overload<'a> {
     ///   one drops `catch` and returns `T` or `Promise<T>`. A constructor
     ///   returns the type bare.
     pub throws: &'a Throws,
+    /// The IR states what the call throws apart from what the future it
+    /// returns rejects with (`future<T, E> throws X`).
+    pub throws_apart: bool,
     /// Its doc comment, attached to each signature it expands to.
     pub doc: &'a Option<String>,
 }
@@ -495,18 +500,6 @@ pub struct CallableSpec<'a> {
     /// All overloads sharing this `js_name` — typically one element, but TS
     /// allows multiple overloaded declarations.
     pub overloads: &'a [Overload<'a>],
-    /// Where its binding lives: the global object or a JS module.
-    pub module: &'a ModuleContext,
-}
-
-impl CallableSpec<'_> {
-    /// Whether a call never throws synchronously. A builtin or global
-    /// callable reports failure by rejecting the promise it returns, so its
-    /// sync `_promise` form needs no `catch`. `@throws` on such a callable
-    /// describes the rejection.
-    fn call_never_throws(&self) -> bool {
-        self.module.is_builtin_or_global()
-    }
 }
 
 /// Resolve a [`CallableSpec`] into the full set of [`FunctionSignature`]s
@@ -519,9 +512,8 @@ impl CallableSpec<'_> {
 ///   companion in any mode:
 ///   * `Both`: an `async fn` with `catch: true`, carrying the unwrapped `T`
 ///     as `return_type`, and a sync `<name>_promise` sibling returning the
-///     promise itself. The sibling catches a synchronous throw under
-///     `--fallible`, unless the callable is a builtin or global one or
-///     declared `async`, whose calls never throw.
+///     promise itself. Under `--fallible` the sibling is a catching import
+///     too, whose synchronous throw rejects the promise it returns.
 ///   * `Async`: the `async fn` alone.
 ///   * `Promise`: one catching binding returning `Promise<T, E>`. The
 ///     import starts the call eagerly, and a synchronous throw rejects the
@@ -692,26 +684,27 @@ pub(crate) fn build_signatures(
         // caller that needs the call started now (handing the promise
         // to `waitUntil`, gating a constructor on it, racing it) gets
         // the un-awaited form too. Rejection travels inside the
-        // returned promise; `catch` here covers only a synchronous
-        // throw, which the sync-callable policy decides, unless the
-        // call cannot throw synchronously at all.
+        // returned promise, and under the sync-callable policy `catch`
+        // returns a synchronous throw as that rejection.
         if is_async && promise_returns == PromiseReturns::Both {
             let promise_literal = derive(names, &|n| format!("{n}_promise"));
             let promise_name = match &promise_literal {
                 Some(l) => l.arms[0].1.clone(),
                 None => names.declare(&format!("{primary_name}_promise"), Suffix::Snake),
             };
-            let promise_catches =
-                !nothrow && !spec.call_never_throws() && fallible && spec.kind.allows_try_variant();
+            let promise_catches = !nothrow && fallible && spec.kind.allows_try_variant();
             out.push(FunctionSignature {
                 rust_name: promise_name,
                 js_name: spec.js_name.to_string(),
                 params: exp_params.clone(),
                 catch: promise_catches,
-                form: PromiseForm::Handle(match nothrow {
-                    true => Throws::Never,
-                    false => overload.throws.clone(),
-                }),
+                form: PromiseForm::Handle {
+                    rejects: match nothrow {
+                        true => Throws::Never,
+                        false => overload.throws.clone(),
+                    },
+                    apart: overload.throws_apart,
+                },
                 return_type: if never_returns {
                     awaiting_void(overload.return_type)
                 } else {
@@ -2397,12 +2390,12 @@ mod tests {
                 js_name: js,
                 rust_name: None,
                 kind: SignatureKind::Function,
-                module: &ModuleContext::Global,
                 overloads: &[Overload {
                     params,
                     return_type: ret,
                     body_scope: scope,
                     throws: &Throws::None,
+                    throws_apart: false,
                     doc: &None,
                 }],
             },
@@ -2438,7 +2431,7 @@ mod tests {
     }
 
     #[test]
-    fn fallible_policy_promise_form_catches_sync_throws() {
+    fn fallible_policy_promise_form_is_a_catching_import() {
         let promise = TypeRef::generic("Promise", vec![TypeRef::String]);
         let op = |throws: &Throws| {
             expand_fallible(
@@ -2472,12 +2465,12 @@ mod tests {
                 js_name: "op",
                 rust_name: None,
                 kind: SignatureKind::Method,
-                module: &ModuleContext::Module("user-lib".into()),
                 overloads: &[Overload {
                     params: &[],
                     return_type: &TypeRef::generic("Promise", vec![TypeRef::String]),
                     body_scope: scope,
                     throws,
+                    throws_apart: false,
                     doc: &None,
                 }],
             },
@@ -2494,10 +2487,14 @@ mod tests {
                 let sigs = promise_op(PromiseReturns::Both, fallible, throws);
                 assert_eq!(sigs[0].form, PromiseForm::Async);
                 assert_eq!(sigs[0].error_type.as_ref(), throws.as_type());
-                assert_eq!(sigs[1].form, PromiseForm::Handle(throws.clone()));
+                let rejects = throws.clone();
+                let apart = false;
+                assert_eq!(sigs[1].form, PromiseForm::Handle { rejects, apart });
             }
             let never = promise_op(PromiseReturns::Both, fallible, &Throws::Never);
-            assert_eq!(never[1].form, PromiseForm::Handle(Throws::Never));
+            let rejects = Throws::Never;
+            let apart = false;
+            assert_eq!(never[1].form, PromiseForm::Handle { rejects, apart });
         }
     }
 
@@ -2551,12 +2548,12 @@ mod tests {
                     js_name: "rejectLater",
                     rust_name: None,
                     kind: SignatureKind::Function,
-                    module: &ModuleContext::Global,
                     overloads: &[Overload {
                         params: &[],
                         return_type: &promise_never,
                         body_scope: scope,
                         throws: &Throws::Never,
+                        throws_apart: false,
                         doc: &None,
                     }],
                 },
@@ -2576,58 +2573,29 @@ mod tests {
     }
 
     #[test]
-    fn builtin_global_and_async_promise_forms_never_catch() {
+    fn a_fallible_promise_form_is_a_result_only_of_a_throw_stated_apart() {
         let promise = TypeRef::generic("Promise", vec![TypeRef::String]);
         let type_error = Throws::Type(TypeRef::ident("TypeError"));
-        let module = |m: &str| ModuleContext::Module(m.into());
-        for ctx in [
-            ModuleContext::Global,
-            module("node:fs"),
-            module("fs"),
-            module("fs/promises"),
-            module("cloudflare:sockets"),
-            module("bun:sqlite"),
-            module("workerd:x"),
-        ] {
-            for kind in [SignatureKind::Function, SignatureKind::Method] {
-                for throws in [&Throws::None, &type_error] {
-                    let sigs =
-                        expand_fallible_in(&ctx, "op", &[], &promise, kind, throws, &mut no_used());
+        for kind in [SignatureKind::Function, SignatureKind::Method] {
+            for throws in [&Throws::None, &type_error] {
+                for apart in [false, true] {
+                    let sigs = expand_fallible_apart(
+                        apart,
+                        "op",
+                        &[],
+                        &promise,
+                        kind,
+                        throws,
+                        &mut no_used(),
+                    );
                     assert_eq!(sigs[1].rust_name, "op_promise");
-                    assert!(!sigs[1].catch, "{ctx:?}");
-                    assert_eq!(sigs[1].error_type, None);
-                    // `@throws` on an async callable types the rejection,
-                    // which the `async fn` form keeps carrying.
+                    assert!(sigs[1].catch);
+                    let rejects = throws.clone();
+                    assert_eq!(sigs[1].form, PromiseForm::Handle { rejects, apart });
                     assert!(sigs[0].is_async() && sigs[0].catch);
                     assert_eq!(sigs[0].error_type.as_ref(), throws.as_type());
                 }
             }
-        }
-        // A module that only resembles a builtin is the user's: a package
-        // registry's scheme, a URL, a `data:` or `blob:` URL, or a
-        // lookalike name.
-        for name in [
-            "npm:lodash",
-            "jsr:@std/path",
-            "https://esm.sh/foo",
-            "http://x",
-            "file:///x",
-            "data:text/javascript,export{}",
-            "blob:https://x/uuid",
-            "fsx",
-            "node-fetch",
-            "@cloudflare/workers-types",
-        ] {
-            let sigs = expand_fallible_in(
-                &module(name),
-                "op",
-                &[],
-                &promise,
-                SignatureKind::Function,
-                &Throws::None,
-                &mut no_used(),
-            );
-            assert!(sigs[1].catch, "{name}");
         }
     }
 
@@ -2768,12 +2736,12 @@ mod tests {
                 js_name: js,
                 rust_name: None,
                 kind,
-                module: &ModuleContext::Global,
                 overloads: &[Overload {
                     params,
                     return_type: ret,
                     body_scope: scope,
                     throws,
+                    throws_apart: false,
                     doc,
                 }],
             },
@@ -2783,7 +2751,6 @@ mod tests {
     }
 
     /// Like [`expand_throws`] under `--fallible`.
-    /// The callable is a user module's, whose calls can throw synchronously.
     fn expand_fallible(
         js: &str,
         params: &[Param],
@@ -2792,13 +2759,13 @@ mod tests {
         throws: &Throws,
         used: &mut LocalScope,
     ) -> Vec<FunctionSignature> {
-        let user = ModuleContext::Module("user-lib".into());
-        expand_fallible_in(&user, js, params, ret, kind, throws, used)
+        expand_fallible_apart(false, js, params, ret, kind, throws, used)
     }
 
-    /// Like [`expand_fallible`], for a callable in `module`.
-    fn expand_fallible_in(
-        module: &ModuleContext,
+    /// Like [`expand_fallible`], for a callable the IR states `throws` of
+    /// `apart` from its future's rejection, or not.
+    fn expand_fallible_apart(
+        throws_apart: bool,
         js: &str,
         params: &[Param],
         ret: &TypeRef,
@@ -2814,12 +2781,12 @@ mod tests {
                 js_name: js,
                 rust_name: None,
                 kind,
-                module,
                 overloads: &[Overload {
                     params,
                     return_type: ret,
                     body_scope: scope,
                     throws,
+                    throws_apart,
                     doc: &None,
                 }],
             },
@@ -2846,6 +2813,7 @@ mod tests {
                 return_type: ret,
                 body_scope: scope,
                 throws: &Throws::None,
+                throws_apart: false,
                 doc,
             })
             .collect();
@@ -2855,7 +2823,6 @@ mod tests {
                 rust_name: None,
                 kind,
                 overloads: &overloads,
-                module: &ModuleContext::Global,
             },
             used,
             Some(&cgctx),
@@ -3133,13 +3100,13 @@ mod tests {
                 js_name: "f",
                 rust_name: None,
                 kind: SignatureKind::Function,
-                module: &ModuleContext::Global,
                 overloads: &[
                     Overload {
                         params: &by_string,
                         return_type: &promise,
                         body_scope: outer,
                         throws: &Throws::None,
+                        throws_apart: false,
                         doc: &None,
                     },
                     Overload {
@@ -3147,6 +3114,7 @@ mod tests {
                         return_type: &TypeRef::Number,
                         body_scope: inner,
                         throws: &Throws::None,
+                        throws_apart: false,
                         doc: &None,
                     },
                 ],
@@ -3586,7 +3554,7 @@ mod tests {
             assert_eq!(plain.len(), fallible.len(), "{js}");
             // An async callable's `_promise` form is a sync callable and
             // follows the policy (see
-            // `fallible_policy_promise_form_catches_sync_throws`).
+            // `fallible_policy_promise_form_is_a_catching_import`).
             let pairs = plain.iter().zip(&fallible);
             for (a, b) in pairs.filter(|(a, _)| !a.rust_name.ends_with("_promise")) {
                 assert_eq!(a.rust_name, b.rust_name, "{js}");
@@ -3715,6 +3683,7 @@ mod tests {
             return_type,
             body_scope: scope,
             throws: &Throws::None,
+            throws_apart: false,
             doc: &None,
         };
         let sigs = build(
@@ -3722,7 +3691,6 @@ mod tests {
                 js_name: "check",
                 rust_name: None,
                 kind: SignatureKind::Function,
-                module: &ModuleContext::Global,
                 overloads: &[
                     overload(&s, &TypeRef::String),
                     overload(&n, &TypeRef::Never),

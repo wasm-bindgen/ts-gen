@@ -36,7 +36,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — when the load fails"]
-    #[wasm_bindgen(method, js_name = "load")]
+    #[wasm_bindgen(method, catch, js_name = "load")]
     pub fn load_promise(
         this: &Loader,
         url: impl ::wasm_bindgen::JsStringLike,
@@ -60,7 +60,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — when the load fails"]
-    #[wasm_bindgen(method, js_name = "loadThrows")]
+    #[wasm_bindgen(method, catch, js_name = "loadThrows")]
     pub fn load_throws_promise(
         this: &Loader,
         url: impl ::wasm_bindgen::JsStringLike,
@@ -81,8 +81,8 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `RangeError` — on a negative offset"]
     #[doc = " * `TypeError` — when the read fails"]
-    #[wasm_bindgen(method, js_name = "read")]
-    pub fn read_promise(this: &Loader, offset: f64) -> Promise<JsString, Error>;
+    #[wasm_bindgen(method, catch, js_name = "read")]
+    pub fn read_promise(this: &Loader, offset: f64) -> Result<Promise<JsString, Error>, Error>;
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError | TypeError`"]
@@ -96,7 +96,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError | TypeError`"]
-    #[wasm_bindgen(method, js_name = "readThrows")]
+    #[wasm_bindgen(method, catch, js_name = "readThrows")]
     pub fn read_throws_promise(this: &Loader, offset: f64) -> Promise<JsString, Error>;
     #[doc = " Only the rejection is typed."]
     #[doc = ""]
@@ -123,7 +123,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError`"]
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise(
         this: &Loader,
         url: impl ::wasm_bindgen::JsStringLike,
@@ -140,8 +140,11 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `RangeError`"]
-    #[wasm_bindgen(method, js_name = "seek")]
-    pub fn seek_promise(this: &Loader, offset: f64) -> Promise<Undefined, RangeError>;
+    #[wasm_bindgen(method, catch, js_name = "seek")]
+    pub fn seek_promise(
+        this: &Loader,
+        offset: f64,
+    ) -> Result<Promise<Undefined, RangeError>, RangeError>;
     #[doc = " Not a promise: the tag is ignored."]
     #[doc = ""]
     #[doc = " ## Errors"]
@@ -172,7 +175,7 @@ extern "C" {
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `Failure` — if the service is down"]
-    #[wasm_bindgen(js_name = "connect")]
+    #[wasm_bindgen(catch, js_name = "connect")]
     pub fn connect_promise(url: impl ::wasm_bindgen::JsStringLike) -> Promise<Loader, Failure>;
 }
 #[wasm_bindgen(experimental_generic_mono)]

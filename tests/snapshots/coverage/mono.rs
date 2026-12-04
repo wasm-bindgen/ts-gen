@@ -159,9 +159,7 @@ pub mod my_module {
     #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "doWork")]
-        pub fn do_work_promise(
-            input: impl ::wasm_bindgen::JsStringLike,
-        ) -> Result<Promise<JsString>, JsValue>;
+        pub fn do_work_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
     }
     #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
     extern "C" {
@@ -248,7 +246,7 @@ extern "C" {
         this: &DefaultProcessor,
         input: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "process")]
+    #[wasm_bindgen(method, catch, js_name = "process")]
     pub fn process_promise(
         this: &DefaultProcessor,
         input: impl ::wasm_bindgen::JsStringLike,
@@ -557,7 +555,7 @@ extern "C" {
         this: &Cache,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<Map<JsString, Array<JsString>>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &Cache,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -568,7 +566,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         value: &Map<impl ::wasm_bindgen::JsStringLike, Array<impl ::wasm_bindgen::JsStringLike>>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "set")]
+    #[wasm_bindgen(method, catch, js_name = "set")]
     pub fn set_promise(
         this: &Cache,
         key: impl ::wasm_bindgen::JsStringLike,

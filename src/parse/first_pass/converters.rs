@@ -209,7 +209,6 @@ pub fn convert_function_decl(
         overloads: vec![],
         throws: info.throws(),
         rejects: info.rejects(),
-        async_modifier: func.r#async,
         body_scope,
     })
 }

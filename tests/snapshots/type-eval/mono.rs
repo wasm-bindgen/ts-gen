@@ -570,7 +570,7 @@ extern "C" {
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "later")]
-    pub fn later_promise() -> Result<Promise<PartialOptions>, JsValue>;
+    pub fn later_promise() -> Promise<PartialOptions>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {

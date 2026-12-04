@@ -970,7 +970,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchNull")]
-    pub fn fetch_null_promise() -> Result<Promise<Option<Registry>>, JsValue>;
+    pub fn fetch_null_promise() -> Promise<Option<Registry>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -980,7 +980,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchOptional")]
-    pub fn fetch_optional_promise() -> Result<Promise<Option<Number>>, JsValue>;
+    pub fn fetch_optional_promise() -> Promise<Option<Number>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -995,7 +995,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchBoth")]
-    pub fn fetch_both_promise() -> Result<Promise<Option<JsString>>, JsValue>;
+    pub fn fetch_both_promise() -> Promise<Option<JsString>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1005,7 +1005,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchGeneric")]
-    pub fn fetch_generic_promise() -> Result<Promise, JsValue>;
+    pub fn fetch_generic_promise() -> Promise;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1018,7 +1018,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchGeneric")]
-    pub fn fetch_generic_typed_promise<T>() -> Result<Promise<Option<T>>, JsValue>;
+    pub fn fetch_generic_typed_promise<T>() -> Promise<Option<T>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {

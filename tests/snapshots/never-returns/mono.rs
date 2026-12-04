@@ -34,9 +34,7 @@ extern "C" {
 extern "C" {
     #[doc = " Always rejects."]
     #[wasm_bindgen(catch, js_name = "rejectLater")]
-    pub fn reject_later_promise(
-        message: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Undefined>, JsValue>;
+    pub fn reject_later_promise(message: impl ::wasm_bindgen::JsStringLike) -> Promise<Undefined>;
 }
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
@@ -125,7 +123,7 @@ extern "C" {
     pub async fn fail_later(this: &Guard) -> Result<(), JsValue>;
     #[doc = " Always rejects."]
     #[wasm_bindgen(method, catch, js_name = "failLater")]
-    pub fn fail_later_promise(this: &Guard) -> Result<Promise<Undefined>, JsValue>;
+    pub fn fail_later_promise(this: &Guard) -> Promise<Undefined>;
     # [wasm_bindgen (static_method_of = Guard , catch)]
     pub fn unreachable(reason: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "reject")]

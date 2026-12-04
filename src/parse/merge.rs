@@ -183,7 +183,6 @@ pub fn extract_var_members(
                     doc,
                     throws: info.throws(),
                     rejects: info.rejects(),
-                    async_modifier: false,
                     body_scope,
                 }));
             }

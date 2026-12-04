@@ -345,7 +345,6 @@ pub(crate) fn try_synthesize_iterable_return(
         )),
         throws: Throws::None,
         rejects: Throws::None,
-        async_modifier: false,
         body_scope: iter_method_body,
     });
 
@@ -1097,7 +1096,6 @@ fn method_signature(
             doc,
             throws: info.throws(),
             rejects: info.rejects(),
-            async_modifier: false,
             body_scope,
         })],
     }
@@ -1284,7 +1282,6 @@ fn class_method(
                     doc,
                     throws: info.throws(),
                     rejects: info.rejects(),
-                    async_modifier: func.r#async,
                     body_scope,
                 })]
             } else {
@@ -1298,7 +1295,6 @@ fn class_method(
                     doc,
                     throws: info.throws(),
                     rejects: info.rejects(),
-                    async_modifier: func.r#async,
                     body_scope,
                 })]
             }

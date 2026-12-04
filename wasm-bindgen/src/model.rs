@@ -837,7 +837,6 @@ impl<'a> Builder<'a> {
                 body_scope: scope,
                 throws: self.throws(m.throws.as_ref(), &mcx),
                 rejects: self.rejects(&m.result, &mcx),
-                async_modifier: false,
                 doc: m.meta.doc.clone(),
             });
         }
@@ -851,7 +850,6 @@ impl<'a> Builder<'a> {
             overloads,
             throws: first.throws.clone(),
             rejects: first.rejects.clone(),
-            async_modifier: false,
             body_scope: first.body_scope,
         })
     }
@@ -907,7 +905,6 @@ impl<'a> Builder<'a> {
                 overloads: Vec::new(),
                 throws: self.throws(m.throws.as_ref(), &mcx),
                 rejects: self.rejects(&m.result, &mcx),
-                async_modifier: false,
                 body_scope: scope,
             });
         }
@@ -1080,7 +1077,6 @@ impl<'a> Builder<'a> {
                                 doc,
                                 throws: self.throws(m.throws.as_ref(), &mcx),
                                 rejects: self.rejects(&m.result, &mcx),
-                                async_modifier: false,
                                 body_scope: scope,
                             }));
                         }
@@ -1096,7 +1092,6 @@ impl<'a> Builder<'a> {
                             doc,
                             throws: self.throws(m.throws.as_ref(), &mcx),
                             rejects: self.rejects(&m.result, &mcx),
-                            async_modifier: false,
                             body_scope: scope,
                         }),
                         false => pm::Member::Method(pm::MethodMember {
@@ -1109,7 +1104,6 @@ impl<'a> Builder<'a> {
                             doc,
                             throws: self.throws(m.throws.as_ref(), &mcx),
                             rejects: self.rejects(&m.result, &mcx),
-                            async_modifier: false,
                             body_scope: scope,
                         }),
                     });

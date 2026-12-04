@@ -113,7 +113,7 @@ extern "C" {
     pub type Cache;
     #[wasm_bindgen(method, catch)]
     pub async fn put(this: &Cache, url: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(this: &Cache, url: impl ::wasm_bindgen::JsStringLike) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_ttl(
@@ -121,7 +121,7 @@ extern "C" {
         url: impl ::wasm_bindgen::JsStringLike,
         ttl: u32,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_ttl_promise(
         this: &Cache,
         url: impl ::wasm_bindgen::JsStringLike,
@@ -129,7 +129,7 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_request(this: &Cache, request: &Response) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_request_promise(this: &Cache, request: &Response) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_request_and_ttl(
@@ -137,7 +137,7 @@ extern "C" {
         request: &Response,
         ttl: u32,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_request_and_ttl_promise(
         this: &Cache,
         request: &Response,
@@ -154,7 +154,7 @@ extern "C" {
         this: &Storage,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<bool, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_promise(
         this: &Storage,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -164,7 +164,7 @@ extern "C" {
         this: &Storage,
         keys: &[impl ::wasm_bindgen::JsStringLike],
     ) -> Result<u32, JsValue>;
-    #[wasm_bindgen(method, js_name = "delete")]
+    #[wasm_bindgen(method, catch, js_name = "delete")]
     pub fn delete_with_keys_promise(
         this: &Storage,
         keys: &[impl ::wasm_bindgen::JsStringLike],
@@ -189,7 +189,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         body_bytes: &Uint8Array,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -201,7 +201,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_slice_promise(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -213,7 +213,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_body_bytes_slice_promise(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -225,7 +225,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         #[wasm_bindgen(slice = "view")] data: impl ::js_sys::BufferSourceLike,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "upload")]
+    #[wasm_bindgen(method, catch, js_name = "upload")]
     pub fn upload_promise(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -389,7 +389,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_promise(input: &Request) -> Promise<Request>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -401,6 +401,6 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
+    #[wasm_bindgen(catch, js_name = "fetch")]
     pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Request>;
 }

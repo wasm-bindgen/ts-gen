@@ -47,9 +47,7 @@ extern "C" {
 #[wasm_bindgen(module = "generic-mono-review", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "asyncByAlias")]
-    pub fn async_by_alias_promise(
-        id: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn async_by_alias_promise(id: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "generic-mono-review", experimental_generic_mono)]
 extern "C" {

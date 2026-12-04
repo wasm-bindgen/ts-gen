@@ -215,7 +215,7 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchTags")]
-    pub fn fetch_tags_promise() -> Result<Promise<Array<JsString>>, JsValue>;
+    pub fn fetch_tags_promise() -> Promise<Array<JsString>>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
@@ -230,7 +230,7 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchMaybeTags")]
-    pub fn fetch_maybe_tags_promise() -> Result<Promise<Option<Array<JsString>>>, JsValue>;
+    pub fn fetch_maybe_tags_promise() -> Promise<Option<Array<JsString>>>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {

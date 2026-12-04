@@ -14,7 +14,7 @@ extern "C" {
         this: &ForwardableEmailMessage,
         message: &cloudflare::email::EmailMessage,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "reply")]
+    #[wasm_bindgen(method, catch, js_name = "reply")]
     pub fn reply_promise(
         this: &ForwardableEmailMessage,
         message: &cloudflare::email::EmailMessage,

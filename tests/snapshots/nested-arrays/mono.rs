@@ -16,7 +16,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub async fn rows(this: &Grid) -> Result<Vec<Array<JsString>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "rows")]
-    pub fn rows_promise(this: &Grid) -> Result<Promise<Array<Array<JsString>>>, JsValue>;
+    pub fn rows_promise(this: &Grid) -> Promise<Array<Array<JsString>>>;
     #[wasm_bindgen(method, catch, js_name = "putRows")]
     pub fn put_rows(this: &Grid, rows: &[Array<Number>]) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]

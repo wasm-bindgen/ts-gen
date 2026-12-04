@@ -288,13 +288,13 @@ extern "C" {
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     # [wasm_bindgen (static_method_of = Labelled , catch)]
     pub async fn load() -> Result<JsValue, JsValue>;
-    # [wasm_bindgen (static_method_of = Labelled , js_name = "load")]
+    # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "load")]
     pub fn load_promise() -> Promise;
     # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "load")]
     pub async fn load_typed<T>() -> Result<T, JsValue>
     where
         T: ::wasm_bindgen::convert::FromWasmAbi + 'static;
-    # [wasm_bindgen (static_method_of = Labelled , js_name = "load")]
+    # [wasm_bindgen (static_method_of = Labelled , catch , js_name = "load")]
     pub fn load_typed_promise<T>() -> Promise<T>;
     #[wasm_bindgen(method, getter)]
     pub fn value<T>(this: &Labelled<T>) -> T
@@ -325,7 +325,7 @@ extern "C" {
         this: &Storage<Props>,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise<Props>(
         this: &Storage<Props>,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -338,7 +338,7 @@ extern "C" {
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi,
         T: 'static;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_typed_promise<Props, T>(
         this: &Storage<Props>,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -350,7 +350,7 @@ extern "C" {
     ) -> Result<T, JsValue>
     where
         T: ::wasm_bindgen::convert::FromWasmAbi + 'static;
-    #[wasm_bindgen(method, js_name = "run")]
+    #[wasm_bindgen(method, catch, js_name = "run")]
     pub fn run_promise<Props, T>(
         this: &Storage<Props>,
         callback: &Function<fn() -> Promise<T>>,
@@ -367,7 +367,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(js_name = "loadValue")]
+    #[wasm_bindgen(catch, js_name = "loadValue")]
     pub fn load_value_promise() -> Promise;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -379,7 +379,7 @@ extern "C" {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(js_name = "loadValue")]
+    #[wasm_bindgen(catch, js_name = "loadValue")]
     pub fn load_value_typed_promise<T>() -> Promise<T>;
 }
 #[doc = r" A key of the map `M`: the property it names, and the type"]

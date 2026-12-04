@@ -26,6 +26,9 @@ pub struct Overload {
     pub defaults: Vec<Option<TypeRef>>,
     pub return_type: TypeRef,
     pub throws: Throws,
+    /// Whether it states what the call throws apart from what the future
+    /// it returns rejects with (`future<T, E> throws X`).
+    pub throws_apart: bool,
     pub doc: Option<String>,
     /// The types a binding per arm takes for each parameter that expands:
     /// a `union` one's arms, or a `buffer`'s classes and bytes.
@@ -58,6 +61,7 @@ impl Overload {
             defaults: Vec::new(),
             return_type: TypeRef::Void,
             throws: Throws::Never,
+            throws_apart: false,
             doc: None,
             arms: vec![None],
             taken: vec![None],
@@ -429,6 +433,7 @@ pub fn overload(
             .collect(),
         return_type,
         throws,
+        throws_apart: m.throws.is_some() && matches!(m.result, abi::Type::Future(..)),
         doc: m.meta.doc.clone(),
         arms,
         taken: m

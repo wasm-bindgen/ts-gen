@@ -80,7 +80,7 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "later")]
     pub async fn later_js_string(this: &Day, other: impl DayLike) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "later")]
-    pub fn later_promise(this: &Day, other: impl DayLike) -> Result<Promise<JsString>, JsValue>;
+    pub fn later_promise(this: &Day, other: impl DayLike) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "union-alias-reads", experimental_generic_mono)]
 extern "C" {

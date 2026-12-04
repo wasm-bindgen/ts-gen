@@ -302,7 +302,7 @@ pub mod shadow {
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[wasm_bindgen(js_name = "next", js_namespace = "Shadow")]
+        #[wasm_bindgen(catch, js_name = "next", js_namespace = "Shadow")]
         pub fn next_promise() -> Promise<JsString>;
     }
 }

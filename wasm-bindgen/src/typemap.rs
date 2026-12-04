@@ -3405,7 +3405,9 @@ pub(crate) fn needs_js_name(ident: &syn::Ident, js_name: &str) -> bool {
 ///   [`is_generic_rust_list`]).
 /// * [`PromiseForm::Handle`]: the `Promise<T>` itself, with the
 ///   inside-generic lowering (`Promise<JsString>`), rejecting with what its
-///   `async fn` returns as `Err`.
+///   `async fn` returns as `Err`. A catching import keeps that return,
+///   which wasm-bindgen rejects with a synchronous throw, and is a
+///   `Result` of it only where the IR states the throw apart.
 /// * [`PromiseForm::Value`]: a `Promise<T>` is bound as `Promise<T, ErrTy>`
 ///   instead of a `Result`, and awaiting it converts the settled value
 ///   through `FromWasmAbi`, so its `T` lowers like an `async fn`'s.
@@ -3444,13 +3446,17 @@ pub fn to_return_type(
     };
     match (form, ty.as_promise_inner()) {
         (PromiseForm::Async, _) => result(value(ty, Awaited::Async)),
-        (PromiseForm::Handle(throws), _) => {
-            let rejects = match throws {
+        (PromiseForm::Handle { rejects, apart }, _) => {
+            let rejects = match rejects {
                 Throws::Never => None,
                 throws => Some(error_type_tokens(throws.as_type(), ctx, scope, from_module)),
             };
             let promise = to_syn_type(ty, TypePosition::RETURN, ctx, scope, from_module);
-            result(rejecting_with(promise, rejects))
+            let promise = rejecting_with(promise, rejects);
+            match apart {
+                true => result(promise),
+                false => promise,
+            }
         }
         (PromiseForm::Value, None) => result(value(ty, Awaited::No)),
         (PromiseForm::Value, Some(awaited)) => {
@@ -5287,19 +5293,24 @@ mod tests {
             catching(&TypeRef::Void, PromiseForm::Async),
             "Result < () , JsValue >"
         );
-        // The promise beside it is a handle, typed by what it rejects with.
-        let handle = |throws| catching(&promise, PromiseForm::Handle(throws));
+        // The promise beside it is a handle, typed by what it rejects with,
+        // which a catching import keeps: its throw is the rejection.
+        let handle = |rejects, apart| catching(&promise, PromiseForm::Handle { rejects, apart });
+        let type_error = || Throws::Type(TypeRef::ident("TypeError"));
+        assert_eq!(handle(Throws::None, false), "Promise < JsString >");
         assert_eq!(
-            handle(Throws::None),
+            handle(type_error(), false),
+            "Promise < JsString , TypeError >"
+        );
+        assert_eq!(handle(Throws::Never, false), "Promise < JsString >");
+        // A throw the IR states apart is the call's `Err`.
+        assert_eq!(
+            handle(Throws::None, true),
             "Result < Promise < JsString > , JsValue >"
         );
         assert_eq!(
-            handle(Throws::Type(TypeRef::ident("TypeError"))),
+            handle(type_error(), true),
             "Result < Promise < JsString , TypeError > , JsValue >"
-        );
-        assert_eq!(
-            handle(Throws::Never),
-            "Result < Promise < JsString > , JsValue >"
         );
     }
 

@@ -6,9 +6,8 @@
 // * `both` (the default) binds an `async fn name()`, which calls JS when
 //   it is first polled, beside a sync `name_promise()` returning the
 //   promise as a handle (`Promise<JsString>`). Under `--fallible` (the
-//   `mono` configurations) the sync form catches a synchronous throw as
-//   `Result<Promise<T>, E>`, unless the callable is a builtin or global
-//   one, declared `async`, or `@throws {never}`.
+//   `mono` configurations) the sync form catches, and a synchronous
+//   throw is its promise's rejection, unless it is `@throws {never}`.
 // * `promise` binds one sync `name()` returning `Promise<T, E>`. The call
 //   starts at once, a synchronous throw is its rejection, and awaiting it
 //   yields `Result<T, E>`, with `T` lowered like a sync return.
@@ -50,7 +49,7 @@ export declare function sqrt(value: number): Promise<number>;
  * @throws {never}
  */
 export declare function ready(): Promise<boolean>;
-/** Declared `async`: its sync form is plain under every policy. */
+/** Declared `async`, which changes nothing. */
 export declare async function size(): Promise<number>;
 /** A `null` argument arm gets each form too. */
 export declare function store(key: string, value: string | null): Promise<string>;
@@ -77,6 +76,6 @@ export declare function items(): Promise<Item[]>;
 export declare function maybeItem(name: string): Promise<Item | null>;
 
 declare global {
-  /** A global function: its sync form is plain under `--fallible`. */
+  /** A global function. */
   function promiseReturnsTick(): Promise<string>;
 }

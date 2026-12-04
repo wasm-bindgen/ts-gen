@@ -25,7 +25,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "text")]
-    pub fn text_promise() -> Result<Promise<JsString>, JsValue>;
+    pub fn text_promise() -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -35,7 +35,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "count")]
-    pub fn count_promise() -> Result<Promise<Number>, JsValue>;
+    pub fn count_promise() -> Promise<Number>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -45,7 +45,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "flag")]
-    pub fn flag_promise() -> Result<Promise<Boolean>, JsValue>;
+    pub fn flag_promise() -> Promise<Boolean>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -55,7 +55,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "done")]
-    pub fn done_promise() -> Result<Promise<Undefined>, JsValue>;
+    pub fn done_promise() -> Promise<Undefined>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -70,7 +70,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "tags")]
-    pub fn tags_promise() -> Result<Promise<Array<JsString>>, JsValue>;
+    pub fn tags_promise() -> Promise<Array<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -85,7 +85,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeTags")]
-    pub fn maybe_tags_promise() -> Result<Promise<Option<Array<JsString>>>, JsValue>;
+    pub fn maybe_tags_promise() -> Promise<Option<Array<JsString>>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -95,7 +95,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "rows")]
-    pub fn rows_promise() -> Result<Promise<Array<Array<JsString>>>, JsValue>;
+    pub fn rows_promise() -> Promise<Array<Array<JsString>>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -112,9 +112,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "lookup")]
-    pub fn lookup_promise(
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    pub fn lookup_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<Option<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -131,9 +129,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "find")]
-    pub fn find_promise(
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    pub fn find_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<Option<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -150,9 +146,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "peek")]
-    pub fn peek_promise(
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    pub fn peek_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<Option<JsString>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -162,7 +156,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mode")]
-    pub fn mode_promise() -> Result<Promise<JsString>, JsValue>;
+    pub fn mode_promise() -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -172,7 +166,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "anything")]
-    pub fn anything_promise() -> Result<Promise, JsValue>;
+    pub fn anything_promise() -> Promise;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -184,7 +178,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "identity")]
-    pub fn identity_promise<T>(value: T) -> Result<Promise<T>, JsValue>
+    pub fn identity_promise<T>(value: T) -> Promise<T>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
@@ -206,9 +200,7 @@ extern "C" {
 extern "C" {
     #[doc = " Rejects: the error comes out of the `await`."]
     #[wasm_bindgen(catch, js_name = "reject")]
-    pub fn reject_promise(
-        message: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn reject_promise(message: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -228,9 +220,7 @@ extern "C" {
 extern "C" {
     #[doc = " Throws before returning a promise."]
     #[wasm_bindgen(catch, js_name = "throwNow")]
-    pub fn throw_now_promise(
-        message: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn throw_now_promise(message: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -250,9 +240,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `TypeError` — on a malformed input"]
     #[wasm_bindgen(catch, js_name = "parse")]
-    pub fn parse_promise(
-        input: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Number, TypeError>, TypeError>;
+    pub fn parse_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Number, TypeError>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -272,7 +260,7 @@ extern "C" {
     #[doc = ""]
     #[doc = " * `RangeError` — on a negative value"]
     #[wasm_bindgen(catch, js_name = "sqrt")]
-    pub fn sqrt_promise(value: f64) -> Result<Promise<Number, RangeError>, RangeError>;
+    pub fn sqrt_promise(value: f64) -> Promise<Number, RangeError>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -287,15 +275,15 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Declared `async`: its sync form is plain under every policy."]
+    #[doc = " Declared `async`, which changes nothing."]
     #[wasm_bindgen(catch)]
     pub async fn size() -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Declared `async`: its sync form is plain under every policy."]
+    #[doc = " Declared `async`, which changes nothing."]
     #[wasm_bindgen(catch, js_name = "size")]
-    pub fn size_promise() -> Result<Promise<Number>, JsValue>;
+    pub fn size_promise() -> Promise<Number>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -322,7 +310,7 @@ extern "C" {
     pub fn store_promise(
         key: impl ::wasm_bindgen::JsStringLike,
         value: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -356,12 +344,10 @@ extern "C" {
     fn __store_with_null_promise(
         key: impl ::wasm_bindgen::JsStringLike,
         value: &::wasm_bindgen::JsValue,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
 }
 #[doc = " A `null` argument arm gets each form too."]
-pub fn store_with_null_promise(
-    key: impl ::wasm_bindgen::JsStringLike,
-) -> Result<Promise<JsString>, JsValue> {
+pub fn store_with_null_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString> {
     __store_with_null_promise(key, &::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
@@ -382,9 +368,7 @@ extern "C" {
 extern "C" {
     #[doc = " A callback's `Promise` is an inner position, the same in every mode."]
     #[wasm_bindgen(catch, js_name = "run")]
-    pub fn run_promise(
-        callback: &Function<fn() -> Promise<JsString>>,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn run_promise(callback: &Function<fn() -> Promise<JsString>>) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -420,7 +404,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "boxed")]
-    pub fn boxed_promise() -> Result<Promise<Wrapper<String>>, JsValue>;
+    pub fn boxed_promise() -> Promise<Wrapper<String>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -439,14 +423,11 @@ extern "C" {
         name: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Item, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "rename")]
-    pub fn rename_promise(
-        this: &Item,
-        name: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Item>, JsValue>;
+    pub fn rename_promise(this: &Item, name: impl ::wasm_bindgen::JsStringLike) -> Promise<Item>;
     # [wasm_bindgen (static_method_of = Item , catch)]
     pub async fn load(name: impl ::wasm_bindgen::JsStringLike) -> Result<Item, JsValue>;
     # [wasm_bindgen (static_method_of = Item , catch , js_name = "load")]
-    pub fn load_promise(name: impl ::wasm_bindgen::JsStringLike) -> Result<Promise<Item>, JsValue>;
+    pub fn load_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Item>;
     #[doc = " Overloads: each expansion gets each form."]
     #[wasm_bindgen(method, catch)]
     pub async fn describe(this: &Item) -> Result<String, JsValue>;
@@ -455,7 +436,7 @@ extern "C" {
     pub async fn describe_js_string(this: &Item) -> Result<JsString, JsValue>;
     #[doc = " Overloads: each expansion gets each form."]
     #[wasm_bindgen(method, catch, js_name = "describe")]
-    pub fn describe_promise(this: &Item) -> Result<Promise<JsString>, JsValue>;
+    pub fn describe_promise(this: &Item) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "describe")]
     pub async fn describe_with_prefix(
         this: &Item,
@@ -470,7 +451,7 @@ extern "C" {
     pub fn describe_with_prefix_promise(
         this: &Item,
         prefix: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
     #[doc = " A `Promise`-typed property: a getter, sync in every mode."]
     #[wasm_bindgen(method, getter)]
     pub fn loaded(this: &Item) -> Promise<Boolean>;
@@ -483,7 +464,7 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "items")]
-    pub fn items_promise() -> Result<Promise<Array<Item>>, JsValue>;
+    pub fn items_promise() -> Promise<Array<Item>>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
@@ -495,25 +476,23 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeItem")]
-    pub fn maybe_item_promise(
-        name: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<Item>>, JsValue>;
+    pub fn maybe_item_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Option<Item>>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " A global function: its sync form is plain under `--fallible`."]
+    #[doc = " A global function."]
     #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
     pub async fn promise_returns_tick() -> Result<String, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " A global function: its sync form is plain under `--fallible`."]
+    #[doc = " A global function."]
     #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
     pub async fn promise_returns_tick_js_string() -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " A global function: its sync form is plain under `--fallible`."]
-    #[wasm_bindgen(js_name = "promiseReturnsTick")]
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
     pub fn promise_returns_tick_promise() -> Promise<JsString>;
 }

@@ -779,7 +779,6 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                             // typically carry @throws JSDoc; leave empty.
                             throws: ir::Throws::None,
                             rejects: ir::Throws::None,
-                            async_modifier: false,
                             // Var-as-function bindings have no surface type
                             // parameters; their body scope is the enclosing.
                             body_scope: dcx.scope,
@@ -855,7 +854,6 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 overloads: vec![],
                 throws: ir::Throws::None,
                 rejects: ir::Throws::None,
-                async_modifier: false,
                 body_scope,
             });
         }

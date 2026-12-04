@@ -259,6 +259,7 @@ fn bind(
             return_type: callable.constructs.unwrap_or(&o.return_type),
             body_scope,
             throws: &o.throws,
+            throws_apart: o.throws_apart,
             doc: &o.doc,
         })
         .collect();
@@ -267,7 +268,6 @@ fn bind(
         rust_name: callable.rust_name,
         kind: callable.kind,
         overloads: &stated,
-        module: callable.module,
     };
     build_signatures(&spec, expansions, postfix, names, Some(cgctx))
 }

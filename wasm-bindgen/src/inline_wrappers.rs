@@ -705,7 +705,7 @@ pub(crate) fn buffer_result_attr(
     cgctx: Option<&CodegenContext<'_>>,
 ) -> TokenStream {
     let keyed = sig.literal.as_ref().is_some_and(|l| !l.lone);
-    if keyed || sig.js_string_return || matches!(sig.form, PromiseForm::Handle(_)) {
+    if keyed || sig.js_string_return || matches!(sig.form, PromiseForm::Handle { .. }) {
         return quote! {};
     }
     buffer_read_attr(&sig.return_type, cgctx, sig.body_scope)

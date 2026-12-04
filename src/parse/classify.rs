@@ -218,7 +218,6 @@ mod tests {
             doc: None,
             throws: crate::ir::Throws::None,
             rejects: crate::ir::Throws::None,
-            async_modifier: false,
             body_scope: crate::parse::scope::ScopeId::DUMMY,
         })
     }

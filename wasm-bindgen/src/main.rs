@@ -138,8 +138,7 @@ struct Cli {
     /// infallible. Constructors, setters and getters are unchanged, and so
     /// is an `async fn` or a returned `Promise<T, E>`, which reports a
     /// throw as a rejection. A sync `name_promise()` form catches too,
-    /// as `Result<Promise<T>, E>`, unless its callable is a builtin or
-    /// global one or declared `async`.
+    /// and returns a throw as its promise's rejection.
     #[arg(long = "fallible")]
     fallible: bool,
 

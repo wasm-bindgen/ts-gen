@@ -178,7 +178,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "lookupAsync")]
     pub fn lookup_async_promise(
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    ) -> Promise<Option<JsString>>;
 }
 #[wasm_bindgen(module = "node-nullable", experimental_generic_mono)]
 extern "C" {
@@ -190,9 +190,7 @@ extern "C" {
 extern "C" {
     #[doc = " Resolves to `null` for an unknown key."]
     #[wasm_bindgen(catch, js_name = "find")]
-    pub fn find_promise(
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<Options>>, JsValue>;
+    pub fn find_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<Option<Options>>;
 }
 #[wasm_bindgen(module = "node-nullable", experimental_generic_mono)]
 extern "C" {

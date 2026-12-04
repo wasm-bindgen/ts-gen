@@ -1278,22 +1278,50 @@ fn rust_siblings(src: &mut Source) -> Result<(), Failure> {
         // `@tw-rejects` binds as the `@throws` of the same types does
         // ... and both tags as the classes of the two together. `never`
         // in one of the two leaves the other's"; and the tag is ignored
-        // where no `Promise` is returned, and on a property.
+        // where no `Promise` is returned, and on a property. A throw
+        // beside a rejection is apart from it: "the catching form [is] a
+        // `Result<Promise<T, E>, E>`, whose `Err` is the throw".
         let relation = "`@tw-rejects` binds as the `@throws` of the same types does";
-        for (rejects, throws) in [
-            ("later_rn", "later_tn"),
-            ("later_re", "later_te"),
-            ("later_ru", "later_tu"),
-            ("later_tx_re", "later_tu"),
-            ("later_tn_re", "later_te"),
-            ("later_tx_rn", "later_tx"),
-            ("last_re", "last"),
-            ("prop_re", "prop"),
+        // Whether `a` is `b` but for one sync form, a `Result` of the
+        // promise `b` returns.
+        let apart_of = |a: &[String], b: &[String]| {
+            let mut a: Vec<&String> = a.iter().collect();
+            let mut rest = Vec::new();
+            for reading in b {
+                match a.iter().position(|r| *r == reading) {
+                    Some(at) => drop(a.remove(at)),
+                    None => rest.push(reading),
+                }
+            }
+            let (&[a], &[b]) = (&a[..], &rest[..]) else {
+                return a.is_empty() && rest.is_empty();
+            };
+            let promise = b
+                .split_once("-> ")
+                .filter(|(_, p)| p.starts_with("Promise < "));
+            promise.is_some_and(|(head, promise)| {
+                let result = a
+                    .strip_prefix(head)
+                    .and_then(|r| r.strip_prefix("-> Result < "));
+                let error = result.and_then(|r| r.strip_prefix(promise));
+                error.is_some_and(|e| e.starts_with(" , "))
+            })
+        };
+        for (rejects, throws, apart) in [
+            ("later_rn", "later_tn", false),
+            ("later_re", "later_te", false),
+            ("later_ru", "later_tu", false),
+            ("later_tx_re", "later_tu", true),
+            ("later_tn_re", "later_te", false),
+            ("later_tx_rn", "later_tx", true),
+            ("last_re", "last", false),
+            ("prop_re", "prop", false),
         ] {
             for form in [Form::Method, Form::Get, Form::Set] {
                 let a = bindings.readings(form, rejects);
                 let b = bindings.readings(form, throws);
-                if !a.is_empty() && !b.is_empty() && a != b {
+                let alike = a == b || apart && apart_of(&a, &b);
+                if !a.is_empty() && !b.is_empty() && !alike {
                     let detail = format!(
                         "`{rejects}` is\n{}\nand `{throws}` is\n{}",
                         a.join("\n"),

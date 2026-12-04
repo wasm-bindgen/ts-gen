@@ -643,7 +643,6 @@ fn merge_function_overloads(
                         body_scope: f.body_scope,
                         throws: f.throws.clone(),
                         rejects: f.rejects.clone(),
-                        async_modifier: f.async_modifier,
                         doc: decl.doc.clone(),
                     });
                     base.overloads.extend(f.overloads.iter().cloned());
@@ -1108,7 +1107,6 @@ fn static_members(members: &[crate::ir::Member]) -> Vec<crate::ir::Member> {
                 doc: m.doc.clone(),
                 throws: m.throws.clone(),
                 rejects: m.rejects.clone(),
-                async_modifier: m.async_modifier,
                 body_scope: m.body_scope,
             })),
             _ => None,
@@ -1435,7 +1433,6 @@ mod tests {
             doc: None,
             throws: crate::ir::Throws::None,
             rejects: crate::ir::Throws::None,
-            async_modifier: false,
             body_scope: ScopeId::DUMMY,
         })
     }

@@ -59,7 +59,7 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[doc = " The awaited value is a top-level return: the enum is synthesised."]
-    #[wasm_bindgen(js_name = "fetchValue")]
+    #[wasm_bindgen(catch, js_name = "fetchValue")]
     pub fn fetch_value_promise() -> Promise;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -83,7 +83,7 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[doc = " As does an awaited one."]
-    #[wasm_bindgen(js_name = "fetchMaybe")]
+    #[wasm_bindgen(catch, js_name = "fetchMaybe")]
     pub fn fetch_maybe_promise() -> Promise;
 }
 #[wasm_bindgen(private)]

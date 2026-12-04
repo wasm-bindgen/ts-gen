@@ -83,14 +83,14 @@ extern "C" {
     pub type HelloWorldBinding;
     #[wasm_bindgen(method, catch)]
     pub async fn get(this: &HelloWorldBinding) -> Result<PromiseValueStringMsNumber, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &HelloWorldBinding) -> Promise<PromiseValueStringMsNumber>;
     #[wasm_bindgen(method, catch)]
     pub async fn set(
         this: &HelloWorldBinding,
         value: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "set")]
+    #[wasm_bindgen(method, catch, js_name = "set")]
     pub fn set_promise(
         this: &HelloWorldBinding,
         value: impl ::wasm_bindgen::JsStringLike,
@@ -111,7 +111,7 @@ pub mod n {
         pub type Binding;
         #[wasm_bindgen(method, catch)]
         pub async fn get(this: &Binding) -> Result<PromiseValueStringAtNumber, JsValue>;
-        #[wasm_bindgen(method, js_name = "get")]
+        #[wasm_bindgen(method, catch, js_name = "get")]
         pub fn get_promise(this: &Binding) -> Promise<PromiseValueStringAtNumber>;
     }
     #[wasm_bindgen(private)]

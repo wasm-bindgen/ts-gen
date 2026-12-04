@@ -980,7 +980,7 @@ pub async fn slab_later(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Vec<u
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "slabLater")]
-    pub fn slab_later_promise(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Promise, JsValue>;
+    pub fn slab_later_promise(kind: impl ::wasm_bindgen::JsStringLike) -> Promise;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {

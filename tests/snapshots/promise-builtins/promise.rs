@@ -6,13 +6,13 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "promise-builtins")]
 extern "C" {
-    #[doc = " The `--lib-name` module is the user's: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " The `--lib-name` module."]
     #[wasm_bindgen(catch)]
     pub fn load(url: &str) -> Promise<String>;
 }
 #[wasm_bindgen(module = "promise-builtins")]
 extern "C" {
-    #[doc = " Typed: `Result<Promise<Number, TypeError>, TypeError>`."]
+    #[doc = " Typed: `Promise<Number, TypeError>`."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
@@ -22,7 +22,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-builtins")]
 extern "C" {
-    #[doc = " Declared `async`: plain `Promise<Number>`."]
+    #[doc = " Declared `async`."]
     #[wasm_bindgen(catch)]
     pub fn size(key: &str) -> Promise<f64>;
 }
@@ -31,19 +31,19 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Store;
-    #[doc = " User module: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " A method of the module's class."]
     #[wasm_bindgen(method, catch)]
     pub fn get(this: &Store, key: &str) -> Promise<String>;
-    #[doc = " Declared `async`: plain."]
+    #[doc = " Declared `async`."]
     #[wasm_bindgen(method, catch)]
     pub fn put(this: &Store, key: &str, value: &str) -> Promise<Undefined>;
-    #[doc = " Declared `async`: plain."]
+    #[doc = " Declared `async`."]
     # [wasm_bindgen (static_method_of = Store , catch)]
     pub fn open(name: &str) -> Promise<Store>;
 }
 #[wasm_bindgen]
 extern "C" {
-    #[doc = " A global function: plain `Promise<Undefined>`."]
+    #[doc = " A global function."]
     #[wasm_bindgen(catch)]
     pub fn sleep(ms: f64) -> Promise<Undefined>;
 }
@@ -52,19 +52,19 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cache;
-    #[doc = " A global class's method: plain."]
+    #[doc = " A global class's method."]
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match_(this: &Cache, url: &str) -> Promise<Option<String>>;
     #[doc = " `@throws` types the rejection: the `async fn` form is"]
-    #[doc = " `Result<(), TypeError>`, and the `_promise` form, which does not"]
-    #[doc = " catch, a `Promise<Undefined, TypeError>`."]
+    #[doc = " `Result<(), TypeError>`, and the `_promise` form a"]
+    #[doc = " `Promise<Undefined, TypeError>`."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — on a non-GET request"]
     #[wasm_bindgen(method, catch)]
     pub fn put(this: &Cache, url: &str, body: &str) -> Promise<Undefined, TypeError>;
-    #[doc = " A global class's static: plain."]
+    #[doc = " A global class's static."]
     # [wasm_bindgen (static_method_of = Cache , catch)]
     pub fn open(name: &str) -> Promise<Cache>;
 }
@@ -73,7 +73,7 @@ pub mod scheduler {
     use super::*;
     #[wasm_bindgen]
     extern "C" {
-        #[doc = " A function of a global namespace: plain."]
+        #[doc = " A function of a global namespace."]
         #[wasm_bindgen(catch, js_namespace = "scheduler")]
         pub fn wait(ms: f64) -> Promise<Undefined>;
     }
@@ -86,7 +86,7 @@ pub mod node {
         use super::*;
         #[wasm_bindgen(module = "node:fs")]
         extern "C" {
-            #[doc = " `node:` builtin: plain."]
+            #[doc = " A `node:` module."]
             #[wasm_bindgen(catch, js_name = "readFile")]
             pub fn read_file(path: &str) -> Promise<String>;
         }
@@ -97,7 +97,7 @@ pub mod fs {
     use super::*;
     #[wasm_bindgen(module = "fs")]
     extern "C" {
-        #[doc = " Bare Node builtin: plain."]
+        #[doc = " A bare Node module."]
         #[wasm_bindgen(catch, js_name = "readFile")]
         pub fn read_file(path: &str) -> Promise<String>;
     }
@@ -113,13 +113,13 @@ pub mod cloudflare {
             # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type Socket;
-            #[doc = " `cloudflare:` builtin method: plain."]
+            #[doc = " A `cloudflare:` module's method."]
             #[wasm_bindgen(method, catch)]
             pub fn close(this: &Socket) -> Promise<Undefined>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets")]
         extern "C" {
-            #[doc = " `cloudflare:` builtin: plain."]
+            #[doc = " A `cloudflare:` module."]
             #[wasm_bindgen(catch)]
             pub fn connect(address: &str) -> Promise<Socket>;
         }
@@ -133,7 +133,7 @@ pub mod bun {
         use super::*;
         #[wasm_bindgen(module = "bun:sqlite")]
         extern "C" {
-            #[doc = " Any other specifier with a `scheme:` is a builtin: plain."]
+            #[doc = " Any other specifier with a `scheme:`."]
             #[wasm_bindgen(catch)]
             pub fn open(path: &str) -> Promise<f64>;
         }
@@ -144,7 +144,7 @@ pub mod user_lib {
     use super::*;
     #[wasm_bindgen(module = "user-lib")]
     extern "C" {
-        #[doc = " A user module: `Result<Promise<JsString>, JsValue>`."]
+        #[doc = " A package."]
         #[wasm_bindgen(catch, js_name = "fetchText")]
         pub fn fetch_text(url: &str) -> Promise<String>;
     }
@@ -157,7 +157,7 @@ pub mod npm {
         use super::*;
         #[wasm_bindgen(module = "npm:lodash")]
         extern "C" {
-            #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+            #[doc = " A package registry's scheme."]
             #[wasm_bindgen(catch, js_name = "fetchText")]
             pub fn fetch_text(url: &str) -> Promise<String>;
         }
@@ -174,7 +174,7 @@ pub mod jsr {
             use super::*;
             #[wasm_bindgen(module = "jsr:@std/path")]
             extern "C" {
-                #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A package registry's scheme."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub fn fetch_text(url: &str) -> Promise<String>;
             }
@@ -192,7 +192,7 @@ pub mod https {
             use super::*;
             #[wasm_bindgen(module = "https://esm.sh/foo")]
             extern "C" {
-                #[doc = " A URL is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A URL."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub fn fetch_text(url: &str) -> Promise<String>;
             }

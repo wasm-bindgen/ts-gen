@@ -318,7 +318,6 @@ fn register_type(
             overloads: vec![],
             throws: ir::Throws::None,
             rejects: ir::Throws::None,
-            async_modifier: false,
             body_scope: scope,
         }),
         ir::RegisteredKind::Variable => ir::TypeKind::Variable(ir::VariableDecl {

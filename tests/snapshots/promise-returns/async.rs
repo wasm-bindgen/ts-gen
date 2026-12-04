@@ -118,7 +118,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns")]
 extern "C" {
-    #[doc = " Declared `async`: its sync form is plain under every policy."]
+    #[doc = " Declared `async`, which changes nothing."]
     #[wasm_bindgen(catch)]
     pub async fn size() -> Result<f64, JsValue>;
 }
@@ -202,7 +202,7 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    #[doc = " A global function: its sync form is plain under `--fallible`."]
+    #[doc = " A global function."]
     #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
     pub async fn promise_returns_tick() -> Result<String, JsValue>;
 }

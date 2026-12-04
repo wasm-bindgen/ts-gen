@@ -6,13 +6,13 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
-    #[doc = " The `--lib-name` module is the user's: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " The `--lib-name` module."]
     #[wasm_bindgen(catch)]
     pub async fn load(url: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
-    #[doc = " The `--lib-name` module is the user's: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " The `--lib-name` module."]
     #[wasm_bindgen(catch, js_name = "load")]
     pub async fn load_js_string(
         url: impl ::wasm_bindgen::JsStringLike,
@@ -20,15 +20,13 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
-    #[doc = " The `--lib-name` module is the user's: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " The `--lib-name` module."]
     #[wasm_bindgen(catch, js_name = "load")]
-    pub fn load_promise(
-        url: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn load_promise(url: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Typed: `Result<Promise<Number, TypeError>, TypeError>`."]
+    #[doc = " Typed: `Promise<Number, TypeError>`."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
@@ -38,84 +36,77 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Typed: `Result<Promise<Number, TypeError>, TypeError>`."]
+    #[doc = " Typed: `Promise<Number, TypeError>`."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — on a malformed key"]
     #[wasm_bindgen(catch, js_name = "count")]
-    pub fn count_promise(
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Number, TypeError>, TypeError>;
+    pub fn count_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<Number, TypeError>;
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Declared `async`: plain `Promise<Number>`."]
+    #[doc = " Declared `async`."]
     #[wasm_bindgen(catch)]
     pub async fn size(key: impl ::wasm_bindgen::JsStringLike) -> Result<f64, JsValue>;
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Declared `async`: plain `Promise<Number>`."]
+    #[doc = " Declared `async`."]
     #[wasm_bindgen(catch, js_name = "size")]
-    pub fn size_promise(key: impl ::wasm_bindgen::JsStringLike)
-        -> Result<Promise<Number>, JsValue>;
+    pub fn size_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<Number>;
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Store;
-    #[doc = " User module: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " A method of the module's class."]
     #[wasm_bindgen(method, catch)]
     pub async fn get(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<String, JsValue>;
-    #[doc = " User module: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " A method of the module's class."]
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_js_string(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
-    #[doc = " User module: `Result<Promise<JsString>, JsValue>`."]
+    #[doc = " A method of the module's class."]
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn get_promise(
-        this: &Store,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
-    #[doc = " Declared `async`: plain."]
+    pub fn get_promise(this: &Store, key: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
+    #[doc = " Declared `async`."]
     #[wasm_bindgen(method, catch)]
     pub async fn put(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         value: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
-    #[doc = " Declared `async`: plain."]
+    #[doc = " Declared `async`."]
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         value: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Undefined>, JsValue>;
-    #[doc = " Declared `async`: plain."]
+    ) -> Promise<Undefined>;
+    #[doc = " Declared `async`."]
     # [wasm_bindgen (static_method_of = Store , catch)]
     pub async fn open(name: impl ::wasm_bindgen::JsStringLike) -> Result<Store, JsValue>;
-    #[doc = " Declared `async`: plain."]
+    #[doc = " Declared `async`."]
     # [wasm_bindgen (static_method_of = Store , catch , js_name = "open")]
-    pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike)
-        -> Result<Promise<Store>, JsValue>;
+    pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Store>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " A global function: plain `Promise<Undefined>`."]
+    #[doc = " A global function."]
     #[wasm_bindgen(catch)]
     pub async fn sleep(ms: f64) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
-    #[doc = " A global function: plain `Promise<Undefined>`."]
-    #[wasm_bindgen(js_name = "sleep")]
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "sleep")]
     pub fn sleep_promise(ms: f64) -> Promise<Undefined>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -123,27 +114,27 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cache;
-    #[doc = " A global class's method: plain."]
+    #[doc = " A global class's method."]
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match_(
         this: &Cache,
         url: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<String>, JsValue>;
-    #[doc = " A global class's method: plain."]
+    #[doc = " A global class's method."]
     #[wasm_bindgen(method, catch, js_name = "match")]
     pub async fn match__js_string(
         this: &Cache,
         url: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<JsString>, JsValue>;
-    #[doc = " A global class's method: plain."]
-    #[wasm_bindgen(method, js_name = "match")]
+    #[doc = " A global class's method."]
+    #[wasm_bindgen(method, catch, js_name = "match")]
     pub fn match__promise(
         this: &Cache,
         url: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<Option<JsString>>;
     #[doc = " `@throws` types the rejection: the `async fn` form is"]
-    #[doc = " `Result<(), TypeError>`, and the `_promise` form, which does not"]
-    #[doc = " catch, a `Promise<Undefined, TypeError>`."]
+    #[doc = " `Result<(), TypeError>`, and the `_promise` form a"]
+    #[doc = " `Promise<Undefined, TypeError>`."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
@@ -155,23 +146,23 @@ extern "C" {
         body: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), TypeError>;
     #[doc = " `@throws` types the rejection: the `async fn` form is"]
-    #[doc = " `Result<(), TypeError>`, and the `_promise` form, which does not"]
-    #[doc = " catch, a `Promise<Undefined, TypeError>`."]
+    #[doc = " `Result<(), TypeError>`, and the `_promise` form a"]
+    #[doc = " `Promise<Undefined, TypeError>`."]
     #[doc = ""]
     #[doc = " ## Errors"]
     #[doc = ""]
     #[doc = " * `TypeError` — on a non-GET request"]
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(
         this: &Cache,
         url: impl ::wasm_bindgen::JsStringLike,
         body: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<Undefined, TypeError>;
-    #[doc = " A global class's static: plain."]
+    #[doc = " A global class's static."]
     # [wasm_bindgen (static_method_of = Cache , catch)]
     pub async fn open(name: impl ::wasm_bindgen::JsStringLike) -> Result<Cache, JsValue>;
-    #[doc = " A global class's static: plain."]
-    # [wasm_bindgen (static_method_of = Cache , js_name = "open")]
+    #[doc = " A global class's static."]
+    # [wasm_bindgen (static_method_of = Cache , catch , js_name = "open")]
     pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Cache>;
 }
 pub mod scheduler {
@@ -179,14 +170,14 @@ pub mod scheduler {
     use super::*;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[doc = " A function of a global namespace: plain."]
+        #[doc = " A function of a global namespace."]
         #[wasm_bindgen(catch, js_namespace = "scheduler")]
         pub async fn wait(ms: f64) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
-        #[doc = " A function of a global namespace: plain."]
-        #[wasm_bindgen(js_name = "wait", js_namespace = "scheduler")]
+        #[doc = " A function of a global namespace."]
+        #[wasm_bindgen(catch, js_name = "wait", js_namespace = "scheduler")]
         pub fn wait_promise(ms: f64) -> Promise<Undefined>;
     }
 }
@@ -198,7 +189,7 @@ pub mod node {
         use super::*;
         #[wasm_bindgen(module = "node:fs", experimental_generic_mono)]
         extern "C" {
-            #[doc = " `node:` builtin: plain."]
+            #[doc = " A `node:` module."]
             #[wasm_bindgen(catch, js_name = "readFile")]
             pub async fn read_file(
                 path: impl ::wasm_bindgen::JsStringLike,
@@ -206,7 +197,7 @@ pub mod node {
         }
         #[wasm_bindgen(module = "node:fs", experimental_generic_mono)]
         extern "C" {
-            #[doc = " `node:` builtin: plain."]
+            #[doc = " A `node:` module."]
             #[wasm_bindgen(catch, js_name = "readFile")]
             pub async fn read_file_js_string(
                 path: impl ::wasm_bindgen::JsStringLike,
@@ -214,8 +205,8 @@ pub mod node {
         }
         #[wasm_bindgen(module = "node:fs", experimental_generic_mono)]
         extern "C" {
-            #[doc = " `node:` builtin: plain."]
-            #[wasm_bindgen(js_name = "readFile")]
+            #[doc = " A `node:` module."]
+            #[wasm_bindgen(catch, js_name = "readFile")]
             pub fn read_file_promise(path: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
         }
     }
@@ -225,13 +216,13 @@ pub mod fs {
     use super::*;
     #[wasm_bindgen(module = "fs", experimental_generic_mono)]
     extern "C" {
-        #[doc = " Bare Node builtin: plain."]
+        #[doc = " A bare Node module."]
         #[wasm_bindgen(catch, js_name = "readFile")]
         pub async fn read_file(path: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
     }
     #[wasm_bindgen(module = "fs", experimental_generic_mono)]
     extern "C" {
-        #[doc = " Bare Node builtin: plain."]
+        #[doc = " A bare Node module."]
         #[wasm_bindgen(catch, js_name = "readFile")]
         pub async fn read_file_js_string(
             path: impl ::wasm_bindgen::JsStringLike,
@@ -239,8 +230,8 @@ pub mod fs {
     }
     #[wasm_bindgen(module = "fs", experimental_generic_mono)]
     extern "C" {
-        #[doc = " Bare Node builtin: plain."]
-        #[wasm_bindgen(js_name = "readFile")]
+        #[doc = " A bare Node module."]
+        #[wasm_bindgen(catch, js_name = "readFile")]
         pub fn read_file_promise(path: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
     }
 }
@@ -255,16 +246,16 @@ pub mod cloudflare {
             # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type Socket;
-            #[doc = " `cloudflare:` builtin method: plain."]
+            #[doc = " A `cloudflare:` module's method."]
             #[wasm_bindgen(method, catch)]
             pub async fn close(this: &Socket) -> Result<(), JsValue>;
-            #[doc = " `cloudflare:` builtin method: plain."]
-            #[wasm_bindgen(method, js_name = "close")]
+            #[doc = " A `cloudflare:` module's method."]
+            #[wasm_bindgen(method, catch, js_name = "close")]
             pub fn close_promise(this: &Socket) -> Promise<Undefined>;
         }
         #[wasm_bindgen(module = "cloudflare:sockets", experimental_generic_mono)]
         extern "C" {
-            #[doc = " `cloudflare:` builtin: plain."]
+            #[doc = " A `cloudflare:` module."]
             #[wasm_bindgen(catch)]
             pub async fn connect(
                 address: impl ::wasm_bindgen::JsStringLike,
@@ -272,8 +263,8 @@ pub mod cloudflare {
         }
         #[wasm_bindgen(module = "cloudflare:sockets", experimental_generic_mono)]
         extern "C" {
-            #[doc = " `cloudflare:` builtin: plain."]
-            #[wasm_bindgen(js_name = "connect")]
+            #[doc = " A `cloudflare:` module."]
+            #[wasm_bindgen(catch, js_name = "connect")]
             pub fn connect_promise(address: impl ::wasm_bindgen::JsStringLike) -> Promise<Socket>;
         }
     }
@@ -286,14 +277,14 @@ pub mod bun {
         use super::*;
         #[wasm_bindgen(module = "bun:sqlite", experimental_generic_mono)]
         extern "C" {
-            #[doc = " Any other specifier with a `scheme:` is a builtin: plain."]
+            #[doc = " Any other specifier with a `scheme:`."]
             #[wasm_bindgen(catch)]
             pub async fn open(path: impl ::wasm_bindgen::JsStringLike) -> Result<f64, JsValue>;
         }
         #[wasm_bindgen(module = "bun:sqlite", experimental_generic_mono)]
         extern "C" {
-            #[doc = " Any other specifier with a `scheme:` is a builtin: plain."]
-            #[wasm_bindgen(js_name = "open")]
+            #[doc = " Any other specifier with a `scheme:`."]
+            #[wasm_bindgen(catch, js_name = "open")]
             pub fn open_promise(path: impl ::wasm_bindgen::JsStringLike) -> Promise<Number>;
         }
     }
@@ -303,13 +294,13 @@ pub mod user_lib {
     use super::*;
     #[wasm_bindgen(module = "user-lib", experimental_generic_mono)]
     extern "C" {
-        #[doc = " A user module: `Result<Promise<JsString>, JsValue>`."]
+        #[doc = " A package."]
         #[wasm_bindgen(catch, js_name = "fetchText")]
         pub async fn fetch_text(url: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
     }
     #[wasm_bindgen(module = "user-lib", experimental_generic_mono)]
     extern "C" {
-        #[doc = " A user module: `Result<Promise<JsString>, JsValue>`."]
+        #[doc = " A package."]
         #[wasm_bindgen(catch, js_name = "fetchText")]
         pub async fn fetch_text_js_string(
             url: impl ::wasm_bindgen::JsStringLike,
@@ -317,11 +308,9 @@ pub mod user_lib {
     }
     #[wasm_bindgen(module = "user-lib", experimental_generic_mono)]
     extern "C" {
-        #[doc = " A user module: `Result<Promise<JsString>, JsValue>`."]
+        #[doc = " A package."]
         #[wasm_bindgen(catch, js_name = "fetchText")]
-        pub fn fetch_text_promise(
-            url: impl ::wasm_bindgen::JsStringLike,
-        ) -> Result<Promise<JsString>, JsValue>;
+        pub fn fetch_text_promise(url: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
     }
 }
 pub mod npm {
@@ -332,7 +321,7 @@ pub mod npm {
         use super::*;
         #[wasm_bindgen(module = "npm:lodash", experimental_generic_mono)]
         extern "C" {
-            #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+            #[doc = " A package registry's scheme."]
             #[wasm_bindgen(catch, js_name = "fetchText")]
             pub async fn fetch_text(
                 url: impl ::wasm_bindgen::JsStringLike,
@@ -340,7 +329,7 @@ pub mod npm {
         }
         #[wasm_bindgen(module = "npm:lodash", experimental_generic_mono)]
         extern "C" {
-            #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+            #[doc = " A package registry's scheme."]
             #[wasm_bindgen(catch, js_name = "fetchText")]
             pub async fn fetch_text_js_string(
                 url: impl ::wasm_bindgen::JsStringLike,
@@ -348,11 +337,9 @@ pub mod npm {
         }
         #[wasm_bindgen(module = "npm:lodash", experimental_generic_mono)]
         extern "C" {
-            #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+            #[doc = " A package registry's scheme."]
             #[wasm_bindgen(catch, js_name = "fetchText")]
-            pub fn fetch_text_promise(
-                url: impl ::wasm_bindgen::JsStringLike,
-            ) -> Result<Promise<JsString>, JsValue>;
+            pub fn fetch_text_promise(url: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
         }
     }
 }
@@ -367,7 +354,7 @@ pub mod jsr {
             use super::*;
             #[wasm_bindgen(module = "jsr:@std/path", experimental_generic_mono)]
             extern "C" {
-                #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A package registry's scheme."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub async fn fetch_text(
                     url: impl ::wasm_bindgen::JsStringLike,
@@ -375,7 +362,7 @@ pub mod jsr {
             }
             #[wasm_bindgen(module = "jsr:@std/path", experimental_generic_mono)]
             extern "C" {
-                #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A package registry's scheme."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub async fn fetch_text_js_string(
                     url: impl ::wasm_bindgen::JsStringLike,
@@ -383,11 +370,11 @@ pub mod jsr {
             }
             #[wasm_bindgen(module = "jsr:@std/path", experimental_generic_mono)]
             extern "C" {
-                #[doc = " A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A package registry's scheme."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub fn fetch_text_promise(
                     url: impl ::wasm_bindgen::JsStringLike,
-                ) -> Result<Promise<JsString>, JsValue>;
+                ) -> Promise<JsString>;
             }
         }
     }
@@ -403,7 +390,7 @@ pub mod https {
             use super::*;
             #[wasm_bindgen(module = "https://esm.sh/foo", experimental_generic_mono)]
             extern "C" {
-                #[doc = " A URL is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A URL."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub async fn fetch_text(
                     url: impl ::wasm_bindgen::JsStringLike,
@@ -411,7 +398,7 @@ pub mod https {
             }
             #[wasm_bindgen(module = "https://esm.sh/foo", experimental_generic_mono)]
             extern "C" {
-                #[doc = " A URL is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A URL."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub async fn fetch_text_js_string(
                     url: impl ::wasm_bindgen::JsStringLike,
@@ -419,11 +406,11 @@ pub mod https {
             }
             #[wasm_bindgen(module = "https://esm.sh/foo", experimental_generic_mono)]
             extern "C" {
-                #[doc = " A URL is no builtin: `Result<Promise<JsString>, JsValue>`."]
+                #[doc = " A URL."]
                 #[wasm_bindgen(catch, js_name = "fetchText")]
                 pub fn fetch_text_promise(
                     url: impl ::wasm_bindgen::JsStringLike,
-                ) -> Result<Promise<JsString>, JsValue>;
+                ) -> Promise<JsString>;
             }
         }
     }

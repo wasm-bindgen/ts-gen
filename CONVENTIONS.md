@@ -2686,8 +2686,8 @@ other constructors (always catch), setters (never catch) and property getters ar
 (a getter annotated `@throws {X}` catches under either policy; see
 [`@throws {X}` on getters](#throws-x-on-getters)). An async callable's
 sync `<name>_promise` form (below) catches under the flag like any
-other sync primary, unless calling it
-[never throws synchronously](#builtins-globals-and-async-never-throw-synchronously).
+other sync primary, and stays a `Promise<T>`, which a synchronous throw
+rejects.
 A parameterless `toString()` keeps its `try_to_string` name, since
 `to_string` is [`ToString`'s](#tostring-is-display).
 Without the flag, output is identical to the default.
@@ -2814,7 +2814,7 @@ pub async fn fetch(url: &str) -> Result<Response, JsValue>;
   returns a promise is not one an `async fn` import can call: wasm-bindgen
   awaits the returned value without looking at the caught exception. Its
   `_promise` form under `--fallible`, or `--promise-returns promise`,
-  reports that throw.
+  reports that throw, as the promise's rejection.
 * `wasm-bindgen` rewraps the `T` as `Promise<T>` on the JS side.
 * Constructors and setters never become async.
 * A `Promise`-typed *property* is a getter of the promise itself.
@@ -2837,18 +2837,29 @@ emits a sync sibling returning the typed promise itself:
 pub async fn fetch(url: &str) -> Result<Response, JsValue>;
 #[wasm_bindgen(js_name = "fetch")]
 pub fn fetch_promise(url: &str) -> Promise<Response>;
+
+// --fallible
+#[wasm_bindgen(catch, js_name = "fetch")]
+pub fn fetch_promise(url: &str) -> Promise<Response>;
 ```
 
 * The suffix is appended after any `_with_X` disambiguator
   (`fetch_with_init_promise`), as `_js_string` is.
-* Rejection travels inside the promise (`Promise<T, E>:
-  IntoFuture<Output = Result<T, E>>`), so `catch` on the sync form only
-  covers a synchronous throw. Under the default policy the form is
-  plain, like every other sync primary; under `--fallible` it catches
-  and returns `Result<Promise<T>, E>`, typed by `@throws` like the
-  primary, and `@throws {never}` makes it plain again. A builtin, a
-  global or an `async`-declared callable keeps it plain under every
-  policy (below).
+* A function whose result is a promise is an async function, and its
+  failures are the rejection
+  ([IR.md §16](IR.md#16-async)), which travels inside the promise
+  (`Promise<T, E>: IntoFuture<Output = Result<T, E>>`). So the form
+  returns `Promise<T>` under every policy, wherever the callable is
+  bound (a module, the global object) and whether or not it is declared
+  `async`. Under the default policy it is plain, like every other sync
+  primary, and a synchronous throw traps. Under `--fallible` it catches,
+  and wasm-bindgen returns a synchronous throw as a promise rejected
+  with it. `@throws {never}` makes it plain again.
+* Only where the IR states the throw apart from the rejection
+  (`future<T, E> throws X`, a `@throws` beside a
+  [`@tw-rejects`](#tw-rejects-e--a-promises-rejection-apart-from-its-throw))
+  is the catching form a `Result<Promise<T, E>, E>`, whose `Err` is the
+  throw.
 * The promise rejects with what the `async fn` returns as `Err`:
   `@throws {T}` → `Promise<R, T>`, `--errors-as-error` →
   `Promise<R, Error>`, the `--error-enum` when one is generated, and
@@ -2856,62 +2867,6 @@ pub fn fetch_promise(url: &str) -> Promise<Response>;
   `Promise<R, T>` upcasts to `Promise<R>` where a JS API takes one.
 * A `Promise`-typed *property* is already a sync getter and gets no
   sibling.
-
-#### Builtins, globals and `async` never throw synchronously
-
-An async function of the host reports failure by rejecting the promise
-it returns, not by throwing, so calling it never throws synchronously.
-Its `_promise` form is a plain `Promise<T>` under `--fallible` too,
-whatever its `@throws`: on an async callable `@throws` describes the
-rejection (as `@tw-rejects` does), which both forms keep carrying. This
-covers a callable whose
-binding is
-
-* **builtin**: it resolves to a module specifier with a `scheme:`
-  prefix (`node:fs`, `cloudflare:sockets`, `bun:sqlite`, `workerd:…`),
-  or to a bare Node builtin (`fs`, `fs/promises`, `path`, …, Node's
-  `require("module").builtinModules`). The scheme is the non-empty text
-  before the first `:`. A URL, whose `:` is followed by `//`
-  (`https://esm.sh/foo`, `file:///x`), is not a builtin, and neither are
-  the schemes `npm:`, `jsr:`, `data:` and `blob:`, which name a package
-  or an inline or object URL (`npm:lodash`, `jsr:@std/path`);
-* **global**: it has no module, so it lives on the global object: global
-  functions, global classes and interfaces with their methods and
-  statics, and the functions of global namespaces.
-
-A callable's module is the one its declaration is bound in, the
-`module = "…"` its extern block carries: a `declare module "…"` body's,
-the `--lib-name` module's for a module file's declarations, and none for
-a script file's or a `declare global` block's. Callables of any other
-module, such as the `--lib-name` library, a package (`npm:lodash`
-included) or a URL, keep the `--fallible` rule.
-
-A function or method declared `async` gets the same: the modifier
-promises a rejection rather than a throw. TypeScript rejects `async` in
-an ambient context, but ts-gen parses every input, a `.ts` file passed
-by name included, as declarations, and the modifier comes through.
-
-```ts
-declare global {
-  /** @throws {TypeError} on a non-GET request */
-  function cachePut(url: string): Promise<void>;
-}
-declare module "user-lib" {
-  export function fetchText(url: string): Promise<string>;
-}
-```
-
-```rust
-// --fallible
-#[wasm_bindgen(catch, js_name = "cachePut")]
-pub async fn cache_put(url: &str) -> Result<(), TypeError>;
-#[wasm_bindgen(js_name = "cachePut")]
-pub fn cache_put_promise(url: &str) -> Promise<Undefined, TypeError>;
-
-// in the `#[wasm_bindgen(module = "user-lib")]` block
-#[wasm_bindgen(catch, js_name = "fetchText")]
-pub fn fetch_text_promise(url: &str) -> Result<Promise<JsString>, JsValue>;
-```
 
 ### `--promise-returns`
 
@@ -3773,7 +3728,7 @@ JsValue>`. Recognised forms:
 The original prose surfaces in the rendered doc as an `## Errors` section.
 
 On a callable returning a `Promise`, `@throws` names what the promise
-rejects with, unless a [`@tw-rejects`](#tw-rejects-e--a-promises-rejection-apart-from-its-throw)
+rejects with, a synchronous throw included, unless a [`@tw-rejects`](#tw-rejects-e--a-promises-rejection-apart-from-its-throw)
 beside it does.
 
 ### `--error-type <path>` — configurable default error
@@ -3977,8 +3932,7 @@ pub fn try_frobnicate(this: &Foo) -> Result<String, JsValue>;
 * **Async callables** (returning `Promise<T>`) drop the `Result<T, _>`
   wrapper and the `catch` attribute. The binding becomes
   `pub async fn foo() -> T`; its `foo_promise` form is plain under
-  every policy, as a builtin's, a global's or an `async` callable's is
-  [without the annotation](#builtins-globals-and-async-never-throw-synchronously).
+  every policy.
   In the IR its future never rejects: `foo(): future<T, never>`.
 * **Constructors** catch by default (JS `new` can throw); annotated
   `@throws {never}` the binding drops `catch` and returns the type

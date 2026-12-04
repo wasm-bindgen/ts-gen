@@ -58,11 +58,11 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn pairs(this: &Client) -> Result<ArrayTuple<(Number, JsString)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "pairs")]
+    #[wasm_bindgen(method, catch, js_name = "pairs")]
     pub fn pairs_promise(this: &Client) -> Promise<ArrayTuple<(Number, JsString)>>;
     #[wasm_bindgen(method, catch)]
     pub async fn same(this: &Client) -> Result<ArrayTuple<(Number, Number)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "same")]
+    #[wasm_bindgen(method, catch, js_name = "same")]
     pub fn same_promise(this: &Client) -> Promise<ArrayTuple<(Number, Number)>>;
     #[wasm_bindgen(method, catch)]
     pub fn boxed(this: &Client, items: &[impl ::wasm_bindgen::JsStringLike])

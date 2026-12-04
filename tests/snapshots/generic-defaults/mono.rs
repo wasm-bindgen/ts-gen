@@ -247,7 +247,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         value: T,
-    ) -> Result<Promise<Undefined>, JsValue>
+    ) -> Promise<Undefined>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     #[wasm_bindgen(method, variadic, catch)]
@@ -260,10 +260,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn get_promise(
-        this: &Store,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise, JsValue>;
+    pub fn get_promise(this: &Store, key: impl ::wasm_bindgen::JsStringLike) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_typed<T>(
         this: &Store,
@@ -276,28 +273,28 @@ extern "C" {
     pub fn get_typed_promise<T>(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<T>>, JsValue>;
+    ) -> Promise<Option<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn first(this: &Store) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "first")]
-    pub fn first_promise(this: &Store) -> Result<Promise, JsValue>;
+    pub fn first_promise(this: &Store) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "first")]
     pub async fn first_typed<T>(this: &Store) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi,
         T: 'static;
     #[wasm_bindgen(method, catch, js_name = "first")]
-    pub fn first_typed_promise<T>(this: &Store) -> Result<Promise<Option<T>>, JsValue>;
+    pub fn first_typed_promise<T>(this: &Store) -> Promise<Option<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Store) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "json")]
-    pub fn json_promise(this: &Store) -> Result<Promise, JsValue>;
+    pub fn json_promise(this: &Store) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "json")]
     pub async fn json_typed<T>(this: &Store) -> Result<T, JsValue>
     where
         T: ::wasm_bindgen::convert::FromWasmAbi + 'static;
     #[wasm_bindgen(method, catch, js_name = "json")]
-    pub fn json_typed_promise<T>(this: &Store) -> Result<Promise<T>, JsValue>;
+    pub fn json_typed_promise<T>(this: &Store) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn transaction<T>(
         this: &Store,
@@ -309,7 +306,7 @@ extern "C" {
     pub fn transaction_promise<T>(
         this: &Store,
         closure: &Function<fn(Store) -> Promise<T>>,
-    ) -> Result<Promise<T>, JsValue>;
+    ) -> Promise<T>;
     #[wasm_bindgen(method, catch)]
     pub async fn collect<T>(
         this: &Store,
@@ -321,7 +318,7 @@ extern "C" {
     pub fn collect_promise<T>(
         this: &Store,
         make: &Function<fn() -> Promise<T>>,
-    ) -> Result<Promise<Map<JsString, T>>, JsValue>;
+    ) -> Promise<Map<JsString, T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn each<T>(
         this: &Store,
@@ -333,17 +330,14 @@ extern "C" {
     pub fn each_promise<T>(
         this: &Store,
         r#fn: &Function<fn(T) -> Undefined>,
-    ) -> Result<Promise<Map<JsString, T>>, JsValue>;
+    ) -> Promise<Map<JsString, T>>;
     #[wasm_bindgen(method, catch, js_name = "eachRest")]
     pub async fn each_rest(
         this: &Store,
         r#fn: &Function,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "eachRest")]
-    pub fn each_rest_promise(
-        this: &Store,
-        r#fn: &Function,
-    ) -> Result<Promise<Map<JsString, JsValue>>, JsValue>;
+    pub fn each_rest_promise(this: &Store, r#fn: &Function) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "eachRest")]
     pub async fn each_rest_typed<T>(
         this: &Store,
@@ -352,30 +346,27 @@ extern "C" {
     where
         T: 'static;
     #[wasm_bindgen(method, catch, js_name = "eachRest")]
-    pub fn each_rest_typed_promise<T>(
-        this: &Store,
-        r#fn: &Function,
-    ) -> Result<Promise<Map<JsString, T>>, JsValue>;
+    pub fn each_rest_typed_promise<T>(this: &Store, r#fn: &Function) -> Promise<Map<JsString, T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn run(this: &Store) -> Result<Row, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_promise(this: &Store) -> Result<Promise<Row>, JsValue>;
+    pub fn run_promise(this: &Store) -> Promise<Row>;
     #[wasm_bindgen(method, catch, js_name = "run")]
     pub async fn run_typed<T>(this: &Store) -> Result<Row<T>, JsValue>
     where
         T: 'static;
     #[wasm_bindgen(method, catch, js_name = "run")]
-    pub fn run_typed_promise<T>(this: &Store) -> Result<Promise<Row<T>>, JsValue>;
+    pub fn run_typed_promise<T>(this: &Store) -> Promise<Row<T>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &Store) -> Result<Map<JsString, JsValue>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn list_promise(this: &Store) -> Result<Promise<Map<JsString, JsValue>>, JsValue>;
+    pub fn list_promise(this: &Store) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_typed<T>(this: &Store) -> Result<Map<JsString, T>, JsValue>
     where
         T: 'static;
     #[wasm_bindgen(method, catch, js_name = "list")]
-    pub fn list_typed_promise<T>(this: &Store) -> Result<Promise<Map<JsString, T>>, JsValue>;
+    pub fn list_typed_promise<T>(this: &Store) -> Promise<Map<JsString, T>>;
     #[wasm_bindgen(method, catch)]
     pub fn scan(this: &Store) -> Result<Cursor, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "scan")]

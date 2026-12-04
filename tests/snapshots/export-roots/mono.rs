@@ -171,7 +171,7 @@ extern "C" {
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<BucketObject>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -182,7 +182,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
     ) -> Result<Option<BucketObject>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_options_promise(
         this: &Bucket,
         key: impl ::wasm_bindgen::JsStringLike,

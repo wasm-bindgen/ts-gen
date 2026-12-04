@@ -110,20 +110,20 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &Store) -> Result<ListResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &Store) -> Promise<ListResult>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_typed<Metadata>(this: &Store) -> Result<ListResult<Metadata>, JsValue>
     where
         Metadata: 'static;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<Metadata>(this: &Store) -> Promise<ListResult<Metadata>>;
     #[wasm_bindgen(method, catch)]
     pub fn tag(

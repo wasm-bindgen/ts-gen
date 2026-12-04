@@ -17,7 +17,7 @@ extern "C" {
     pub fn error() -> Result<Response, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn json(this: &Response) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "json")]
+    #[wasm_bindgen(method, catch, js_name = "json")]
     pub fn json_promise(this: &Response) -> Promise;
     #[wasm_bindgen(method, getter)]
     pub fn ok(this: &Response) -> bool;
