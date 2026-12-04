@@ -93,6 +93,13 @@ fun <Env : JsAny?> Store<Env>.env(): Env {
     return (r0 as Env)
 }
 
+external interface FormDataIterator<T : JsAny?> : fixtures.std.IteratorObject<T>
+
+fun <T : JsAny?> FormDataIterator<T>.iterator(): FormDataIterator<T> {
+    val r0 = try { fixtures.with_std.flat.FormDataIterator_iterator(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r0!!.unsafeCast<FormDataIterator<T>>()
+}
+
 external interface WeakRef<T : JsAny?> : JsAny
 
 fun Entry(): Entry {

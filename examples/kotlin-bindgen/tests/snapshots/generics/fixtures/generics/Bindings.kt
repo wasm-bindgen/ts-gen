@@ -819,19 +819,6 @@ fun JsAny.toMessageEventOrCloseEvent(): MessageEventOrCloseEvent {
     return decodeMessageEventOrCloseEvent(r1, s2)!!
 }
 
-/** `EventListenerOrEventListenerObjectMessageEventOrCloseEvent` as its box: its arm's JS value. */
-fun EventListenerOrEventListenerObjectMessageEventOrCloseEvent.toJs(): JsAny {
-    val w0 = encodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(this)
-    return fixtures.generics.flat.box_EventListenerOrEventListenerObjectMessageEventOrCloseEvent(w0.arm, w0.s0)!!
-}
-
-/** The `EventListenerOrEventListenerObjectMessageEventOrCloseEvent` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toEventListenerOrEventListenerObjectMessageEventOrCloseEvent(): EventListenerOrEventListenerObjectMessageEventOrCloseEvent {
-    val r1 = fixtures.generics.flat.unbox_EventListenerOrEventListenerObjectMessageEventOrCloseEvent(this)
-    val s2 = fixtures.generics.flat.ret_externref()
-    return decodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(r1, s2)!!
-}
-
 /** `F64OrStr` as its box: its arm's JS value. */
 fun F64OrStr.toJs(): JsAny {
     val w0 = encodeF64OrStr(this)
@@ -1350,26 +1337,6 @@ fun decodeMessageEventOrCloseEvent(arm: Int, s0: JsAny?): MessageEventOrCloseEve
     1 -> MessageEventOrCloseEvent.MessageEvent(s0!!.unsafeCast<MessageEvent>())
     2 -> MessageEventOrCloseEvent.CloseEvent(s0!!.unsafeCast<CloseEvent>())
     else -> throw IllegalStateException("MessageEventOrCloseEvent: arm $arm")
-}
-
-sealed interface EventListenerOrEventListenerObjectMessageEventOrCloseEvent {
-    data class EventListener(val value: (fixtures.generics.MessageEventOrCloseEvent) -> Unit) : EventListenerOrEventListenerObjectMessageEventOrCloseEvent
-    data class EventListenerObject(val value: fixtures.generics.EventListenerObject<*>) : EventListenerOrEventListenerObjectMessageEventOrCloseEvent
-}
-
-class EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(val arm: Int, val s0: JsAny?)
-
-fun encodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(v: EventListenerOrEventListenerObjectMessageEventOrCloseEvent?): EventListenerOrEventListenerObjectMessageEventOrCloseEventWire = when (v) {
-    null -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(0, null)
-    is EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListener -> throw UnsupportedOperationException("a JS function passed back to JS")
-    is EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListenerObject -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(2, v.value)
-}
-
-fun decodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(arm: Int, s0: JsAny?): EventListenerOrEventListenerObjectMessageEventOrCloseEvent? = when (arm) {
-    0 -> null
-    1 -> EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListener(s0!!.let { f -> { a0: MessageEventOrCloseEvent -> val w0 = encodeMessageEventOrCloseEvent(a0); fixtures.generics.flat.call_fn_MessageEventOrCloseEvent(f, w0.arm, w0.s0) } })
-    2 -> EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListenerObject(s0!!.unsafeCast<EventListenerObject<JsAny?>>())
-    else -> throw IllegalStateException("EventListenerOrEventListenerObjectMessageEventOrCloseEvent: arm $arm")
 }
 
 sealed interface F64OrStr {

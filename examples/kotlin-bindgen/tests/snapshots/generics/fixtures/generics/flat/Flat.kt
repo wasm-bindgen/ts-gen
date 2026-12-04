@@ -607,14 +607,6 @@ external fun unbox_MessageEventOrCloseEvent(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_MessageEventOrCloseEvent(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox EventListenerOrEventListenerObjectMessageEventOrCloseEvent */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_EventListenerOrEventListenerObjectMessageEventOrCloseEvent(p0: JsAny?): Int
-
-/** tw:box EventListenerOrEventListenerObjectMessageEventOrCloseEvent */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_EventListenerOrEventListenerObjectMessageEventOrCloseEvent(p0: Int, p1: JsAny?): JsAny?
-
 /** tw:unbox F64OrStr */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_F64OrStr(p0: JsAny?): Int
@@ -874,8 +866,4 @@ external fun unbox_fn_MessageEventOrCloseEvent(p0: JsAny?): JsAny?
 /** tw:call fn(Event) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun call_fn_Event(p0: JsAny?, p1: JsAny?)
-
-/** tw:call fn(MessageEventOrCloseEvent) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun call_fn_MessageEventOrCloseEvent(p0: JsAny?, p1: Int, p2: JsAny?)
 

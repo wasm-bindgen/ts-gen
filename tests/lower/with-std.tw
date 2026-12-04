@@ -48,6 +48,11 @@ describe(s: Symbol): str throws;
 keyOf(k: union KKind) throws;
 get tag(): Symbol;
 
+interface FormDataIterator<T> extends IteratorObject<T> {
+  @js(symbol = iterator)
+  iterator(): FormDataIterator<T> throws;
+}
+
 enum KKind {
   Str(str);
   F64(f64);

@@ -2,7 +2,7 @@
 // Compile with `zena build -t js` and link against the tw bridge.
 
 import { Option, Some, None, none, some } from 'zena:core';
-import { Date, ErrArm, ErrException, Intl_NumberFormatOptionsCompactDisplay, Map, RegExp, Symbol, Uint8Array, __tw_await } from "./std.zena";
+import { Date, ErrArm, ErrException, Intl_NumberFormatOptionsCompactDisplay, IteratorObject, Map, RegExp, Symbol, Uint8Array, __tw_await } from "./std.zena";
 import { Future } from 'zena:async';
 
 export sealed class Intl_LocalesArgument {
@@ -113,6 +113,12 @@ export extension class Store<Env = void> on externref {
   }
 }
 
+export extension class FormDataIterator<T> extends IteratorObject<T> {
+  iterator(): FormDataIterator<T> {
+    return __FormDataIterator_iterator<T>((this as externref));
+  }
+}
+
 export extension class WeakRef<T> on externref {
 }
 
@@ -181,6 +187,9 @@ declare function __FormatSettings_nullable4(p0: externref, p1: array<var externr
 
 @external("tw:js/global", "Store#env<{Env}>()", "tw, throws:err")
 declare function __Store_env<Env>(p0: externref): Env;
+
+@external("tw:js/global", "FormDataIterator#iterator<{T}>()", "tw, throws:err")
+declare function __FormDataIterator_iterator<T>(p0: externref): FormDataIterator<T>;
 
 @external("tw:js/global", "fail(str)", "tw, throws:err")
 declare function __fail(p0: String): Error2;

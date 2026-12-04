@@ -4566,6 +4566,19 @@ dispatch tries variants in source order. Literal discriminants don't
 dispatch by order, so where the IR gives two literal unions of the
 same values in different orders one enum, they share it too.
 
+The IR declares such an enum only where it names it. A union the IR
+doesn't write has none: a type parameter's union bound, which is dropped
+(`getRandomValues<T extends Int8Array | Uint8Array>`), the result of an
+overload another replaces, and a union over a lookup, which is an
+overload per arm (`handler: EventListenerOrEventListenerObject<Map[K]>`).
+An enum that only such an enum names goes with it, and so does the empty
+class standing for a lib type that nothing else names. The values of
+`Map[K]` keep their enum where the lookup is written
+(`createElement<K extends keyof HTMLElementTagNameMap>(tag: K):
+HTMLElementTagNameMap[K]`): it's what the lookup reads as erased (IR.md
+§13). What the source declares stays, named or not: a union alias read
+anywhere is its enum, under the alias's own name.
+
 A union named by a union utility keeps
 [the utility's spelling](#type-level-evaluation) where it's read and where
 it's written, so a property's setter takes the enum its getter returns:

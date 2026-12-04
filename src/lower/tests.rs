@@ -1403,3 +1403,250 @@ declare var Blob: typeof Mine;
     assert_lines(&text, &["get Blob(): Any;", "set Blob(value: Any);"]);
     assert!(lowered.unlowered.is_empty(), "{:?}", lowered.unlowered);
 }
+
+/// The types `text` declares that `src` doesn't, and that nothing else of
+/// `text` names.
+fn unnamed(text: &str, src: &str) -> Vec<String> {
+    fn words(s: &str) -> Vec<&str> {
+        s.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'))
+            .filter(|w| !w.is_empty())
+            .collect()
+    }
+    let (named, source) = (words(text), words(src));
+    let sources = |n: &str| {
+        source.windows(2).any(|w| {
+            w[1] == n && matches!(w[0], "class" | "interface" | "type" | "enum" | "namespace")
+        })
+    };
+    let declared = text.lines().filter_map(|l| match words(l).as_slice() {
+        ["enum" | "class" | "interface", name, ..] => Some(*name),
+        _ => None,
+    });
+    declared
+        .filter(|n| !sources(n) && named.iter().filter(|w| w == &n).count() == 1)
+        .map(String::from)
+        .collect()
+}
+
+/// The enums `text` declares.
+fn enums(text: &str) -> Vec<&str> {
+    text.lines()
+        .filter_map(|l| l.trim_start().strip_prefix("enum "))
+        .filter_map(|l| l.split(' ').next())
+        .collect()
+}
+
+/// Each keyed member of `src` as an erasing reading has it (IR.md §13):
+/// its key, then the types of its parameters and its result.
+fn erased(src: &str) -> Vec<String> {
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let ir = lower(&module, &gctx).ir;
+    let keys = ts_gen_abi::key::Keys::with_libs(&ir, &[]);
+    let members = keys.members();
+    let members = members.iter().filter_map(|k| {
+        let m = ts_gen_abi::keyed::erased_member(&keys.symbols, k.member, &k.cx)?;
+        let types = m.params.iter().map(|p| &p.ty).chain([&m.result]);
+        let types: Vec<String> = types.map(|t| keys.ty(t, &k.cx)).collect();
+        Some(format!("{}: {}", k.key, types.join(", ")))
+    });
+    members.collect()
+}
+
+#[test]
+fn a_lookup_keeps_the_enum_it_reads_as_erased() {
+    let src = "declare class HTMLElement {}
+declare class HTMLAnchorElement extends HTMLElement {}
+declare class HTMLDivElement extends HTMLElement {}
+declare class Event {}
+declare class CloseEvent extends Event {}
+declare class MessageEvent extends Event {}
+interface HTMLElementTagNameMap { a: HTMLAnchorElement; div: HTMLDivElement; }
+interface WebSocketEventMap { close: CloseEvent; error: Event; message: MessageEvent; open: Event; }
+interface Document {
+  createElement<K extends keyof HTMLElementTagNameMap>(tagName: K): HTMLElementTagNameMap[K];
+}
+interface WebSocket {
+  addEventListener<K extends keyof WebSocketEventMap>(type: K, listener: (this: WebSocket, ev: WebSocketEventMap[K]) => any): void;
+}";
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &[
+            "  createElement<K in keyof HTMLElementTagNameMap>(tagName: K): HTMLElementTagNameMap[K] throws;",
+            "  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any) throws;",
+        ],
+    );
+    // No member writes either enum, and each is what its lookup reads as.
+    assert_eq!(
+        enums(&text),
+        ["CreateElementKind", "WebSocketListenerKind"],
+        "{text}"
+    );
+    assert_eq!(
+        erased(src),
+        [
+            "Document#createElement(K): str, CreateElementKind",
+            "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any): str, fn(WebSocketListenerKind)->Any, unit",
+        ]
+    );
+}
+
+#[test]
+fn a_union_over_a_lookup_that_is_written_as_overloads_has_no_enum() {
+    let src = "declare class Event {}
+declare class FetchEvent extends Event {}
+declare class ScheduledEvent extends Event {}
+declare class QueueEvent<Body = unknown> extends Event {}
+type WorkerGlobalScopeEventMap = { fetch: FetchEvent; scheduled: ScheduledEvent; queue: QueueEvent; };
+type EventListener<EventType extends Event = Event> = (event: EventType) => void;
+interface EventListenerObject<EventType extends Event = Event> { handleEvent(event: EventType): void; }
+type EventListenerOrEventListenerObject<EventType extends Event = Event> =
+  | EventListener<EventType>
+  | EventListenerObject<EventType>;
+declare function addEventListener<Type extends keyof WorkerGlobalScopeEventMap>(
+  type: Type,
+  handler: EventListenerOrEventListenerObject<WorkerGlobalScopeEventMap[Type]>,
+): void;";
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &[
+            "addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type]>) throws;",
+            "addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type]>) throws;",
+            // The source's alias is declared where it's named.
+            "type EventListener<EventType = Event> = fn(EventType);",
+        ],
+    );
+    // The lookup's values are an enum, which each overload reads as. The
+    // union of the two overloads, at that enum, is one no reading names.
+    assert_eq!(enums(&text), ["HandlerKind"], "{text}");
+    assert_eq!(
+        erased(src),
+        [
+            "addEventListener(Type,fn(WorkerGlobalScopeEventMap[Type])): str, fn(HandlerKind), unit",
+            "addEventListener(Type,EventListenerObject<WorkerGlobalScopeEventMap[Type]>): str, EventListenerObject<HandlerKind>, unit",
+        ]
+    );
+}
+
+#[test]
+fn a_dropped_bounds_union_has_no_enum_and_its_lib_types_no_stub() {
+    let src = "interface Crypto {
+  getRandomValues<T extends Int8Array | Uint8Array | BigInt64Array>(buffer: T): T;
+}";
+    let text = ir(src);
+    assert_eq!(
+        text,
+        "ir 1;
+
+interface Crypto {
+  getRandomValues<T>(buffer: T): T throws;
+}
+"
+    );
+    // A lib type that is named elsewhere keeps its stub.
+    let text = ir(&format!("{src}\ndeclare function f(a: Uint8Array): void;"));
+    assert_eq!(unnamed(&text, src), [""; 0], "{text}");
+    assert_lines(&text, &["class Uint8Array {}"]);
+}
+
+#[test]
+fn a_replaced_overloads_union_has_no_enum() {
+    let src = "declare class Response {}
+interface AutoRagAiSearchRequest { query: string; }
+interface AutoRagAiSearchResponse { response: string; }
+declare abstract class AutoRAG {
+  aiSearch(params: AutoRagAiSearchRequest): Promise<AutoRagAiSearchResponse>;
+  aiSearch(params: AutoRagAiSearchRequest): Promise<AutoRagAiSearchResponse | Response>;
+}";
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &["  aiSearch(params: AutoRagAiSearchRequest): future<AutoRagAiSearchResponse>;"],
+    );
+    assert_eq!(enums(&text), [""; 0], "{text}");
+    // An enum that only such an enum names goes with it.
+    let nested = "declare class A {} declare class B {} declare class D {}
+declare class C { s(p: string): Promise<A>; s(p: string): Promise<(A | B)[] | D>; }";
+    let text = ir(nested);
+    assert_eq!(enums(&text), [""; 0], "{text}");
+    // The same union where the IR writes it.
+    let text = ir(&format!(
+        "{src}\ndeclare function either(): AutoRagAiSearchResponse | Response;"
+    ));
+    let [union] = enums(&text)[..] else {
+        panic!("{text}");
+    };
+    assert_lines(&text, &[&format!("either(): {union} throws;")]);
+}
+
+#[test]
+fn a_buffer_keeps_the_stubs_of_its_two_classes() {
+    // The derived variants of `put` take each class as itself (IR.md §7).
+    let text = ir("declare function put(data: ArrayBuffer | ArrayBufferView): void;");
+    assert_eq!(
+        text,
+        "ir 1;
+
+put(data: buffer) throws;
+
+class ArrayBuffer {}
+
+interface ArrayBufferView {}
+"
+    );
+}
+
+#[test]
+fn a_declaration_of_the_sources_stays_with_nothing_naming_it() {
+    let src = "declare class Unused {}
+interface Options { a?: string; }
+type Mode = \"a\" | \"b\";
+type Either = Unused | Options;
+declare function f<T extends Either>(x: T): T;
+declare class C { s(p: string): Promise<void>; s(p: string): Promise<Mode>; }";
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &[
+            "class Unused {}",
+            "interface Options {",
+            "f<T>(x: T): T throws;",
+            "  s(p: str): future<unit>;",
+            // A union alias is declared as its enum once it's used.
+            "enum Either {",
+            "enum Mode {",
+        ],
+    );
+}
+
+#[test]
+fn a_lib_name_the_libs_declaration_drops_has_no_stub() {
+    let std = ts_gen_abi::text::parse(crate::STD_IR).unwrap();
+    let src =
+        "interface FormDataIterator<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {
+  [Symbol.iterator](): FormDataIterator<T>;
+}
+declare function entries(): FormDataIterator<WeakRef<object>>;";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let opts = Options {
+        with: vec![std],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let checks = ts_gen_abi::validate::Options {
+        libs: &opts.with,
+        ..Default::default()
+    };
+    ts_gen_abi::validate::validate_with(&lowered.ir, checks).unwrap();
+    let text = ts_gen_abi::text::print(&lowered.ir);
+    assert_lines(
+        &text,
+        &[
+            "interface FormDataIterator<T> extends IteratorObject<T> {",
+            // A lib type std doesn't declare is stubbed where it's named.
+            "class WeakRef<T> {}",
+        ],
+    );
+    assert_eq!(unnamed(&text, src), [""; 0], "{text}");
+}

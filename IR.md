@@ -68,7 +68,12 @@ implement the same imports.
 
 ### Producers, bridges and generators
 
-* **The producer** (ts-gen) writes one canonical IR per `.d.ts`.
+* **The producer** (ts-gen) writes one canonical IR per `.d.ts`. It
+  declares what the `.d.ts` declares. A type it makes up, the enum of a
+  union no alias names or the empty class of a lib type no `with` lib
+  declares, is declared only where the IR names it: by a member, or by a
+  declaration that is itself there. An index `M[K]` names the enum of
+  `M`'s values, which it reads as erased ([§13](#keys)).
 * **Language generators** read the IR and write bindings in their own naming
   (recasing, escaping, presets).
 * **The bridge generator** reads the IR, a [profile](#12-profiles), and the
