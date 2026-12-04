@@ -2191,11 +2191,6 @@ class Kv {
   rejection enum. `future<T>` is `future<T, err>`. `future<never>` only
   rejects (§3).
 * A future is an `externref` (a JS Promise).
-* A JS value in a `future<T>` position is taken as `Promise.resolve(v)`,
-  with no test of it: a promise is itself, a thenable is followed, and any
-  other value is what the future fulfils with, validated as a `T` where
-  it's read (below). Where a test has to tell a future from other values,
-  as an enum's arms do (§8), a future is a thenable.
 * There's no async syntax. Languages treat functions that return a
   `future` as async on their own, or block on futures under JSPI (below).
 * **Folding:** without `throws`, every synchronous exception (validation or

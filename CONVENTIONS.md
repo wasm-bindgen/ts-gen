@@ -5773,20 +5773,27 @@ whose exports are the module's, or `Name[.member,...]`, an input interface
 the default export implements. It shapes the IR, so the Rust generator
 doesn't take it.
 
-A result declared `T | Promise<T>` is provided as `Promise<T>`, and
-`void | Promise<void>` as `Promise<void>`. The module is the one producing
-the value, JS awaits either, and so the provider may always return the
-promise. It's one rule for every result the module provides: that of a
-function, of a member of an exported object (the default export's `fetch`),
-and of an instance or static method of an exported class.
+A result that is declared as a type or its promise is provided as the
+promise: `T | Promise<T>` as `Promise<T>`, and `void | Promise<void>` as
+`Promise<void>`. The module is the one producing the value, JS awaits
+either, and so the provider may always return the promise. It's one rule
+for every result the module provides: that of a function, of a member of
+an exported object (the default export's `fetch`), and of an instance or
+static method of an exported class.
 
 ```ts
+// An input declares:
+type Awaitable<T> = T | Promise<T>;
+
+// The `--provides` file:
 export declare function version(): string | Promise<string>;
 
 export declare class Counter extends DurableObject {
   constructor(ctx: DurableObjectState, env: Env);
   fetch(request: Request): Response | Promise<Response>;
   alarm(): void | Promise<void>;
+  find(key: string): Response | null | Promise<Response | null>;
+  reset(): Awaitable<number>;
   static open(name: string): Counter | Promise<Counter>;
 }
 ```
@@ -5798,25 +5805,39 @@ export class Counter extends DurableObject {
   new(ctx: DurableObjectState, env: Env) throws;
   fetch(request: Request): future<Response>;
   alarm(): future<unit>;
+  find(key: str): future<Response!>;
+  reset(): future<f64>;
   static open(name: str): future<Counter>;
 }
 ```
 
-* The union is exactly one `Promise<T>` and that promise's own `T` beside
-  it, `void` or `undefined` for a `Promise<void>`. Every other result is
-  provided as written: a `Promise<T>` alone, one with no promise in it, and
-  a union of other promises, so `Promise<A> | Promise<B>` and
-  `A | Promise<B>` keep both types.
-* `T` is one member of the union: `A | B | Promise<A | B>` and
-  `T | null | Promise<T | null>` aren't of this shape, and are provided as
-  written.
+* The result is a union of exactly one `Promise<P>` and the members that
+  together are `P`, in any order: `T | Promise<T>`,
+  `A | B | Promise<A | B>`, `T | null | Promise<T | null>`,
+  `T | undefined | Promise<T | undefined>`, and `void | Promise<void>`,
+  whose `void` is `undefined` as in any union. It is written out, or named
+  by a type alias the inputs declare, at its type arguments
+  (`Awaitable<number>` above).
+* Every other result is provided as declared: a `Promise<T>` alone, one
+  with no promise in it, and a union whose other members aren't its one
+  promise's type. `Promise<A> | Promise<B>`, `A | Promise<B>` and
+  `A | B | Promise<A>` keep every member, and so does `T | PromiseLike<T>`:
+  only `Promise` is taken for the promise.
 * The rule is a call result's alone. A property of an exported class keeps
   its declared type, as its getter's result and its setter's parameter: it
   has no call for JS to await, and a writable one hands back the value JS
-  set. A parameter keeps its type too, being a value JS passes.
+  set. That holds for a property of function type, result included
+  (`handler: () => T | Promise<T>` is a getter of `fn() -> TOrFuture`),
+  where the same property of an exported object is a provided function and
+  takes the rule. A parameter keeps its type too, being a value JS passes.
 * It applies only to what `--provides` names. Everywhere else, in an
   import's result or a function type's, `T | Promise<T>` stays an enum
   with a `Future` arm, and `void | Promise<void>` a `future<unit>?`.
+* An exported class's methods took the rule later than functions did. An
+  IR produced before then has such a method as the enum
+  (`fetch(request: Request): ResponseOrFuture throws`) or the nullable
+  future (`alarm(): future<unit>? throws`), where it is now `future<T>`:
+  the language's implementation of it returns the future.
 
 ## IR lowering warnings
 
