@@ -1,2 +1,3 @@
 tw:tag KvError
 tw:tag err
+tw:call fn(u32)->u32 throws err

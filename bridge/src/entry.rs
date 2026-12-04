@@ -2,10 +2,11 @@
 //! exports, exported classes and callback trampolines, with the pairing that
 //! wraps language handles in JS values.
 //!
-//! Every entry checks the termination flag, lowers its arguments on a
-//! cleanup list released only if the call isn't made (entered, they're the
-//! language's, §11), lifts and frees the result, and maps a language tag
-//! escaping into JS (§15).
+//! Every entry checks that the instance hasn't terminated, lowers its
+//! arguments on a cleanup list released only if the call isn't made
+//! (entered, they're the language's, §11), lifts and frees the result, and
+//! maps a language tag escaping into JS. A call unwound by what Wasm can't
+//! catch terminates the instance (§15).
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
@@ -90,9 +91,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             .chain(&sig.results)
             .any(|p| self.f.has_gc(&p.repr));
         let alloc = sig.params.iter().any(|p| lowers_alloc(&p.repr));
-        if self.l.profile.termination_flag {
-            b.line("$checkLive();");
-        }
+        b.line("$checkLive();");
         if alloc {
             b.line("const cx = $cx;");
             b.line("const cxm = cx.n;");
@@ -142,9 +141,24 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line("cx.n = cxm;");
         }
         let call = format!("$E[{idx}]({})", wire.join(", "));
-        match sig.results.first() {
-            None => b.line(format!("{call};")),
-            Some(_) => b.line(format!("const r = {call};")),
+        let r = if sig.results.is_empty() { "" } else { "r = " };
+        if promising(self.l, sig) {
+            // What unwinds it is its promise's rejection (§16).
+            b.line(format!("const {r}{call};"));
+        } else {
+            // Only the call: lowering and lifting run user code. What
+            // unwinds it is recorded first, which needs no stack (§15).
+            if !r.is_empty() {
+                b.line("let r;");
+            }
+            b.open("try {");
+            b.line(format!("{r}{call};"));
+            b.close("} catch (e) {");
+            b.depth += 1;
+            b.line("$unwound = [e, $unwound];");
+            b.line("$dead();");
+            b.line("throw e;");
+            b.close("}");
         }
         match sig.results.first() {
             None => {}

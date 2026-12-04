@@ -949,6 +949,17 @@ fixtures! {
     status_jspi => "status-jspi",
     status_jspi_index => "status-jspi-index",
     status_gc => "status-gc",
+    terminate => "terminate",
+    terminate_flag => "terminate-flag",
+    terminate_gc => "terminate-gc",
+    terminate_gc_flag => "terminate-gc-flag",
+    terminate_legacy => "terminate-legacy",
+    terminate_index => "terminate-index",
+    terminate_js => "terminate-js",
+    terminate_status => "terminate-status",
+    terminate_status_flag => "terminate-status-flag",
+    terminate_deep => "terminate-deep",
+    terminate_deep_flag => "terminate-deep-flag",
 }
 
 /// A global import's glue tests its result against the type only when

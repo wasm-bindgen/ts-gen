@@ -134,8 +134,13 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -145,7 +150,13 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -323,6 +334,62 @@ function $rejected(e) {
   return new $Future(Promise.reject(e), null, null);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
+}
+
 // The promise the next JSPI suspension waits on (§16): a `tw:future`
 // suspend parks one, and the bridge module's `wait` takes it.
 let $parked = null;
@@ -387,6 +454,13 @@ function $unstash(k) {
 // The rejections of the promising calls in flight.
 const $calls = new Set();
 
+// Rejects every promising call in flight with the termination error `e`,
+// leaving their stacks parked (§15, §16).
+function $terminate(e) {
+  for (const reject of $calls) reject(e);
+  $calls.clear();
+}
+
 // An export or callback returning a future, called through JSPI (§16):
 // its future settles as the call's promise does. A first suspension
 // returns to whatever was running, so the scratch base it was running on
@@ -420,6 +494,9 @@ function $promising(f) {
           // Nothing runs under a promise reaction, so a depth left is a
           // resumed call's that trapped.
           if ($B.depth?.()) $B.unwound(0);
+          // What unwound the call's stack surfaces here, and no sooner.
+          $unwound = [e, $unwound];
+          $dead();
           reject($outgoing(e));
         },
       );
@@ -464,8 +541,20 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted || ($unwound && $settle())) {
+    const e = new Error("Module terminated");
+    $terminate(e);
+    throw e;
+  }
+}
 function $live() {
-  return true;
+  try {
+    $checkLive();
+    return true;
+  } catch {
+    return false;
+  }
 }
 // Resumes a parked suspension with `v` (§16).
 function $resume(r, v) {
@@ -496,6 +585,7 @@ function $f0(w0_0) {
     const t1 = $future(r);
     return t1;
   } catch (e) {
+    if ($aborted || ($unwound && $dead())) throw e;
     return $rejected(e);
   }
 }
@@ -524,6 +614,7 @@ function $f2(w0_0) {
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h1(e);
+    if ($aborted || ($unwound && $dead())) throw e;
     t[1] = $B.tput(t[1]);
     throw new WebAssembly.Exception($tag0, t);
   }
@@ -549,6 +640,7 @@ const $N0 = {
   run(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
@@ -571,7 +663,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Api);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { ig0: $f0, g1: $f1, r2: $f2, ig3: $f3, ig4: $f4, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon },
+    "tw:glue": { ig0: $f0, g1: $f1, r2: $f2, ig3: $f3, ig4: $f4, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

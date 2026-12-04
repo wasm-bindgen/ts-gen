@@ -392,12 +392,74 @@ function $bigOf(limbs) {
   return BigInt.asIntN(64 * limbs.length, v);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted || ($unwound && $settle())) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
 
 const $HC = new $Handles("an exported class instance", false, null);
 const $H1 = new $Handles("a `fn(u32)->u32` function", false, null);
@@ -405,9 +467,17 @@ let $cls0 = null;
 
 function $h2(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H1.call(f);
+  $checkLive();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    const r = $E[0](env, t1);
+    let r;
+    try {
+      r = $E[0](env, t1);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
     return (r >>> 0);
   } catch (e) {
     throw $outgoing(e);
@@ -622,9 +692,17 @@ function $outgoing(e) {
 }
 class $C0 {
   constructor(...a) {
+    $checkLive();
     const m = $S.mark();
     try {
-      const r = $E[1](this);
+      let r;
+      try {
+        r = $E[1](this);
+      } catch (e) {
+        $unwound = [e, $unwound];
+        $dead();
+        throw e;
+      }
       $HC.pair(this, r, null);
     } catch (e) {
       throw $outgoing(e);
@@ -641,7 +719,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Map);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g0: $f0, g1: $f1, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g11: $f11, r13: $f13, r14: $f14, g15: $f15, g16: $f16 },
+    "tw:glue": { g0: $f0, g1: $f1, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g11: $f11, r13: $f13, r14: $f14, g15: $f15, g16: $f16, throw_value: $throwValue },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {

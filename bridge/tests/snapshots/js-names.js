@@ -276,12 +276,74 @@ class $Handles {
   }
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted || ($unwound && $settle())) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
 
 const $HC = new $Handles("an exported class instance", false, null);
 let $cls0 = null;
@@ -380,10 +442,18 @@ function $outgoing(e) {
 class $C0 {
   constructor(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[0](this, t2);
+        let r;
+        try {
+          r = $E[0](this, t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
         $HC.pair(this, r, null);
       } catch (e) {
         throw $outgoing(e);
@@ -394,9 +464,17 @@ class $C0 {
   }
   get n() {
     const a = [];
+    $checkLive();
     try {
       const t1 = $HC.unwrap(this, $C0, "Arr");
-      const r = $E[1](this, t1);
+      let r;
+      try {
+        r = $E[1](this, t1);
+      } catch (e) {
+        $unwound = [e, $unwound];
+        $dead();
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
@@ -406,10 +484,18 @@ class $C0 {
 
 const $X0 = function Reply(...a) {
   if (a.length >= 1) {
+    $checkLive();
     try {
       const t1 = a[0];
       const t2 = $int(t1, 0, 4294967295, "u32");
-      const r = $E[2](t2);
+      let r;
+      try {
+        r = $E[2](t2);
+      } catch (e) {
+        $unwound = [e, $unwound];
+        $dead();
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
@@ -421,10 +507,18 @@ const $X0 = function Reply(...a) {
 const $N1 = {
   thrice(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[4](t2);
+        let r;
+        try {
+          r = $E[4](t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -438,10 +532,18 @@ const $N2 = {
   new: $N1,
   twice(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[3](t2);
+        let r;
+        try {
+          r = $E[3](t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -459,7 +561,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls1 = $class(globalThis.Any?.Vec?.Bool);
   $cls2 = $class($m0.Unit?.in);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": {  },
+    "tw:glue": { throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

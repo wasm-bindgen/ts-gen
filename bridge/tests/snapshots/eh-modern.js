@@ -302,6 +302,56 @@ function $liftUtf8(s, p, len) {
   return $td.decode(u8.subarray(p, p + len));
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
+}
+
 
 let $L = null;
 let $S = null;
@@ -334,7 +384,9 @@ function $f0(w0_0, w1_0) {
     return r;
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    throw new WebAssembly.Exception($tag0, $h1(e));
+    const t = $h1(e);
+    if ($aborted || ($unwound && $dead())) throw e;
+    throw new WebAssembly.Exception($tag0, t);
   }
 }
 
@@ -357,7 +409,9 @@ function $f2(w0_0, w1_0, w1_1) {
     return t3;
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    throw new WebAssembly.Exception($tag0, $h1(e));
+    const t = $h1(e);
+    if ($aborted || ($unwound && $dead())) throw e;
+    throw new WebAssembly.Exception($tag0, t);
   }
 }
 

@@ -1,11 +1,15 @@
-import { assert, collect, bridge } from "./harness.mjs";
+import { assert, collect, bridge, another, trap as unreachable } from "./harness.mjs";
 
 class Api {
   constructor() {
     this.resolvers = [];
   }
   later() {
+    this.broken?.();
     return new Promise((r) => this.resolvers.push(r));
+  }
+  fail() {
+    this.failing();
   }
   see(job, me) {
     this.seen = [job, me];
@@ -125,22 +129,6 @@ j.seen = null;
 await collect();
 assert.deepEqual([drops(), freed()], [3, 3]);
 
-// A waker and a parked call are both a future's listeners, each run when
-// it settles: a wake that traps doesn't leave the call parked.
-const m = new Api();
-app.share(m);
-app.listen(1);
-app.listen(2);
-const woke = app.peek();
-app.listen(4);
-let trap;
-process.once("unhandledRejection", (e) => (trap = e));
-m.resolvers[0](7);
-assert.equal(await woke, 1);
-await new Promise((r) => setTimeout(r, 0));
-assert.equal(instance.exports["test:woken"](), 7);
-assert.ok(trap instanceof WebAssembly.RuntimeError);
-
 // A suspension that can't suspend leaves nothing behind: scratch is as it
 // was, and its future has no listener of it, however often it's tried.
 const n = new Api();
@@ -154,5 +142,74 @@ const still = app.peek();
 n.resolvers[0](0);
 assert.equal(await still, 1);
 
+// On a resumed stack, what an import throws is mapped and folded as on any
+// other, the trap of a module of the host's own included.
+{
+  const boom = () => {
+    throw new TypeError("boom");
+  };
+  const after = (failing, broken) => {
+    const api = new Api();
+    const p = app.after(api);
+    Object.assign(api, { failing, broken });
+    api.resolvers[0](1);
+    return p;
+  };
+  assert.equal(await after(boom, boom), 211);
+  assert.equal(await after(unreachable, boom), 209);
+  assert.equal(await after(boom, unreachable), 211);
+}
+
 assert.deepEqual(scratchUse(), empty);
+
+const trapped = (e) => e instanceof WebAssembly.RuntimeError && e.message === "unreachable";
+const terminated = (e) => e instanceof Error && e.message === "Module terminated";
+const tick = () => new Promise((r) => setTimeout(r, 0));
+// A call that traps on a resumed stack rejects with the trap, which
+// terminates the instance there (§15): no entry is entered again, and the
+// calls still parked reject where that's first seen, their stacks left.
+{
+  const m = await another();
+  const inst = m.instantiate(compile("lang.wasm"), compile("bridge.wasm"));
+  const api = new Api();
+  const doomed = m.app.doom(api);
+  const waiting = new Api();
+  const parked = m.app.run(waiting);
+  let settled = false;
+  parked.then(null, () => (settled = true));
+  api.resolvers[0](1);
+  await assert.rejects(doomed, trapped);
+  await tick();
+  assert.equal(settled, false);
+  assert.throws(() => m.app.share(new Api()), terminated);
+  await assert.rejects(parked, terminated);
+  await assert.rejects(m.app.run(new Api()), terminated);
+  waiting.resolvers[0](1);
+  waiting.resolvers[1](1);
+  await tick();
+  assert.equal(inst.exports["test:woken"](), 0);
+}
+
+// A waker and a parked call are both a future's listeners, each run when
+// it settles. A wake that traps terminates the instance too: the wakers
+// after it don't run, and the call parked beside it rejects.
+{
+  const m = await another();
+  const inst = m.instantiate(compile("lang.wasm"), compile("bridge.wasm"));
+  const api = new Api();
+  m.app.share(api);
+  m.app.listen(1);
+  m.app.listen(2);
+  const woke = m.app.peek();
+  m.app.listen(4);
+  let trap;
+  process.once("unhandledRejection", (e) => (trap = e));
+  api.resolvers[0](7);
+  await assert.rejects(woke, terminated);
+  await tick();
+  assert.equal(inst.exports["test:woken"](), 3);
+  assert.ok(trapped(trap));
+  assert.throws(() => m.app.share(new Api()), terminated);
+}
+
 console.log("ok");

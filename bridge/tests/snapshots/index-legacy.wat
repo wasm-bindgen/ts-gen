@@ -8,6 +8,7 @@
   (import "tw:glue" "r2" (func $r2 (param externref) (result i32)))
   (import "tw:glue" "ig3" (func $ig3 (result externref externref)))
   (import "tw:glue" "ig4" (func $ig4 (param externref i32)))
+  (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (type $ft0 (func (param i32) (result i32)))
   (memory $m (export "memory") 1)
   (table $st (export "table") 0 externref)
@@ -310,6 +311,11 @@
   (func (export "unit_slot") (result i32) (i32.const 128))
   (func (export "true_slot") (result i32) (i32.const 130))
   (func (export "false_slot") (result i32) (i32.const 131))
+  (func (export "rethrow_uncatchable") (param $e externref)
+    try
+      (call $throw_value (local.get $e))
+    catch_all
+    end)
   (global $base (export "base") (mut i32) (i32.const 0))
   (global $tbase (export "tbase") (mut i32) (i32.const 0))
   (global $suspended (export "suspended") (mut i32) (i32.const 0))

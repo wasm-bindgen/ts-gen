@@ -921,18 +921,15 @@ fn no_protocol_name_is_left_at_its_default() {
         TRY_UNBOX,
         NEW,
         ARR,
-        IS_NULLISH,
-        IS_UNDEFINED,
-        UNIT,
-        TRUE,
-        FALSE,
+        IS,
+        CONST,
         TAG,
         FUTURE,
         LOOP,
         RET,
         ERR,
     ];
-    let trampoline = call_export("fn(u8)->u8 throws E");
+    let trampoline = call_export("fn(u8)->u8|throws:E");
     for throws in ["tag", "js", "status"] {
         let mut profile = format!("all-linear\nthrows = {throws}\n");
         for name in groups.iter().copied().chain([trampoline.as_str()]) {
@@ -958,7 +955,7 @@ fn no_protocol_name_is_left_at_its_default() {
         for name in ["x:js/global", "x:box", "x:unbox", "x:call", "x:future"] {
             assert!(has(name), "{throws}: no `{name}`");
         }
-        assert!(has("x:call:fn(u8)->u8 throws E"), "{throws}");
+        assert!(has("x:call:fn(u8)->u8|throws:E"), "{throws}");
         assert_eq!(has("x:tag"), throws == "tag", "{throws}");
         assert_eq!(has("x:err"), throws != "tag", "{throws}");
         // The status of an operation is its default group's (§15).
@@ -966,7 +963,7 @@ fn no_protocol_name_is_left_at_its_default() {
             let b = at(member(&out, "g(U8?)"), "sig.params[0].repr");
             assert_eq!(*at(b, "box.status"), Json::Bool(false));
             assert_eq!(*at(b, "unbox.status"), Json::Bool(true));
-            assert_eq!(*at(&out, "status.take"), import("x:err", ""));
+            assert_eq!(*at(&out, "status.take"), import("x:err", ERR_GET));
             let Json::Arr(groups) = at(&out, "status.groups") else {
                 panic!("no groups")
             };

@@ -437,9 +437,15 @@ pub fn generate_opts(
     }
     if profile.throws == Throws::Status {
         glue_imports.push("jstag: WebAssembly.JSTag".into());
-        if profile.termination_flag {
-            glue_imports.push("terminated: () => $dead()".into());
-        }
+        let flag = if profile.termination_flag {
+            " || $flag()"
+        } else {
+            ""
+        };
+        glue_imports.push(format!(
+            "terminated: () => ({}{flag} ? 1 : 0)",
+            js::TERMINATED
+        ));
     }
     if entries.iter().any(|e| e.root.is_some())
         || plan
@@ -455,6 +461,17 @@ pub fn generate_opts(
     check_exports(&l, &f, &plan, &g, &m)?;
 
     w.allocn = g.allocn;
+    // What unwinds a call into the language is tested through the bridge
+    // module (§15): an entry, the allocator, a wake, a tick or a drop.
+    let enters = !g.entries.is_empty()
+        || profile.memory.is_some()
+        || listens
+        || g.loops
+        || !g.drops.is_empty();
+    w.uncatchable = enters;
+    if enters {
+        glue_imports.push("throw_value: $throwValue".into());
+    }
     let lang_allocs = m.imports.iter().any(|i| {
         i.module == protocol::TABLE
             && [
@@ -506,28 +523,56 @@ pub fn generate_opts(
         js,
         "let $L = null;\nlet $S = null;\nlet $B = null;\nlet $X = null;\nconst $E = [];"
     );
-    // Every entry point calls $checkLive (§15); entries arrive with exports.
+    // Every call into the language checks that it hasn't terminated (§15):
+    // by what unwound a call into it, judged here at the latest, or by the
+    // language's own flag, which arrives with its exports. A check that
+    // can't judge throws, which refuses the call.
     if profile.termination_flag {
-        let _ = writeln!(js, "let $checkLive = () => {{}};");
-        let _ = writeln!(js, "let $dead = () => 0;");
+        let _ = writeln!(js, "let $flag = () => false;");
     }
-    // Finalizers skip the drop once the language has terminated (§15).
-    let live = if profile.termination_flag {
-        "  try {\n    $checkLive();\n  } catch {\n    return;\n  }\n"
-    } else {
-        ""
+    if !g.entries.is_empty() || listens || g.loops || profile.jspi || !g.drops.is_empty() {
+        let seen = "$aborted || ($unwound && $settle())";
+        // Under JSPI the calls in flight reject where it's first seen,
+        // their stacks left parked (§16).
+        let terminate = |indent: &str| {
+            if profile.jspi {
+                format!("\n{indent}$terminate(e);")
+            } else {
+                String::new()
+            }
+        };
+        let _ = if profile.termination_flag {
+            // The flag is set again: its write may have failed.
+            writeln!(
+                js,
+                "function $checkLive() {{\n  if ({seen}) {{\n    try {{\n      $setDead();\n    }} catch {{}}\n  }} else if (!$flag()) {{\n    return;\n  }}\n  const e = new Error(\"Module terminated\");{}\n  throw e;\n}}",
+                terminate("  ")
+            )
+        } else {
+            writeln!(
+                js,
+                "function $checkLive() {{\n  if ({seen}) {{\n    const e = new Error(\"Module terminated\");{}\n    throw e;\n  }}\n}}",
+                terminate("    ")
+            )
+        };
+    }
+    // What unwinds the call is recorded first, which needs no stack (§15).
+    let entered = |call: String| {
+        format!("  try {{\n    {call};\n  }} catch (e) {{\n    $unwound = [e, $unwound];\n    $dead();\n    throw e;\n  }}")
     };
     if listens || g.loops || profile.jspi {
-        let live = if profile.termination_flag {
-            "try {\n    $checkLive();\n    return true;\n  } catch {\n    return false;\n  }"
-        } else {
-            "return true;"
-        };
-        let _ = writeln!(js, "function $live() {{\n  {live}\n}}");
+        let _ = writeln!(
+            js,
+            "function $live() {{\n  try {{\n    $checkLive();\n    return true;\n  }} catch {{\n    return false;\n  }}\n}}"
+        );
     }
     if listens {
         let wake = prop("$X", profile.name(protocol::FUTURE_WAKE));
-        let _ = writeln!(js, "function $wake(w) {{\n  if ($live()) {wake}(w);\n}}");
+        let _ = writeln!(
+            js,
+            "function $wake(w) {{\n  if (!$live()) return;\n{}\n}}",
+            entered(format!("{wake}(w)"))
+        );
     }
     if profile.jspi {
         // Once the language has terminated (§15), a parked stack stays
@@ -546,7 +591,12 @@ pub fn generate_opts(
         );
     }
     if !g.drops.is_empty() {
-        let _ = writeln!(js, "function $drop(name, h) {{\n{live}  $X[name](h);\n}}");
+        // Finalizers skip the drop once the language has terminated (§15).
+        let _ = writeln!(
+            js,
+            "function $drop(name, h) {{\n  try {{\n    $checkLive();\n  }} catch {{\n    return;\n  }}\n{}\n}}",
+            entered("$X[name](h)".into())
+        );
     }
     js.push('\n');
     for h in &g.handles {
@@ -994,20 +1044,12 @@ fn instantiate(
         } else {
             format!("{g}.value")
         };
-        // Under JSPI the calls in flight reject where it's first seen,
-        // their stacks left parked (§16).
-        let terminate = if p.jspi { "$terminate(e);\n      " } else { "" };
+        let _ = writeln!(s, "  $flag = () => {state} !== {};", protocol::LIVE);
         let _ = writeln!(
             s,
-            "  $dead = () => ({state} !== {} ? 1 : 0);",
-            protocol::LIVE
+            "  $setDead = () => {{\n    {state} = {};\n  }};",
+            protocol::TERMINATED_STATE
         );
-        let _ = writeln!(s, "  $checkLive = () => {{");
-        let _ = writeln!(s, "    if ($dead()) {{");
-        let _ = writeln!(s, "      const e = new Error(\"Module terminated\");");
-        let _ = writeln!(s, "      {terminate}throw e;");
-        let _ = writeln!(s, "    }}");
-        let _ = writeln!(s, "  }};");
     }
     let _ = writeln!(s, "  return instance;");
     s.push_str("}\n\n");

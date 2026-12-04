@@ -58,6 +58,15 @@ function $isInstance(v, C) {
   }
 }
 
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
+}
+
 function $isObject(v) {
   return (typeof v === "object" && v !== null) || typeof v === "function";
 }
@@ -65,6 +74,20 @@ function $isObject(v) {
 function $array(v, what) {
   if (!Array.isArray(v)) $fail(what, v);
   return v;
+}
+
+// The error message of a caught value (IR.md §15): `String(err)` runs
+// user code, so it's guarded.
+function $message(e) {
+  try {
+    const m = e !== null && e !== undefined ? e.message : undefined;
+    if (typeof m === "string" && m !== "") return m;
+  } catch {}
+  try {
+    const s = String(e);
+    if (s !== "") return s;
+  } catch {}
+  return "unknown error";
 }
 
 // A memory and its externref table, as the glue reads and writes them.
@@ -119,8 +142,13 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -130,7 +158,13 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -325,6 +359,15 @@ class $Handles {
   }
 }
 
+// A language error as its JS error class (§15).
+function $construct(C, msg, props) {
+  const e = C === globalThis.DOMException ? new C(msg, props.name) : new C(msg);
+  for (const k in props) {
+    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
+  }
+  return e;
+}
+
 // The cleanup stack (IR.md §15): `kind, ptr, size, align` records of the
 // allocations conversions make, memory (0), table slots (1), or the `size`
 // strings of an `arr<str>` at `ptr` (2), below `n`.
@@ -461,32 +504,176 @@ function $liftUtf8(s, p, len) {
   return $td.decode(u8.subarray(p, p + len));
 }
 
+// A future the language holds (IR.md §16): a promise, with its state and
+// raw settlement kept for the language's synchronous reads. `check` is a
+// `future<never>`'s rule, which rejects a resolution.
+class $Future {
+  constructor(promise, check, cancel) {
+    this.promise = promise;
+    this.state = 0;
+    this.value = undefined;
+    this.listeners = null;
+    this.cancel = cancel;
+    promise.then(
+      (v) => {
+        if (check) {
+          try {
+            check(v);
+          } catch (e) {
+            return this.settle(2, e);
+          }
+        }
+        this.settle(1, v);
+      },
+      (e) => this.settle(2, e),
+    );
+  }
+
+  settle(state, value) {
+    this.state = state;
+    this.value = value;
+    this.cancel = null;
+    const ls = this.listeners;
+    if (!ls) return;
+    // Each is taken off as it fires, so a wake can still remove one that
+    // hasn't, and one that throws doesn't keep the rest from firing.
+    let failed = false;
+    let error;
+    for (const [w, l] of ls) {
+      ls.delete(w);
+      try {
+        l === true ? $wake(w) : l.fire(this);
+      } catch (e) {
+        if (!failed) error = e;
+        failed = true;
+      }
+    }
+    this.listeners = null;
+    if (failed) throw error;
+  }
+}
+
+function $future(v, check, cancel) {
+  return v instanceof $Future ? v : new $Future(Promise.resolve(v), check ?? null, cancel ?? null);
+}
+
+// A synchronous throw folded into a rejected future (§16).
+function $rejected(e) {
+  return new $Future(Promise.reject(e), null, null);
+}
+
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
+}
+
+function $promise(v) {
+  return v instanceof $Future ? v.promise : v;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
-let $checkLive = () => {};
-let $dead = () => 0;
+let $flag = () => false;
+function $checkLive() {
+  if ($aborted || ($unwound && $settle())) {
+    try {
+      $setDead();
+    } catch {}
+  } else if (!$flag()) {
+    return;
+  }
+  const e = new Error("Module terminated");
+  throw e;
+}
 function $drop(name, h) {
   try {
     $checkLive();
   } catch {
     return;
   }
-  $X[name](h);
+  try {
+    $X[name](h);
+  } catch (e) {
+    $unwound = [e, $unwound];
+    $dead();
+    throw e;
+  }
 }
 
 const $H0 = new $Handles("a `fn(u32)->u32` function", true, "tw:drop:fn(u32)->u32");
+const $H1 = new $Handles("a `fn(u32)` function", true, "tw:drop:fn(u32)");
 let $cls0 = null;
+// tag:err
+const $tag0 = new WebAssembly.Tag({ parameters: ["i32", "externref"] });
 
 function $h2(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H0.call(f);
   $checkLive();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    const r = $E[0](env, t1);
+    let r;
+    try {
+      r = $E[0](env, t1);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
     return (r >>> 0);
   } catch (e) {
     throw $outgoing(e);
@@ -500,7 +687,36 @@ function $h1(env) {
   });
 }
 
-function $h3(v, cx) {
+function $h4(f, h, a0) {
+  const env = f[$flagged] === undefined ? h : $H1.call(f);
+  $checkLive();
+  try {
+    const t1 = $int(a0, 0, 4294967295, "u32");
+    try {
+      $E[1](env, t1);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
+  } catch (e) {
+    throw $outgoing(e);
+  }
+}
+
+function $h3(env) {
+  return $H1.wrap(env, () => {
+    const f = function (a0) { return $h4(f, env, a0); };
+    return f;
+  });
+}
+
+function $h5(e) {
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
+  return [-1, $message(e)];
+}
+
+function $h6(v, cx) {
   $array(v, "Target[]");
   const n = v.length;
   const x0 = n ? $L.talloc(n * 1, cx) : 0;
@@ -511,6 +727,14 @@ function $h3(v, cx) {
     $L.table.set(x + 0, t1);
   }
   return [x0, n];
+}
+
+function $h7(arm, m) {
+  const msg = m == null ? "" : String(m);
+  switch (arm) {
+    case 1: return $construct(globalThis.TypeError, msg, {  });
+  }
+  return new Error(msg);
 }
 
 // ("tw:js/global", "Target#on(fn(u32)->u32)")
@@ -532,8 +756,35 @@ function $f2(w0_0) {
   $H0.destroy(w0_0);
 }
 
+// ("tw:js/global", "Target#each(fn(u32))")
+function $f3(w0_0, w1_0) {
+  const t1 = $h3(w1_0);
+  try {
+    w0_0.each(t1);
+  } catch (e) {
+    if (e instanceof WebAssembly.Exception) throw e;
+    const t = $h5(e);
+    if ($aborted || ($unwound && $dead())) throw e;
+    throw new WebAssembly.Exception($tag0, t);
+  }
+}
+
+// ("tw:js/global", "Target#soon(fn(u32))")
+function $f4(w0_0, w1_0) {
+  const t1 = $h3(w1_0);
+  try {
+    const r = w0_0.soon(t1);
+    const t2 = $future(r);
+    return t2;
+  } catch (e) {
+    if ($aborted || ($unwound && $dead())) throw e;
+    return $rejected(e);
+  }
+}
+
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
+    if (e.is($tag0)) return $h7(e.getArg($tag0, 0), e.getArg($tag0, 1));
   }
   return e;
 }
@@ -546,7 +797,13 @@ const $N0 = {
         const t2 = $instance(t1, $cls0, "Target");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        $E[1](t2, t4);
+        try {
+          $E[2](t2, t4);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
       } catch (e) {
         throw $outgoing(e);
       }
@@ -557,7 +814,13 @@ const $N0 = {
   forget(...a) {
     $checkLive();
     try {
-      $E[2]();
+      try {
+        $E[3]();
+      } catch (e) {
+        $unwound = [e, $unwound];
+        $dead();
+        throw e;
+      }
     } catch (e) {
       throw $outgoing(e);
     }
@@ -576,7 +839,14 @@ const $N0 = {
         const t5 = t4[0];
         const t6 = t4[1];
         cx.n = cxm;
-        const r = $E[3](t2, t5, t6);
+        let r;
+        try {
+          r = $E[4](t2, t5, t6);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $release(cx, cxm);
@@ -598,7 +868,13 @@ const $N0 = {
         const t5 = a[1];
         const t6 = $instance(t5, $cls0, "Target");
         cx.n = cxm;
-        $E[4](t3, t4, t6);
+        try {
+          $E[5](t3, t4, t6);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
       } catch (e) {
         $release(cx, cxm);
         throw $outgoing(e);
@@ -610,7 +886,14 @@ const $N0 = {
   kept(...a) {
     $checkLive();
     try {
-      const r = $E[5]();
+      let r;
+      try {
+        r = $E[6]();
+      } catch (e) {
+        $unwound = [e, $unwound];
+        $dead();
+        throw e;
+      }
       const t1 = r[0];
       const t2 = r[1];
       try {
@@ -629,11 +912,18 @@ const $N0 = {
       const cxm = cx.n;
       try {
         const t1 = a[0];
-        const t2 = $h3(t1, cx);
+        const t2 = $h6(t1, cx);
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
         cx.n = cxm;
-        const r = $E[6](t2[0], t2[1], t4);
+        let r;
+        try {
+          r = $E[7](t2[0], t2[1], t4);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
         return r;
       } catch (e) {
         $release(cx, cxm);
@@ -642,10 +932,82 @@ const $N0 = {
     }
     throw new TypeError("`pick` doesn't match its arguments");
   },
+  nested(...a) {
+    if (a.length >= 2) {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $instance(t1, $cls0, "Target");
+        const t3 = a[1];
+        const t4 = $int(t3, 0, 4294967295, "u32");
+        let r;
+        try {
+          r = $E[8](t2, t4);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`nested` doesn't match its arguments");
+  },
+  folded(...a) {
+    if (a.length >= 2) {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $instance(t1, $cls0, "Target");
+        const t3 = a[1];
+        const t4 = $int(t3, 0, 4294967295, "u32");
+        let r;
+        try {
+          r = $E[9](t2, t4);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`folded` doesn't match its arguments");
+  },
+  last(...a) {
+    try {
+      $checkLive();
+      try {
+        let r;
+        try {
+          r = $E[10]();
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return $promise(r);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
   terminate(...a) {
     $checkLive();
     try {
-      $E[7]();
+      try {
+        $E[11]();
+      } catch (e) {
+        $unwound = [e, $unwound];
+        $dead();
+        throw e;
+      }
     } catch (e) {
       throw $outgoing(e);
     }
@@ -659,7 +1021,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Target);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": {  },
+    "tw:glue": { throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -669,27 +1031,33 @@ export function instantiate(language, bridge, imports = {}) {
     "tw:js/global": {
       "Target#on(fn(u32)->u32)": $f0,
       "Target#fire(u32)": $f1,
+      "Target#each(fn(u32))": $f3,
+      "Target#soon(fn(u32))": $f4,
     },
     "tw:destroy": {
       "fn(u32)->u32": $f2,
     },
+    "tw:tag": {
+      "err": $tag0,
+    },
   });
   $X = instance.exports;
   $E[0] = $X["tw:call:fn(u32)->u32"];
-  $E[1] = $X["app.listen(Target,u32)"];
-  $E[2] = $X["app.forget()"];
-  $E[3] = $X["app.guarded(Target,str)"];
-  $E[4] = $X["app.keep(str,Target)"];
-  $E[5] = $X["app.kept()"];
-  $E[6] = $X["app.pick(arr<Target>,u32)"];
-  $E[7] = $X["app.terminate()"];
+  $E[1] = $X["tw:call:fn(u32)"];
+  $E[2] = $X["app.listen(Target,u32)"];
+  $E[3] = $X["app.forget()"];
+  $E[4] = $X["app.guarded(Target,str)"];
+  $E[5] = $X["app.keep(str,Target)"];
+  $E[6] = $X["app.kept()"];
+  $E[7] = $X["app.pick(arr<Target>,u32)"];
+  $E[8] = $X["app.nested(Target,u32)"];
+  $E[9] = $X["app.folded(Target,u32)"];
+  $E[10] = $X["app.last()"];
+  $E[11] = $X["app.terminate()"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
-  $dead = () => ($L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0 ? 1 : 0);
-  $checkLive = () => {
-    if ($dead()) {
-      const e = new Error("Module terminated");
-      throw e;
-    }
+  $flag = () => $L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0;
+  $setDead = () => {
+    $L.u8()[Number(instance.exports["tw:terminated"].value)] = 1;
   };
   return instance;
 }

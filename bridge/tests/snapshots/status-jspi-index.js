@@ -102,8 +102,13 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -113,7 +118,13 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -277,6 +288,71 @@ class $Future {
   }
 }
 
+function $future(v, check, cancel) {
+  return v instanceof $Future ? v : new $Future(Promise.resolve(v), check ?? null, cancel ?? null);
+}
+
+// A synchronous throw folded into a rejected future (§16).
+function $rejected(e) {
+  return new $Future(Promise.reject(e), null, null);
+}
+
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
+}
+
 // The promise the next JSPI suspension waits on (§16): a `tw:future`
 // suspend parks one, and the bridge module's `wait` takes it.
 let $parked = null;
@@ -313,6 +389,13 @@ function $unstash(k) {
 // The rejections of the promising calls in flight.
 const $calls = new Set();
 
+// Rejects every promising call in flight with the termination error `e`,
+// leaving their stacks parked (§15, §16).
+function $terminate(e) {
+  for (const reject of $calls) reject(e);
+  $calls.clear();
+}
+
 // An export or callback returning a future, called through JSPI (§16):
 // its future settles as the call's promise does. A first suspension
 // returns to whatever was running, so the scratch base it was running on
@@ -346,6 +429,9 @@ function $promising(f) {
           // Nothing runs under a promise reaction, so a depth left is a
           // resumed call's that trapped.
           if ($B.depth?.()) $B.unwound(0);
+          // What unwound the call's stack surfaces here, and no sooner.
+          $unwound = [e, $unwound];
+          $dead();
           reject($outgoing(e));
         },
       );
@@ -378,8 +464,20 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted || ($unwound && $settle())) {
+    const e = new Error("Module terminated");
+    $terminate(e);
+    throw e;
+  }
+}
 function $live() {
-  return true;
+  try {
+    $checkLive();
+    return true;
+  } catch {
+    return false;
+  }
 }
 // Resumes a parked suspension with `v` (§16).
 function $resume(r, v) {
@@ -404,25 +502,37 @@ function $f8(w0_0) {
   return t1;
 }
 
+// ("tw:js/global", "Probe#later()")
+function $f9(w0_0) {
+  try {
+    const r = w0_0.later();
+    const t1 = $future(r);
+    return t1;
+  } catch (e) {
+    if ($aborted || ($unwound && $dead())) throw e;
+    return $rejected(e);
+  }
+}
+
 // ("tw:future", "new")
-function $f9() {
+function $f10() {
   return $newFuture();
 }
 
-function $f9$s() {
+function $f10$s() {
   $spillCheck();
-  const r = $f9();
+  const r = $f10();
   $B.push_ref(r[1]);
   return r[0];
 }
 
 // ("tw:future", "resolve<u32>")
-function $f10(w0_0, w1_0) {
+function $f11(w0_0, w1_0) {
   $resolver(w0_0).resolve((w1_0 >>> 0));
 }
 
 // ("tw:err", "set:KvError")
-function $f13(arm, m) {
+function $f14(arm, m) {
   $B.pending_set(() => $h1(arm, m));
 }
 
@@ -435,6 +545,7 @@ const $N0 = {
   run(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         const dp = $B.depth();
         try {
           const t1 = a[0];
@@ -451,14 +562,35 @@ const $N0 = {
       return Promise.reject(e);
     }
   },
+  soon(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        const dp = $B.depth();
+        try {
+          const t1 = a[0];
+          const t2 = $instance(t1, $cls0, "Probe");
+          const r = $E[1](t2);
+          return $promise(r);
+        } catch (e) {
+          $B.unwound(dp);
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`soon` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
   find(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         const dp = $B.depth();
         try {
           const t1 = a[0];
           const t2 = $int(t1, 0, 4294967295, "u32");
-          const r = $E[1](t2);
+          const r = $E[2](t2);
           return $promise(r);
         } catch (e) {
           $B.unwound(dp);
@@ -478,7 +610,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Probe);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { u8: $f8, ig9: $f9$s, ig10: $f10, ig13: $f13, spill_fault: $spillFault, throw_thunk: $throwThunk, jstag: WebAssembly.JSTag, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon },
+    "tw:glue": { u8: $f8, u9: $f9, ig10: $f10$s, ig11: $f11, ig14: $f14, spill_fault: $spillFault, throw_thunk: $throwThunk, jstag: WebAssembly.JSTag, terminated: () => ($aborted || ($unwound && $dead()) ? 1 : 0), wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -497,22 +629,25 @@ export function instantiate(language, bridge, imports = {}) {
     },
     "tw:js/global": {
       "Probe#size()": $B.ix8,
+      "Probe#later()": $B.ix9,
     },
     "tw:future": {
-      "new": $B.ix9,
-      "resolve<u32>": $B.ix10,
+      "new": $B.ix10,
+      "resolve<u32>": $B.ix11,
     },
     "tw:err": {
-      "get:": $B.ix11,
-      "set:": $B.ix12,
-      "set:KvError": $B.ix13,
+      "get:": $B.ix12,
+      "set:": $B.ix13,
+      "set:KvError": $B.ix14,
     },
   });
   $X = instance.exports;
   $B.entries.set(0, $X["app.run(Probe)"]);
   $E[0] = $promising($B.p0);
-  $B.entries.set(1, $X["app.find(u32)"]);
+  $B.entries.set(1, $X["app.soon(Probe)"]);
   $E[1] = $promising($B.p1);
+  $B.entries.set(2, $X["app.find(u32)"]);
+  $E[2] = $promising($B.p2);
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

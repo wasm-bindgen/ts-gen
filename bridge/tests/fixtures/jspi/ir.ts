@@ -5,6 +5,7 @@ class Base {}
 class Api {
   later(): future<u32>;
   see(job: Job, me: Any);
+  fail(): u32 throws;
 }
 
 export namespace app {
@@ -18,6 +19,8 @@ export namespace app {
   lowest(api: Api): future<u32>;
   empty(): future<u32>;
   plus(n: u32): fn(Api) -> future<u32>;
+  after(api: Api): future<u32>;
+  doom(api: Api): future<u32>;
 }
 
 export class Task {

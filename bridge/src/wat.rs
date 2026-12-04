@@ -32,6 +32,9 @@ pub struct Wat<'a, 'b> {
     pub js_string: bool,
     /// Whether the glue lowers `arr<str>` through `allocn`.
     pub allocn: bool,
+    /// Whether the glue tests what unwound a call into the language
+    /// through `rethrow_uncatchable`.
+    pub uncatchable: bool,
     /// Whether the bridge allocates table slots, or the language imports
     /// the allocator: the allocator and its exports are emitted (§14).
     pub table_alloc: bool,
@@ -149,6 +152,7 @@ impl<'a, 'b> Wat<'a, 'b> {
             js_string: false,
             entries: Vec::new(),
             allocn: false,
+            uncatchable: false,
             table_alloc: false,
             jspi: false,
             roots: 0,
@@ -1172,11 +1176,8 @@ impl<'a, 'b> Wat<'a, 'b> {
         let zeros: Vec<String> = all.iter().map(|v| self.zero(v)).collect();
         // A terminated module reports nothing: it traps where it would
         // have thrown, as wasm-bindgen's catch handlers do.
-        let terminated = self.l.profile.termination_flag;
         let guard = |fb: &mut Fb| {
-            if terminated {
-                fb.op("(if (call $terminated) (then unreachable))");
-            }
+            fb.op("(if (call $terminated) (then unreachable))");
         };
         if single {
             fb.op("(call $spill_check)");
@@ -1974,12 +1975,16 @@ impl<'a, 'b> Wat<'a, 'b> {
                 s,
                 "  (import \"{GLUE}\" \"jstag\" (tag $js (param externref)))"
             );
-            if self.l.profile.termination_flag {
-                let _ = writeln!(
-                    s,
-                    "  (import \"{GLUE}\" \"terminated\" (func $terminated (result i32)))"
-                );
-            }
+            let _ = writeln!(
+                s,
+                "  (import \"{GLUE}\" \"terminated\" (func $terminated (result i32)))"
+            );
+        }
+        if self.uncatchable {
+            let _ = writeln!(
+                s,
+                "  (import \"{GLUE}\" \"throw_value\" (func $throw_value (param externref)))"
+            );
         }
         if let Some(a) = &a16 {
             let _ = writeln!(s, "  (import \"wasm:js-string\" \"length\" (func $js_length (param externref) (result i32)))");
@@ -2115,6 +2120,12 @@ impl<'a, 'b> Wat<'a, 'b> {
         }
         if self.allocn {
             s.push_str(ALLOCN);
+        }
+        if self.uncatchable {
+            s.push_str(match self.l.profile.eh {
+                Eh::Modern => RETHROW_UNCATCHABLE,
+                Eh::Legacy => RETHROW_UNCATCHABLE_LEGACY,
+            });
         }
         if self.jspi {
             // A suspension that can't suspend throws (a `SuspendError`
@@ -2623,6 +2634,23 @@ const JSPI: &str = r#"  (global $base (export "base") (mut i32) (i32.const 0))
   (func $leave
     (if (global.get $suspended)
       (then (call $restore (i32.const {SP}) (i32.const 0)) (global.set $suspended (i32.const 0)){LEAVE})))
+"#;
+
+/// `rethrow_uncatchable(e)`: throws `e` under a handler, through the
+/// glue's `throw_value`. It returns when Wasm catches `e`, and unwinds
+/// with what it can't catch: a trap, or an exception the engine makes
+/// uncatchable. The glue tests what unwound a call into the language with
+/// it (§15).
+const RETHROW_UNCATCHABLE: &str = r#"  (func (export "rethrow_uncatchable") (param $e externref)
+    (block $caught (try_table (catch_all $caught) (call $throw_value (local.get $e)))))
+"#;
+
+/// `rethrow_uncatchable(e)` under legacy EH.
+const RETHROW_UNCATCHABLE_LEGACY: &str = r#"  (func (export "rethrow_uncatchable") (param $e externref)
+    try
+      (call $throw_value (local.get $e))
+    catch_all
+    end)
 "#;
 
 /// `allocn(q, n)`: `n` language allocations in one call, from the sizes

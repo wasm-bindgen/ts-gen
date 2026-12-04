@@ -1,4 +1,4 @@
-import { assert, bridge } from "./harness.mjs";
+import { assert, bridge, trap } from "./harness.mjs";
 
 class Kv {
   constructor() {
@@ -32,6 +32,13 @@ kv.next = throwing(new TypeError("t"));
 assert.deepEqual(ex.get(kv, "k"), [1, "t"]);
 kv.next = "v";
 assert.deepEqual(ex.get(kv, "k"), [0, "v"]);
+
+// What the host throws on its own is mapped whatever it is: the trap of a
+// module of its own, or a `RuntimeError` it makes.
+kv.next = trap;
+assert.deepEqual(ex.get(kv, "k"), [-1, "unreachable"]);
+kv.next = throwing(new WebAssembly.RuntimeError("made"));
+assert.deepEqual(ex.get(kv, "k"), [-1, "made"]);
 
 // A caught and rethrown unknown exception keeps its identity.
 {

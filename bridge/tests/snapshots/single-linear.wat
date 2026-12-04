@@ -1,6 +1,7 @@
 (module
   (import "tw:glue" "spill_fault" (func $fault (param i32)))
   (import "tw:glue" "throw_thunk" (func $throw_thunk (param externref)))
+  (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (type $ft0 (func (param i32 i32) (result i32)))
   (type $ft1 (func (param i32 i32) (result i32)))
   (type $ft2 (func (param i32) (result i32)))
@@ -131,6 +132,8 @@
     (global.set $depth (local.get $d))
     (call $spill_reset)
     (if (i32.eqz (local.get $d)) (then (call $unit_reset))))
+  (func (export "rethrow_uncatchable") (param $e externref)
+    (block $caught (try_table (catch_all $caught) (call $throw_value (local.get $e)))))
   (table $entries (export "entries") 5 funcref)
   (func $e0 (export "e0") (param $p0 i32) (param $p1 i32) (result i32 i32)
     (local $l1 i32)

@@ -11,6 +11,7 @@ class Probe {
   me(): Probe;
   touch();
   on(cb: fn(u32) -> u32);
+  later(): future<u32>;
 }
 
 class Base {

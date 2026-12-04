@@ -157,8 +157,13 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -168,7 +173,13 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -443,6 +454,62 @@ function $bigOf(limbs) {
   let v = 0n;
   for (let i = limbs.length; i-- > 0; ) v = (v << 64n) | limbs[i];
   return BigInt.asIntN(64 * limbs.length, v);
+}
+
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
 }
 
 
@@ -1020,7 +1087,7 @@ export function instantiate(language, bridge, imports = {}) {
   $cls0 = $class(globalThis.Map);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, ig6: $f6, ig7: $f7, ig8: $f8, ig9: $f9, ig10: $f10, ig11: $f11, ig12: $f12, ig13: $f13, ig14: $f14, ig15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, ig22: $f22, ig23: $f23, ig24: $f24, ig25: $f25, r26: $f26, ig27: $f27, r28: $f28, ig29: $f29, ig30: $f30, ig31: $f31, r32: $f32, ig33: $f33, ig34: $f34, ig35: $f35, ig36: $f36, ig37: $f37, ig38: $f38, ig39: $f39, ig40: $f40, ig41: $f41, ig45: $f45 },
+    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, ig6: $f6, ig7: $f7, ig8: $f8, ig9: $f9, ig10: $f10, ig11: $f11, ig12: $f12, ig13: $f13, ig14: $f14, ig15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, r21: $f21, ig22: $f22, ig23: $f23, ig24: $f24, ig25: $f25, r26: $f26, ig27: $f27, r28: $f28, ig29: $f29, ig30: $f30, ig31: $f31, r32: $f32, ig33: $f33, ig34: $f34, ig35: $f35, ig36: $f36, ig37: $f37, ig38: $f38, ig39: $f39, ig40: $f40, ig41: $f41, ig45: $f45, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

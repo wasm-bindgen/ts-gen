@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 
 export { assert };
 
+// A trap, of a module of its own: `(func (export "trap") unreachable)`.
+const TRAP = [
+  ...[0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0],
+  ...[7, 8, 1, 4, 116, 114, 97, 112, 0, 0, 10, 5, 1, 3, 0, 0, 11],
+];
+export const trap = new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array(TRAP))).exports.trap;
+
 // The fixture's bridge.js, imported once the test has set its globals; its
 // `tableLive()` counts the live table slots.
 let tableLive = () => 0;
@@ -10,6 +17,14 @@ export async function bridge() {
   const m = await import("./bridge.js");
   tableLive = m.tableLive;
   return m;
+}
+
+// A further copy of the fixture's bridge.js, a bridge of its own: a test
+// that terminates one instance goes on with another. Its `lang` takes the
+// copy's `tableLive`.
+let copies = 0;
+export function another() {
+  return import(`./bridge.js?${++copies}`);
 }
 
 // `names` maps renamed protocol exports (`{ "tw:free": "__free" }`). The

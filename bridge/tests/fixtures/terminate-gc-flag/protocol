@@ -1,0 +1,4 @@
+tw:tag err
+tw:future state
+export tw:call:fn(u32)
+export tw:call:fn(u32)->future<u32>
