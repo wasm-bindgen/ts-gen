@@ -894,3 +894,59 @@ fn keys_are_of_a_map() {
         "has no default",
     );
 }
+
+#[test]
+fn unions() {
+    let decls = "class Blob {}\nclass Foo {}\ntype Body = str | Blob;\ntype M = Foo?;\n";
+    let ok = |src: &str| ok(&format!("{decls}{src}"));
+    let bad = |src: &str, needle: &str| bad(&format!("{decls}{src}"), needle);
+    ok("f(a: str | Blob, b: Body?, c: arr<Body>, d: (Body | f64)?!): \"auto\" | f64;");
+    ok("f(a: \"start\" | \"end\", b: 200 | 404, c: \"fast\" | \"slow\" | Str);");
+    ok("f(a: M | str, b: fn(Body) -> Body | f64);");
+    ok("class C<T> {\n  f(a: T | arr<f64>): OneOf<T>;\n}\ntype OneOf<T = str | Blob> = T | arr<f64>;");
+    // An arm has no empty of its own.
+    bad(
+        "f(a: str? | Blob);",
+        "`str? | Blob`: a union's empties are written on the union",
+    );
+    bad(
+        "f(a: unit | str);",
+        "an arm isn't `unit`, `never` or a view",
+    );
+    bad("type U = unit;\nf(a: U | str);", "an arm isn't `unit`");
+    bad(
+        "f(): never | str;",
+        "an arm isn't `unit`, `never` or a view",
+    );
+    bad(
+        "f(a: *u8[] | str);",
+        "an arm isn't `unit`, `never` or a view",
+    );
+    // A number or boolean literal is an arm only of integer literals.
+    bad(
+        "f(a: 404 | str);",
+        "`404` is an arm only of integer literals alone",
+    );
+    bad(
+        "f(a: true | false);",
+        "`true` is an arm only of integer literals alone",
+    );
+    bad("f(a: \"a\" | \"a\");", "a union has at least two arms");
+    // A union's arm is the alias still.
+    bad(
+        "type A = A | str;\nf(a: A);",
+        "reaches itself without a type constructor",
+    );
+    bad(
+        "type A = B;\ntype B = (A | str) | f64;\nf(a: A);",
+        "reaches itself without a type constructor",
+    );
+    bad(
+        "type Json = str | arr<Json>;\nf(a: Json);",
+        "`Json` reaches itself but isn't a function type",
+    );
+    ok("type H = fn(H | str);\nf(a: H);");
+    // A union is no enum to throw.
+    bad("f() throws Body;", "isn't an enum");
+    bad("f(): future<str, Body>;", "isn't an enum");
+}

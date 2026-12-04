@@ -95,9 +95,81 @@ fn variants() {
 }
 
 #[test]
+fn a_union_derives_a_variant_per_value_arm() {
+    let ir = parse(
+        "class Stream {}
+type BodyInit = str | u8[] | Stream;
+type Like = Stream | str;
+type Open = \"a\" | \"b\" | Str;
+type M = Stream?;
+class R {
+  new(body: union BodyInit?);
+  static error(reason: union str | Stream): R;
+  until(other: union Like | f64);
+  open(x: union Open);
+  maybe(x: union M | str);
+  both(x: union (M | str)!);
+}
+",
+    );
+    let keys = Keys::new(&ir);
+    let all = |key: &str| {
+        let k = keys.members().into_iter().find(|k| k.key == key);
+        let k = k.unwrap_or_else(|| panic!("no member {key}"));
+        union::variants(&keys, &k)
+            .into_iter()
+            .map(|(k, _)| k)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        all("R.new((str|u8[]|Stream)?)"),
+        ["R.new(str?)", "R.new(u8[]?)", "R.new(Stream?)"]
+    );
+    assert_eq!(
+        all("R.error(str|Stream)"),
+        ["R.error(str)", "R.error(Stream)"]
+    );
+    // A nested union is the one type it is, whole.
+    assert_eq!(
+        all("R#until((Stream|str)|f64)"),
+        ["R#until(Stream|str)", "R#until(f64)"]
+    );
+    // A literal arm derives none: it's written through the union.
+    assert_eq!(all("R#open(\"a\"|\"b\"|Str)"), ["R#open(Str)"]);
+    // The union's empties are each variant's, an arm's among them.
+    assert_eq!(
+        all("R#maybe((Stream|str)?)"),
+        ["R#maybe(Stream?)", "R#maybe(str?)"]
+    );
+    assert_eq!(
+        all("R#both((Stream|str)?!)"),
+        ["R#both(Stream?!)", "R#both(str?!)"]
+    );
+    assert_eq!(
+        errors(&text::print(&ir)["ir 1;\n".len()..]),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
 fn invalid() {
     let cases = [
-        ("class C { f(x: union str); }", "`x`: `union` takes a payload enum"),
+        (
+            "class C { f(x: union str); }",
+            "`x`: `union` takes a union with a value arm, or a payload enum",
+        ),
+        (
+            "class C { f(x: union \"a\" | \"b\"); }",
+            "`x`: a union of literals alone is passed as a value",
+        ),
+        (
+            "type L = \"a\" | \"b\";\nclass C { f(x: union L?); }",
+            "`x`: a union of literals alone is passed as a value",
+        ),
+        (
+            "class C { f(x: union 200 | 404); }",
+            "`x`: a union of literals alone is passed as a value",
+        ),
         (
             "enum M { A; B; }\nclass C { f(x: union M); }",
             "`M` has no payload arm; a literal-only enum is passed as a value",
@@ -164,6 +236,19 @@ fn arms_derive_distinct_keys() {
         (
             "class ArrayBuffer {}\nenum P { A(buffer); B(ArrayBuffer); }\nclass C { f(x: union P); }",
             "`x`: `P`'s arms `A` and `B` both derive `ArrayBuffer`",
+        ),
+        // A union's arms, as an enum's.
+        (
+            "type Text = str;\nclass C { f(x: union (str | Text)?); }",
+            "`x`: `(str|str)?`'s arms `Str` and `Text` both derive `str?`",
+        ),
+        (
+            "class ArrayBuffer {}\nclass C { f(x: union buffer | ArrayBuffer); }",
+            "`x`: `buffer|ArrayBuffer`'s arms `Buffer` and `ArrayBuffer` both derive `ArrayBuffer`",
+        ),
+        (
+            "class C { f(x: union \"a\" | Str | Str); }",
+            "`x`: `\"a\"|Str|Str`'s arms `Str` and `Other` both derive `Str`",
         ),
     ];
     for (src, want) in cases {

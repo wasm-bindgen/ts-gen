@@ -491,6 +491,8 @@ impl<'a> Validator<'a> {
     fn unguarded(&self, t: &Type, cx: &Context<'_>, on: &mut Vec<Path>, to: &Path) -> bool {
         match t {
             Type::Nullable(t, _) => self.unguarded(t, cx, on, to),
+            // A union's arm is the alias still (§3).
+            Type::Union(arms) => arms.iter().any(|a| self.unguarded(a, cx, on, to)),
             Type::Named(r) => {
                 let Some((alias, u)) = self.symbols.unfold(r, cx) else {
                     return false;
@@ -1587,7 +1589,30 @@ impl<'a> Validator<'a> {
             Type::Named(r) => self.named(r, cx, span),
             Type::Union(arms) => {
                 for a in arms {
-                    self.ty(a, Pos::Inner, cx, span);
+                    match a {
+                        Type::Nullable(..) => p(format!(
+                            "`{}`: a union's empties are written on the union, `(A | B)?`",
+                            text()
+                        )),
+                        // What makes it no arm says so below.
+                        Type::Never | Type::View { .. } => {}
+                        a => self.ty(a, Pos::Inner, cx, span),
+                    }
+                }
+                let (read, ..) = self.symbols.union(arms, cx);
+                let valueless = |a: &Type| {
+                    matches!(
+                        self.symbols.head(a, cx),
+                        Type::Unit | Type::Never | Type::View { .. }
+                    )
+                };
+                if read.iter().any(valueless) {
+                    p(format!(
+                        "`{}`: an arm isn't `unit`, `never` or a view",
+                        text()
+                    ));
+                } else if let Err(why) = crate::union::decl(&read) {
+                    p(format!("`{}`: {why}", text()));
                 }
             }
         }

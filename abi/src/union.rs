@@ -116,6 +116,42 @@ pub fn substitute(t: &Type, with: &Type) -> Type {
     }
 }
 
+/// `with` under the empties of `t`, a `union` parameter's type: those
+/// written on it, and those its aliases and a union's arms bring it.
+fn under(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>, with: &Type) -> Type {
+    let (_, undefined, null) = symbols.empties(t, cx);
+    let with = match undefined {
+        true => Type::optional(with.clone(), false),
+        false => with.clone(),
+    };
+    match null {
+        true => Type::optional(with, true),
+        false => with,
+    }
+}
+
+/// Calls `f` with the enum `t` reads as under its empties, flattened: the
+/// declared enum it names, or the one a union's arms make ([`decl`]).
+/// `None` where `t` is neither, and `Some(None)` where the enum has
+/// errors of its own.
+pub fn with_flat<R>(
+    symbols: &Symbols<'_>,
+    t: &Type,
+    cx: &Context<'_>,
+    f: impl FnOnce(&Flat<'_>) -> R,
+) -> Option<Option<R>> {
+    let (inner, ..) = symbols.empties(t, cx);
+    if let (Type::Union(arms), ..) = symbols.empties(&symbols.head(&inner, cx), cx) {
+        let decl = decl(&arms).ok();
+        let flat = decl
+            .as_ref()
+            .and_then(|d| enums::flatten_union(symbols, d, cx).ok());
+        return Some(flat.as_ref().map(f));
+    }
+    let e = enums::resolve(symbols, enum_path(&inner)?, cx)?;
+    Some(enums::flatten(symbols, e).ok().as_ref().map(f))
+}
+
 /// The payload type of each of `flat`'s arms that has one, readable from
 /// any context: a lone payload is its type, several a tuple of them.
 pub fn payloads(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<Type> {
@@ -123,7 +159,7 @@ pub fn payloads(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<Type> {
         .iter()
         .filter(|a| !a.arm.payload.is_empty())
         .map(|a| {
-            let cx = a.owner.context();
+            let cx = a.context();
             let q = |t: &Type| symbols.absolute(t, &cx, &HashMap::new());
             match a.arm.payload.as_slice() {
                 [t] => q(t),
@@ -133,47 +169,53 @@ pub fn payloads(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<Type> {
         .collect()
 }
 
-/// Why `E`, a `union` parameter's enum, can't be one: not a payload enum.
+/// Why `U`, a `union` parameter's type, can't be one: neither a union
+/// with a value arm nor a payload enum.
 pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
-    let Some(path) = enum_path(t) else {
-        return Some("`union` takes a payload enum".into());
+    let whole = |flat: &Flat<'_>| {
+        (flat.shape != Shape::Payload).then(|| match flat.this.loc {
+            Some(_) => format!(
+                "`{}` has no payload arm; a literal-only enum is passed as a value",
+                flat.this
+            ),
+            None => "a union of literals alone is passed as a value".into(),
+        })
     };
-    let Some(e) = enums::resolve(symbols, path, cx) else {
-        return Some("`union` takes a payload enum".into());
-    };
-    let Ok(flat) = enums::flatten(symbols, e) else {
-        return None;
-    };
-    (flat.shape != Shape::Payload).then(|| {
-        format!(
-            "`{}` has no payload arm; a literal-only enum is passed as a value",
-            flat.this
-        )
-    })
+    match with_flat(symbols, t, cx, whole) {
+        Some(why) => why.flatten(),
+        None => Some("`union` takes a union with a value arm, or a payload enum".into()),
+    }
 }
 
 /// The first two arms of a `union` parameter of type `t` to derive the
 /// same variant, as its key spells it: an alias as its type, the
-/// parameter's `?` once, a `buffer` also as each class it's one of.
+/// parameter's `?` once, a `buffer` also as each class it's one of. A
+/// union that is an arm is the one type it is.
 pub fn clash(keys: &Keys<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
-    let e = enums::resolve(&keys.symbols, enum_path(t)?, cx)?;
-    let flat = enums::flatten(&keys.symbols, e).ok()?;
-    let arms = flat.arms.iter().filter(|a| !a.arm.payload.is_empty());
-    let mut seen: Vec<(String, &str)> = Vec::new();
-    for (a, payload) in arms.zip(payloads(&keys.symbols, &flat)) {
-        let derived: Vec<String> = with_handles(substitute(t, &payload))
-            .iter()
-            .map(|v| keys.ty(v, cx))
-            .collect();
-        if let Some((spelled, other)) = seen.iter().find(|(s, _)| derived.contains(s)) {
-            return Some(format!(
-                "`{}`'s arms `{other}` and `{}` both derive `{spelled}`",
-                flat.this, a.arm.name
-            ));
+    let symbols = &keys.symbols;
+    let clash = |flat: &Flat<'_>| {
+        let arms = flat.arms.iter().filter(|a| !a.arm.payload.is_empty());
+        let mut seen: Vec<(String, &str)> = Vec::new();
+        for (a, payload) in arms.zip(payloads(symbols, flat)) {
+            let derived: Vec<String> = with_handles(under(symbols, t, cx, &payload))
+                .iter()
+                .map(|v| keys.ty(v, cx))
+                .collect();
+            if let Some((spelled, other)) = seen.iter().find(|(s, _)| derived.contains(s)) {
+                let this = match flat.this.loc {
+                    Some(_) => flat.this.to_string(),
+                    None => keys.ty(t, cx),
+                };
+                return Some(format!(
+                    "`{this}`'s arms `{other}` and `{}` both derive `{spelled}`",
+                    a.arm.name
+                ));
+            }
+            seen.extend(derived.into_iter().map(|s| (s, &*a.arm.name)));
         }
-        seen.extend(derived.into_iter().map(|s| (s, &*a.arm.name)));
-    }
-    None
+        None
+    };
+    with_flat(symbols, t, cx, clash)??
 }
 
 const ARRAY: &str = "an array";
@@ -192,7 +234,7 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
         if a.arm.payload.is_empty() || a.is_fallback() {
             continue;
         }
-        let acx = a.owner.context();
+        let acx = a.context();
         let test = match a.arm.payload.as_slice() {
             [t] => test(symbols, t, &acx),
             ts => Some(format!("{TUPLE}{}", ts.len())),
@@ -277,7 +319,7 @@ fn with_handles(t: Type) -> Vec<Type> {
 }
 
 /// Each specialized variant of `k`'s parameters, as its key and parameter
-/// types. A `union` parameter takes `E` or one arm's payload and a
+/// types. A `union` parameter takes `U` or one value arm's type and a
 /// `buffer` its bytes or one of its classes, independently, and at least
 /// one parameter takes other than its own type.
 pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
@@ -294,16 +336,10 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
     for p in &m.params {
         let mut c = with_handles(p.ty.clone());
         if p.union {
-            if let Some(e) =
-                enum_path(&p.ty).and_then(|path| enums::resolve(&keys.symbols, path, &k.cx))
-            {
-                if let Ok(flat) = enums::flatten(&keys.symbols, e) {
-                    c.extend(
-                        payloads(&keys.symbols, &flat)
-                            .iter()
-                            .flat_map(|a| with_handles(substitute(&p.ty, a))),
-                    );
-                }
+            let symbols = &keys.symbols;
+            let arms = with_flat(symbols, &p.ty, &k.cx, |flat| payloads(symbols, flat));
+            for a in arms.flatten().into_iter().flatten() {
+                c.extend(with_handles(under(symbols, &p.ty, &k.cx, &a)));
             }
         }
         choices.push(c);
