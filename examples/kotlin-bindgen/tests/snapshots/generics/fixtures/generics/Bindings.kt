@@ -1339,26 +1339,6 @@ fun decodeMessageEventOrCloseEvent(arm: Int, s0: JsAny?): MessageEventOrCloseEve
     else -> throw IllegalStateException("MessageEventOrCloseEvent: arm $arm")
 }
 
-sealed interface EventListenerOrEventListenerObjectMessageEventOrCloseEvent {
-    data class EventListener(val value: (fixtures.generics.MessageEventOrCloseEvent) -> Unit) : EventListenerOrEventListenerObjectMessageEventOrCloseEvent
-    data class EventListenerObject(val value: fixtures.generics.EventListenerObject<*>) : EventListenerOrEventListenerObjectMessageEventOrCloseEvent
-}
-
-class EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(val arm: Int, val s0: JsAny?)
-
-fun encodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(v: EventListenerOrEventListenerObjectMessageEventOrCloseEvent?): EventListenerOrEventListenerObjectMessageEventOrCloseEventWire = when (v) {
-    null -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(0, null)
-    is EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListener -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(1, v.value.toJsReference())
-    is EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListenerObject -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(2, v.value)
-}
-
-fun decodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(arm: Int, s0: JsAny?): EventListenerOrEventListenerObjectMessageEventOrCloseEvent? = when (arm) {
-    0 -> null
-    1 -> EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListener(s0!!.let { f -> { a0: MessageEventOrCloseEvent -> val w0 = encodeMessageEventOrCloseEvent(a0); fixtures.generics.flat.call_fn_MessageEventOrCloseEvent(f, w0.arm, w0.s0) } })
-    2 -> EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListenerObject(s0!!.unsafeCast<EventListenerObject<JsAny?>>())
-    else -> throw IllegalStateException("EventListenerOrEventListenerObjectMessageEventOrCloseEvent: arm $arm")
-}
-
 sealed interface F64OrStr {
     data class F64(val value: Double) : F64OrStr
     data class Str(val value: String) : F64OrStr
