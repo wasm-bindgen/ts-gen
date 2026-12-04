@@ -1,10 +1,20 @@
+//! Unions (IR.md §8): a union reads as the enum the producer declares for
+//! its arms, with that enum's names, indices, tests, layout and lowered
+//! JSON.
+//!
 //! `union` parameters (IR.md §7): the flag round-trips, validation keeps
 //! it to payload enums on import parameters whose arms each derive a key
 //! of their own, and each arm derives a variant key making the same JS
 //! call.
 
+use ts_gen_abi::enums;
 use ts_gen_abi::ir::*;
+use ts_gen_abi::json::{self, Json};
 use ts_gen_abi::key::Keys;
+use ts_gen_abi::layout::{EnumLayout, Flow, Kind, Layouts, Origin, Repr, Shape};
+use ts_gen_abi::naming;
+use ts_gen_abi::profile::Profile;
+use ts_gen_abi::resolve::{Context, Symbols};
 use ts_gen_abi::text;
 use ts_gen_abi::union;
 use ts_gen_abi::validate;
@@ -261,4 +271,433 @@ fn buffer_variants() {
         errors("class Box<T> {}\nf(b: Box<buffer>);"),
         ["3:3: `buffer` has no box, so it isn't a type argument"]
     );
+}
+
+fn ty(src: &str) -> Type {
+    text::parse_type(src).unwrap_or_else(|e| panic!("{e}: {src}"))
+}
+
+/// The enum `src`, a union, reads as, printed as a declaration.
+fn reads_as(decls: &str, src: &str) -> String {
+    let ir = parse(decls);
+    let symbols = Symbols::new(&ir);
+    let Type::Union(arms) = ty(src) else { panic!() };
+    let (arms, _, _) = symbols.union(&arms, &Context::default());
+    let decl = union::decl(&arms).unwrap_or_else(|e| panic!("{src}: {e}"));
+    let printed = text::print(&Ir {
+        items: vec![Decl::Enum(decl)],
+        ..parse("")
+    });
+    let body = printed.strip_prefix("ir 1;\n\n").unwrap();
+    body.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn a_union_reads_as_the_enum_of_its_arms() {
+    let decls = "class Blob {}\nclass Stream {}\ntype Body = str | Blob;\ntype Base = \"a\" | \"b\";\ntype Code = 200 | 404;\n";
+    let cases = [
+        (
+            "str | Blob | Stream",
+            "enum StrOrBlobOrStream { Str(str); Blob(Blob); Stream(Stream); }",
+        ),
+        (
+            r#""start" | "end""#,
+            r#"enum StartOrEnd { @js("start") Start; @js("end") End; }"#,
+        ),
+        (
+            r#""until-found" | "2d" | """#,
+            r#"enum UntilFoundOrV2dOrEmpty { @js("until-found") UntilFound; @js("2d") V2d; @js("") Empty; }"#,
+        ),
+        // Integer literals alone are their number, on the narrowest carrier.
+        (
+            "200 | 404 | -1",
+            "enum V200OrV404OrNeg1: i32 { V200 = 200; V404 = 404; Neg1 = -1; }",
+        ),
+        ("0 | 4294967295", "enum V0OrV4294967295: u32 { V0 = 0; V4294967295 = 4294967295; }"),
+        ("-1 | 4294967295", "enum Neg1OrV4294967295: i64 { Neg1 = -1; V4294967295 = 4294967295; }"),
+        // A `Str` that ends string literals is every other string.
+        (
+            r#""fast" | "slow" | Str"#,
+            r#"enum FastOrSlow { @js("fast") Fast; @js("slow") Slow; @fallback Other(Str); }"#,
+        ),
+        (
+            r#""lo" | "hi" | f64 | Str"#,
+            r#"enum LoOrHiOrF64 { @js("lo") Lo; @js("hi") Hi; F64(f64); @fallback Other(Str); }"#,
+        ),
+        (
+            r#""other" | Str"#,
+            r#"enum Other { @js("other") Other; @fallback Other2(Str); }"#,
+        ),
+        // Any other `Str` or `str` is an arm of its own.
+        (
+            r#""fast" | "slow" | str"#,
+            r#"enum FastOrSlowOrStr { @js("fast") Fast; @js("slow") Slow; Str(str); }"#,
+        ),
+        ("Blob | Str", "enum BlobOrStr { Blob(Blob); Str(Str); }"),
+        (
+            r#""fast" | Str | Blob"#,
+            r#"enum FastOrStrOrBlob { @js("fast") Fast; Str(Str); Blob(Blob); }"#,
+        ),
+        // Names: a type by its word, two of one told apart.
+        (
+            "u8[] | arr<str> | arr<f64> | arr<f64> | (str, f64) | fn(str) | future<str>",
+            "enum U8VecOrStrArrayOrF64ArrayOrF64Array2OrTupleOrFnOrFuture { U8Vec(u8[]); StrArray(arr<str>); F64Array(arr<f64>); F64Array2(arr<f64>); Tuple((str, f64)); Fn(fn(str)); Future(future<str>); }",
+        ),
+        // A union that is an arm nests, named for its alias or its arms.
+        (
+            "Body | f64 | (Blob | Stream) | Code",
+            "enum BodyOrF64OrBlobOrStreamOrCode { Body(Body); F64(f64); BlobOrStream(Blob | Stream); Code(Code); }",
+        ),
+        // One of string literals alone lists them in its place.
+        (
+            r#"Base | "c" | Blob"#,
+            r#"enum AOrBOrCOrBlob { @js("a") A; @js("b") B; @js("c") C; Blob(Blob); }"#,
+        ),
+    ];
+    for (src, want) in cases {
+        assert_eq!(reads_as(decls, src), want, "for {src}");
+    }
+}
+
+#[test]
+fn arms_that_make_no_enum() {
+    let symbols_of = |src: &str| {
+        let ir = parse("type Code = 200 | 404;");
+        let Type::Union(arms) = ty(src) else { panic!() };
+        let (arms, _, _) = Symbols::new(&ir).union(&arms, &Context::default());
+        union::decl(&arms).unwrap_err()
+    };
+    let literal = "is an arm only of integer literals alone";
+    assert!(symbols_of("404 | str").contains(literal));
+    assert!(symbols_of(r#""a" | 1"#).contains(literal));
+    assert!(symbols_of("true | false").contains(literal));
+    assert!(symbols_of("Code | 500").contains(literal));
+    assert_eq!(symbols_of(r#""a" | "a""#), "a union has at least two arms");
+}
+
+#[test]
+fn arm_names() {
+    let cases = [
+        ("str", "Str"),
+        ("Str", "Str"),
+        ("f64", "F64"),
+        ("U8", "U8"),
+        ("bool", "Bool"),
+        ("buffer", "Buffer"),
+        ("bigint", "BigInt"),
+        ("Any", "Any"),
+        ("u8[]", "U8Vec"),
+        ("arr<arr<str>>", "StrArrayArray"),
+        ("ns.Blob", "Blob"),
+        ("\"node:buffer\".Buffer", "Buffer"),
+        ("\"content-type\"", "ContentType"),
+        ("404", "V404"),
+        ("-1", "Neg1"),
+        ("Map<str, f64>", "Map"),
+        ("str | Blob", "StrOrBlob"),
+        ("M[\"a\"]", "M"),
+    ];
+    for (src, want) in cases {
+        assert_eq!(naming::arm_name(&ty(src)), want, "for {src}");
+    }
+    assert_eq!(naming::union_name(["Str", "Blob"]), "StrOrBlob");
+}
+
+const PROFILES: &[&str] = &[
+    "all-linear",
+    "all-linear\nmemory = 64",
+    "all-gc",
+    "all-gc\nstr = host\nmemory = 32",
+    "all-host",
+    "all-linear\nmemory = 64\nvec = gc\nstr = gc+wtf16\nhandles = gc",
+];
+
+/// `e` without what names it: its spelling and where it's from, and
+/// those of each enum its arms hold.
+fn unnamed(e: &EnumLayout) -> EnumLayout {
+    let mut e = e.clone();
+    (e.path, e.origin, e.lib) = (String::new(), Origin::Err, None);
+    for a in &mut e.arms {
+        for p in &mut a.payload {
+            if let Kind::Enum { layout, nullable } = &p.kind {
+                (p.ty, p.erased) = (String::new(), None);
+                p.kind = Kind::Enum {
+                    layout: unnamed(layout).into(),
+                    nullable: *nullable,
+                };
+            }
+        }
+    }
+    e
+}
+
+fn enum_of(r: &Repr) -> &EnumLayout {
+    match &r.kind {
+        Kind::Enum { layout, .. } => layout,
+        k => panic!("{}: {k:?}", r.ty),
+    }
+}
+
+fn at<'j>(j: &'j Json, key: &str) -> &'j Json {
+    match j {
+        Json::Obj(fields) => fields
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v)
+            .unwrap_or(&Json::Null),
+        _ => &Json::Null,
+    }
+}
+
+/// The enum the producer declares today and the same union written
+/// anonymously have one layout, one wire, one test order and one
+/// lowered JSON, under every profile and each way.
+#[track_caller]
+fn same_enum(decls: &str, declared: &str, anonymous: &str) {
+    let ir = parse(decls);
+    let cx = Context::default();
+    for p in PROFILES {
+        let profile = Profile::parse(p).unwrap();
+        let l = Layouts::new(&ir, &profile);
+        for flow in [Flow::ToJs, Flow::ToLang] {
+            for empty in ["", "?", "!", "?!"] {
+                let what = format!("{declared}{empty} as {anonymous} under {p:?}");
+                let d = l
+                    .repr(&ty(&format!("{declared}{empty}")), &cx, flow)
+                    .unwrap();
+                let u = l
+                    .repr(&ty(&format!("({anonymous}){empty}")), &cx, flow)
+                    .unwrap_or_else(|e| panic!("{what}: {e}"));
+                assert_eq!(l.wire(&d).unwrap(), l.wire(&u).unwrap(), "{what}");
+                if empty == "?!" {
+                    continue;
+                }
+                let (de, ue) = (enum_of(&d), enum_of(&u));
+                let mut de = unnamed(de);
+                // A union's arms are all its own: it has no bases to test
+                // after them.
+                if de.own_tier == 0 {
+                    de.own_tier = de.arms.len();
+                }
+                assert_eq!(de, unnamed(ue), "{what}");
+                assert!(matches!(ue.origin, Origin::Union { .. }));
+                let nested = ue
+                    .arms
+                    .iter()
+                    .flat_map(|a| &a.payload)
+                    .any(|p| matches!(p.kind, Kind::Enum { .. }));
+                if !nested {
+                    let (dj, uj) = (json::repr(&l, &d), json::repr(&l, &u));
+                    let (dj, uj) = (at(&dj, "enum"), at(&uj, "enum"));
+                    assert_eq!(at(dj, "shape"), at(uj, "shape"), "{what}");
+                    assert_eq!(at(dj, "arms"), at(uj, "arms"), "{what}");
+                    assert_eq!(at(uj, "origin"), &Json::Str("union".into()));
+                }
+            }
+        }
+    }
+}
+
+const SHAPES: &str = r#"
+class Blob {}
+class Stream {}
+class ArrayBuffer {}
+interface ArrayBufferView {}
+class Zoned {}
+class Day {}
+interface ZonedFields {}
+interface DayFields {}
+type ZonedLike = Zoned | ZonedFields | str;
+type DayLike = Day | Zoned | DayFields | str;
+type Code = 200 | 404 | -1;
+namespace declared {
+  enum Body { Str(str); Blob(Blob); Stream(Stream); }
+  enum AlignWhere { @js("start") Start; @js("end") End; }
+  enum Code: i32 { V200 = 200; V404 = 404; Neg1 = -1; }
+  enum Big: u32 { V0 = 0; V4294967295 = 4294967295; }
+  enum Mode { @js("fast") Fast; @js("slow") Slow; @fallback Other(Str); }
+  enum TierKind { @js("lo") Lo; @js("hi") Hi; F64(f64); @fallback Other(Str); }
+  enum ExcludeToneOff { @js("soft") Soft; @js("loud") Loud; Bool(bool); }
+  enum ExcludeTintV0 { @js("warm") Warm; @js("cool") Cool; Bool(bool); @fallback Other(Str); }
+  enum ValueKind2 { Blob(Blob); Buffer(buffer); Str(str); }
+  enum BufferSource { ArrayBuffer(ArrayBuffer); ArrayBufferView(ArrayBufferView); }
+  enum OperandKind { Str(str); F64(f64); Bool(bool); }
+  enum Seqs { U8Vec(u8[]); StrArray(arr<str>); Tuple((str, f64)); Fn(fn(str) -> f64); Future(future<str>); Any(Any); }
+  enum ZonedLike { Zoned(Zoned); ZonedFields(ZonedFields); Str(str); }
+  enum DayLike { Day(Day); Zoned(Zoned); DayFields(DayFields); Str(str); }
+  enum ZonedLikeOrDayLike { ZonedLike(ZonedLike); DayLike(DayLike); }
+  enum ZonedOrZonedFieldsOrStrOrDayOrZonedOrDayFieldsOrStr {
+    ZonedOrZonedFieldsOrStr(ZonedLike);
+    DayOrZonedOrDayFieldsOrStr(DayLike);
+  }
+  enum CodeOrStr { Code(Code); Str(str); }
+  enum V200OrV404OrNeg1OrStr { V200OrV404OrNeg1(Code); Str(str); }
+}
+"#;
+
+#[test]
+fn a_union_lays_out_as_the_declared_enum() {
+    for (declared, anonymous) in [
+        ("Body", "str | Blob | Stream"),
+        ("AlignWhere", r#""start" | "end""#),
+        ("Code", "200 | 404 | -1"),
+        ("Big", "0 | 4294967295"),
+        ("Mode", r#""fast" | "slow" | Str"#),
+        ("TierKind", r#""lo" | "hi" | f64 | Str"#),
+        ("ExcludeToneOff", r#""soft" | "loud" | bool"#),
+        ("ExcludeTintV0", r#""warm" | "cool" | bool | Str"#),
+        ("ValueKind2", "Blob | buffer | str"),
+        ("BufferSource", "ArrayBuffer | ArrayBufferView"),
+        ("OperandKind", "str | f64 | bool"),
+        (
+            "Seqs",
+            "u8[] | arr<str> | (str, f64) | (fn(str) -> f64) | future<str> | Any",
+        ),
+        ("ZonedLikeOrDayLike", "ZonedLike | DayLike"),
+        (
+            "ZonedOrZonedFieldsOrStrOrDayOrZonedOrDayFieldsOrStr",
+            "(Zoned | ZonedFields | str) | (Day | Zoned | DayFields | str)",
+        ),
+        ("CodeOrStr", "Code | str"),
+        ("V200OrV404OrNeg1OrStr", "(200 | 404 | -1) | str"),
+    ] {
+        same_enum(SHAPES, &format!("declared.{declared}"), anonymous);
+    }
+}
+
+#[test]
+fn a_union_tests_its_arms_as_the_declared_enum() {
+    let ir = parse(SHAPES);
+    let symbols = Symbols::new(&ir);
+    let cx = Context::default();
+    for (declared, anonymous) in [
+        ("ValueKind2", "Blob | buffer | str"),
+        ("ZonedLikeOrDayLike", "ZonedLike | DayLike"),
+        (
+            "Seqs",
+            "u8[] | arr<str> | (str, f64) | (fn(str) -> f64) | future<str> | Any",
+        ),
+        ("TierKind", r#""lo" | "hi" | f64 | Str"#),
+    ] {
+        let e = enums::resolve(&symbols, &Path::new(["declared", declared]), &cx).unwrap();
+        let d = enums::flatten(&symbols, e).unwrap();
+        let Type::Union(arms) = ty(anonymous) else {
+            panic!()
+        };
+        let (arms, _, _) = symbols.union(&arms, &cx);
+        let decl = union::decl(&arms).unwrap();
+        let u = enums::flatten_union(&symbols, &decl, &cx).unwrap();
+        let named = |f: &enums::Flat<'_>| -> Vec<(String, i64, u8)> {
+            f.discrimination
+                .iter()
+                .map(|&i| (f.arms[i].arm.name.clone(), f.arms[i].value, f.ranks[i]))
+                .collect()
+        };
+        assert_eq!(named(&d), named(&u), "{declared} as {anonymous}");
+        assert_eq!(d.own_tier, u.own_tier);
+        assert_eq!(d.shape, u.shape);
+    }
+}
+
+#[test]
+fn a_union_of_literal_aliases_lists_them_in_order() {
+    let decls = r#"
+enum DateUnit { @js("year") Year; @js("month") Month; @js("day") Day; }
+enum TimeUnit { @js("hour") Hour = 4; @js("minute") Minute; @js("second") Second; }
+enum DateUnitOrTimeUnit extends DateUnit, TimeUnit {}
+type Date = "year" | "month" | "day";
+type Time = "hour" | "minute" | "second";
+"#;
+    same_enum(decls, "DateUnitOrTimeUnit", "Date | Time");
+    same_enum(decls, "DateUnit", "Date");
+}
+
+#[test]
+fn an_arms_empties_are_the_unions() {
+    let ir = parse("class Foo {}\ntype M = Foo?;\nenum FooOrStr { Foo(Foo); Str(str); }");
+    let profile = Profile::parse("all-linear").unwrap();
+    let l = Layouts::new(&ir, &profile);
+    let cx = Context::default();
+    let d = l.repr(&ty("FooOrStr?"), &cx, Flow::ToLang).unwrap();
+    for src in ["M | str", "(Foo | str)?", "(M | str)?"] {
+        let u = l.repr(&ty(src), &cx, Flow::ToLang).unwrap();
+        assert_eq!(u.ty, "(Foo|str)?", "{src}");
+        assert_eq!(unnamed(enum_of(&d)), unnamed(enum_of(&u)), "{src}");
+        assert!(matches!(u.kind, Kind::Enum { nullable: true, .. }), "{src}");
+        assert_eq!(l.wire(&d).unwrap(), l.wire(&u).unwrap(), "{src}");
+    }
+    assert_eq!(
+        l.repr(&ty("(\"start\" | \"end\")?"), &cx, Flow::ToLang)
+            .and_then(|r| l.wire(&r))
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn an_erased_arm_is_tested_last() {
+    let ir = parse("class C<T> {\n  f(x: T | arr<f64>, y: OneOf<T>);\n}\nclass T {}\ntype OneOf<T> = T | arr<f64>;\ng(x: T | arr<f64>, y: OneOf<str>);");
+    let profile = Profile::parse("all-gc").unwrap();
+    let l = Layouts::new(&ir, &profile);
+    let keys = l.keys.members();
+    let param = |key: &str, i: usize| {
+        let k = keys.iter().find(|k| k.key == key).unwrap();
+        l.repr(&k.member.params[i].ty, &k.cx, Flow::ToLang).unwrap()
+    };
+    let erased = param("C#f(T|arr<f64>,T|arr<f64>)", 0);
+    let e = enum_of(&erased);
+    assert_eq!(erased.erased.as_deref(), Some("Any|arr<f64>"));
+    assert_eq!(
+        e.origin,
+        Origin::Union {
+            params: vec!["T".into()]
+        }
+    );
+    assert!(matches!(e.arms[0].payload[0].kind, Kind::Erased { .. }));
+    let tested: Vec<&str> = e.tests.iter().map(|i| e.arms[*i].name.as_str()).collect();
+    assert_eq!(tested, ["F64Array", "T"]);
+    assert_eq!(enum_of(&param("C#f(T|arr<f64>,T|arr<f64>)", 1)), e);
+    // The same spelling over a class is another enum.
+    let class = param("g(T|arr<f64>,str|arr<f64>)", 0);
+    assert_eq!(enum_of(&class).path, e.path);
+    assert_ne!(enum_of(&class).id(), e.id());
+    assert_eq!(e.id(), "T|arr<f64> over T");
+    assert_eq!(
+        enum_of(&param("g(T|arr<f64>,str|arr<f64>)", 1)).path,
+        "str|arr<f64>"
+    );
+    assert!(matches!(enum_of(&class).shape, Shape::Payload { .. }));
+}
+
+#[test]
+fn a_union_lowers_with_its_name_and_its_box() {
+    let ir =
+        parse("class Blob {}\nenum Body { Str(str); Blob(Blob); }\nf(a: str | Blob, b: Body);");
+    let profile = Profile::parse("all-linear").unwrap();
+    let j = json::lower(&ir, &profile);
+    let Json::Arr(members) = at(&j, "members") else {
+        panic!()
+    };
+    let Json::Arr(params) = at(at(&members[0], "sig"), "params") else {
+        panic!("{}", members[0].pretty())
+    };
+    let (u, d) = (at(&params[0], "repr"), at(&params[1], "repr"));
+    assert_eq!(at(at(u, "enum"), "path"), &Json::Str("str|Blob".into()));
+    assert_eq!(at(at(u, "enum"), "name"), &Json::Str("StrOrBlob".into()));
+    assert_eq!(at(at(d, "enum"), "name"), &Json::Null);
+    // The box is the one the declared enum's entry has, under the
+    // union's name.
+    let Json::Arr(decls) = at(&j, "decls") else {
+        panic!()
+    };
+    let body = decls
+        .iter()
+        .find(|d| at(d, "path") == &Json::Str("Body".into()))
+        .unwrap();
+    let renamed = |j: &Json| j.pretty().replace("str|Blob", "Body");
+    for op in ["box", "unbox"] {
+        assert_ne!(at(u, op), &Json::Null);
+        assert_eq!(renamed(at(u, op)), at(body, op).pretty(), "{op}");
+    }
 }

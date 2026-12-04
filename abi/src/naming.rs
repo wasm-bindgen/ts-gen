@@ -205,7 +205,7 @@ pub fn type_word(t: &Type) -> String {
         Type::Nullable(t, _) => type_word(t),
         Type::Lit(l) => literal_word(l),
         Type::Index(m, _) => type_word(m),
-        Type::Union(arms) => arms.iter().map(type_word).collect::<Vec<_>>().join("Or"),
+        Type::Union(arms) => union_name(arms.iter().map(type_word)),
         Type::Named(r) => {
             let spec = match &r.path.base {
                 crate::ir::Base::Module(spec) | crate::ir::Base::Lib(_, Some(spec)) => Some(spec),
@@ -217,6 +217,38 @@ pub fn type_word(t: &Type) -> String {
                 .collect()
         }
     }
+}
+
+/// The name of the arm a union has for a type (§8), as the producer names
+/// a declared enum's: a literal by its words (`UntilFound`, `V404`), a
+/// path by its last name (`Blob`, an alias's `ZonedLike`), a union by its
+/// arms' ([`union_name`]), and any other type by its word (`Str`,
+/// `F64Array`). [`crate::union::decl`] tells apart two that share one.
+pub fn arm_name(t: &Type) -> String {
+    // A name is an identifier: `2d` is `V2d`.
+    let ident = |s: String| match s.chars().next() {
+        None => "Empty".into(),
+        Some(c) if c.is_ascii_digit() => format!("V{s}"),
+        Some(_) => s,
+    };
+    match t {
+        Type::Vec(e) | Type::VecBox(e) => format!("{}Vec", arm_name(e)),
+        Type::Array(e) | Type::ArrBox(e) => format!("{}Array", arm_name(e)),
+        Type::Nullable(t, _) => arm_name(t),
+        Type::Named(r) => ident(pascal(
+            r.path.segments.last().map_or("Named", |s| s.as_str()),
+        )),
+        Type::Lit(_) => ident(type_word(t)),
+        Type::Union(arms) => union_name(arms.iter().map(arm_name)),
+        t => type_word(t),
+    }
+}
+
+/// The name of a union whose arms have `names`: `StrOrBlob`.
+pub fn union_name<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> String {
+    let names: Vec<S> = names.into_iter().collect();
+    let names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
+    names.join("Or")
 }
 
 /// PascalCase over the words of `s`: `flagKey` → `FlagKey`, `deflate-raw`
@@ -370,7 +402,7 @@ fn ends_with_word(name: &str, word: &str) -> bool {
 }
 
 #[derive(Default)]
-struct Used(HashSet<String>);
+pub(crate) struct Used(HashSet<String>);
 
 impl Used {
     fn claim(&mut self, name: &str) {
@@ -382,7 +414,7 @@ impl Used {
     }
 
     /// `name`, or `name2`, `name3`, … when it's taken.
-    fn declare(&mut self, name: &str) -> String {
+    pub(crate) fn declare(&mut self, name: &str) -> String {
         let mut out = name.to_string();
         let mut n = 2;
         while self.0.contains(&out) {

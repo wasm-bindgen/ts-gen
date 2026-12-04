@@ -72,7 +72,7 @@ pub fn builtin_err() -> &'static Enum {
 }
 
 /// An enum declaration and where it's declared; `loc` is `None` for the
-/// built-in `err`.
+/// built-in `err`, and for the enum a union reads as.
 #[derive(Clone, Debug)]
 pub struct EnumRef<'a> {
     pub loc: Option<Location>,
@@ -112,7 +112,7 @@ impl fmt::Display for EnumRef<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.loc {
             Some(loc) => f.write_str(&crate::key::location(loc)),
-            None => f.write_str(ERR),
+            None => f.write_str(&self.decl.name),
         }
     }
 }
@@ -136,11 +136,22 @@ pub struct FlatArm<'a> {
     pub owner: EnumRef<'a>,
     /// The index, [`FALLBACK`], or the carrier's numeric value.
     pub value: i64,
+    /// Where a union's arm is written.
+    cx: Option<Context<'a>>,
 }
 
 impl FlatArm<'_> {
     pub fn is_fallback(&self) -> bool {
         self.arm.meta.attrs.fallback
+    }
+
+    /// The context the arm's payload is written in: its enum's
+    /// declaration, or where the union is written.
+    pub fn context(&self) -> Context<'_> {
+        match &self.cx {
+            Some(cx) => cx.clone(),
+            None => self.owner.context(),
+        }
     }
 }
 
@@ -232,11 +243,35 @@ pub fn resolve<'a>(symbols: &'a Symbols<'a>, path: &Path, cx: &Context<'_>) -> O
 /// its enum's last arm, index or value collisions, stated indices out of
 /// range or on a `@fallback`, carrier mismatches, and unresolved aliases.
 pub fn flatten<'a>(symbols: &'a Symbols<'a>, this: EnumRef<'a>) -> Result<Flat<'a>, Vec<Error>> {
+    flatten_in(symbols, this, None)
+}
+
+/// Flattens `decl`, the enum [`crate::union::decl`] makes of a union
+/// written in `cx`: the union reads as it does (IR.md §8).
+pub fn flatten_union<'a>(
+    symbols: &'a Symbols<'a>,
+    decl: &'a Enum,
+    cx: &Context<'a>,
+) -> Result<Flat<'a>, Vec<Error>> {
+    let this = EnumRef {
+        loc: None,
+        lib: cx.lib,
+        decl,
+    };
+    flatten_in(symbols, this, Some(cx.clone()))
+}
+
+fn flatten_in<'a>(
+    symbols: &'a Symbols<'a>,
+    this: EnumRef<'a>,
+    cx: Option<Context<'a>>,
+) -> Result<Flat<'a>, Vec<Error>> {
     let mut stack = Vec::new();
     let mut errors = Vec::new();
     let flat = Flattener {
         symbols,
         errors: &mut errors,
+        cx,
     }
     .flatten(this, &mut stack);
     match flat {
@@ -248,6 +283,9 @@ pub fn flatten<'a>(symbols: &'a Symbols<'a>, this: EnumRef<'a>) -> Result<Flat<'
 struct Flattener<'s, 'a> {
     symbols: &'a Symbols<'a>,
     errors: &'s mut Vec<Error>,
+    /// Where the union being flattened is written. It has no bases, so
+    /// its arms are all its own.
+    cx: Option<Context<'a>>,
 }
 
 impl<'a> Flattener<'_, 'a> {
@@ -257,7 +295,8 @@ impl<'a> Flattener<'_, 'a> {
 
     /// Where an arm's test runs within its discrimination tier (IR.md §8):
     /// literals, then nominal tests (`instanceof`, `Array.isArray`, function
-    /// and thenable), then structural ones (interfaces and nested enums),
+    /// and thenable), then structural ones (interfaces, nested enums and
+    /// unions),
     /// then `typeof` primitives, then `Any`. A nominal test never matches
     /// what an earlier structural one would have caught by mistake. A
     /// `buffer` is structural: it takes every view class.
@@ -281,7 +320,8 @@ impl<'a> Flattener<'_, 'a> {
             | Type::TupleBox(_)
             | Type::Fn(_)
             | Type::Future(..) => 1,
-            Type::Named(r) => match self.symbols.resolve(&r.path, &a.owner.context()) {
+            Type::Union(_) => 2,
+            Type::Named(r) => match self.symbols.resolve(&r.path, &a.context()) {
                 Some(Target::Decl(loc, TypeDecl::Class(_)))
                     if loc.module.is_none() && loc.path == [crate::layout::SYMBOL] =>
                 {
@@ -468,6 +508,7 @@ impl<'a> Flattener<'_, 'a> {
                 arm: a,
                 owner: this.clone(),
                 value,
+                cx: self.cx.clone(),
             });
             let i = arms.len() - 1;
             if a.meta.attrs.fallback {

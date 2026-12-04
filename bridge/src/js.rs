@@ -1834,6 +1834,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     fn flat_of(&self, e: &EnumLayout) -> Result<Option<enums::Flat<'b>>> {
         let r = match &e.origin {
             Origin::Nested => return Ok(None),
+            Origin::Union { .. } => return unsupported(format!("the union `{}`", e.path)),
             Origin::Err => enums::EnumRef {
                 loc: None,
                 lib: None,

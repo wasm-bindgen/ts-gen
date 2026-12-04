@@ -1,13 +1,16 @@
-//! `x: union E` parameters (IR.md §7): every arm of the payload enum `E`
-//! makes the same JS call, so an import also has a variant per arm, the
-//! key with that arm's payload type in place of `E`, which the bridge
-//! derives when a language imports it.
+//! Unions (IR.md §8): [`decl`] is the enum a union reads as.
+//!
+//! `x: union U` parameters (IR.md §7): every value arm of `U` makes the
+//! same JS call, so an import also has a variant per arm, the key with
+//! that arm's type in place of `U`, which the bridge derives when a
+//! language imports it.
 
 use std::collections::HashMap;
 
 use crate::enums::{self, Flat, Shape};
 use crate::ir::*;
 use crate::key::{Keyed, Keys};
+use crate::naming;
 use crate::resolve::{Context, Symbols, TypeDecl};
 
 /// Derived variants past this many per member aren't enumerated.
@@ -19,6 +22,82 @@ pub fn enum_path(t: &Type) -> Option<&Path> {
         Type::Nullable(t, _) => enum_path(t),
         Type::Named(r) => Some(&r.path),
         _ => None,
+    }
+}
+
+/// The enum a union of `arms` reads as (§8), `arms` as
+/// [`Symbols::union`] reads them: the declaration the producer writes for
+/// those arms, in their order and with its names, so the union has that
+/// enum's indices, wire and tests. `Err` says why the arms make none.
+///
+/// * Integer literals alone are a carrier enum: the number itself, an
+///   open set.
+/// * A string literal is a unit arm, and a `Str` that ends a union with
+///   one is its `@fallback`: any other string.
+/// * Any other type is a payload arm.
+pub fn decl(arms: &[Type]) -> Result<Enum, String> {
+    if arms.len() < 2 {
+        return Err("a union has at least two arms".into());
+    }
+    let ints: Option<Vec<i64>> = arms
+        .iter()
+        .map(|t| match t {
+            Type::Lit(Literal::Int(v)) => Some(*v),
+            _ => None,
+        })
+        .collect();
+    let strs = arms.iter().any(|t| matches!(t, Type::Lit(Literal::Str(_))));
+    let mut used = naming::Used::default();
+    let mut out: Vec<Arm> = Vec::new();
+    for (i, t) in arms.iter().enumerate() {
+        let mut arm = Arm {
+            meta: Meta::default(),
+            name: String::new(),
+            payload: Vec::new(),
+            value: None,
+        };
+        match t {
+            Type::Lit(Literal::Int(v)) if ints.is_some() => arm.value = Some(ArmValue::Int(*v)),
+            Type::Lit(Literal::Str(s)) => arm.meta.attrs.js = vec![JsEntry::Literal(s.clone())],
+            Type::Lit(_) => {
+                return Err(format!(
+                    "`{}` is an arm only of integer literals alone; beside another arm it's its primitive",
+                    crate::text::print_type(t)
+                ))
+            }
+            Type::StrBox if strs && i + 1 == arms.len() => {
+                arm.meta.attrs.fallback = true;
+                arm.payload = vec![Type::StrBox];
+            }
+            t => arm.payload = vec![t.clone()],
+        }
+        arm.name = used.declare(&match arm.meta.attrs.fallback {
+            true => "Other".into(),
+            false => naming::arm_name(t),
+        });
+        out.push(arm);
+    }
+    let named = out.iter().filter(|a| !a.meta.attrs.fallback);
+    Ok(Enum {
+        meta: Meta::default(),
+        name: naming::union_name(named.map(|a| a.name.as_str())),
+        carrier: ints.as_deref().map(int_carrier),
+        extends: Vec::new(),
+        arms: out,
+        members: Vec::new(),
+    })
+}
+
+/// The carrier of integer literals alone: the narrowest of `i32`, `u32`
+/// and `i64` holding every value.
+fn int_carrier(values: &[i64]) -> Scalar {
+    let fits = |lo: i64, hi: i64| values.iter().all(|v| (lo..=hi).contains(v));
+    if fits(i32::MIN.into(), i32::MAX.into()) {
+        Scalar::I32
+    } else if fits(0, u32::MAX.into()) {
+        Scalar::U32
+    } else {
+        Scalar::I64
     }
 }
 

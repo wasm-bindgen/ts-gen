@@ -68,6 +68,11 @@
 //! carry `"box"` and `"unbox"`: the `tw:box` and `tw:unbox` imports of the
 //! type and their core types, for a generator's box helpers (§13).
 //!
+//! A union (§8) is the enum of its arms where it's used: `"kind": "enum"`,
+//! whose `"enum"` has `"origin": "union"`, the union's spelling as its
+//! `"path"`, and a `"name"` made of its arms' names. It has no declaration
+//! to carry its `"box"` and `"unbox"`, so they're beside its `"enum"`.
+//!
 //! Under `throws = status` (§15) an import that reports a status leads its
 //! core results with it. A member's import `"sig"`, a `"box"`/`"unbox"`,
 //! and the `tw` operations a type names (a box's `"box"`/`"unbox"`, a
@@ -1115,11 +1120,22 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
         Kind::Enum {
             layout,
             nullable: n,
-        } => nullable(
-            o.set("kind", Json::str("enum"))
-                .set("enum", enum_layout(l, layout)),
-            *n,
-        ),
+        } => {
+            let o = o
+                .set("kind", Json::str("enum"))
+                .set("enum", enum_layout(l, layout));
+            // A union has no declaration to carry its box. It's laid out
+            // from its name, as the bridge reads the import.
+            let o = match (&layout.origin, crate::text::parse_type(&layout.path)) {
+                (Origin::Union { params }, Ok(t)) if params.is_empty() && layout.lib.is_none() => {
+                    let cx = Context::default();
+                    let (box_, unbox) = boxing(l, &layout.path, l.box_(&t, &cx), l.unbox(&t, &cx));
+                    o.some("box", box_).some("unbox", unbox)
+                }
+                _ => o,
+            };
+            nullable(o, *n)
+        }
         Kind::Host { of, nullable: n } => {
             let o = o.set("kind", Json::str("host"));
             let o = match of {
@@ -1262,6 +1278,7 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
         Origin::Decl(_) => "decl",
         Origin::Err => "err",
         Origin::Nested => "nested",
+        Origin::Union { .. } => "union",
     };
     let shape = match &e.shape {
         Shape::Index => Json::obj().set("kind", Json::str("index")).done(),
@@ -1295,10 +1312,15 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
                 .done()
         })
         .collect();
+    let name = match &e.origin {
+        Origin::Union { .. } => Json::str(e.union_name()),
+        _ => Json::Null,
+    };
     Json::obj()
         .set("path", Json::str(&e.path))
         .set("lib", lib_name(l, e.lib))
         .set("origin", Json::str(origin))
+        .some("name", name)
         .set("shape", shape)
         .set("arms", Json::Arr(arms))
         .done()

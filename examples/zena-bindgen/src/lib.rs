@@ -2776,6 +2776,7 @@ impl<'a> Gen<'a> {
                     format!("Option<{}>", self.surface(inner)?)
                 }
                 Origin::Err => return skip("`err` values"),
+                Origin::Union { .. } => return skip(format!("the union `{}`", layout.path)),
                 Origin::Decl(_) => {
                     if self.skipped_enums.contains(&layout.path) {
                         return skip(format!("`{}` was skipped", layout.path));
@@ -4370,6 +4371,7 @@ impl<'a> Gen<'a> {
                 )
             }
             Origin::Err => return skip("`err` values"),
+            Origin::Union { .. } => return skip(format!("the union `{}`", layout.path)),
             Origin::Decl(_) => {
                 let name = self.name_of(&layout.path)?;
                 (format!("__{name}_decode"), format!("{name} | null"))
@@ -4447,6 +4449,7 @@ impl<'a> Gen<'a> {
                 )
             }
             Origin::Err => return skip("`err` values"),
+            Origin::Union { .. } => return skip(format!("the union `{}`", layout.path)),
             Origin::Decl(_) => {
                 let name = self.name_of(&layout.path)?;
                 (format!("__{name}_encode"), format!("{name} | null"))
