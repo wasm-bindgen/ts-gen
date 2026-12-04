@@ -34,6 +34,22 @@ import tw:js/global Headers#set(str,str): (externref, externref, externref)
 import tw:js/global Headers.from(arr<(str,str)>): (externref) -> (externref)
   elem arr<(str,str)>: host externref
 
+## Object constructors
+import tw:js/global Keep.new(str,str?): (externref, externref) -> (externref)
+import tw:js/global Keep#get:a(): (externref) -> (externref)
+import tw:js/global Keep#set:a(str): (externref, externref)
+import tw:js/global Keep#get:b(): (externref) -> (externref)
+import tw:js/global Keep#set:b(str): (externref, externref)
+import tw:js/global Keep#get:c(): (externref) -> (i32, f64)
+import tw:js/global Keep#set:c(f64): (externref, f64)
+import tw:js/global Disc.new:a(str): (externref) -> (externref)
+import tw:js/global Disc.new:b(): () -> (externref)
+import tw:js/global Disc#get:kind(): (externref) -> (i32)
+  enum "a"|"b": index; A=1 B=2
+import tw:js/global Disc#set:kind("a"|"b"): (externref, i32)
+import tw:js/global Disc#get:id(): (externref) -> (externref)
+import tw:js/global Disc#set:id(str): (externref, externref)
+
 ## Other `@js` entries
 import tw:js/global KVNamespace#getText(str): (externref, externref) -> (externref)
   enum err: slots (externref); TypeError=1[0] Error=-1[0]
