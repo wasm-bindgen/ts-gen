@@ -134,8 +134,12 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -145,7 +149,12 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -256,12 +265,40 @@ function $ret() {
   return $ra;
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 
 
 // ("tw:js/global", "Probe#bool(bool)")
@@ -432,7 +469,7 @@ function $f19(w0_0, w1_0, w1_1) {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r16: $f16, r18: $f18, r19: $f19 },
+    "tw:glue": { r16: $f16, r18: $f18, r19: $f19, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

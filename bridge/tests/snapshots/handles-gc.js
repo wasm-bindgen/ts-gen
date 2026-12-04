@@ -319,6 +319,16 @@ function $freeStrs(p, n) {
   }
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
@@ -327,6 +337,20 @@ let $X = null;
 const $E = [];
 let $checkLive = () => {};
 let $dead = () => 0;
+let $setDead = () => {};
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+    $setDead();
+  }
+}
 
 const $H0 = new $Handles("a `fn(u32)` function", false, null);
 const $H1 = new $Handles("a `fn(str)->str` function", false, null);
@@ -339,7 +363,12 @@ function $h2(f, h, a0) {
   $checkLive();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    $E[0](env, t1);
+    try {
+      $E[0](env, t1);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   } catch (e) {
     throw $outgoing(e);
   }
@@ -357,7 +386,13 @@ function $h4(f, h, a0) {
   $checkLive();
   try {
     const t1 = $str(a0);
-    const r = $E[1](env, t1);
+    let r;
+    try {
+      r = $E[1](env, t1);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
     return r;
   } catch (e) {
     throw $outgoing(e);
@@ -491,7 +526,13 @@ class $C0 {
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[2](this, t2);
+        let r;
+        try {
+          r = $E[2](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, null);
       } catch (e) {
         throw $outgoing(e);
@@ -509,7 +550,13 @@ class $C0 {
         const t1 = $HC.unwrap(this, $C0, "Counter");
         const t2 = a[0];
         const t3 = $int(t2, 0, 4294967295, "u32");
-        const r = $E[3](this, t1, t3);
+        let r;
+        try {
+          r = $E[3](this, t1, t3);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -524,7 +571,13 @@ class $C0 {
         const t1 = $HC.unwrap(this, $C0, "Counter");
         const t2 = a[0];
         const t3 = $str(t2);
-        const r = $E[4](this, t1, t3);
+        let r;
+        try {
+          r = $E[4](this, t1, t3);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         throw $outgoing(e);
@@ -540,7 +593,13 @@ class $C0 {
         const t1 = $HC.unwrap(this, $C0, "Counter");
         const t2 = a[0];
         const t3 = (t2 == null ? null : $HC.unwrap(t2, $C0, "Counter?"));
-        const r = $E[5](this, t1, t3);
+        let r;
+        try {
+          r = $E[5](this, t1, t3);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r !== 0);
       } catch (e) {
         throw $outgoing(e);
@@ -554,7 +613,12 @@ class $C0 {
     $checkLive();
     try {
       const t1 = $HC.unwrap(this, $C0, "Counter");
-      $E[6](this, t1);
+      try {
+        $E[6](this, t1);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
     } catch (e) {
       throw $outgoing(e);
     }
@@ -564,7 +628,13 @@ class $C0 {
     $checkLive();
     const m = $S.mark();
     try {
-      const r = $E[7]();
+      let r;
+      try {
+        r = $E[7]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return $HC.wrap(r, () => Object.create($C0.prototype), null);
     } catch (e) {
       throw $outgoing(e);
@@ -582,7 +652,13 @@ const $N0 = {
       try {
         const t1 = a[0];
         const t2 = (t1 == null ? null : $HC.unwrap(t1, $C0, "Counter?"));
-        const r = $E[8](t2);
+        let r;
+        try {
+          r = $E[8](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r === null ? undefined : $HC.wrap(r, () => Object.create($C0.prototype), null));
       } catch (e) {
         throw $outgoing(e);
@@ -600,7 +676,13 @@ const $N0 = {
         const t2 = $fn(t1, "fn(u32)->u32");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[9](t2, t4);
+        let r;
+        try {
+          r = $E[9](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -615,7 +697,13 @@ const $N0 = {
       try {
         const t1 = a[0];
         const t2 = $h5(t1, null);
-        const r = $E[10](t2[0], t2[1]);
+        let r;
+        try {
+          r = $E[10](t2[0], t2[1]);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -632,7 +720,7 @@ export { $C0 as Counter, $N0 as util };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g0: $f0, g1: $f1, g2: $f2, g3: $f3, g4: $f4, g6: $f6, g7: $f7, g8: $f8, g9: $f9, g10: $f10 },
+    "tw:glue": { g0: $f0, g1: $f1, g2: $f2, g3: $f3, g4: $f4, g6: $f6, g7: $f7, g8: $f8, g9: $f9, g10: $f10, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -688,7 +776,10 @@ export function instantiate(language, bridge, imports = {}) {
   $E[9] = $X["util.apply(fn(u32)->u32,u32)"];
   $B.entries.set(9, $X["util.each(arr<Counter>)"]);
   $E[10] = $B.e9;
-  $dead = () => (instance.exports["tw:terminated"].value !== 0 ? 1 : 0);
+  $dead = () => ($aborted || instance.exports["tw:terminated"].value !== 0 ? 1 : 0);
+  $setDead = () => {
+    instance.exports["tw:terminated"].value = 1;
+  };
   $checkLive = () => {
     if ($dead()) {
       const e = new Error("Module terminated");

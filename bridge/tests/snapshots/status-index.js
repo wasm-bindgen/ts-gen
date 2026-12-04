@@ -155,8 +155,12 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -166,7 +170,12 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -555,6 +564,25 @@ class $Future {
   }
 }
 
+function $future(v, check, cancel) {
+  return v instanceof $Future ? v : new $Future(Promise.resolve(v), check ?? null, cancel ?? null);
+}
+
+// A synchronous throw folded into a rejected future (§16).
+function $rejected(e) {
+  return new $Future(Promise.reject(e), null, null);
+}
+
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 function $isFuture(f) {
   if (!(f instanceof $Future)) throw new TypeError(`expected a future, got ${$describe(f)}`);
   return f;
@@ -573,8 +601,36 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 function $drop(name, h) {
-  $X[name](h);
+  try {
+    $checkLive();
+  } catch {
+    return;
+  }
+  try {
+    $X[name](h);
+  } catch (e) {
+    $abortIfUncatchable(e);
+    throw e;
+  }
 }
 
 const $H0 = new $Handles("a `fn(u32)->u32` function", true, "tw:drop:fn(u32)->u32");
@@ -583,10 +639,17 @@ let $cls0 = null;
 
 function $h2(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H0.call(f);
+  $checkLive();
   const dp = $B.depth();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    const r = $E[0](env, t1);
+    let r;
+    try {
+      r = $E[0](env, t1);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
     return (r >>> 0);
   } catch (e) {
     $B.unwound(dp);
@@ -687,31 +750,43 @@ function $f13(w0_0, w1_0) {
   w0_0.on(t1);
 }
 
+// ("tw:js/global", "Probe#later()")
+function $f14(w0_0) {
+  try {
+    const r = w0_0.later();
+    const t1 = $future(r);
+    return t1;
+  } catch (e) {
+    if ($aborted) throw e;
+    return $rejected(e);
+  }
+}
+
 // ("tw:js/global", "Base.new()")
-function $f14() {
+function $f15() {
   const r = new globalThis.Base();
   return r;
 }
 
 // ("tw:err", "KvError")
-function $f15() {
+function $f16() {
   return $h3($B.kept_exn());
 }
 
-function $f15$s() {
+function $f16$s() {
   $spillCheck();
-  const r = $f15();
+  const r = $f16();
   $B.push_ref(r[1]);
   return r[0];
 }
 
 // ("tw:err", "set:KvError")
-function $f16(arm, m) {
+function $f17(arm, m) {
   $B.pending_set(() => $h4(arm, m));
 }
 
 // ("tw:call", "fn(u32)->u32")
-function $f19(w0_0, w1_0) {
+function $f20(w0_0, w1_0) {
   const t1 = (w1_0 >>> 0);
   const r = w0_0(t1);
   const t2 = $int(r, 0, 4294967295, "u32");
@@ -719,7 +794,7 @@ function $f19(w0_0, w1_0) {
 }
 
 // ("tw:unbox", "u32")
-function $f20(v) {
+function $f21(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -734,7 +809,7 @@ function $f20(v) {
 }
 
 // ("tw:unboxUnchecked", "u32")
-function $f21(v) {
+function $f22(v) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -748,17 +823,17 @@ function $f21(v) {
 }
 
 // ("tw:box", "u32")
-function $f22(w0_0) {
+function $f23(w0_0) {
   return (w0_0 >>> 0);
 }
 
 // ("tw:arr", "len")
-function $f23(v) {
+function $f24(v) {
   return $array(v, "Arr").length;
 }
 
 // ("tw:arr", "get<u32>")
-function $f24(v, w1_0) {
+function $f25(v, w1_0) {
   $array(v, "Arr");
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
@@ -777,7 +852,7 @@ function $f24(v, w1_0) {
 }
 
 // ("tw:future", "get<u32>")
-function $f25(w0_0) {
+function $f26(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -795,14 +870,19 @@ function $f25(w0_0) {
   }
 }
 
-function $f25$s(a0) {
-  const r = $f25(a0);
+function $f26$s(a0) {
+  const r = $f26(a0);
   $B.push_i32(r[1]);
   return r[0];
 }
 
+// ("tw:future", "state")
+function $f27(f) {
+  return $isFuture(f).state;
+}
+
 // ("tw:new", "Item.new(u32)")
-function $f26(w0_0) {
+function $f28(w0_0) {
   const t1 = (w0_0 >>> 0);
   const r = ($newArm = "Item.new(u32)", new $C0(t1));
   return r;
@@ -818,11 +898,18 @@ class $C0 extends globalThis.Base {
     $newArm = undefined;
     if (a.length >= 1) {
       super();
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[1](this, t2);
+        let r;
+        try {
+          r = $E[1](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Item");
       } catch (e) {
         $B.unwound(dp);
@@ -837,11 +924,18 @@ class $C0 extends globalThis.Base {
 const $N0 = {
   lookup(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[2](t2);
+        let r;
+        try {
+          r = $E[2](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $B.unwound(dp);
@@ -852,13 +946,20 @@ const $N0 = {
   },
   run(...a) {
     if (a.length >= 2) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Probe");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[3](t2, t4);
+        let r;
+        try {
+          r = $E[3](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $B.unwound(dp);
@@ -869,6 +970,7 @@ const $N0 = {
   },
   keep(...a) {
     if (a.length >= 3) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
@@ -877,7 +979,13 @@ const $N0 = {
         const t4 = $instance(t3, $cls0, "Probe");
         const t5 = a[2];
         const t6 = $int(t5, 0, 4294967295, "u32");
-        const r = $E[4](t2, t4, t6);
+        let r;
+        try {
+          r = $E[4](t2, t4, t6);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $B.unwound(dp);
@@ -888,13 +996,20 @@ const $N0 = {
   },
   swallow(...a) {
     if (a.length >= 2) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Probe");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[5](t2, t4);
+        let r;
+        try {
+          r = $E[5](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $B.unwound(dp);
@@ -904,9 +1019,16 @@ const $N0 = {
     throw new TypeError("`swallow` doesn't match its arguments");
   },
   fresh(...a) {
+    $checkLive();
     const dp = $B.depth();
     try {
-      const r = $E[6]();
+      let r;
+      try {
+        r = $E[6]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       $B.unwound(dp);
@@ -915,11 +1037,18 @@ const $N0 = {
   },
   count(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[7](t2);
+        let r;
+        try {
+          r = $E[7](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $B.unwound(dp);
@@ -929,9 +1058,16 @@ const $N0 = {
     throw new TypeError("`count` doesn't match its arguments");
   },
   bare(...a) {
+    $checkLive();
     const dp = $B.depth();
     try {
-      const r = $E[8]();
+      let r;
+      try {
+        r = $E[8]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       $B.unwound(dp);
@@ -940,13 +1076,20 @@ const $N0 = {
   },
   echo(...a) {
     if (a.length >= 2) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Probe");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[9](t2, t4);
+        let r;
+        try {
+          r = $E[9](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -957,11 +1100,18 @@ const $N0 = {
   },
   pair(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Probe");
-        const r = $E[10](t2);
+        let r;
+        try {
+          r = $E[10](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         const t3 = r[0];
         const t4 = r[1];
         return [(t3 >>> 0), t4];
@@ -980,7 +1130,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Probe);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { u8: $f8$s, u9: $f9, u10: $f10$s, u11: $f11, u12: $f12, u13: $f13, u14: $f14, ig16: $f16, u19: $f19, u20: $f20, u21: $f21, ig22: $f22, u23: $f23, u24: $f24, u25: $f25$s, u26: $f26, spill_fault: $spillFault, throw_thunk: $throwThunk, jstag: WebAssembly.JSTag },
+    "tw:glue": { u8: $f8$s, u9: $f9, u10: $f10$s, u11: $f11, u12: $f12, u13: $f13, u14: $f14, u15: $f15, ig17: $f17, u20: $f20, u21: $f21, u22: $f22, ig23: $f23, u24: $f24, u25: $f25, u26: $f26$s, ig27: $f27, u28: $f28, spill_fault: $spillFault, throw_thunk: $throwThunk, jstag: WebAssembly.JSTag, terminated: () => ($aborted ? 1 : 0), throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1004,35 +1154,37 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#me()": $B.ix11,
       "Probe#touch()": $B.ix12,
       "Probe#on(fn(u32)->u32)": $B.ix13,
-      "Base.new()": $B.t14,
+      "Probe#later()": $B.ix14,
+      "Base.new()": $B.t15,
     },
     "tw:err": {
-      "KvError": $f15$s,
-      "set:KvError": $B.ix16,
-      "get:": $B.ix17,
-      "set:": $B.ix18,
+      "KvError": $f16$s,
+      "set:KvError": $B.ix17,
+      "get:": $B.ix18,
+      "set:": $B.ix19,
     },
     "tw:call": {
-      "fn(u32)->u32": $B.ix19,
+      "fn(u32)->u32": $B.ix20,
     },
     "tw:unbox": {
-      "u32": $B.ix20,
-    },
-    "tw:unboxUnchecked": {
       "u32": $B.ix21,
     },
-    "tw:box": {
+    "tw:unboxUnchecked": {
       "u32": $B.ix22,
     },
-    "tw:arr": {
-      "len": $B.ix23,
-      "get<u32>": $B.ix24,
+    "tw:box": {
+      "u32": $B.ix23,
     },
-    "tw:future": {
+    "tw:arr": {
+      "len": $B.ix24,
       "get<u32>": $B.ix25,
     },
+    "tw:future": {
+      "get<u32>": $B.ix26,
+      "state": $B.ix27,
+    },
     "tw:new": {
-      "Item.new(u32)": $B.t26,
+      "Item.new(u32)": $B.t28,
     },
   });
   $X = instance.exports;

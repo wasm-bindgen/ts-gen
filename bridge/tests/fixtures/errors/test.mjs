@@ -1,4 +1,4 @@
-import { assert, lang, bridge } from "./harness.mjs";
+import { assert, lang, bridge, trap } from "./harness.mjs";
 
 class Kv {
   constructor() {
@@ -119,6 +119,55 @@ assert.deepEqual(plain(new DOMException("m", "NotFoundError")), [-1, "m"]);
     (e) => e === ex,
   );
 }
+
+// Whatever else the host throws on its own is an error like any other,
+// with no call into the language unwound: the trap of a module of its own,
+// one it caught earlier, a `RuntimeError` it makes, or its stack exhausted.
+{
+  const mapped = (f, want) => {
+    kv.next = f;
+    const k = L.str("k");
+    for (const call of [() => L.call("Kv#plain(str)", kv, ...k), () => L.call("call:fn(u32)->u32 throws err", f, 1)]) {
+      let caught;
+      L.balanced(() => {
+        try {
+          call();
+        } catch (e) {
+          caught = e;
+        }
+        assert.ok(caught instanceof WebAssembly.Exception && caught.is(errTag), `${caught}`);
+        caught = [caught.getArg(errTag, 0), L.message(caught, errTag)];
+      });
+      assert.deepEqual(caught, want);
+    }
+  };
+  let stale;
+  try {
+    trap();
+  } catch (e) {
+    stale = e;
+  }
+  const deep = () => deep();
+  mapped(trap, [-1, "unreachable"]);
+  mapped(() => {
+    throw stale;
+  }, [-1, "unreachable"]);
+  mapped(() => {
+    throw new WebAssembly.RuntimeError("made");
+  }, [-1, "made"]);
+  mapped(deep, [1, "Maximum call stack size exceeded"]);
+}
+// So is a trap in the mapping's own guarded reads, an arm's test or the
+// message: it's swallowed like any throw there.
+assert.deepEqual(get(Object.defineProperty(new RangeError("r"), "code", { get: trap })), [1, "r"]);
+assert.deepEqual(
+  get({
+    get message() {
+      return trap();
+    },
+  }),
+  [-1, "[object Object]"],
+);
 
 // No throws: the original value unwinds through the language, identity kept.
 {

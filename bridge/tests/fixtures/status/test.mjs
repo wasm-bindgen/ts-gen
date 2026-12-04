@@ -1,4 +1,4 @@
-import { assert, bridge, lang } from "./harness.mjs";
+import { assert, bridge, another, lang, trap } from "./harness.mjs";
 
 class Probe {
   get() {
@@ -22,6 +22,9 @@ class Probe {
   }
   on(cb) {
     this.cb = cb;
+  }
+  later() {
+    throw this.thrown;
   }
 }
 globalThis.Probe = Probe;
@@ -244,6 +247,13 @@ Base.fail = true;
 assert.deepEqual(call("new:Item.new(u32)", 2), [2, null]);
 assert.equal(call("err:get:"), boom);
 Base.fail = false;
+// A future-returning import reports nothing: what it throws is its
+// future's rejection.
+p.thrown = boom;
+const [lst, later] = call("Probe#later()", p);
+p.thrown = null;
+await new Promise((r) => setTimeout(r, 0));
+assert.deepEqual([lst, call("future:state", later)], [0, 2]);
 // A trampoline is an entry, which the language never throws from.
 call("Probe#on(fn(u32)->u32)", p, 100);
 assert.equal(p.cb(5), 105);
@@ -281,7 +291,7 @@ globalThis.DOMException = Original;
 idle();
 
 // The kept exception is the entry's own: a reentrant call's doesn't
-// replace it, and a new entry starts with none, where rethrowing none traps.
+// replace it, and a new entry starts with none.
 const foreignF = new WebAssembly.Exception(new WebAssembly.Tag({ parameters: [] }), []);
 const b2 = new Error("b2");
 for (const how of [0, 1]) {
@@ -293,7 +303,6 @@ for (const how of [0, 1]) {
 p.thrown = boom;
 assert.deepEqual(call("Probe#size()", p), [2, 0]);
 assert.equal(app.fresh(), 1);
-assert.throws(() => app.bare(), WebAssembly.RuntimeError);
 p.thrown = null;
 idle();
 
@@ -326,6 +335,16 @@ if (L.ex["test:push:i32"]) {
   assert.equal(app.count(3), 3);
 }
 
+// The trap of a module of the host's own is its future's rejection like
+// any other throw.
+p.later = trap;
+{
+  const [st, f] = call("Probe#later()", p);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual([st, call("future:state", f)], [0, 2]);
+}
+delete p.later;
+
 // Terminated, an import that throws traps rather than report.
 if (L.ex["tw:terminated"]) {
   assert.deepEqual(call("Probe#size()", p), [0, 4]);
@@ -334,6 +353,21 @@ if (L.ex["tw:terminated"]) {
   p.thrown = boom;
   assert.throws(() => call("Probe#size()", p), WebAssembly.RuntimeError);
   p.thrown = foreign;
+  assert.throws(() => call("Probe#size()", p), WebAssembly.RuntimeError);
+}
+
+// So it does once an entry has trapped, here rethrowing with none kept:
+// that terminates the instance in every profile (§15), and no entry is
+// entered again.
+{
+  const m = await another();
+  L = lang(m.instantiate(compile("lang.wasm"), compile("bridge.wasm"), { "test:impl": impl }), {}, m.tableLive);
+  assert.equal(m.app.fresh(), 1);
+  assert.throws(() => m.app.bare(), WebAssembly.RuntimeError);
+  assert.throws(() => m.app.fresh(), (e) => e instanceof Error && e.message === "Module terminated");
+  p.thrown = null;
+  assert.deepEqual(call("Probe#size()", p), [0, 4]);
+  p.thrown = boom;
   assert.throws(() => call("Probe#size()", p), WebAssembly.RuntimeError);
 }
 

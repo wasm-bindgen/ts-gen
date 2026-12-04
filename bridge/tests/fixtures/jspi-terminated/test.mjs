@@ -63,4 +63,23 @@ assert.equal(live(), before);
   assert.equal(inst.exports["test:resumed"](), 0);
 }
 
+// A call that traps on a resumed stack terminates the instance itself: the
+// bridge sets the state where the call rejects, and the calls in flight
+// reject the same way.
+{
+  const third = await import("./bridge.js?trap");
+  const inst = third.instantiate(compile("lang.wasm"), compile("bridge.wasm"));
+  const state = () => new Uint8Array(inst.exports.memory.buffer)[8];
+  const a = new Api();
+  const doomed = third.app.doom(a);
+  const waiting = third.app.run(new Api());
+  a.resolvers[0](5);
+  assert.equal(state(), 0);
+  await assert.rejects(doomed, (e) => e instanceof WebAssembly.RuntimeError && e.message === "unreachable");
+  assert.equal(state(), 1);
+  await assert.rejects(third.app.run(new Api()), /Module terminated/);
+  await assert.rejects(waiting, /Module terminated/);
+  assert.equal(inst.exports["test:resumed"](), 0);
+}
+
 console.log("ok");

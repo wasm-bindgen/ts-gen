@@ -2330,8 +2330,9 @@ let one unwind through their frames (Go). No exception an import throws
 enters the language, JS or foreign: the bridge module catches it, keeps it,
 and returns a status instead. Only what Wasm can't catch still unwinds: a
 trap, and an exception the engine makes uncatchable (V8's stack overflow
-`RangeError`). As under `throws = js`, the bridge uses no tags with the
-language, and `("tw:tag", E)` imports are an error. It needs
+`RangeError`), which terminates the instance
+([Termination](#termination)). As under `throws = js`, the bridge uses no
+tags with the language, and `("tw:tag", E)` imports are an error. It needs
 `eh = modern`, since the bridge catches with `try_table`.
 
 * **Imports that can run user JS** lead their results with an `i32`
@@ -2373,11 +2374,13 @@ language, and `("tw:tag", E)` imports are an error. It needs
     import's validation, is reported through the status like any throw,
     since it can't be told from one. A spill fault is checked before the
     call, and faults.
-  * Under the [termination flag](#unwinding-without-throws), an import
-    that throws once the language has terminated traps (`unreachable`)
-    rather than report. The bridge module reads the flag through a JS
-    import there, since it's instantiated before the language's memory
-    exists; only a throw, the cold path, reads it.
+  * An import that throws once the instance has terminated
+    ([Termination](#termination)) traps (`unreachable`) rather than
+    report, with the termination flag or without. The bridge module asks
+    the JS glue through an import there, since it's instantiated before
+    the language's memory exists; only a throw, the cold path, asks. A
+    throw folded into a future's rejection ([§16](#16-async)) never
+    reaches the status: the JS glue rethrows it.
 * **Exports, exported-class methods and trampolines:** the language never
   throws. It sets an error with `("tw:err", "set:E")(arm, slots…)`, as
   under `throws = js`, or rethrows an exception with
@@ -2418,11 +2421,11 @@ under `throws = status` the exception it keeps, are the entry's own: its
 * A trap, or an exception the engine makes uncatchable, that unwinds
   through the language's frames skips the bridge module's restores. The
   units of the entries it unwinds through, and of those enclosing them,
-  are then undefined, as the language's own state already is
-  ([Unwinding without `throws`](#unwinding-without-throws)). The bridge
-  module counts the entries running, a resumed call among them, so once
-  none is, the JS glue clears what's left: where the unwind reaches an
-  export's JS frame, or a promising call's promise.
+  are then undefined, as the language's own state is: the instance has
+  terminated ([Termination](#termination)). The bridge module counts the
+  entries running, a resumed call among them, so once none is, the JS
+  glue clears what's left: where the unwind reaches an export's JS frame,
+  or a promising call's promise.
 
 ```text
 E0: set:E                ;; E0's error
@@ -2466,14 +2469,78 @@ The language defines what an unwinding JS exception means.
   fatal under `panic=abort` and recoverable under `panic=unwind`.
 * GC languages define their own rule.
 
+### Termination
+
+A call into the language that's unwound by what Wasm can't catch
+**terminates the instance**: a trap, and an exception the engine makes
+uncatchable (V8's stack overflow `RangeError`). None of the language's
+handlers ran as it unwound, so its state is undefined. This holds under
+every profile.
+
+* **Where it's seen.** The JS glue catches around each call it makes into
+  the language: entries (exports, exported-class methods, trampolines),
+  finalizers, `tw:loop/tick` and `tw:loop/next_sleep`, `tw:future/wake`,
+  and the allocator (`tw:realloc`, `tw:free`). It throws what it caught
+  again under a handler in the bridge module: if that handler doesn't
+  catch it, the instance has terminated. Either way the glue then rethrows
+  it as it was. An entry catches around the Wasm call alone: lowering its
+  arguments and lifting its results run user JS, whose own stack overflow
+  unwinds nothing of the language.
+* **The test is the engine's**, not the value's class. A JS error, a
+  `WebAssembly.Exception`, and a `WebAssembly.RuntimeError` the host makes
+  unwind a call without terminating anything. And what unwound the
+  language needn't be its own trap: a stack overflow in host JS, or the
+  trap of another module the host runs, that reaches the language's frames
+  skips their handlers just the same.
+* **Once terminated**, no entry is entered: each throws
+  `"Module terminated"`, a finalizer skips its drop, and a tick and a wake
+  do nothing. And what an import's JS call throws is no longer an error
+  for the language: it's neither mapped to a tag nor folded into a
+  future's rejection ([§16](#16-async)), but rethrown as it is, and under
+  [`throws = status`](#throws--status) the import traps rather than
+  report it. So a callback that traps under an import unwinds the export
+  that called the import too, with the trap itself: none of its handlers
+  runs on from an error made of it.
+* **An activation already running isn't stopped.** Termination is tested
+  where a call into the language starts and where an import throws. The
+  export under a callback that trapped runs on if host JS catches what
+  unwound the callback and returns to it, and under `throws = js` what an
+  import throws is the language's to catch, terminated or not.
+* **Mapping an error can terminate the instance**: its guarded reads
+  ([Mapping](#mapping)) run user code, and swallow what that throws
+  whatever it is (a `message` getter that calls back into the language,
+  which traps). An import with `throws` under `throws = tag` tests after
+  it has mapped, and rethrows what its call threw, unmapped. A read the
+  language makes, `error<E>` or under `throws = js` and `throws = status`
+  `("tw:err", E)`, returns as it would have, and the activation that made
+  it runs on until it returns.
+* **Where the handler is Wasm's, what it can't catch was never an error
+  to map.** Under `throws = js` the handler of an import with `throws` is
+  the language's own, and under `throws = status` the bridge module's: a
+  stack overflow in host JS, or another module's trap, unwinds the import
+  and the activation that called it, which terminates the instance where
+  that was entered. Under `throws = tag`, and for a fold under every
+  profile, the JS glue catches: nothing of the language was unwound, so
+  it maps or folds it like any error, and the instance lives.
+* **Which values Wasm can't catch is the engine's to say.** V8 keeps a
+  trap's error uncatchable when JS throws it again, and makes its stack
+  overflow uncatchable. On an engine that marks neither, the bridge
+  module's handler catches whatever it's given, so the bridge terminates
+  nothing itself: only the termination flag does.
+
 **Termination flag** (profile option; recommended for Rust under
-`panic=abort`):
+`panic=abort`): the state is the language's to share.
 
 * The language exports `tw:terminated` (0 live, 1 terminated), and the
-  language or JS sets it.
-* The bridge checks it on every call into the language: entries (exports,
-  exported-class methods, trampolines), finalizers, `tw:loop/tick` and
-  `tw:future/wake`. When it's set, the bridge throws `"Module terminated"`.
+  language or JS sets it (a panic under `panic=abort`). So does the
+  bridge, when it terminates the instance.
+* The bridge reads it, beside its own state, on every call into the
+  language (entries, finalizers, `tw:loop/tick` and `tw:future/wake`) and
+  where an import throws under `throws = status`. An import's mapping to a
+  tag and its fold test the bridge's own state alone: a flag the language
+  set stops neither.
+* Without the option the bridge holds the state itself. Only the bridge
+  terminates the instance then, and neither the language nor JS reads it.
 
 `tw:terminated` is an exported global, and the bridge reads it according to
 the profile:
@@ -2515,8 +2582,11 @@ validation failures.
 * User JS can run during a conversion (getters, Proxy traps), and may
   reenter the language. That's ordinary reentrancy: partially built values
   are never visible to the language.
-* Traps skip cleanup. That's acceptable, since the termination flag poisons
-  the instance.
+* What Wasm can't catch skips cleanup, the bridge module's and the
+  language's. That's acceptable, since it terminates the instance
+  ([Termination](#termination)). The JS glue's own cleanup still runs as
+  it unwinds: a result part lowered is released, which calls the
+  language's `tw:free` even after a trap in `tw:realloc`.
 
 Example:
 
@@ -2555,10 +2625,15 @@ class Kv {
   host) becomes the future's rejection (WebIDL's rule). With `throws`,
   synchronous throws go to the tag. So `f(): future<T, never>` neither
   throws nor rejects, and `f(): future<T, never> throws E` only throws.
+  Once the instance has terminated an import folds nothing, whatever the
+  future's `E`: it rethrows what its call throws
+  ([§15](#termination)).
 
-* An export that returns a `future` folds its own argument validation
-  failures into the returned Promise's rejection too, instead of throwing
-  synchronously (WebIDL's behaviour).
+* An export or a callback that returns a `future` doesn't throw
+  synchronously either: its own argument validation failures (WebIDL's
+  behaviour), and whatever unwinds the call, become the returned
+  Promise's rejection. What Wasm can't catch terminates the instance all
+  the same.
 
 ### The cooperative loop (tokio-rs/tokio#8479)
 
@@ -2653,11 +2728,17 @@ What the language must do:
   callback returning a `future` is called through `WebAssembly.promising`,
   and suspends on its own stack.
 
-Termination (§15): once the language has terminated, a settlement doesn't
+Termination (§15): once the instance has terminated, a settlement doesn't
 resume a parked stack. Every promising call in flight rejects with the
-termination error from JS instead, where the bridge first sees the flag
-set (any entry, or a settlement), and the stacks stay parked, so the
-language runs nothing more, its exception handlers included.
+termination error from JS instead, where the bridge first sees it
+terminated (any entry, or a settlement), and the stacks stay parked, so
+the language runs nothing more, its exception handlers included.
+
+A promising call unwound by what Wasm can't catch, before a suspension or
+on a resumed stack, terminates the instance where its promise rejects,
+and no sooner: what unwound it surfaces only there. Until that reaction
+runs, an entry is still entered, and an activation the call ran under
+runs on.
 
 ### Future operations (bridge imports, group `tw:future`)
 
@@ -3155,7 +3236,7 @@ exports.
 At runtime:
 
 1. JS calls the module's `default.fetch(req, env, ctx)`. The bridge checks
-   the termination flag (if enabled) and calls the export.
+   that the instance hasn't terminated and calls the export.
 2. The language reads `req.url` (copied into its carrier), calls `fetch`,
    and listens to the returned future until `get` has its value.
 3. If the request is aborted, `error<FetchError>` yields

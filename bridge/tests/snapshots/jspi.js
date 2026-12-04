@@ -140,8 +140,12 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -151,7 +155,12 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -554,6 +563,16 @@ function $rejected(e) {
   return new $Future(Promise.reject(e), null, null);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 // The promise the next JSPI suspension waits on (§16): a `tw:future`
 // suspend parks one, and the bridge module's `wait` takes it.
 let $parked = null;
@@ -630,6 +649,13 @@ function $unstash(k) {
 // The rejections of the promising calls in flight.
 const $calls = new Set();
 
+// Rejects every promising call in flight with the termination error `e`,
+// leaving their stacks parked (§15, §16).
+function $terminate(e) {
+  for (const reject of $calls) reject(e);
+  $calls.clear();
+}
+
 // An export or callback returning a future, called through JSPI (§16):
 // its future settles as the call's promise does. A first suspension
 // returns to whatever was running, so the scratch base it was running on
@@ -663,6 +689,8 @@ function $promising(f) {
           // Nothing runs under a promise reaction, so a depth left is a
           // resumed call's that trapped.
           if ($B.depth?.()) $B.unwound(0);
+          // What unwound the call's stack surfaces here, and no sooner.
+          $abortIfUncatchable(e);
           reject($outgoing(e));
         },
       );
@@ -729,18 +757,58 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    $terminate(e);
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 function $live() {
-  return true;
+  try {
+    $checkLive();
+    return true;
+  } catch {
+    return false;
+  }
 }
 function $wake(w) {
-  if ($live()) $X["tw:future/wake"](w);
+  if (!$live()) return;
+  try {
+    $X["tw:future/wake"](w);
+  } catch (e) {
+    $abortIfUncatchable(e);
+    throw e;
+  }
 }
 // Resumes a parked suspension with `v` (§16).
 function $resume(r, v) {
   if ($live()) r(v);
 }
 function $drop(name, h) {
-  $X[name](h);
+  try {
+    $checkLive();
+  } catch {
+    return;
+  }
+  try {
+    $X[name](h);
+  } catch (e) {
+    $abortIfUncatchable(e);
+    throw e;
+  }
 }
 
 const $HC = new $Handles("an exported class instance", true, null);
@@ -749,7 +817,12 @@ let $cls0 = null;
 // tag:err
 const $tag0 = new WebAssembly.Tag({ parameters: ["i32", "externref"] });
 
-function $h1(x0, len) {
+function $h1(e) {
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
+  return [-1, $message(e)];
+}
+
+function $h2(x0, len) {
   const n = len;
   const out = new Array(n);
   for (let i = 0; i < n; i++) {
@@ -760,14 +833,10 @@ function $h1(x0, len) {
   return out;
 }
 
-function $h2(e) {
-  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
-  return [-1, $message(e)];
-}
-
 function $h4(f, h, a0) {
   try {
     const env = f[$flagged] === undefined ? h : $H1.call(f);
+    $checkLive();
     try {
       const t1 = $instance(a0, $cls0, "Api");
       const r = $E[14](env, t1);
@@ -802,6 +871,7 @@ function $f0(w0_0) {
     const t1 = $future(r);
     return t1;
   } catch (e) {
+    if ($aborted) throw e;
     return $rejected(e);
   }
 }
@@ -812,23 +882,37 @@ function $f1(w0_0, w1_0, w2_0) {
   w0_0.see(t1, w2_0);
 }
 
+// ("tw:js/global", "Api#fail()")
+function $f2(w0_0) {
+  try {
+    const r = w0_0.fail();
+    const t1 = $int(r, 0, 4294967295, "u32");
+    return t1;
+  } catch (e) {
+    if (e instanceof WebAssembly.Exception) throw e;
+    const t = $h1(e);
+    if ($aborted) throw e;
+    throw new WebAssembly.Exception($tag0, t);
+  }
+}
+
 // ("tw:future", "suspend")
-function $f2(f) {
+function $f3(f) {
   return $suspend(f);
 }
 
 // ("tw:future", "suspend_list")
-function $f3(w0_0, w0_1) {
-  return $suspendList($h1(w0_0, w0_1));
+function $f4(w0_0, w0_1) {
+  return $suspendList($h2(w0_0, w0_1));
 }
 
 // ("tw:future", "add_listener")
-function $f4(f, w) {
+function $f5(f, w) {
   $addListener(f, w);
 }
 
 // ("tw:future", "get<u32>")
-function $f5(w0_0) {
+function $f6(w0_0) {
   const f = $isFuture(w0_0);
   try {
     const r = $option(f, false);
@@ -845,17 +929,19 @@ function $f5(w0_0) {
     return t1;
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    throw new WebAssembly.Exception($tag0, $h2(e));
+    const t = $h1(e);
+    if ($aborted) throw e;
+    throw new WebAssembly.Exception($tag0, t);
   }
 }
 
 // ("tw:future", "new")
-function $f6() {
+function $f7() {
   return $newFuture();
 }
 
 // ("tw:future", "resolve<u32>")
-function $f7(w0_0, w1_0) {
+function $f8(w0_0, w1_0) {
   $resolver(w0_0).resolve((w1_0 >>> 0));
 }
 
@@ -868,10 +954,17 @@ function $outgoing(e) {
 class $C0 {
   constructor(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Api");
-        const r = $E[0](this, t2);
+        let r;
+        try {
+          r = $E[0](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Task");
       } catch (e) {
         throw $outgoing(e);
@@ -882,6 +975,7 @@ class $C0 {
   }
   run(...a) {
     try {
+      $checkLive();
       try {
         const t1 = $HC.unwrap(this, $C0, "Task");
         const r = $E[1](this, t1);
@@ -900,10 +994,17 @@ class $C1 extends globalThis.Base {
     $newArm = undefined;
     if (a.length >= 1) {
       super(...a);
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Api");
-        const r = $E[2](this, t2);
+        let r;
+        try {
+          r = $E[2](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Job");
       } catch (e) {
         throw $outgoing(e);
@@ -914,6 +1015,7 @@ class $C1 extends globalThis.Base {
   }
   run(...a) {
     try {
+      $checkLive();
       try {
         const t1 = $HC.unwrap(this, $C1, "Job");
         const r = $E[3](this, t1);
@@ -931,6 +1033,7 @@ const $N0 = {
   run(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
@@ -948,6 +1051,7 @@ const $N0 = {
   echo(...a) {
     try {
       if (a.length >= 2) {
+        $checkLive();
         const cx = $cx;
         const cxm = cx.n;
         try {
@@ -972,10 +1076,17 @@ const $N0 = {
   },
   share(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Api");
-        const r = $E[6](t2);
+        let r;
+        try {
+          r = $E[6](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -985,6 +1096,7 @@ const $N0 = {
   },
   peek(...a) {
     try {
+      $checkLive();
       try {
         const r = $E[7]();
         return $promise(r);
@@ -997,10 +1109,16 @@ const $N0 = {
   },
   listen(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        $E[8](t2);
+        try {
+          $E[8](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
       } catch (e) {
         throw $outgoing(e);
       }
@@ -1009,8 +1127,15 @@ const $N0 = {
     throw new TypeError("`listen` doesn't match its arguments");
   },
   stuck(...a) {
+    $checkLive();
     try {
-      const r = $E[9]();
+      let r;
+      try {
+        r = $E[9]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
@@ -1019,6 +1144,7 @@ const $N0 = {
   race(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
@@ -1036,6 +1162,7 @@ const $N0 = {
   lowest(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
@@ -1052,6 +1179,7 @@ const $N0 = {
   },
   empty(...a) {
     try {
+      $checkLive();
       try {
         const r = $E[12]();
         return $promise(r);
@@ -1064,16 +1192,59 @@ const $N0 = {
   },
   plus(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[13](t2);
+        let r;
+        try {
+          r = $E[13](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return $h3(r);
       } catch (e) {
         throw $outgoing(e);
       }
     }
     throw new TypeError("`plus` doesn't match its arguments");
+  },
+  after(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        try {
+          const t1 = a[0];
+          const t2 = $instance(t1, $cls0, "Api");
+          const r = $E[15](t2);
+          return $promise(r);
+        } catch (e) {
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`after` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  },
+  doom(...a) {
+    try {
+      if (a.length >= 1) {
+        $checkLive();
+        try {
+          const t1 = a[0];
+          const t2 = $instance(t1, $cls0, "Api");
+          const r = $E[16](t2);
+          return $promise(r);
+        } catch (e) {
+          throw $outgoing(e);
+        }
+      }
+      throw new TypeError("`doom` doesn't match its arguments");
+    } catch (e) {
+      return Promise.reject(e);
+    }
   },
 };
 
@@ -1083,7 +1254,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Api);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g2: $f2, g3: $f3, r5: $f5, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon },
+    "tw:glue": { g3: $f3, g4: $f4, r6: $f6, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1093,14 +1264,18 @@ export function instantiate(language, bridge, imports = {}) {
     "tw:js/global": {
       "Api#later()": $f0,
       "Api#see(Job,Any)": $f1,
+      "Api#fail()": $f2,
     },
     "tw:future": {
-      "suspend": $B.s2,
-      "suspend_list": $B.s3,
-      "add_listener": $f4,
-      "get<u32>": $B.f5,
-      "new": $f6,
-      "resolve<u32>": $f7,
+      "suspend": $B.s3,
+      "suspend_list": $B.s4,
+      "add_listener": $f5,
+      "get<u32>": $B.f6,
+      "new": $f7,
+      "resolve<u32>": $f8,
+    },
+    "tw:tag": {
+      "err": $tag0,
     },
   });
   $X = instance.exports;
@@ -1128,6 +1303,10 @@ export function instantiate(language, bridge, imports = {}) {
   $E[13] = $X["app.plus(u32)"];
   $B.entries.set(8, $X["tw:call:fn(Api)->future<u32>"]);
   $E[14] = $promising($B.p8);
+  $B.entries.set(9, $X["app.after(Api)"]);
+  $E[15] = $promising($B.p9);
+  $B.entries.set(10, $X["app.doom(Api)"]);
+  $E[16] = $promising($B.p10);
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

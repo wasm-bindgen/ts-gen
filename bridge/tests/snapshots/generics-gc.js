@@ -392,12 +392,40 @@ function $bigOf(limbs) {
   return BigInt.asIntN(64 * limbs.length, v);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 
 const $HC = new $Handles("an exported class instance", false, null);
 const $H1 = new $Handles("a `fn(u32)->u32` function", false, null);
@@ -405,9 +433,16 @@ let $cls0 = null;
 
 function $h2(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H1.call(f);
+  $checkLive();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    const r = $E[0](env, t1);
+    let r;
+    try {
+      r = $E[0](env, t1);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
     return (r >>> 0);
   } catch (e) {
     throw $outgoing(e);
@@ -622,9 +657,16 @@ function $outgoing(e) {
 }
 class $C0 {
   constructor(...a) {
+    $checkLive();
     const m = $S.mark();
     try {
-      const r = $E[1](this);
+      let r;
+      try {
+        r = $E[1](this);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       $HC.pair(this, r, null);
     } catch (e) {
       throw $outgoing(e);
@@ -641,7 +683,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Map);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g0: $f0, g1: $f1, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g11: $f11, r13: $f13, r14: $f14, g15: $f15, g16: $f16 },
+    "tw:glue": { g0: $f0, g1: $f1, g3: $f3, g4: $f4, g5: $f5, g6: $f6, g11: $f11, r13: $f13, r14: $f14, g15: $f15, g16: $f16, throw_value: $throwValue },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {

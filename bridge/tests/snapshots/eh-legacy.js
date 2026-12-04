@@ -302,6 +302,10 @@ function $liftUtf8(s, p, len) {
   return $td.decode(u8.subarray(p, p + len));
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
 
 let $L = null;
 let $S = null;
@@ -334,7 +338,9 @@ function $f0(w0_0, w1_0) {
     return r;
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    throw new WebAssembly.Exception($tag0, $h1(e));
+    const t = $h1(e);
+    if ($aborted) throw e;
+    throw new WebAssembly.Exception($tag0, t);
   }
 }
 
@@ -357,7 +363,9 @@ function $f2(w0_0, w1_0, w1_1) {
     return t3;
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    throw new WebAssembly.Exception($tag0, $h1(e));
+    const t = $h1(e);
+    if ($aborted) throw e;
+    throw new WebAssembly.Exception($tag0, t);
   }
 }
 

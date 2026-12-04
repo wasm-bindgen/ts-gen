@@ -228,12 +228,40 @@ function $ret() {
   return $ra;
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 
 let $cls0 = null;
 
@@ -302,12 +330,19 @@ function $outgoing(e) {
 const $N0 = {
   find(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const m = $S.mark();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[0](t2);
+        let r;
+        try {
+          r = $E[0](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -320,12 +355,19 @@ const $N0 = {
   },
   label(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const m = $S.mark();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Probe");
-        const r = $E[1](t2);
+        let r;
+        try {
+          r = $E[1](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -344,7 +386,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Probe);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g0: $f0, g1: $f1, r2: $f2$r, throw_thunk: $throwThunk, jstag: WebAssembly.JSTag },
+    "tw:glue": { g0: $f0, g1: $f1, r2: $f2$r, throw_thunk: $throwThunk, jstag: WebAssembly.JSTag, terminated: () => ($aborted ? 1 : 0), throw_value: $throwValue },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {

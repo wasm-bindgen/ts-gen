@@ -268,8 +268,12 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -279,7 +283,12 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -672,6 +681,7 @@ function $lowerStrs(v, n, p, cx, check) {
     try {
       $B.allocn(q, n);
     } catch (e) {
+      $abortIfUncatchable(e);
       for (let i = 0; i < n; i++) {
         if (hp[at + i] > 1) {
           try {
@@ -879,6 +889,16 @@ function $rejected(e) {
   return new $Future(Promise.reject(e), null, null);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 // The promise the next JSPI suspension waits on (§16): a `tw:future`
 // suspend parks one, and the bridge module's `wait` takes it.
 let $parked = null;
@@ -995,6 +1015,8 @@ function $promising(f) {
           // Nothing runs under a promise reaction, so a depth left is a
           // resumed call's that trapped.
           if ($B.depth?.()) $B.unwound(0);
+          // What unwound the call's stack surfaces here, and no sooner.
+          $abortIfUncatchable(e);
           reject($outgoing(e));
         },
       );
@@ -1145,8 +1167,16 @@ class $Loops {
 
   tick(loop) {
     if (!this.live()) return;
-    if (this.tick_(loop, 64)) return this.post(loop);
-    const n = this.sleep(loop);
+    let more;
+    let n;
+    try {
+      more = this.tick_(loop, 64);
+      if (!more) n = this.sleep(loop);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
+    if (more) return this.post(loop);
     if (n === $NICHE53) return;
     const ns = $liftU53(n);
     if (ns === 0) return this.post(loop);

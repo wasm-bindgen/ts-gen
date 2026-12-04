@@ -100,8 +100,12 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -111,7 +115,12 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -465,6 +474,7 @@ function $lowerStrs(v, n, p, cx, check) {
     try {
       $B.allocn(q, n);
     } catch (e) {
+      $abortIfUncatchable(e);
       for (let i = 0; i < n; i++) {
         if (hp[at + i] > 1) {
           try {
@@ -551,14 +561,52 @@ function $lowerVec(s, v, C, cx) {
   return [p, n];
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 function $drop(name, h) {
-  $X[name](h);
+  try {
+    $checkLive();
+  } catch {
+    return;
+  }
+  try {
+    $X[name](h);
+  } catch (e) {
+    $abortIfUncatchable(e);
+    throw e;
+  }
 }
 
 const $HC = new $Handles("an exported class instance", true, null);
@@ -988,9 +1036,16 @@ function $outgoing(e) {
 class $C0 {
   constructor(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
-        const r = $E[0](this, t1);
+        let r;
+        try {
+          r = $E[0](this, t1);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Counter");
       } catch (e) {
         throw $outgoing(e);
@@ -1001,9 +1056,16 @@ class $C0 {
   }
   get value() {
     const a = [];
+    $checkLive();
     try {
       const t1 = $HC.unwrap(this, $C0, "Counter");
-      const r = $E[1](this, t1);
+      let r;
+      try {
+        r = $E[1](this, t1);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
@@ -1013,6 +1075,7 @@ class $C0 {
 
 const $X0 = function len(...a) {
   if (a.length >= 1) {
+    $checkLive();
     const cx = $cx;
     const cxm = cx.n;
     try {
@@ -1021,7 +1084,13 @@ const $X0 = function len(...a) {
       const t3 = t2[0];
       const t4 = t2[1];
       cx.n = cxm;
-      const r = $E[2](t3, t4);
+      let r;
+      try {
+        r = $E[2](t3, t4);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       $release(cx, cxm);
@@ -1033,10 +1102,17 @@ const $X0 = function len(...a) {
 
 const $X1 = function pick(...a) {
   if (a.length >= 1) {
+    $checkLive();
     try {
       const t1 = a[0];
       if (t1 !== "width") $fail("\"width\"", t1);
-      const r = $E[3]();
+      let r;
+      try {
+        r = $E[3]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
@@ -1050,7 +1126,7 @@ export { $C0 as Counter, $X0 as len, $X1 as pick };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r1: $f1, r2: $f2, r11: $f11, r12: $f12, r13: $f13, r14: $f14, r15: $f15, r16: $f16 },
+    "tw:glue": { r1: $f1, r2: $f2, r11: $f11, r12: $f12, r13: $f13, r14: $f14, r15: $f15, r16: $f16, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

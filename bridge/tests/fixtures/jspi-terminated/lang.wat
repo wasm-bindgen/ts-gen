@@ -39,4 +39,9 @@
     (drop (call $suspend (call $later (local.get $api))))
     (call $free (local.get $p) (local.get $n) (i32.const 1))
     (ref.null extern))
+
+  ;; Resumed, a call that traps.
+  (func (export "app.doom(Api)") (param $api externref) (result externref)
+    (drop (call $suspend (call $later (local.get $api))))
+    unreachable)
 )

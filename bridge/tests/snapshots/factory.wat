@@ -1,5 +1,6 @@
 (module
   (import "tw:glue" "r0" (func $r0 (param externref i32 i32) (result i32)))
+  (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (memory $m (export "memory") 1)
   (table $st (export "table") 0 externref)
   (global (export "hdr") i32 (i32.const 0))
@@ -298,6 +299,8 @@
         (i32.store offset=4 (local.get $a) (global.get $qhead))
         (global.set $qhead (local.get $b))))
     (local.get $v))
+  (func (export "rethrow_uncatchable") (param $e externref)
+    (block $caught (try_table (catch_all $caught) (call $throw_value (local.get $e)))))
   (func $f0 (export "f0") (param $p0 externref) (param $p1 i32) (param $p2 i32) (result i32 i32)
     (local $l1 i32)
     (local.set $l1 (call $r0 (local.get $p0) (local.get $p1) (local.get $p2)))

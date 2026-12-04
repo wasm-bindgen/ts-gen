@@ -280,6 +280,16 @@ function $rejected(e) {
   return new $Future(Promise.reject(e), null, null);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 // A suspension parked on futures, among their listeners:
 // `done(i)` runs once, when the first of them, `futures[i]`, settles.
 class $Park {
@@ -367,6 +377,20 @@ let $X = null;
 const $E = [];
 let $checkLive = () => {};
 let $dead = () => 0;
+let $setDead = () => {};
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+    $setDead();
+  }
+}
 function $live() {
   try {
     $checkLive();
@@ -376,7 +400,13 @@ function $live() {
   }
 }
 function $wake(w) {
-  if ($live()) $X["tw:future/wake"](w);
+  if (!$live()) return;
+  try {
+    $X["tw:future/wake"](w);
+  } catch (e) {
+    $abortIfUncatchable(e);
+    throw e;
+  }
 }
 
 // tag:err
@@ -425,6 +455,7 @@ function $f0(w0_0) {
     const t1 = $future(r);
     return t1;
   } catch (e) {
+    if ($aborted) throw e;
     return $rejected(e);
   }
 }
@@ -463,7 +494,9 @@ function $f3(w0_0) {
     return t2;
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
-    throw new WebAssembly.Exception($tag0, $h2(e));
+    const t = $h2(e);
+    if ($aborted) throw e;
+    throw new WebAssembly.Exception($tag0, t);
   }
 }
 
@@ -509,7 +542,13 @@ const $N0 = {
     try {
       $checkLive();
       try {
-        const r = $E[0]();
+        let r;
+        try {
+          r = $E[0]();
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return $promise(r);
       } catch (e) {
         throw $outgoing(e);
@@ -525,7 +564,7 @@ export { $N0 as app };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g1: $f1, g3: $f3, g5: $f5, g6: $f6, g8: $f8 },
+    "tw:glue": { g1: $f1, g3: $f3, g5: $f5, g6: $f6, g8: $f8, throw_value: $throwValue },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {
@@ -560,7 +599,10 @@ export function instantiate(language, bridge, imports = {}) {
   });
   $X = instance.exports;
   $E[0] = $X["app.run()"];
-  $dead = () => (instance.exports["tw:terminated"].value !== 0 ? 1 : 0);
+  $dead = () => ($aborted || instance.exports["tw:terminated"].value !== 0 ? 1 : 0);
+  $setDead = () => {
+    instance.exports["tw:terminated"].value = 1;
+  };
   $checkLive = () => {
     if ($dead()) {
       const e = new Error("Module terminated");

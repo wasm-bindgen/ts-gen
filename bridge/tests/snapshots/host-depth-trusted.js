@@ -212,12 +212,40 @@ function $spillFault(kind) {
   throw new TypeError(`results = single: ${what[kind]}`);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 
 let $cls0 = null;
 
@@ -928,11 +956,18 @@ function $outgoing(e) {
 const $N0 = {
   grid(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h30(t1);
-        const r = $E[0](t2);
+        let r;
+        try {
+          r = $E[0](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -943,11 +978,18 @@ const $N0 = {
   },
   pairs(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h32(t1);
-        const r = $E[1](t2);
+        let r;
+        try {
+          r = $E[1](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -958,11 +1000,18 @@ const $N0 = {
   },
   cube(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h34(t1);
-        const r = $E[2](t2);
+        let r;
+        try {
+          r = $E[2](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -973,11 +1022,18 @@ const $N0 = {
   },
   rows(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h37(t1);
-        const r = $E[3](t2);
+        let r;
+        try {
+          r = $E[3](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -988,11 +1044,18 @@ const $N0 = {
   },
   inits(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h39(t1);
-        const r = $E[4](t2);
+        let r;
+        try {
+          r = $E[4](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1003,11 +1066,18 @@ const $N0 = {
   },
   chunks(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h41(t1);
-        const r = $E[5](t2);
+        let r;
+        try {
+          r = $E[5](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1018,11 +1088,18 @@ const $N0 = {
   },
   gaps(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h42(t1);
-        const r = $E[6](t2);
+        let r;
+        try {
+          r = $E[6](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1033,11 +1110,18 @@ const $N0 = {
   },
   nulls(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h44(t1);
-        const r = $E[7](t2);
+        let r;
+        try {
+          r = $E[7](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1048,11 +1132,18 @@ const $N0 = {
   },
   cells(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h46(t1);
-        const r = $E[8](t2);
+        let r;
+        try {
+          r = $E[8](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1063,11 +1154,18 @@ const $N0 = {
   },
   marks(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h48(t1);
-        const r = $E[9](t2);
+        let r;
+        try {
+          r = $E[9](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1078,11 +1176,18 @@ const $N0 = {
   },
   reasons(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h50(t1);
-        const r = $E[10](t2);
+        let r;
+        try {
+          r = $E[10](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1093,11 +1198,18 @@ const $N0 = {
   },
   parts(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h52(t1);
-        const r = $E[11](t2);
+        let r;
+        try {
+          r = $E[11](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1108,11 +1220,18 @@ const $N0 = {
   },
   init(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h54(t1, null);
-        const r = $E[12](t2[0], t2[1]);
+        let r;
+        try {
+          r = $E[12](t2[0], t2[1]);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         const t3 = r[0];
         const t4 = r[1];
         return $h6(t3, t4);
@@ -1125,11 +1244,18 @@ const $N0 = {
   },
   opts(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h43(t1);
-        const r = $E[13](t2);
+        let r;
+        try {
+          r = $E[13](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         $B.unwound(dp);
@@ -1146,7 +1272,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Headers);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { spill_fault: $spillFault, throw_thunk: $throwThunk },
+    "tw:glue": { spill_fault: $spillFault, throw_thunk: $throwThunk, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

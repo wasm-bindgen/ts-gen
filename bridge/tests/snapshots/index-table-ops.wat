@@ -1,4 +1,5 @@
 (module
+  (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (type $ft0 (func (param i32) (result i32)))
   (type $ft1 (func (param i32) (result i32)))
   (memory $m (export "memory") 1)
@@ -302,6 +303,8 @@
   (func (export "unit_slot") (result i32) (i32.const 128))
   (func (export "true_slot") (result i32) (i32.const 130))
   (func (export "false_slot") (result i32) (i32.const 131))
+  (func (export "rethrow_uncatchable") (param $e externref)
+    (block $caught (try_table (catch_all $caught) (call $throw_value (local.get $e)))))
   (table $entries (export "entries") 2 funcref)
   (func $x0 (export "x0") (param $p0 externref) (result externref)
     (local $l1 i32)

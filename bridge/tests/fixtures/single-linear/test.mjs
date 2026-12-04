@@ -1,4 +1,4 @@
-import { assert, bridge } from "./harness.mjs";
+import { assert, bridge, another } from "./harness.mjs";
 
 globalThis.P = class {
   two() {
@@ -34,10 +34,16 @@ assert.equal(live(), 0);
 assert.throws(() => app.count(3), (e) => e instanceof TypeError && /left unread/.test(e.message));
 assert.equal(spillEmpty(), true);
 // A trap or a stack overflow, which skip the bridge module's own reset,
-// leave it empty too.
+// leave it empty too, and terminate the instance (§15).
+const terminated = (m) =>
+  assert.throws(() => m.app.tally("abc"), (e) => e instanceof Error && e.message === "Module terminated");
 assert.throws(() => app.trap(), WebAssembly.RuntimeError);
 assert.equal(spillEmpty(), true);
-assert.throws(() => app.deep(), RangeError);
-assert.equal(spillEmpty(), true);
-assert.equal(app.tally("abc"), 3);
+terminated({ app });
+const m = await another();
+m.instantiate(compile("lang.wasm"), compile("bridge.wasm"));
+assert.equal(m.app.tally("abc"), 3);
+assert.throws(() => m.app.deep(), RangeError);
+assert.equal(m.spillEmpty(), true);
+terminated(m);
 console.log("done");

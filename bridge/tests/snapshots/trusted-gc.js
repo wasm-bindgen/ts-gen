@@ -224,12 +224,40 @@ function $liftVec(s, p, len, C) {
   return new C(s.u8().slice(p, p + n).buffer);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 
 let $cls0 = null;
 
@@ -342,10 +370,17 @@ function $outgoing(e) {
 const $N0 = {
   u8(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 255, "u8");
-        const r = $E[0](t2);
+        let r;
+        try {
+          r = $E[0](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r & 255);
       } catch (e) {
         throw $outgoing(e);
@@ -355,11 +390,18 @@ const $N0 = {
   },
   len(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const m = $S.mark();
       try {
         const t1 = a[0];
         const t2 = $str(t1);
-        const r = $E[1](t2);
+        let r;
+        try {
+          r = $E[1](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -371,13 +413,20 @@ const $N0 = {
   },
   bytes(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const m = $S.mark();
       try {
         const t1 = a[0];
         const t2 = $lowerVec($S, $typed(t1, Uint8Array, "u8[]"), Uint8Array, null);
         const t3 = t2[0];
         const t4 = t2[1];
-        const r = $E[2](t3, t4);
+        let r;
+        try {
+          r = $E[2](t3, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -389,11 +438,18 @@ const $N0 = {
   },
   nums(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const m = $S.mark();
       try {
         const t1 = a[0];
         const t2 = $h3(t1, null);
-        const r = $E[3](t2[0], t2[1]);
+        let r;
+        try {
+          r = $E[3](t2[0], t2[1]);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -405,10 +461,17 @@ const $N0 = {
   },
   request(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Request");
-        const r = $E[4](t2);
+        let r;
+        try {
+          r = $E[4](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r !== 0);
       } catch (e) {
         throw $outgoing(e);
@@ -418,10 +481,17 @@ const $N0 = {
   },
   maybe(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = (t1 == null ? null : $instance(t1, $cls0, "Request?"));
-        const r = $E[5](t2);
+        let r;
+        try {
+          r = $E[5](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r !== 0);
       } catch (e) {
         throw $outgoing(e);
@@ -437,7 +507,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g0: $f0, g2: $f2, g3: $f3, g4: $f4, g7: $f7 },
+    "tw:glue": { g0: $f0, g2: $f2, g3: $f3, g4: $f4, g7: $f7, throw_value: $throwValue },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {

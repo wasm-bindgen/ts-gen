@@ -1,4 +1,4 @@
-import { assert, bridge } from "./harness.mjs";
+import { assert, bridge, trap } from "./harness.mjs";
 
 class Probe {
   triple() {
@@ -12,6 +12,7 @@ class Probe {
     return this.next;
   }
   later() {
+    if (this.thrown) throw this.thrown;
     return this.next;
   }
   on(cb) {
@@ -96,6 +97,19 @@ try {
 }
 assert.ok(invalid instanceof TypeError);
 assert.equal(call("err:KvError", invalid)[0], 1);
+idle();
+// A synchronous throw is the future's rejection, whatever the host throws:
+// a `RuntimeError` it makes, or the trap of a module of its own.
+p.thrown = new WebAssembly.RuntimeError("made");
+g = call("Probe#later()", p);
+await tick();
+assert.equal(call("future:state", g), 2);
+p.later = trap;
+g = call("Probe#later()", p);
+await tick();
+assert.equal(call("future:state", g), 2);
+delete p.later;
+p.thrown = null;
 idle();
 
 // Exports: the language pushes slots 1.. and returns slot 0.

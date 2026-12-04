@@ -98,8 +98,12 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -109,7 +113,12 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -326,12 +335,40 @@ function $freeStrs(p, n) {
   }
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 
 
 // ("tw:js/global", "P#two()")
@@ -360,6 +397,7 @@ function $outgoing(e) {
 const $N0 = {
   pair(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const cx = $cx;
       const cxm = cx.n;
       const dp = $B.depth();
@@ -370,7 +408,13 @@ const $N0 = {
         const t4 = t2[1];
         $spillCheck();
         cx.n = cxm;
-        const r = $E[0](t3, t4);
+        let r;
+        try {
+          r = $E[0](t3, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         const t5 = r[0];
         const t6 = r[1];
         return [(t5 >>> 0), (t6 >>> 0)];
@@ -384,6 +428,7 @@ const $N0 = {
   },
   len(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const cx = $cx;
       const cxm = cx.n;
       const dp = $B.depth();
@@ -393,7 +438,13 @@ const $N0 = {
         const t3 = t2[0];
         const t4 = t2[1];
         cx.n = cxm;
-        const r = $E[1](t3, t4);
+        let r;
+        try {
+          r = $E[1](t3, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $release(cx, cxm);
@@ -405,6 +456,7 @@ const $N0 = {
   },
   tally(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const cx = $cx;
       const cxm = cx.n;
       const dp = $B.depth();
@@ -415,7 +467,13 @@ const $N0 = {
         const t4 = t2[1];
         $spillCheck();
         cx.n = cxm;
-        const r = $E[2](t3, t4);
+        let r;
+        try {
+          r = $E[2](t3, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $release(cx, cxm);
@@ -427,11 +485,18 @@ const $N0 = {
   },
   count(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[3](t2);
+        let r;
+        try {
+          r = $E[3](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $B.unwound(dp);
@@ -441,9 +506,16 @@ const $N0 = {
     throw new TypeError("`count` doesn't match its arguments");
   },
   trap(...a) {
+    $checkLive();
     const dp = $B.depth();
     try {
-      const r = $E[4]();
+      let r;
+      try {
+        r = $E[4]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       $B.unwound(dp);
@@ -451,9 +523,16 @@ const $N0 = {
     }
   },
   deep(...a) {
+    $checkLive();
     const dp = $B.depth();
     try {
-      const r = $E[5]();
+      let r;
+      try {
+        r = $E[5]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       $B.unwound(dp);
@@ -467,7 +546,7 @@ export { $N0 as app };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { spill_fault: $spillFault, throw_thunk: $throwThunk },
+    "tw:glue": { spill_fault: $spillFault, throw_thunk: $throwThunk, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

@@ -107,8 +107,12 @@ class $Lang extends $Space {
   realloc(old, oldSize, align, size) {
     // A size past the pointer's range would wrap to a small allocation.
     if (!this.wide && size > 0xffffffff) throw new RangeError("allocation too large");
-    const p = this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size));
-    return Number(p);
+    try {
+      return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   alloc(size, align, cx) {
@@ -118,7 +122,12 @@ class $Lang extends $Space {
   }
 
   free(p, size, align) {
-    this.free_(this.p(p), this.p(size), this.p(align));
+    try {
+      this.free_(this.p(p), this.p(size), this.p(align));
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   }
 
   talloc(n, cx) {
@@ -483,14 +492,52 @@ function $liftUtf8(s, p, len) {
   return $td.decode(u8.subarray(p, p + len));
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 function $drop(name, h) {
-  $X[name](h);
+  try {
+    $checkLive();
+  } catch {
+    return;
+  }
+  try {
+    $X[name](h);
+  } catch (e) {
+    $abortIfUncatchable(e);
+    throw e;
+  }
 }
 
 const $H0 = new $Handles("a `fn(u32)` function", true, "tw:drop:fn(u32)");
@@ -501,9 +548,15 @@ const $tag0 = new WebAssembly.Tag({ parameters: ["i32", "externref"] });
 
 function $h2(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H0.call(f);
+  $checkLive();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    $E[0](env, t1);
+    try {
+      $E[0](env, t1);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
   } catch (e) {
     throw $outgoing(e);
   }
@@ -530,9 +583,16 @@ function $h3(arm, s0) {
 
 function $h5(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H1.call(f);
+  $checkLive();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    const r = $E[1](env, t1);
+    let r;
+    try {
+      r = $E[1](env, t1);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
     const t2 = r[0];
     const t3 = r[1];
     try {
@@ -853,10 +913,17 @@ function $outgoing(e) {
 class $C0 {
   constructor(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[2](this, t2);
+        let r;
+        try {
+          r = $E[2](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Counter");
       } catch (e) {
         throw $outgoing(e);
@@ -867,9 +934,16 @@ class $C0 {
   }
   get value() {
     const a = [];
+    $checkLive();
     try {
       const t1 = $HC.unwrap(this, $C0, "Counter");
-      const r = $E[3](this, t1);
+      let r;
+      try {
+        r = $E[3](this, t1);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
@@ -878,11 +952,17 @@ class $C0 {
   set value(v) {
     const a = [v];
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = $HC.unwrap(this, $C0, "Counter");
         const t2 = a[0];
         const t3 = $int(t2, 0, 4294967295, "u32");
-        $E[4](this, t1, t3);
+        try {
+          $E[4](this, t1, t3);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
       } catch (e) {
         throw $outgoing(e);
       }
@@ -892,11 +972,18 @@ class $C0 {
   }
   inc(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = $HC.unwrap(this, $C0, "Counter");
         const t2 = a[0];
         const t3 = $int(t2, 0, 4294967295, "u32");
-        const r = $E[5](this, t1, t3);
+        let r;
+        try {
+          r = $E[5](this, t1, t3);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -906,6 +993,7 @@ class $C0 {
   }
   label(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const cx = $cx;
       const cxm = cx.n;
       try {
@@ -915,7 +1003,13 @@ class $C0 {
         const t4 = t3[0];
         const t5 = t3[1];
         cx.n = cxm;
-        const r = $E[6](this, t1, t4, t5);
+        let r;
+        try {
+          r = $E[6](this, t1, t4, t5);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         const t6 = r[0];
         const t7 = r[1];
         try {
@@ -932,11 +1026,18 @@ class $C0 {
   }
   same(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = $HC.unwrap(this, $C0, "Counter");
         const t2 = a[0];
         const t3 = (t2 == null ? 0 : $HC.unwrap(t2, $C0, "Counter?"));
-        const r = $E[7](this, t1, t3);
+        let r;
+        try {
+          r = $E[7](this, t1, t3);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r !== 0);
       } catch (e) {
         throw $outgoing(e);
@@ -946,11 +1047,18 @@ class $C0 {
   }
   pick(...a) {
     if (a.length >= 1 && typeof a[0] === "number") {
+      $checkLive();
       try {
         const t1 = $HC.unwrap(this, $C0, "Counter");
         const t2 = a[0];
         const t3 = $int(t2, 0, 4294967295, "u32");
-        const r = $E[8](this, t1, t3);
+        let r;
+        try {
+          r = $E[8](this, t1, t3);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         const t4 = r[0];
         const t5 = r[1];
         try {
@@ -963,6 +1071,7 @@ class $C0 {
       }
     }
     if (a.length >= 1 && typeof a[0] === "string") {
+      $checkLive();
       const cx = $cx;
       const cxm = cx.n;
       try {
@@ -972,7 +1081,13 @@ class $C0 {
         const t9 = t8[0];
         const t10 = t8[1];
         cx.n = cxm;
-        const r = $E[9](this, t6, t9, t10);
+        let r;
+        try {
+          r = $E[9](this, t6, t9, t10);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         const t11 = r[0];
         const t12 = r[1];
         try {
@@ -988,17 +1103,30 @@ class $C0 {
     throw new TypeError("no overload of `Counter.pick` matches its arguments");
   }
   fail(...a) {
+    $checkLive();
     try {
       const t1 = $HC.unwrap(this, $C0, "Counter");
-      $E[10](this, t1);
+      try {
+        $E[10](this, t1);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
     } catch (e) {
       throw $outgoing(e);
     }
     return;
   }
   static zero(...a) {
+    $checkLive();
     try {
-      const r = $E[11]();
+      let r;
+      try {
+        r = $E[11]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter");
     } catch (e) {
       throw $outgoing(e);
@@ -1011,10 +1139,17 @@ class $C1 extends globalThis.Base {
     $newArm = undefined;
     if (a.length >= 1) {
       super();
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[12](this, t2);
+        let r;
+        try {
+          r = $E[12](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Sub");
       } catch (e) {
         throw $outgoing(e);
@@ -1024,25 +1159,46 @@ class $C1 extends globalThis.Base {
     throw new TypeError("`new Sub` doesn't match its arguments");
   }
   twice(...a) {
+    $checkLive();
     try {
       const t1 = $HC.unwrap(this, $C1, "Sub");
-      const r = $E[13](this, t1);
+      let r;
+      try {
+        r = $E[13](this, t1);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
     }
   }
   static make(...a) {
+    $checkLive();
     try {
-      const r = $E[14]();
+      let r;
+      try {
+        r = $E[14]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return $HC.paired(r, "`Sub`");
     } catch (e) {
       throw $outgoing(e);
     }
   }
   static stray(...a) {
+    $checkLive();
     try {
-      const r = $E[15]();
+      let r;
+      try {
+        r = $E[15]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return $HC.paired(r, "`Sub`");
     } catch (e) {
       throw $outgoing(e);
@@ -1055,10 +1211,17 @@ class $C2 extends globalThis.Needy {
     $newArm = undefined;
     if (a.length >= 1) {
       super(...a);
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[16](this, t2);
+        let r;
+        try {
+          r = $E[16](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Orphan");
       } catch (e) {
         throw $outgoing(e);
@@ -1068,8 +1231,15 @@ class $C2 extends globalThis.Needy {
     throw new TypeError("`new Orphan` doesn't match its arguments");
   }
   static make(...a) {
+    $checkLive();
     try {
-      const r = $E[17]();
+      let r;
+      try {
+        r = $E[17]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return $HC.paired(r, "`Orphan`");
     } catch (e) {
       throw $outgoing(e);
@@ -1083,9 +1253,16 @@ class $C3 extends globalThis.Plain {
     $newArm = undefined;
     if ((arm ?? "Dual.new(Any)") === "Dual.new(Any)" && a.length >= 1) {
       super(...a);
+      $checkLive();
       try {
         const t1 = a[0];
-        const r = $E[18](this, t1);
+        let r;
+        try {
+          r = $E[18](this, t1);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Dual");
       } catch (e) {
         throw $outgoing(e);
@@ -1094,6 +1271,7 @@ class $C3 extends globalThis.Plain {
     }
     if ((arm ?? "Dual.new(str)") === "Dual.new(str)" && a.length >= 1 && typeof a[0] === "string") {
       super(...a);
+      $checkLive();
       const cx = $cx;
       const cxm = cx.n;
       try {
@@ -1102,7 +1280,13 @@ class $C3 extends globalThis.Plain {
         const t4 = t3[0];
         const t5 = t3[1];
         cx.n = cxm;
-        const r = $E[19](this, t4, t5);
+        let r;
+        try {
+          r = $E[19](this, t4, t5);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Dual");
       } catch (e) {
         $release(cx, cxm);
@@ -1120,8 +1304,15 @@ class $C4 extends globalThis.Plain {
     $newArm = undefined;
     if ((arm ?? "Rest.new()") === "Rest.new()" && $upTo(a, 0)) {
       super(...a);
+      $checkLive();
       try {
-        const r = $E[20](this);
+        let r;
+        try {
+          r = $E[20](this);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Rest");
       } catch (e) {
         throw $outgoing(e);
@@ -1130,12 +1321,19 @@ class $C4 extends globalThis.Plain {
     }
     if ((arm ?? "Rest.new(Any?,Any?)") === "Rest.new(Any?,Any?)") {
       super(...a);
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = (t1 == null ? null : t1);
         const t3 = a[0]?.tag;
         const t4 = (t3 == null ? null : t3);
-        const r = $E[21](this, t2, t4);
+        let r;
+        try {
+          r = $E[21](this, t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, "tw:drop:Rest");
       } catch (e) {
         throw $outgoing(e);
@@ -1147,8 +1345,15 @@ class $C4 extends globalThis.Plain {
 }
 
 const $X0 = function version(...a) {
+  $checkLive();
   try {
-    const r = $E[36]();
+    let r;
+    try {
+      r = $E[36]();
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
     const t1 = r[0];
     const t2 = r[1];
     try {
@@ -1164,10 +1369,17 @@ const $X0 = function version(...a) {
 const $N1 = {
   twice(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[22](t2);
+        let r;
+        try {
+          r = $E[22](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1177,10 +1389,17 @@ const $N1 = {
   },
   make(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[23](t2);
+        let r;
+        try {
+          r = $E[23](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter");
       } catch (e) {
         throw $outgoing(e);
@@ -1189,8 +1408,15 @@ const $N1 = {
     throw new TypeError("`make` doesn't match its arguments");
   },
   stray(...a) {
+    $checkLive();
     try {
-      const r = $E[24]();
+      let r;
+      try {
+        r = $E[24]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter");
     } catch (e) {
       throw $outgoing(e);
@@ -1198,12 +1424,19 @@ const $N1 = {
   },
   apply(...a) {
     if (a.length >= 2) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $fn(t1, "fn(u32)->u32");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[25](t2, t4);
+        let r;
+        try {
+          r = $E[25](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1213,10 +1446,17 @@ const $N1 = {
   },
   maybe(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = (t1 == null ? 0 : $HC.unwrap(t1, $C0, "Counter?"));
-        const r = $E[26](t2);
+        let r;
+        try {
+          r = $E[26](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r === 0 ? undefined : $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter"));
       } catch (e) {
         throw $outgoing(e);
@@ -1225,8 +1465,15 @@ const $N1 = {
     throw new TypeError("`maybe` doesn't match its arguments");
   },
   names(...a) {
+    $checkLive();
     try {
-      const r = $E[27]();
+      let r;
+      try {
+        r = $E[27]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       const t1 = r[0];
       const t2 = r[1];
       try {
@@ -1240,12 +1487,19 @@ const $N1 = {
   },
   swap(...a) {
     if (a.length >= 3 && a[1] === undefined) {
+      $checkLive();
       try {
         const t1 = a[2];
         const t2 = $int(t1, 0, 4294967295, "u32");
         const t3 = a[0];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[28](t2, t4);
+        let r;
+        try {
+          r = $E[28](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1255,6 +1509,7 @@ const $N1 = {
   },
   opt(...a) {
     if (a.length >= 1 && (a[1] == null || a[1].mode === "fast") && typeof a[0] === "number") {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
@@ -1262,19 +1517,32 @@ const $N1 = {
         const t4 = (t3 == null ? null : t3);
         const t5 = a[1]?.tag;
         const t6 = (t5 == null ? null : t5);
-        const r = $E[29](t2, t4, t6);
+        let r;
+        try {
+          r = $E[29](t2, t4, t6);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
       }
     }
     if (a.length >= 1 && (a[1] == null || a[1].mode === "slow") && typeof a[0] === "number") {
+      $checkLive();
       try {
         const t7 = a[0];
         const t8 = $int(t7, 0, 4294967295, "u32");
         const t9 = a[1];
         const t10 = (t9 == null ? null : t9);
-        const r = $E[30](t8, t10);
+        let r;
+        try {
+          r = $E[30](t8, t10);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1284,8 +1552,15 @@ const $N1 = {
   },
   fastOnly(...a) {
     if (a.length >= 1 && a[0] === globalThis.Mode.FAST) {
+      $checkLive();
       try {
-        const r = $E[31]();
+        let r;
+        try {
+          r = $E[31]();
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1295,20 +1570,34 @@ const $N1 = {
   },
   arity(...a) {
     if ($upTo(a, 1)) {
+      $checkLive();
       try {
-        const r = $E[32]();
+        let r;
+        try {
+          r = $E[32]();
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
       }
     }
     if (a.length >= 2 && typeof a[0] === "number" && typeof a[1] === "number") {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[33](t2, t4);
+        let r;
+        try {
+          r = $E[33](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1318,20 +1607,34 @@ const $N1 = {
   },
   either(...a) {
     if (a.length >= 1 && typeof a[0] === "number") {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[34](t2);
+        let r;
+        try {
+          r = $E[34](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
       }
     }
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t3 = a[0];
         const t4 = (t3 ?? null);
-        const r = $E[35](t4);
+        let r;
+        try {
+          r = $E[35](t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -1346,7 +1649,7 @@ export { $C0 as Counter, $C1 as Sub, $C2 as Orphan, $C3 as Dual, $C4 as Rest, $X
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r1: $f1, r3: $f3 },
+    "tw:glue": { r1: $f1, r3: $f3, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

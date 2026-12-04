@@ -1,6 +1,7 @@
 (module
   (import "tw:glue" "r1" (func $r1 (param externref) (result externref)))
   (import "tw:glue" "throw_thunk" (func $throw_thunk (param externref)))
+  (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (type $ft0 (func (param i32) (result i32)))
   (memory $m (export "memory") 1)
   (table $st (export "table") 0 externref)
@@ -332,6 +333,8 @@
   (func (export "unwound") (param $d i32)
     (global.set $depth (local.get $d))
     (if (i32.eqz (local.get $d)) (then (call $unit_reset))))
+  (func (export "rethrow_uncatchable") (param $e externref)
+    (block $caught (try_table (catch_all $caught) (call $throw_value (local.get $e)))))
   (table $entries (export "entries") 1 funcref)
   (func $f1 (export "f1") (param $p0 externref) (result i32 externref)
     (local $l1 externref)

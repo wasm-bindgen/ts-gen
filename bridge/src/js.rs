@@ -2658,7 +2658,8 @@ impl<'a, 'b> Glue<'a, 'b> {
             } => Some(value.clone()),
             _ => None,
         });
-        // Without `throws`, a synchronous throw rejects the future (§16).
+        // Without `throws`, a synchronous throw rejects the future (§16),
+        // until the instance has terminated (§15).
         let fold = future.is_some() && func.sig.throws.is_none();
         if fold {
             b.open("try {");
@@ -2722,6 +2723,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         if fold {
             b.close("} catch (e) {");
             b.depth += 1;
+            b.line("if ($aborted) throw e;");
             b.line("return $rejected(e);");
             b.close("}");
         }
@@ -2841,14 +2843,16 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let map = self.error_map(e)?;
                     let tag = self.tag_var(e);
                     b.line("if (e instanceof WebAssembly.Exception) throw e;");
+                    b.line(format!("const t = {map}(e);"));
+                    // Once the instance has terminated, nothing is thrown
+                    // into it (§15). Mapping runs user code, which may be
+                    // what terminated it, so the test follows it.
+                    b.line("if ($aborted) throw e;");
                     if self.l.profile.refs == Refs::Index {
                         // The message in a slot the language owns (§13).
-                        b.line(format!("const t = {map}(e);"));
                         b.line("t[1] = $B.tput(t[1]);");
-                        b.line(format!("throw new WebAssembly.Exception({tag}, t);"));
-                    } else {
-                        b.line(format!("throw new WebAssembly.Exception({tag}, {map}(e));"));
                     }
+                    b.line(format!("throw new WebAssembly.Exception({tag}, t);"));
                 }
                 _ => b.line("throw e;"),
             }

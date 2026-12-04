@@ -14,6 +14,8 @@
   (global $bump (mut {P}) ({P}.const 16))
   (global $live (mut i32) (i32.const 0))
   (global $bytes (mut {P}) ({P}.const 0))
+  ;; Set by a test, `tw:realloc` traps.
+  (global $failing (export "test:failing") (mut i32) (i32.const 0))
   (func $alloc (param $align {P}) (param $size {P}) (result {P})
     (local $p {P}) (local $end {P}) (local $have {P})
     (local.set $p ({P}.and ({P}.add (global.get $bump) ({P}.sub (local.get $align) ({P}.const 1))) ({P}.sub ({P}.const 0) (local.get $align))))
@@ -26,6 +28,7 @@
   (func $realloc (export "tw:realloc") (param $old {P}) (param $osize {P}) (param $align {P}) (param $size {P}) (result {P})
     (local $p {P})
     (if ({P}.eqz (local.get $size)) (then unreachable))
+    (if (global.get $failing) (then unreachable))
     (local.set $p (call $alloc (local.get $align) (local.get $size)))
     (if ({P}.eqz (local.get $old))
       (then (global.set $live (i32.add (global.get $live) (i32.const 1))))

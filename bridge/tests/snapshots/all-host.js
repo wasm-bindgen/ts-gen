@@ -341,12 +341,40 @@ function $freeStrs(p, n) {
   }
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 
 const $H0 = new $Handles("a `fn(u32)->str` function", false, null);
 const $HC = new $Handles("an exported class instance", false, null);
@@ -391,9 +419,16 @@ function $h3(v) {
 
 function $h6(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H0.call(f);
+  $checkLive();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
-    const r = $E[0](env, t1);
+    let r;
+    try {
+      r = $E[0](env, t1);
+    } catch (e) {
+      $abortIfUncatchable(e);
+      throw e;
+    }
     return r;
   } catch (e) {
     throw $outgoing(e);
@@ -645,10 +680,17 @@ function $outgoing(e) {
 class $C0 {
   constructor(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[1](this, t2);
+        let r;
+        try {
+          r = $E[1](this, t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         $HC.pair(this, r, null);
       } catch (e) {
         throw $outgoing(e);
@@ -659,17 +701,31 @@ class $C0 {
   }
   get value() {
     const a = [];
+    $checkLive();
     try {
       const t1 = $HC.unwrap(this, $C0, "Counter");
-      const r = $E[2](this, t1);
+      let r;
+      try {
+        r = $E[2](this, t1);
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
     }
   }
   static zero(...a) {
+    $checkLive();
     try {
-      const r = $E[3]();
+      let r;
+      try {
+        r = $E[3]();
+      } catch (e) {
+        $abortIfUncatchable(e);
+        throw e;
+      }
       return $HC.wrap(r, () => Object.create($C0.prototype), null);
     } catch (e) {
       throw $outgoing(e);
@@ -680,10 +736,17 @@ class $C0 {
 const $N0 = {
   sum(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = Uint32Array.from($typed(t1, Uint32Array, "u32[]"));
-        const r = $E[4](t2);
+        let r;
+        try {
+          r = $E[4](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -693,10 +756,17 @@ const $N0 = {
   },
   names(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $h11(t1);
-        const r = $E[5](t2);
+        let r;
+        try {
+          r = $E[5](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         throw $outgoing(e);
@@ -706,10 +776,17 @@ const $N0 = {
   },
   counters(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $h12(t1);
-        const r = $E[6](t2);
+        let r;
+        try {
+          r = $E[6](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         throw $outgoing(e);
@@ -719,10 +796,17 @@ const $N0 = {
   },
   maybe(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = (t1 == null ? null : Float64Array.from($typed(t1, Float64Array, "f64[]?")));
-        const r = $E[7](t2);
+        let r;
+        try {
+          r = $E[7](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r == null ? undefined : Float64Array.from(r));
       } catch (e) {
         throw $outgoing(e);
@@ -732,10 +816,17 @@ const $N0 = {
   },
   boxes(...a) {
     if (a.length >= 1) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $h13(t1);
-        const r = $E[8](t2);
+        let r;
+        try {
+          r = $E[8](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return r;
       } catch (e) {
         throw $outgoing(e);
@@ -745,12 +836,19 @@ const $N0 = {
   },
   apply(...a) {
     if (a.length >= 2) {
+      $checkLive();
       try {
         const t1 = a[0];
         const t2 = $fn(t1, "fn(u32)->u32");
         const t3 = a[1];
         const t4 = $int(t3, 0, 4294967295, "u32");
-        const r = $E[9](t2, t4);
+        let r;
+        try {
+          r = $E[9](t2, t4);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         throw $outgoing(e);
@@ -766,7 +864,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Probe);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": {  },
+    "tw:glue": { throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);

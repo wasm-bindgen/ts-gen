@@ -4,6 +4,8 @@
 (module
   (import "tw:js/global" "Api#later()" (func $later (param externref) (result externref)))
   (import "tw:js/global" "Api#see(Job,Any)" (func $see (param externref i32 externref)))
+  (import "tw:js/global" "Api#fail()" (func $fail (param externref) (result i32)))
+  (import "tw:tag" "err" (tag $err (param i32 externref)))
   (import "tw:future" "suspend" (func $suspend (param externref) (result i32)))
   (import "tw:future" "suspend_list" (func $race (param i32 i32) (result i32)))
   (import "tw:future" "add_listener" (func $listen (param externref i32)))
@@ -105,6 +107,27 @@
 
   (func (export "app.empty()") (result externref)
     (call $ready (call $race (i32.const 1) (i32.const 0))))
+
+  ;; Resumed, a call whose imports fail: 10 more than the arm of the `err`
+  ;; one throws, and 100 times the state of the future the next returns.
+  (func (export "app.after(Api)") (param $api externref) (result externref)
+    (local $r i32)
+    (drop (call $await (call $later (local.get $api))))
+    (block $caught (result i32 externref)
+      (try_table (catch $err $caught)
+        (drop (call $fail (local.get $api))))
+      unreachable)
+    (drop)
+    (local.set $r)
+    (call $ready
+      (i32.add
+        (i32.add (local.get $r) (i32.const 10))
+        (i32.mul (call $suspend (call $later (local.get $api))) (i32.const 100)))))
+
+  ;; Resumed, a call that traps.
+  (func (export "app.doom(Api)") (param $api externref) (result externref)
+    (drop (call $await (call $later (local.get $api))))
+    unreachable)
 
   ;; A handle is a counted block, `(count, value)`. JS holds one count, which
   ;; its drop releases, and a call takes its own to use the handle past a

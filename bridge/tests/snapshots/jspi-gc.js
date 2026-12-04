@@ -249,6 +249,16 @@ function $rejected(e) {
   return new $Future(Promise.reject(e), null, null);
 }
 
+// Whether a call into the language was unwound by what Wasm can't catch,
+// which terminates the instance (§15).
+let $aborted = false;
+
+// What the bridge module's `rethrow_uncatchable` throws under its handler
+// (§15): it returns only if Wasm can catch `e`.
+function $throwValue(e) {
+  throw e;
+}
+
 // The promise the next JSPI suspension waits on (§16): a `tw:future`
 // suspend parks one, and the bridge module's `wait` takes it.
 let $parked = null;
@@ -325,6 +335,13 @@ function $unstash(k) {
 // The rejections of the promising calls in flight.
 const $calls = new Set();
 
+// Rejects every promising call in flight with the termination error `e`,
+// leaving their stacks parked (§15, §16).
+function $terminate(e) {
+  for (const reject of $calls) reject(e);
+  $calls.clear();
+}
+
 // An export or callback returning a future, called through JSPI (§16):
 // its future settles as the call's promise does. A first suspension
 // returns to whatever was running, so the scratch base it was running on
@@ -358,6 +375,8 @@ function $promising(f) {
           // Nothing runs under a promise reaction, so a depth left is a
           // resumed call's that trapped.
           if ($B.depth?.()) $B.unwound(0);
+          // What unwound the call's stack surfaces here, and no sooner.
+          $abortIfUncatchable(e);
           reject($outgoing(e));
         },
       );
@@ -402,8 +421,32 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
+function $checkLive() {
+  if ($aborted) {
+    const e = new Error("Module terminated");
+    $terminate(e);
+    throw e;
+  }
+}
+// What unwound a call into the language (§15): if no Wasm handler catches
+// `e`, a trap or an exception the engine makes uncatchable, the instance
+// has terminated. The bridge module throws `e` again under a handler, and
+// unwinds in turn only with what that can't catch.
+function $abortIfUncatchable(e) {
+  if ($aborted) return;
+  try {
+    $B.rethrow_uncatchable(e);
+  } catch {
+    $aborted = true;
+  }
+}
 function $live() {
-  return true;
+  try {
+    $checkLive();
+    return true;
+  } catch {
+    return false;
+  }
 }
 // Resumes a parked suspension with `v` (§16).
 function $resume(r, v) {
@@ -438,6 +481,7 @@ function $f0(w0_0) {
     const t1 = $future(r);
     return t1;
   } catch (e) {
+    if ($aborted) throw e;
     return $rejected(e);
   }
 }
@@ -514,6 +558,7 @@ const $N0 = {
   run(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         const dp = $B.depth();
         try {
           const t1 = a[0];
@@ -533,6 +578,7 @@ const $N0 = {
   echo(...a) {
     try {
       if (a.length >= 2) {
+        $checkLive();
         const m = $S.mark();
         const dp = $B.depth();
         try {
@@ -557,6 +603,7 @@ const $N0 = {
   race(...a) {
     try {
       if (a.length >= 1) {
+        $checkLive();
         const dp = $B.depth();
         try {
           const t1 = a[0];
@@ -575,11 +622,18 @@ const $N0 = {
   },
   stuck(...a) {
     if (a.length >= 1) {
+      $checkLive();
       const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Api");
-        const r = $E[3](t2);
+        let r;
+        try {
+          r = $E[3](t2);
+        } catch (e) {
+          $abortIfUncatchable(e);
+          throw e;
+        }
         return (r >>> 0);
       } catch (e) {
         $B.unwound(dp);
@@ -591,6 +645,7 @@ const $N0 = {
   fail(...a) {
     try {
       if (a.length >= 2) {
+        $checkLive();
         const dp = $B.depth();
         try {
           const t1 = a[0];
@@ -616,7 +671,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Api);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g1: $f1, g2: $f2, spill_fault: $spillFault, throw_thunk: $throwThunk, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon },
+    "tw:glue": { g1: $f1, g2: $f2, spill_fault: $spillFault, throw_thunk: $throwThunk, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon, throw_value: $throwValue },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {
