@@ -10,6 +10,34 @@ fun <T : JsAny?> Stream<T>.read(): T {
     return (r0 as T)
 }
 
+external interface Uniforms : JsAny
+
+var Uniforms.weights: Float32List
+    get() {
+        val r0 = fixtures.sequences.flat.Uniforms_get_weights(this)
+        val s1 = fixtures.sequences.flat.ret_externref()
+        return decodeFloat32List(r0, s1)!!
+    }
+    set(value) {
+        val w2 = encodeFloat32List(value)
+        fixtures.sequences.flat.Uniforms_set_weights_Float32List(this, w2.arm, w2.s0)
+    }
+
+val Uniforms.bias: Float32List?
+    get() {
+        val r0 = fixtures.sequences.flat.Uniforms_get_bias(this)
+        val s1 = fixtures.sequences.flat.ret_externref()
+        return decodeFloat32List(r0, s1)
+    }
+
+fun Uniforms.setBias(value: Float32List) {
+    val w0 = encodeFloat32List(value)
+    fixtures.sequences.flat.Uniforms_set_bias_Float32List(this, w0.arm, w0.s0)
+}
+
+fun Uniforms.setBias(value: Float32Array) = setBias(Float32List.Float32Array(value))
+fun Uniforms.setBias(value: List<Double>) = setBias(Float32List.F64Array(value))
+
 external interface Uint8Array : JsAny
 
 external interface Float32Array : JsAny
@@ -115,6 +143,86 @@ fun write(offset: Double, data: FloatArray) {
  */
 fun writeWithView(offset: Double, data: FloatArray) {
     try { fixtures.sequences.flat.write_f64_f32_2(offset, tsgen.runtime.typedArray("Float32Array", data)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun uniform(location: Double, values: Float32Array) {
+    try { fixtures.sequences.flat.uniform_f64_Float32Array(location, values) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun uniform(location: Double, values: FloatArray) {
+    try { fixtures.sequences.flat.uniform_f64_f32(location, tsgen.runtime.typedArray("Float32Array", values)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun uniformMaybe(values: Float32Array?) {
+    try { fixtures.sequences.flat.uniformMaybe_Float32Array(values) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun uniformMaybe(values: FloatArray) {
+    try { fixtures.sequences.flat.uniformMaybe_f32(tsgen.runtime.typedArray("Float32Array", values)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun uniformMaybe(values: Float32Array?, offset: Double) {
+    try { fixtures.sequences.flat.uniformMaybe_Float32Array_f64(values, offset) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun uniformMaybe(values: FloatArray, offset: Double) {
+    try { fixtures.sequences.flat.uniformMaybe_f32_f64(tsgen.runtime.typedArray("Float32Array", values), offset) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun label(value: Float32Array) {
+    try { fixtures.sequences.flat.label_Float32Array(value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun label(value: FloatArray) {
+    try { fixtures.sequences.flat.label_f32(tsgen.runtime.typedArray("Float32Array", value)) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun label(value: String) {
+    try { fixtures.sequences.flat.label_str(value.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun current(): Float32List {
+    val r0 = try { fixtures.sequences.flat.current() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val s1 = fixtures.sequences.flat.ret_externref()
+    return decodeFloat32List(r0, s1)!!
+}
+
+fun Uniforms(): Uniforms {
+    val r0 = fixtures.sequences.flat.Uniforms_new()
+    return r0!!.unsafeCast<Uniforms>()
+}
+
+/** `Float32List` as its box: its arm's JS value. */
+fun Float32List.toJs(): JsAny {
+    val w0 = encodeFloat32List(this)
+    return fixtures.sequences.flat.box_Float32List(w0.arm, w0.s0)!!
+}
+
+/** The `Float32List` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFloat32List(): Float32List {
+    val r1 = fixtures.sequences.flat.unbox_Float32List(this)
+    val s2 = fixtures.sequences.flat.ret_externref()
+    return decodeFloat32List(r1, s2)!!
+}
+
+sealed interface Float32List {
+    data class Float32Array(val value: fixtures.sequences.Float32Array) : Float32List
+    data class F64Array(val value: List<Double>) : Float32List
+}
+
+class Float32ListWire(val arm: Int, val s0: JsAny?)
+
+fun encodeFloat32List(v: Float32List?): Float32ListWire = when (v) {
+    null -> Float32ListWire(0, null)
+    is Float32List.Float32Array -> Float32ListWire(1, v.value)
+    is Float32List.F64Array -> Float32ListWire(2, v.value.map { it.toJsNumber() }.toJsArray())
+}
+
+fun decodeFloat32List(arm: Int, s0: JsAny?): Float32List? = when (arm) {
+    0 -> null
+    1 -> Float32List.Float32Array(s0!!.unsafeCast<Float32Array>())
+    2 -> Float32List.F64Array(s0!!.unsafeCast<JsArray<JsNumber>>().let { a -> a.toList().map { it.toDouble() } })
+    else -> throw IllegalStateException("Float32List: arm $arm")
 }
 
 sealed interface Err {

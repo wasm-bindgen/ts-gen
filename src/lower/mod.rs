@@ -398,6 +398,83 @@ fn lib_types(libs: &[abi::Ir]) -> HashMap<String, LibType> {
     out
 }
 
+/// The leaves, their paths rooted, of each `with` lib enum whose alias its
+/// lib wrote out ([`types::pairs_beside_array`]), by the enum's dotted
+/// path. An enum nested as an arm gives its own where it is written out
+/// too.
+fn lib_written(
+    libs: &[abi::Ir],
+    types: &HashMap<String, LibType>,
+) -> HashMap<String, Vec<types::Leaf>> {
+    use ts_gen_abi::enums;
+    use types::Leaf;
+    fn leaves(
+        symbols: &Symbols<'_>,
+        path: &abi::Path,
+        cx: &Context<'_>,
+        within: &mut Vec<Location>,
+    ) -> Option<Vec<Leaf>> {
+        let e = enums::resolve(symbols, path, cx)?;
+        let loc = e.loc.clone().filter(|l| !within.contains(l))?;
+        let flat = enums::flatten(symbols, e).ok()?;
+        let mut out = Vec::new();
+        for a in &flat.arms {
+            let at = a.owner.loc.as_ref()?.context();
+            // An arm is a leaf of the alias as written when it is one
+            // value or a string literal.
+            let t = match (a.arm.payload.as_slice(), &a.arm.meta.attrs.js[..]) {
+                _ if a.is_fallback() => return None,
+                ([], [abi::JsEntry::Literal(s)]) => {
+                    out.push(Leaf::Str(s.clone()));
+                    continue;
+                }
+                ([t], _) => t,
+                _ => return None,
+            };
+            within.push(loc.clone());
+            let nested = match t {
+                abi::Type::Named(r) if r.args.is_empty() => leaves(symbols, &r.path, &at, within),
+                _ => None,
+            };
+            within.pop();
+            match nested {
+                Some(ls) => out.extend(ls),
+                None => out.push(Leaf::Ty(symbols.absolute(t, &at, &HashMap::new()))),
+            }
+        }
+        let values: Vec<abi::Type> = out
+            .iter()
+            .filter_map(|l| match l {
+                Leaf::Ty(t) => Some(t.clone()),
+                _ => None,
+            })
+            .collect();
+        let mut rooted = true;
+        for t in &values {
+            t.walk(&mut |t| {
+                rooted &= !matches!(t, abi::Type::Named(r) if r.path.base != abi::Base::Root)
+            });
+        }
+        (rooted && types::pairs_beside_array(&values)).then_some(out)
+    }
+    let libs: Vec<&abi::Ir> = libs.iter().collect();
+    let Some((first, rest)) = libs.split_first() else {
+        return HashMap::new();
+    };
+    let symbols = Symbols::with_libs(first, rest);
+    let mut out = HashMap::new();
+    for (name, (_, _, kind)) in types {
+        if kind.is_some() {
+            continue;
+        }
+        let path = abi::Path::rooted(name.split('.'));
+        if let Some(leaves) = leaves(&symbols, &path, &Context::default(), &mut Vec::new()) {
+            out.insert(name.clone(), leaves);
+        }
+    }
+    out
+}
+
 /// The string enums of the `with` libs a literal set can be: closed,
 /// with no bases, and one literal per arm.
 fn lib_literals(libs: &[abi::Ir]) -> Vec<(String, String, Vec<String>)> {
@@ -549,6 +626,9 @@ pub(crate) struct Lowerer<'a> {
     keyed: Vec<String>,
     /// Each `with` lib type, by its dotted path.
     lib_types: HashMap<String, LibType>,
+    /// Each `with` lib enum an import writes out, by its dotted path, with
+    /// the leaves it is written as.
+    lib_written: HashMap<String, Vec<types::Leaf>>,
     /// Each `with` lib string enum: its lib, dotted path and sorted literals.
     lib_literals: Vec<(String, String, Vec<String>)>,
     /// The `with` libs referenced.
@@ -634,6 +714,7 @@ impl<'a> Lowerer<'a> {
         opts: &'a Options,
         left_out: &'a HashMap<TypeId, String>,
     ) -> Self {
+        let lib_types = lib_types(&opts.with);
         Lowerer {
             module,
             gctx,
@@ -662,7 +743,8 @@ impl<'a> Lowerer<'a> {
             stubs: IndexMap::new(),
             records: Default::default(),
             keyed: Vec::new(),
-            lib_types: lib_types(&opts.with),
+            lib_written: lib_written(&opts.with, &lib_types),
+            lib_types,
             lib_literals: lib_literals(&opts.with),
             with_used: HashSet::new(),
             synth: HashMap::new(),

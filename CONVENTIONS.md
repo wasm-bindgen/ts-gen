@@ -600,6 +600,19 @@ slice, since both hold `u8`. `Float16Array` has no Rust slice and
 doesn't pair. Modes are per-argument, so a `string[]` or `number[]`
 parameter in the same overload doesn't affect the typed slice.
 
+The IR states the pair as two overloads, the typed array and its copy
+(`take(values: Uint8Array)` and `take(values: u8[])`), for every typed
+array with an element type (IR.md §11), so not `Uint8ClampedArray`. A
+parameter reads through an alias that holds an array beside the typed
+array to do so: `take(values: Uint8List)` with `type Uint8List =
+Uint8Array | number[]` lowers to the same two, with a `{@slice view}`
+hint's view, also beside `null` or other arms. A read of the alias is
+still its enum, and so is a setter's value, `union`: Rust binds a setter
+by the type its property declares. An alias without an array arm is
+taken as [any other](#named-union-aliases): `type Bytes = Uint8Array |
+string` is passed whole. One that holds a `Float16Array` keeps its enum
+too, `union`, since Rust has no `f16` slice to bind its copy by.
+
 A bare typed array stays the `&Uint8Array` handle: only the union
 says the callee also accepts a copy. A bare `bigint[]` stays
 `&[BigInt]` / `Vec<BigInt>`, like a scalar `bigint`. A `Vec<i64>`
@@ -2338,14 +2351,23 @@ companions), each named for its two arm types, and
   An alias with any other arm (a generic class, an array, a function, a
   string literal, a `bigint`, another union alias) expands, and so does
   a union written inline, though an alias of the same members lends it
-  its enum. A number or boolean literal arm reads as its primitive, and
-  an instance of a generic alias is tested by its own arms. An alias
+  its enum. An alias of an array beside a typed array that pairs with a
+  copy is no parameter's enum: it is written as its union written out,
+  [an overload per arm and copy](#typed-array-unions), also inside
+  another alias. A setter's value keeps the enum, `union`, and so does
+  a parameter of an alias that holds a `Float16Array`. A number or
+  boolean literal arm reads as its primitive, and an instance of a
+  generic alias is tested by its own arms. An alias
   beside other arms is taken as it is alone, whole or `union`, with an
   overload per other arm it doesn't already hold. The flag doesn't ask
   that the bridge can tell the arms apart, since a write names its arm.
   An enum whose only payload is its `@fallback`'s (an open set of
   literals) is whole, as its literals are. An enum a `with` lib declares
-  is a named alias's, tested by its arms as the lib declares them.
+  is a named alias's, tested by its arms as the lib declares them: a
+  parameter of one of an array beside a typed array that pairs is
+  written out too, as the lib's own build writes the alias. An alias
+  that is only written out still declares its enum, for a read of the
+  same union and an input against a lib of it to name.
 
   Rust binds a callable's parameter by the flag: `impl Into<Alias>`
   without it, and with it a binding per arm, wherever the alias stands
