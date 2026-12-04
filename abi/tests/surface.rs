@@ -4,7 +4,7 @@
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key;
 use ts_gen_abi::keyed;
-use ts_gen_abi::resolve::{Context, Symbols};
+use ts_gen_abi::resolve::{Context, Location, Symbols};
 use ts_gen_abi::surface::{surface, Held, Root};
 use ts_gen_abi::text;
 use ts_gen_abi::validate;
@@ -18,20 +18,24 @@ class Error { get message(): str; }
 /// `with std`: a type held whole by its location, as a type `type X`, a
 /// value `f()`, a namespace `namespace n` or, as a path, `path n`.
 fn held(src: &str, roots: &[Root]) -> Vec<String> {
-    let parse = |src: &str| {
-        let src = format!("ir 1;\n{src}");
-        text::parse(&src).unwrap_or_else(|e| panic!("{e}\n{src}"))
-    };
-    let (ir, std) = (parse(src), [parse(STD)]);
+    let src = format!("ir 1;\n{src}");
+    held_in(
+        &text::parse(&src).unwrap_or_else(|e| panic!("{e}\n{src}")),
+        roots,
+    )
+}
+
+fn held_in(ir: &Ir, roots: &[Root]) -> Vec<String> {
+    let std = [text::parse(&format!("ir 1;\n{STD}")).unwrap()];
     let libs: Vec<&Ir> = std.iter().filter(|_| !ir.with.is_empty()).collect();
     let checks = validate::Options {
         libs: &std[..libs.len()],
         ..Default::default()
     };
-    if let Err(errors) = validate::validate_with(&ir, checks) {
-        panic!("{}\n{src}", errors[0]);
+    if let Err(errors) = validate::validate_with(ir, checks) {
+        panic!("{}\n{}", errors[0], text::print(ir));
     }
-    let surface = surface(&ir, &libs, roots);
+    let surface = surface(ir, &libs, roots);
     let ty = |(loc, held)| match held {
         Held::Whole => key::location(loc),
         Held::Type => format!("type {}", key::location(loc)),
@@ -103,19 +107,101 @@ fn the_globals_hold_no_module() {
     );
 }
 
-/// The block's export list names its values only, so an interface the
-/// module doesn't export is held with the ones it does.
+/// A module is what its export list names (§5), types and values: a
+/// local is held only as a type an export names, and not otherwise.
 #[test]
-fn a_module_holds_its_block_and_what_it_reaches() {
+fn a_module_holds_its_exports_and_what_they_reach() {
     assert_eq!(
         held(WORKER, &[Root::Module("cloudflare:sockets".into())]),
         [
             "type AbortSignal",
             "\"cloudflare:sockets\".Socket",
-            "\"cloudflare:sockets\".SocketInfo",
+            "type \"cloudflare:sockets\".SocketInfo",
             "\"cloudflare:sockets\".connect()",
         ]
     );
+    let src = r#"module "pc" {
+  interface _Foo { get a(): f64; }
+  interface Secret {}
+  interface Local { get s(): Secret; }
+  interface Unused { get u(): _Foo; }
+  type Either = _Foo | Local;
+  enum Mode { @js("a") A; }
+  namespace Types { interface Inner {} }
+  make(): _Foo;
+  export { _Foo as Foo, _Foo as Bar, Either, Mode, Types, make };
+}
+module "none" { interface Local {} }
+"#;
+    let ir = text::parse(&format!("ir 1;\n{src}")).unwrap();
+    let roots = [Root::Module("pc".into())];
+    assert_eq!(
+        held_in(&ir, &roots),
+        [
+            "\"pc\".Either",
+            "type \"pc\".Local",
+            "\"pc\".Mode",
+            "type \"pc\".Secret",
+            "\"pc\".Types.Inner",
+            "\"pc\"._Foo",
+            "\"pc\".make()",
+            "namespace \"pc\".Types",
+        ]
+    );
+    // A block without a list exports nothing.
+    assert_eq!(held_in(&ir, &[Root::Module("none".into())]), [""; 0]);
+}
+
+/// A held declaration of a block is exported under each name the list
+/// gives it, and under none where it's a local.
+#[test]
+fn a_surface_names_what_a_declaration_is_exported_as() {
+    let src = r#"ir 1;
+interface Global {}
+module "m" {
+  interface _Foo {}
+  interface H { get g(): Global; }
+  @js(name = "H") interface H2 {}
+  interface Item {}
+  @js(name = "Item") get item(): Item;
+  @js(name = "Item") set item(value: Item);
+  namespace NS { interface Inner {} f(); }
+  u(h: H): _Foo;
+  export { _Foo as Foo, _Foo as Bar, _Foo as default, H2 as H, Item, NS as Space, u };
+}
+"#;
+    let ir = text::parse(src).unwrap();
+    validate::validate(&ir).unwrap_or_else(|e| panic!("{}", e[0]));
+    let surface = surface(&ir, &[], &[Root::Module("m".into())]);
+    let names = |path: &[&str]| {
+        let loc = Location {
+            module: Some("m".into()),
+            path: path.iter().map(|s| s.to_string()).collect(),
+        };
+        surface.exported_as(&loc).to_vec()
+    };
+    assert_eq!(names(&["_Foo"]), ["Foo", "Bar", "default"]);
+    assert_eq!(names(&["H2"]), ["H"]);
+    assert_eq!(names(&["H"]), [""; 0]);
+    assert_eq!(names(&["Item"]), ["Item"]);
+    assert_eq!(names(&["item"]), ["Item"]);
+    assert_eq!(names(&["NS"]), ["Space"]);
+    assert_eq!(names(&["NS", "Inner"]), [""; 0]);
+    assert_eq!(names(&["u"]), ["u"]);
+    let global = Location {
+        module: None,
+        path: vec!["Global".into()],
+    };
+    assert_eq!(surface.ty(&global), Some(Held::Type));
+    assert_eq!(surface.exported_as(&global), [""; 0]);
+    // The local is held as the type the export names, and the type named
+    // apart from it whole.
+    let held = held_in(&ir, &[Root::Module("m".into())]);
+    assert!(held.contains(&"type \"m\".H".to_string()), "{held:?}");
+    assert!(held.contains(&"\"m\".H2".to_string()), "{held:?}");
+    // By its export name a path names the exported type alone.
+    let exported = Root::Decl(Path::in_module("m", ["H"]));
+    assert_eq!(held_in(&ir, &[exported]), ["\"m\".H2"]);
 }
 
 #[test]
@@ -439,7 +525,7 @@ interface Plain {}
     // A module's value, or a global, that constructs a type of another place.
     let src = r#"interface Stub<T> { @js(new = "rpc".RpcStub) new(value: T); }
 module "rpc" { type RpcStub<T> = Stub<T>; export { RpcStub }; }
-module "other" { interface Port { @js(new = .MessagePort) new(); } type Ports = arr<Port>; }
+module "other" { interface Port { @js(new = .MessagePort) new(); } type Ports = arr<Port>; export { Port, Ports }; }
 "#;
     let rpc = ["Stub", r#""rpc".RpcStub"#];
     assert_eq!(held(src, &[Root::Module("rpc".into())]), rpc);
@@ -540,7 +626,7 @@ fn roots_add_up() {
             "type AbortSignal",
             "Unused",
             "\"cloudflare:sockets\".Socket",
-            "\"cloudflare:sockets\".SocketInfo",
+            "type \"cloudflare:sockets\".SocketInfo",
             "\"cloudflare:sockets\".connect()",
         ]
     );

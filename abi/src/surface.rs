@@ -13,6 +13,10 @@
 //! * A namespace held as a type is the path to what it holds, and no more.
 //! * A class an `@js` expression or `@js(new = ...)` names is used as a
 //!   value there, and is held whole.
+//! * A `module` block is what its export list names (§5). A local of the
+//!   block is held as any declaration a type names is, and
+//!   [`Surface::exported_as`] is each name the module exports a
+//!   declaration under.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -25,27 +29,28 @@ use crate::union::BUFFER_HANDLES;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Root {
     /// Everything the IR itself holds: its globals and every `module`
-    /// block.
+    /// block, whole, a block's locals with it.
     Ir,
     /// The globals alone: the top-level declarations outside every
     /// `module` block, the language module's exports among them, and each
     /// type of a block whose constructor runs a global (`@js(new = ...)`,
     /// §6).
     Global,
-    /// Every declaration of the `module` blocks of that specifier. The
-    /// block's export list names its values only (§5), so it doesn't tell
-    /// an interface, enum or alias the module exports from one it doesn't.
-    /// With them, each type declared elsewhere whose constructor runs one
-    /// of the module's values.
+    /// What the export lists of the `module` blocks of that specifier name
+    /// (§5): each type, value and namespace the module exports. A local of
+    /// the block is held only as a type one of them names. With them, each
+    /// type declared elsewhere whose constructor runs one of the module's
+    /// values.
     Module(String),
     /// The declarations at a path of JS names, as an export list names
     /// them (§5): a type, the functions, getter and setter of that name,
     /// and a namespace with everything in it. A lexical path is read in
     /// the globals and in every `module` block, a rooted one in the
     /// globals, a module-based one in that block. In a block the first
-    /// segment is also a name its export list gives a declaration. The
-    /// path of a JS value a constructor runs (`@js(new = ...)`, §6), or of
-    /// a namespace of such values, names that constructor's type.
+    /// segment is a name its export list gives, which names what the
+    /// entries of that name do, or else a local's own. The path of a JS
+    /// value a constructor runs (`@js(new = ...)`, §6), or of a namespace
+    /// of such values, names that constructor's type.
     Decl(Path),
 }
 
@@ -97,6 +102,7 @@ pub struct Surface {
     types: HashMap<Location, Held>,
     values: HashSet<Location>,
     namespaces: HashMap<Location, Held>,
+    exported: HashMap<Location, Vec<String>>,
     missing: Vec<Root>,
 }
 
@@ -139,6 +145,14 @@ impl Surface {
         locs.filter_map(|l| l.module.as_deref()).collect()
     }
 
+    /// The names the export list of its `module` block gives the type,
+    /// value or namespace at `loc`, in the list's order (§5): none for a
+    /// local, for a declaration inside a namespace, which its namespace's
+    /// names export, and outside a block.
+    pub fn exported_as(&self, loc: &Location) -> &[String] {
+        self.exported.get(loc).map_or(&[], Vec::as_slice)
+    }
+
     /// The roots that name nothing in the IR.
     pub fn missing(&self) -> &[Root] {
         &self.missing
@@ -160,12 +174,29 @@ pub fn surface(ir: &Ir, libs: &[&Ir], roots: &[Root]) -> Surface {
         out: Surface::default(),
         queue: Vec::new(),
     };
-    for root in roots {
-        let globals = |d: &&Decl| !matches!(d, Decl::Module(_));
-        let blocks = ir.items.iter().filter_map(|d| match d {
+    let blocks = || {
+        ir.items.iter().filter_map(|d| match d {
             Decl::Module(m) => Some(m),
             _ => None,
-        });
+        })
+    };
+    for m in blocks() {
+        for d in &m.items {
+            let loc = Location {
+                module: Some(m.spec.clone()),
+                path: d.name().into_iter().map(Into::into).collect(),
+            };
+            for name in m.exported_as(d) {
+                let names = reach.out.exported.entry(loc.clone()).or_default();
+                if !names.iter().any(|n| n == name) {
+                    names.push(name.into());
+                }
+            }
+        }
+    }
+    for root in roots {
+        let globals = |d: &&Decl| !matches!(d, Decl::Module(_));
+        let blocks = blocks();
         // Every JS value of a place.
         let values = |base| Path {
             base,
@@ -185,7 +216,9 @@ pub fn surface(ir: &Ir, libs: &[&Ir], roots: &[Root]) -> Surface {
             Root::Module(spec) => {
                 let mut found = false;
                 for m in blocks.filter(|m| m.spec == *spec) {
-                    reach.whole_items(&m.items, Some(&m.spec), &[]);
+                    let exported = |d: &&Decl| m.exported_as(d).next().is_some();
+                    let items = m.items.iter().filter(exported);
+                    items.for_each(|d| reach.whole(d, Some(&m.spec), &[]));
                     found = true;
                 }
                 let module = Base::Module(spec.clone());
@@ -267,8 +300,9 @@ impl<'a> Reach<'_, 'a> {
     }
 
     /// Holds whole the declarations of `items` at `segs`, a path of JS
-    /// names, with `exports` the names an export list gives them. Returns
-    /// whether there is one.
+    /// names, with `exports` the list of their block. A first segment the
+    /// list gives names what its entries of that name do. Returns whether
+    /// there is one.
     fn select(
         &mut self,
         items: &'a [Decl],
@@ -280,24 +314,22 @@ impl<'a> Reach<'_, 'a> {
         let Some((head, rest)) = segs.split_first() else {
             return false;
         };
-        let exported = exports.iter().filter(|e| e.alias.as_ref() == Some(head));
-        let names: Vec<&str> = std::iter::once(head.as_str())
-            .chain(exported.map(|e| e.name.as_str()))
-            .collect();
+        let entries: Vec<&ExportName> = exports.iter().filter(|e| e.public() == head).collect();
         let mut found = false;
         for d in items {
             let named = match d {
+                _ if !entries.is_empty() => entries.iter().any(|e| e.names(d)),
                 Decl::Module(_) => false,
                 Decl::Member(m) => {
                     let name = m.meta.attrs.js.rename().or(m.kind.name());
-                    name.is_some_and(|n| names.contains(&n))
+                    name == Some(head.as_str())
                 }
                 d => {
                     // A namespace declared in parts is renamed by any.
                     let path: Vec<String> =
                         ns.iter().copied().chain(d.name()).map(Into::into).collect();
                     let js = self.sym.js_path(module, &path);
-                    js.last().is_some_and(|n| names.contains(&n.as_str()))
+                    js.last() == Some(head)
                 }
             };
             match d {
