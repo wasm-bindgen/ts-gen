@@ -23,7 +23,7 @@ use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
 use crate::context::{GlobalContext, TypeId};
-use crate::ir::{Module, ModuleContext, TypeKind, TypeRef, VariableDecl};
+use crate::ir::{Module, ModuleContext, NamespaceDecl, TypeKind, TypeRef, VariableDecl};
 use crate::parse::scope::ScopeId;
 use crate::provides::Provides;
 
@@ -683,6 +683,12 @@ pub(crate) struct Lowerer<'a> {
     /// Namespace functions and values folded into a same-named class's
     /// statics (IR.md §4).
     folded: HashMap<(Place, String), Vec<callables::Overload>>,
+    /// Each namespace's name in its container, by its member scope, which
+    /// the declarations that merge share: one a block keeps to itself is
+    /// numbered past another of its name, as a type is.
+    namespace_names: HashMap<ScopeId, String>,
+    /// The JS name of the namespace at each place.
+    namespaces: HashMap<Place, String>,
     /// The module and first segment of each value a `@js(new = ...)`
     /// constructor runs, which the module keeps exporting.
     new_values: HashSet<(String, String)>,
@@ -776,6 +782,8 @@ impl<'a> Lowerer<'a> {
             lit_args: HashMap::new(),
             passed: Vec::new(),
             folded: HashMap::new(),
+            namespace_names: HashMap::new(),
+            namespaces: HashMap::new(),
             new_values: HashSet::new(),
             diagnostics: Vec::new(),
             unlowered: Vec::new(),
@@ -913,7 +921,7 @@ impl<'a> Lowerer<'a> {
         let decl = self.gctx.get_type(id);
         let js_name = match &decl.kind {
             TypeKind::Namespace(ns) => {
-                let inner = place.child(&ns.name);
+                let inner = place.child(&self.namespace_name(place, ns));
                 for &child in &ns.declarations {
                     self.index_decl(child, &inner);
                 }
@@ -972,6 +980,17 @@ impl<'a> Lowerer<'a> {
         );
     }
 
+    /// The name of `ns` in the container at `place`.
+    fn namespace_name(&mut self, place: &Place, ns: &NamespaceDecl) -> String {
+        if let Some(name) = self.namespace_names.get(&ns.child_scope) {
+            return name.clone();
+        }
+        let name = names::unique(&ns.name, |n| self.namespaces.contains_key(&place.child(n)));
+        self.namespaces.insert(place.child(&name), ns.name.clone());
+        self.namespace_names.insert(ns.child_scope, name.clone());
+        name
+    }
+
     fn container(&mut self, place: &Place) -> &mut Container {
         let root = match &place.module {
             None => &mut self.globals,
@@ -997,7 +1016,7 @@ impl<'a> Lowerer<'a> {
         let doc = names::doc(&decl.doc);
         match &decl.kind {
             TypeKind::Namespace(ns) => {
-                let inner = place.child(&ns.name);
+                let inner = place.child(&self.namespace_name(place, ns));
                 let fold = self.folds_into_class(place, &ns.name);
                 // Make the namespace's container now, so it keeps its place
                 // among its siblings.
@@ -1518,11 +1537,13 @@ impl<'a> Lowerer<'a> {
                         continue;
                     };
                     let mut items = Vec::new();
-                    self.assemble(child, &place.child(&name), &mut items);
+                    let inner = place.child(&name);
+                    self.assemble(child, &inner, &mut items);
                     if !items.is_empty() {
                         let ir = names::escape_type(&name);
+                        let js = self.namespaces.get(&inner).unwrap_or(&name);
                         let mut meta = abi::Meta::default();
-                        meta.attrs.js.extend(names::rename(&ir, &name));
+                        meta.attrs.js.extend(names::rename(&ir, js));
                         out.push(abi::Decl::Namespace(abi::Namespace {
                             meta,
                             export: false,
@@ -1566,7 +1587,10 @@ impl<'a> Lowerer<'a> {
             TypeKind::Class(_) => self.info.get(&id).map(|i| i.name.clone()),
             TypeKind::Function(f) => Some(f.js_name.clone()),
             TypeKind::Variable(v) => Some(v.js_name.clone()),
-            TypeKind::Namespace(n) => Some(names::escape_type(&n.name)),
+            TypeKind::Namespace(n) => {
+                let name = self.namespace_names.get(&n.child_scope);
+                Some(names::escape_type(name.unwrap_or(&n.name)))
+            }
             _ => None,
         }
     }

@@ -213,6 +213,41 @@ declare module "m" {
 }
 
 #[test]
+fn a_blocks_own_namespace_is_apart_from_another_blocks() {
+    let text = ir(r#"
+declare module "m" {
+  namespace N { interface Opts { a: string } function f(): void; }
+  export namespace Out { function f(): void; }
+  function a(o: N.Opts): void;
+  export { a, N as M };
+}
+declare module "m" {
+  namespace N { interface Opts { b: number } function g(): void; }
+  export namespace Out { function g(): void; }
+  function b(o: N.Opts): void;
+  export { b, N };
+}
+"#);
+    let count = |line: &str| text.lines().filter(|l| *l == line).count();
+    assert_lines(
+        &text,
+        &[
+            "  namespace N {",
+            "  @js(name = \"N\")",
+            "  namespace N2 {",
+            "  a(o: N.Opts) throws;",
+            "  b(o: N2.Opts) throws;",
+            "  export { Out, a, N as M, b, N2 as N };",
+        ],
+    );
+    // Each holds its own block's members, and the exported one both.
+    assert_eq!(count("    interface Opts {"), 2, "{text}");
+    assert_eq!(count("    f() throws;"), 2, "{text}");
+    assert_eq!(count("    g() throws;"), 2, "{text}");
+    assert_eq!(count("  namespace Out {"), 1, "{text}");
+}
+
+#[test]
 fn a_slice_hint_states_how_a_list_crosses() {
     let lower = |hint: &str, ty: &str| {
         let text = ir(&format!(
