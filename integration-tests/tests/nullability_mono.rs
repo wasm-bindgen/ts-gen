@@ -54,7 +54,7 @@ fn nullability_mono_signatures_compile(
     scalar_optional_with_str(js_string);
     let _: Option<JsString> = generic(js_string.clone());
     let _: Option<f64> = generic(1.0);
-    let _: Option<f64> = generic_with_null();
+    let _: Option<f64> = generic_with_null_typed();
     let _: Option<String> = generic_both_with_x(String::from("x"));
 
     pair(js_string);

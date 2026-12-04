@@ -478,7 +478,10 @@ fn a_member_without_a_value_is_reported_once() {
             format!("[ts-gen warning]: `{owner}.seal: never` holds no value, so it is not lowered");
         assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
     }
-    assert!(!stderr.contains("the IR doesn't state"), "{stderr}");
+    assert!(
+        !stderr.contains("the IR declares no such member"),
+        "{stderr}"
+    );
 }
 
 /// The lowering covers the whole input, and its report of a member is
@@ -519,8 +522,7 @@ fn a_member_the_lowering_did_not_report_is_warned() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
     for at in ["`Wide.value` (Get)", "`Wide.value` (Set)", "`Wide.put`"] {
-        let warning =
-            format!("[ts-gen warning]: {at}: the IR doesn't state the parse's reading; skipped");
+        let warning = format!("[ts-gen warning]: {at}: the IR declares no such member; skipped");
         assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
     }
     assert!(!stderr.contains("is not lowered"), "{stderr}");

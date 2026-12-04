@@ -195,11 +195,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadableStream<R = JsValue>;
     #[wasm_bindgen(constructor, catch)]
+    fn __new_bytes(underlying_source: &UnderlyingByteSource) -> Result<ReadableStream, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    fn __new_bytes_typed<R>(
+        underlying_source: &UnderlyingByteSource,
+    ) -> Result<ReadableStream<R>, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<ReadableStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_typed<R>() -> Result<ReadableStream<R>, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    fn __new_2(underlying_source: &UnderlyingByteSource) -> Result<ReadableStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_underlying_source<R>(
         underlying_source: &UnderlyingSource<R>,
@@ -214,14 +218,25 @@ extern "C" {
     pub fn values<R>(this: &ReadableStream<R>) -> Result<ReadableStream<R>, JsValue>;
 }
 impl ReadableStream {
-    pub fn new_2() -> Result<ReadableStream, JsValue> {
+    pub fn new_bytes() -> Result<ReadableStream, JsValue> {
         let underlying_source = ::js_sys::Object::new();
         let _ = ::js_sys::Reflect::set_str(
             &underlying_source,
             &::js_sys::JsString::from("type"),
             &::wasm_bindgen::JsValue::from_str("bytes"),
         );
-        Self::__new_2(::wasm_bindgen::JsCast::unchecked_ref(&underlying_source))
+        Self::__new_bytes(::wasm_bindgen::JsCast::unchecked_ref(&underlying_source))
+    }
+}
+impl<R> ReadableStream<R> {
+    pub fn new_bytes_typed() -> Result<ReadableStream<R>, JsValue> {
+        let underlying_source = ::js_sys::Object::new();
+        let _ = ::js_sys::Reflect::set_str(
+            &underlying_source,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("bytes"),
+        );
+        Self::__new_bytes_typed(::wasm_bindgen::JsCast::unchecked_ref(&underlying_source))
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]

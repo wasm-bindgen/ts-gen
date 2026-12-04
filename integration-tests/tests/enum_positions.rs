@@ -44,8 +44,9 @@ async fn enum_positions_compile(
         ModeOrStringKind::String(_) => {}
     }
     match probe.mode_or_region() {
-        ModeOrRegion::Mode(mode) => probe.alias(mode),
-        ModeOrRegion::Region(region) => probe.region(region),
+        ModeOrRegion::Fast | ModeOrRegion::Slow => {}
+        ModeOrRegion::Eu | ModeOrRegion::Us => {}
+        _ => {}
     }
     match probe.level_or_string() {
         LevelOrStringKind::Level(level) => probe.set_level(level),

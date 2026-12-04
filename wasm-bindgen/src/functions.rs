@@ -5,7 +5,7 @@ use quote::quote;
 
 use crate::signatures::{
     generate_callable_params, is_void_return, public_rust_name, render_generic_bounds,
-    CallableSpec, FunctionSignature, Overload, SignatureKind,
+    FunctionSignature, SignatureKind,
 };
 use crate::typemap::{to_return_type, to_syn_type, CodegenContext, TypePosition};
 use std::collections::{HashMap, HashSet};
@@ -17,17 +17,15 @@ use ts_gen::ir::{FunctionDecl, Member, ModuleContext, TypeDeclaration, TypeKind,
 
 /// Generate wasm_bindgen extern blocks for a free function.
 ///
-/// Resolves overloads + try_/async/catch via [`build_signatures`], then
-/// emits one extern block per resulting [`FunctionSignature`].
+/// Emits one extern block per [`FunctionSignature`] its IR overloads bind.
 pub fn generate_function(
     decl: &FunctionDecl,
     ctx: &ModuleContext,
     cgctx: Option<&CodegenContext<'_>>,
-    doc: &Option<String>,
     scope: ScopeId,
     value_names: &mut ValueNames,
 ) -> TokenStream {
-    emit_function(decl, ctx, cgctx, doc, &[], scope, value_names)
+    emit_function(decl, ctx, cgctx, &[], scope, value_names)
 }
 
 /// Generate wasm_bindgen extern blocks for a free function inside a namespace.
@@ -36,127 +34,66 @@ pub fn generate_function_with_js_namespace(
     ctx: &ModuleContext,
     js_namespace: &[String],
     cgctx: Option<&CodegenContext<'_>>,
-    doc: &Option<String>,
     scope: ScopeId,
     value_names: &mut ValueNames,
 ) -> TokenStream {
-    emit_function(decl, ctx, cgctx, doc, js_namespace, scope, value_names)
+    emit_function(decl, ctx, cgctx, js_namespace, scope, value_names)
 }
 
 fn emit_function(
     decl: &FunctionDecl,
     ctx: &ModuleContext,
     cgctx: Option<&CodegenContext<'_>>,
-    doc: &Option<String>,
     js_namespace: &[String],
     scope: ScopeId,
     value_names: &mut ValueNames,
 ) -> TokenStream {
-    let mut typed = decl.clone();
-    let mut decl = decl.clone();
-    let mut twinned = false;
-    if let Some(cgctx) = cgctx {
-        use super::type_params::{erase_uninferrable, Reading};
-        let erase = |d: &mut FunctionDecl, reading| {
-            let mut erased = erase_uninferrable(
-                &mut d.type_params,
-                &mut d.params,
-                &mut d.return_type,
-                cgctx,
-                d.body_scope,
-                reading,
-            );
-            for o in &mut d.overloads {
-                erased += erase_uninferrable(
-                    &mut o.type_params,
-                    &mut o.params,
-                    &mut o.return_type,
-                    cgctx,
-                    o.body_scope,
-                    reading,
-                );
-            }
-            erased
-        };
-        twinned = erase(&mut decl, Reading::Plain) > erase(&mut typed, Reading::Typed);
-    }
-    let decl = &decl;
     let rust_name = value_names.take(
         &binding_key(ctx, js_namespace, &decl.js_name),
         public_rust_name(&ident_chars(&decl.name)),
     );
-    let overloads: Vec<Overload> = std::iter::once(Overload {
-        params: &decl.params,
-        return_type: &decl.return_type,
-        body_scope: decl.body_scope,
-        throws: &decl.throws,
-        async_modifier: decl.async_modifier,
-        doc,
-    })
-    .chain(decl.overloads.iter().map(|o| Overload {
-        params: &o.params,
-        return_type: &o.return_type,
-        body_scope: o.body_scope,
-        throws: &o.throws,
-        async_modifier: o.async_modifier,
-        doc: &o.doc,
-    }))
-    .collect();
-    let spec = CallableSpec {
+    let scopes: Vec<ScopeId> = std::iter::once(decl.body_scope)
+        .chain(decl.overloads.iter().map(|o| o.body_scope))
+        .collect();
+    let callable = super::ir_callables::Callable {
         js_name: &decl.js_name,
         rust_name: Some(&rust_name),
         kind: SignatureKind::Function,
-        overloads: &overloads,
         module: ctx,
+        scopes: &scopes,
+        constructs: None,
     };
     let site = Some(super::ir_callables::Site {
         module: ctx.specifier(),
         path: js_namespace,
         form: super::ir_callables::Form::Function,
     });
-    let sigs = super::ir_callables::build(&spec, site, &mut value_names.idents, cgctx);
-    let twins = match twinned {
-        true => {
-            let typed: Vec<Overload> = std::iter::once((&typed.params, &typed.return_type))
-                .chain(typed.overloads.iter().map(|o| (&o.params, &o.return_type)))
-                .zip(&overloads)
-                .map(|((params, return_type), o)| Overload {
-                    params,
-                    return_type,
-                    ..*o
-                })
-                .collect();
-            super::type_params::typed_twins(
-                &CallableSpec {
-                    overloads: &typed,
-                    ..spec.clone()
-                },
-                site,
-                &sigs,
-                &mut value_names.idents,
+    let sigs = super::ir_callables::build(&callable, site, &mut value_names.idents, cgctx);
+    let twins = super::type_params::typed_twins(
+        &callable,
+        site,
+        &sigs,
+        &mut value_names.idents,
+        cgctx,
+        &|sig, anchor| {
+            to_return_type(
+                &sig.return_type,
+                sig.catch,
+                &sig.form,
+                sig.js_string_return,
+                sig.error_type.as_ref(),
                 cgctx,
-                &|sig, anchor| {
-                    to_return_type(
-                        &sig.return_type,
-                        sig.catch,
-                        &sig.form,
-                        sig.js_string_return,
-                        sig.error_type.as_ref(),
-                        cgctx,
-                        sig.body_scope,
-                        ctx,
-                        super::typemap::ReturnAnchor {
-                            base: anchor,
-                            kind: super::typemap::ReturnAnchorKind::Callable,
-                            parent: None,
-                        },
-                    )
-                    .to_string()
+                sig.body_scope,
+                ctx,
+                super::typemap::ReturnAnchor {
+                    base: anchor,
+                    kind: super::typemap::ReturnAnchorKind::Callable,
+                    parent: None,
                 },
             )
-        }
-        false => Vec::new(),
-    };
+            .to_string()
+        },
+    );
 
     let mut items: Vec<TokenStream> = sigs
         .iter()
@@ -422,19 +359,13 @@ pub fn generate_variable(
             super::ir_callables::reported(cgctx, &site, &decl.js_name);
         }
         if let Some(targets) = construct_targets(decl, js_namespace, cgctx) {
-            return generate_constructs(decl, &targets, ctx, cgctx, doc, js_namespace);
+            return generate_constructs(decl, &targets, ctx, cgctx, js_namespace);
         }
     }
     let base = value_names.take(&binding, ident_chars(&decl.name));
     let rust_name = value_names.idents.declare(&base, Suffix::Snake);
     let rust_ident = super::typemap::make_ident(&rust_name);
-    let type_ref = match super::ir_callables::accessor(
-        cgctx,
-        Some(site),
-        &decl.js_name,
-        &decl.type_ref,
-        scope,
-    ) {
+    let type_ref = match super::ir_callables::accessor(cgctx, Some(site), &decl.js_name, scope) {
         Some(t) => t,
         None if super::ir_callables::unread(cgctx, Some(site), &decl.js_name, scope) => {
             return TokenStream::new();
@@ -548,14 +479,13 @@ fn generate_constructs(
     targets: &[(TypeId, String)],
     ctx: &ModuleContext,
     cgctx: &CodegenContext<'_>,
-    doc: &Option<String>,
     js_namespace: &[String],
 ) -> TokenStream {
     let js_class = &decl.js_name;
     // Overloads constructing the same type are named together, as
     // `new_with_*`, like a class's constructors, and names are taken per
     // type, whose impl they go on.
-    let mut groups: Vec<(&FunctionDecl, &(TypeId, String), Vec<Overload>)> = Vec::new();
+    let mut groups: Vec<(&FunctionDecl, &(TypeId, String), Vec<ScopeId>)> = Vec::new();
     for (construct, target) in decl.constructs.iter().zip(targets) {
         let same = |first: &FunctionDecl| {
             first.return_type == construct.return_type
@@ -565,30 +495,25 @@ fn generate_constructs(
                     .map(|tp| &tp.name)
                     .eq(construct.type_params.iter().map(|tp| &tp.name))
         };
-        let overload = Overload {
-            params: &construct.params,
-            return_type: &construct.return_type,
-            body_scope: construct.body_scope,
-            throws: &construct.throws,
-            async_modifier: false,
-            doc,
-        };
         match groups.iter_mut().find(|(first, _, _)| same(first)) {
-            Some((_, _, overloads)) => overloads.push(overload),
-            None => groups.push((construct, target, vec![overload])),
+            Some((_, _, scopes)) => scopes.push(construct.body_scope),
+            None => groups.push((construct, target, vec![construct.body_scope])),
         }
     }
     let mut names: HashMap<TypeId, LocalScope> = HashMap::new();
     let mut items = Vec::new();
-    for (_, (target, name), overloads) in &groups {
+    for (first, (target, name), scopes) in &groups {
         let site = cgctx.ir.as_ref().and_then(|ir| ir.location(*target));
         let sigs = super::ir_callables::build(
-            &CallableSpec {
+            &super::ir_callables::Callable {
                 js_name: js_class,
                 rust_name: (name != "new").then_some(name.as_str()),
                 kind: SignatureKind::Constructor,
-                overloads,
                 module: ctx,
+                scopes,
+                // The IR's `new` has no result: the instantiation the
+                // construct signature returns.
+                constructs: Some(&first.return_type),
             },
             site.map(|loc| super::ir_callables::Site {
                 module: loc.module.as_deref(),

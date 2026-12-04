@@ -3520,13 +3520,13 @@ pub mod temporal {
         fn __until_with_options(
             this: &PlainDateTime,
             other: PlainDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[wasm_bindgen(method, catch, js_name = "until")]
         fn __try_until_with_options(
             this: &PlainDateTime,
             other: PlainDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[wasm_bindgen(method, js_name = "since")]
         fn __since(this: &PlainDateTime, other: PlainDateTimeLike) -> Duration;
@@ -3536,13 +3536,13 @@ pub mod temporal {
         fn __since_with_options(
             this: &PlainDateTime,
             other: PlainDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[wasm_bindgen(method, catch, js_name = "since")]
         fn __try_since_with_options(
             this: &PlainDateTime,
             other: PlainDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -3563,7 +3563,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "round")]
         pub fn round_with_round_to(
             this: &PlainDateTime,
-            round_to: &RoundToOptions,
+            round_to: &RoundToOptions<JsString>,
         ) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -3571,7 +3571,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round_with_round_to(
             this: &PlainDateTime,
-            round_to: &RoundToOptions,
+            round_to: &RoundToOptions<JsString>,
         ) -> Result<PlainDateTime, RangeError>;
         #[wasm_bindgen(method, js_name = "equals")]
         fn __equals(this: &PlainDateTime, other: PlainDateTimeLike) -> bool;
@@ -3911,7 +3911,7 @@ pub mod temporal {
         pub fn until_with_options(
             &self,
             other: impl ::core::convert::Into<PlainDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration {
             self.__until_with_options(other.into(), options)
         }
@@ -3922,7 +3922,7 @@ pub mod temporal {
         pub fn try_until_with_options(
             &self,
             other: impl ::core::convert::Into<PlainDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error> {
             self.__try_until_with_options(other.into(), options)
         }
@@ -3950,7 +3950,7 @@ pub mod temporal {
         pub fn since_with_options(
             &self,
             other: impl ::core::convert::Into<PlainDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration {
             self.__since_with_options(other.into(), options)
         }
@@ -3961,7 +3961,7 @@ pub mod temporal {
         pub fn try_since_with_options(
             &self,
             other: impl ::core::convert::Into<PlainDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error> {
             self.__try_since_with_options(other.into(), options)
         }
@@ -4379,13 +4379,13 @@ pub mod temporal {
         fn __until_with_options(
             this: &ZonedDateTime,
             other: ZonedDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[wasm_bindgen(method, catch, js_name = "until")]
         fn __try_until_with_options(
             this: &ZonedDateTime,
             other: ZonedDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[wasm_bindgen(method, js_name = "since")]
         fn __since(this: &ZonedDateTime, other: ZonedDateTimeLike) -> Duration;
@@ -4395,13 +4395,13 @@ pub mod temporal {
         fn __since_with_options(
             this: &ZonedDateTime,
             other: ZonedDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration;
         #[wasm_bindgen(method, catch, js_name = "since")]
         fn __try_since_with_options(
             this: &ZonedDateTime,
             other: ZonedDateTimeLike,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4422,7 +4422,7 @@ pub mod temporal {
         #[wasm_bindgen(method, js_name = "round")]
         pub fn round_with_round_to(
             this: &ZonedDateTime,
-            round_to: &RoundToOptions,
+            round_to: &RoundToOptions<JsString>,
         ) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4430,7 +4430,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round_with_round_to(
             this: &ZonedDateTime,
-            round_to: &RoundToOptions,
+            round_to: &RoundToOptions<JsString>,
         ) -> Result<ZonedDateTime, RangeError>;
         #[wasm_bindgen(method, js_name = "equals")]
         fn __equals(this: &ZonedDateTime, other: ZonedDateTimeLike) -> bool;
@@ -4807,7 +4807,7 @@ pub mod temporal {
         pub fn until_with_options(
             &self,
             other: impl ::core::convert::Into<ZonedDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration {
             self.__until_with_options(other.into(), options)
         }
@@ -4818,7 +4818,7 @@ pub mod temporal {
         pub fn try_until_with_options(
             &self,
             other: impl ::core::convert::Into<ZonedDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error> {
             self.__try_until_with_options(other.into(), options)
         }
@@ -4846,7 +4846,7 @@ pub mod temporal {
         pub fn since_with_options(
             &self,
             other: impl ::core::convert::Into<ZonedDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Duration {
             self.__since_with_options(other.into(), options)
         }
@@ -4857,7 +4857,7 @@ pub mod temporal {
         pub fn try_since_with_options(
             &self,
             other: impl ::core::convert::Into<ZonedDateTimeLike>,
-            options: &RoundingOptionsWithLargestUnit,
+            options: &RoundingOptionsWithLargestUnit<JsString>,
         ) -> Result<Duration, Error> {
             self.__try_since_with_options(other.into(), options)
         }

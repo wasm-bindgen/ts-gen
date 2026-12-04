@@ -223,10 +223,12 @@ pub enum ModeOrStringKind {
     String(String),
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModeOrRegion {
-    Mode(Mode),
-    Region(codes::Region),
+    Fast = "fast",
+    Slow = "slow",
+    Eu = "eu",
+    Us = "us",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

@@ -31,10 +31,10 @@ async fn promise_builtins_compile(
     let _: Result<Promise<JsString>, JsValue> = jsr::std::path::fetch_text_promise("u");
     let _: Result<Promise<JsString>, JsValue> = https::esmsh::foo::fetch_text_promise("u");
 
-    // Declared `async`.
-    let _: Promise<Number> = size_promise("k");
-    let _: Promise<Undefined> = store.put_promise("k", "v");
-    let _: Promise<Store> = Store::open_promise("s");
+    // Declared `async`, which the IR doesn't say: as any user callable.
+    let _: Result<Promise<Number>, JsValue> = size_promise("k");
+    let _: Result<Promise<Undefined>, JsValue> = store.put_promise("k", "v");
+    let _: Result<Promise<Store>, JsValue> = Store::open_promise("s");
 
     // Globals.
     let _: Promise<Undefined> = sleep_promise(1.0);

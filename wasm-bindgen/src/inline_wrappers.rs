@@ -341,12 +341,18 @@ struct Wrapper {
     item: TokenStream,
 }
 
-fn wrap(item: &mut ForeignItemFn) -> Vec<Wrapper> {
+/// The wrappers over a literal-keyed `item`, and the extern a lone
+/// literal's `buffer` result is read through: `item` then keeps the handle
+/// for the `_js_buffer` twins, as [`wrap_buffer_read`]'s does.
+fn wrap(item: &mut ForeignItemFn) -> (Vec<Wrapper>, Option<ForeignItemFn>) {
+    let none = (Vec::new(), None);
     let Some(literal) = take_literal_attr(item) else {
-        return Vec::new();
+        return none;
     };
+    let reads = reads_buffer(item);
+    item.attrs.retain(|a| !a.path().is_ident(BUFFER_READ_ATTR));
     let Some((attr_idx, binding)) = read_binding(item) else {
-        return Vec::new();
+        return none;
     };
     let skip = if binding.method { 1 } else { 0 };
     let is_null_arm =
@@ -441,7 +447,7 @@ fn wrap(item: &mut ForeignItemFn) -> Vec<Wrapper> {
         };
         let attr = &mut item.attrs[attr_idx];
         let syn::Meta::List(list) = &mut attr.meta else {
-            return Vec::new();
+            return none;
         };
         let extra = if list.tokens.is_empty() {
             quote! { js_name = #js_name }
@@ -455,41 +461,53 @@ fn wrap(item: &mut ForeignItemFn) -> Vec<Wrapper> {
     let is_async = public_sig.asyncness.is_some();
     let await_tokens = is_async.then(|| quote! { .await });
     let Some((target, callee)) = place(item, &binding, &mut public_sig, &extern_name) else {
-        return Vec::new();
+        return none;
     };
+    // The bytes are read off the binding, which then returns any value,
+    // and the handle off its twin. A `null` arm keeps the handle, as it
+    // does outside a cohort.
+    let handle_name = format_ident!("{extern_name}_js_buffer");
+    let read = match (&public_sig.output, reads && null_positions.is_empty()) {
+        (ReturnType::Type(arrow, ret), true) => bytes_return(ret, quote! {})
+            .map(|(bytes, value, _)| (*arrow, (**ret).clone(), bytes, value)),
+        _ => None,
+    };
+    let twin = read.as_ref().map(|(arrow, _, _, value)| {
+        let mut handle = item.clone();
+        handle.sig.ident = handle_name.clone();
+        item.sig.output = ReturnType::Type(*arrow, Box::new(value.clone()));
+        handle
+    });
 
     // One wrapper per literal arm: the literal and `null` parameters
     // dropped from the public signature, their values passed through.
     let filled = !literal.fields.is_empty();
     let typed_inputs: Vec<FnArg> = public_sig.inputs.iter().skip(skip).cloned().collect();
     let receiver: Vec<FnArg> = public_sig.inputs.iter().take(skip).cloned().collect();
-    literal
-        .arms
-        .into_iter()
-        .map(|(lits, name)| {
-            let values: Vec<(usize, String)> =
-                literal.positions.iter().copied().zip(lits).collect();
-            let call_args = param_names.iter().enumerate().map(|(i, pname)| {
-                match values.iter().find(|(pos, _)| *pos == i) {
-                    Some(_) if filled => {
-                        quote! { ::wasm_bindgen::JsCast::unchecked_ref(&#pname) }
+    let wrappers =
+        literal
+            .arms
+            .into_iter()
+            .flat_map(|(lits, name)| {
+                let values: Vec<(usize, String)> =
+                    literal.positions.iter().copied().zip(lits).collect();
+                let call_args = param_names.iter().enumerate().map(|(i, pname)| {
+                    match values.iter().find(|(pos, _)| *pos == i) {
+                        Some(_) if filled => {
+                            quote! { ::wasm_bindgen::JsCast::unchecked_ref(&#pname) }
+                        }
+                        Some((_, lit)) => quote! { #lit },
+                        None if null_positions.contains(&i) => {
+                            quote! { &::wasm_bindgen::JsValue::NULL }
+                        }
+                        None if into_positions.contains(&i) => quote! { #pname.into() },
+                        None => quote! { #pname },
                     }
-                    Some((_, lit)) => quote! { #lit },
-                    None if null_positions.contains(&i) => {
-                        quote! { &::wasm_bindgen::JsValue::NULL }
-                    }
-                    None if into_positions.contains(&i) => quote! { #pname.into() },
-                    None => quote! { #pname },
-                }
-            });
-            let body = quote! { #callee(#(#call_args),*)#await_tokens };
-            // A filled parameter is passed as a copy with its fields set.
-            let fills =
-                values
-                    .iter()
-                    .zip(&literal.fields)
-                    .enumerate()
-                    .map(|(n, ((pos, lit), field))| {
+                });
+                let call_args: Vec<TokenStream> = call_args.collect();
+                // A filled parameter is passed as a copy with its fields set.
+                let fills = values.iter().zip(&literal.fields).enumerate().map(
+                    |(n, ((pos, lit), field))| {
                         let pname = &param_names[*pos];
                         let first = !values[..n].iter().any(|(p, _)| p == pos);
                         let copy = match (first, literal.made.contains(pos)) {
@@ -512,37 +530,66 @@ fn wrap(item: &mut ForeignItemFn) -> Vec<Wrapper> {
                                 &::wasm_bindgen::JsValue::from_str(#lit),
                             );
                         }
-                    });
-            let body = quote! { #(#fills)* #body };
-            let mut sig = public_sig.clone();
-            sig.ident = name;
-            sig.inputs = receiver
-                .iter()
-                .cloned()
-                .chain(
-                    typed_inputs
-                        .iter()
-                        .enumerate()
-                        .filter(|(i, _)| {
-                            (filled || !values.iter().any(|(pos, _)| pos == i))
-                                && !null_positions.contains(i)
-                                && !literal.made.contains(i)
-                        })
-                        .map(|(_, a)| a.clone()),
-                )
-                .collect();
-            let wraps = format_ident!("{WRAPS_ATTR}");
-            let item = quote! {
-                #(#doc_attrs)*
-                #[#wraps(#extern_name)]
-                pub #sig { #body }
-            };
-            Wrapper {
-                target: target.clone(),
-                item,
-            }
-        })
-        .collect()
+                    },
+                );
+                let fills = quote! { #(#fills)* };
+                let mut sig = public_sig.clone();
+                sig.ident = name;
+                sig.inputs = receiver
+                    .iter()
+                    .cloned()
+                    .chain(
+                        typed_inputs
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, _)| {
+                                (filled || !values.iter().any(|(pos, _)| pos == i))
+                                    && !null_positions.contains(i)
+                                    && !literal.made.contains(i)
+                            })
+                            .map(|(_, a)| a.clone()),
+                    )
+                    .collect();
+                let wraps = format_ident!("{WRAPS_ATTR}");
+                let wrapper = |sig: &Signature, wrapped: &Ident, body: TokenStream| Wrapper {
+                    target: target.clone(),
+                    item: quote! {
+                        #(#doc_attrs)*
+                        #[#wraps(#wrapped)]
+                        pub #sig { #fills #body }
+                    },
+                };
+                let call = quote! { #callee(#(#call_args),*)#await_tokens };
+                let bytes = read.as_ref().and_then(|(arrow, ret, bytes, _)| {
+                    Some((arrow, bytes, bytes_return(ret, call.clone())?.2))
+                });
+                let Some((arrow, bytes, body)) = bytes else {
+                    return vec![wrapper(&sig, &extern_name, call)];
+                };
+                let mut handle = sig.clone();
+                handle.ident = format_ident!("{}_js_buffer", sig.ident);
+                let reach = reach(&target, &handle_name);
+                sig.output = ReturnType::Type(*arrow, Box::new(bytes.clone()));
+                vec![
+                    wrapper(&sig, &extern_name, body),
+                    wrapper(
+                        &handle,
+                        &handle_name,
+                        quote! { #reach(#(#call_args),*)#await_tokens },
+                    ),
+                ]
+            })
+            .collect();
+    (wrappers, twin)
+}
+
+/// How a wrapper at `target` reaches the extern `name`.
+fn reach(target: &Target, name: &Ident) -> TokenStream {
+    match target {
+        Target::Method { .. } => quote! { self.#name },
+        Target::Associated { .. } => quote! { Self::#name },
+        Target::Free => quote! { #name },
+    }
 }
 
 /// Where a wrapper over `item` goes and how it reaches the extern
@@ -554,21 +601,18 @@ fn place(
     public_sig: &mut Signature,
     extern_name: &Ident,
 ) -> Option<(Target, TokenStream)> {
-    Some(if binding.method {
+    let target = if binding.method {
         let (ty, args) = this_type(item).and_then(type_head)?;
         let (on_impl, on_fn) = split_generics(&public_sig.generics, &args);
         public_sig.generics = on_fn;
         let self_arg: FnArg = syn::parse_quote!(&self);
         *public_sig.inputs.first_mut()? = self_arg;
         let args_tokens = generic_args(&on_impl);
-        (
-            Target::Method {
-                ty,
-                generics: on_impl,
-                args: args_tokens,
-            },
-            quote! { self.#extern_name },
-        )
+        Target::Method {
+            ty,
+            generics: on_impl,
+            args: args_tokens,
+        }
     } else if let Some(ty) = binding.static_of.clone() {
         // A bare `static_method_of` binds the type's defaults, unless the
         // static returns the type itself, which hoists its arguments (as
@@ -583,14 +627,11 @@ fn place(
         let (on_impl, on_fn) = split_generics(&public_sig.generics, &args);
         public_sig.generics = on_fn;
         let args_tokens = generic_args(&on_impl);
-        (
-            Target::Associated {
-                ty,
-                generics: on_impl,
-                args: args_tokens,
-            },
-            quote! { Self::#extern_name },
-        )
+        Target::Associated {
+            ty,
+            generics: on_impl,
+            args: args_tokens,
+        }
     } else if binding.constructor {
         let ReturnType::Type(_, ret) = &public_sig.output else {
             return None;
@@ -599,17 +640,16 @@ fn place(
         let (on_impl, on_fn) = split_generics(&public_sig.generics, &args);
         public_sig.generics = on_fn;
         let args_tokens = generic_args(&on_impl);
-        (
-            Target::Associated {
-                ty,
-                generics: on_impl,
-                args: args_tokens,
-            },
-            quote! { Self::#extern_name },
-        )
+        Target::Associated {
+            ty,
+            generics: on_impl,
+            args: args_tokens,
+        }
     } else {
-        (Target::Free, quote! { #extern_name })
-    })
+        Target::Free
+    };
+    let callee = reach(&target, extern_name);
+    Some((target, callee))
 }
 
 /// The attribute the signature layer puts on an extern fn reading a
@@ -643,7 +683,8 @@ pub(crate) fn buffer_result_attr(
     sig: &FunctionSignature,
     cgctx: Option<&CodegenContext<'_>>,
 ) -> TokenStream {
-    if sig.literal.is_some() || sig.js_string_return || matches!(sig.form, PromiseForm::Handle(_)) {
+    let keyed = sig.literal.as_ref().is_some_and(|l| !l.lone);
+    if keyed || sig.js_string_return || matches!(sig.form, PromiseForm::Handle(_)) {
         return quote! {};
     }
     buffer_read_attr(&sig.return_type, cgctx, sig.body_scope)
@@ -720,11 +761,15 @@ fn wrap_buffer_read(item: &mut ForeignItemFn) -> Option<(Wrapper, ForeignItemFn)
         .attrs
         .iter()
         .position(|a| a.path().is_ident(BUFFER_READ_ATTR))?;
+    // A lone literal's wrapper reads the bytes itself (see [`wrap`]).
+    if is_literal_keyed(item) {
+        return None;
+    }
     item.attrs.remove(idx);
-    // A literal-keyed extern and one dropping a `null` parameter already
-    // have their wrappers, which keep the handle.
+    // An extern dropping a `null` parameter already has its wrapper, which
+    // keeps the handle.
     let marker = |arg: &FnArg| matches!(arg, FnArg::Typed(pat) if null_arms::is_marker(&pat.ty));
-    if is_literal_keyed(item) || item.sig.inputs.iter().any(marker) {
+    if item.sig.inputs.iter().any(marker) {
         return None;
     }
     let (attr_idx, binding) = read_binding(item)?;
@@ -859,7 +904,10 @@ fn process_items(items: &mut Vec<Item>) {
                             reads = true;
                         }
                         if is_literal_keyed(f) {
-                            wrappers.extend(wrap(f));
+                            let (wrapped, twin) = wrap(f);
+                            wrappers.extend(wrapped);
+                            reads |= twin.is_some();
+                            private = private.or(twin.map(ForeignItem::Fn));
                         }
                     }
                     items.push(fi);
@@ -1020,6 +1068,34 @@ mod tests {
         assert!(out.contains("pub async fn get_text(&self, key: &str) -> Result<JsValue, JsValue> {\n        self.__get_text(key, \"text\").await\n    }"));
         assert!(out.contains("pub async fn get_array_buffer(&self, key: &str) -> Result<JsValue, JsValue> {\n        self.__get_text(key, \"arrayBuffer\").await\n    }"));
         assert!(out.contains("pub fn new_deflate_raw() -> Result<Kv, JsValue> {\n        Self::__new(\"deflate-raw\")\n    }"));
+    }
+
+    #[test]
+    fn lone_literal_reads_a_buffer_result_as_its_bytes() {
+        let out = run("#[wasm_bindgen] extern \"C\" {
+                pub type Lone;
+                #[ts_gen_literal(binding(__read), positions(0), arm(\"all\", read))]
+                #[ts_gen_buffer_read]
+                #[wasm_bindgen(method, catch, js_name = \"read\")]
+                pub fn read(this: &Lone, kind: &str) -> Result<Option<ReadKind>, JsValue>;
+            }");
+        assert!(!out.contains("ts_gen_buffer_read"), "{out}");
+        assert!(
+            out.contains("fn __read(this: &Lone, kind: &str) -> Result<Option<JsValue>, JsValue>;"),
+            "{out}"
+        );
+        assert!(
+            out.contains(
+                "fn __read_js_buffer(this: &Lone, kind: &str) -> Result<Option<ReadKind>, JsValue>;"
+            ),
+            "{out}"
+        );
+        assert!(
+            out.contains("pub fn read(&self) -> Result<Option<Vec<u8>>, JsValue> {"),
+            "{out}"
+        );
+        assert!(out.contains("pub fn read_js_buffer(&self) -> Result<Option<ReadKind>, JsValue> {\n        self.__read_js_buffer(\"all\")\n    }"), "{out}");
+        assert!(out.contains("fn __ts_gen_buffer_bytes("), "{out}");
     }
 
     #[test]

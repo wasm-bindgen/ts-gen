@@ -39,32 +39,39 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn stamp(this: &Settings) -> Option<Moment>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_stamp(this: &Settings, val: &JsValue);
+    pub fn set_stamp(this: &Settings, val: &Moment);
     #[doc = " Erased, `null`, or absent."]
     #[wasm_bindgen(method, getter)]
     pub fn cleared(this: &Settings) -> Option<Nullable<Moment>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_cleared(this: &Settings, val: &JsValue);
+    pub fn set_cleared(this: &Settings, val: &Moment);
+    #[wasm_bindgen(method, setter, js_name = "cleared")]
+    fn __set_cleared_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[doc = " Required, but admitting `undefined`."]
     #[wasm_bindgen(method, getter)]
     pub fn maybe(this: &Settings) -> Option<Moment>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_maybe(this: &Settings, val: &JsValue);
+    pub fn set_maybe(this: &Settings, val: &Moment);
     #[doc = " Always present, so bare."]
     #[wasm_bindgen(method, getter)]
     pub fn value(this: &Settings) -> Moment;
     #[wasm_bindgen(method, setter)]
-    pub fn set_value(this: &Settings, val: &JsValue);
+    pub fn set_value(this: &Settings, val: &Moment);
+}
+impl Settings {
+    pub fn set_cleared_with_null(&self) {
+        self.__set_cleared_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Settings {
     #[doc = " * `maybe` - Required, but admitting `undefined`."]
     #[doc = " * `value` - Always present, so bare."]
-    pub fn new(maybe: Option<&JsValue>, value: &JsValue) -> Settings {
+    pub fn new(maybe: Option<&Moment>, value: &Moment) -> Settings {
         Self::builder(maybe, value).build()
     }
     #[doc = " * `maybe` - Required, but admitting `undefined`."]
     #[doc = " * `value` - Always present, so bare."]
-    pub fn builder(maybe: Option<&JsValue>, value: &JsValue) -> SettingsBuilder {
+    pub fn builder(maybe: Option<&Moment>, value: &Moment) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         if let Some(val) = maybe {
             inner.set_maybe(val);
@@ -85,12 +92,16 @@ impl SettingsBuilder {
         self.inner.set_detail(val);
         self
     }
-    pub fn stamp(self, val: &JsValue) -> Self {
+    pub fn stamp(self, val: &Moment) -> Self {
         self.inner.set_stamp(val);
         self
     }
-    pub fn cleared(self, val: &JsValue) -> Self {
+    pub fn cleared(self, val: &Moment) -> Self {
         self.inner.set_cleared(val);
+        self
+    }
+    pub fn cleared_with_null(self) -> Self {
+        self.inner.set_cleared_with_null();
         self
     }
     pub fn build(self) -> Settings {
@@ -111,17 +122,24 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Registry , getter)]
     pub fn missing() -> Option<Moment>;
     # [wasm_bindgen (static_method_of = Registry , setter)]
-    pub fn set_missing(val: &JsValue);
+    pub fn set_missing(val: &Moment);
     #[doc = " Present, holding `null`."]
     # [wasm_bindgen (static_method_of = Registry , getter)]
     pub fn cleared() -> Option<Nullable<Moment>>;
     # [wasm_bindgen (static_method_of = Registry , setter)]
-    pub fn set_cleared(val: &JsValue);
+    pub fn set_cleared(val: &Moment);
+    # [wasm_bindgen (static_method_of = Registry , setter , js_name = "cleared")]
+    fn __set_cleared_with_null(val: &::wasm_bindgen::JsValue);
     #[doc = " The top type, holding `null`."]
     # [wasm_bindgen (static_method_of = Registry , getter)]
     pub fn anything() -> JsValue;
     # [wasm_bindgen (static_method_of = Registry , setter)]
     pub fn set_anything(val: &JsValue);
+}
+impl Registry {
+    pub fn set_cleared_with_null() {
+        Self::__set_cleared_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 #[wasm_bindgen(module = "optional-reads")]
 extern "C" {

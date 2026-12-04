@@ -495,6 +495,66 @@ extern "C" {
     pub fn try_describe_route(route: &MarkRoute) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Part {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for Part {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for Part {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for Part {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Part {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Part {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Part {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Part {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    pub fn parts() -> Vec<JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "parts")]
+    pub fn try_parts() -> Result<Vec<JsValue>, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    #[wasm_bindgen(js_name = "describeParts")]
+    pub fn describe_parts(values: &[JsValue]) -> String;
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeParts")]
+    pub fn try_describe_parts(values: &[JsValue]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
     Fast = "fast",

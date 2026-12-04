@@ -232,6 +232,11 @@ pub mod shadow {
 pub mod twice {
     #[allow(unused_imports)]
     use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Twice")]
+        pub fn outer() -> Result<TwiceFooOrBar, JsValue>;
+    }
     pub mod inner {
         #[allow(unused_imports)]
         use super::*;

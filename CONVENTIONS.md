@@ -156,8 +156,8 @@ as `Option<T>` and `x?: T | null` as `x?: T | null | undefined` does,
 for instance and static properties alike. `null |
 undefined` with nothing else holds no value but an empty, which the IR
 reads as `any`, so it is a bare `JsValue` like the top type. A read whose type
-erases to `JsValue` (an unrelated intersection, a union with no useful
-bound, an unresolved name) takes the same carrier when it admits an
+erases to `JsValue` (a union with no useful bound, an unresolved name)
+takes the same carrier when it admits an
 empty (`Option<JsValue>`, `Option<Nullable<JsValue>>` for `T?!`), so an
 absent field or a stored `null` reads as `None` there too. The top type is the one exception: `any` and `unknown`
 are the IR's `Any`, which holds `undefined` and `null` in-band
@@ -281,9 +281,13 @@ setter keeps its `null` arm in either mode, as below.
   `&JsValue` in that position (with `js_name` naming the JS member), and
   the public `<name>` wraps it, passing `&JsValue::NULL`. A type
   parameter used only by the `null` position is dropped from the
-  wrapper. The arm is `_with_null` when one parameter admits `null`; with
-  more, each is named for its parameter (`new_with_body_null`,
-  `new_with_body_null_and_length(length)`, `new_with_length_null(body)`).
+  wrapper. The arm is `_with_null` when one parameter of the callable
+  has a `null` arm in the IR; with more, each is named for its parameter.
+  `Body(body: string | null, length?: number | null)` has the one by
+  default, as `length` is `f64?` (`new_with_null()`,
+  `new_with_null_and_length(length)`), and two under `--strict-nullable`
+  (`new_with_body_null`, `new_with_body_null_and_length(length)`,
+  `new_with_length_null(body)`).
 * **Properties keep TypeScript's distinction** between `x?: T` and a
   required `x: T | undefined`. The first is set through the builder or
   setter; the second is a required factory argument taking
@@ -406,7 +410,10 @@ elements are real generics.
 A union element with no common supertype erases to `JsValue`. Under
 [per-monomorphization](#per-monomorphization) it takes its
 [dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums)
-instead, read or written, so a list mixes its arms. An element admitting
+instead, read or written, so a list mixes its arms. A
+[named union alias](#named-union-aliases) that would erase is its own
+enum there (`type Part = Mark | string` gives `&[PartKind]`), read where
+its arms can be told apart. An element admitting
 `null` reads in `Option` and is written in `Nullable`, which crosses as
 `null`. A union of literals alone takes its enum too, declared or
 anonymous, so a getter reads what its setter writes. Without the flag it
@@ -451,8 +458,8 @@ the copy shape instead:
   wasm-bindgen resolves the mode per instantiation, so `T = f64` reaches
   JS as an `Array` rather than a view, and `array` fits every
   non-numeric `T`, which reaches JS as a fresh `Array` anyway.
-* A typed slice from a [typed-array union](#typed-array-unions) gets
-  `slice = "copy"`.
+* A typed slice from a typed array, alone or in a
+  [typed-array union](#typed-array-unions), gets `slice = "copy"`.
 
 ```rs
 pub fn set_weights(#[wasm_bindgen(slice = "array")] weights: &[f64]);
@@ -487,8 +494,14 @@ writeBuffer(offset: number, data: Uint8Array | number[]): void;
 ```
 
 ```rs
-pub fn write_buffer(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]);
+pub fn write_buffer(this: &GPUQueue, offset: f64, data: &Uint8Array);
+pub fn write_buffer_with_slice(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "copy")] data: &[u8]);
+pub fn write_buffer_with_data_slice(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]);
 ```
+
+The view is an overload of its own in the IR (`data: *u8[]` beside
+`data: u8[]`, IR.md §11), so it is a binding of its own, which its
+parameter names apart from the copy.
 
 `view` is the author asserting, as a fact about the host API, that the
 callee neither retains the buffer past the call nor re-enters wasm —
@@ -504,7 +517,9 @@ fillView(buf: Uint8Array): void;
 ```
 
 ```rs
-pub fn fill_view(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
+pub fn fill_view(buf: &Uint8Array);
+pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]);
+pub fn fill_view_with_buf_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
 ```
 
 A `view` without `mut` is a shared `&[T]`, which the callee must only
@@ -516,10 +531,12 @@ A property retains its value, so a view could outlive the call that set
 it: on a property's setter, `view` reads as `copy`, with a warning, as
 the IR offers only the setter's copy.
 
-On a bare typed array, `copy` or `view` lowers the parameter to the
-element slice (`&[u8]`), the "Rust callers hold native bytes here"
-form, with the typed array kept as a `_with_` handle overload — the
-same shape a `TypedArray | number[]` union produces.
+A bare typed array has the element slice (`&[u8]`), the "Rust callers
+hold native bytes here" form, as a `_with_slice` copy beside the typed
+array's handle with no hint at all — the same shape a `TypedArray |
+number[]` union produces. `copy` there changes nothing, and `view` adds
+the view beside that copy, named by its parameter
+(`_with_<param>_slice`).
 
 A typed array with an `ArrayBuffer` argument (`Uint8Array<ArrayBuffer>`)
 is TS 5.7+'s spelling of a WebIDL buffer without `[AllowShared]`: the
@@ -535,11 +552,12 @@ digest(data: Uint8Array<ArrayBuffer>): void;
 ```
 
 ```rs
+pub fn digest(data: &Uint8Array);
+pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
 #[cfg(not(target_feature = "atomics"))]
-pub fn digest(#[wasm_bindgen(slice = "view")] data: &[u8]);
+pub fn digest_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]);
 #[cfg(target_feature = "atomics")]
-pub fn digest(#[wasm_bindgen(slice = "copy")] data: &[u8]);
-pub fn digest_with_uint8_array(data: &Uint8Array);
+pub fn digest_with_data_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
 ```
 
 The split is on the whole function because wasm-bindgen doesn't evaluate
@@ -555,12 +573,14 @@ An unknown mode or parameter name warns and is ignored.
 
 `TypedArray | number[]` (or `bigint[]` with `BigInt64Array` /
 `BigUint64Array`) is how wasm-bindgen declares a numeric slice
-argument, and how libraries accept either form. The array alternative
-takes the typed array's element and comes first, tagged
+argument, and how libraries accept either form. The IR states an
+overload for each (`take(values: Uint8Array)`, `take(values: u8[])`),
+and Rust binds them in that order: the typed array's handle first, then
+the array alternative as a slice of the typed array's element, tagged
 `#[wasm_bindgen(slice = "copy")]` so JS receives a fresh typed array it
 owns rather than a view of linear memory (which would dangle if the
-callee retained it or memory grew during the call); the typed array
-keeps a handle overload.
+callee retained it or memory grew during the call). A `bigint[]` is one
+more, a slice of `BigInt`, which its parameter names apart.
 
 ```ts
 function take(values: Uint8Array | number[]): void;
@@ -568,37 +588,34 @@ function take64(values: BigInt64Array | bigint[]): void;
 ```
 
 ```rs
-pub fn take(#[wasm_bindgen(slice = "copy")] values: &[u8]); // a fresh `Uint8Array`
-pub fn take_with_uint8_array(values: &Uint8Array);
-pub fn take64(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a fresh `BigInt64Array`
-pub fn take64_with_big_int64_array(values: &BigInt64Array);
+pub fn take(values: &Uint8Array);
+pub fn take_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]); // a fresh `Uint8Array`
+pub fn take64(values: &BigInt64Array);
+pub fn take64_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a fresh `BigInt64Array`
+pub fn take64_with_values_slice(values: &[BigInt]);
 ```
 
-`Uint8ClampedArray | number[]` pairs the same way, with the slice in
-the `wasm_bindgen::Clamped` wrapper that binds a `Uint8ClampedArray`:
+`Uint8ClampedArray | number[]` doesn't pair in the IR, which has it as
+a union of the two, so its array is the plain `Array` of numbers:
 
 ```ts
 function fill(data: Uint8ClampedArray | number[]): void;
 ```
 
 ```rs
-pub fn fill(#[wasm_bindgen(slice = "copy")] data: ::wasm_bindgen::Clamped<&[u8]>);
-pub fn fill_with_uint8_clamped_array(data: &Uint8ClampedArray);
+pub fn fill(data: &Uint8ClampedArray);
+pub fn fill_with_slice(#[wasm_bindgen(slice = "array")] data: &[f64]);
 ```
 
-The pairing applies after aliases and optional parameters are
-flattened, and to a generic member such as `Uint8Array<ArrayBuffer>`.
-A trailing `undefined` is omission and `null` is an arm of its own.
-Where `undefined` cannot be omitted the view keeps it (`Option<&[u8]>`).
-`Clamped` has no `Option` form, so such a `Uint8ClampedArray` view keeps
-no empty and `undefined` goes through the handle
-(`Option<&Uint8ClampedArray>`).
-It needs exactly one typed array whose element matches the array's
-(`bigint` for the 64-bit arrays, `number` for the rest), except that
-`Uint8Array | Uint8ClampedArray | number[]` pairs as the `Uint8Array`
-slice, since both hold `u8`. `Float16Array` has no Rust slice and
-doesn't pair. Modes are per-argument, so a `string[]` or `number[]`
-parameter in the same overload doesn't affect the typed slice.
+The pairing is the IR's (IR.md §11): it applies after aliases and
+optional parameters are flattened, and to a generic member such as
+`Uint8Array<ArrayBuffer>`. A trailing `undefined` is omission and `null`
+is an arm of its own. Where `undefined` cannot be omitted the slice
+keeps it (`Option<&[u8]>`). `Uint8Array | Uint8ClampedArray | number[]`
+pairs as the `Uint8Array` slice, with the `Uint8ClampedArray` a handle
+overload of its own. `Float16Array` has no Rust slice and doesn't pair.
+Modes are per-argument, so a `string[]` or `number[]` parameter in the
+same overload doesn't affect the typed slice.
 
 The IR states the pair as two overloads, the typed array and its copy
 (`take(values: Uint8Array)` and `take(values: u8[])`), for every typed
@@ -613,11 +630,15 @@ taken as [any other](#named-union-aliases): `type Bytes = Uint8Array |
 string` is passed whole. One that holds a `Float16Array` keeps its enum
 too, `union`, since Rust has no `f16` slice to bind its copy by.
 
-A bare typed array stays the `&Uint8Array` handle: only the union
-says the callee also accepts a copy. A bare `bigint[]` stays
-`&[BigInt]` / `Vec<BigInt>`, like a scalar `bigint`. A `Vec<i64>`
-return would silently wrap values beyond 64 bits, and the argument
-matches it so a getter's value can be passed back to the setter.
+A bare typed array has the copy too, as the IR states one for it
+(`f(data: Uint8Array)` is `f(&Uint8Array)` and `f_with_slice(&[u8])`),
+and so does a property's setter and its builder method (`bytes?:
+BigUint64Array` is `set_bytes(&BigUint64Array)` and
+`set_bytes_with_slice(&[u64])`).
+A bare `bigint[]` stays `&[BigInt]` / `Vec<BigInt>`, like a scalar
+`bigint`. A `Vec<i64>` return would silently wrap values beyond 64
+bits, and the argument matches it so a getter's value can be passed
+back to the setter.
 
 ### Typed-array buffer arguments
 
@@ -661,17 +682,16 @@ and is a no-op for the classes. A `{@slice view}` hint, the author
 asserting the callee reads the bytes before it returns, makes them a
 view of linear memory instead (`slice = "view"`). `impl BufferSourceLike`
 takes a shared `&[u8]`, so under `{@slice mut view}` its bytes stay a
-copy, and the `&mut [u8]` view is the `_with_slice` overload's without
-`--experimental-generic-mono`. Where `undefined`
+copy, and the `&mut [u8]` view is the `_with_slice` overload's. Where `undefined`
 can't be omitted the argument is `Option<impl js_sys::BufferSourceLike>`,
 still taking a class, and a `None` names its type (`None::<&[u8]>`). A
 list's elements arrive as an `Array` of buffers, bytes as `Uint8Array`
 copies.
 
 Without `--experimental-generic-mono` the two classes keep an overload
-each (`_with_array_buffer`, `_with_typed_array`), and a named union its
-enum, since `BufferSourceLike` isn't in a released js-sys. The bytes are
-one more overload after them, `_with_slice`, as beside a
+each (`_with_array_buffer`, `_with_typed_array`), since
+`BufferSourceLike` isn't in a released js-sys. The bytes are one more
+overload after them, `_with_slice`, as beside a
 [typed array](#typed-array-unions):
 
 ```rs
@@ -680,10 +700,33 @@ pub fn put_with_typed_array(key: &str, value: &Object);
 pub fn put_with_slice(key: &str, #[wasm_bindgen(slice = "copy")] value: &[u8]);
 ```
 
+A named alias of the union is the same `buffer` in the IR, under any
+name (`type BufferSource = buffer`), so a parameter or setter typed by
+one binds as the union written out does: `digest(data: BufferSource)`
+above per monomorphization, and without the flag an overload per class
+and the bytes, not `impl Into<BufferSource>`:
+
+```rs
+pub async fn digest(data: &ArrayBuffer) -> Result<ArrayBuffer, JsValue>;
+pub async fn digest_with_typed_array(data: &Object) -> Result<ArrayBuffer, JsValue>;
+pub async fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<ArrayBuffer, JsValue>;
+```
+
+A named union that holds the buffer beside other arms (`type Body =
+string | ArrayBuffer | ArrayBufferView`) is an enum in the IR and keeps
+it without the flag ([`impl Into<Body>`](#named-union-aliases)).
+
+A buffer's bytes are one slice, a copy or the `{@slice view}` hint's
+view: the IR states the view as an overload beside the `buffer`'s
+(`peek(data: buffer)`, `peek(data: *u8[])`), which is then that buffer's
+bytes rather than a second slice.
+
 A typed array named beside the buffer (`ArrayBuffer | ArrayBufferView |
 Uint8Array`) keeps a handle overload of its own (`_with_uint8_array`) in
-both modes. The bytes stay the one slice, a copy or the `{@slice view}`
-hint's view, a `Uint8Array`'s included.
+both modes, and the copy the IR states for it (`_with_slice`), as
+[a typed array](#typed-array-unions) alone does. A `{@slice view}` beside
+that copy is named after it, by its parameter (`_with_data_slice`), and
+per-monomorphization is the `impl BufferSourceLike`'s.
 
 A `buffer` result reads as its bytes in both modes: a view contributes
 its own window of its `ArrayBuffer`, whatever its element (a
@@ -2022,10 +2065,11 @@ order does not matter.
 
 TypeScript can describe a single callable in several ways that all mean
 "there are multiple shapes of arguments this accepts": explicit
-overloads, optional parameters, union-typed parameters, variadics. They
-go through one shared pipeline in
-`codegen::signatures::expand_signatures` so the binding names and
-dedup behaviour stay consistent across the four cases.
+overloads, optional parameters, union-typed parameters, variadics. The
+IR states all four as the callable's overloads (IR.md §7), and one
+shared pipeline binds them (`ir_callables::build` in
+`ts-gen-wasm-bindgen`), so the binding names and dedup behaviour stay
+consistent across the four cases.
 
 ### The four input forms
 
@@ -2094,41 +2138,57 @@ pub fn now(this: &Stream) -> Date;
 
 ### The pipeline
 
+A callable is bound from the overloads the IR states for it, and from
+nothing else. The lowering has already settled what TypeScript alone
+decides: merged declarations are in overload order and one stated twice
+is stated once; an optional parameter is an overload per prefix
+(`f(a: str)`, `f(a: str, b: f64)`, `f(a: str, b: f64?, c: bool)`); a
+union to expand is a parameter flagged `union` over an enum of its arms
+(`send(body: union BodyKind)`); a variadic is spread
+(`@js(args = (...args))`); and an argument that can hold only one string
+literal or `null` is a constant of the call, not a parameter
+(`@js(args = (_, "json")) get(key: str)`).
+
 For every JS callable, `ts-gen`:
 
-1. **Per-overload expansion**: For each overload's parameter list,
-   generate every concrete variant. Optional params produce truncation
-   variants (one per prefix `[(a), (a, b), (a, b, c)]`); union params
-   expand via cartesian product (`(string | ArrayBuffer)` →
-   `[(string), (ArrayBuffer)]`); a trailing variadic stays trailing.
-   Unions inside generic type arguments do not distribute:
+1. **Per-overload expansion**: Each overload gives one binding per
+   combination of its parameters' arms. A `union` parameter has an arm
+   per arm of its enum (`(string | ArrayBuffer)` → `[(string),
+   (ArrayBuffer)]`), a literal arm being a constant of its binding; a
+   `buffer` has its classes and its bytes (see [Buffers](#buffers));
+   every other parameter is the one arm. A trailing variadic stays
+   trailing. Unions inside generic type arguments do not distribute:
    `Array<A | B>` and `Record<K, A | B>` are each one parameter shape,
    not `Array<A> | Array<B>` or `Record<K, A> | Record<K, B>`.
-   A trailing parameter admitting `undefined` truncates like an
-   optional one, and an omittable parameter followed by another argument
-   takes `Option` on its first arm (see [writes](#writes)). A parameter
-   the IR takes whole, one typed by a named union alias of plain arms,
-   does not expand: it takes the alias's enum, or its trait under
-   `--experimental-generic-mono` (see
-   [named union aliases](#named-union-aliases)). The
-   expansion is the same under
-   `--experimental-generic-mono` (see
-   [primitive union arguments](#primitive-union-arguments)).
-2. **Cross-overload dedup**: When multiple overloads expand to the same
-   concrete parameter list, drop the duplicates. Two overloads that
-   both truncate to `(callback)` produce only one binding. Duplicates
-   that differ only in the value of string-literal parameters are kept
-   as arms of one binding instead (see
+   A parameter followed by another argument that the call can leave
+   `undefined` (`b: f64?` above) takes `Option`, on its first arm alone
+   where a shorter overload omits it (see [writes](#writes)). A
+   parameter the IR takes whole, one typed by a named union alias of
+   plain arms and so not flagged `union`, does not expand: it takes the
+   alias's enum, or its trait under `--experimental-generic-mono` (see
+   [named union aliases](#named-union-aliases)). The expansion is the
+   same under `--experimental-generic-mono` (see
+   [primitive union arguments](#primitive-union-arguments)). An
+   overload whose arms multiply past the binding limit takes each
+   parameter whole, with a warning.
+2. **Cross-overload dedup**: When two bindings take the same parameter
+   list, as the IR types it or as Rust renders it, and pass the same
+   constants, the later is dropped. Two overloads that both come down to
+   `(callback)` produce only one binding. Bindings that differ only in
+   the string literal they pass are each kept, and a lone literal stays
+   apart from another overload's `string` in its place (see
    [literal-keyed overloads](#inline-wrappers)).
-3. **Suffix assignment**: Across all surviving expansions, compute
-   `_with_X` / `_with_X_and_Y` suffixes that disambiguate them. The
-   primary variant gets `""`; the others are named after the
-   parameters that distinguish them (see
+3. **Suffix assignment**: The bindings passing the same literals are a
+   group, named among themselves; a group's literals name it
+   (`get_json`) where another group passes others or none. Within a
+   group, compute `_with_X` / `_with_X_and_Y` suffixes that disambiguate
+   its bindings. The primary variant gets `""`; the others are named
+   after the parameters that distinguish them (see
    [variant names](#variant-names)).
 
-   The primary is the first overload's shortest expansion, unless a
-   shorter expansion matches its leading parameters (names and types),
-   in which case that one is the primary. An empty expansion matches
+   The primary is the first overload's shortest binding, unless a
+   shorter binding matches its leading parameters (names and types),
+   in which case that one is the primary. An empty binding matches
    any prefix, so a zero-argument overload always takes the bare name.
    Declaration order alone would let a required-options overload claim
    the bare name for its longer form:
@@ -2148,10 +2208,13 @@ For every JS callable, `ts-gen`:
    pub async fn put_with_entries(this: &Store, entries: &Object<JsString>) -> …;
    ```
 
-The output is a `Vec<{ name_suffix, params }>` — a focused
-parameter-axis result. The per-callable layer (`build_signatures`)
-then handles the orthogonal decisions (base name, async-ness, `try_`
-companions, doc, error type).
+The output is a list of `{ overload, name_suffix, params }`, each with
+the constants it passes — a focused parameter-axis result. The
+per-callable layer (`signatures::build_signatures_postfixed`) then
+handles the orthogonal decisions (base name, async-ness, `try_`
+companions, doc, error type), reading each from the binding's own
+overload. A setter is not a callable in this sense: it is bound with its
+property (see [Property accessors](#property-accessors)).
 
 ### Examples
 
@@ -2185,10 +2248,11 @@ function show(): void;
 function show(value: string | number, opts?: ShowOpts): void;
 ```
 
-Phase 1 expands overload 1 over `string | number × optional opts` to
-four variants: `(string)`, `(number)`, `(string, opts)`,
-`(number, opts)`. Phase 2 dedups against overload 0's empty `()`.
-Phase 3 assigns suffixes:
+The IR states three overloads: `show()`, `show(value: union StrOrF64)`
+and `show(value: union StrOrF64, opts: ShowOpts)`. Step 1 expands the
+last two over the enum's arms to four bindings: `(string)`, `(number)`,
+`(string, opts)`, `(number, opts)`. Step 2 finds none the same as the
+empty `()`. Step 3 assigns suffixes:
 
 ```rust
 pub fn show();
@@ -2198,7 +2262,7 @@ pub fn show_with_str_and_opts(value: &str, opts: &ShowOpts);
 pub fn show_with_f64_and_opts(value: f64, opts: &ShowOpts);
 ```
 
-`compute_rust_names` in `codegen::signatures` handles the suffix
+`compute_suffixes_in` in `signatures.rs` handles the suffix
 disambiguation, including readability adjustments when the same
 parameter name appears in multiple alternatives.
 
@@ -2250,6 +2314,13 @@ pub fn add_event_listener_with_bool(this: &Target, type_: &str, options: bool);
 
 Two dictionaries at one parameter are told apart by their type names, as
 any other two types are.
+
+Another type is another type in the IR, not another spelling. A callback
+with a rest parameter is the untyped `Function` however the rest is
+typed, so `setTimeout(callback: (...args: any[]) => void, msDelay?)`
+beside `setTimeout<Args>(callback: (...args: Args) => void, msDelay?,
+...args: Args)` shares its `callback` with the primary and is
+`set_timeout_with_ms_delay_and_args`.
 
 A base name that already reads `with` (`with`, `set_with`) continues the
 suffix with `_and_`: `with(fields, options?)` gives `with` and
@@ -2392,25 +2463,30 @@ companions), each named for its two arm types, and
   Rust binds a callable's parameter by the flag: `impl Into<Alias>`
   without it, and with it a binding per arm, wherever the alias stands
   in the parameter's type (`f(x: Big | null)` with `type Big = bigint |
-  string` is `f`, `f_with_str` and `f_with_null`). It used to ask
-  whether the parse names an alias there. Its setters and dictionary
-  factories still take a named alias as the parse has it
-  (`set_big(impl Into<Big>)`), and so do three readings of a callable,
-  which `just zip-diffs` lists as `r12`:
-
-  * a recursive alias beside other arms or `null` is the one type Rust
-    declares for it, where alone it expands (`count(query?: IDBValidKey
-    | IDBKeyRange)` binds `count_with_idb_valid_key(&IDBValidKey)`);
-  * an alias the IR takes whole that Rust has no enum for binds per
-    arm: a generic alias used by its defaults, or one with an arm Rust
-    doesn't bind or reads otherwise (an intersection);
-  * a `buffer` binds each of its classes and a copy.
+  string` is `f`, `f_with_str` and `f_with_null`). A recursive alias
+  expands beside other arms as it does alone (`count(query?:
+  IDBValidKey | IDBKeyRange)` binds `count_with_f64`, `count_with_str`,
+  and so on down to `count_with_idb_key_range`). Its setters and
+  dictionary factories still take a named alias as the parse has it
+  (`set_big(impl Into<Big>)`). An alias the IR takes whole that Rust
+  declares no enum for binds per arm of the IR's enum: a generic alias
+  used by its defaults (`wrapped(x: Wrapped)` with `type Wrapped<T =
+  Fields> = T | More` is `wrapped(&Fields)` and `wrapped_with_more(&More)`),
+  or one with an arm Rust doesn't bind or reads otherwise (an
+  intersection). An alias of `ArrayBuffer | ArrayBufferView` alone is
+  no enum in the IR but its `buffer`, so its parameter binds as
+  [a buffer](#buffers) does under any name: `impl BufferSourceLike` per
+  monomorphization, and without it an overload per class and the bytes.
 * **Generic alias instances.** Where the IR takes an instance of a
   generic alias whole (`loose(x: Events.Loose<string>)` with `type
   Loose<T> = T | number`), the instance is an argument enum of its own,
   named as the IR names it and emitted at the top level:
   `loose(x: impl Into<LooseStr>)`. The alias itself still lowers as
-  before.
+  before. A result of the instance reads that enum too, where it can
+  tell the arms apart as below, whichever is declared first; one that
+  can't takes an enum named for its own use. An instance with an arm its
+  callable's scope can't name (another module's unexported type) binds
+  `&JsValue`.
 * **Shared or argument-only.** The enum is the alias's read type too
   when a read would [tell its arms apart](#arms-a-read-can-tell-apart)
   as it would the union written out: classes by `instanceof`, primitives
@@ -2431,9 +2507,15 @@ companions), each named for its two arm types, and
   `f64` and `bool`. An `ArrayBufferView` arm is an `Object(Object)`
   variant, as an argument takes it, converting from `Object`, each typed
   array and `DataView`; its reads are `Uint8Array`, so its enum is an
-  argument enum only (`WebAssembly.validate(bytes: impl
-  Into<BufferSource>)`). The enum replaces the `pub type Alias = JsValue`
-  the alias used to emit.
+  argument enum only (`send(body: impl Into<Body>)` with `type Body =
+  string | ArrayBuffer | ArrayBufferView`). An alias of `ArrayBuffer |
+  ArrayBufferView` alone is not such an enum's parameter: it is the IR's
+  `buffer`, and binds as [the union written out](#buffers) does
+  (`WebAssembly.validate(bytes: BufferSource)` is `validate(impl
+  BufferSourceLike)` per monomorphization, and `validate(&ArrayBuffer)`,
+  `validate_with_typed_array(&Object)` and `validate_with_slice(&[u8])`
+  without it). The enum replaces the `pub type Alias = JsValue` the alias
+  used to emit.
 * **Nullability.** The alias's empties follow the
   [nullability model](#writes): `null` is a `_with_null` arm of its own,
   and `undefined` omits a trailing parameter. A parameter that admits
@@ -2519,13 +2601,16 @@ up with what callers see in the function signature:
 
 | TypeScript      | Rust (arg)       | Suffix          |
 | --------------- | ---------------- | --------------- |
-| `string` / `"x"` | `&str`          | `_with_str`     |
+| `string`        | `&str`           | `_with_str`     |
+| `"x"`           | (a constant of the call — see [literal-keyed overloads](#inline-wrappers)) | `_x` |
 | `number` / `1`  | `f64`            | `_with_f64`     |
 | `boolean` / `true` | `bool`        | `_with_bool`    |
 | `bigint`        | `BigInt`         | `_with_big_int` |
 | `symbol`        | `&Symbol`        | `_with_symbol`  |
 | `Array<T>` / `T[]` | `&[T]`        | `_with_slice`   |
 | `Uint8Array`    | `&Uint8Array`    | `_with_uint8_array` |
+| `Uint8Array` (its copy) | `&[u8]`  | `_with_slice`   |
+| `Uint8Array` (its `{@slice view}`) | `&[u8]` / `&mut [u8]` | `_with_<param>_slice` |
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |
@@ -3370,7 +3455,10 @@ parameters thread through every site that mentions `Foo`:
   middle argument (`Holder<unknown, Box<string>>` stays
   `Holder<JsValue, Box_<JsString>>`), and the comparison is with the
   Rust spelling, so under `--experimental-generic-mono` a
-  `Foo<String>` is kept against a declared `T = JsString`.
+  `Foo<String>` is kept against a declared `T = JsString`. An
+  `undefined` argument, `()` there, is the `Undefined` its parameter
+  defaults to: `Fetcher<undefined>` with `T = undefined` is `Fetcher`
+  in both modes, as is a `Fetcher<T>` whose `T` no argument infers.
 * Every getter / setter / method `fn` — redeclares
   `<T: ::wasm_bindgen::JsGeneric>` on the `fn` and uses
   `this: &Foo<T>`. The redeclaration is mandatory because each
@@ -4007,11 +4095,11 @@ interface KVNamespace {
 extern "C" {
     pub async fn get(this: &KVNamespace, key: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_text(this: &KVNamespace, key: &str, r#type: &str) -> Result<Option<String>, JsValue>;
+    async fn __get_text(this: &KVNamespace, key: &str, arg1: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_json(this: &KVNamespace, key: &str, r#type: &str) -> Result<JsValue, JsValue>;
+    async fn __get_json(this: &KVNamespace, key: &str, arg1: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_array_buffer(this: &KVNamespace, key: &str, r#type: &str) -> Result<Option<ArrayBuffer>, JsValue>;
+    async fn __get_array_buffer(this: &KVNamespace, key: &str, arg1: &str) -> Result<Option<ArrayBuffer>, JsValue>;
     // …
 }
 impl KVNamespace {
@@ -4025,49 +4113,110 @@ impl KVNamespace {
 }
 ```
 
-* A **cohort** is a set of two or more expansions that agree on every
-  parameter except string-literal ones at the same positions, from
-  separate overloads. One overload's literal union is the IR's enum of
-  it, taken whole (`CompressionStream::new(format: CompressionStreamFormat)`), a
-  number literal union a C-style one (`enum StepDirection { N0 = 0, N1 = 1 }`);
-  a union the IR splits across overloads stays a cohort
-  (`export_key_jwk` beside `export_key_raw`). A lone literal
-  (`getAll(name: "Set-Cookie")`) is not a cohort and keeps the plain
-  `&str` binding, as does a cohort that also absorbed a plain `string`
-  arm (`"a" | "b" | string`), since the plain form already covers it.
-* A literal repeated across overloads (`tag(m: "a" | "b")` beside
-  `tag(m: "b" | "c")`, or a merged declaration's copy of an overload)
-  is one arm: `tag_a`, `tag_b`, `tag_c`. It keeps the first overload's
-  return type, as TypeScript resolves a call to the first overload that
-  matches.
+* A **cohort** is the set of an overload set's bindings that each
+  pass a string literal of their own, as the IR states them: one
+  overload per literal (`@js(args = (_, "json")) get(key)`). One
+  overload's literal union is the IR's enum of it, taken whole
+  (`CompressionStream::new(format: CompressionStreamFormat)`), a
+  number literal union a C-style one (`enum StepDirection { N0 = 0, N1 = 1 }`),
+  and it stays whole beside another overload's lone literal:
+  `exportKey(format: "jwk", …)` beside `exportKey(format: "raw" |
+  "pkcs8" | "spki", …)` is `export_key_jwk(key)` and
+  `export_key(format: SubtleCryptoFormat, key)`. A union holding a plain
+  `string` arm (`"a" | "b" | string`) keeps the plain `&str` binding,
+  since the plain form already covers it.
+* A **lone literal** is the cohort of one. A parameter that can hold
+  only one string literal is a constant of the call, not a parameter,
+  as the IR states it (`@js(args = ("Set-Cookie")) getAll()`, IR.md §7):
+  the binding drops it and passes the literal.
+
+  ```ts
+  interface Headers { getAll(name: "Set-Cookie"): string[] }
+  interface File {
+    seek(whence: "start", offset?: number): void;
+    close(how?: "now"): void;
+  }
+  interface BrowserRun {
+    quickAction(action: "pdf", options: PdfOptions): Response;
+    quickAction(action: "screenshot", options: ScreenshotOptions): Response;
+  }
+  ```
+
+  ```rust
+  extern "C" {
+      #[wasm_bindgen(method, js_name = "getAll")]
+      fn __get_all(this: &Headers, arg0: &str) -> Vec<String>;
+      pub fn close(this: &File);
+      // …
+  }
+  impl Headers {
+      pub fn get_all(&self) -> Vec<String> {
+          self.__get_all("Set-Cookie")
+      }
+  }
+  impl File {
+      pub fn seek(&self) { /* "start" */ }
+      pub fn seek_with_offset(&self, offset: f64) { /* "start" */ }
+      pub fn close_now(&self) { /* "now" */ }
+  }
+  impl BrowserRun {
+      pub fn quick_action_pdf(&self, options: &PdfOptions) -> Response { /* "pdf" */ }
+      pub fn quick_action_screenshot(&self, options: &ScreenshotOptions) -> Response { /* … */ }
+  }
+  ```
+
+  A literal every binding of the callable passes is the callable's
+  constant, and names nothing: `get_all()`, and `seek()` beside
+  `seek_with_offset(offset)`, which their remaining parameters name as
+  they do any bindings. Where the callable has a binding that doesn't
+  pass it, the literal tells its own apart and names them, as a cohort's
+  arm is named: beside the call that omits it (`close()` and
+  `close_now()`), a `null` or a value in its place (`reset_hard()` and
+  `reset_with_null()`, `write_eof()` and `write(data)`), another
+  literal's overload (`quick_action_pdf(options)`), or another overload's
+  `string` (`get_a()` and `get(name)`, a binding of its own with its own
+  return type). The `_with_` suffix follows the literal only as the
+  remaining parameters earn it among the bindings passing that literal:
+  `importKey(format: "jwk", …)` over several algorithm types is
+  `import_key_jwk` and `import_key_jwk_with_rsa_hashed_import_params`,
+  whatever the other formats' overload takes. The other expansions are
+  named among themselves, as they are beside any cohort, so the bare
+  name is theirs even where the literal's overload is declared first:
+  `import_key(format, …)` is the overload taking the other formats' enum. A `string` in
+  the literal's own union (`"a" | string`) covers it, and stays the one
+  `&str` parameter. Its extern is named after it (`__get_all`,
+  `__close_now`). Constructors, statics and free functions follow, a
+  `buffer` result still reads as its bytes beside its `_js_buffer`
+  handle (see [Buffers](#buffers)), and an open generic class's
+  constructor keeps its `_typed` twin (`LoneClass::<T>::new_typed()`).
+* Literal unions repeated across overloads (`tag(m: "a" | "b")` beside
+  `tag(m: "b" | "c")`) are an enum each, as the IR has them: `tag(m:
+  RepeatsM)` and `tag_with_repeats_tag_m(m: RepeatsTagM)`. A merged
+  declaration's copy of an overload is the one overload.
 * Each wrapper is named `<base>_<literal>` in snake case, followed by
   the `_with_` suffix the remaining parameters earn among the plain
   expansions and the other cohorts' remaining parameters (`get_json`,
   `get_json_with_slice`). An arm left with no
   parameter to name earns none, since the literal already sets it apart:
   `describe(format: "jwk")` beside `describe(format: "raw")` gives
-  `describe_jwk()` and `describe_raw()`. Every arm is named
-  explicitly; no arm takes the bare base name, which stays with the
+  `describe_jwk()` and `describe_raw()`. Every arm of several is named
+  explicitly; none takes the bare base name, which stays with the
   literal-free overload (`get(key)`) when there is one.
   A literal that isn't an identifier is named by its words
   (`accept(type: "text/plain")` is `accept_text_plain()`). One without
   any is its symbols spelled out (`accept(type: "*")` is `accept_star()`),
   or `empty`.
-* Arms with the same return type share one extern binding; a
-  different return type gets its own, since the extern return is what
-  wasm-bindgen converts. A binding serving every arm of the cohort is
-  named for the cohort behind a `__` prefix (`__describe` serves both
-  formats). When the arms need
-  several, each is named after its first arm instead (`__get_text`,
-  `__get_json`), since the cohort's name alone cannot tell them apart.
+* Each arm has an extern binding of its own, named after it behind a
+  `__` prefix (`__describe_jwk`, `__describe_raw`, `__get_json`), as the
+  IR has an overload for each. Its literal's position is named by its
+  index (`arg1: &str`), since the IR names no parameter there.
 * The `_promise` and `try_` companions follow per arm
   (`get_json_promise`, `try_describe_raw`) over their own extern
-  (`__get_json_promise`, `__try_describe`), and so, under
+  (`__get_json_promise`, `__try_describe_raw`), and so, under
   `--experimental-generic-mono`, does the `_js_string` return variant
-  (`describe_raw_js_string` over `__describe_js_string`). The prefix,
+  (`describe_raw_js_string` over `__describe_raw_js_string`). The prefix,
   rather than a suffix, keeps a private binding from reading as one of
-  these public variants. A cohort's binding steps aside for a plain
-  `null` arm's (`__<name>_2`).
+  these public variants.
 * A plain `null` arm beside the enum keeps `_with_null` (see
   [Writes](#writes)): `mode(kind: "x" | "y" | null)` gives `mode(kind:
   ClashKind)` and `mode_with_null()`.
@@ -4409,7 +4558,8 @@ Two or more surviving members reach codegen as an `Intersection` and
 are lowered to a bound. `A & B` is a subtype of every member, so each
 member is a sound upper bound and the only question is which is most
 specific: a named member whose ancestor chain contains all the others.
-Unrelated or unnamed members erase to `JsValue` with a diagnostic:
+Unrelated members are typed as the first of them that names a declared
+type; with none it is `JsValue`:
 
 ```text
 Options & { onlyIf: Conditional }    -> Options     (literal refines Options)
@@ -4418,30 +4568,36 @@ T & { id: string }                   -> T
 Derived & Base                       -> Derived     (Derived extends Base)
 Derived & any                        -> any
 { a: string } & { b: number }        -> Object
-Derived & Unrelated                  -> JsValue     (no member subtypes the other)
+Derived & Unrelated                  -> Derived     (no member subtypes the other: the first)
+string & number                      -> JsValue     (no declared member)
 ```
 
 The IR reads an intersection as the member that is every other, wherever
-it's listed (`Base & Derived` is `Derived`), and with none as its first
-named member. A read takes that part (`Derived & Unrelated` reads as
-`Derived`). A write must be every part, so it takes the member that is
-every other (`Base & Derived` writes `Derived`, and `D1Meta &
-Record<string, unknown>` writes `D1Meta`, as every object is an open
-record). With no such member it erases to `JsValue`, with a warning at
-the parameter or setter, a static one too:
+it's listed (`Base & Derived` is `Derived`, and `D1Meta &
+Record<string, unknown>` is `D1Meta`, as every object is an open record),
+and with none as its first named member. A read and a write take that
+one type alike, so a write of unrelated members is typed as the first of
+them and accepts a value that is only that part:
 
 ```rust
 pub fn covered(this: &Store, value: &Derived); // `value: Base & Derived`
-pub fn unrelated(this: &Store, value: &JsValue);
-pub fn set_stamp(this: &Settings, val: &JsValue); // `stamp?: Moment & Tagged`
+pub fn unrelated(this: &Store, value: &Derived); // `value: Derived & Unrelated`
+pub fn set_stamp(this: &Settings, val: &Moment); // `stamp?: Moment & Tagged`
 ```
+
+The IR states the member alone, so no binding warns of the parts it
+leaves out; `--ir` reports them where it lowers the type (`` `Derived &
+Unrelated` reads as `Derived` alone ``). An alias that doesn't hoist is
+declared as that member too, with a warning naming it (`type Via =
+ProviderOf<string> & { y: string }` is `pub type Via =
+Provider<Array<JsString>>;`).
 
 An inline `{ … }` beside a named type, where the intersection doesn't
 hoist (a property, a free function's parameter), is a member of its own:
 the dictionary the IR names for it. Neither is the other, so
-`botManagement: Base & { ja3Hash: string }` writes `JsValue`; a method's
-parameter of that type hoists to an interface extending `Base` and
-writes that.
+`botManagement: Base & { ja3Hash: string }` reads and writes `Base`; a
+method's parameter of that type hoists to an interface extending `Base`
+and writes that.
 
 Otherwise, in argument position the bound accepts slightly more than TypeScript
 does; in a return position that does not hoist (a free function, a
@@ -4653,10 +4809,9 @@ that name if there is none (`FineExcludeGradeAuto2`, a module's own
 `FooOrBar`). Any other enum whose name or path is free keeps it whatever
 its members, so in a namespace the root's `Exclude` read beside one of
 that name, `Mixed.ExcludeGradeAuto2`, is `MixedExcludeGradeAuto2`, and
-no binding is skipped for its enum's name. One is skipped where the IR's
-enum isn't its union's: two unions in a namespace that spell one name,
-`Foo | Bar` over the root's `Foo` and over a nested namespace's, are one
-enum in the IR, and only the union with that enum's classes is emitted.
+no binding is skipped for its enum's name. Two unions in a namespace
+that spell one name, `Foo | Bar` over the root's `Foo` and over a nested
+namespace's, are one enum in the IR, and both bind as that enum.
 
 An anonymous union that comes after takes the utility's enum, numbered
 or not, as it takes a declared alias's: once
@@ -6248,8 +6403,9 @@ lists them for workers-types. The kinds are:
   no Rust binding. The Rust generator repeats its warning once, where it
   would bind it, so not for a declaration `--export` leaves out. A
   binding it skips that wasn't dropped here has the generator's own
-  warning (`the IR doesn't state the parse's reading; skipped`), as does
-  an overload set of which only some were.
+  warning (`the IR declares no such member; skipped`, or `no binding
+  for` the type it couldn't state). An overload set of which only some
+  were dropped binds the rest.
 * **Renamed**
   * Overloads whose keys collide, and a parameter repeating an earlier
     one's name.

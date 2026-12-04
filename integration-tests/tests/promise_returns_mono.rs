@@ -48,7 +48,7 @@ async fn plain_forms_never_catch() {
     // `@throws {never}`, declared `async`, and a global.
     let ready: Promise<js_sys::Boolean> = ready_promise();
     assert!(ready.await.unwrap().value_of());
-    let size: Promise<Number> = size_promise();
+    let size: Promise<Number> = size_promise().unwrap();
     assert_eq!(size.await.unwrap().value_of(), 7.0);
     let tick: Promise<JsString> = promise_returns_tick_promise();
     assert_eq!(String::from(tick.await.unwrap()), "tick");

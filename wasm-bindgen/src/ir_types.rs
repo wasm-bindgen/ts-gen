@@ -2,10 +2,8 @@
 //!
 //! The Rust signature pipeline renders [`ts_gen::ir`] types. A callable read
 //! from the IR keeps its IR overloads, already expanded by the producer,
-//! and states each type in that model. A type the model reads differently
-//! from the IR (a synthesized enum the parse never saw, a name that resolves
-//! elsewhere from the parse scope) has no statement, and the callable stays
-//! on the parse.
+//! and states each type in that model. A type the model has no statement
+//! for leaves its callable unbound, with the reason ([`Cx::why`]).
 
 use std::collections::{HashMap, HashSet};
 
@@ -17,6 +15,7 @@ use ts_gen::ir::{AbiScalar, FunctionSig, Param, Throws, TypeKind, TypeRef};
 use ts_gen::parse::scope::ScopeId;
 
 /// One IR overload, stated in the signature model.
+#[derive(Clone)]
 pub struct Overload {
     pub params: Vec<Param>,
     /// The JS arguments it passes, in order.
@@ -28,40 +27,18 @@ pub struct Overload {
     pub return_type: TypeRef,
     pub throws: Throws,
     pub doc: Option<String>,
-    /// Each parameter's enum arms, where it takes an enum: the types an
-    /// overload per arm takes for it.
-    pub members: Vec<Option<Vec<TypeRef>>>,
-    /// Whether Rust takes each parameter's enum whole: one of only
-    /// literals, or a payload enum the IR doesn't expand (`union`).
-    /// Otherwise it expands an overload per arm.
-    pub whole: Vec<bool>,
-    /// Whether each parameter's enum is a payload enum, whose
-    /// [`Self::whole`] is the IR's to say, whatever the parse wrote.
-    pub flagged: Vec<bool>,
+    /// The types a binding per arm takes for each parameter that expands:
+    /// a `union` one's arms, or a `buffer`'s classes and bytes.
+    pub arms: Vec<Option<Vec<TypeRef>>>,
+    /// The arms of the enum the IR synthesised for each parameter that
+    /// takes one whole, which bind where Rust declares no type for it.
+    pub taken: Vec<Option<Vec<TypeRef>>>,
     /// The literals the call fills dictionary parameters with:
     /// `(parameter, field, literal)`.
     pub fills: Vec<(usize, String, String)>,
     /// The parameters standing for a dictionary the bridge makes and fills
     /// with constants alone, which a binding's wrapper makes.
     pub made: Vec<usize>,
-    /// What the IR names the overload beyond its JS name (`Byob` of
-    /// `getReaderByob`), where dropping such a parameter made it collide.
-    pub made_suffix: String,
-}
-
-impl Overload {
-    /// The literals filling parameter `j`, joined as a cohort arm names
-    /// them.
-    pub fn fill_tag(&self, j: usize) -> Option<String> {
-        let mut lits: Vec<&str> = self
-            .fills
-            .iter()
-            .filter(|f| f.0 == j)
-            .map(|f| f.2.as_str())
-            .collect();
-        lits.dedup();
-        (!lits.is_empty()).then(|| lits.join("_"))
-    }
 }
 
 /// What a callable's types resolve against.
@@ -94,9 +71,22 @@ pub struct Cx<'a> {
     /// parameters the IR's may name (a generic constructor's, which the
     /// IR states as the class's).
     pub bound: &'a [ScopeId],
+    /// The first construct the model couldn't state.
+    pub why: &'a std::cell::RefCell<Option<String>>,
+    /// The synthesised enums whose arms are being stated.
+    pub stating: &'a std::cell::RefCell<Vec<Location>>,
 }
 
 impl Cx<'_> {
+    /// `None`, for `construct`, which the model can't state.
+    fn unstated<T>(&self, construct: impl FnOnce() -> String) -> Option<T> {
+        let mut why = self.why.borrow_mut();
+        if why.is_none() {
+            *why = Some(construct());
+        }
+        None
+    }
+
     fn context(&self) -> Context<'_> {
         Context {
             module: self.module,
@@ -114,7 +104,8 @@ pub enum Arg {
     /// The parameter at this index, spread when it's variadic.
     Param(usize),
     Str(String),
-    Null,
+    /// `null`, in place of the `T!` parameter of this name where it has one.
+    Null(Option<String>),
 }
 
 /// Whether `m` is the member JS names `js_name`: `[Symbol.iterator]` for a
@@ -159,7 +150,15 @@ fn plain(m: &abi::Member) -> bool {
 }
 
 /// A method or function overload, or `None` when the model can't state it.
-pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
+/// `nulls` names the `T!` parameters whose `null` arm it is, by the
+/// place of each in its `@js(args)`, and `omittable` the parameters a
+/// shorter overload leaves out.
+pub fn overload(
+    cx: &Cx<'_>,
+    m: &abi::Member,
+    nulls: &[(usize, String)],
+    omittable: &[String],
+) -> Option<Overload> {
     let mut template = None;
     for e in &m.meta.attrs.js {
         match e {
@@ -169,11 +168,17 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
             // without the `AbortSignal` it would pass.
             abi::JsEntry::Let(..) | abi::JsEntry::Cancel(_) => {}
             abi::JsEntry::Args(t) => template = Some(t),
-            _ => return None,
+            abi::JsEntry::Object => return cx.unstated(|| "`@js(object)`".into()),
+            abi::JsEntry::Index => return cx.unstated(|| "`@js(index)`".into()),
+            abi::JsEntry::This(_) => return cx.unstated(|| "`@js(this)`".into()),
+            abi::JsEntry::Super(_) => return cx.unstated(|| "`@js(super)`".into()),
+            abi::JsEntry::Literal(_) | abi::JsEntry::Class(_) => {
+                return cx.unstated(|| "an enum arm's `@js` entry".into())
+            }
         }
     }
     if m.meta.attrs.once {
-        return None;
+        return cx.unstated(|| "`@once`".into());
     }
     let mut cx = Cx {
         tparams: cx.tparams.clone(),
@@ -230,14 +235,22 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
         // wasm-bindgen binding doesn't pass.
         Some(t) => t
             .iter()
-            .filter(|e| !matches!(e, abi::Telem::Fill { param, .. } if index(param).is_none()))
-            .map(|e| match e {
+            .enumerate()
+            .filter(|(_, e)| !matches!(e, abi::Telem::Fill { param, .. } if index(param).is_none()))
+            .map(|(at, e)| match e {
                 abi::Telem::Param(n)
                 | abi::Telem::Spread(n)
                 | abi::Telem::Fill { param: n, .. } => index(n).map(Arg::Param),
                 abi::Telem::Lit(abi::Literal::Str(v)) => Some(Arg::Str(v.clone())),
-                abi::Telem::Lit(abi::Literal::Null) => Some(Arg::Null),
-                _ => None,
+                abi::Telem::Lit(abi::Literal::Null) => {
+                    let name = nulls.iter().find(|(i, _)| *i == at);
+                    Some(Arg::Null(name.map(|(_, n)| n.clone())))
+                }
+                abi::Telem::Lit(_) => {
+                    cx.unstated(|| "a constant argument other than a string or `null`".into())
+                }
+                abi::Telem::Undefined => cx.unstated(|| "an `undefined` argument".into()),
+                abi::Telem::Expr(_) => cx.unstated(|| "an argument the bridge computes".into()),
             })
             .collect::<Option<Vec<_>>>()?,
     };
@@ -253,6 +266,9 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
                     _ => None,
                 })
             })
+            // A field the caller's dictionary declares by the literal is
+            // set by its own factories.
+            .filter(|(j, f, v)| !m.params.get(*j).is_some_and(|p| sets_itself(cx, p, f, v)))
             .collect()
     });
     let spread = |n: &str| {
@@ -275,7 +291,7 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
         .iter()
         .map(|p| {
             if p.once {
-                return None;
+                return cx.unstated(|| format!("the `@once` parameter `{}`", p.name));
             }
             let t = ty(cx, &p.ty)?;
             // A view of the module's memory, shared unless the callee
@@ -323,7 +339,12 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
     let failure = |p: &abi::Path| match p {
         p if p.is_err() => Some(Throws::None),
         p if throws_enum(cx, p) => Some(throws_classes(cx, p).map_or(Throws::None, Throws::Type)),
-        _ => None,
+        p => cx.unstated(|| {
+            format!(
+                "`throws {}`, which isn't a throws enum",
+                p.segments.join(".")
+            )
+        }),
     };
     // A future rejects with its own error, unless it never rejects.
     let (rejects, settles) = match &m.result {
@@ -342,12 +363,6 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
         (None, None) if !settles && return_type.as_promise_inner().is_some() => Throws::None,
         (None, None) => Throws::Never,
     };
-    let flagged: Vec<bool> = m
-        .params
-        .iter()
-        .map(|p| payload_enum(cx, &p.ty))
-        .chain(made.iter().map(|_| false))
-        .collect();
     Some(Overload {
         params,
         args,
@@ -364,29 +379,41 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
         return_type,
         throws,
         doc: m.meta.doc.clone(),
-        members: m
+        arms: m
             .params
             .iter()
-            .map(|p| members(cx, &p.ty))
+            .map(|p| arms(cx, p, omittable.contains(&p.name)))
+            .chain(made.iter().map(|_| Some(None)))
+            .collect::<Option<_>>()?,
+        taken: m
+            .params
+            .iter()
+            .map(|p| taken_arms(cx, p, omittable.contains(&p.name)))
             .chain(made.iter().map(|_| None))
             .collect(),
-        whole: m
-            .params
-            .iter()
-            .zip(&flagged)
-            .map(|(p, flagged)| match flagged {
-                true => !p.union,
-                false => whole(cx, &p.ty),
-            })
-            .chain(made.iter().map(|_| false))
-            .collect(),
-        flagged,
         made: (0..made.len()).map(|at| m.params.len() + at).collect(),
-        made_suffix: match (made.is_empty(), m.kind.name(), js_name(m)) {
-            (false, Some(ours), Some(js)) => ours.strip_prefix(js).unwrap_or_default().to_string(),
-            _ => String::new(),
-        },
     })
+}
+
+/// Whether the dictionary `p` takes writes `field` only as the literal `v`.
+fn sets_itself(cx: &Cx<'_>, p: &abi::Param, field: &str, v: &str) -> bool {
+    let t = match &p.ty {
+        abi::Type::Nullable(t, _) => &**t,
+        t => t,
+    };
+    let abi::Type::Named(r) = t else {
+        return false;
+    };
+    let Some((_, TypeDecl::Class(c))) = cx.symbols.resolve_decl(&r.path, &cx.context()) else {
+        return false;
+    };
+    let mut setters = c
+        .members
+        .iter()
+        .filter(|m| matches!(m.kind, abi::MemberKind::Set(_)) && js_name(m) == Some(field))
+        .peekable();
+    setters.peek().is_some()
+        && setters.all(|m| constant_write(m) == Some(TypeRef::StringLiteral(v.to_string())))
 }
 
 /// The class or interface bounding `p`, unless it names the callable's
@@ -422,75 +449,84 @@ fn enum_arms<'a>(cx: &Cx<'a>, path: &abi::Path) -> Option<Vec<&'a abi::Arm>> {
     Some(flat.arms.iter().map(|a| a.arm).collect())
 }
 
-/// Whether `t` names, through its `?`s, an enum with a payload arm other
-/// than a fallback, which the IR expands or not by its `union` flag. An
-/// open set of literals isn't one.
-fn payload_enum(cx: &Cx<'_>, t: &abi::Type) -> bool {
-    let payload = |a: &&abi::Arm| !a.payload.is_empty() && !a.meta.attrs.fallback;
-    ts_gen_abi::union::enum_path(t)
-        .and_then(|path| enum_arms(cx, path))
-        .is_some_and(|arms| arms.iter().any(payload))
-}
-
-/// Whether `t` is a `buffer`, or an enum of only literals.
-fn whole(cx: &Cx<'_>, t: &abi::Type) -> bool {
-    let t = match t {
-        abi::Type::Nullable(t, _) => t,
-        t => t,
+/// The types a binding per arm takes for `p`, where Rust expands it: a
+/// `union` parameter's arms, each its literal or its one payload's type,
+/// or the classes and bytes of a `buffer` without per-monomorphization.
+/// An optional one a call can leave out (`omittable`) passes `undefined`
+/// at its first arm alone, so no two bindings make the same call; one it
+/// can't, at each. An arm `None` adds nothing to doesn't: a literal, or
+/// `any`. The outer `None` is one the model can't state.
+fn arms(cx: &Cx<'_>, p: &abi::Param, omittable: bool) -> Option<Option<Vec<TypeRef>>> {
+    let (t, optional) = match &p.ty {
+        abi::Type::Nullable(t, false) => (&**t, true),
+        t => (t, false),
     };
-    match t {
-        abi::Type::Buffer => true,
-        abi::Type::Named(r) => {
-            enum_arms(cx, &r.path).is_some_and(|arms| arms.iter().all(|a| a.payload.is_empty()))
-        }
-        _ => false,
-    }
+    let arms = match t {
+        abi::Type::Buffer if !cx.mono => buffer_arms(cx)?,
+        abi::Type::Named(r) if p.union => payload_arms(cx, p, r)?,
+        _ => return Some(None),
+    };
+    Some(Some(omitted(arms, optional, omittable)))
 }
 
-/// The arms of the enum `t` names, as the type each stands for: its
-/// literal, or its one payload's type.
-fn members(cx: &Cx<'_>, t: &abi::Type) -> Option<Vec<TypeRef>> {
-    // An optional enum's arms, each as itself or omitted.
-    if let abi::Type::Nullable(t, _) = t {
-        let arms = members(cx, t)?;
-        let omitted = arms
-            .iter()
-            .map(|a| TypeRef::union([a.clone(), TypeRef::Undefined]));
-        return Some(arms.iter().cloned().chain(omitted).collect());
-    }
-    // Per-monomorphization takes a `buffer` whole.
-    if *t == abi::Type::Buffer {
-        return (!cx.mono).then(|| buffer_arms(cx)).flatten();
-    }
+/// The arms of the enum the IR synthesised for `p`, which takes it whole,
+/// as [`arms`] has a `union` parameter's.
+fn taken_arms(cx: &Cx<'_>, p: &abi::Param, omittable: bool) -> Option<Vec<TypeRef>> {
+    let (t, optional) = match &p.ty {
+        abi::Type::Nullable(t, false) => (&**t, true),
+        t => (t, false),
+    };
     let abi::Type::Named(r) = t else {
         return None;
     };
-    let (loc, TypeDecl::Enum(decl)) = cx.symbols.resolve_decl(&r.path, &cx.context())? else {
+    let (loc, TypeDecl::Enum(_)) = cx.symbols.resolve_decl(&r.path, &cx.context())? else {
         return None;
     };
-    let flat = ts_gen_abi::enums::flatten(
-        cx.symbols,
-        ts_gen_abi::enums::EnumRef {
-            loc: Some(loc.clone()),
-            lib: cx.symbols.lib_of(&r.path, &cx.context()),
-            decl,
-        },
-    )
-    .ok()?;
-    let arms = flat
-        .arms
-        .iter()
-        .map(|a| match &a.arm.payload[..] {
-            [] => Some(vec![a.arm.meta.attrs.js.iter().find_map(|e| match e {
-                abi::JsEntry::Literal(s) => Some(TypeRef::StringLiteral(s.clone())),
-                _ => None,
-            })?]),
-            [abi::Type::Buffer] if !cx.mono => buffer_arms(cx),
-            [p] => Some(vec![ty(cx, p)?]),
-            _ => None,
-        })
-        .collect::<Option<Vec<_>>>()?;
-    Some(arms.into_iter().flatten().collect())
+    if p.union || cx.ids.contains_key(&loc) {
+        return None;
+    }
+    let arms = quiet(cx, || payload_arms(cx, p, r))?;
+    Some(omitted(arms, optional, omittable))
+}
+
+/// The type each arm of the payload enum `r` stands for: its literal, or
+/// its one payload's.
+fn payload_arms(cx: &Cx<'_>, p: &abi::Param, r: &abi::TypeRef) -> Option<Vec<TypeRef>> {
+    let unstated = || format!("the `union` parameter `{}`", p.name);
+    let Some(arms) = enum_arms(cx, &r.path) else {
+        return cx.unstated(unstated);
+    };
+    let arms = arms.iter().map(|a| match &a.payload[..] {
+        [] => literal(a)
+            .map(|l| vec![l])
+            .or_else(|| cx.unstated(unstated)),
+        [abi::Type::Buffer] if !cx.mono => buffer_arms(cx),
+        [p] => Some(vec![ty(cx, p)?]),
+        _ => cx.unstated(unstated),
+    });
+    Some(arms.collect::<Option<Vec<_>>>()?.concat())
+}
+
+/// `arms` with the `undefined` an `optional` parameter passes.
+fn omitted(mut arms: Vec<TypeRef>, optional: bool, omittable: bool) -> Vec<TypeRef> {
+    let takes = |a: &TypeRef| !matches!(a, TypeRef::StringLiteral(_) | TypeRef::Any);
+    let at = match (optional, omittable) {
+        (false, _) => 0,
+        (true, true) => 1,
+        (true, false) => arms.len(),
+    };
+    for arm in arms[..at].iter_mut().filter(|a| takes(a)) {
+        *arm = TypeRef::union([arm.clone(), TypeRef::Undefined]);
+    }
+    arms
+}
+
+/// The type of the one value an arm without a payload stands for.
+fn literal(arm: &abi::Arm) -> Option<TypeRef> {
+    arm.meta.attrs.js.iter().find_map(|e| match e {
+        abi::JsEntry::Literal(s) => Some(TypeRef::StringLiteral(s.clone())),
+        _ => None,
+    })
 }
 
 /// Whether `t` is the two classes of a `buffer`, in either order.
@@ -583,21 +619,48 @@ fn throws_classes(cx: &Cx<'_>, p: &abi::Path) -> Option<TypeRef> {
     }
 }
 
-/// What a getter reads or a setter writes, unless it stands for one arm of
-/// a property. What it throws is the parse's.
+/// What a getter reads or a setter writes: a setter of a constant arm
+/// its literal.
 pub fn accessor(cx: &Cx<'_>, m: &abi::Member) -> Option<TypeRef> {
     let throws = |p: &abi::Path| p.is_err() || throws_enum(cx, p);
     if let Some(t) = constant_write(m) {
         return Some(t);
     }
-    if !plain(m) || m.throws.as_ref().is_some_and(|p| !throws(p)) {
-        return None;
+    if !plain(m) {
+        return cx.unstated(|| "an accessor with `@js` entries or type parameters".into());
+    }
+    if let Some(p) = m.throws.as_ref().filter(|p| !throws(p)) {
+        return cx.unstated(|| {
+            format!(
+                "`throws {}`, which isn't a throws enum",
+                p.segments.join(".")
+            )
+        });
     }
     match (&m.kind, &m.params[..]) {
         (abi::MemberKind::Get(_), []) => ty(cx, &m.result),
         (abi::MemberKind::Set(_), [p]) if !p.once => ty(cx, &p.ty),
-        _ => None,
+        _ => cx.unstated(|| "an accessor of another shape".into()),
     }
+}
+
+/// The named enums the enum a setter writes extends (`enum CodeOrT1
+/// extends Code`), each of which it takes as itself too.
+pub fn bases(cx: &Cx<'_>, m: &abi::Member) -> Vec<TypeRef> {
+    let (abi::MemberKind::Set(_), [p]) = (&m.kind, &m.params[..]) else {
+        return Vec::new();
+    };
+    let abi::Type::Named(r) = &p.ty else {
+        return Vec::new();
+    };
+    let Some((loc, TypeDecl::Enum(e))) = cx.symbols.resolve_decl(&r.path, &cx.context()) else {
+        return Vec::new();
+    };
+    if cx.ids.contains_key(&loc) {
+        return Vec::new();
+    }
+    let base = |b: &abi::Path| quiet(cx, || named(cx, b)).filter(|t| synthesised(t).is_none());
+    e.extends.iter().filter_map(base).collect()
 }
 
 /// The literal a setter of a constant arm writes, `@js(name = "kind",
@@ -629,6 +692,7 @@ fn constant_write(m: &abi::Member) -> Option<TypeRef> {
 /// `T | undefined`.
 fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
     use abi::Type as T;
+    let unstated = || format!("the type `{}`", ts_gen_abi::text::print_type(t));
     Some(match t {
         T::Unit => TypeRef::Void,
         T::Never => TypeRef::Never,
@@ -682,11 +746,11 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
                     abi::Scalar::F64 => E::F64,
                     abi::Scalar::I64 => E::I64,
                     abi::Scalar::U64 => E::U64,
-                    _ => return None,
+                    _ => return cx.unstated(unstated),
                 };
                 TypeRef::TypedSlice(element, ts_gen::ir::SharedMemory::Accepted)
             }
-            _ => return None,
+            _ => return cx.unstated(unstated),
         },
         T::Array(e) | T::ArrBox(e) => TypeRef::Array(Box::new(ty(cx, e)?)),
         T::Tuple(ts) | T::TupleBox(ts) => {
@@ -720,26 +784,36 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
                 TypeRef::Reference { segments, .. } if segments[0] != SYNTHESISED => segments,
                 named => return Some(named),
             };
-            // Under mono, an enum argument the producer synthesised keeps
-            // its literals, for the use site to declare it by.
-            let generic_args = r
-                .args
-                .iter()
-                .map(|t| match ty(cx, t)? {
-                    // A `unit` argument is TypeScript's `undefined`.
-                    TypeRef::Void => Some(TypeRef::Undefined),
-                    a if cx.mono && synthesised(&a).is_some_and(|(_, l)| l.is_empty()) => {
-                        literals(cx, t).or(Some(a))
-                    }
-                    a => Some(a),
-                })
-                .collect::<Option<Vec<_>>>()?;
+            // Arguments that are each its parameter's default are the bare
+            // name's.
+            let tparams = match cx.symbols.resolve_decl(&r.path, &cx.context()) {
+                Some((_, TypeDecl::Class(c))) => &c.tparams[..],
+                Some((_, TypeDecl::Alias(a))) => &a.tparams[..],
+                _ => &[],
+            };
+            let defaults = r.args.len() == tparams.len()
+                && r.args
+                    .iter()
+                    .zip(tparams)
+                    .all(|(a, p)| p.default.as_ref() == Some(a));
+            let generic_args = match defaults {
+                true => Vec::new(),
+                false => r
+                    .args
+                    .iter()
+                    .map(|t| match ty(cx, t)? {
+                        // A `unit` argument is TypeScript's `undefined`.
+                        TypeRef::Void => Some(TypeRef::Undefined),
+                        a => Some(a),
+                    })
+                    .collect::<Option<Vec<_>>>()?,
+            };
             TypeRef::Reference {
                 segments,
                 generic_args,
             }
         }
-        _ => return None,
+        _ => return cx.unstated(unstated),
     })
 }
 
@@ -811,41 +885,64 @@ fn scalar(s: abi::Scalar) -> Option<TypeRef> {
     })
 }
 
-/// An enum of string literals alone, as the parse's union of them, which
-/// takes the enum's name (see [`synthesised`]).
-fn literals(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
-    let abi::Type::Named(r) = t else {
-        return None;
+/// The enum at `loc` the producer synthesised, with the type each arm
+/// stands for: its literal, its number, or its one payload's type. It has
+/// none where an arm can't be stated so.
+fn synthesised_enum(
+    cx: &Cx<'_>,
+    path: &abi::Path,
+    loc: &Location,
+    decl: &abi::Enum,
+) -> Option<TypeRef> {
+    let this = ts_gen_abi::enums::EnumRef {
+        loc: Some(loc.clone()),
+        lib: cx.symbols.lib_of(path, &cx.context()),
+        decl,
     };
-    let (loc, TypeDecl::Enum(decl)) = cx.symbols.resolve_decl(&r.path, &cx.context())? else {
-        return None;
+    // Its arms' types are written where it is declared.
+    let cx = &Cx {
+        module: loc.module.as_deref(),
+        namespace: loc.path[..loc.path.len() - 1]
+            .iter()
+            .map(String::as_str)
+            .collect(),
+        tparams: cx.tparams.clone(),
+        assoc: cx.assoc.clone(),
+        erased: cx.erased.clone(),
+        own: cx.own.clone(),
+        ..*cx
     };
-    let flat = ts_gen_abi::enums::flatten(
-        cx.symbols,
-        ts_gen_abi::enums::EnumRef {
-            loc: Some(loc.clone()),
-            lib: cx.symbols.lib_of(&r.path, &cx.context()),
-            decl,
-        },
-    )
-    .ok()?;
-    if flat.shape != ts_gen_abi::enums::Shape::Unit {
-        return None;
-    }
-    let members = flat
-        .arms
-        .iter()
-        .map(|a| {
-            a.arm.meta.attrs.js.iter().find_map(|e| match e {
-                abi::JsEntry::Literal(s) => Some(TypeRef::StringLiteral(s.clone())),
+    // One that holds itself has no arms to state.
+    let recursive = cx.stating.borrow().contains(loc);
+    cx.stating.borrow_mut().push(loc.clone());
+    let arms = ts_gen_abi::enums::flatten(cx.symbols, this)
+        .ok()
+        .filter(|_| !recursive)
+        .and_then(|flat| {
+            let carrier = matches!(flat.shape, ts_gen_abi::enums::Shape::Carrier(_));
+            let arm = |a: &ts_gen_abi::enums::FlatArm<'_>| match &a.arm.payload[..] {
+                [] if carrier => Some(TypeRef::NumberLiteral(a.value as f64)),
+                [] => literal(a.arm),
+                [p] => quiet(cx, || ty(cx, p)),
                 _ => None,
-            })
-        })
-        .collect::<Option<Vec<_>>>()?;
+            };
+            flat.arms.iter().map(arm).collect::<Option<Vec<_>>>()
+        });
+    cx.stating.borrow_mut().pop();
     Some(TypeRef::Reference {
-        segments: vec![SYNTHESISED.into(), synthesised_name(cx, &loc)?],
-        generic_args: members,
+        segments: vec![SYNTHESISED.into(), synthesised_name(cx, loc)?],
+        generic_args: arms.unwrap_or_default(),
     })
+}
+
+/// `f`, whose failure isn't the callable's.
+fn quiet<T>(cx: &Cx<'_>, f: impl FnOnce() -> Option<T>) -> Option<T> {
+    let before = cx.why.borrow().clone();
+    let r = f();
+    if r.is_none() {
+        *cx.why.borrow_mut() = before;
+    }
+    r
 }
 
 /// The first segment of the path [`ty`] reads an enum the producer
@@ -868,7 +965,7 @@ pub fn declared(t: &TypeRef) -> Option<&str> {
 }
 
 /// The name of the enum the producer synthesised for `t`, if it is one,
-/// and the literals it stands for, when the parse's own reading isn't.
+/// and the type each of its arms stands for.
 pub fn synthesised(t: &TypeRef) -> Option<(&str, &[TypeRef])> {
     match t {
         TypeRef::Reference {
@@ -1041,29 +1138,6 @@ fn place(l: &Location) -> Context<'_> {
     }
 }
 
-/// The parsed declarations the arms of the enum at `loc` hold.
-pub fn payloads(
-    symbols: &Symbols<'_>,
-    ids: &HashMap<Location, TypeId>,
-    loc: &Location,
-) -> Vec<TypeId> {
-    let cx = place(loc);
-    let held = |t: &abi::Type| match t {
-        abi::Type::Named(r) => match symbols.resolve(&r.path, &cx) {
-            Some(Target::Decl(l, _)) => ids.get(l).copied(),
-            _ => None,
-        },
-        _ => None,
-    };
-    match symbols.resolve(&loc.absolute(), &Context::default()) {
-        Some(Target::Decl(_, TypeDecl::Enum(e))) => {
-            let arms = e.arms.iter().flat_map(|a| &a.payload);
-            arms.filter_map(held).collect()
-        }
-        _ => Vec::new(),
-    }
-}
-
 /// Whether two enums are one: the same arms, naming the same declarations
 /// from either place.
 fn one_enum(symbols: &Symbols<'_>, a: (&Location, &abi::Enum), b: (&Location, &abi::Enum)) -> bool {
@@ -1091,6 +1165,7 @@ fn one_enum(symbols: &Symbols<'_>, a: (&Location, &abi::Enum), b: (&Location, &a
 /// resolves to the same declaration.
 fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
     let segments = ts_segments(path);
+    let name = || segments.join(".");
     let parsed = cx.gctx.resolve_path(cx.scope, &segments.join("."));
     // A path that names another declaration from the container root may
     // be the producer printing a shadowed outer name.
@@ -1102,7 +1177,10 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
         Some(Target::Decl(loc, _)) => Some(loc),
         _ => None,
     };
-    match cx.symbols.resolve(path, &cx.context())? {
+    let Some(target) = cx.symbols.resolve(path, &cx.context()) else {
+        return cx.unstated(|| format!("`{}`, which the IR doesn't declare", name()));
+    };
+    match target {
         Target::Assoc => {
             let a = cx.context().assoc(path)?;
             if cx.mono {
@@ -1112,10 +1190,7 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                 });
             }
             let (_, row) = a.rows.first()?;
-            return match ty(cx, row)? {
-                t if synthesised(&t).is_some() => literals(cx, row).or(Some(t)),
-                t => Some(t),
-            };
+            return ty(cx, row);
         }
         Target::TypeParam if segments.len() == 1 && cx.erased.contains(&segments[0].as_str()) => {
             return Some(TypeRef::Any);
@@ -1130,7 +1205,12 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                 )
             };
             if !binds(cx.scope) && !cx.bound.iter().copied().any(binds) {
-                return None;
+                return cx.unstated(|| {
+                    format!(
+                        "the type parameter `{}`, which its declaration doesn't bind",
+                        name()
+                    )
+                });
             }
         }
         // An enum the parse doesn't declare shadows none it could name.
@@ -1138,13 +1218,18 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
             if at_root.is_some_and(|r| r != loc)
                 && (cx.ids.contains_key(loc) || !matches!(decl, TypeDecl::Enum(_))) =>
         {
-            return cx.ids.get(loc).map(|&id| declared_ref(id));
+            return match cx.ids.get(loc) {
+                Some(&id) => Some(declared_ref(id)),
+                None => cx.unstated(|| format!("`{}`, a shadowed declaration", name())),
+            };
         }
         // An alias, back-edges included, as the parse's alias of that name.
         Target::Decl(_, TypeDecl::Alias(_)) => {
-            let id = parsed?;
-            if !matches!(cx.gctx.get_type(id).kind, TypeKind::TypeAlias(_)) {
-                return None;
+            let alias = parsed
+                .is_some_and(|id| matches!(cx.gctx.get_type(id).kind, TypeKind::TypeAlias(_)));
+            if !alias {
+                return cx
+                    .unstated(|| format!("the alias `{}`, declared in another scope", name()));
             }
         }
         Target::Decl(loc, decl) => {
@@ -1156,8 +1241,8 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
             if !cx.ids.contains_key(loc) && segments == ["Object"] {
                 return Some(TypeRef::Object);
             }
-            if !cx.ids.contains_key(loc) && matches!(decl, TypeDecl::Enum(_)) {
-                // The enum of a named union, which the parse reads as its
+            if let (false, TypeDecl::Enum(e)) = (cx.ids.contains_key(loc), decl) {
+                // The enum of a named union, which the model reads as its
                 // alias. A name the parse declares somewhere else, a
                 // module's in the globals too, is none of this enum's.
                 let here = ts_segments(&loc.absolute()).join(".");
@@ -1167,29 +1252,44 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                     here == Some(*id) && module == loc.module.as_deref()
                 };
                 if let Some(id) = parsed.filter(own) {
-                    let alias = matches!(cx.gctx.get_type(id).kind, TypeKind::TypeAlias(_));
-                    return alias.then_some(TypeRef::Reference {
+                    let TypeKind::TypeAlias(alias) = &cx.gctx.get_type(id).kind else {
+                        return cx.unstated(|| {
+                            format!("the enum `{}`, named as another declaration", name())
+                        });
+                    };
+                    // An alias of literals that holds `null` or `undefined`
+                    // too is the enum's literals, which hold neither.
+                    if alias.target.split_empties().is_some() {
+                        let literals = match synthesised_enum(cx, path, loc, e) {
+                            Some(TypeRef::Reference { generic_args, .. }) => generic_args,
+                            _ => Vec::new(),
+                        };
+                        let literal = |t: &TypeRef| {
+                            matches!(t, TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(_))
+                        };
+                        if !literals.is_empty() && literals.iter().all(literal) {
+                            return Some(TypeRef::union(literals));
+                        }
+                    }
+                    return Some(TypeRef::Reference {
                         segments,
                         generic_args: Vec::new(),
                     });
                 }
-                return Some(TypeRef::Reference {
-                    segments: vec![SYNTHESISED.into(), synthesised_name(cx, loc)?],
-                    generic_args: Vec::new(),
-                });
+                return synthesised_enum(cx, path, loc, e);
             }
             // A lib class, which the parse resolves to a lib declaration of
             // its own, if any.
             if !cx.ids.contains_key(loc) {
                 let lib = parsed.is_none_or(|id| !cx.locations.contains_key(&id));
                 if !matches!(decl, TypeDecl::Class(_)) || !lib {
-                    return None;
+                    return cx.unstated(|| format!("the lib declaration `{}`", name()));
                 }
             } else if parsed != cx.ids.get(loc).copied() {
                 return cx.ids.get(loc).map(|&id| declared_ref(id));
             }
         }
-        _ => return None,
+        _ => return cx.unstated(|| format!("`{}`, which names no type", name())),
     }
     Some(TypeRef::Reference {
         segments,

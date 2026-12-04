@@ -18,7 +18,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn code(this: &Coded) -> Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Coded, val: CodeOrZ);
+    pub fn set_code(this: &Coded, val: CodeKind);
     #[wasm_bindgen(method, setter, js_name = "code")]
     pub fn set_code_with_code(this: &Coded, val: Code);
 }
@@ -27,8 +27,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Repeated;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &Repeated) -> Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Repeated, val: CodeKind);
+    pub fn set_code(this: &Repeated, val: RepeatedCodeKind);
     #[wasm_bindgen(method, setter, js_name = "code")]
     pub fn set_code_with_code(this: &Repeated, val: Code);
 }
@@ -43,7 +45,7 @@ impl Repeated {
     #[doc = " Start a builder with `code: \"a\"`."]
     pub fn builder_a() -> RepeatedBuilder {
         let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(CodeKind::A);
+        inner.set_code(RepeatedCodeKind::A);
         RepeatedBuilder { inner }
     }
     pub fn builder(code: Code) -> RepeatedBuilder {
@@ -56,7 +58,7 @@ pub struct RepeatedBuilder {
     inner: Repeated,
 }
 impl RepeatedBuilder {
-    pub fn code(self, val: CodeKind) -> Self {
+    pub fn code(self, val: RepeatedCodeKind) -> Self {
         self.inner.set_code(val);
         self
     }
@@ -90,6 +92,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Twinned;
+    #[wasm_bindgen(method, getter)]
+    pub fn tone(this: &Twinned) -> Pitch;
     #[wasm_bindgen(method, setter)]
     pub fn set_tone(this: &Twinned, val: ToneKind);
     #[wasm_bindgen(method, setter, js_name = "tone")]
@@ -143,8 +147,10 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Aliased;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &Aliased) -> Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Aliased, val: CodeKind);
+    pub fn set_code(this: &Aliased, val: RepeatedCodeKind);
     #[wasm_bindgen(method, setter, js_name = "code")]
     pub fn set_code_with_code(this: &Aliased, val: Code);
 }
@@ -159,7 +165,7 @@ impl Aliased {
     #[doc = " Start a builder with `code: \"a\"`."]
     pub fn builder_a() -> AliasedBuilder {
         let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(CodeKind::A);
+        inner.set_code(RepeatedCodeKind::A);
         AliasedBuilder { inner }
     }
     pub fn builder(code: Code) -> AliasedBuilder {
@@ -172,7 +178,7 @@ pub struct AliasedBuilder {
     inner: Aliased,
 }
 impl AliasedBuilder {
-    pub fn code(self, val: CodeKind) -> Self {
+    pub fn code(self, val: RepeatedCodeKind) -> Self {
         self.inner.set_code(val);
         self
     }
@@ -205,6 +211,8 @@ pub mod inner {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Aliased;
+        #[wasm_bindgen(method, getter)]
+        pub fn code(this: &Aliased) -> Code;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Aliased, val: AliasedCodeKind);
         #[wasm_bindgen(method, setter, js_name = "code")]
@@ -256,10 +264,14 @@ pub mod inner {
         # [wasm_bindgen (extends = Object , js_namespace = "Inner")]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Kept;
+        #[wasm_bindgen(method, getter)]
+        pub fn code(this: &Kept) -> Code;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Kept, val: AliasedCodeKind);
         #[wasm_bindgen(method, setter, js_name = "code")]
         pub fn set_code_with_code(this: &Kept, val: Code);
+        # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , getter)]
+        pub fn last() -> Code;
         # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , setter)]
         pub fn set_last(val: LastKind);
         # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , setter , js_name = "last")]
@@ -297,7 +309,7 @@ pub mod inner {
         #[wasm_bindgen(method, getter)]
         pub fn more(this: &Boxed) -> Option<BoxedMoreKind>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_more(this: &Boxed, val: MoreKind);
+        pub fn set_more(this: &Boxed, val: BoxedMoreKind);
         #[wasm_bindgen(method, setter, js_name = "more")]
         pub fn set_more_with_code(this: &Boxed, val: Code);
         #[wasm_bindgen(method, setter, js_name = "more")]
@@ -384,7 +396,7 @@ pub mod inner {
             self.inner.set_last_with_f64(val);
             self
         }
-        pub fn more(self, val: MoreKind) -> Self {
+        pub fn more(self, val: BoxedMoreKind) -> Self {
             self.inner.set_more(val);
             self
         }
@@ -506,13 +518,15 @@ pub mod deep {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum CodeOrZ {
-    Code(Code),
+pub enum CodeKind {
+    A = "a",
+    B = "b",
     Z = "z",
+    Code(Code),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum CodeKind {
+pub enum RepeatedCodeKind {
     Code(Code),
     A = "a",
 }
@@ -525,31 +539,24 @@ pub enum ToneKind {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AliasedCodeKind {
-    Alias(inner::Code),
+    Code(inner::Code),
     X = "x",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum LastKind {
-    Alias(inner::Code),
+    Code(inner::Code),
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CodeOrF64 {
-    Box(inner::Code),
+    Code(inner::Code),
     F64(f64),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BoxedMoreKind {
-    Box(inner::Code),
-    Z = "z",
-    F64(f64),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MoreKind {
     Code(inner::Code),
     Z = "z",
     F64(f64),
@@ -557,6 +564,6 @@ pub enum MoreKind {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum NestedCodeKind {
-    Box(inner::deep::Code),
+    Code(inner::deep::Code),
     F64(f64),
 }

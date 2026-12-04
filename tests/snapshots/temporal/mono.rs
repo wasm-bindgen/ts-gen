@@ -2842,9 +2842,14 @@ pub mod temporal {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type PlainDateTimeToStringOptions;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
-        pub fn smallest_unit(this: &PlainDateTimeToStringOptions) -> Option<PluralizeUnit>;
+        pub fn smallest_unit(
+            this: &PlainDateTimeToStringOptions,
+        ) -> Option<PluralizeExcludeTimeUnitHour>;
         #[wasm_bindgen(method, setter, js_name = "smallestUnit")]
-        pub fn set_smallest_unit(this: &PlainDateTimeToStringOptions, val: PluralizeUnit);
+        pub fn set_smallest_unit(
+            this: &PlainDateTimeToStringOptions,
+            val: PluralizeExcludeTimeUnitHour,
+        );
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode(
             this: &PlainDateTimeToStringOptions,
@@ -2889,7 +2894,7 @@ pub mod temporal {
             self.inner.set_calendar_name(val);
             self
         }
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: PluralizeExcludeTimeUnitHour) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -3420,7 +3425,7 @@ pub mod temporal {
             self.inner.set_calendar_name(val);
             self
         }
-        pub fn smallest_unit(self, val: PluralizeUnit) -> Self {
+        pub fn smallest_unit(self, val: PluralizeExcludeTimeUnitHour) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }

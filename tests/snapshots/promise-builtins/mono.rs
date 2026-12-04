@@ -57,8 +57,9 @@ extern "C" {
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
     #[doc = " Declared `async`: plain `Promise<Number>`."]
-    #[wasm_bindgen(js_name = "size")]
-    pub fn size_promise(key: impl ::wasm_bindgen::JsStringLike) -> Promise<Number>;
+    #[wasm_bindgen(catch, js_name = "size")]
+    pub fn size_promise(key: impl ::wasm_bindgen::JsStringLike)
+        -> Result<Promise<Number>, JsValue>;
 }
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
@@ -91,18 +92,19 @@ extern "C" {
         value: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
     #[doc = " Declared `async`: plain."]
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         value: impl ::wasm_bindgen::JsStringLike,
-    ) -> Promise<Undefined>;
+    ) -> Result<Promise<Undefined>, JsValue>;
     #[doc = " Declared `async`: plain."]
     # [wasm_bindgen (static_method_of = Store , catch)]
     pub async fn open(name: impl ::wasm_bindgen::JsStringLike) -> Result<Store, JsValue>;
     #[doc = " Declared `async`: plain."]
-    # [wasm_bindgen (static_method_of = Store , js_name = "open")]
-    pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Store>;
+    # [wasm_bindgen (static_method_of = Store , catch , js_name = "open")]
+    pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike)
+        -> Result<Promise<Store>, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

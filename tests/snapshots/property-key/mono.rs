@@ -27,7 +27,7 @@ extern "C" {
 #[wasm_bindgen(module = "property-key", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn keys() -> Result<Vec<JsValue>, JsValue>;
+    pub fn keys() -> Result<Vec<StrOrF64OrSymbol>, JsValue>;
 }
 #[wasm_bindgen(module = "property-key", experimental_generic_mono)]
 extern "C" {

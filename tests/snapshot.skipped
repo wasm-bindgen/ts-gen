@@ -1,30 +1,16 @@
 // Checked by tests/snapshot.rs, and edited by hand: every binding a fixture
-// skips, by configuration, with its warning. A binding the IR can't restate
-// is dropped, so a skip not listed here fails the snapshot test, as does a
-// listed one that no longer occurs.
-exclude-enums (default): `tone`: the IR doesn't state the parse's reading; skipped
-exclude-enums (mono): `tone`: the IR doesn't state the parse's reading; skipped
-literal-enum-setters (default): `Aliased.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (default): `Inner.Aliased.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (default): `Inner.Kept.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (default): `Inner.Kept.last` (StaticGet): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (default): `Repeated.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (default): `Twinned.tone` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (mono): `Aliased.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (mono): `Inner.Aliased.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (mono): `Inner.Kept.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (mono): `Inner.Kept.last` (StaticGet): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (mono): `Repeated.code` (Get): the IR doesn't state the parse's reading; skipped
-literal-enum-setters (mono): `Twinned.tone` (Get): the IR doesn't state the parse's reading; skipped
-namespace-shadowed-unions (default): `Twice.outer`: the IR doesn't state the parse's reading; skipped
-namespace-shadowed-unions (mono): `Twice.outer`: the IR doesn't state the parse's reading; skipped
-split-interface-var (default): `Renamed.Renamed`: the IR doesn't state the parse's reading; skipped
-split-interface-var (mono): `Renamed.Renamed`: the IR doesn't state the parse's reading; skipped
-unstated-members (default): `Wide.put`: the IR doesn't state the parse's reading; skipped
-unstated-members (default): `Wide.value` (Get): the IR doesn't state the parse's reading; skipped
-unstated-members (default): `Wide.value` (Set): the IR doesn't state the parse's reading; skipped
-unstated-members (mono): `Wide.put`: the IR doesn't state the parse's reading; skipped
-unstated-members (mono): `Wide.value` (Get): the IR doesn't state the parse's reading; skipped
-unstated-members (mono): `Wide.value` (Set): the IR doesn't state the parse's reading; skipped
+// skips, by configuration, with its warning. A binding the generator can't
+// state from the IR is dropped, so a skip not listed here fails the snapshot
+// test, as does a listed one that no longer occurs.
+exclude-enums (default): `tone`: no binding for a constant argument other than a string or `null`; skipped
+exclude-enums (mono): `tone`: no binding for a constant argument other than a string or `null`; skipped
+split-interface-var (default): `Renamed.Renamed`: no binding for the type parameter `T`, which its declaration doesn't bind; skipped
+split-interface-var (mono): `Renamed.Renamed`: no binding for the type parameter `T`, which its declaration doesn't bind; skipped
+unstated-members (default): `Wide.put`: the IR declares no such member; skipped
+unstated-members (default): `Wide.value` (Get): the IR declares no such member; skipped
+unstated-members (default): `Wide.value` (Set): the IR declares no such member; skipped
+unstated-members (mono): `Wide.put`: the IR declares no such member; skipped
+unstated-members (mono): `Wide.value` (Get): the IR declares no such member; skipped
+unstated-members (mono): `Wide.value` (Set): the IR declares no such member; skipped
 unwritable-fields (default): `Sealed.seal`: a required field without a setter; `new` and `builder` skipped
 unwritable-fields (mono): `Sealed.seal`: a required field without a setter; `new` and `builder` skipped

@@ -294,8 +294,8 @@ extern "C" {
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
     #[doc = " Declared `async`: its sync form is plain under every policy."]
-    #[wasm_bindgen(js_name = "size")]
-    pub fn size_promise() -> Promise<Number>;
+    #[wasm_bindgen(catch, js_name = "size")]
+    pub fn size_promise() -> Result<Promise<Number>, JsValue>;
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {

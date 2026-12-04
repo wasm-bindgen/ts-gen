@@ -11,32 +11,32 @@
 
 use std::collections::HashMap;
 
-use ts_gen::ir::{Member, Param, TypeParam, TypeRef};
+use ts_gen::ir::{Param, TypeParam, TypeRef};
 use ts_gen::parse::scope::{Binding, ScopeId};
 use ts_gen::util::naming::LocalScope;
 
-use super::ir_callables::Site;
-use super::signatures::{CallableSpec, FunctionSignature};
+use super::ir_callables::{Callable, Site};
+use super::signatures::FunctionSignature;
 use super::typemap::{variadic_spreads_list, CodegenContext};
 
 const TYPED: &str = "_typed";
 
-/// The `_typed` twins of `plain`: `typed`, the callable's
-/// [`Reading::Typed`], bound with `_typed` closing each name (`list_typed`,
-/// `list_typed_promise`, `try_list_typed`).
+/// The `_typed` twins of `plain`: `callable`'s [`Reading::Typed`], bound
+/// with `_typed` closing each name (`list_typed`, `list_typed_promise`,
+/// `try_list_typed`).
 ///
 /// `lowered` is a binding's return as Rust writes it, anchored at the
 /// given name. A twin whose return is its plain binding's is left out: a
 /// parameter the lowering drops anyway types nothing.
 pub(crate) fn typed_twins(
-    typed: &CallableSpec<'_>,
+    callable: &Callable<'_>,
     site: Option<Site<'_>>,
     plain: &[FunctionSignature],
     names: &mut LocalScope,
     cgctx: Option<&CodegenContext<'_>>,
     lowered: &dyn Fn(&FunctionSignature, &str) -> String,
 ) -> Vec<FunctionSignature> {
-    let mut twins = super::ir_callables::build_postfixed(typed, site, TYPED, names, cgctx);
+    let mut twins = super::ir_callables::build_typed(callable, site, TYPED, names, cgctx);
     twins.retain(|twin| {
         let typed = twin.rust_name.rfind(TYPED).is_some_and(|at| {
             let name = format!(
@@ -60,44 +60,6 @@ pub(crate) fn typed_twins(
         }
         typed
     });
-    twins
-}
-
-/// Rewrite the methods of a class-like declaration in place, returning
-/// those with a `_typed` twin as the twin reads them.
-pub(crate) fn erase_uninferrable_in_members(
-    members: &mut [Member],
-    cgctx: Option<&CodegenContext<'_>>,
-) -> Vec<Member> {
-    let mut twins = Vec::new();
-    let Some(cgctx) = cgctx else {
-        return twins;
-    };
-    let erase = |member: &mut Member, reading: Reading| match member {
-        Member::Method(m) => erase_uninferrable(
-            &mut m.type_params,
-            &mut m.params,
-            &mut m.return_type,
-            cgctx,
-            m.body_scope,
-            reading,
-        ),
-        Member::StaticMethod(m) => erase_uninferrable(
-            &mut m.type_params,
-            &mut m.params,
-            &mut m.return_type,
-            cgctx,
-            m.body_scope,
-            reading,
-        ),
-        _ => 0,
-    };
-    for member in members {
-        let mut twin = member.clone();
-        if erase(member, Reading::Plain) > erase(&mut twin, Reading::Typed) {
-            twins.push(twin);
-        }
-    }
     twins
 }
 

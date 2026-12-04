@@ -24,8 +24,6 @@ pub struct IrDecls {
     ids: HashMap<Location, TypeId>,
     /// See [`ir_types::synthesised_names`].
     names: HashMap<Location, String>,
-    /// The parsed declarations the arms of each enum so named hold.
-    payloads: HashMap<String, Vec<TypeId>>,
     /// What the lowering left out of the IR, and those of its warnings
     /// already repeated.
     unlowered: Vec<ts_gen::lower::Unlowered>,
@@ -33,6 +31,11 @@ pub struct IrDecls {
     /// Whether the bindings are per monomorphization.
     mono: bool,
     pub families: super::families::Families,
+    /// The construct the last members read couldn't be stated for.
+    why: RefCell<Option<String>>,
+    stating: RefCell<Vec<Location>>,
+    /// The types some parameter takes whole, by name.
+    taken_whole: HashSet<String>,
 }
 
 impl IrDecls {
@@ -41,8 +44,8 @@ impl IrDecls {
         Symbols::with_libs(&self.ir, &[super::std_ir()])
     }
 
-    /// `taken` says whether the model has a type of a name already.
-    pub fn new(lowered: ts_gen::lower::Lowered, taken: &dyn Fn(&str) -> bool) -> Self {
+    /// `declares` says whether the model has a type of a name already.
+    pub fn new(lowered: ts_gen::lower::Lowered, declares: &dyn Fn(&str) -> bool) -> Self {
         let ids = lowered
             .locations
             .iter()
@@ -54,31 +57,29 @@ impl IrDecls {
             &ids,
             &lowered.alias_enums,
             &lowered.numbered,
-            taken,
+            declares,
         );
-        let mut payloads: HashMap<String, Vec<TypeId>> = HashMap::new();
-        let symbols = Symbols::with_libs(&lowered.ir, &[super::std_ir()]);
-        for (loc, name) in &names {
-            let held = ir_types::payloads(&symbols, &ids, loc);
-            payloads.entry(name.clone()).or_default().extend(held);
-        }
+        let mut taken_whole = HashSet::new();
+        taken(&lowered.ir.items, &mut taken_whole);
         IrDecls {
+            taken_whole,
             ir: lowered.ir,
             locations: lowered.locations,
             ids,
             names,
-            payloads,
             unlowered: lowered.unlowered,
             repeated: RefCell::default(),
             mono: false,
             families: Default::default(),
+            why: RefCell::default(),
+            stating: RefCell::default(),
         }
     }
 
-    /// The parsed declarations the arms of the enum the model names `name`
-    /// hold.
-    pub fn enum_payloads(&self, name: &str) -> &[TypeId] {
-        self.payloads.get(name).map_or(&[], Vec::as_slice)
+    /// Whether a parameter of some callable takes a type named `name`
+    /// whole, rather than as a `union` of its arms.
+    pub fn taken_whole(&self, name: &str) -> bool {
+        self.taken_whole.contains(name)
     }
 
     /// Read associated types per monomorphization, through the traits of
@@ -310,7 +311,8 @@ impl IrDecls {
     }
 
     /// The overloads of the callable `js_name` at `site`, stated in the
-    /// signature model. `None` when any can't be, or the IR declares none.
+    /// signature model. `None` when any can't be, for [`Self::why`], or
+    /// the IR declares none.
     pub fn callable(
         &self,
         gctx: &ts_gen::context::GlobalContext,
@@ -320,12 +322,23 @@ impl IrDecls {
         bound: &[ts_gen::parse::scope::ScopeId],
     ) -> Option<Vec<ir_types::Overload>> {
         self.members(gctx, site, js_name, scope, bound, |cx, members| {
-            let overloads: Vec<_> = null_arms(members)
+            let overloads: Vec<_> = members
                 .iter()
-                .map(|m| ir_types::overload(cx, m))
+                .flat_map(|m| {
+                    let omittable = omittable(&members, m);
+                    let arms = expand((*m).clone(), Vec::new()).into_iter();
+                    arms.map(move |(m, nulls)| (m, nulls, omittable.clone()))
+                })
+                .map(|(m, nulls, omittable)| ir_types::overload(cx, &m, &nulls, &omittable))
                 .collect::<Option<_>>()?;
             (!overloads.is_empty()).then_some(overloads)
         })
+    }
+
+    /// The construct the members last read couldn't be stated for, if
+    /// that is why they weren't.
+    pub fn why(&self) -> Option<String> {
+        self.why.borrow().clone()
     }
 
     /// The type of the accessor at `site`: what a getter reads, or what a
@@ -378,9 +391,14 @@ impl IrDecls {
         self.members(gctx, site, js_name, scope, &[], |cx, members| {
             let ts = null_arms(members)
                 .iter()
-                .map(|m| ir_types::accessor(cx, m))
-                .collect::<Option<Vec<_>>>()
-                .filter(|ts| !ts.is_empty())?;
+                .map(|(m, _)| {
+                    Some([vec![ir_types::accessor(cx, m)?], ir_types::bases(cx, m)].concat())
+                })
+                .collect::<Option<Vec<_>>>()?
+                .concat();
+            if ts.is_empty() {
+                return None;
+            }
             Some((ts, !cx.erased.is_empty()))
         })
     }
@@ -500,6 +518,8 @@ impl IrDecls {
         let mapped = std::iter::once(js_name)
             .chain(site.path.first().map(String::as_str))
             .any(|n| self.local(site.module, n) != n);
+        self.why.replace(None);
+        self.stating.borrow_mut().clear();
         self.members_at(gctx, site, js_name, scope, bound, true, &f)
             .or_else(|| {
                 mapped
@@ -654,6 +674,8 @@ impl IrDecls {
             erased,
             own: Vec::new(),
             bound,
+            why: &self.why,
+            stating: &self.stating,
         };
         if instance.is_empty() {
             return f(&cx, members);
@@ -985,20 +1007,62 @@ fn inherited<'a>(
     None
 }
 
+/// The names of the types the callables of `items` take whole.
+fn taken(items: &[abi::Decl], out: &mut HashSet<String>) {
+    fn member(m: &abi::Member, out: &mut HashSet<String>) {
+        if matches!(m.kind, abi::MemberKind::Get(_) | abi::MemberKind::Set(_)) {
+            return;
+        }
+        for p in m.params.iter().filter(|p| !p.union) {
+            let mut t = &p.ty;
+            while let abi::Type::Nullable(inner, _) = t {
+                t = inner;
+            }
+            if let abi::Type::Named(r) = t {
+                out.extend(r.path.segments.last().cloned());
+            }
+        }
+    }
+    for d in items {
+        match d {
+            abi::Decl::Member(m) => member(m, out),
+            abi::Decl::Class(c) => c.members.iter().for_each(|m| member(m, out)),
+            abi::Decl::Namespace(n) => taken(&n.items, out),
+            abi::Decl::Module(m) => taken(&m.items, out),
+            abi::Decl::Enum(_) | abi::Decl::Alias(_) => {}
+        }
+    }
+}
+
+/// The parameters of `m` a call can leave out: those a shorter overload of
+/// `members` stops before.
+fn omittable(members: &[&abi::Member], m: &abi::Member) -> Vec<String> {
+    let names = |m: &abi::Member| m.params.iter().map(|p| p.name.clone()).collect::<Vec<_>>();
+    let own = names(m);
+    let shortest = members
+        .iter()
+        .map(|n| names(n))
+        .filter(|n| n.len() < own.len() && own.starts_with(n))
+        .map(|n| n.len())
+        .min();
+    shortest.map_or(Vec::new(), |at| own[at..].to_vec())
+}
+
 /// Rust's bindings of `members`: each `T!` parameter or
 /// setter value is a value overload beside a constant `null` one (`f(x)`
 /// and `f_with_null()`), and a `T?!` one omittable as well (`f()`,
-/// `f_with_x(x)`, `f_with_null()`).
-fn null_arms(members: Vec<&abi::Member>) -> Vec<abi::Member> {
+/// `f_with_x(x)`, `f_with_null()`). With each, the parameters a `null`
+/// stands for, by its place in `@js(args)`.
+fn null_arms(members: Vec<&abi::Member>) -> Vec<(abi::Member, Vec<(usize, String)>)> {
     members
         .into_iter()
-        .flat_map(|m| expand(m.clone()))
+        .flat_map(|m| expand(m.clone(), Vec::new()))
         .collect()
 }
 
-fn expand(m: abi::Member) -> Vec<abi::Member> {
+fn expand(m: abi::Member, nulls: Vec<(usize, String)>) -> Vec<(abi::Member, Vec<(usize, String)>)> {
     if m.export {
-        return vec![m];
+        return vec![(m, nulls)];
     }
     let last = m.params.len().saturating_sub(1);
     let Some((i, value)) = m.params.iter().enumerate().find_map(|(i, p)| match &p.ty {
@@ -1009,7 +1073,7 @@ fn expand(m: abi::Member) -> Vec<abi::Member> {
         },
         _ => None,
     }) else {
-        return vec![m];
+        return vec![(m, nulls)];
     };
     let mut with_value = m.clone();
 
@@ -1021,17 +1085,26 @@ fn expand(m: abi::Member) -> Vec<abi::Member> {
         _ => None,
     });
     let lit = abi::Telem::Lit(abi::Literal::Null);
+    let mut null_nulls = nulls.clone();
     match template {
-        Some(t) => t
-            .iter_mut()
-            .filter(|e| matches!(e, abi::Telem::Param(n) if *n == name))
-            .for_each(|e| *e = lit.clone()),
+        Some(t) => {
+            for (at, e) in t.iter_mut().enumerate() {
+                if matches!(e, abi::Telem::Param(n) if *n == name) {
+                    *e = lit.clone();
+                    null_nulls.push((at, name.clone()));
+                }
+            }
+        }
         None => {
             let args = with_value
                 .params
                 .iter()
-                .map(|p| match p.name == name {
-                    true => lit.clone(),
+                .enumerate()
+                .map(|(at, p)| match p.name == name {
+                    true => {
+                        null_nulls.push((at, name.clone()));
+                        lit.clone()
+                    }
                     false => abi::Telem::Param(p.name.clone()),
                 })
                 .collect();
@@ -1050,7 +1123,7 @@ fn expand(m: abi::Member) -> Vec<abi::Member> {
         }
         n.push_str("WithNull");
     }
-    let mut out = expand(with_value);
-    out.extend(expand(null));
+    let mut out = expand(with_value, nulls);
+    out.extend(expand(null, null_nulls));
     out
 }

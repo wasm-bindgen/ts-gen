@@ -153,11 +153,6 @@ struct Cli {
     #[arg(long = "promise-returns", value_enum, value_name = "MODE", default_value_t = PromiseReturns::Both)]
     promise_returns: PromiseReturns,
 
-    /// Report each type the IR zip reads from the parse in place of the
-    /// IR's.
-    #[arg(long = "zip-diffs", hide = true)]
-    zip_diffs: bool,
-
     /// Use wasm-bindgen's experimental per-monomorphization codegen for
     /// generic imports instead of erasing their type parameters to JsValue.
     #[arg(long = "experimental-generic-mono")]
@@ -302,7 +297,6 @@ fn main() -> Result<()> {
         .fallible(cli.fallible)
         .promise_returns(cli.promise_returns.into())
         .experimental_generic_mono(cli.experimental_generic_mono)
-        .zip_diffs(cli.zip_diffs)
         .strict_nullable(cli.strict_nullable)
         .exports(exports);
     if let Some(path) = &cli.error_type {

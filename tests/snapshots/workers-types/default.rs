@@ -992,21 +992,23 @@ pub mod web_assembly {
     }
     #[wasm_bindgen]
     extern "C" {
-        #[wasm_bindgen(js_namespace = "WebAssembly", js_name = "validate")]
-        fn __validate(bytes: super::BufferSource) -> bool;
-    }
-    pub fn validate(bytes: impl ::core::convert::Into<super::BufferSource>) -> bool {
-        __validate(bytes.into())
+        #[wasm_bindgen(js_namespace = "WebAssembly")]
+        pub fn validate(bytes: &ArrayBuffer) -> bool;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "validate", js_namespace = "WebAssembly")]
-        fn __try_validate(bytes: super::BufferSource) -> Result<bool, JsValue>;
+        pub fn try_validate(bytes: &ArrayBuffer) -> Result<bool, JsValue>;
     }
-    pub fn try_validate(
-        bytes: impl ::core::convert::Into<super::BufferSource>,
-    ) -> Result<bool, JsValue> {
-        __try_validate(bytes.into())
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = "validate", js_namespace = "WebAssembly")]
+        pub fn validate_with_typed_array(bytes: &Object) -> bool;
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "validate", js_namespace = "WebAssembly")]
+        pub fn try_validate_with_typed_array(bytes: &Object) -> Result<bool, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -1062,14 +1064,14 @@ extern "C" {
         ms_delay: f64,
     ) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, variadic, js_name = "setTimeout")]
-    pub fn set_timeout_with_function_and_ms_delay_and_args(
+    pub fn set_timeout_with_ms_delay_and_args(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
     ) -> f64;
     #[wasm_bindgen(method, variadic, catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_function_and_ms_delay_and_args(
+    pub fn try_set_timeout_with_ms_delay_and_args(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: Option<f64>,
@@ -1112,14 +1114,14 @@ extern "C" {
         ms_delay: f64,
     ) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, variadic, js_name = "setInterval")]
-    pub fn set_interval_with_function_and_ms_delay_and_args(
+    pub fn set_interval_with_ms_delay_and_args(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
     ) -> f64;
     #[wasm_bindgen(method, variadic, catch, js_name = "setInterval")]
-    pub fn try_set_interval_with_function_and_ms_delay_and_args(
+    pub fn try_set_interval_with_ms_delay_and_args(
         this: &ServiceWorkerGlobalScope,
         callback: &Function,
         ms_delay: Option<f64>,
@@ -2094,7 +2096,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(variadic, js_name = "setTimeout")]
-    pub fn set_timeout_with_function_and_ms_delay_and_args(
+    pub fn set_timeout_with_ms_delay_and_args(
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
@@ -2103,7 +2105,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "setTimeout")]
-    pub fn try_set_timeout_with_function_and_ms_delay_and_args(
+    pub fn try_set_timeout_with_ms_delay_and_args(
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
@@ -2161,7 +2163,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(variadic, js_name = "setInterval")]
-    pub fn set_interval_with_function_and_ms_delay_and_args(
+    pub fn set_interval_with_ms_delay_and_args(
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
@@ -2170,7 +2172,7 @@ extern "C" {
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(variadic, catch, js_name = "setInterval")]
-    pub fn try_set_interval_with_function_and_ms_delay_and_args(
+    pub fn try_set_interval_with_ms_delay_and_args(
         callback: &Function,
         ms_delay: Option<f64>,
         args: &[JsValue],
@@ -7478,30 +7480,6 @@ extern "C" {
     #[doc = ""]
     #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
     #[wasm_bindgen(method, catch, js_name = "importKey")]
-    pub async fn import_key_with_key_data(
-        this: &SubtleCrypto,
-        format: &str,
-        key_data: &JsonWebKey,
-        algorithm: &str,
-        extractable: bool,
-        key_usages: &[String],
-    ) -> Result<CryptoKey, JsValue>;
-    #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, js_name = "importKey")]
-    pub fn import_key_with_key_data_promise(
-        this: &SubtleCrypto,
-        format: &str,
-        key_data: &JsonWebKey,
-        algorithm: &str,
-        extractable: bool,
-        key_usages: &[String],
-    ) -> Promise<CryptoKey>;
-    #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
-    #[doc = ""]
-    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
-    #[wasm_bindgen(method, catch, js_name = "importKey")]
     pub async fn import_key_with_algorithm(
         this: &SubtleCrypto,
         format: &str,
@@ -7567,6 +7545,30 @@ extern "C" {
         format: &str,
         #[wasm_bindgen(slice = "copy")] key_data: &[u8],
         algorithm: &SubtleCryptoImportKeyAlgorithm,
+        extractable: bool,
+        key_usages: &[String],
+    ) -> Promise<CryptoKey>;
+    #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
+    #[wasm_bindgen(method, catch, js_name = "importKey")]
+    pub async fn import_key_with_key_data(
+        this: &SubtleCrypto,
+        format: &str,
+        key_data: &JsonWebKey,
+        algorithm: &str,
+        extractable: bool,
+        key_usages: &[String],
+    ) -> Result<CryptoKey, JsValue>;
+    #[doc = " The **`importKey()`** method of the SubtleCrypto interface imports a key: that is, it takes as input a key in an external, portable format and gives you a CryptoKey object that you can use in the Web Crypto API."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/SubtleCrypto/importKey)"]
+    #[wasm_bindgen(method, js_name = "importKey")]
+    pub fn import_key_with_key_data_promise(
+        this: &SubtleCrypto,
+        format: &str,
+        key_data: &JsonWebKey,
+        algorithm: &str,
         extractable: bool,
         key_usages: &[String],
     ) -> Promise<CryptoKey>;
@@ -9405,6 +9407,24 @@ extern "C" {
         this: &TextEncoder,
         input: &str,
         buffer: &Uint8Array,
+    ) -> Result<TextEncoderEncodeIntoResult, JsValue>;
+    #[doc = " The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns a dictionary object indicating the progress of the encoding."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)"]
+    #[wasm_bindgen(method, js_name = "encodeInto")]
+    pub fn encode_into_with_slice(
+        this: &TextEncoder,
+        input: &str,
+        #[wasm_bindgen(slice = "copy")] buffer: &[u8],
+    ) -> TextEncoderEncodeIntoResult;
+    #[doc = " The **`TextEncoder.encodeInto()`** method takes a string to encode and a destination Uint8Array to put resulting UTF-8 encoded text into, and returns a dictionary object indicating the progress of the encoding."]
+    #[doc = ""]
+    #[doc = " [MDN Reference](https://developer.mozilla.org/docs/Web/API/TextEncoder/encodeInto)"]
+    #[wasm_bindgen(method, catch, js_name = "encodeInto")]
+    pub fn try_encode_into_with_slice(
+        this: &TextEncoder,
+        input: &str,
+        #[wasm_bindgen(slice = "copy")] buffer: &[u8],
     ) -> Result<TextEncoderEncodeIntoResult, JsValue>;
     #[wasm_bindgen(method, getter)]
     pub fn encoding(this: &TextEncoder) -> String;
@@ -12139,118 +12159,6 @@ extern "C" {
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Promise<JsNullable<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_text(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_text_promise(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<JsNullable<JsString>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_json(this: &KVNamespace, key: &str, r#type: &str) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_json_promise(this: &KVNamespace, key: &str, r#type: &str) -> Promise;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_array_buffer(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<Option<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_array_buffer_promise(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<JsNullable<ArrayBuffer>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_stream(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<Option<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_stream_promise(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<JsNullable<ReadableStream>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_text_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<Option<String>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_text_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<JsNullable<JsString>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_json_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_json_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_array_buffer_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<Option<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_array_buffer_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<JsNullable<ArrayBuffer>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_stream_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<Option<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_stream_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<JsNullable<ReadableStream>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_text_with_slice(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_text_with_slice_promise(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Promise<Map<JsString, JsNullable<JsString>>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_json_with_slice(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Result<Map<JsString, JsValue>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
-    fn __get_json_with_slice_promise(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Promise<Map<JsString, JsValue>>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_slice(
         this: &KVNamespace,
         key: &[String],
@@ -12273,6 +12181,42 @@ extern "C" {
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Promise<Map<JsString, JsNullable<JsString>>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_text(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_text_promise(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<JsNullable<JsString>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_text_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_text_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<JsNullable<JsString>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_text_with_slice(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_text_with_slice_promise(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Promise<Map<JsString, JsNullable<JsString>>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_text_with_slice_and_options(
         this: &KVNamespace,
         key: &[String],
@@ -12284,6 +12228,34 @@ extern "C" {
         key: &[String],
         options: &KVNamespaceGetOptions,
     ) -> Promise<Map<JsString, JsNullable<JsString>>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_json(this: &KVNamespace, key: &str, arg1: &str) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_json_promise(this: &KVNamespace, key: &str, arg1: &str) -> Promise;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_json_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_json_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_json_with_slice(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Result<Map<JsString, JsValue>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_json_with_slice_promise(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json_with_slice_and_options(
         this: &KVNamespace,
@@ -12297,10 +12269,58 @@ extern "C" {
         options: &KVNamespaceGetOptions,
     ) -> Promise<Map<JsString, JsValue>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_array_buffer(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<Option<ArrayBuffer>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_array_buffer_promise(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<JsNullable<ArrayBuffer>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_array_buffer_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<Option<ArrayBuffer>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_array_buffer_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<JsNullable<ArrayBuffer>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_stream(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<Option<ReadableStream>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_stream_promise(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<JsNullable<ReadableStream>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_stream_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<Option<ReadableStream>, JsValue>;
+    #[wasm_bindgen(method, js_name = "get")]
+    fn __get_stream_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<JsNullable<ReadableStream>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json_typed<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KVNamespace,
         key: &str,
-        r#type: &str,
+        arg1: &str,
     ) -> Result<Option<ExpectedValue>, JsValue>
     where
         Option<ExpectedValue>: ::wasm_bindgen::convert::FromWasmAbi;
@@ -12308,7 +12328,7 @@ extern "C" {
     fn __get_json_typed_promise<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KVNamespace,
         key: &str,
-        r#type: &str,
+        arg1: &str,
     ) -> Promise<JsNullable<ExpectedValue>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json_with_options_typed<ExpectedValue: ::wasm_bindgen::JsGeneric>(
@@ -12328,13 +12348,13 @@ extern "C" {
     async fn __get_json_with_slice_typed<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KVNamespace,
         key: &[String],
-        r#type: &str,
+        arg1: &str,
     ) -> Result<Map<JsString, JsNullable<ExpectedValue>>, JsValue>;
     #[wasm_bindgen(method, js_name = "get")]
     fn __get_json_with_slice_typed_promise<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         this: &KVNamespace,
         key: &[String],
-        r#type: &str,
+        arg1: &str,
     ) -> Promise<Map<JsString, JsNullable<ExpectedValue>>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json_with_slice_and_options_typed<ExpectedValue: ::wasm_bindgen::JsGeneric>(
@@ -12525,126 +12545,6 @@ extern "C" {
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Promise<KVNamespaceGetWithMetadataResult<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_text(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_text_promise(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_json(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_json_promise(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_array_buffer(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_array_buffer_promise(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_stream(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_stream_promise(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_text_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_text_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_json_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_json_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_array_buffer_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_array_buffer_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_stream_with_options(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_stream_with_options_promise(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_text_with_slice(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_text_with_slice_promise(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString>>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_json_with_slice(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_json_with_slice_promise(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub async fn get_with_metadata_with_slice(
         this: &KVNamespace,
         key: &[String],
@@ -12667,6 +12567,42 @@ extern "C" {
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString>>>;
     #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_text(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<JsString>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_text_promise(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_text_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<JsString>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_text_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_text_with_slice(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString>>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_text_with_slice_promise(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString>>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     async fn __get_with_metadata_text_with_slice_and_options(
         this: &KVNamespace,
         key: &[String],
@@ -12679,6 +12615,42 @@ extern "C" {
         options: &KVNamespaceGetOptions,
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString>>>;
     #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_json(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_json_promise(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_json_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_json_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_json_with_slice(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_json_with_slice_promise(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     async fn __get_with_metadata_json_with_slice_and_options(
         this: &KVNamespace,
         key: &[String],
@@ -12690,6 +12662,54 @@ extern "C" {
         key: &[String],
         options: &KVNamespaceGetOptions,
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_array_buffer(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_array_buffer_promise(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_array_buffer_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_array_buffer_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_stream(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_stream_promise(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_stream_with_options(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_stream_with_options_promise(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>>;
     #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub async fn get_with_metadata_typed<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KVNamespace,
@@ -12712,148 +12732,6 @@ extern "C" {
         key: &str,
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Promise<KVNamespaceGetWithMetadataResult<JsString, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_text_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_text_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_json_typed<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_json_typed_promise<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_array_buffer_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_array_buffer_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_stream_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_stream_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        r#type: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_text_with_options_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_text_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_json_with_options_typed<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_json_with_options_typed_promise<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_array_buffer_with_options_typed<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_array_buffer_with_options_typed_promise<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_stream_with_options_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_stream_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_text_with_slice_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_text_with_slice_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>>;
-    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
-    async fn __get_with_metadata_json_with_slice_typed<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "getWithMetadata")]
-    fn __get_with_metadata_json_with_slice_typed_promise<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        this: &KVNamespace,
-        key: &[String],
-        r#type: &str,
-    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>>;
     #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     pub async fn get_with_metadata_with_slice_typed<Metadata: ::wasm_bindgen::JsGeneric>(
         this: &KVNamespace,
@@ -12881,6 +12759,42 @@ extern "C" {
         options: &PartialKvNamespaceGetOptionsUndefined,
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>>;
     #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_text_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_text_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString, Metadata>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_text_with_options_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<JsString, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_text_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<JsString, Metadata>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_text_with_slice_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_text_with_slice_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     async fn __get_with_metadata_text_with_slice_and_options_typed<
         Metadata: ::wasm_bindgen::JsGeneric,
     >(
@@ -12896,6 +12810,60 @@ extern "C" {
         key: &[String],
         options: &KVNamespaceGetOptions,
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_json_typed<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_json_typed_promise<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_json_with_options_typed<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_json_with_options_typed_promise<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_json_with_slice_typed<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_json_with_slice_typed_promise<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &[String],
+        arg1: &str,
+    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>>;
     #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
     async fn __get_with_metadata_json_with_slice_and_options_typed<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
@@ -12914,6 +12882,58 @@ extern "C" {
         key: &[String],
         options: &KVNamespaceGetOptions,
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_array_buffer_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_array_buffer_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_array_buffer_with_options_typed<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_array_buffer_with_options_typed_promise<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_stream_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_stream_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        arg1: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>>;
+    #[wasm_bindgen(method, catch, js_name = "getWithMetadata")]
+    async fn __get_with_metadata_stream_with_options_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue>;
+    #[wasm_bindgen(method, js_name = "getWithMetadata")]
+    fn __get_with_metadata_stream_with_options_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        this: &KVNamespace,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>>;
     #[wasm_bindgen(method, catch)]
     pub async fn delete(this: &KVNamespace, key: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "delete")]
@@ -12925,24 +12945,6 @@ impl KVNamespace {
     }
     pub fn get_text_promise(&self, key: &str) -> Promise<JsNullable<JsString>> {
         self.__get_text_promise(key, "text")
-    }
-    pub async fn get_json(&self, key: &str) -> Result<JsValue, JsValue> {
-        self.__get_json(key, "json").await
-    }
-    pub fn get_json_promise(&self, key: &str) -> Promise {
-        self.__get_json_promise(key, "json")
-    }
-    pub async fn get_array_buffer(&self, key: &str) -> Result<Option<ArrayBuffer>, JsValue> {
-        self.__get_array_buffer(key, "arrayBuffer").await
-    }
-    pub fn get_array_buffer_promise(&self, key: &str) -> Promise<JsNullable<ArrayBuffer>> {
-        self.__get_array_buffer_promise(key, "arrayBuffer")
-    }
-    pub async fn get_stream(&self, key: &str) -> Result<Option<ReadableStream>, JsValue> {
-        self.__get_stream(key, "stream").await
-    }
-    pub fn get_stream_promise(&self, key: &str) -> Promise<JsNullable<ReadableStream>> {
-        self.__get_stream_promise(key, "stream")
     }
     pub async fn get_text_with_options(
         &self,
@@ -12977,108 +12979,6 @@ impl KVNamespace {
         );
         self.__get_text_with_options_promise(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
     }
-    pub async fn get_json_with_options(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<JsValue, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("json"),
-        );
-        self.__get_json_with_options(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
-            .await
-    }
-    pub fn get_json_with_options_promise(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("json"),
-        );
-        self.__get_json_with_options_promise(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
-    }
-    pub async fn get_array_buffer_with_options(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<Option<ArrayBuffer>, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
-        );
-        self.__get_array_buffer_with_options(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
-            .await
-    }
-    pub fn get_array_buffer_with_options_promise(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<JsNullable<ArrayBuffer>> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
-        );
-        self.__get_array_buffer_with_options_promise(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-    }
-    pub async fn get_stream_with_options(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<Option<ReadableStream>, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("stream"),
-        );
-        self.__get_stream_with_options(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
-            .await
-    }
-    pub fn get_stream_with_options_promise(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<JsNullable<ReadableStream>> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("stream"),
-        );
-        self.__get_stream_with_options_promise(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
-    }
     pub async fn get_text_with_slice(
         &self,
         key: &[String],
@@ -13090,15 +12990,6 @@ impl KVNamespace {
         key: &[String],
     ) -> Promise<Map<JsString, JsNullable<JsString>>> {
         self.__get_text_with_slice_promise(key, "text")
-    }
-    pub async fn get_json_with_slice(
-        &self,
-        key: &[String],
-    ) -> Result<Map<JsString, JsValue>, JsValue> {
-        self.__get_json_with_slice(key, "json").await
-    }
-    pub fn get_json_with_slice_promise(&self, key: &[String]) -> Promise<Map<JsString, JsValue>> {
-        self.__get_json_with_slice_promise(key, "json")
     }
     pub async fn get_text_with_slice_and_options(
         &self,
@@ -13136,6 +13027,54 @@ impl KVNamespace {
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
     }
+    pub async fn get_json(&self, key: &str) -> Result<JsValue, JsValue> {
+        self.__get_json(key, "json").await
+    }
+    pub fn get_json_promise(&self, key: &str) -> Promise {
+        self.__get_json_promise(key, "json")
+    }
+    pub async fn get_json_with_options(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<JsValue, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("json"),
+        );
+        self.__get_json_with_options(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
+            .await
+    }
+    pub fn get_json_with_options_promise(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("json"),
+        );
+        self.__get_json_with_options_promise(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
+    }
+    pub async fn get_json_with_slice(
+        &self,
+        key: &[String],
+    ) -> Result<Map<JsString, JsValue>, JsValue> {
+        self.__get_json_with_slice(key, "json").await
+    }
+    pub fn get_json_with_slice_promise(&self, key: &[String]) -> Promise<Map<JsString, JsValue>> {
+        self.__get_json_with_slice_promise(key, "json")
+    }
     pub async fn get_json_with_slice_and_options(
         &self,
         key: &[String],
@@ -13171,6 +13110,87 @@ impl KVNamespace {
             key,
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
+    }
+    pub async fn get_array_buffer(&self, key: &str) -> Result<Option<ArrayBuffer>, JsValue> {
+        self.__get_array_buffer(key, "arrayBuffer").await
+    }
+    pub fn get_array_buffer_promise(&self, key: &str) -> Promise<JsNullable<ArrayBuffer>> {
+        self.__get_array_buffer_promise(key, "arrayBuffer")
+    }
+    pub async fn get_array_buffer_with_options(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<Option<ArrayBuffer>, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
+        );
+        self.__get_array_buffer_with_options(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
+            .await
+    }
+    pub fn get_array_buffer_with_options_promise(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<JsNullable<ArrayBuffer>> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
+        );
+        self.__get_array_buffer_with_options_promise(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+    }
+    pub async fn get_stream(&self, key: &str) -> Result<Option<ReadableStream>, JsValue> {
+        self.__get_stream(key, "stream").await
+    }
+    pub fn get_stream_promise(&self, key: &str) -> Promise<JsNullable<ReadableStream>> {
+        self.__get_stream_promise(key, "stream")
+    }
+    pub async fn get_stream_with_options(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<Option<ReadableStream>, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("stream"),
+        );
+        self.__get_stream_with_options(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
+            .await
+    }
+    pub fn get_stream_with_options_promise(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<JsNullable<ReadableStream>> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("stream"),
+        );
+        self.__get_stream_with_options_promise(key, ::wasm_bindgen::JsCast::unchecked_ref(&options))
     }
     pub async fn get_json_typed<ExpectedValue: ::wasm_bindgen::JsGeneric>(
         &self,
@@ -13291,43 +13311,6 @@ impl KVNamespace {
     ) -> Promise<KVNamespaceGetWithMetadataResult<JsString>> {
         self.__get_with_metadata_text_promise(key, "text")
     }
-    pub async fn get_with_metadata_json(
-        &self,
-        key: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue> {
-        self.__get_with_metadata_json(key, "json").await
-    }
-    pub fn get_with_metadata_json_promise(
-        &self,
-        key: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult> {
-        self.__get_with_metadata_json_promise(key, "json")
-    }
-    pub async fn get_with_metadata_array_buffer(
-        &self,
-        key: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue> {
-        self.__get_with_metadata_array_buffer(key, "arrayBuffer")
-            .await
-    }
-    pub fn get_with_metadata_array_buffer_promise(
-        &self,
-        key: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>> {
-        self.__get_with_metadata_array_buffer_promise(key, "arrayBuffer")
-    }
-    pub async fn get_with_metadata_stream(
-        &self,
-        key: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue> {
-        self.__get_with_metadata_stream(key, "stream").await
-    }
-    pub fn get_with_metadata_stream_promise(
-        &self,
-        key: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>> {
-        self.__get_with_metadata_stream_promise(key, "stream")
-    }
     pub async fn get_with_metadata_text_with_options(
         &self,
         key: &str,
@@ -13367,123 +13350,6 @@ impl KVNamespace {
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
     }
-    pub async fn get_with_metadata_json_with_options(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("json"),
-        );
-        self.__get_with_metadata_json_with_options(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-        .await
-    }
-    pub fn get_with_metadata_json_with_options_promise(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("json"),
-        );
-        self.__get_with_metadata_json_with_options_promise(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-    }
-    pub async fn get_with_metadata_array_buffer_with_options(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
-        );
-        self.__get_with_metadata_array_buffer_with_options(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-        .await
-    }
-    pub fn get_with_metadata_array_buffer_with_options_promise(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
-        );
-        self.__get_with_metadata_array_buffer_with_options_promise(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-    }
-    pub async fn get_with_metadata_stream_with_options(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("stream"),
-        );
-        self.__get_with_metadata_stream_with_options(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-        .await
-    }
-    pub fn get_with_metadata_stream_with_options_promise(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("stream"),
-        );
-        self.__get_with_metadata_stream_with_options_promise(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-    }
     pub async fn get_with_metadata_text_with_slice(
         &self,
         key: &[String],
@@ -13495,18 +13361,6 @@ impl KVNamespace {
         key: &[String],
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString>>> {
         self.__get_with_metadata_text_with_slice_promise(key, "text")
-    }
-    pub async fn get_with_metadata_json_with_slice(
-        &self,
-        key: &[String],
-    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult>, JsValue> {
-        self.__get_with_metadata_json_with_slice(key, "json").await
-    }
-    pub fn get_with_metadata_json_with_slice_promise(
-        &self,
-        key: &[String],
-    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult>> {
-        self.__get_with_metadata_json_with_slice_promise(key, "json")
     }
     pub async fn get_with_metadata_text_with_slice_and_options(
         &self,
@@ -13547,6 +13401,69 @@ impl KVNamespace {
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
     }
+    pub async fn get_with_metadata_json(
+        &self,
+        key: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue> {
+        self.__get_with_metadata_json(key, "json").await
+    }
+    pub fn get_with_metadata_json_promise(
+        &self,
+        key: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult> {
+        self.__get_with_metadata_json_promise(key, "json")
+    }
+    pub async fn get_with_metadata_json_with_options(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("json"),
+        );
+        self.__get_with_metadata_json_with_options(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+        .await
+    }
+    pub fn get_with_metadata_json_with_options_promise(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("json"),
+        );
+        self.__get_with_metadata_json_with_options_promise(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+    }
+    pub async fn get_with_metadata_json_with_slice(
+        &self,
+        key: &[String],
+    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult>, JsValue> {
+        self.__get_with_metadata_json_with_slice(key, "json").await
+    }
+    pub fn get_with_metadata_json_with_slice_promise(
+        &self,
+        key: &[String],
+    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult>> {
+        self.__get_with_metadata_json_with_slice_promise(key, "json")
+    }
     pub async fn get_with_metadata_json_with_slice_and_options(
         &self,
         key: &[String],
@@ -13586,6 +13503,109 @@ impl KVNamespace {
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
     }
+    pub async fn get_with_metadata_array_buffer(
+        &self,
+        key: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue> {
+        self.__get_with_metadata_array_buffer(key, "arrayBuffer")
+            .await
+    }
+    pub fn get_with_metadata_array_buffer_promise(
+        &self,
+        key: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>> {
+        self.__get_with_metadata_array_buffer_promise(key, "arrayBuffer")
+    }
+    pub async fn get_with_metadata_array_buffer_with_options(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer>, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
+        );
+        self.__get_with_metadata_array_buffer_with_options(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+        .await
+    }
+    pub fn get_with_metadata_array_buffer_with_options_promise(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer>> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
+        );
+        self.__get_with_metadata_array_buffer_with_options_promise(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+    }
+    pub async fn get_with_metadata_stream(
+        &self,
+        key: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue> {
+        self.__get_with_metadata_stream(key, "stream").await
+    }
+    pub fn get_with_metadata_stream_promise(
+        &self,
+        key: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>> {
+        self.__get_with_metadata_stream_promise(key, "stream")
+    }
+    pub async fn get_with_metadata_stream_with_options(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream>, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("stream"),
+        );
+        self.__get_with_metadata_stream_with_options(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+        .await
+    }
+    pub fn get_with_metadata_stream_with_options_promise(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream>> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("stream"),
+        );
+        self.__get_with_metadata_stream_with_options_promise(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+    }
     pub async fn get_with_metadata_text_typed<Metadata: ::wasm_bindgen::JsGeneric>(
         &self,
         key: &str,
@@ -13597,49 +13617,6 @@ impl KVNamespace {
         key: &str,
     ) -> Promise<KVNamespaceGetWithMetadataResult<JsString, Metadata>> {
         self.__get_with_metadata_text_typed_promise(key, "text")
-    }
-    pub async fn get_with_metadata_json_typed<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue> {
-        self.__get_with_metadata_json_typed(key, "json").await
-    }
-    pub fn get_with_metadata_json_typed_promise<
-        ExpectedValue: ::wasm_bindgen::JsGeneric,
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>> {
-        self.__get_with_metadata_json_typed_promise(key, "json")
-    }
-    pub async fn get_with_metadata_array_buffer_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        &self,
-        key: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue> {
-        self.__get_with_metadata_array_buffer_typed(key, "arrayBuffer")
-            .await
-    }
-    pub fn get_with_metadata_array_buffer_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        &self,
-        key: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>> {
-        self.__get_with_metadata_array_buffer_typed_promise(key, "arrayBuffer")
-    }
-    pub async fn get_with_metadata_stream_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        &self,
-        key: &str,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue> {
-        self.__get_with_metadata_stream_typed(key, "stream").await
-    }
-    pub fn get_with_metadata_stream_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        &self,
-        key: &str,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>> {
-        self.__get_with_metadata_stream_typed_promise(key, "stream")
     }
     pub async fn get_with_metadata_text_with_options_typed<Metadata: ::wasm_bindgen::JsGeneric>(
         &self,
@@ -13681,6 +13658,80 @@ impl KVNamespace {
             key,
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
+    }
+    pub async fn get_with_metadata_text_with_slice_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        &self,
+        key: &[String],
+    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue> {
+        self.__get_with_metadata_text_with_slice_typed(key, "text")
+            .await
+    }
+    pub fn get_with_metadata_text_with_slice_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        &self,
+        key: &[String],
+    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>> {
+        self.__get_with_metadata_text_with_slice_typed_promise(key, "text")
+    }
+    pub async fn get_with_metadata_text_with_slice_and_options_typed<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &[String],
+        options: &KVNamespaceGetOptions,
+    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("text"),
+        );
+        self.__get_with_metadata_text_with_slice_and_options_typed(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+        .await
+    }
+    pub fn get_with_metadata_text_with_slice_and_options_typed_promise<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &[String],
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("text"),
+        );
+        self.__get_with_metadata_text_with_slice_and_options_typed_promise(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+    }
+    pub async fn get_with_metadata_json_typed<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>, JsValue> {
+        self.__get_with_metadata_json_typed(key, "json").await
+    }
+    pub fn get_with_metadata_json_typed_promise<
+        ExpectedValue: ::wasm_bindgen::JsGeneric,
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>> {
+        self.__get_with_metadata_json_typed_promise(key, "json")
     }
     pub async fn get_with_metadata_json_with_options_typed<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
@@ -13727,105 +13778,6 @@ impl KVNamespace {
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
     }
-    pub async fn get_with_metadata_array_buffer_with_options_typed<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
-        );
-        self.__get_with_metadata_array_buffer_with_options_typed(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-        .await
-    }
-    pub fn get_with_metadata_array_buffer_with_options_typed_promise<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
-        );
-        self.__get_with_metadata_array_buffer_with_options_typed_promise(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-    }
-    pub async fn get_with_metadata_stream_with_options_typed<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("stream"),
-        );
-        self.__get_with_metadata_stream_with_options_typed(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-        .await
-    }
-    pub fn get_with_metadata_stream_with_options_typed_promise<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &str,
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("stream"),
-        );
-        self.__get_with_metadata_stream_with_options_typed_promise(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-    }
-    pub async fn get_with_metadata_text_with_slice_typed<Metadata: ::wasm_bindgen::JsGeneric>(
-        &self,
-        key: &[String],
-    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue> {
-        self.__get_with_metadata_text_with_slice_typed(key, "text")
-            .await
-    }
-    pub fn get_with_metadata_text_with_slice_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
-        &self,
-        key: &[String],
-    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>> {
-        self.__get_with_metadata_text_with_slice_typed_promise(key, "text")
-    }
     pub async fn get_with_metadata_json_with_slice_typed<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
         Metadata: ::wasm_bindgen::JsGeneric,
@@ -13845,49 +13797,6 @@ impl KVNamespace {
         key: &[String],
     ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<ExpectedValue, Metadata>>> {
         self.__get_with_metadata_json_with_slice_typed_promise(key, "json")
-    }
-    pub async fn get_with_metadata_text_with_slice_and_options_typed<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &[String],
-        options: &KVNamespaceGetOptions,
-    ) -> Result<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>, JsValue> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("text"),
-        );
-        self.__get_with_metadata_text_with_slice_and_options_typed(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
-        .await
-    }
-    pub fn get_with_metadata_text_with_slice_and_options_typed_promise<
-        Metadata: ::wasm_bindgen::JsGeneric,
-    >(
-        &self,
-        key: &[String],
-        options: &KVNamespaceGetOptions,
-    ) -> Promise<Map<JsString, KVNamespaceGetWithMetadataResult<JsString, Metadata>>> {
-        let options: ::js_sys::Object = ::js_sys::Object::assign(
-            &::js_sys::Object::new(),
-            ::wasm_bindgen::JsCast::unchecked_ref(options),
-        );
-        let _ = ::js_sys::Reflect::set_str(
-            &options,
-            &::js_sys::JsString::from("type"),
-            &::wasm_bindgen::JsValue::from_str("text"),
-        );
-        self.__get_with_metadata_text_with_slice_and_options_typed_promise(
-            key,
-            ::wasm_bindgen::JsCast::unchecked_ref(&options),
-        )
     }
     pub async fn get_with_metadata_json_with_slice_and_options_typed<
         ExpectedValue: ::wasm_bindgen::JsGeneric,
@@ -13931,6 +13840,117 @@ impl KVNamespace {
             &::wasm_bindgen::JsValue::from_str("json"),
         );
         self.__get_with_metadata_json_with_slice_and_options_typed_promise(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+    }
+    pub async fn get_with_metadata_array_buffer_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        &self,
+        key: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue> {
+        self.__get_with_metadata_array_buffer_typed(key, "arrayBuffer")
+            .await
+    }
+    pub fn get_with_metadata_array_buffer_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        &self,
+        key: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>> {
+        self.__get_with_metadata_array_buffer_typed_promise(key, "arrayBuffer")
+    }
+    pub async fn get_with_metadata_array_buffer_with_options_typed<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
+        );
+        self.__get_with_metadata_array_buffer_with_options_typed(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+        .await
+    }
+    pub fn get_with_metadata_array_buffer_with_options_typed_promise<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ArrayBuffer, Metadata>> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("arrayBuffer"),
+        );
+        self.__get_with_metadata_array_buffer_with_options_typed_promise(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+    }
+    pub async fn get_with_metadata_stream_typed<Metadata: ::wasm_bindgen::JsGeneric>(
+        &self,
+        key: &str,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue> {
+        self.__get_with_metadata_stream_typed(key, "stream").await
+    }
+    pub fn get_with_metadata_stream_typed_promise<Metadata: ::wasm_bindgen::JsGeneric>(
+        &self,
+        key: &str,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>> {
+        self.__get_with_metadata_stream_typed_promise(key, "stream")
+    }
+    pub async fn get_with_metadata_stream_with_options_typed<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Result<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>, JsValue> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("stream"),
+        );
+        self.__get_with_metadata_stream_with_options_typed(
+            key,
+            ::wasm_bindgen::JsCast::unchecked_ref(&options),
+        )
+        .await
+    }
+    pub fn get_with_metadata_stream_with_options_typed_promise<
+        Metadata: ::wasm_bindgen::JsGeneric,
+    >(
+        &self,
+        key: &str,
+        options: &KVNamespaceGetOptions,
+    ) -> Promise<KVNamespaceGetWithMetadataResult<ReadableStream, Metadata>> {
+        let options: ::js_sys::Object = ::js_sys::Object::assign(
+            &::js_sys::Object::new(),
+            ::wasm_bindgen::JsCast::unchecked_ref(options),
+        );
+        let _ = ::js_sys::Reflect::set_str(
+            &options,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("stream"),
+        );
+        self.__get_with_metadata_stream_with_options_typed_promise(
             key,
             ::wasm_bindgen::JsCast::unchecked_ref(&options),
         )
@@ -14836,6 +14856,18 @@ extern "C" {
         value: &ReadableStream<R>,
     ) -> Promise<JsNullable<R2Object>>;
     #[wasm_bindgen(method, catch, js_name = "put")]
+    async fn __put_with_null(
+        this: &R2Bucket,
+        key: &str,
+        value: &::wasm_bindgen::JsValue,
+    ) -> Result<Option<R2Object>, JsValue>;
+    #[wasm_bindgen(method, js_name = "put")]
+    fn __put_with_null_promise(
+        this: &R2Bucket,
+        key: &str,
+        value: &::wasm_bindgen::JsValue,
+    ) -> Promise<JsNullable<R2Object>>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_array_buffer(
         this: &R2Bucket,
         key: &str,
@@ -14896,18 +14928,6 @@ extern "C" {
         value: &Blob,
     ) -> Promise<JsNullable<R2Object>>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    async fn __put_with_null(
-        this: &R2Bucket,
-        key: &str,
-        value: &::wasm_bindgen::JsValue,
-    ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
-    fn __put_with_null_promise(
-        this: &R2Bucket,
-        key: &str,
-        value: &::wasm_bindgen::JsValue,
-    ) -> Promise<JsNullable<R2Object>>;
-    #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_readable_stream_and_r2_bucket_put_options<R: ::wasm_bindgen::JsGeneric>(
         this: &R2Bucket,
         key: &str,
@@ -14921,6 +14941,20 @@ extern "C" {
         this: &R2Bucket,
         key: &str,
         value: &ReadableStream<R>,
+        options: &R2BucketPutOptions,
+    ) -> Promise<JsNullable<R2Object>>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    async fn __put_with_null_and_r2_bucket_put_options(
+        this: &R2Bucket,
+        key: &str,
+        value: &::wasm_bindgen::JsValue,
+        options: &R2BucketPutOptions,
+    ) -> Result<Option<R2Object>, JsValue>;
+    #[wasm_bindgen(method, js_name = "put")]
+    fn __put_with_null_and_r2_bucket_put_options_promise(
+        this: &R2Bucket,
+        key: &str,
+        value: &::wasm_bindgen::JsValue,
         options: &R2BucketPutOptions,
     ) -> Promise<JsNullable<R2Object>>;
     #[wasm_bindgen(method, catch, js_name = "put")]
@@ -14994,20 +15028,6 @@ extern "C" {
         options: &R2BucketPutOptions,
     ) -> Promise<JsNullable<R2Object>>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    async fn __put_with_null_and_r2_bucket_put_options(
-        this: &R2Bucket,
-        key: &str,
-        value: &::wasm_bindgen::JsValue,
-        options: &R2BucketPutOptions,
-    ) -> Result<Option<R2Object>, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
-    fn __put_with_null_and_r2_bucket_put_options_promise(
-        this: &R2Bucket,
-        key: &str,
-        value: &::wasm_bindgen::JsValue,
-        options: &R2BucketPutOptions,
-    ) -> Promise<JsNullable<R2Object>>;
-    #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_readable_stream_and_r2_put_options<R: ::wasm_bindgen::JsGeneric>(
         this: &R2Bucket,
         key: &str,
@@ -15019,6 +15039,20 @@ extern "C" {
         this: &R2Bucket,
         key: &str,
         value: &ReadableStream<R>,
+        options: &R2PutOptions,
+    ) -> Promise<R2Object>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    async fn __put_with_null_and_r2_put_options(
+        this: &R2Bucket,
+        key: &str,
+        value: &::wasm_bindgen::JsValue,
+        options: &R2PutOptions,
+    ) -> Result<R2Object, JsValue>;
+    #[wasm_bindgen(method, js_name = "put")]
+    fn __put_with_null_and_r2_put_options_promise(
+        this: &R2Bucket,
+        key: &str,
+        value: &::wasm_bindgen::JsValue,
         options: &R2PutOptions,
     ) -> Promise<R2Object>;
     #[wasm_bindgen(method, catch, js_name = "put")]
@@ -15089,20 +15123,6 @@ extern "C" {
         this: &R2Bucket,
         key: &str,
         value: &Blob,
-        options: &R2PutOptions,
-    ) -> Promise<R2Object>;
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    async fn __put_with_null_and_r2_put_options(
-        this: &R2Bucket,
-        key: &str,
-        value: &::wasm_bindgen::JsValue,
-        options: &R2PutOptions,
-    ) -> Result<R2Object, JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
-    fn __put_with_null_and_r2_put_options_promise(
-        this: &R2Bucket,
-        key: &str,
-        value: &::wasm_bindgen::JsValue,
         options: &R2PutOptions,
     ) -> Promise<R2Object>;
     #[wasm_bindgen(method, catch, js_name = "createMultipartUpload")]
@@ -23238,7 +23258,7 @@ extern "C" {
         this: &AiTextGenerationOutput,
     ) -> Option<Vec<AiTextGenerationToolLegacyOutput>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tool_calls(this: &AiTextGenerationOutput, val: &JsValue);
+    pub fn set_tool_calls(this: &AiTextGenerationOutput, val: &[AiTextGenerationToolLegacyOutput]);
     #[wasm_bindgen(method, getter)]
     pub fn usage(this: &AiTextGenerationOutput) -> Option<UsageTags>;
     #[wasm_bindgen(method, setter)]
@@ -23267,7 +23287,7 @@ impl AiTextGenerationOutputBuilder {
         self.inner.set_response(val);
         self
     }
-    pub fn tool_calls(self, val: &JsValue) -> Self {
+    pub fn tool_calls(self, val: &[AiTextGenerationToolLegacyOutput]) -> Self {
         self.inner.set_tool_calls(val);
         self
     }
@@ -42134,7 +42154,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "botManagement")]
     pub fn set_bot_management<HostMetadata: ::wasm_bindgen::JsGeneric>(
         this: &IncomingRequestCfProperties<HostMetadata>,
-        val: &JsValue,
+        val: &IncomingRequestCfPropertiesBotManagementBase,
     );
     #[doc = " Custom metadata set per-host in [Cloudflare for SaaS](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/)."]
     #[doc = ""]
@@ -42382,7 +42402,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_0_typed(
@@ -42455,7 +42475,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_0_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -42528,7 +42548,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_1_typed(
@@ -42601,7 +42621,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_1_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -42674,7 +42694,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_2_typed(
@@ -42747,7 +42767,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_2_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -42820,7 +42840,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_3_typed(
@@ -42893,7 +42913,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_3_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -42966,7 +42986,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_4_typed(
@@ -43039,7 +43059,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_4_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -43112,7 +43132,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_5_typed(
@@ -43185,7 +43205,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfProperties<HostMetadata> {
         Self::builder_5_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -43258,7 +43278,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43332,7 +43352,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43408,7 +43428,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43482,7 +43502,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43558,7 +43578,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43632,7 +43652,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43708,7 +43728,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43782,7 +43802,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43858,7 +43878,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -43932,7 +43952,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -44008,7 +44028,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -44082,7 +44102,7 @@ impl<HostMetadata: ::wasm_bindgen::JsGeneric> IncomingRequestCfProperties<HostMe
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<HostMetadata> {
         let inner: IncomingRequestCfProperties<HostMetadata> =
@@ -44160,7 +44180,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> Self {
         Self::new_0_typed(
@@ -44232,7 +44252,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_0_typed(
@@ -44304,7 +44324,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Self {
         Self::new_0_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -44376,7 +44396,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_0_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -44448,7 +44468,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> Self {
         Self::new_1_typed(
@@ -44520,7 +44540,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_1_typed(
@@ -44592,7 +44612,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Self {
         Self::new_1_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -44664,7 +44684,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_1_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -44736,7 +44756,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> Self {
         Self::new_2_typed(
@@ -44808,7 +44828,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_2_typed(
@@ -44880,7 +44900,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Self {
         Self::new_2_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -44952,7 +44972,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_2_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -45024,7 +45044,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> Self {
         Self::new_3_typed(
@@ -45096,7 +45116,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_3_typed(
@@ -45168,7 +45188,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Self {
         Self::new_3_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -45240,7 +45260,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_3_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -45312,7 +45332,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> Self {
         Self::new_4_typed(
@@ -45384,7 +45404,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_4_typed(
@@ -45456,7 +45476,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Self {
         Self::new_4_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -45528,7 +45548,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_4_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -45600,7 +45620,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> Self {
         Self::new_5_typed(
@@ -45672,7 +45692,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuth,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_5_typed(
@@ -45744,7 +45764,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> Self {
         Self::new_5_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -45816,7 +45836,7 @@ impl IncomingRequestCfProperties<JsValue> {
         tls_version: &str,
         tls_cipher: &str,
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
         tls_client_auth: &IncomingRequestCfPropertiesTLSClientAuthPlaceholder,
     ) -> IncomingRequestCfPropertiesBuilder<JsValue> {
         Self::builder_5_with_incoming_request_cf_properties_tls_client_auth_placeholder_typed(
@@ -46793,7 +46813,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "botManagement")]
     pub fn set_bot_management(
         this: &IncomingRequestCfPropertiesBotManagementEnterprise,
-        val: &JsValue,
+        val: &IncomingRequestCfPropertiesBotManagementBase,
     );
 }
 impl IncomingRequestCfPropertiesBotManagementEnterprise {
@@ -46803,7 +46823,7 @@ impl IncomingRequestCfPropertiesBotManagementEnterprise {
     #[doc = " * `bot_management` - Results of Cloudflare's Bot Management analysis"]
     pub fn new(
         client_trust_score: f64,
-        bot_management: &JsValue,
+        bot_management: &IncomingRequestCfPropertiesBotManagementBase,
     ) -> IncomingRequestCfPropertiesBotManagementEnterprise {
         let inner: IncomingRequestCfPropertiesBotManagementEnterprise =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -69475,7 +69495,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn images(this: &ConversionOptionsHtml) -> Option<EmbeddedImageConversionOptions>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_images(this: &ConversionOptionsHtml, val: &JsValue);
+    pub fn set_images(this: &ConversionOptionsHtml, val: &EmbeddedImageConversionOptions);
     #[wasm_bindgen(method, getter)]
     pub fn hostname(this: &ConversionOptionsHtml) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -69504,7 +69524,7 @@ pub struct ConversionOptionsHtmlBuilder {
     inner: ConversionOptionsHtml,
 }
 impl ConversionOptionsHtmlBuilder {
-    pub fn images(self, val: &JsValue) -> Self {
+    pub fn images(self, val: &EmbeddedImageConversionOptions) -> Self {
         self.inner.set_images(val);
         self
     }
@@ -70194,7 +70214,7 @@ pub enum ResponsesInputConversationKind {
 #[derive(Clone, Debug)]
 pub enum StrOrResponseInputItemArray {
     String(String),
-    ResponseInput(Vec<Object>),
+    VecOfResponseInputItem(Vec<Object>),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70236,7 +70256,7 @@ pub enum ResponsesOutputTruncation {
 #[derive(Clone, Debug)]
 pub enum StrOrResponseInputContentArray {
     String(String),
-    ResponseInputMessageContentList(Vec<Object>),
+    VecOfResponseInputContent(Vec<Object>),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70328,7 +70348,7 @@ pub enum ResponseInputImageContentDetail {
 #[derive(Clone, Debug)]
 pub enum ResponseInputItemFunctionCallOutputKind {
     String(String),
-    ResponseFunctionCallOutputItemList(Vec<Object>),
+    VecOfResponseFunctionCallOutputItem(Vec<Object>),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70905,9 +70925,257 @@ pub enum RequestInitCfPropertiesImageFlip {
     Hv = "hv",
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Iso3166Alpha2CodeOrT1 {
-    Iso3166Alpha2Code(Iso3166Alpha2Code),
+    Ad = "AD",
+    Ae = "AE",
+    Af = "AF",
+    Ag = "AG",
+    Ai = "AI",
+    Al = "AL",
+    Am = "AM",
+    Ao = "AO",
+    Aq = "AQ",
+    Ar = "AR",
+    As = "AS",
+    At = "AT",
+    Au = "AU",
+    Aw = "AW",
+    Ax = "AX",
+    Az = "AZ",
+    Ba = "BA",
+    Bb = "BB",
+    Bd = "BD",
+    Be = "BE",
+    Bf = "BF",
+    Bg = "BG",
+    Bh = "BH",
+    Bi = "BI",
+    Bj = "BJ",
+    Bl = "BL",
+    Bm = "BM",
+    Bn = "BN",
+    Bo = "BO",
+    Bq = "BQ",
+    Br = "BR",
+    Bs = "BS",
+    Bt = "BT",
+    Bv = "BV",
+    Bw = "BW",
+    By = "BY",
+    Bz = "BZ",
+    Ca = "CA",
+    Cc = "CC",
+    Cd = "CD",
+    Cf = "CF",
+    Cg = "CG",
+    Ch = "CH",
+    Ci = "CI",
+    Ck = "CK",
+    Cl = "CL",
+    Cm = "CM",
+    Cn = "CN",
+    Co = "CO",
+    Cr = "CR",
+    Cu = "CU",
+    Cv = "CV",
+    Cw = "CW",
+    Cx = "CX",
+    Cy = "CY",
+    Cz = "CZ",
+    De = "DE",
+    Dj = "DJ",
+    Dk = "DK",
+    Dm = "DM",
+    Do = "DO",
+    Dz = "DZ",
+    Ec = "EC",
+    Ee = "EE",
+    Eg = "EG",
+    Eh = "EH",
+    Er = "ER",
+    Es = "ES",
+    Et = "ET",
+    Fi = "FI",
+    Fj = "FJ",
+    Fk = "FK",
+    Fm = "FM",
+    Fo = "FO",
+    Fr = "FR",
+    Ga = "GA",
+    Gb = "GB",
+    Gd = "GD",
+    Ge = "GE",
+    Gf = "GF",
+    Gg = "GG",
+    Gh = "GH",
+    Gi = "GI",
+    Gl = "GL",
+    Gm = "GM",
+    Gn = "GN",
+    Gp = "GP",
+    Gq = "GQ",
+    Gr = "GR",
+    Gs = "GS",
+    Gt = "GT",
+    Gu = "GU",
+    Gw = "GW",
+    Gy = "GY",
+    Hk = "HK",
+    Hm = "HM",
+    Hn = "HN",
+    Hr = "HR",
+    Ht = "HT",
+    Hu = "HU",
+    Id = "ID",
+    Ie = "IE",
+    Il = "IL",
+    Im = "IM",
+    In = "IN",
+    Io = "IO",
+    Iq = "IQ",
+    Ir = "IR",
+    Is = "IS",
+    It = "IT",
+    Je = "JE",
+    Jm = "JM",
+    Jo = "JO",
+    Jp = "JP",
+    Ke = "KE",
+    Kg = "KG",
+    Kh = "KH",
+    Ki = "KI",
+    Km = "KM",
+    Kn = "KN",
+    Kp = "KP",
+    Kr = "KR",
+    Kw = "KW",
+    Ky = "KY",
+    Kz = "KZ",
+    La = "LA",
+    Lb = "LB",
+    Lc = "LC",
+    Li = "LI",
+    Lk = "LK",
+    Lr = "LR",
+    Ls = "LS",
+    Lt = "LT",
+    Lu = "LU",
+    Lv = "LV",
+    Ly = "LY",
+    Ma = "MA",
+    Mc = "MC",
+    Md = "MD",
+    Me = "ME",
+    Mf = "MF",
+    Mg = "MG",
+    Mh = "MH",
+    Mk = "MK",
+    Ml = "ML",
+    Mm = "MM",
+    Mn = "MN",
+    Mo = "MO",
+    Mp = "MP",
+    Mq = "MQ",
+    Mr = "MR",
+    Ms = "MS",
+    Mt = "MT",
+    Mu = "MU",
+    Mv = "MV",
+    Mw = "MW",
+    Mx = "MX",
+    My = "MY",
+    Mz = "MZ",
+    Na = "NA",
+    Nc = "NC",
+    Ne = "NE",
+    Nf = "NF",
+    Ng = "NG",
+    Ni = "NI",
+    Nl = "NL",
+    No = "NO",
+    Np = "NP",
+    Nr = "NR",
+    Nu = "NU",
+    Nz = "NZ",
+    Om = "OM",
+    Pa = "PA",
+    Pe = "PE",
+    Pf = "PF",
+    Pg = "PG",
+    Ph = "PH",
+    Pk = "PK",
+    Pl = "PL",
+    Pm = "PM",
+    Pn = "PN",
+    Pr = "PR",
+    Ps = "PS",
+    Pt = "PT",
+    Pw = "PW",
+    Py = "PY",
+    Qa = "QA",
+    Re = "RE",
+    Ro = "RO",
+    Rs = "RS",
+    Ru = "RU",
+    Rw = "RW",
+    Sa = "SA",
+    Sb = "SB",
+    Sc = "SC",
+    Sd = "SD",
+    Se = "SE",
+    Sg = "SG",
+    Sh = "SH",
+    Si = "SI",
+    Sj = "SJ",
+    Sk = "SK",
+    Sl = "SL",
+    Sm = "SM",
+    Sn = "SN",
+    So = "SO",
+    Sr = "SR",
+    Ss = "SS",
+    St = "ST",
+    Sv = "SV",
+    Sx = "SX",
+    Sy = "SY",
+    Sz = "SZ",
+    Tc = "TC",
+    Td = "TD",
+    Tf = "TF",
+    Tg = "TG",
+    Th = "TH",
+    Tj = "TJ",
+    Tk = "TK",
+    Tl = "TL",
+    Tm = "TM",
+    Tn = "TN",
+    To = "TO",
+    Tr = "TR",
+    Tt = "TT",
+    Tv = "TV",
+    Tw = "TW",
+    Tz = "TZ",
+    Ua = "UA",
+    Ug = "UG",
+    Um = "UM",
+    Us = "US",
+    Uy = "UY",
+    Uz = "UZ",
+    Va = "VA",
+    Vc = "VC",
+    Ve = "VE",
+    Vg = "VG",
+    Vi = "VI",
+    Vn = "VN",
+    Vu = "VU",
+    Wf = "WF",
+    Ws = "WS",
+    Ye = "YE",
+    Yt = "YT",
+    Za = "ZA",
+    Zm = "ZM",
+    Zw = "ZW",
     T1 = "T1",
 }
 #[wasm_bindgen(private)]

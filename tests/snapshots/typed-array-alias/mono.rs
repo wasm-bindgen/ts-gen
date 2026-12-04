@@ -9,25 +9,20 @@ use JsValue as Float16Array;
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn uniform(
+    pub fn uniform(location: f64, values: &Float32Array) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "uniform")]
+    pub fn uniform_with_slice(
         location: f64,
         #[wasm_bindgen(slice = "copy")] values: &[f32],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "uniform")]
-    pub fn uniform_with_float32_array(location: f64, values: &Float32Array) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn uniform_maybe(#[wasm_bindgen(slice = "copy")] values: &[f32]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
-    pub fn uniform_maybe_with_float32_array(values: &Float32Array) -> Result<(), JsValue>;
+    pub fn uniform_maybe(values: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -39,13 +34,20 @@ pub fn uniform_maybe_with_null() -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "uniformMaybe")]
+    pub fn uniform_maybe_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[f32],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn label(#[wasm_bindgen(slice = "copy")] value: &[f32]) -> Result<(), JsValue>;
+    pub fn label(value: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "label")]
-    pub fn label_with_float32_array(value: &Float32Array) -> Result<(), JsValue>;
+    pub fn label_with_slice(#[wasm_bindgen(slice = "copy")] value: &[f32]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -56,13 +58,21 @@ extern "C" {
 extern "C" {
     #[doc = " * `data` - copied by the callee"]
     #[wasm_bindgen(catch)]
-    pub fn write(#[wasm_bindgen(slice = "view")] data: &[f32]) -> Result<(), JsValue>;
+    pub fn write(data: &Float32Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[doc = " * `data` - copied by the callee"]
     #[wasm_bindgen(catch, js_name = "write")]
-    pub fn write_with_float32_array(data: &Float32Array) -> Result<(), JsValue>;
+    pub fn write_with_slice(#[wasm_bindgen(slice = "copy")] data: &[f32]) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - copied by the callee"]
+    #[wasm_bindgen(catch, js_name = "write")]
+    pub fn write_with_data_slice(
+        #[wasm_bindgen(slice = "view")] data: &[f32],
+    ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -153,9 +163,11 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Program;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(#[wasm_bindgen(slice = "copy")] values: &[f32]) -> Result<Program, JsValue>;
+    pub fn new(values: &Float32Array) -> Result<Program, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_float32_array(values: &Float32Array) -> Result<Program, JsValue>;
+    pub fn new_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[f32],
+    ) -> Result<Program, JsValue>;
     #[wasm_bindgen(method, setter)]
     pub fn set_values(this: &Program, #[wasm_bindgen(slice = "copy")] val: &[f32]);
     #[wasm_bindgen(method, setter, js_name = "values")]

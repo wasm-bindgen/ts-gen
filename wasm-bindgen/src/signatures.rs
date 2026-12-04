@@ -49,9 +49,7 @@ use crate::typemap::{self, CodegenContext, TypePosition};
 use crate::PromiseReturns;
 use ts_gen::ir::{ModuleContext, Nullability, Param, SharedMemory, Throws, TypeRef};
 use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::naming::{
-    ident_chars, literal_snake, snake_ident, to_snake_case, LocalScope, Suffix,
-};
+use ts_gen::util::naming::{ident_chars, snake_ident, to_snake_case, LocalScope, Suffix};
 
 /// What kind of callable an emitter is producing — drives default-naming
 /// (`new`, `set_x`, snake-case, …) and which `wasm_bindgen` attributes to
@@ -87,13 +85,6 @@ impl SignatureKind {
     /// (constructors do; `@throws {never}` still opts out).
     pub fn always_catches(self) -> bool {
         matches!(self, Self::Constructor)
-    }
-
-    /// Whether overloads distinguished only by string literals become a
-    /// literal-keyed cohort. A setter takes the value itself, so its
-    /// literal arms stay one `&str` binding.
-    pub fn allows_literal_cohort(self) -> bool {
-        !matches!(self, Self::Setter | Self::StaticSetter)
     }
 }
 
@@ -224,11 +215,9 @@ pub struct ExpandedSignature {
     /// Concrete params (no optional flags — those have been resolved by
     /// truncation; no union types — those have been cartesian-expanded).
     pub params: Vec<ConcreteParam>,
-    /// Sibling expansions that differ from this one only in the value of
-    /// string-literal parameters, this one included and first. Two or
-    /// more arms make a literal-keyed cohort (see
-    /// [`FunctionSignature::literal`]); the literal positions render as
-    /// `&str` in `params`.
+    /// The string constants its call passes, if any, which its wrapper
+    /// bakes in (see [`FunctionSignature::literal`]): the positions render
+    /// as `&str` in `params`.
     pub literal_arms: Vec<LiteralArm>,
     /// The literals the binding fills dictionary parameters with, where it
     /// has no cohort: `(position, field, literal)`.
@@ -238,25 +227,17 @@ pub struct ExpandedSignature {
     pub made: Vec<usize>,
 }
 
-/// One value assignment for the string-literal parameters of an
-/// expansion: `(position, literal)` pairs plus the overload it came from.
+/// The string constants of an expansion's call: `(position, literal)`
+/// pairs plus the overload it came from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LiteralArm {
     pub values: Vec<(usize, String)>,
     pub overload: usize,
-    /// The literals are type arguments of the parameters at the positions
-    /// (`options: GetOptions<"json">`) rather than the parameters
-    /// themselves: each arm is a binding of its own, keyed by name and
-    /// return, which keeps the parameter.
-    pub in_type_arg: bool,
-    /// The fields of those parameters the literals are values of, which
-    /// the arm's binding fills: `(position, field, literal)`.
-    pub fills: Vec<(usize, String, String)>,
 }
 
-/// A literal-keyed cohort attached to an extern binding: the binding takes
-/// `&str` at `positions`, and the emitter adds one inline wrapper per arm
-/// that bakes the arm's literals in and carries the arm's own name.
+/// The string constants of an extern binding's call: the binding takes
+/// `&str` at `positions`, and the emitter adds an inline wrapper that
+/// bakes the literals in and carries the public name.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LiteralSpec {
     pub positions: Vec<usize>,
@@ -279,6 +260,9 @@ pub struct LiteralSpec {
     /// Those of `positions` whose parameter the wrapper drops, passing an
     /// object it makes with the fields set.
     pub made: Vec<usize>,
+    /// The one arm is the binding's whole call, so its result reads as a
+    /// plain binding's does.
+    pub lone: bool,
 }
 
 impl LiteralSpec {
@@ -290,6 +274,7 @@ impl LiteralSpec {
             binding: String::new(),
             fields: Vec::new(),
             made: Vec::new(),
+            lone: false,
         }
     }
 
@@ -321,8 +306,17 @@ impl LiteralSpec {
         Self {
             fields: self.fields.clone(),
             made: self.made.clone(),
+            lone: self.lone,
             ..Self::new(self.positions.clone(), arms, f(&self.stem))
         }
+    }
+
+    /// [`Self::derive`] for a twin made once the callable's bindings are
+    /// named, which declares its own.
+    pub(crate) fn twin(&self, names: &mut LocalScope, f: &dyn Fn(&str) -> String) -> Self {
+        let mut spec = self.derive(names, f);
+        spec.binding = names.declare(&format!("__{}", spec.stem), Suffix::Snake);
+        spec
     }
 }
 
@@ -485,16 +479,14 @@ pub fn collect_type_params(
 /// The caller is responsible for choosing a base name, applying the suffix,
 /// and deduping the final names against the surrounding extern block.
 ///
-/// A kind that [allows literal cohorts](SignatureKind::allows_literal_cohort)
-/// keeps literal-only duplicates as arms of the kept signature (see
-/// [`ExpandedSignature::literal_arms`]); otherwise they are dropped as
-/// plain duplicates.
+/// This expands a type as TypeScript writes it, which only a setter's value
+/// still is: a callable's overloads are the IR's (see
+/// [`crate::ir_callables`]).
 pub fn expand_signatures(
     overloads: &[Overload<'_>],
     kind: SignatureKind,
     cgctx: Option<&CodegenContext<'_>>,
 ) -> Vec<ExpandedSignature> {
-    let literal_cohorts = kind.allows_literal_cohort();
     // A setter always takes its value: not calling it is the omission, so
     // its arms drop `undefined`.
     let setter = matches!(kind, SignatureKind::Setter | SignatureKind::StaticSetter);
@@ -529,10 +521,6 @@ pub fn expand_signatures(
     let mut seen_rendered: Vec<Vec<String>> = Vec::new();
     let mut deduped: Vec<Vec<ConcreteParam>> = Vec::new();
     let mut origins: Vec<usize> = Vec::new();
-    // `None` marks a cohort that also absorbed a non-literal duplicate
-    // (`"a" | "b" | string`): the plain form covers every arm, so it is
-    // not literal-keyed.
-    let mut arms: Vec<Option<Vec<LiteralArm>>> = Vec::new();
     // The first overload's expansions are never dropped as duplicates of a
     // later overload's, so its survivors are a contiguous prefix of `deduped`.
     let mut first_overload_len = 0;
@@ -541,34 +529,17 @@ pub fn expand_signatures(
             continue;
         }
         let rendered = render(sig, overloads[*overload].body_scope);
-        if let Some(pos) = seen_rendered.iter().position(|r| *r == rendered) {
-            // A duplicate that differs only in literal values is an arm of
-            // the kept signature rather than a dropped one.
-            match (literal_arm(&deduped[pos], sig, *overload), &mut arms[pos]) {
-                // A literal repeated across overloads (`"a" | "b"` and
-                // `"b" | "c"`, or a merged declaration's copy) is one arm,
-                // with the first overload's return, as TypeScript resolves
-                // a call to the first overload that matches.
-                (Some(arm), Some(arms)) => {
-                    if !arms.iter().any(|a| a.values == arm.values) {
-                        arms.push(arm);
-                    }
-                }
-                (None, slot) => *slot = None,
-                _ => {}
-            }
+        if seen_rendered.contains(&rendered) {
             continue;
         }
         seen_concrete.push(sig);
         seen_rendered.push(rendered);
         deduped.push(sig.clone());
         origins.push(*overload);
-        arms.push(literal_cohorts.then(|| literal_arm(sig, sig, *overload).into_iter().collect()));
         if i < first_overload_sigs {
             first_overload_len += 1;
         }
     }
-    let mut arms: Vec<Vec<LiteralArm>> = arms.into_iter().map(Option::unwrap_or_default).collect();
 
     // An expansion that takes a leading `undefined` as `None` (see
     // [`take_leading_undefined`]) can coincide with an earlier one, which
@@ -592,7 +563,6 @@ pub fn expand_signatures(
     }
     retain_kept(&mut deduped, &keep);
     retain_kept(&mut origins, &keep);
-    retain_kept(&mut arms, &keep);
 
     // Phase 3: Suffix — compute `_with_X` disambiguators across the cohort.
     // The base name goes to the first overload's shortest expansion, or to
@@ -604,37 +574,7 @@ pub fn expand_signatures(
     if let Some(primary) = primary_expansion(&deduped, first_overload_len) {
         deduped[..=primary].rotate_right(1);
         origins[..=primary].rotate_right(1);
-        arms[..=primary].rotate_right(1);
     }
-    // A literal-keyed cohort is named as if the literal parameters were
-    // not there: its wrappers take the remaining parameters, so the
-    // suffix is the one those parameters earn among the plain expansions
-    // and the other cohorts' remaining parameters (a cohort's `null` arm
-    // is `_with_null` beside its typed one). The plain expansions are
-    // suffixed among themselves.
-    let stripped: Vec<Option<Vec<ConcreteParam>>> = deduped
-        .iter()
-        .zip(&arms)
-        .map(|(sig, arms)| {
-            if arms.len() < 2 {
-                return None;
-            }
-            let positions: Vec<usize> = arms[0].values.iter().map(|(i, _)| *i).collect();
-            Some(
-                sig.iter()
-                    .enumerate()
-                    .filter(|(i, _)| !positions.contains(i))
-                    .map(|(_, p)| p.clone())
-                    .collect(),
-            )
-        })
-        .collect();
-    let plain: Vec<Vec<ConcreteParam>> = deduped
-        .iter()
-        .zip(&stripped)
-        .filter(|(_, s)| s.is_none())
-        .map(|(sig, _)| sig.clone())
-        .collect();
     // A setter's parameter has no name of its own to give an arm.
     let scope = overloads.first().map(|o| o.body_scope);
     let is_dictionary = |ty: &TypeRef| match (cgctx, scope) {
@@ -642,45 +582,16 @@ pub fn expand_signatures(
         _ => false,
     };
     let dictionary: Dictionaries<'_> = &is_dictionary;
-    let mut plain_suffixes = compute_suffixes(&plain, dictionary).into_iter();
-    let keyed_suffixes = suffixes_among(&plain, stripped.iter().flatten(), dictionary);
-    let mut keyed_suffixes = keyed_suffixes.into_iter();
-    let suffixes: Vec<String> = stripped
-        .iter()
-        .zip(&deduped)
-        .zip(&arms)
-        .map(|((s, sig), arms)| {
-            let suffix = match s {
-                None => plain_suffixes.next(),
-                Some(_) => keyed_suffixes.next(),
-            }
-            .unwrap_or_default();
-            if s.is_none() || !arms[0].in_type_arg {
-                return suffix;
-            }
-            // A type-argument cohort keeps its parameters, so it names
-            // them: `get_json_with_options`, `get_json_with_slice_and_options`.
-            arms[0].values.iter().fold(suffix, |acc, &(i, _)| {
-                let name = to_snake_case(&sig[i].name);
-                if acc.is_empty() {
-                    format!("_with_{name}")
-                } else {
-                    format!("{acc}_and_{name}")
-                }
-            })
-        })
-        .collect();
+    let suffixes = compute_suffixes(&deduped, dictionary);
     suffixes
         .into_iter()
         .zip(deduped)
         .zip(origins)
-        .zip(arms)
-        .map(|(((mut name_suffix, params), overload), literal_arms)| {
+        .map(|((mut name_suffix, params), overload)| {
             // An expansion passing only `null` never takes the bare name,
             // which reads as omitting the arguments: it is named as it
             // would be beside the empty call (`f_with_null()` for
-            // `f(x: null)`, `mode_with_null()` beside a literal cohort's
-            // `mode_x()`, `set_x_with_null()` for a setter).
+            // `f(x: null)`, `set_x_with_null()` for a setter).
             if name_suffix.is_empty()
                 && !params.is_empty()
                 && params.iter().all(|p| p.type_ref == TypeRef::Null)
@@ -693,7 +604,7 @@ pub fn expand_signatures(
                 overload,
                 name_suffix,
                 params: leading(&params, overload),
-                literal_arms,
+                literal_arms: Vec::new(),
                 fills: Vec::new(),
                 made: Vec::new(),
             }
@@ -749,124 +660,14 @@ fn takes_undefined_as_none(alt: &TypeRef) -> bool {
         )
 }
 
-/// The suffix each of `extras` gets beside `cohort`: its sibling's when a
-/// member of `cohort` has the same parameters, else what the naming pass
-/// assigns it among `cohort` and the other distinct extras, appended in
-/// order. A suffix without `_with_` parts is only the naming pass's
-/// numeric fallback (`_2`, for an extra with no parameter to name); the
-/// literal tag already sets the arm apart, so it gets none.
-fn suffixes_among<'a>(
-    cohort: &[Vec<ConcreteParam>],
-    extras: impl Iterator<Item = &'a Vec<ConcreteParam>> + Clone,
-    dictionary: Dictionaries<'_>,
-) -> Vec<String> {
-    let cohort_suffixes = compute_suffixes(cohort, dictionary);
-    let mut all = cohort.to_vec();
-    for extra in extras.clone() {
-        if !all.iter().any(|s| concrete_params_eq(s, extra)) {
-            all.push(extra.clone());
-        }
-    }
-    let all_suffixes = compute_suffixes(&all, dictionary);
-    extras
-        .map(|extra| {
-            if let Some(pos) = cohort.iter().position(|s| concrete_params_eq(s, extra)) {
-                return cohort_suffixes[pos].clone();
-            }
-            let pos = all
-                .iter()
-                .position(|s| concrete_params_eq(s, extra))
-                .unwrap_or_default();
-            let suffix = &all_suffixes[pos];
-            if suffix.starts_with("_with_") {
-                suffix.clone()
-            } else {
-                String::new()
-            }
-        })
-        .collect()
-}
-
-/// `candidate` as a literal arm of `kept`: both carry string literals at
-/// the same positions, as parameters or as type arguments of a parameter
-/// (not both), and agree everywhere else. `None` when `kept` has no literal
-/// or the shapes differ.
-fn literal_arm(
-    kept: &[ConcreteParam],
-    candidate: &[ConcreteParam],
-    index: usize,
-) -> Option<LiteralArm> {
-    if kept.len() != candidate.len() {
-        return None;
-    }
-    let mut values = Vec::new();
-    let mut type_args = Vec::new();
-    for (i, (k, c)) in kept.iter().zip(candidate).enumerate() {
-        if k.name != c.name || k.variadic != c.variadic {
-            return None;
-        }
-        match (&k.type_ref, &c.type_ref) {
-            (TypeRef::StringLiteral(_), TypeRef::StringLiteral(lit)) => {
-                values.push((i, lit.clone()));
-            }
-            (
-                TypeRef::Reference {
-                    segments: ks,
-                    generic_args: ka,
-                },
-                TypeRef::Reference {
-                    segments: cs,
-                    generic_args: ca,
-                },
-            ) if has_literal_arg(ka) => {
-                if ks != cs || ka.len() != ca.len() {
-                    return None;
-                }
-                let mut lits = Vec::new();
-                for (ka, ca) in ka.iter().zip(ca) {
-                    match (ka, ca) {
-                        (TypeRef::StringLiteral(_), TypeRef::StringLiteral(lit)) => {
-                            lits.push(lit.clone());
-                        }
-                        _ if ka == ca => {}
-                        _ => return None,
-                    }
-                }
-                if lits.is_empty() {
-                    return None;
-                }
-                type_args.push((i, lits.join("_")));
-            }
-            _ if k.type_ref == c.type_ref => {}
-            _ => return None,
-        }
-    }
-    match (values.is_empty(), type_args.is_empty()) {
-        (false, true) => Some(LiteralArm {
-            values,
-            overload: index,
-            in_type_arg: false,
-            fills: Vec::new(),
-        }),
-        (true, false) => Some(LiteralArm {
-            values: type_args,
-            overload: index,
-            in_type_arg: true,
-            fills: Vec::new(),
-        }),
-        _ => None,
-    }
-}
-
-fn has_literal_arg(args: &[TypeRef]) -> bool {
-    args.iter().any(|a| matches!(a, TypeRef::StringLiteral(_)))
-}
-
 /// Index of the expansion that owns the unsuffixed name; see the Phase 3
 /// comment in [`expand_signatures`]. The first `first_overload_len` entries
 /// of `sigs` are the first overload's expansions. `None` when there is
 /// nothing to move.
-fn primary_expansion(sigs: &[Vec<ConcreteParam>], first_overload_len: usize) -> Option<usize> {
+pub(crate) fn primary_expansion(
+    sigs: &[Vec<ConcreteParam>],
+    first_overload_len: usize,
+) -> Option<usize> {
     let anchor = (0..first_overload_len).min_by_key(|&i| sigs[i].len())?;
     let is_prefix_of_anchor = |sig: &[ConcreteParam]| {
         sig.len() < sigs[anchor].len() && concrete_params_eq(sig, &sigs[anchor][..sig.len()])
@@ -976,21 +777,11 @@ pub fn build_signatures(
     cgctx: Option<&CodegenContext<'_>>,
 ) -> Vec<FunctionSignature> {
     let expansions = expand_signatures(spec.overloads, spec.kind, cgctx);
-    build_signatures_from(spec, expansions, names, cgctx)
-}
-
-/// [`build_signatures`] over expansions made elsewhere: one per overload of
-/// an IR callable, which the producer has already expanded.
-pub(crate) fn build_signatures_from(
-    spec: &CallableSpec<'_>,
-    expansions: Vec<ExpandedSignature>,
-    names: &mut LocalScope,
-    cgctx: Option<&CodegenContext<'_>>,
-) -> Vec<FunctionSignature> {
     build_signatures_postfixed(spec, expansions, "", names, cgctx)
 }
 
-/// [`build_signatures_from`] with `postfix` closing every primary name,
+/// [`build_signatures`] over expansions made elsewhere, the bindings of an
+/// IR callable's overloads, with `postfix` closing every primary name,
 /// which the derived forms then build on (`list_typed`,
 /// `list_typed_promise`, `try_list_typed`).
 pub(crate) fn build_signatures_postfixed(
@@ -1009,10 +800,8 @@ pub(crate) fn build_signatures_postfixed(
     let promise_returns = cgctx.map_or(PromiseReturns::default(), |ctx| ctx.promise_returns);
     let mut out = Vec::with_capacity(expansions.len());
 
-    // One emitted binding per expansion, except a literal-keyed cohort,
-    // which emits one binding per distinct return type among its arms,
-    // each wrapped once per arm. Wrapper names bake the literal in after
-    // the base name (`get_json`, `get_json_with_array`).
+    // One emitted binding per expansion. One passing string constants
+    // takes them as `&str`, privately, under a wrapper of its name.
     struct Unit {
         params: Vec<ConcreteParam>,
         overload: usize,
@@ -1021,32 +810,12 @@ pub(crate) fn build_signatures_postfixed(
     }
     let mut units: Vec<Unit> = Vec::new();
     for exp in expansions {
-        if exp.literal_arms.len() >= 2 && exp.literal_arms[0].in_type_arg {
-            for arm in &exp.literal_arms {
-                let tag = arm
-                    .values
-                    .iter()
-                    .map(|(_, v)| literal_snake(v))
-                    .collect::<Vec<_>>()
-                    .join("_");
-                let candidate =
-                    public_rust_name(&format!("{base}_{tag}{}{postfix}", exp.name_suffix));
-                let name = names.declare(&candidate, Suffix::Snake);
-                units.push(Unit {
-                    params: exp.params.clone(),
-                    overload: arm.overload,
-                    literal: LiteralSpec::filling(&arm.fills, &[], &name),
-                    primary_name: name,
-                });
-            }
-            continue;
-        }
-        if exp.literal_arms.len() < 2 {
-            let primary_candidate = public_rust_name(&format!(
-                "{}{postfix}",
-                join_suffix(&base, &exp.name_suffix)
-            ));
-            let name = names.declare(&primary_candidate, Suffix::Snake);
+        let candidate = public_rust_name(&format!(
+            "{}{postfix}",
+            join_suffix(&base, &exp.name_suffix)
+        ));
+        let name = names.declare(&candidate, Suffix::Snake);
+        let Some(arm) = exp.literal_arms.first() else {
             units.push(Unit {
                 params: exp.params,
                 overload: exp.overload,
@@ -1054,46 +823,21 @@ pub(crate) fn build_signatures_postfixed(
                 primary_name: name,
             });
             continue;
-        }
-        let positions: Vec<usize> = exp.literal_arms[0].values.iter().map(|(i, _)| *i).collect();
+        };
+        let (positions, literals): (Vec<usize>, Vec<String>) = arm.values.iter().cloned().unzip();
         let mut params = exp.params;
         for &i in &positions {
             params[i].type_ref = TypeRef::String;
         }
-        type Arms = Vec<(Vec<String>, String)>;
-        let mut groups: Vec<(&TypeRef, usize, Arms)> = Vec::new();
-        for arm in &exp.literal_arms {
-            let ret = spec.overloads[arm.overload].return_type;
-            let literals: Vec<String> = arm.values.iter().map(|(_, v)| v.clone()).collect();
-            let tag = literals
-                .iter()
-                .map(|l| literal_snake(l))
-                .collect::<Vec<_>>()
-                .join("_");
-            let candidate = public_rust_name(&format!("{base}_{tag}{}{postfix}", exp.name_suffix));
-            let name = names.declare(&candidate, Suffix::Snake);
-            match groups.iter_mut().find(|(r, _, _)| *r == ret) {
-                Some((_, _, arms)) => arms.push((literals, name)),
-                None => groups.push((ret, arm.overload, vec![(literals, name)])),
-            }
-        }
-        let shared = groups.len() == 1;
-        for (_, overload, arms) in groups {
-            let stem = if shared {
-                public_rust_name(&format!(
-                    "{}{postfix}",
-                    join_suffix(&base, &exp.name_suffix)
-                ))
-            } else {
-                arms[0].1.clone()
-            };
-            units.push(Unit {
-                params: params.clone(),
-                overload,
-                primary_name: arms[0].1.clone(),
-                literal: Some(LiteralSpec::new(positions.clone(), arms, stem)),
-            });
-        }
+        units.push(Unit {
+            params,
+            overload: exp.overload,
+            literal: Some(LiteralSpec {
+                lone: true,
+                ..LiteralSpec::new(positions, vec![(literals, name.clone())], name.clone())
+            }),
+            primary_name: name,
+        });
     }
 
     for unit in units {
@@ -1617,7 +1361,7 @@ const FLATTEN_ALTERNATIVE_LIMIT: usize = 8;
 /// terminal (2^6 = 64), or a 5-param fn with one binary union arg
 /// (2^5 × 2 = 64). Beyond that the rendered API is already an
 /// unreadable wall of `_with_…` function names.
-const CARTESIAN_PRODUCT_LIMIT: usize = 64;
+pub(crate) const CARTESIAN_PRODUCT_LIMIT: usize = 64;
 
 /// Flatten a type into its concrete codegen alternatives.
 ///
@@ -2528,7 +2272,7 @@ pub(crate) fn dictionary_param_ident(name: &str, cgctx: Option<&CodegenContext<'
 /// The per-argument wasm-bindgen attribute for an extern parameter, or
 /// empty tokens. Extern-only: plain Rust helpers can't carry custom
 /// attributes on their parameters.
-fn param_attr(
+pub(crate) fn param_attr(
     p: &ConcreteParam,
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
@@ -4730,78 +4474,6 @@ mod tests {
     }
 
     #[test]
-    fn never_return_literal_arms_are_catch_only() {
-        let (gctx, scope) = test_ctx();
-        let cgctx = CodegenContext::empty(&gctx, scope);
-        let lit = |v: &str| [typed_param("kind", TypeRef::StringLiteral(v.to_string()))];
-        let (text, fail, soft, hard) = (lit("text"), lit("fail"), lit("soft"), lit("hard"));
-        let overload = |params, return_type| Overload {
-            params,
-            return_type,
-            body_scope: scope,
-            throws: &Throws::None,
-            async_modifier: false,
-            doc: &None,
-        };
-        let build = |overloads: &[Overload<'_>], used: &mut LocalScope| {
-            build_signatures(
-                &CallableSpec {
-                    js_name: "read",
-                    rust_name: None,
-                    kind: SignatureKind::Function,
-                    module: &ModuleContext::Global,
-                    overloads,
-                },
-                used,
-                Some(&cgctx),
-            )
-        };
-        let arm_names = |sigs: &[FunctionSignature]| -> Vec<String> {
-            sigs.iter()
-                .flat_map(|s| s.literal.as_ref().unwrap().arms.iter().map(|a| a.1.clone()))
-                .collect()
-        };
-
-        // Every arm returns `never`: one catching binding, bare wrappers.
-        let mut used = no_used();
-        let sigs = build(
-            &[
-                overload(&soft, &TypeRef::Never),
-                overload(&hard, &TypeRef::Never),
-            ],
-            &mut used,
-        );
-        assert_eq!(sigs.len(), 1);
-        assert!(sigs[0].catch);
-        assert_eq!(sigs[0].return_type, TypeRef::Void);
-        assert_eq!(arm_names(&sigs), ["read_soft", "read_hard"]);
-        assert_eq!(
-            used.declare("try_read_soft", Suffix::Snake),
-            "try_read_soft"
-        );
-
-        // Mixed: the returning arm keeps its pair, the `never` arm is bare.
-        let mut used = no_used();
-        let sigs = build(
-            &[
-                overload(&text, &TypeRef::String),
-                overload(&fail, &TypeRef::Never),
-            ],
-            &mut used,
-        );
-        assert_eq!(
-            arm_names(&sigs),
-            ["read_text", "try_read_text", "read_fail"]
-        );
-        assert!(sigs[2].catch);
-        assert_eq!(sigs[2].return_type, TypeRef::Void);
-        assert_eq!(
-            used.declare("try_read_fail", Suffix::Snake),
-            "try_read_fail"
-        );
-    }
-
-    #[test]
     fn never_return_leaves_constructors_alone() {
         let sigs = expand_throws(
             "Foo",
@@ -5118,306 +4790,6 @@ mod tests {
         assert_eq!(non_try[1].rust_name, "foo_with_promise");
     }
 
-    fn lit(name: &str, value: &str) -> Param {
-        typed_param(name, TypeRef::StringLiteral(value.to_string()))
-    }
-
-    #[test]
-    fn literal_only_overloads_form_a_cohort_per_return_type() {
-        let (gctx, scope) = test_ctx();
-        let cgctx = CodegenContext::empty(&gctx, scope);
-        let mut used = no_used();
-        let plain = [typed_param("key", TypeRef::String)];
-        let text = [typed_param("key", TypeRef::String), lit("type", "text")];
-        let json = [typed_param("key", TypeRef::String), lit("type", "json")];
-        let buf = [
-            typed_param("key", TypeRef::String),
-            lit("type", "arrayBuffer"),
-        ];
-        let keys = [
-            typed_param("key", TypeRef::Array(Box::new(TypeRef::String))),
-            lit("type", "text"),
-        ];
-        let returns = [
-            TypeRef::String,
-            TypeRef::String,
-            TypeRef::Any,
-            TypeRef::String,
-            TypeRef::Any,
-        ];
-        let params: [&[Param]; 5] = [&plain, &text, &json, &buf, &keys];
-        let overloads: Vec<Overload> = params
-            .iter()
-            .zip(&returns)
-            .map(|(params, return_type)| Overload {
-                params,
-                return_type,
-                body_scope: scope,
-                throws: &Throws::Never,
-                doc: &None,
-                async_modifier: false,
-            })
-            .collect();
-        let sigs = build_signatures(
-            &CallableSpec {
-                js_name: "get",
-                rust_name: None,
-                kind: SignatureKind::Method,
-                overloads: &overloads,
-                module: &ModuleContext::Global,
-            },
-            &mut used,
-            Some(&cgctx),
-        );
-        let names: Vec<&str> = sigs.iter().map(|s| s.rust_name.as_str()).collect();
-        // `text` and `arrayBuffer` share a return and so one extern; `json`
-        // gets its own. The `string[]` form has a single literal arm, so it
-        // is not a cohort and keeps the plain `&str` binding.
-        assert_eq!(
-            names,
-            ["get", "get_text", "get_json", "get_with_slice_and_type"]
-        );
-        assert!(sigs[0].literal.is_none());
-        let text_spec = sigs[1].literal.as_ref().unwrap();
-        assert_eq!(text_spec.positions, [1]);
-        assert_eq!(
-            text_spec.arms,
-            [
-                (vec!["text".to_string()], "get_text".to_string()),
-                (
-                    vec!["arrayBuffer".to_string()],
-                    "get_array_buffer".to_string()
-                ),
-            ]
-        );
-        assert_eq!(sigs[1].params[1].type_ref, TypeRef::String);
-        assert_eq!(sigs[2].return_type, TypeRef::Any);
-        // The arms split across two bindings by return type, so each is
-        // named after its first arm rather than after the cohort.
-        assert_eq!(text_spec.binding, "__get_text");
-        assert_eq!(sigs[2].literal.as_ref().unwrap().binding, "__get_json");
-        assert!(sigs[3].literal.is_none());
-    }
-
-    #[test]
-    fn literal_arm_without_other_params_takes_no_numeric_suffix() {
-        // Temporal's `getTimeZoneTransition(direction: "next" | "previous")`
-        // beside `(direction: TransitionOptions)`: the arms keep no
-        // parameter, and the literal tag alone names them.
-        let mut used = no_used();
-        let next = [lit("direction", "next")];
-        let previous = [lit("direction", "previous")];
-        let options = [typed_param("direction", TypeRef::Number)];
-        let sigs = expand_overloads(
-            "getTimeZoneTransition",
-            &[&next, &previous, &options],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        let names: Vec<&str> = sigs.iter().map(|s| s.rust_name.as_str()).collect();
-        assert!(
-            names.contains(&"get_time_zone_transition_next"),
-            "{names:?}"
-        );
-        assert!(names.contains(&"get_time_zone_transition"), "{names:?}");
-        assert!(!names.iter().any(|n| n.ends_with("_2")), "{names:?}");
-        let spec = sigs
-            .iter()
-            .find_map(|s| s.literal.as_ref())
-            .expect("a literal cohort");
-        assert_eq!(spec.arms[1].1, "get_time_zone_transition_previous");
-    }
-
-    #[test]
-    fn literal_binding_is_named_after_the_cohort() {
-        // One binding serving every arm is named for the cohort, not for
-        // its first literal: `__get_time_zone_transition`, not
-        // `__get_time_zone_transition_next`, and so for its `try_` form.
-        let mut used = no_used();
-        let next = [lit("direction", "next")];
-        let previous = [lit("direction", "previous")];
-        let options = [typed_param("direction", TypeRef::Number)];
-        let sigs = expand_overloads(
-            "getTimeZoneTransition",
-            &[&next, &previous, &options],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        let bindings: Vec<(&str, &str)> = sigs
-            .iter()
-            .filter_map(|s| s.literal.as_ref())
-            .map(|l| (l.arms[0].1.as_str(), l.binding.as_str()))
-            .collect();
-        assert_eq!(
-            bindings,
-            [
-                (
-                    "get_time_zone_transition_next",
-                    "__get_time_zone_transition"
-                ),
-                (
-                    "try_get_time_zone_transition_next",
-                    "__try_get_time_zone_transition"
-                ),
-            ]
-        );
-
-        // The literal-free overload keeps the bare name; the cohort's
-        // binding takes it with the `__` prefix.
-        let mut used = no_used();
-        let a = [lit("mode", "a")];
-        let b = [lit("mode", "b")];
-        let plain = [typed_param("mode", TypeRef::Number)];
-        let sigs = expand_overloads(
-            "mode",
-            &[&plain, &a, &b],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        let names: Vec<&str> = sigs.iter().map(|s| s.rust_name.as_str()).collect();
-        assert_eq!(names, ["mode", "try_mode", "mode_a", "try_mode_a"]);
-        let spec = sigs[2].literal.as_ref().unwrap();
-        assert_eq!(spec.binding, "__mode");
-    }
-
-    #[test]
-    fn literal_repeated_across_overloads_is_one_arm() {
-        // `tag(m: "a" | "b")` beside `tag(m: "b" | "c")`: `"b"` is one arm,
-        // not a second `tag_b` deduplicated to `tag_b_2`.
-        let mut used = no_used();
-        let ab = [typed_param(
-            "m",
-            TypeRef::union([
-                TypeRef::StringLiteral("a".into()),
-                TypeRef::StringLiteral("b".into()),
-            ]),
-        )];
-        let bc = [typed_param(
-            "m",
-            TypeRef::union([
-                TypeRef::StringLiteral("b".into()),
-                TypeRef::StringLiteral("c".into()),
-            ]),
-        )];
-        let sigs = expand_overloads(
-            "tag",
-            &[&ab, &bc],
-            &TypeRef::String,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        let spec = sigs[0].literal.as_ref().expect("a literal cohort");
-        let arms: Vec<(&str, &str)> = spec
-            .arms
-            .iter()
-            .map(|(lits, name)| (lits[0].as_str(), name.as_str()))
-            .collect();
-        assert_eq!(arms, [("a", "tag_a"), ("b", "tag_b"), ("c", "tag_c")]);
-
-        // A merged declaration repeating the whole overload adds no arm.
-        let mut used = no_used();
-        let sigs = expand_overloads(
-            "tag",
-            &[&ab, &ab],
-            &TypeRef::String,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        assert_eq!(sigs[0].literal.as_ref().unwrap().arms.len(), 2);
-    }
-
-    #[test]
-    fn literal_cohort_null_arm_is_named_with_null() {
-        // `pick(kind: "a" | "b", x: Foo | null)`: the `(kind, null)` arms are
-        // a cohort of their own, named beside the typed cohort as a lone
-        // `null` arm would be (`pick_a_with_null`, not `pick_a_2`).
-        let mut used = no_used();
-        let kind = typed_param(
-            "kind",
-            TypeRef::union([
-                TypeRef::StringLiteral("a".into()),
-                TypeRef::StringLiteral("b".into()),
-            ]),
-        );
-        let x = typed_param("x", TypeRef::union([TypeRef::ident("Foo"), TypeRef::Null]));
-        let sigs = expand_overloads(
-            "pick",
-            &[&[kind, x]],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        let cohorts: Vec<(&str, Vec<&str>)> = sigs
-            .iter()
-            .filter_map(|s| s.literal.as_ref())
-            .map(|l| {
-                (
-                    l.binding.as_str(),
-                    l.arms.iter().map(|(_, n)| n.as_str()).collect(),
-                )
-            })
-            .collect();
-        assert_eq!(
-            cohorts,
-            [
-                ("__pick", vec!["pick_a", "pick_b"]),
-                ("__try_pick", vec!["try_pick_a", "try_pick_b"]),
-                (
-                    "__pick_with_null",
-                    vec!["pick_a_with_null", "pick_b_with_null"]
-                ),
-                (
-                    "__try_pick_with_null",
-                    vec!["try_pick_a_with_null", "try_pick_b_with_null"]
-                ),
-            ]
-        );
-    }
-
-    #[test]
-    fn literal_binding_avoids_a_plain_null_arms_binding() {
-        // `f(x: Foo | null)` beside `f(kind: "a" | "b", x: Foo | null)`: the
-        // plain `f_with_null` binds `__f_with_null` in `null_arms`, so the
-        // cohort's `null` arm takes the next free name.
-        let mut used = no_used();
-        let x = || typed_param("x", TypeRef::union([TypeRef::ident("Foo"), TypeRef::Null]));
-        let kind = typed_param(
-            "kind",
-            TypeRef::union([
-                TypeRef::StringLiteral("a".into()),
-                TypeRef::StringLiteral("b".into()),
-            ]),
-        );
-        let sigs = expand_overloads(
-            "f",
-            &[&[x()], &[kind, x()]],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        let names: Vec<&str> = sigs.iter().map(|s| s.rust_name.as_str()).collect();
-        assert!(names.contains(&"f_with_null"), "{names:?}");
-        let bindings: Vec<&str> = sigs
-            .iter()
-            .filter_map(|s| s.literal.as_ref())
-            .map(|l| l.binding.as_str())
-            .collect();
-        assert_eq!(
-            bindings,
-            ["__f", "__try_f", "__f_with_null_2", "__try_f_with_null_2"]
-        );
-    }
-
     #[test]
     fn null_only_expansion_is_named_with_null() {
         // A bare name reads as omission; an expansion passing only `null`
@@ -5442,24 +4814,6 @@ mod tests {
             names("x", &[&[null("val")]], SignatureKind::Setter),
             ["set_x_with_null"]
         );
-        // Beside a literal cohort, which takes the remaining names.
-        let kind = typed_param(
-            "kind",
-            TypeRef::union([
-                TypeRef::StringLiteral("x".into()),
-                TypeRef::StringLiteral("y".into()),
-                TypeRef::Null,
-            ]),
-        );
-        assert_eq!(
-            names("mode", &[&[kind]], SignatureKind::Method),
-            [
-                "mode_x",
-                "try_mode_x",
-                "mode_with_null",
-                "try_mode_with_null"
-            ]
-        );
         // Not when another parameter is passed alongside the `null`.
         assert_eq!(
             names(
@@ -5469,49 +4823,6 @@ mod tests {
             ),
             ["g", "try_g"]
         );
-    }
-
-    #[test]
-    fn lone_literal_and_absorbed_plain_string_stay_a_str_binding() {
-        let mut used = no_used();
-        let only = [lit("name", "Set-Cookie")];
-        let sigs = expand_overloads(
-            "getAll",
-            &[&only],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        assert_eq!(sigs[0].rust_name, "get_all");
-        assert!(sigs[0].literal.is_none());
-
-        let mut used = no_used();
-        let a = [lit("mode", "a")];
-        let b = [lit("mode", "b")];
-        let any = [typed_param("mode", TypeRef::String)];
-        let sigs = expand_overloads(
-            "setMode",
-            &[&a, &b, &any],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        assert_eq!(sigs[0].rust_name, "set_mode");
-        assert!(sigs[0].literal.is_none());
-
-        let mut used = no_used();
-        let sigs = expand_overloads(
-            "disposition",
-            &[&[lit("val", "inline")], &[lit("val", "attachment")]],
-            &TypeRef::Void,
-            SignatureKind::Setter,
-            &None,
-            &mut used,
-        );
-        assert_eq!(sigs[0].rust_name, "set_disposition");
-        assert!(sigs[0].literal.is_none());
     }
 
     #[test]

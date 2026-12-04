@@ -10,7 +10,7 @@ pub mod inner {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Inner")]
-        pub fn grade(g: f64) -> Result<ExcludeGradeAuto, JsValue>;
+        pub fn grade(g: ExcludeGradeAuto) -> Result<ExcludeGradeAuto, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -18,9 +18,9 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Dial;
         #[wasm_bindgen(constructor, js_namespace = "Inner", catch)]
-        pub fn new(g: f64) -> Result<Dial, JsValue>;
+        pub fn new(g: ExcludeGradeAuto) -> Result<Dial, JsValue>;
         #[wasm_bindgen(method, catch)]
-        pub fn turn(this: &Dial, g: f64) -> Result<(), JsValue>;
+        pub fn turn(this: &Dial, g: ExcludeGradeAuto) -> Result<(), JsValue>;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , getter)]
         pub fn start() -> ExcludeGradeAuto;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , setter)]
@@ -123,7 +123,7 @@ pub mod inner {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn grade(g: f64) -> Result<ExcludeGradeAuto, JsValue>;
+    pub fn grade(g: ExcludeGradeAuto) -> Result<ExcludeGradeAuto, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -204,7 +204,7 @@ pub mod fine {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Fine")]
-        pub fn grade(g: f64) -> Result<FineExcludeGradeAuto, JsValue>;
+        pub fn grade(g: FineExcludeGradeAuto) -> Result<FineExcludeGradeAuto, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -269,7 +269,7 @@ pub mod fine {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn level(l: f64) -> Result<ExcludeLevelTop, JsValue>;
+    pub fn level(l: ExcludeLevelTop) -> Result<ExcludeLevelTop, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -326,7 +326,7 @@ pub mod steep {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Steep")]
-        pub fn level(l: f64) -> Result<SteepExcludeLevelTop, JsValue>;
+        pub fn level(l: SteepExcludeLevelTop) -> Result<SteepExcludeLevelTop, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -483,7 +483,7 @@ pub mod near {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Near")]
-        pub fn range(r: f64) -> Result<ExcludeRangeAny, JsValue>;
+        pub fn range(r: ExcludeRangeAny) -> Result<ExcludeRangeAny, JsValue>;
     }
 }
 pub mod far {
@@ -492,7 +492,7 @@ pub mod far {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Far")]
-        pub fn range(r: f64) -> Result<FarExcludeRangeAny, JsValue>;
+        pub fn range(r: FarExcludeRangeAny) -> Result<FarExcludeRangeAny, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {

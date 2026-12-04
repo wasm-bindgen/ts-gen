@@ -146,11 +146,11 @@ pub mod uses {
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
-        pub fn either(e: &super::hidden::Either);
+        pub fn either(e: &JsValue);
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either")]
-        pub fn try_either(e: &super::hidden::Either) -> Result<(), JsValue>;
+        pub fn try_either(e: &JsValue) -> Result<(), JsValue>;
     }
 }

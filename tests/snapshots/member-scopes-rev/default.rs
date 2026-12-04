@@ -185,7 +185,7 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new(e: &Ev) -> Result<X, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_n(e: &ia::T, n: f64) -> Result<X, JsValue>;
+    pub fn new_with_t_and_n(e: &ia::T, n: f64) -> Result<X, JsValue>;
     # [wasm_bindgen (static_method_of = X)]
     pub fn sm(e: &ia::T);
     # [wasm_bindgen (static_method_of = X , catch , js_name = "sm")]

@@ -165,28 +165,32 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Bucket;
     #[wasm_bindgen(method, catch)]
-    pub async fn put(
+    pub async fn put(this: &Bucket, key: &str, body_bytes: &Uint8Array) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, js_name = "put")]
+    pub fn put_promise(this: &Bucket, key: &str, body_bytes: &Uint8Array) -> Promise<Undefined>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    pub async fn put_with_slice(
         this: &Bucket,
         key: &str,
-        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
+        #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "put")]
-    pub fn put_promise(
+    pub fn put_with_slice_promise(
         this: &Bucket,
         key: &str,
-        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
+        #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    pub async fn put_with_uint8_array(
+    pub async fn put_with_body_bytes_slice(
         this: &Bucket,
         key: &str,
-        body_bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "put")]
-    pub fn put_with_uint8_array_promise(
+    pub fn put_with_body_bytes_slice_promise(
         this: &Bucket,
         key: &str,
-        body_bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn upload(this: &Bucket, key: &str, data: &ArrayBuffer) -> Result<(), JsValue>;

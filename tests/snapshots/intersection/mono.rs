@@ -236,7 +236,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn same(this: &Store, value: &Derived) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn unrelated(this: &Store, value: &JsValue) -> Result<(), JsValue>;
+    pub fn unrelated(this: &Store, value: &Derived) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn shape(this: &Store, value: &StoreValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -326,7 +326,7 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Shelf , getter)]
     pub fn odd() -> Derived;
     # [wasm_bindgen (static_method_of = Shelf , setter)]
-    pub fn set_odd(val: &JsValue);
+    pub fn set_odd(val: &Derived);
 }
 #[allow(dead_code)]
 pub type Branded<T> = T;
@@ -651,7 +651,7 @@ impl ViaSame {
 #[allow(dead_code)]
 pub type ProviderOf<T> = Provider<Array<T>>;
 #[allow(dead_code)]
-pub type ViaProviderOf = JsValue;
+pub type ViaProviderOf = Provider<Array<JsString>>;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum MessageRole {

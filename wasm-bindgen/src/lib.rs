@@ -142,12 +142,6 @@ pub struct GenerateOptions {
     /// A module that is fully covered by `--external` is always
     /// suppressed from emission regardless of its presence here.
     exports: HashSet<ExportSpec>,
-
-    /// Emit every declaration from the parse, none from the IR.
-    legacy_codegen: bool,
-
-    /// Report, as info, each reading the IR zip takes from the parse.
-    zip_diffs: bool,
 }
 
 impl GenerateOptions {
@@ -192,19 +186,6 @@ impl GenerateOptions {
     /// Configure wasm-bindgen's experimental per-monomorphization codegen.
     pub fn experimental_generic_mono(mut self, enabled: bool) -> Self {
         self.experimental_generic_mono = enabled;
-        self
-    }
-
-    /// Emit every declaration from the parse, none from the IR.
-    pub fn legacy_codegen(mut self, enabled: bool) -> Self {
-        self.legacy_codegen = enabled;
-        self
-    }
-
-    /// Report each type the IR zip reads from the parse in place of the
-    /// IR's, which emitting from the IR would change.
-    pub fn zip_diffs(mut self, enabled: bool) -> Self {
-        self.zip_diffs = enabled;
         self
     }
 
@@ -442,31 +423,29 @@ fn generate_tokens(
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
     let surface = surface::Surface::build(module, gctx, options);
     let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
-    if !options.legacy_codegen {
-        // The input's lib types resolve against std (`with std`).
-        let opts = ts_gen::lower::Options {
-            with: vec![std_ir().clone()],
-            strict_nullable: options.strict_nullable,
-            keyed: false,
-            ..Default::default()
-        };
-        let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
-        for ignored in &lowered.ignored_tags {
-            cgctx.warn(ignored.as_str());
-        }
-        let mut ir = from_ir::IrDecls::new(lowered, &|name| cgctx.declares(name));
-        if options.experimental_generic_mono {
-            ir.monomorphize();
-        }
-        cgctx.ir = Some(ir);
-        let opts = ts_gen::lower::Options {
-            with: vec![std_ir().clone()],
-            strict_nullable: options.strict_nullable,
-            ..Default::default()
-        };
-        let keyed = ts_gen::lower::lower_with(module, gctx, &opts).ir;
-        cgctx.keyed = Some(keyed::Keyed::new(keyed, vec![std_ir()], surface.emitted()));
+    // The input's lib types resolve against std (`with std`).
+    let opts = ts_gen::lower::Options {
+        with: vec![std_ir().clone()],
+        strict_nullable: options.strict_nullable,
+        keyed: false,
+        ..Default::default()
+    };
+    let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
+    for ignored in &lowered.ignored_tags {
+        cgctx.warn(ignored.as_str());
     }
+    let mut ir = from_ir::IrDecls::new(lowered, &|name| cgctx.declares(name));
+    if options.experimental_generic_mono {
+        ir.monomorphize();
+    }
+    cgctx.ir = Some(ir);
+    let opts = ts_gen::lower::Options {
+        with: vec![std_ir().clone()],
+        strict_nullable: options.strict_nullable,
+        ..Default::default()
+    };
+    let keyed = ts_gen::lower::lower_with(module, gctx, &opts).ir;
+    cgctx.keyed = Some(keyed::Keyed::new(keyed, vec![std_ir()], surface.emitted()));
     let cgctx = cgctx;
 
     let preamble = quote! {
@@ -556,14 +535,6 @@ fn generate_tokens(
 
     let external_uses = cgctx.external_use_tokens();
 
-    if let Some(zip) = &cgctx.zip {
-        let mut diffs = zip.diffs.take();
-        diffs.sort();
-        diffs.dedup();
-        for d in diffs {
-            cgctx.diagnostics.borrow_mut().info(format!("zip: {d}"));
-        }
-    }
     let diagnostics = cgctx.take_diagnostics();
     let keyed = cgctx.keyed.as_ref().map(|k| k.support());
 
@@ -607,7 +578,7 @@ fn generate_dynamic_unions(cgctx: &CodegenContext) -> TokenStream {
             let members = &info.members;
             let variants: Vec<TokenStream> = members
                 .iter()
-                .zip(dynamic_union_variant_names(members))
+                .zip(dynamic_union_variant_names(members, cgctx.gctx))
                 .map(|(m, variant_name)| {
                     let variant_ident = typemap::make_ident(&variant_name);
                     match m {
@@ -656,7 +627,10 @@ fn generate_dynamic_unions(cgctx: &CodegenContext) -> TokenStream {
 /// Variant names for the members of a synthesised dynamic union, in member
 /// order. A name already taken in the enum (a `string` arm next to a
 /// `"String"` literal) is numbered, first-seen wins.
-pub(crate) fn dynamic_union_variant_names(members: &[ts_gen::ir::TypeRef]) -> Vec<String> {
+pub(crate) fn dynamic_union_variant_names(
+    members: &[ts_gen::ir::TypeRef],
+    gctx: &ts_gen::context::GlobalContext,
+) -> Vec<String> {
     use ts_gen::ir::TypeRef as T;
     let mut used = std::collections::HashSet::new();
     members
@@ -667,7 +641,7 @@ pub(crate) fn dynamic_union_variant_names(members: &[ts_gen::ir::TypeRef]) -> Ve
                 T::NumberLiteral(n) if n.fract() == 0.0 => {
                     ts_gen::util::naming::number_literal_pascal(*n)
                 }
-                _ => dynamic_union_variant_name(m),
+                _ => dynamic_union_variant_name(m, gctx),
             };
             if used.insert(base.clone()) {
                 return base;
@@ -707,7 +681,7 @@ pub(crate) fn dynamic_union_variant_names(members: &[ts_gen::ir::TypeRef]) -> Ve
 /// | `symbol`          | `Symbol`        | `Symbol`        |
 /// | `ArrayBufferView` | `Uint8Array`    | `Uint8Array`    |
 /// | `Foo` (named)     | `Foo`           | `Foo`           |
-fn dynamic_union_variant_name(ty: &TypeRef) -> String {
+fn dynamic_union_variant_name(ty: &TypeRef, gctx: &ts_gen::context::GlobalContext) -> String {
     use ts_gen::ir::TypeRef as T;
     use ts_gen::util::naming::to_pascal_case;
     match ty {
@@ -728,7 +702,13 @@ fn dynamic_union_variant_name(ty: &TypeRef) -> String {
         T::ArrayBufferView => "Uint8Array".to_string(),
         T::TypedSlice(e, _) => e.typed_array().to_string(),
         // `Array<T>` / `T[]` lowers to `Vec<T>` in return position.
-        T::Array(inner) => format!("VecOf{}", dynamic_union_variant_name(inner)),
+        T::Array(inner) => format!("VecOf{}", dynamic_union_variant_name(inner, gctx)),
+        // A declaration the IR names by its id, by its own name.
+        T::Reference { .. } if ir_types::declared(ty).is_some() => {
+            let index = ir_types::declared(ty).and_then(|i| i.parse::<usize>().ok());
+            let decl = index.and_then(|i| gctx.type_arena().get(i));
+            to_pascal_case(decl.map_or("Unknown", |d| d.kind.name()))
+        }
         T::Reference { segments, .. } => {
             // Use the last segment for qualified paths.
             to_pascal_case(segments.last().map(|s| s.as_str()).unwrap_or("Unknown"))
@@ -809,7 +789,6 @@ fn generate_declaration(
             f,
             &decl.module_context,
             Some(cgctx),
-            &decl.doc,
             decl.scope_id,
             value_names,
         )),
@@ -1097,12 +1076,13 @@ fn generate_union_alias_enum(
     let mut variants = Vec::new();
     let mut conversions = Vec::new();
     let mut expected = Vec::new();
-    for ((((variant_name, payload), from), arm), viewed) in dynamic_union_variant_names(&arms)
-        .into_iter()
-        .zip(&payloads)
-        .zip(sources)
-        .zip(&arms)
-        .zip(viewed)
+    for ((((variant_name, payload), from), arm), viewed) in
+        dynamic_union_variant_names(&arms, cgctx.gctx)
+            .into_iter()
+            .zip(&payloads)
+            .zip(sources)
+            .zip(&arms)
+            .zip(viewed)
     {
         expected.push(match arm {
             _ if viewed => "ArrayBufferView".to_string(),
@@ -1344,7 +1324,6 @@ fn generate_ns_declaration(
             &decl.module_context,
             js_namespace,
             Some(cgctx),
-            &decl.doc,
             decl.scope_id,
             value_names,
         )),

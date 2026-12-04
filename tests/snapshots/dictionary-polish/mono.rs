@@ -1650,12 +1650,6 @@ pub enum LargestUnitStepsUnit {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HourOrMinute {
-    Hour = "hour",
-    Minute = "minute",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum A {
     A = "a",
 }

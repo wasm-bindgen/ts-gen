@@ -274,9 +274,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type X;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(e: &Ev) -> Result<X, JsValue>;
+    pub fn new(e: &ia::T, n: f64) -> Result<X, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_n(e: &ia::T, n: f64) -> Result<X, JsValue>;
+    pub fn new_with_e(e: &Ev) -> Result<X, JsValue>;
     # [wasm_bindgen (static_method_of = X)]
     pub fn sl(e: &Ev);
     # [wasm_bindgen (static_method_of = X , catch , js_name = "sl")]

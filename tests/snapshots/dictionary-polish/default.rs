@@ -1110,9 +1110,9 @@ pub mod polish {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Rounder;
         #[wasm_bindgen(method)]
-        pub fn round(this: &Rounder, options: &Rounding);
+        pub fn round(this: &Rounder, options: &Rounding<JsString>);
         #[wasm_bindgen(method, catch, js_name = "round")]
-        pub fn try_round(this: &Rounder, options: &Rounding) -> Result<(), JsValue>;
+        pub fn try_round(this: &Rounder, options: &Rounding<JsString>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, js_name = "roundTime")]
         pub fn round_time(this: &Rounder, options: &Rounding<JsString>);
         #[wasm_bindgen(method, catch, js_name = "roundTime")]

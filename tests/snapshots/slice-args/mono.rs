@@ -130,142 +130,166 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn bytes(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> Result<String, JsValue>;
+    pub fn bytes(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn bytes_js_string(
+    pub fn bytes_js_string(values: &Uint8Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn bytes_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn bytes_with_slice_js_string(
         #[wasm_bindgen(slice = "copy")] values: &[u8],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn bytes_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn bytes_with_uint8_array_js_string(values: &Uint8Array) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn words(#[wasm_bindgen(slice = "copy")] values: &[i64]) -> Result<String, JsValue>;
+    pub fn words(values: &BigInt64Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "words")]
-    pub fn words_js_string(
+    pub fn words_js_string(values: &BigInt64Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "words")]
+    pub fn words_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[i64],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "words")]
+    pub fn words_with_slice_js_string(
         #[wasm_bindgen(slice = "copy")] values: &[i64],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "words")]
-    pub fn words_with_big_int64_array(values: &BigInt64Array) -> Result<String, JsValue>;
+    pub fn words_with_values_slice(values: &[BigInt]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "words")]
-    pub fn words_with_big_int64_array_js_string(
-        values: &BigInt64Array,
-    ) -> Result<JsString, JsValue>;
+    pub fn words_with_values_slice_js_string(values: &[BigInt]) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn unsigned(#[wasm_bindgen(slice = "copy")] values: &[u64]) -> Result<String, JsValue>;
+    pub fn unsigned(values: &BigUint64Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "unsigned")]
-    pub fn unsigned_js_string(
+    pub fn unsigned_js_string(values: &BigUint64Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "unsigned")]
+    pub fn unsigned_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u64],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "unsigned")]
+    pub fn unsigned_with_slice_js_string(
         #[wasm_bindgen(slice = "copy")] values: &[u64],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "unsigned")]
-    pub fn unsigned_with_big_uint64_array(values: &BigUint64Array) -> Result<String, JsValue>;
+    pub fn unsigned_with_values_slice(values: &[BigInt]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "unsigned")]
-    pub fn unsigned_with_big_uint64_array_js_string(
-        values: &BigUint64Array,
-    ) -> Result<JsString, JsValue>;
+    pub fn unsigned_with_values_slice_js_string(values: &[BigInt]) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn buffered(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> Result<String, JsValue>;
+    pub fn buffered(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "buffered")]
-    pub fn buffered_js_string(
+    pub fn buffered_js_string(values: &Uint8Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "buffered")]
+    pub fn buffered_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "buffered")]
+    pub fn buffered_with_slice_js_string(
         #[wasm_bindgen(slice = "copy")] values: &[u8],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "buffered")]
-    pub fn buffered_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "buffered")]
-    pub fn buffered_with_uint8_array_js_string(values: &Uint8Array) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn clamped(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
+    pub fn clamped(values: &Uint8ClampedArray) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "clamped")]
+    pub fn clamped_js_string(values: &Uint8ClampedArray) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "clamped")]
+    pub fn clamped_with_slice(
+        #[wasm_bindgen(slice = "array")] values: &[f64],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "clamped")]
-    pub fn clamped_js_string(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
-    ) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "clamped")]
-    pub fn clamped_with_uint8_clamped_array(values: &Uint8ClampedArray) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "clamped")]
-    pub fn clamped_with_uint8_clamped_array_js_string(
-        values: &Uint8ClampedArray,
+    pub fn clamped_with_slice_js_string(
+        #[wasm_bindgen(slice = "array")] values: &[f64],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn pixels(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> Result<String, JsValue>;
+    pub fn pixels(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pixels")]
-    pub fn pixels_js_string(
+    pub fn pixels_js_string(values: &Uint8Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "pixels")]
+    pub fn pixels_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "pixels")]
+    pub fn pixels_with_slice_js_string(
         #[wasm_bindgen(slice = "copy")] values: &[u8],
     ) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "pixels")]
-    pub fn pixels_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "pixels")]
-    pub fn pixels_with_uint8_array_js_string(values: &Uint8Array) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
@@ -292,6 +316,16 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "floats")]
+    pub fn floats_with_float64_array(values: &Float64Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "floats")]
+    pub fn floats_with_float64_array_js_string(values: &Float64Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "floats")]
     pub fn floats_with_slice(
         #[wasm_bindgen(slice = "copy")] values: &[f64],
     ) -> Result<String, JsValue>;
@@ -305,16 +339,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "floats")]
-    pub fn floats_with_float64_array(values: &Float64Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "floats")]
-    pub fn floats_with_float64_array_js_string(values: &Float64Array) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeBytes")]
     pub fn maybe_bytes() -> Result<String, JsValue>;
 }
@@ -322,6 +346,17 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeBytes")]
     pub fn maybe_bytes_js_string() -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeBytes")]
+    pub fn maybe_bytes_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeBytes")]
+    pub fn maybe_bytes_with_uint8_array_js_string(values: &Uint8Array)
+        -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
@@ -339,17 +374,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeBytes")]
-    pub fn maybe_bytes_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeBytes")]
-    pub fn maybe_bytes_with_uint8_array_js_string(values: &Uint8Array)
-        -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeClamped")]
     pub fn maybe_clamped() -> Result<String, JsValue>;
 }
@@ -357,20 +381,6 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeClamped")]
     pub fn maybe_clamped_js_string() -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeClamped")]
-    pub fn maybe_clamped_with_slice(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeClamped")]
-    pub fn maybe_clamped_with_slice_js_string(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
-    ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
@@ -388,10 +398,24 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeClamped")]
+    pub fn maybe_clamped_with_slice(
+        #[wasm_bindgen(slice = "array")] values: &[f64],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeClamped")]
+    pub fn maybe_clamped_with_slice_js_string(
+        #[wasm_bindgen(slice = "array")] values: &[f64],
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch)]
     pub fn mixed(
         #[wasm_bindgen(slice = "array")] nums: &[f64],
-        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
+        bytes: &Uint8Array,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
@@ -399,23 +423,23 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "mixed")]
     pub fn mixed_js_string(
         #[wasm_bindgen(slice = "array")] nums: &[f64],
-        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
+        bytes: &Uint8Array,
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixed")]
-    pub fn mixed_with_uint8_array(
+    pub fn mixed_with_slice(
         #[wasm_bindgen(slice = "array")] nums: &[f64],
-        bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixed")]
-    pub fn mixed_with_uint8_array_js_string(
+    pub fn mixed_with_slice_js_string(
         #[wasm_bindgen(slice = "array")] nums: &[f64],
-        bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
@@ -487,7 +511,7 @@ extern "C" {
     pub fn mixed_generic<T>(
         #[wasm_bindgen(slice = "array")] values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        #[wasm_bindgen(slice = "copy")] data: &[f64],
+        data: &Float64Array,
     ) -> Result<String, JsValue>
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi;
@@ -498,7 +522,7 @@ extern "C" {
     pub fn mixed_generic_js_string<T>(
         #[wasm_bindgen(slice = "array")] values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        #[wasm_bindgen(slice = "copy")] data: &[f64],
+        data: &Float64Array,
     ) -> Result<JsString, JsValue>
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi;
@@ -506,10 +530,10 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixedGeneric")]
-    pub fn mixed_generic_with_float64_array<T>(
+    pub fn mixed_generic_with_slice<T>(
         #[wasm_bindgen(slice = "array")] values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        data: &Float64Array,
+        #[wasm_bindgen(slice = "copy")] data: &[f64],
     ) -> Result<String, JsValue>
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi;
@@ -517,10 +541,10 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixedGeneric")]
-    pub fn mixed_generic_with_float64_array_js_string<T>(
+    pub fn mixed_generic_with_slice_js_string<T>(
         #[wasm_bindgen(slice = "array")] values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        data: &Float64Array,
+        #[wasm_bindgen(slice = "copy")] data: &[f64],
     ) -> Result<JsString, JsValue>
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi;
@@ -837,10 +861,34 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn peek_bytes_with_slice(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn peek_bytes_with_slice_js_string(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
     #[doc = " * `data`"]
     #[wasm_bindgen(catch)]
     pub fn scramble(
         #[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike,
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "scramble")]
+    pub fn scramble_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &mut [u8],
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
@@ -894,7 +942,7 @@ pub fn slab(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Vec<u8>, JsValue>
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
-    pub fn maybe_slab_js_buffer() -> Result<Option<MaybeSlabReturnKind>, JsValue>;
+    pub fn maybe_slab_js_buffer() -> Result<Option<EchoReturnKind>, JsValue>;
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
     fn __maybe_slab() -> Result<Option<JsValue>, JsValue>;
 }
@@ -906,7 +954,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
     pub fn maybe_slab_with_kind_js_buffer(
         kind: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<MaybeSlabReturnKind>, JsValue>;
+    ) -> Result<Option<EchoReturnKind>, JsValue>;
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
     fn __maybe_slab_with_kind(
         kind: impl ::wasm_bindgen::JsStringLike,
@@ -922,7 +970,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "slabLater")]
     pub async fn slab_later_js_buffer(
         kind: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<MaybeSlabReturnKind, JsValue>;
+    ) -> Result<EchoReturnKind, JsValue>;
     #[wasm_bindgen(catch, js_name = "slabLater")]
     async fn __slab_later(kind: impl ::wasm_bindgen::JsStringLike) -> Result<JsValue, JsValue>;
 }
@@ -942,17 +990,16 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Slab, JsValue>;
     #[wasm_bindgen(method, getter, js_name = "data")]
-    pub fn data_js_buffer(this: &Slab) -> MaybeSlabReturnKind;
+    pub fn data_js_buffer(this: &Slab) -> EchoReturnKind;
     #[wasm_bindgen(method, getter, js_name = "data")]
     fn __data(this: &Slab) -> JsValue;
     #[wasm_bindgen(method, catch, js_name = "bytes")]
-    pub fn bytes_js_buffer(this: &Slab) -> Result<MaybeSlabReturnKind, JsValue>;
+    pub fn bytes_js_buffer(this: &Slab) -> Result<EchoReturnKind, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "bytes")]
     fn __bytes(this: &Slab) -> Result<JsValue, JsValue>;
     # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
-    pub fn of_js_buffer(
-        kind: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<MaybeSlabReturnKind, JsValue>;
+    pub fn of_js_buffer(kind: impl ::wasm_bindgen::JsStringLike)
+        -> Result<EchoReturnKind, JsValue>;
     # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
     fn __of(kind: impl ::wasm_bindgen::JsStringLike) -> Result<JsValue, JsValue>;
 }
@@ -1031,12 +1078,6 @@ pub enum LiteralsValues {
 pub enum EchoReturnKind {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MaybeSlabReturnKind {
-    Uint8Array(Uint8Array),
-    ArrayBuffer(ArrayBuffer),
 }
 #[wasm_bindgen]
 extern "C" {

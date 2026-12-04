@@ -512,6 +512,77 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "describeRoute")]
     pub fn describe_route_js_string(route: &MarkRoute) -> Result<JsString, JsValue>;
 }
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `Part`",
+    label = "expected Mark or string"
+)]
+pub trait Part: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl Part for Mark {}
+impl Part for &Mark {}
+impl Part for &str {}
+impl Part for ::std::string::String {}
+impl Part for &::std::string::String {}
+impl Part for &::std::boxed::Box<str> {}
+impl Part for &::std::borrow::Cow<'_, str> {}
+impl Part for ::js_sys::JsString {}
+impl Part for &::js_sys::JsString {}
+impl Part for PartKind {}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum PartKind {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for PartKind {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for PartKind {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for PartKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for PartKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for PartKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for PartKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for PartKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn parts() -> Result<Vec<PartKind>, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeParts")]
+    pub fn describe_parts(values: &[PartKind]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeParts")]
+    pub fn describe_parts_js_string(values: &[PartKind]) -> Result<JsString, JsValue>;
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {

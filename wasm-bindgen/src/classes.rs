@@ -76,9 +76,6 @@ pub(crate) struct ClassConfig<'a> {
     /// Scope for type reference resolution. For class-like configs
     /// this is the type's body scope (holds its `<T, …>`).
     scope: ScopeId,
-    /// The methods of `members` with a `_typed` twin, as the twin reads
-    /// them.
-    typed: Vec<Member>,
 }
 
 /// Whether instantiation `r` passes `param` on as its first argument.
@@ -414,7 +411,6 @@ impl<'a> ClassConfig<'a> {
 
         let mut members = decl.members.clone();
         members.extend(iterator_members(&decl.js_name, scope, cgctx));
-        let typed = super::type_params::erase_uninferrable_in_members(&mut members, cgctx);
         ClassConfig {
             rust_name: decl.name.clone(),
             js_name: decl.js_name.clone(),
@@ -431,7 +427,6 @@ impl<'a> ClassConfig<'a> {
             type_params: decl.type_params.clone(),
             cgctx,
             scope,
-            typed,
         }
     }
 
@@ -452,7 +447,6 @@ impl<'a> ClassConfig<'a> {
         let inherited = inherited_members(&decl.extends, cgctx);
         let mut members = inherit_into(inherited.beyond_first, &decl.members);
         members.extend(iterator_members(&decl.js_name, scope, cgctx));
-        let typed = super::type_params::erase_uninferrable_in_members(&mut members, cgctx);
         ClassConfig {
             rust_name: decl.name.clone(),
             js_name: decl.js_name.clone(),
@@ -466,7 +460,6 @@ impl<'a> ClassConfig<'a> {
             type_params: decl.type_params.clone(),
             cgctx,
             scope,
-            typed,
         }
     }
 
@@ -490,7 +483,6 @@ impl<'a> ClassConfig<'a> {
             type_params: self.type_params.clone(),
             cgctx: self.cgctx,
             scope: self.scope,
-            typed: self.typed.clone(),
         }
     }
 
@@ -510,8 +502,7 @@ impl<'a> ClassConfig<'a> {
             ModuleContext::Module(m) => Some(m.clone()),
             ModuleContext::Global => None,
         };
-        let mut members = decl.members.clone();
-        let typed = super::type_params::erase_uninferrable_in_members(&mut members, cgctx);
+        let members = decl.members.clone();
         ClassConfig {
             rust_name: decl.name.clone(),
             js_name: decl.js_name.clone(),
@@ -525,59 +516,20 @@ impl<'a> ClassConfig<'a> {
             type_params: decl.type_params.clone(),
             cgctx,
             scope,
-            typed,
         }
     }
 
-    /// The method or static method whose type parameters `scope` holds,
-    /// as its `_typed` twin reads it, when it has one.
-    fn typed(&self, scope: ScopeId) -> Option<&Member> {
-        self.typed.iter().find(|m| match m {
-            Member::Method(m) => m.body_scope == scope,
-            Member::StaticMethod(m) => m.body_scope == scope,
-            _ => false,
-        })
-    }
-
-    /// The `_typed` twins of `plain`, the bindings of the method group
-    /// `spec`.
+    /// The `_typed` twins of `plain`, the bindings of `callable`.
     fn typed_twins(
         &self,
-        spec: &CallableSpec<'_>,
+        callable: &super::ir_callables::Callable<'_>,
         form: super::ir_callables::Form,
         plain: &[FunctionSignature],
         names: &mut LocalScope,
     ) -> Vec<FunctionSignature> {
-        if !spec
-            .overloads
-            .iter()
-            .any(|o| self.typed(o.body_scope).is_some())
-        {
-            return Vec::new();
-        }
-        let typed: Vec<Overload> = spec
-            .overloads
-            .iter()
-            .map(|o| match self.typed(o.body_scope) {
-                Some(Member::Method(m)) => Overload {
-                    params: &m.params,
-                    return_type: &m.return_type,
-                    ..*o
-                },
-                Some(Member::StaticMethod(m)) => Overload {
-                    params: &m.params,
-                    return_type: &m.return_type,
-                    ..*o
-                },
-                _ => *o,
-            })
-            .collect();
         let module = self.from_module();
         super::type_params::typed_twins(
-            &CallableSpec {
-                overloads: &typed,
-                ..spec.clone()
-            },
+            callable,
             ir_site(self, form),
             plain,
             names,
@@ -1402,7 +1354,6 @@ pub(crate) fn generate_dictionary_factory_with_passes(
             config,
             &g.js_name,
             &assigned_type(g),
-            slice_mode_of(&g.js_name),
             g.scope,
             super::ir_callables::Form::Set,
         )
@@ -1545,11 +1496,19 @@ pub(crate) fn generate_dictionary_factory_with_passes(
                 }),
                 _ => None,
             };
+            // The enum the setter takes is that of what the IR's setters write.
+            let written = setter_type(
+                config,
+                &g.js_name,
+                &assigned_type(g),
+                g.scope,
+                super::ir_callables::Form::Set,
+            )
+            .unwrap_or_else(|| assigned_type(g));
             let setter_enum = named_enum
                 .is_none()
-                .then(|| written(g))
-                .flatten()
-                .and_then(|ty| config.setter_enum(&g.js_name, &ty, g.scope));
+                .then(|| config.setter_enum(&g.js_name, &written, g.scope))
+                .flatten();
             let any_literal = members.iter().any(|m| {
                 matches!(
                     m,
@@ -2443,24 +2402,15 @@ pub(crate) fn generate_extern_block(config: &ClassConfig) -> TokenStream {
                 // Each constructor resolves in the body of the declaration
                 // it is written in, or in its construct signature's own
                 // scope when that declares `<T>` (`new <T>(…): Foo<T>`).
-                let overloads: Vec<Overload> = constructor_overloads
-                    .iter()
-                    .map(|c| Overload {
-                        params: &c.params,
-                        return_type: &return_type,
-                        body_scope: c.scope,
-                        throws: &c.throws,
-                        async_modifier: false,
-                        doc: &c.doc,
-                    })
-                    .collect();
+                let scopes: Vec<ScopeId> = constructor_overloads.iter().map(|c| c.scope).collect();
                 let sigs = super::ir_callables::build(
-                    &CallableSpec {
+                    &super::ir_callables::Callable {
                         js_name: &config.js_name,
                         rust_name: None,
                         kind: SignatureKind::Constructor,
-                        overloads: &overloads,
                         module: &module,
+                        scopes: &scopes,
+                        constructs: Some(&return_type),
                     },
                     ir_site(config, super::ir_callables::Form::Constructor),
                     &mut names,
@@ -2477,25 +2427,16 @@ pub(crate) fn generate_extern_block(config: &ClassConfig) -> TokenStream {
                 expanded_methods.insert(m.js_name.clone());
 
                 let group = &method_groups[&m.js_name];
-                let overloads: Vec<Overload> = group
-                    .iter()
-                    .map(|m| Overload {
-                        params: &m.params,
-                        return_type: &m.return_type,
-                        body_scope: m.body_scope,
-                        throws: &m.throws,
-                        async_modifier: m.async_modifier,
-                        doc: &m.doc,
-                    })
-                    .collect();
+                let scopes: Vec<ScopeId> = group.iter().map(|m| m.body_scope).collect();
                 let base = config.member_base(MemberKind::Method, &m.js_name);
                 unreserve_base(&mut names, &base);
-                let spec = CallableSpec {
+                let spec = super::ir_callables::Callable {
                     js_name: &m.js_name,
                     rust_name: Some(&base),
                     kind: SignatureKind::Method,
-                    overloads: &overloads,
                     module: &module,
+                    scopes: &scopes,
+                    constructs: None,
                 };
                 let form = super::ir_callables::Form::Method;
                 let mut sigs = super::ir_callables::build(
@@ -2528,25 +2469,16 @@ pub(crate) fn generate_extern_block(config: &ClassConfig) -> TokenStream {
                 expanded_static_methods.insert(m.js_name.clone());
 
                 let group = &static_method_groups[&m.js_name];
-                let overloads: Vec<Overload> = group
-                    .iter()
-                    .map(|m| Overload {
-                        params: &m.params,
-                        return_type: &m.return_type,
-                        body_scope: m.body_scope,
-                        throws: &m.throws,
-                        async_modifier: m.async_modifier,
-                        doc: &m.doc,
-                    })
-                    .collect();
+                let scopes: Vec<ScopeId> = group.iter().map(|m| m.body_scope).collect();
                 let base = config.member_base(MemberKind::StaticMethod, &m.js_name);
                 unreserve_base(&mut names, &base);
-                let spec = CallableSpec {
+                let spec = super::ir_callables::Callable {
                     js_name: &m.js_name,
                     rust_name: Some(&base),
                     kind: SignatureKind::StaticMethod,
-                    overloads: &overloads,
                     module: &module,
+                    scopes: &scopes,
+                    constructs: None,
                 };
                 let form = super::ir_callables::Form::Static;
                 let sigs = super::ir_callables::build(
@@ -3117,7 +3049,7 @@ fn generate_expanded_constructor(
         .map(|n| class_bound(n).unwrap_or_else(|| CodegenContext::type_param_decl(config.cgctx, n)))
         .collect();
     let plain = constructor_binding(config, sig, &sig.rust_name, &return_type, bounds);
-    if !open || sig.literal.is_some() {
+    if !open {
         return plain;
     }
 
@@ -3131,8 +3063,23 @@ fn generate_expanded_constructor(
     );
     let mut bounds = class_bounds.clone();
     bounds.extend(config.local_generic_bounds(scope, &param_tys));
-    let name = names.declare(&format!("{}_typed", sig.rust_name), Suffix::Snake);
-    let typed = constructor_binding(config, sig, &name, &typed_return, bounds);
+    let typed = |n: &str| format!("{n}_typed");
+    let typed = match &sig.literal {
+        // The twin passes the literals too.
+        Some(spec) => {
+            let spec = spec.twin(names, &typed);
+            let twin = FunctionSignature {
+                rust_name: spec.arms[0].1.clone(),
+                literal: Some(spec),
+                ..sig.clone()
+            };
+            constructor_binding(config, &twin, &twin.rust_name, &typed_return, bounds)
+        }
+        None => {
+            let name = names.declare(&typed(&sig.rust_name), Suffix::Snake);
+            constructor_binding(config, sig, &name, &typed_return, bounds)
+        }
+    };
     quote! {
         #plain
         #typed
@@ -3366,13 +3313,7 @@ fn generate_getter(
     let lowered_ty = match config
         .inherited_assoc(&getter.js_name, form, getter.scope, false)
         .or_else(|| {
-            super::ir_callables::accessor(
-                config.cgctx,
-                site,
-                &getter.js_name,
-                &lowered_ty,
-                getter.scope,
-            )
+            super::ir_callables::accessor(config.cgctx, site, &getter.js_name, getter.scope)
         })
         .or_else(|| config.inherited_assoc(&getter.js_name, form, getter.scope, true))
     {
@@ -3419,7 +3360,7 @@ fn generate_getter(
     // mention bare type params — fold those in alongside type-level
     // ones via `local_generic_bounds`.
     let mut bounds = config.type_param_bounds();
-    bounds.extend(config.local_generic_bounds(getter.scope, &[&getter.type_ref]));
+    bounds.extend(config.local_generic_bounds(getter.scope, &[&lowered_ty]));
     let fn_generics = render_generic_bounds(&bounds);
     let this_generics = config.type_generics_args();
 
@@ -3499,13 +3440,11 @@ fn getter_js_string_variant(
     Some((super::typemap::make_ident(&js_name), js_type))
 }
 
-/// What a setter writes, from the IR unless the parse widens it to an
-/// enum or a slice.
+/// What a setter writes: the union of the IR's setters of it.
 fn setter_type(
     config: &ClassConfig,
     js_name: &str,
     ty: &TypeRef,
-    slice_mode: Option<ts_gen::ir::SliceModeHint>,
     scope: ScopeId,
     form: super::ir_callables::Form,
 ) -> Option<TypeRef> {
@@ -3515,31 +3454,13 @@ fn setter_type(
     if let Some(t) = config.inherited_assoc(js_name, form, scope, false) {
         return Some(t);
     }
-    let ir = super::ir_callables::accessor(config.cgctx, site, js_name, ty, scope);
-    if ir.is_none() {
-        if let Some(t) = config.inherited_assoc(js_name, form, scope, true) {
-            return Some(t);
-        }
-        if super::ir_callables::unread(config.cgctx, site, js_name, scope) {
-            return None;
-        }
+    let ir = super::ir_callables::accessor(config.cgctx, site, js_name, scope)
+        .or_else(|| config.inherited_assoc(js_name, form, scope, true));
+    match ir {
+        Some(t) => Some(t),
+        None if super::ir_callables::unread(config.cgctx, site, js_name, scope) => None,
+        None => Some(ty.clone()),
     }
-    // An associated type, or its row, which the parse reads through a
-    // projection.
-    if let Some(t) = ir.as_ref().filter(|t| {
-        *t != ty && (config.reads_assoc(t) || config.setter_enum(js_name, t, scope).is_some())
-    }) {
-        return Some(t.clone());
-    }
-    // The parse's literals route through the getter's enum, unless the IR
-    // names the enum they are.
-    let named = ir
-        .as_ref()
-        .is_some_and(|t| matches!(t.without_undefined(), TypeRef::Reference { .. }));
-    if slice_mode.is_some() || !named && config.setter_enum(js_name, ty, scope).is_some() {
-        return Some(ty.clone());
-    }
-    Some(ir.unwrap_or_else(|| ty.clone()))
 }
 
 /// Generate instance setter bindings, expanding union types into separate overloads.
@@ -3556,7 +3477,6 @@ fn generate_setter(
         config,
         setter.js_name.as_str(),
         &setter.type_ref,
-        setter.slice_mode,
         setter.scope,
         super::ir_callables::Form::Set,
     ) else {
@@ -3656,13 +3576,7 @@ fn generate_static_getter(
     let lowered_ty = match config
         .inherited_assoc(&getter.js_name, form, getter.scope, false)
         .or_else(|| {
-            super::ir_callables::accessor(
-                config.cgctx,
-                site,
-                &getter.js_name,
-                &lowered_ty,
-                getter.scope,
-            )
+            super::ir_callables::accessor(config.cgctx, site, &getter.js_name, getter.scope)
         })
         .or_else(|| config.inherited_assoc(&getter.js_name, form, getter.scope, true))
     {
@@ -3705,7 +3619,7 @@ fn generate_static_getter(
     // need plumbing — but the bounds still need redeclaring on the
     // `fn` for any type params mentioned by the return type.
     let mut bounds = config.type_param_bounds();
-    bounds.extend(config.local_generic_bounds(getter.scope, &[&getter.type_ref]));
+    bounds.extend(config.local_generic_bounds(getter.scope, &[&lowered_ty]));
     let fn_generics = render_generic_bounds(&bounds);
 
     let source_name = &getter.js_name;
@@ -3751,7 +3665,6 @@ fn generate_static_setter(
         config,
         setter.js_name.as_str(),
         &setter.type_ref,
-        None,
         setter.scope,
         super::ir_callables::Form::StaticSet,
     ) else {

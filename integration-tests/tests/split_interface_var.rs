@@ -22,7 +22,7 @@ fn split_interfaces_compile() -> Result<(), JsValue> {
     let stream: ReadableStream<JsString> = ReadableStream::new_typed()?;
     let _: bool = stream.locked();
     let _: ReadableStream<JsString> = stream.values();
-    let _: ReadableStream = ReadableStream::new_2()?;
+    let _: ReadableStream = ReadableStream::new_bytes()?;
 
     let leading: Leading<JsString> = Leading::new(&JsString::from("a"))?;
     let _: Leading<JsString> = Leading::of(&leading.value());

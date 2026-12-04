@@ -56,6 +56,6 @@ pub mod x {
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ListKind {
-    VecOfId(Vec<String>),
+    VecOfString(Vec<String>),
     Promise(Promise<x::shapes::Base>),
 }

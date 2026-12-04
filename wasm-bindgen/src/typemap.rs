@@ -188,8 +188,6 @@ pub struct CodegenContext<'a> {
     pub emit_path: RefCell<Vec<String>>,
     /// The lowered IR, for the declaration kinds emitted from it.
     pub ir: Option<crate::from_ir::IrDecls>,
-    /// The readings the IR zip takes from the parse, when they're asked for.
-    pub zip: Option<crate::ir_callables::Zip>,
     /// The IR with its keys kept, for the twins of keyed members.
     pub keyed: Option<crate::keyed::Keyed>,
     /// The type declaration being emitted.
@@ -218,7 +216,7 @@ pub struct CodegenContext<'a> {
     /// in, which every read of the union there takes: the IR names an
     /// enum for its use, so the same members have one per use.
     ir_enum_uses: RefCell<HashMap<(ScopeId, Vec<String>), String>>,
-    /// The accessor the IR zip is reading, by its JS name. A name is
+    /// The accessor being bound from the IR, by its JS name. A name is
     /// kept under it too (see [`sited`]), which that accessor takes over
     /// the scope's: two properties of the same members have an enum each.
     pub(crate) ir_site: RefCell<Option<String>>,
@@ -277,7 +275,7 @@ pub struct CodegenContext<'a> {
     param_args: RefCell<Vec<(ScopeId, HashMap<String, TokenStream>)>>,
     /// [`Self::union_alias_of`], by the address of the alias declaration.
     union_aliases: RefCell<HashMap<usize, Option<std::rc::Rc<UnionAlias>>>>,
-    /// The generic alias instances taken whole, by alias and arguments.
+    /// The synthesised enums taken whole, by the IR's name.
     pub(crate) alias_instances: RefCell<Vec<AliasInstance>>,
 }
 
@@ -317,9 +315,9 @@ impl UnionAlias {
     }
 }
 
-/// A generic alias's declaration and arguments, and the enum of the
-/// instance; see [`CodegenContext::take_alias_instance`].
-pub(crate) type AliasInstance = (TypeId, Vec<String>, std::rc::Rc<UnionAlias>);
+/// The IR's name for an enum a parameter takes whole, and that enum; see
+/// [`CodegenContext::take_synthesised_enum`].
+pub(crate) type AliasInstance = (String, std::rc::Rc<UnionAlias>);
 
 /// How a local generic alias's type parameters carry over to the Rust
 /// alias; see [`CodegenContext::alias_params`].
@@ -930,7 +928,9 @@ impl<'a> CodegenContext<'a> {
     /// `Request<JsValue, JsValue>` is `Request`, and `Foo<JsString,
     /// JsValue>` with `B = JsValue` is `Foo<JsString>`. A default naming an
     /// earlier parameter is read with that parameter's argument, so
-    /// `Holder<JsValue, Box>` with `U = Box<T>` is `Holder`.
+    /// `Holder<JsValue, Box>` with `U = Box<T>` is `Holder`. Per
+    /// monomorphization an `undefined` argument is `()`, which is the
+    /// `Undefined` a parameter defaults to.
     pub(crate) fn trim_default_args(
         &self,
         id: TypeId,
@@ -938,8 +938,12 @@ impl<'a> CodegenContext<'a> {
     ) -> Vec<TokenStream> {
         while let Some(last) = args.last() {
             let i = args.len() - 1;
+            let last = match last.to_string().as_str() {
+                "()" => "Undefined".to_string(),
+                last => last.to_string(),
+            };
             match self.default_arg(id, i, &args[..i]) {
-                Some(default) if default.to_string() == last.to_string() => args.pop(),
+                Some(default) if default.to_string() == last => args.pop(),
                 _ => break,
             };
         }
@@ -1116,7 +1120,6 @@ impl<'a> CodegenContext<'a> {
             emit_path: RefCell::new(Vec::new()),
             ir: None,
             keyed: None,
-            zip: options.zip_diffs.then(Default::default),
             current_decl: std::cell::Cell::new(None),
             statics_in_scope: RefCell::new(HashSet::new()),
             root_scope: module.global_scope,
@@ -1191,7 +1194,6 @@ impl<'a> CodegenContext<'a> {
             emit_path: RefCell::new(Vec::new()),
             ir: None,
             keyed: None,
-            zip: None,
             current_decl: std::cell::Cell::new(None),
             statics_in_scope: RefCell::new(HashSet::new()),
             root_scope,
@@ -1324,28 +1326,6 @@ impl<'a> CodegenContext<'a> {
         self.names.borrow().contains(name)
     }
 
-    /// Whether the IR's enum `name` is another union's than `union`, read
-    /// from `scope`: it holds another declaration of a member's name. The
-    /// IR names a union by its members' names, and has one enum of a name
-    /// in a place.
-    pub(crate) fn other_union(&self, name: &str, union: &TypeRef, scope: ScopeId) -> bool {
-        let ir = self.ir.as_ref();
-        let held = ir.map_or(&[][..], |ir| ir.enum_payloads(name));
-        let read = resolve_union_aliases(union, Some(self), scope);
-        let TypeRef::Union(u) = &read else {
-            return false;
-        };
-        let named = |id: TypeId| self.gctx.get_type(id).kind.name();
-        u.members().iter().any(|m| {
-            let TypeRef::Reference { segments, .. } = m else {
-                return false;
-            };
-            let id = self.gctx.resolve_path(scope, &segments.join("."));
-            let id = id.map(|id| self.aliased(id));
-            id.is_some_and(|id| !held.contains(&id) && held.iter().any(|h| named(*h) == named(id)))
-        })
-    }
-
     /// The declaration `id` is: an alias of a declaration is that
     /// declaration, through any aliases between.
     pub(crate) fn aliased(&self, id: TypeId) -> TypeId {
@@ -1393,6 +1373,10 @@ impl<'a> CodegenContext<'a> {
     }
 
     fn name_ir_enum(&self, key: Vec<String>, scope: ScopeId, name: &str) {
+        // A parameter took the enum of that name whole, as its own.
+        if self.alias_instances.borrow().iter().any(|(n, _)| n == name) {
+            return;
+        }
         if let Some(site) = &*self.ir_site.borrow() {
             self.ir_enum_uses
                 .borrow_mut()
@@ -1589,15 +1573,15 @@ impl<'a> CodegenContext<'a> {
         else {
             return None;
         };
-        if !generic_args.is_empty() {
-            let id = self.gctx.resolve_path(scope, &segments.join("."))?;
-            let args: Vec<String> = generic_args.iter().map(format_type_ref_key).collect();
-            return self
-                .alias_instances
-                .borrow()
+        if let Some((name, _)) = crate::ir_types::synthesised(ty) {
+            let taken = self.alias_instances.borrow();
+            return taken
                 .iter()
-                .find(|(i, a, _)| *i == id && *a == args)
-                .map(|(.., u)| u.clone());
+                .find(|(n, _)| n == name)
+                .map(|(_, u)| u.clone());
+        }
+        if !generic_args.is_empty() {
+            return None;
         }
         if let [name] = segments.as_slice() {
             if matches!(
@@ -1637,47 +1621,37 @@ impl<'a> CodegenContext<'a> {
         computed
     }
 
-    /// Takes the instance `ty` of a local generic alias whole, as the
-    /// enum `name`, if it qualifies as a non-generic alias would.
-    pub(crate) fn take_alias_instance(&self, ty: &ir::TypeRef, scope: ScopeId, name: &str) -> bool {
-        if self.union_alias(ty, scope).is_some() {
+    /// Whether a read takes the enum `name` a parameter took whole: it can
+    /// tell its arms apart.
+    pub(crate) fn reads_synthesised_enum(&self, name: &str) -> bool {
+        let taken = self.alias_instances.borrow();
+        taken.iter().any(|(n, u)| n == name && u.readable)
+    }
+
+    /// Takes the enum `name` the IR synthesised for a parameter whole, by
+    /// its `arms`, if they qualify as a named alias's would.
+    pub(crate) fn take_synthesised_enum(
+        &self,
+        name: &str,
+        arms: &[TypeRef],
+        scope: ScopeId,
+    ) -> bool {
+        if self.alias_instances.borrow().iter().any(|(n, _)| n == name) {
             return true;
         }
-        let ir::TypeRef::Reference {
-            segments,
-            generic_args,
-        } = ty
-        else {
-            return false;
-        };
-        let Some(id) = self.gctx.resolve_path(scope, &segments.join(".")) else {
-            return false;
-        };
-        let generic = matches!(&self.gctx.get_type(id).kind,
-            TypeKind::TypeAlias(a) if !a.type_params.is_empty() && a.from_module.is_none());
-        if generic_args.is_empty()
-            || !generic
-            || !self.local_type_ids.contains(&id)
-            || self.is_recursive_alias(id)
-        {
+        // A read already declared an enum of that name.
+        if self.ir_enum_names.borrow().values().any(|n| n == name) {
             return false;
         }
-        let Some(target) = self.resolve_alias_instance(ty, scope) else {
-            return false;
-        };
-        let Some(union) = self.compute_union(&target, scope, name) else {
+        let Some(union) = self.compute_union(&TypeRef::union(arms.to_vec()), scope, name) else {
             return false;
         };
         let union = UnionAlias {
-            readable: false,
-            fallback: false,
             instance: Some(name.to_string()),
             ..union
         };
-        let args = generic_args.iter().map(format_type_ref_key).collect();
-        self.alias_instances
-            .borrow_mut()
-            .push((id, args, std::rc::Rc::new(union)));
+        let taken = (name.to_string(), std::rc::Rc::new(union));
+        self.alias_instances.borrow_mut().push(taken);
         true
     }
 
@@ -2481,11 +2455,25 @@ pub fn to_syn_type(
             if let Some(bound) = crate::subtyping::glb_intersection(members, ctx, scope) {
                 return to_syn_type(&bound, pos, ctx, scope, from_module);
             }
+            // The IR reads the first member that names a declared type.
+            let first = members.iter().find(|m| match (m, ctx) {
+                (TypeRef::Reference { segments, .. }, Some(c)) => {
+                    c.gctx.resolve_path(scope, &segments.join(".")).is_some()
+                }
+                _ => false,
+            });
             if let Some(c) = ctx {
                 c.warn(format!(
-                    "intersection `{}` has no member that subtypes the others, erased to JsValue",
+                    "intersection `{}` has no member that subtypes the others, {}",
                     ty.format_ts(),
+                    match first {
+                        Some(m) => format!("typed as its first member `{}`", m.format_ts()),
+                        None => "erased to JsValue".to_string(),
+                    },
                 ));
+            }
+            if let Some(m) = first {
+                return to_syn_type(m, pos, ctx, scope, from_module);
             }
             maybe_ref(quote! { JsValue }, borrow)
         }
@@ -2828,7 +2816,14 @@ fn union_alias_read(
     let TypeRef::Reference { segments, .. } = &core else {
         return None;
     };
-    let path = union_alias_enum_path(&alias, emit_type_name(&segments.join("."), scope, ctx));
+    let path = match &alias.instance {
+        Some(name) => {
+            let name = make_ident(name);
+            quote! { #name }
+        }
+        None => emit_type_name(&segments.join("."), scope, ctx),
+    };
+    let path = union_alias_enum_path(&alias, path);
     Some(
         match n
             .into_iter()
@@ -4121,7 +4116,7 @@ fn sited(site: &str, members: &[String]) -> Vec<String> {
 pub(crate) enum IrEnum<'a> {
     /// The IR's type carries it.
     Named(&'a str),
-    /// The IR zip kept it for the union's members: as the accessor
+    /// It was kept for the union's members: as the accessor
     /// given reads them, else as their scope does.
     Read(Option<&'a str>),
 }
@@ -4247,7 +4242,7 @@ pub(crate) fn setter_enum(
     let members = &arms.members;
     let integer_enum = is_integer_literal_union(members);
     let has_string = members.contains(&TypeRef::String);
-    let variant_names = crate::dynamic_union_variant_names(members);
+    let variant_names = crate::dynamic_union_variant_names(members, cgctx.gctx);
     let variants: Vec<(TypeRef, String)> = members
         .iter()
         .zip(variant_names)
@@ -4594,6 +4589,22 @@ fn union_element(
     if c.enum_kind(&own, scope).is_some() {
         let own = to_syn_type(&own, TypePosition::RETURN, ctx, scope, from_module);
         return Some(carried(own, n));
+    }
+    // A named union alias that would erase is its own enum, which a read
+    // takes where it can tell the arms apart.
+    let alias = c.union_alias(&own, scope);
+    if let (Some(alias), TypeRef::Reference { segments, .. }) = (alias, &own) {
+        let shape = |m: &TypeRef| matches!(m, TypeRef::Object) || is_shape_ref(m, alias.scope, c);
+        let erases = crate::subtyping::lub_union(&alias.arms, ctx, alias.scope).is_none()
+            && !alias.arms.iter().all(shape);
+        if erases && alias.instance.is_none() && (pos.is_argument() || alias.readable) {
+            let path = emit_type_name(&segments.join("."), scope, c);
+            let n = n.into_iter().chain(alias.nullability);
+            return Some(carried(
+                union_alias_enum_path(&alias, path),
+                n.reduce(|a, b| a.with(b)),
+            ));
+        }
     }
     let read = resolve_union_aliases(elem, ctx, scope);
     let (core, n) = match read.split_empties() {
@@ -6378,6 +6389,52 @@ mod tests {
     }
 
     #[test]
+    fn an_unrelated_intersection_is_its_first_declared_member() {
+        let src = "declare class Foo {} declare class Bar {}";
+        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
+        let scope = *module.file_scopes.first().expect("file scope");
+        let ctx = CodegenContext::from_module_full(&module, &gctx, &GenerateOptions::new(), None)
+            .unwrap();
+        let render = |members: Vec<TypeRef>| {
+            to_syn_type(
+                &TypeRef::Intersection(members),
+                TypePosition::ARGUMENT,
+                Some(&ctx),
+                scope,
+                &ModuleContext::Global,
+            )
+            .to_string()
+        };
+        let record = TypeRef::Reference {
+            segments: vec!["Record".into()],
+            generic_args: vec![TypeRef::String, TypeRef::Unknown],
+        };
+        assert_eq!(
+            [
+                render(vec![TypeRef::ident("Foo"), TypeRef::ident("Bar")]),
+                render(vec![record, TypeRef::ident("Bar")]),
+                render(vec![TypeRef::String, TypeRef::Number]),
+            ],
+            ["& Foo", "& Bar", "& JsValue"]
+        );
+        let warnings = ctx.take_diagnostics().render(false);
+        assert!(
+            warnings.contains("typed as its first member `Foo`"),
+            "{warnings}"
+        );
+        assert!(
+            warnings.contains("typed as its first member `Bar`"),
+            "{warnings}"
+        );
+        assert!(
+            warnings.contains(
+                "`string & number` has no member that subtypes the others, erased to JsValue"
+            ),
+            "{warnings}"
+        );
+    }
+
+    #[test]
     fn absent_getters_keep_their_option_around_js_value() {
         let src = "declare class Foo {} declare class Bar {} type Anything = unknown;";
         let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
@@ -6387,7 +6444,7 @@ mod tests {
             kind: ReturnAnchorKind::Getter,
             parent: None,
         };
-        let erased = || TypeRef::Intersection(vec![TypeRef::ident("Foo"), TypeRef::ident("Bar")]);
+        let erased = || TypeRef::Intersection(vec![TypeRef::String, TypeRef::Number]);
         let ctx = CodegenContext::from_module_full(&module, &gctx, &GenerateOptions::new(), None)
             .unwrap();
         let read = |members: Vec<TypeRef>| {

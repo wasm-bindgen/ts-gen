@@ -1,7 +1,7 @@
 //! @ts-gen --lib-name typed-array-alias --export typed-array-alias
 
 // An alias of a typed array and a list binds as the union written out
-// does: the slice of the array's element, then the array. A parameter binds
+// does: the array and the slice of its element. A parameter binds
 // so wherever the alias stands (alone, beside `null` or other arms, inside
 // another alias, under a `{@slice view}` hint), and so does a setter, whose
 // dictionary keeps its `new` and `builder`. `Float16Array` has no slice, so

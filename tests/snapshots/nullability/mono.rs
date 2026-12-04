@@ -429,14 +429,14 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new(body: impl ::wasm_bindgen::JsStringLike) -> Result<Body, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_body_null(body: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
+    fn __new_with_null(body: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_length(
         body: impl ::wasm_bindgen::JsStringLike,
         length: f64,
     ) -> Result<Body, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_body_null_and_length(
+    fn __new_with_null_and_length(
         body: &::wasm_bindgen::JsValue,
         length: f64,
     ) -> Result<Body, JsValue>;
@@ -450,11 +450,11 @@ extern "C" {
     fn __from_with_null(owner: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
 }
 impl Body {
-    pub fn new_with_body_null() -> Result<Body, JsValue> {
-        Self::__new_with_body_null(&::wasm_bindgen::JsValue::NULL)
+    pub fn new_with_null() -> Result<Body, JsValue> {
+        Self::__new_with_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn new_with_body_null_and_length(length: f64) -> Result<Body, JsValue> {
-        Self::__new_with_body_null_and_length(&::wasm_bindgen::JsValue::NULL, length)
+    pub fn new_with_null_and_length(length: f64) -> Result<Body, JsValue> {
+        Self::__new_with_null_and_length(&::wasm_bindgen::JsValue::NULL, length)
     }
     pub fn put_with_null(&self) -> Result<(), JsValue> {
         self.__put_with_null(&::wasm_bindgen::JsValue::NULL)
@@ -889,7 +889,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "emptiesOnly")]
-    fn __empties_only_with_null(x: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
+    fn __empties_only_with_null(arg0: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
 }
 pub fn empties_only_with_null() -> Result<JsValue, JsValue> {
     __empties_only_with_null(&::wasm_bindgen::JsValue::NULL)
@@ -905,22 +905,28 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "generic")]
-    fn __generic_with_null<T>(x: &::wasm_bindgen::JsValue) -> Result<Option<T>, JsValue>
-    where
-        Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
+    fn __generic_with_null(x: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
 }
-pub fn generic_with_null<T>() -> Result<Option<T>, JsValue>
-where
-    Option<T>: ::wasm_bindgen::convert::FromWasmAbi,
-{
+pub fn generic_with_null() -> Result<JsValue, JsValue> {
     __generic_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "genericBoth")]
-    pub fn generic_both<T>() -> Result<Option<T>, JsValue>
+    #[wasm_bindgen(catch, js_name = "generic")]
+    fn __generic_with_null_typed<T>(x: &::wasm_bindgen::JsValue) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
+}
+pub fn generic_with_null_typed<T>() -> Result<Option<T>, JsValue>
+where
+    Option<T>: ::wasm_bindgen::convert::FromWasmAbi,
+{
+    __generic_with_null_typed(&::wasm_bindgen::JsValue::NULL)
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "genericBoth")]
+    pub fn generic_both() -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -928,6 +934,13 @@ extern "C" {
     pub fn generic_both_with_x<T>(x: T) -> Result<Option<T>, JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi,
+        Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "genericBoth")]
+    pub fn generic_both_typed<T>() -> Result<Option<T>, JsValue>
+    where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
@@ -1058,12 +1071,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn bytes(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn bytes_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
+    pub fn bytes(xs: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1075,18 +1083,23 @@ pub fn bytes_with_null() -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
     pub fn bytes_both() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
+    pub fn bytes_both_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn bytes_both_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
+    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {

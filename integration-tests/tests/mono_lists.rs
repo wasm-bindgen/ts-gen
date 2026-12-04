@@ -153,6 +153,14 @@ fn union_lists_keep_the_enum_as_their_element() {
 }
 
 #[wasm_bindgen_test]
+fn named_union_lists_keep_the_alias_enum_as_their_element() {
+    let read = parts();
+    assert!(matches!(&read[0], PartKind::Mark(m) if m.text() == "m"));
+    assert!(matches!(&read[1], PartKind::String(s) if s == "s"));
+    assert_eq!(describe_parts(&read), "Array(object:Mark(m),string:s)");
+}
+
+#[wasm_bindgen_test]
 fn literal_lists_keep_the_enum_as_their_element() {
     assert_eq!(modes(&[Mode::Slow, Mode::Fast]), [Mode::Slow, Mode::Fast]);
     assert_eq!(

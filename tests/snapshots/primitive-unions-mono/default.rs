@@ -127,12 +127,18 @@ extern "C" {
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(js_name = "setLevel")]
-    pub fn set_level_with_str(level: &str);
+    fn __set_level_auto(arg0: &str);
+}
+pub fn set_level_auto() {
+    __set_level_auto("auto")
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "setLevel")]
-    pub fn try_set_level_with_str(level: &str) -> Result<(), JsValue>;
+    fn __try_set_level_auto(arg0: &str) -> Result<(), JsValue>;
+}
+pub fn try_set_level_auto() -> Result<(), JsValue> {
+    __try_set_level_auto("auto")
 }
 #[wasm_bindgen(module = "primitive-unions-mono")]
 extern "C" {

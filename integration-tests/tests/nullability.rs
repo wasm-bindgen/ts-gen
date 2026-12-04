@@ -61,9 +61,9 @@ fn nullability_signatures_compile(
     Registry::set_fallback_with_null();
 
     let _: Result<Body, _> = Body::new("x");
-    let _: Result<Body, _> = Body::new_with_body_null();
+    let _: Result<Body, _> = Body::new_with_null();
     let _: Result<Body, _> = Body::new_with_length("x", 1.0);
-    let _: Result<Body, _> = Body::new_with_body_null_and_length(1.0);
+    let _: Result<Body, _> = Body::new_with_null_and_length(1.0);
     body.put("x");
     body.put_with_null();
     let _: Body = Body::from(registry_value);
@@ -91,11 +91,11 @@ fn nullability_signatures_compile(
     scalar_optional_with_str("x");
     let _: Option<Mode> = mode_both_with_m(Mode::Slow);
     let _: Option<JsString> = generic(&JsString::from("x"));
-    let _: Option<JsString> = generic_with_null();
+    let _: Option<JsString> = generic_with_null_typed();
     let _: Option<JsString> = generic_both_with_x(&JsString::from("x"));
     let _: Option<Vec<f64>> = numbers_both_with_xs(&[1.0]);
     numbers_optional_with_xs(&[1.0]);
-    bytes(&[1]);
+    bytes_with_slice(&[1]);
     bytes_with_null();
     bytes_both_with_slice(&[1]);
     bytes_both_with_uint8_array(&Uint8Array::new_with_length(1));
