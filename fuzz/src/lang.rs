@@ -12,7 +12,7 @@ use ts_gen_abi::ir::{Bound, FnType, Ir, Literal, Path, Type, TypeRef};
 use ts_gen_abi::key::{Keyed, Keys, Role};
 use ts_gen_abi::keyed::{self, Map};
 use ts_gen_abi::layout::{self, spill_name, Def, FuncType, Heap, Layouts, Storage, ValType};
-use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results};
+use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Throws};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text, union};
 
@@ -329,14 +329,16 @@ pub fn passthrough(
         let Role::Import(module) = &k.role else {
             continue;
         };
-        import(module, &k.key, &l.member(k, &[])?.core())?;
+        // Under `throws = status` the forwarder returns the status too.
+        import(module, &k.key, &l.status(&l.member(k, &[])?.core()))?;
         for (key, tys) in variants(&keys, k) {
-            import(module, &key, &l.member_as(k, &[], Some(&tys))?.core())?;
+            let f = l.member_as(k, &[], Some(&tys))?.core();
+            import(module, &key, &l.status(&f))?;
         }
         if mono {
             let taken = |(_, targs): &(String, Vec<Type>)| !gaps::mono_key_splits(targs);
             for (key, targs) in keyed_variants(&keys, k).into_iter().filter(taken) {
-                import(module, &key, &l.member(k, &targs)?.core())?;
+                import(module, &key, &l.status(&l.member(k, &targs)?.core()))?;
             }
         }
     }
@@ -502,20 +504,74 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     // Under `refs = index` a slot forwards as it is: `echo`'s argument is
     // the language's, lent to `observe`, and handed back as the result, and
     // `make` hands back the slot `produce` gave it (§13).
+    // Under `throws = status` an import's results lead with its status,
+    // and are nullable. A nonzero one, a value that fails validation, is
+    // rethrown as it was with `("tw:err", "set:")(null)`, so it reaches JS
+    // as it does under the other profiles, or under `refs = index` with
+    // `set:(0)`.
+    let status = profile.throws == Throws::Status;
+    let index = profile.refs == Refs::Index;
+    let (exn, none) = if index {
+        ("i32", "(i32.const 0)")
+    } else {
+        ("externref", "(ref.null extern)")
+    };
     for (name, k, f) in [("observe", observe, &o), ("produce", produce, &p)] {
         let _ = writeln!(
             imports,
             "  (import {} {} (func ${name}{}))",
             module(k),
             wat_str(&k.key),
-            types.sig(&l.lang_ty(f))
+            types.sig(&l.lang_ty(&l.status(f)))
+        );
+    }
+    if status {
+        let _ = writeln!(
+            imports,
+            "  (import \"tw:err\" \"set:\" (func $rethrow (param {exn})))"
         );
     }
     let args: String = (0..e.params.len())
         .map(|i| format!(" (local.get {i})"))
         .collect();
+    let rethrow = |values: &str| format!(" (if (then (call $rethrow {none}){values} (return)))");
+    let check = if status {
+        rethrow(&args)
+    } else {
+        String::new()
+    };
+    let mut make_body = String::from(" (call $produce)");
+    if status {
+        let mut locals = String::new();
+        let mut sets = String::new();
+        let mut gets = String::new();
+        let mut zeros = String::new();
+        let results: Vec<ValType> = m.results.iter().map(|v| l.lang_val(v)).collect();
+        for (i, v) in results.iter().enumerate() {
+            let _ = write!(locals, " (local {})", types.ty(&ValType::nullable(v)));
+            let _ = write!(sets, " (local.set {})", m.results.len() - 1 - i);
+            let _ = write!(gets, " (local.get {i})");
+            match v {
+                ValType::Ref(r) if !r.nullable => {
+                    gets.push_str(" ref.as_non_null");
+                    // The results the bridge ignores, of a type with no null.
+                    match r.heap {
+                        Heap::Extern => {
+                            zeros.push_str(" (extern.convert_any (ref.i31 (i32.const 0)))")
+                        }
+                        Heap::Any => zeros.push_str(" (ref.i31 (i32.const 0))"),
+                        Heap::Def(_) => return Ok(None),
+                    }
+                }
+                _ => {
+                    let _ = write!(zeros, " (local.get {i})");
+                }
+            }
+        }
+        make_body = format!("{locals}{make_body}{sets}{}{gets}", rethrow(&zeros));
+    }
     let funcs = format!(
-        "  (func (export {}){}{args} (call $observe){args})\n  (func (export {}){} (call $produce))\n",
+        "  (func (export {}){}{args} (call $observe){check}{args})\n  (func (export {}){}{make_body})\n",
         wat_str(&echo.key),
         types.sig(&l.lang_ty(&e)),
         wat_str(&make.key),

@@ -1,0 +1,15 @@
+tw:err KvError
+tw:err set:KvError
+tw:err
+tw:err set:
+tw:call fn(u32)->u32
+tw:unbox u32
+tw:unboxUnchecked u32
+tw:box u32
+tw:arr len
+tw:arr get<u32>
+tw:future get<u32>
+tw:new Item.new(u32)
+export tw:call:fn(u32)->u32
+export tw:drop:fn(u32)->u32
+export tw:drop:Item

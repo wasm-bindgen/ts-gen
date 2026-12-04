@@ -38,6 +38,15 @@ function $str(v) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
+function $isInstance(v, C) {
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
 function $array(v, what) {
   if (!Array.isArray(v)) $fail(what, v);
   return v;
@@ -262,7 +271,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).

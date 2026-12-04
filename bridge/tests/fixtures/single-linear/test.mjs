@@ -30,4 +30,14 @@ assert.equal(app.tally("abc"), 3);
 ex.dirty(new P());
 assert.throws(() => app.tally("abc"), (e) => e instanceof TypeError && /left unread/.test(e.message));
 assert.equal(live(), 0);
+// An entry checks the spill on its way out too.
+assert.throws(() => app.count(3), (e) => e instanceof TypeError && /left unread/.test(e.message));
+assert.equal(spillEmpty(), true);
+// A trap or a stack overflow, which skip the bridge module's own reset,
+// leave it empty too.
+assert.throws(() => app.trap(), WebAssembly.RuntimeError);
+assert.equal(spillEmpty(), true);
+assert.throws(() => app.deep(), RangeError);
+assert.equal(spillEmpty(), true);
+assert.equal(app.tally("abc"), 3);
 console.log("done");

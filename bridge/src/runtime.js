@@ -134,8 +134,36 @@ function $instance(v, C, what) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
+}
+
+// An error made by user code, or what making it threw.
+function $made(f) {
+  try {
+    return f();
+  } catch (e) {
+    return e;
+  }
+}
+
+// Throws a pending error (IR.md §15), made now.
+function $throwThunk(t) {
+  throw t();
 }
 
 // Whether `v` is a valid value of class `C`: an instance, or any object
@@ -347,41 +375,6 @@ function $spillFault(kind) {
   throw new TypeError(`results = single: ${what[kind]}`);
 }
 
-// A language export under `results = single` or `throws = js`: drains the
-// spilled slots after slot 0, or throws the error the language set with
-// `("tw:err", "set:E")` in place of its results.
-function $spilled(f, takes, single, pending) {
-  return (...a) => {
-    if (single) $spillCheck();
-    if (pending) {
-      $pending = null;
-      $B.pending.value = 0;
-    }
-    let r;
-    try {
-      r = f(...a);
-    } catch (e) {
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (pending && $B.pending.value) {
-      const e = $pending;
-      $pending = null;
-      $B.pending.value = 0;
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (takes.length === 0) {
-      if (single) $spillCheck();
-      return r;
-    }
-    const out = [r];
-    for (const t of takes) out.push(t());
-    $spillCheck();
-    return out;
-  };
-}
-
 // An erased position holds boxes, host references and wrappers, never a
 // language object, which enters one only through `tw:box` (IR.md §13). A
 // Wasm GC object is a frozen object with no prototype.
@@ -464,7 +457,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -959,12 +952,6 @@ function $unstash(k) {
   for (let i = 0; i < k.refs.length; i++) $S.table.set(k.tb + i, k.refs[i]);
 }
 
-function $throwPending() {
-  const e = $pending;
-  $pending = null;
-  throw e;
-}
-
 // The rejections of the promising calls in flight.
 const $calls = new Set();
 
@@ -985,6 +972,7 @@ function $promising(f) {
     const b = $B.base.value;
     const tb = $B.tbase.value;
     const s = $B.suspended.value;
+    const d = $B.depth?.();
     let p;
     try {
       p = g(...a);
@@ -992,6 +980,8 @@ function $promising(f) {
       $B.base.value = b;
       $B.tbase.value = tb;
       $B.suspended.value = s;
+      // A trap before the first suspension skipped the root's resets.
+      if ($B.depth?.() !== d) $B.unwound(d);
     }
     const call = new Promise((resolve, reject) => {
       $calls.add(reject);
@@ -1002,6 +992,9 @@ function $promising(f) {
         },
         (e) => {
           $calls.delete(reject);
+          // Nothing runs under a promise reaction, so a depth left is a
+          // resumed call's that trapped.
+          if ($B.depth?.()) $B.unwound(0);
           reject($outgoing(e));
         },
       );

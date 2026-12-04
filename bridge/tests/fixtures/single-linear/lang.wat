@@ -30,4 +30,17 @@
   (func (export "app.tally(str)") (param $p i32) (param $n i32) (result i32)
     (if (local.get $n) (then (call $free (local.get $p) (local.get $n) (i32.const 1))))
     (local.get $n))
+  ;; Leaves the spill dirty: on its way out, unread.
+  (func (export "app.count(u32)") (param $x i32) (result i32)
+    (call $push (local.get $x))
+    (local.get $x))
+  ;; And then traps, or overflows the stack, which Wasm can't catch.
+  (func (export "app.trap()") (result i32)
+    (call $push (i32.const 1))
+    unreachable)
+  (func $deeper (param $n i32) (result i32)
+    (i32.add (call $deeper (i32.add (local.get $n) (i32.const 1))) (i32.const 1)))
+  (func (export "app.deep()") (result i32)
+    (call $push (i32.const 1))
+    (call $deeper (i32.const 0)))
 )

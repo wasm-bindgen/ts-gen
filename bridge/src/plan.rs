@@ -66,6 +66,10 @@ pub enum Op<'a> {
     /// `("tw:err", E)` and `("tw:err", "set:E")` (§15).
     ErrRead(Rc<EnumLayout>),
     ErrSet(Rc<EnumLayout>),
+    /// `("tw:err", "")` and `("tw:err", "set:")`, under `throws = status`:
+    /// the kept exception, and the one an export throws.
+    ErrTake,
+    ErrRethrow,
     /// `("tw:loop", ...)` (§16).
     WorkAvailable,
     LoopDrop,
@@ -98,8 +102,11 @@ pub struct Func<'a> {
     pub name: String,
     pub op: Op<'a>,
     pub sig: Signature,
-    /// The core type as the language declares it, and its spilled slots.
+    /// The core type and its spilled slots, as the glue serves it.
     pub core: LangCore,
+    /// Under `throws = status`, the status the call reports when it
+    /// throws: the language declares it ahead of `core`'s results (§15).
+    pub status: Option<i32>,
 }
 
 pub struct Tag {
@@ -138,7 +145,7 @@ impl<'a> Plan<'a> {
         }
         let group = |default: &str| p.name(default).to_string();
         let global = group(protocol::GLOBAL);
-        let groups: Vec<String> = [
+        let defaults = [
             protocol::GLOBAL,
             protocol::INSTANCEOF,
             protocol::DESTROY,
@@ -159,10 +166,8 @@ impl<'a> Plan<'a> {
             protocol::LOOP,
             protocol::RET,
             protocol::ERR,
-        ]
-        .iter()
-        .map(|g| group(g))
-        .collect();
+        ];
+        let groups: Vec<String> = defaults.iter().map(|g| group(g)).collect();
         let mut plan = Plan {
             funcs: Vec::new(),
             tags: Vec::new(),
@@ -190,10 +195,11 @@ impl<'a> Plan<'a> {
                 continue;
             }
             if let ImportKind::Tag(ty) = &i.kind {
-                if p.throws == Throws::Js {
+                if p.throws != Throws::Tag {
                     return Err(Error::Import(format!(
-                        "{}: `throws = js` uses no tags; catch JS exceptions and read them with `tw:err`",
-                        what()
+                        "{}: `throws = {}` uses no tags; read JS exceptions with `tw:err`",
+                        what(),
+                        p.throws
                     )));
                 }
                 if i.module != group(protocol::TAG) {
@@ -391,9 +397,9 @@ impl<'a> Plan<'a> {
                     empty,
                 )
             } else if i.module == group(protocol::ERR) {
-                if p.throws != Throws::Js {
+                if p.throws == Throws::Tag {
                     return Err(Error::Import(format!(
-                        "{}: `tw:err` needs `throws = js`",
+                        "{}: `tw:err` needs `throws = js` or `throws = status`",
                         what()
                     )));
                 }
@@ -401,12 +407,23 @@ impl<'a> Plan<'a> {
                     Some(e) => (true, e),
                     None => (false, i.name.as_str()),
                 };
-                let path = type_path(e, &what)?;
                 let empty = Signature::default();
-                if set {
-                    (Op::ErrSet(l.enum_of(&path, &cx, Flow::ToJs)?), empty)
+                if i.name == protocol::err_take().name || i.name == protocol::err_rethrow().name {
+                    if p.throws != Throws::Status {
+                        return Err(Error::Import(format!(
+                            "{}: an exception crosses as itself only under `throws = status`",
+                            what()
+                        )));
+                    }
+                    (if set { Op::ErrRethrow } else { Op::ErrTake }, empty)
                 } else {
-                    (Op::ErrRead(l.enum_of(&path, &cx, Flow::ToLang)?), empty)
+                    let path = type_path(e, &what)?;
+                    let op = if set {
+                        Op::ErrSet(l.enum_of(&path, &cx, Flow::ToJs)?)
+                    } else {
+                        Op::ErrRead(l.enum_of(&path, &cx, Flow::ToLang)?)
+                    };
+                    (op, empty)
                 }
             } else if i.module == group(protocol::LOOP) {
                 let empty = Signature::default();
@@ -447,6 +464,18 @@ impl<'a> Plan<'a> {
                         results: vec![v],
                     }
                 }
+            } else if let Op::ErrTake | Op::ErrRethrow = &op {
+                let ex = vec![ValType::EXTERNREF];
+                match op {
+                    Op::ErrTake => FuncType {
+                        params: Vec::new(),
+                        results: ex,
+                    },
+                    _ => FuncType {
+                        params: ex,
+                        results: Vec::new(),
+                    },
+                }
             } else if let Op::ErrRead(e) | Op::ErrSet(e) = &op {
                 let wire = l.tag(&type_path(&e.path, &what)?, &cx)?;
                 if matches!(op, Op::ErrSet(_)) {
@@ -455,8 +484,14 @@ impl<'a> Plan<'a> {
                         results: Vec::new(),
                     }
                 } else {
+                    // Under `throws = status` the exception is the one an
+                    // import reported, which the bridge holds.
+                    let params = match p.throws {
+                        Throws::Status => Vec::new(),
+                        _ => vec![ValType::EXTERNREF],
+                    };
                     FuncType {
-                        params: vec![ValType::EXTERNREF],
+                        params,
                         results: wire,
                     }
                 }
@@ -477,13 +512,35 @@ impl<'a> Plan<'a> {
             };
             let core = if matches!(op, Op::RetPop(_) | Op::RetPush(_)) {
                 LangCore {
-                    ty: want,
+                    ty: want.clone(),
                     spill: Vec::new(),
                 }
             } else {
                 l.lang_core(&want)?
             };
-            let lang = l.lang_ty(&core.ty);
+            // An import that runs JS or validates a JS value reports a
+            // status in place of throwing (§15).
+            let default = defaults
+                .iter()
+                .find(|d| group(d) == i.module)
+                .map_or(user_module.as_str(), |d| *d);
+            let reports = protocol::reports_status(default, &i.name);
+            let status = (p.throws == Throws::Status && reports).then(|| {
+                if sig.throws.is_some() {
+                    protocol::STATUS_ERROR
+                } else {
+                    protocol::STATUS_EXCEPTION
+                }
+            });
+            let lang = match status {
+                // Its own slot 0 spills under `results = single`, which a GC
+                // reference can't (§12).
+                Some(_) => l
+                    .lang_core(&l.status(&want))
+                    .map_err(|e| Error::Import(format!("{}: {e}", what())))?,
+                None => core.clone(),
+            };
+            let lang = l.lang_ty(&lang.ty);
             check(&what(), &ty.params, &lang.params)?;
             check(&what(), &ty.results, &lang.results)?;
             plan.funcs.push(Func {
@@ -492,6 +549,7 @@ impl<'a> Plan<'a> {
                 op,
                 sig,
                 core,
+                status,
             });
         }
         Ok(plan)

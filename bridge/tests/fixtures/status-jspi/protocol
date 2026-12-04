@@ -1,0 +1,5 @@
+tw:future new
+tw:future resolve<u32>
+tw:err
+tw:err set:
+tw:err set:KvError

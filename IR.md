@@ -324,7 +324,8 @@ its `module` block or rooted.
 
 * `class` is **nominal**. Every class gets the bridge-derived check
   `("tw:instanceof", "<path>")`, of type `(externref) -> i32`, which runs
-  `value instanceof <path>`. Downcasting is that check followed by an
+  `value instanceof <path>`; one that throws (a proxy, a
+  `Symbol.hasInstance`) reads as 0. Downcasting is that check followed by an
   unchecked cast in the language.
 * `interface` is **structural**. It never gets a check, and casts to it are
   free and unchecked.
@@ -1487,9 +1488,9 @@ generator. The IR is unchanged by it.
 | termination flag | off (default) \| on |
 | exported-class finalizers | on \| off |
 | `results` | `multi` (default) \| `single` |
-| `throws` | `tag` (default) \| `js` (§15) |
+| `throws` | `tag` (default) \| `js` \| `status` (§15) |
 | `jspi` | off (default) \| on: the language may suspend in `tw:future suspend` and `suspend_list` (§16) |
-| `refs` | `externref` (default) \| `index`: a reference on the core wire is an `i32` table slot (§13) |
+| `refs` | `externref` (default) \| `index`: a reference on the core wire is an `i32` table slot (§13); not with `throws = js` |
 | protocol names | defaults (§19), each overridable |
 
 Presets:
@@ -1565,13 +1566,17 @@ operations (`tw:future` `new`, `get<T>` and `states`,
 Order is slot order both ways: from the language's side the spill is first
 in, first out within a crossing. It's empty at every crossing boundary:
 
-* the bridge checks it's empty before each spilled import, and around each
-  export that spills results, that may leave a `throws = js` error, or
+* the bridge checks it's empty before each spilled import and each
+  `throws = status` import, and before and after each export that spills
+  results, that may leave a `throws = js` or `throws = status` error, or
   that the bridge module calls (one with GC positions, or a promising
   call, [§16](#16-async));
 * reading a slot that wasn't pushed, overflowing, or leaving slots unread
-  throws a `TypeError` and resets it, as does any exception unwinding out of
-  an export.
+  throws a `TypeError` and resets it;
+* an exception unwinding out of an export resets it: one Wasm catches in
+  the bridge module, and any other, a trap or an exception the engine makes
+  uncatchable (V8's stack overflow `RangeError`), in the JS glue once it
+  reaches the export's JS frame.
 
 Storage is the bridge's: `externref` slots in the `tw:table` range
 `[stack_base, const_base)` (§14), growing down from `const_base`, and numbers
@@ -1719,8 +1724,9 @@ Under `refs = index` ([§12](#12-profiles)) every `externref` on the core
 wire between the language and the bridge, in every operation of §19, is an
 `i32` slot of the externref table ([§14](#14-handles)) instead, with null as
 slot 0. It's for a linear language whose toolchain can't hold an
-`externref` (Go): it needs every category linear, and `throws = tag`,
-since a JS exception is an `externref`. The bridge converts in its Wasm
+`externref` (Go, with `results = single` and `throws = status`): it needs
+every category linear, and not `throws = js`, since a JS exception would
+enter the language as an `externref`. The bridge converts in its Wasm
 module, so a crossing stays Wasm to Wasm. A slot follows its value's
 ownership (§11):
 
@@ -1731,6 +1737,14 @@ ownership (§11):
 * a tag's message slot moves with the exception: whoever catches it as a
   tag frees it, and the bridge frees it when it leaves the language through
   an export or a callback;
+* under `throws = status`, each read of the kept exception,
+  `("tw:err", "")`, and of a status-1 error's message is a new slot the
+  language owns, 0 for a foreign exception's, and `("tw:err", "set:")`
+  borrows its slot, 0 for the kept exception (§15). The bridge holds the
+  kept exception and the error set itself, never in a slot, so an entry
+  that returns or unwinds leaves none behind;
+* an entry's reference results are the bridge's even when a pending error
+  replaces them, so the bridge frees those slots too;
 * `("tw:unit")`, `("tw:true")` and `("tw:false")` return the constants'
   static slots, which freeing leaves alone, as it does slot 0.
 
@@ -2118,7 +2132,9 @@ the standard error classes.
 * **Incoming (JS → tag):** the bridge tests arms in discrimination order
   ([§8](#8-enums)): `value instanceof <class>` for one of the classes, then
   that class's predicates (`value.name === "NotFoundError"`). An arm with no
-  `@js` never matches, except `@fallback`, which matches anything.
+  `@js` never matches, except `@fallback`, which matches anything. A test
+  that throws (a throwing getter, a proxy) doesn't match, under every
+  profile.
 * **Message extraction** for a `(Str)` arm: `err.message || String(err) ||
   'unknown error'`. Reading `message` and calling `String(err)` both run
   user code and can throw (a throwing getter or `toString`), so each is
@@ -2128,7 +2144,8 @@ the standard error classes.
   error path, and it's unboxed lazily.
 * **Outgoing (tag → JS):** the bridge constructs the arm's first class with
   the message (`new TypeError(message)`). An arm with no `@js` constructs
-  `new Error(message)`.
+  `new Error(message)`. It does so when it throws the error, and making it
+  runs user code: what that throws is thrown in its place.
   * `DOMException` takes its `name` predicate as the constructor's second
     argument: `new DOMException(message, name)`.
   * For every other predicate the new instance doesn't already satisfy, the
@@ -2148,18 +2165,135 @@ and `("tw:tag", E)` imports are an error.
   the same way and map to the `TypeError` arm.
 * **Exports and trampolines with `throws E`:** the language doesn't throw.
   It calls `("tw:err", "set:E")(arm, slots…)` and returns normally, with
-  zero values and nothing pushed. The bridge sees the pending error, drops
-  the results and throws the arm's outgoing JS error.
+  any values, which the bridge ignores, and nothing pushed. The bridge
+  throws the arm's outgoing JS error in place of the results, made then
+  ([Mapping](#mapping)). The error set is the entry's own
+  ([The entry's errors](#the-entrys-errors)).
 * Futures are unchanged: `reject<E>` and `error<E>` carry the enum's value
   as before.
 
+### `throws = status`
+
+A profile setting for languages that can neither catch a Wasm exception nor
+let one unwind through their frames (Go). No exception an import throws
+enters the language, JS or foreign: the bridge module catches it, keeps it,
+and returns a status instead. Only what Wasm can't catch still unwinds: a
+trap, and an exception the engine makes uncatchable (V8's stack overflow
+`RangeError`). As under `throws = js`, the bridge uses no tags with the
+language, and `("tw:tag", E)` imports are an error. It needs
+`eh = modern`, since the bridge catches with `try_table`.
+
+* **Imports that can run user JS** lead their results with an `i32`
+  **status**: the IR members, and the `tw` operations that call JS,
+  convert a JS value or validate one (`tw:new`, `tw:call`, `tw:unbox`,
+  `tw:unboxUnchecked`, `tw:arr`, `tw:future get<T,E>`). Every other op
+  can't throw: it runs no user JS (an `instanceof` or error test that
+  throws reads as false), or it throws only on the language's misuse, a
+  bug, which throws as it does under every profile; a spill fault is one.
+
+  | status | meaning |
+  |---|---|
+  | 0 | it returned |
+  | 1 | it threw a JS exception, mapped to its `throws E`: read with `("tw:err", "E")() -> W(E)` |
+  | 2 | it threw anything else: a JS exception with no `throws`, or a foreign Wasm exception with or without one. Its JS value is `("tw:err", "")() -> externref`, null for a foreign one (under `refs = index`, a new slot, 0 for a foreign one) |
+
+  * The status is the first result under `multi`, and slot 0 under
+    `results = single`, where every other result spills (§12), the call's
+    own slot 0 first. A member whose spill would then hold a GC reference
+    has no layout, by §12's rule, reported for that member alone.
+  * On a nonzero status every other result is zero or null, spilled slots
+    included, so the language reads the same shape either way. A reference
+    result is nullable for that reason. The language drains the spill
+    before it reads the error, as after any call.
+  * The bridge keeps the exception of the last nonzero status, as its JS
+    value and as thrown, until the next nonzero status replaces it.
+    Reading it, with either form, leaves it kept, and a status 0 stores
+    nothing. The status-1 read maps it then, like a tag would
+    ([Mapping](#mapping)), so the import's shape is the same for every
+    `E`. The kept exception is the entry's own
+    ([The entry's errors](#the-entrys-errors)).
+  * Every JS exception with `throws E` is status 1, since `E` ends in
+    `@fallback`. A validation `TypeError` is one like any other: status 1
+    on its `TypeError` arm with `throws`, status 2 without.
+  * A foreign Wasm exception (another module's `WebAssembly.Exception`)
+    is status 2, kept as thrown in the bridge module. It never becomes a
+    JS value: `("tw:err", "")` reads null for it.
+  * The language's misuse inside a status import, a value that fails the
+    import's validation, is reported through the status like any throw,
+    since it can't be told from one. A spill fault is checked before the
+    call, and faults.
+  * Under the [termination flag](#unwinding-without-throws), an import
+    that throws once the language has terminated traps (`unreachable`)
+    rather than report. The bridge module reads the flag through a JS
+    import there, since it's instantiated before the language's memory
+    exists; only a throw, the cold path, reads it.
+* **Exports, exported-class methods and trampolines:** the language never
+  throws. It sets an error with `("tw:err", "set:E")(arm, slots…)`, as
+  under `throws = js`, or rethrows an exception with
+  `("tw:err", "set:")(externref)`: a JS value it took, or null for the
+  kept exception as it was thrown, which rethrows a foreign exception as
+  itself (under `refs = index` a slot it lends, 0 for the kept exception).
+  With nothing kept, null traps. It returns normally with any
+  values, which the bridge ignores, and nothing pushed. The bridge throws
+  the error, made from `E`'s arm then ([Mapping](#mapping)), or the
+  exception itself. Any entry may set one, with or without `throws`.
+* Futures are unchanged.
+
+```text
+st = ("tw:js/global", "Kv#get(str)")(kv, key)    ;; (i32 status, ptr, len)
+st == 1: ("tw:err", "KvError")()                 ;; (i32 arm, externref message)
+st == 2: e = ("tw:err", "")()                    ;; the JS value, or null
+         ("tw:err", "set:")(null); return 0      ;; from an export: JS sees the exception
+```
+
+### The entry's errors
+
+Under `throws = js` and `throws = status` the error an entry sets, and
+under `throws = status` the exception it keeps, are the entry's own: its
+**unit**, held in the bridge module.
+
+* Every entry that may set an error (an export, exported-class method or
+  trampoline with `throws` under `throws = js`, and every one under
+  `throws = status`) sets its caller's unit aside and starts with none.
+  The caller's comes back when control returns to the caller: when the
+  call completes, or at a promising call's first suspension (§16). So a
+  reentrant call neither sees nor replaces its caller's, and a new call
+  can't read an earlier call's exception.
+* A suspension parks the call's unit with its stack, and resuming puts it
+  back: a call that runs meanwhile sees none of it.
+* Finalizers (`tw:drop:*`), `tw:loop/tick` and `tw:future/wake` call the
+  language with no unit of their own: the language must not set an error
+  there, or keep an exception it expects to read.
+* A trap, or an exception the engine makes uncatchable, that unwinds
+  through the language's frames skips the bridge module's restores. The
+  units of the entries it unwinds through, and of those enclosing them,
+  are then undefined, as the language's own state already is
+  ([Unwinding without `throws`](#unwinding-without-throws)). The bridge
+  module counts the entries running, a resumed call among them, so once
+  none is, the JS glue clears what's left: where the unwind reaches an
+  export's JS frame, or a promising call's promise.
+
+```text
+E0: set:E                ;; E0's error
+    import → JS → R1()   ;; R1 starts with none, suspends: E0's comes back
+    return 0             ;; JS sees E0's error
+```
+
 ### Where mapping happens
+
+Under `throws = tag`:
 
 * **Imports with `throws`:** the bridge catches under `JSTag`, maps the
   error, and throws `tag:<E>` into the language.
 * **Entry points** (exports, exported-class methods, callback trampolines):
   the bridge catches every known tag, maps it outgoing, and throws the JS
   error. Incoming argument validation throws real JS `TypeError`s.
+
+Under `throws = js` the language maps an import's error itself, with
+`("tw:err", E)`, and an entry throws the error it set; under
+`throws = status` the bridge maps it when the language reads it, and an
+entry throws the error it set or the exception it rethrew. Either way:
+
 * Validation failures get no special treatment: inside an import with
   `throws`, a validation failure is a `TypeError`, discriminated like any
   caught error. With `err`, it lands on `TypeError`.
@@ -2168,6 +2302,8 @@ and `("tw:tag", E)` imports are an error.
     as the original value, so identity is preserved;
   * a foreign tag (a Rust panic, a C++ exception) leaves as a
     `WebAssembly.Exception`. Converting panics is the language's job.
+  * Under `throws = status` an import reports either instead, and it
+    leaves only as the language rethrows it, as itself.
 * Identity loss on mapped round trips is accepted: a mapped JS error comes
   back reconstructed (same class and message, a new object).
 
@@ -2184,9 +2320,9 @@ The language defines what an unwinding JS exception means.
 
 * The language exports `tw:terminated` (0 live, 1 terminated), and the
   language or JS sets it.
-* The bridge checks it on **every entry**: exports, exported-class methods,
-  trampolines, finalizers, `tw:loop/tick` and `tw:future/wake`. When it's
-  set, the bridge throws `"Module terminated"`.
+* The bridge checks it on every call into the language: entries (exports,
+  exported-class methods, trampolines), finalizers, `tw:loop/tick` and
+  `tw:future/wake`. When it's set, the bridge throws `"Module terminated"`.
 
 `tw:terminated` is an exported global, and the bridge reads it according to
 the profile:
@@ -2333,9 +2469,9 @@ Promising calls:
 * It enters the language through a root in the bridge module, which
   records the scratch base: a suspension moves what's live above it out of
   scratch while it's parked, and puts it back once resumed. The root also
-  drains the spill (`results = single`) and a pending `throws = js` error
-  itself, since the call has returned to JS by the time the language
-  finishes.
+  drains the spill (`results = single`) and a pending `throws = js` or
+  `throws = status` error itself, since the call has returned to JS by
+  the time the language finishes.
 
 What the language must do:
 
@@ -2383,7 +2519,7 @@ into the language only where it's read.
 | `suspend` | `(externref f) -> i32` | `jspi = on`: suspends until `f` settles; 1 fulfilled, 2 rejected |
 | `new` | `() -> (externref future, externref resolver)` | a language-created future; JS sees a Promise |
 | `resolve<T>` | `(externref resolver, T wire)` | |
-| `reject<E>` | `(externref resolver, E wire)` | the JS rejection value is the outgoing mapping of `E` |
+| `reject<E>` | `(externref resolver, E wire)` | the JS rejection value is the outgoing mapping of `E`, or what making it threw ([Mapping](#mapping)) |
 
 * Each takes a future: any other value is a `TypeError`.
 * `state` only reads: nothing is registered, and it can't miss a
@@ -2415,9 +2551,10 @@ into the language only where it's read.
   and a `unit` future's option is the flag alone.
 * **A value is validated where it's read, and nowhere else.** `get` lowers
   it exactly as an import with `throws E` lowers its result (§15): a value
-  that isn't a `T` is a `TypeError`, thrown to `E`'s tag, or left for
-  `("tw:err", E)` under `throws = js`. So state 1 says the promise
-  fulfilled, not that its value is a `T`. Whether it's validated at all is
+  that isn't a `T` is a `TypeError`, thrown to `E`'s tag, left for
+  `("tw:err", E)` under `throws = js`, or reported as status 1 under
+  `throws = status`. So state 1 says the promise fulfilled, not that its
+  value is a `T`. Whether it's validated at all is
   the future type's trust (§10).
 * `E` is the future's rejection enum, and `get<T>` is `get<T, err>`, as
   `future<T>` is `future<T, err>`. In a name the two are written with no
@@ -2716,7 +2853,11 @@ Notation in the tables:
 * `handle` is `i32`/`i64` (linear) or `anyref` (GC).
 * `W(T)` is `T`'s wire ([§10](#10-primitives-and-validation),
   [§11](#11-sequences-and-memory)).
-* Under `refs = index`, each `externref` is an `i32` table slot (§13).
+* Under `refs = index`, each `externref` is an `i32` table slot (§13),
+  including `tw:err`'s under `throws = status`; a status stays an `i32`.
+* Under `throws = status`, the user keys and `tw:call`, `tw:unbox`,
+  `tw:unboxUnchecked`, `tw:new`, `tw:arr` and `tw:future get<T,E>` lead
+  their results with an `i32` status (§15).
 
 ### Bridge imports
 
@@ -2757,8 +2898,10 @@ Notation in the tables:
 | `tw:loop` | `drop` | `(i32 loop)` | |
 | `tw:ret` | `<vt>` | `() -> vt` | `results = single`: pop the next spilled slot |
 | `tw:ret` | `push:<vt>` | `(vt)` | `results = single`: push the next slot |
-| `tw:err` | `E` | `(externref exn) -> W(E)` | `throws = js` |
-| `tw:err` | `set:E` | `(W(E))` | `throws = js` |
+| `tw:err` | `E` | `(externref exn) -> W(E)` | `throws = js`; `() -> W(E)` under `throws = status`, reading the kept exception |
+| `tw:err` | `set:E` | `(W(E))` | `throws = js`, `throws = status` |
+| `tw:err` | empty | `() -> externref` | `throws = status`: the kept exception's JS value, null for a foreign one (§15) |
+| `tw:err` | `set:` | `(externref)` | `throws = status`: the value an export throws, or with null the kept exception, which traps with none (§15) |
 | `tw:table` | `table` | table `externref`, minimum at most `132`, no maximum | §14 |
 | `tw:table` | `stack_base`, `const_base`, `heap_base` | global: immutable `i32` | §14; `1`, `128`, `132` |
 | `tw:table` | `alloc` | `(i32 n) -> i32 base` | §14 |

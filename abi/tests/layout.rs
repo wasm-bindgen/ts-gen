@@ -1493,3 +1493,55 @@ fn a_buffer_crosses_as_its_bytes() {
         wire_of(&ir, &p, "*u8[]", Flow::ToJs)
     );
 }
+
+/// `throws = status` (§15): an import's results lead with the `i32` status,
+/// references nullable, and under `results = single` everything after it
+/// spills.
+#[test]
+fn status_results() {
+    let ir = parse("class C { f(): (u32, C); g(): C; }");
+    let ft = |p: &str, key: &str| {
+        let p = profile(p);
+        let l = Layouts::new(&ir, &p);
+        let keys = ts_gen_abi::key::Keys::new(&ir);
+        let k = keys.members().into_iter().find(|k| k.key == key).unwrap();
+        let core = l.status(&l.member(&k, &[]).unwrap().core());
+        let lang = l.lang_core(&core).unwrap();
+        let spill: Vec<String> = lang.spill.iter().map(|v| v.to_string()).collect();
+        format!("{} [{}]", lang.ty, spill.join(", "))
+    };
+    let status = "all-host\nthrows = status";
+    let single = "all-host\nthrows = status\nresults = single";
+    assert_eq!(ft("all-host", "C#g()"), "(externref) -> (externref) []");
+    assert_eq!(ft(status, "C#g()"), "(externref) -> (i32, externref) []");
+    assert_eq!(
+        ft(status, "C#f()"),
+        "(externref) -> (i32, i32, externref) []"
+    );
+    assert_eq!(ft(single, "C#f()"), "(externref) -> (i32) [i32, externref]");
+    assert!(ts_gen_abi::protocol::reports_status(
+        ts_gen_abi::protocol::UNBOX,
+        "u32"
+    ));
+    // An unchecked unbox still converts, which can run a `valueOf`.
+    assert!(ts_gen_abi::protocol::reports_status(
+        ts_gen_abi::protocol::UNBOX_UNCHECKED,
+        "u32"
+    ));
+    assert!(ts_gen_abi::protocol::reports_status(
+        ts_gen_abi::protocol::ARR,
+        "len"
+    ));
+    assert!(!ts_gen_abi::protocol::reports_status(
+        ts_gen_abi::protocol::BOX,
+        "u32"
+    ));
+    assert!(ts_gen_abi::protocol::reports_status(
+        ts_gen_abi::protocol::FUTURE,
+        "get<u32>"
+    ));
+    assert!(!ts_gen_abi::protocol::reports_status(
+        ts_gen_abi::protocol::FUTURE,
+        "state"
+    ));
+}

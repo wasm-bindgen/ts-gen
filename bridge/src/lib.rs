@@ -65,6 +65,17 @@ impl From<ts_gen_abi::layout::Error> for Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// Whether an entry's language may leave an error the bridge throws in
+/// place of its results (§15): `("tw:err", "set:E")` under `throws = js`,
+/// and that or `("tw:err", "set:")` from any entry under `throws = status`.
+pub(crate) fn pending(p: &Profile, sig: &ts_gen_abi::layout::Signature) -> bool {
+    match p.throws {
+        Throws::Tag => false,
+        Throws::Js => sig.throws.is_some(),
+        Throws::Status => true,
+    }
+}
+
 pub(crate) fn unsupported<T>(m: impl Into<String>) -> Result<T> {
     Err(Error::Unsupported(m.into()))
 }
@@ -181,9 +192,53 @@ pub fn generate_opts(
             imports.push((func.module.clone(), func.name.clone(), format!("$B.{name}")));
             continue;
         }
-        spill_fits(&func.core.spill, index, &|| {
-            js_comment(&func.module, &func.name)
-        })?;
+        // The bridge module's own, which under `refs = index` the language
+        // reaches through slots (§13).
+        let own = match &func.op {
+            plan::Op::ErrTake => Some("kept_exn"),
+            plan::Op::ErrRethrow => Some("rethrow"),
+            _ => None,
+        };
+        if let Some(own) = own {
+            let value = if index {
+                let export = format!("ix{i}");
+                w.index_import(&export, own, false, &func.core.ty);
+                owned |= matches!(func.op, plan::Op::ErrTake);
+                format!("$B.{export}")
+            } else {
+                format!("$B.{own}")
+            };
+            imports.push((func.module.clone(), func.name.clone(), value));
+            continue;
+        }
+        // Under `throws = status` the status takes slot 0, and the inner
+        // call's slot 0 spills ahead of its own spill.
+        let (ty, spill) = match func.status {
+            Some(_) => {
+                let results: Vec<_> = func
+                    .core
+                    .ty
+                    .results
+                    .iter()
+                    .chain(&func.core.spill)
+                    .map(ts_gen_abi::layout::ValType::nullable)
+                    .collect();
+                let ty = |results| ts_gen_abi::layout::FuncType {
+                    params: func.core.ty.params.clone(),
+                    results,
+                };
+                if profile.results == Results::Single {
+                    (ty(vec![ts_gen_abi::layout::ValType::I32]), results)
+                } else {
+                    let all = std::iter::once(ts_gen_abi::layout::ValType::I32)
+                        .chain(results)
+                        .collect();
+                    (ty(all), Vec::new())
+                }
+            }
+            None => (func.core.ty.clone(), func.core.spill.clone()),
+        };
+        spill_fits(&spill, index, &|| js_comment(&func.module, &func.name))?;
         let name = format!("$f{i}");
         let gc = func
             .sig
@@ -245,8 +300,15 @@ pub fn generate_opts(
             // `results = single` (§12): slot 0 returns, the rest spill.
             let n = func.core.ty.params.len();
             let ps: Vec<String> = (0..n).map(|j| format!("a{j}")).collect();
+            // A status wrapper checks the spill itself, before its call,
+            // where a fault is a fault rather than a status.
+            let check = if func.status.is_some() {
+                ""
+            } else {
+                "  $spillCheck();\n"
+            };
             let mut body = format!(
-                "function {name}$s({}) {{\n  $spillCheck();\n  const r = {name}({});\n",
+                "function {name}$s({}) {{\n{check}  const r = {name}({});\n",
                 ps.join(", "),
                 ps.join(", ")
             );
@@ -260,16 +322,32 @@ pub fn generate_opts(
         } else {
             name.clone()
         };
+        // `throws = status` (§15): the bridge module catches what the
+        // call throws and reports it as the leading status.
+        let value = match func.status {
+            Some(code) => {
+                let inner = match value.strip_prefix("$B.") {
+                    Some(f) => wat::Inner::Own(f.to_string()),
+                    None => {
+                        glue_imports.push(format!("u{i}: {value}"));
+                        wat::Inner::Glue(format!("u{i}"))
+                    }
+                };
+                w.status(&format!("t{i}"), &inner, &func.core, code);
+                format!("$B.t{i}")
+            }
+            None => value,
+        };
         // Under `refs = index` the language reaches it through slots (§13).
         let has_ref = |vs: &[ts_gen_abi::layout::ValType]| vs.iter().any(|v| l.lang_val(v) != *v);
-        owned |= index && (has_ref(&func.core.ty.results) || has_ref(&func.core.spill));
-        let value = if index && (has_ref(&func.core.ty.params) || has_ref(&func.core.ty.results)) {
+        owned |= index && (has_ref(&ty.results) || has_ref(&spill));
+        let value = if index && (has_ref(&ty.params) || has_ref(&ty.results)) {
             let export = format!("ix{i}");
             match value.strip_prefix("$B.") {
-                Some(inner) => w.index_import(&export, inner, false, &func.core.ty),
+                Some(inner) => w.index_import(&export, inner, false, &ty),
                 None => {
                     let glue = format!("ig{i}");
-                    w.index_import(&export, &glue, true, &func.core.ty);
+                    w.index_import(&export, &glue, true, &ty);
                     glue_imports.push(format!("{glue}: {value}"));
                 }
             }
@@ -288,8 +366,9 @@ pub fn generate_opts(
     for (i, r) in g.convs.iter().enumerate() {
         w.conv(i, r)?;
     }
-    // Entries with GC positions go through the bridge, which translates
-    // them out of and into scratch.
+    // Entries with GC positions, spilled results or a pending error go
+    // through the bridge module, which translates GC positions out of and
+    // into scratch, drains the spill and throws the error (§12, §15).
     let mut entries = Vec::new();
     for (key, sig) in &g.entries {
         let gc = sig
@@ -298,23 +377,23 @@ pub fn generate_opts(
             .chain(&sig.results)
             .any(|p| f.has_gc(&p.repr));
         let lang = l.lang_core(&sig.core())?;
+        spill_fits(&lang.spill, index, &|| format!("the export `{key}`"))?;
         let promising = entry::promising(&l, sig);
-        // Under `refs = index`, JS reaches it through `x{slot}` (§13).
-        let indexed = index && (l.lang_ty(&lang.ty) != lang.ty || promising);
+        let wrapped = gc || pending(profile, sig) || !lang.spill.is_empty();
+        // Under `refs = index`, JS reaches it through `x{slot}` (§13), or
+        // `e{slot}` when that wraps it.
+        let direct = (wrapped && !promising) || gc;
+        let indexed = index && !direct && (l.lang_ty(&lang.ty) != lang.ty || promising);
         owned |= index && lang.ty.params.iter().any(|v| v.is_ref());
-        let mut slot = if gc {
-            Some(w.entry(sig)?)
+        let mut slot = if direct {
+            Some(w.entry(sig, !promising)?)
         } else if indexed {
             let n = w.entry_slot(&l.lang_ty(&lang.ty));
-            w.index_entry(n, &lang.ty);
+            w.index_entry(n, &lang.ty, promising && pending(profile, sig));
             Some(n)
         } else {
             None
         };
-        spill_fits(&lang.spill, index, &|| format!("the export `{key}`"))?;
-        let pending = profile.throws == Throws::Js && sig.throws.is_some();
-        // A GC entry drains the spill in the bridge module.
-        let takes = if gc { Vec::new() } else { lang.spill };
         // Under JSPI an entry returning a future may suspend, through a
         // root in the bridge module (§16).
         let root = if promising {
@@ -326,10 +405,8 @@ pub fn generate_opts(
         entries.push(Entry {
             key: key.clone(),
             slot,
-            gc,
+            wrapped,
             indexed,
-            takes,
-            pending,
             root,
         });
     }
@@ -356,6 +433,15 @@ pub fn generate_opts(
     if profile.results == Results::Single {
         glue_imports.push("spill_fault: $spillFault".into());
     }
+    if profile.throws != Throws::Tag {
+        glue_imports.push("throw_thunk: $throwThunk".into());
+    }
+    if profile.throws == Throws::Status {
+        glue_imports.push("jstag: WebAssembly.JSTag".into());
+        if profile.termination_flag {
+            glue_imports.push("terminated: () => $dead()".into());
+        }
+    }
     if entries.iter().any(|e| e.root.is_some())
         || plan
             .funcs
@@ -366,9 +452,6 @@ pub fn generate_opts(
         glue_imports.push("stash: $stash".into());
         glue_imports.push("unstash: $unstash".into());
         glue_imports.push("abandon: $abandon".into());
-        if entries.iter().any(|e| e.root.is_some() && e.pending) {
-            glue_imports.push("throw_pending: $throwPending".into());
-        }
     }
     check_exports(&l, &f, &plan, &g, &m)?;
 
@@ -414,12 +497,10 @@ pub fn generate_opts(
         js,
         "let $L = null;\nlet $S = null;\nlet $B = null;\nlet $X = null;\nconst $E = [];"
     );
-    if profile.throws == Throws::Js {
-        let _ = writeln!(js, "let $pending = null;");
-    }
     // Every entry point calls $checkLive (§15); entries arrive with exports.
     if profile.termination_flag {
         let _ = writeln!(js, "let $checkLive = () => {{}};");
+        let _ = writeln!(js, "let $dead = () => 0;");
     }
     // Finalizers skip the drop once the language has terminated (§15).
     let live = if profile.termination_flag {
@@ -730,16 +811,12 @@ fn check_entries(
 /// A language export the glue calls through `$E[i]`.
 struct Entry {
     key: String,
-    /// The bridge module's `entries` slot, for GC positions or a root.
+    /// The bridge module's `entries` slot, for `e{slot}` or a root.
     slot: Option<usize>,
-    /// Whether the bridge module's `e{slot}` translates its GC positions.
-    gc: bool,
+    /// Whether JS calls it through the bridge module's `e{slot}`.
+    wrapped: bool,
     /// Whether the bridge module's `x{slot}` puts its references in slots.
     indexed: bool,
-    /// The spilled result slots JS drains after the call (§12).
-    takes: Vec<ts_gen_abi::layout::ValType>,
-    /// Whether a pending `throws = js` error replaces the results (§15).
-    pending: bool,
     /// Its root in the bridge module, `p{k}`, called through JSPI (§16).
     root: Option<usize>,
 }
@@ -882,26 +959,12 @@ fn instantiate(
         }
         let f = match (e.root, e.slot) {
             (Some(k), _) => format!("$B.p{k}"),
-            (None, Some(n)) if e.gc => format!("$B.e{n}"),
+            (None, Some(n)) if e.wrapped => format!("$B.e{n}"),
             (None, Some(n)) if e.indexed => format!("$B.x{n}"),
             _ => f,
         };
-        let single = p.results == Results::Single && (e.gc || !e.takes.is_empty());
         if e.root.is_some() {
             let _ = writeln!(s, "  $E[{i}] = $promising({f});");
-        } else if single || e.pending {
-            let takes: Vec<String> = e
-                .takes
-                .iter()
-                .map(|v| format!("$B.pop_{}", spill_js(p, v)))
-                .collect();
-            let _ = writeln!(
-                s,
-                "  $E[{i}] = $spilled({f}, [{}], {}, {});",
-                takes.join(", "),
-                p.results == Results::Single,
-                e.pending
-            );
         } else {
             let _ = writeln!(s, "  $E[{i}] = {f};");
         }
@@ -923,8 +986,13 @@ fn instantiate(
         // Under JSPI the calls in flight reject where it's first seen,
         // their stacks left parked (§16).
         let terminate = if p.jspi { "$terminate(e);\n      " } else { "" };
+        let _ = writeln!(
+            s,
+            "  $dead = () => ({state} !== {} ? 1 : 0);",
+            protocol::LIVE
+        );
         let _ = writeln!(s, "  $checkLive = () => {{");
-        let _ = writeln!(s, "    if ({state} !== {}) {{", protocol::LIVE);
+        let _ = writeln!(s, "    if ($dead()) {{");
         let _ = writeln!(s, "      const e = new Error(\"Module terminated\");");
         let _ = writeln!(s, "      {terminate}throw e;");
         let _ = writeln!(s, "    }}");

@@ -29,7 +29,9 @@ use std::rc::Rc;
 
 use crate::ir::*;
 use crate::key::{location, Keyed, Keys, Role};
-use crate::profile::{BoxNone, Carrier, Encoding, MemoryWidth, Profile, Refs, Results, StrCarrier};
+use crate::profile::{
+    BoxNone, Carrier, Encoding, MemoryWidth, Profile, Refs, Results, StrCarrier, Throws,
+};
 use crate::resolve::{Context, Location, Target, TypeDecl};
 
 /// A core Wasm value type.
@@ -2244,6 +2246,23 @@ impl<'a> Layouts<'a> {
             params: vec![self.handle()?],
             results: Vec::new(),
         })
+    }
+
+    /// An import's core type under `throws = status` (§15), for one that
+    /// reports a status ([`crate::protocol::reports_status`]): the `i32`
+    /// status leads its results, which are zero or null when it's nonzero,
+    /// so a reference result is nullable. Unchanged under any other
+    /// `throws`.
+    pub fn status(&self, ft: &FuncType) -> FuncType {
+        if self.profile.throws != Throws::Status {
+            return ft.clone();
+        }
+        FuncType {
+            params: ft.params.clone(),
+            results: std::iter::once(ValType::I32)
+                .chain(ft.results.iter().map(ValType::nullable))
+                .collect(),
+        }
     }
 
     /// The language's side of a core function type (§12). Under

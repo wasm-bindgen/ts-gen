@@ -99,15 +99,28 @@ fn moved(src: &mut Source, preset: Profile) -> Profile {
     if src.flip() {
         p.results = Results::Single;
     }
-    if src.flip() {
-        p.throws = Throws::Js;
+    p.throws = match src.below(3) {
+        0 => p.throws,
+        1 => Throws::Js,
+        _ => Throws::Status,
+    };
+    // A status wrapper catches with `try_table`.
+    if p.throws == Throws::Status {
+        p.eh = Eh::Modern;
     }
     p.jspi = src.flip();
-    // Index needs every category linear, which few moves keep, so it's
-    // only taken when the rest still checks.
+    // Index needs every category linear, which few moves keep, so it
+    // makes them linear (the Go target's, with `throws = status`).
     if src.flip() {
         let mut q = p.clone();
         q.refs = Refs::Index;
+        q.vec = Carrier::Linear;
+        q.array = Carrier::Linear;
+        q.handles = Carrier::Linear;
+        if !matches!(q.str, StrCarrier::Linear(_)) {
+            q.str = StrCarrier::Linear(Encoding::Utf8);
+        }
+        q.memory = q.memory.or(Some(MemoryWidth::M32));
         if q.check().is_ok() {
             p = q;
         }

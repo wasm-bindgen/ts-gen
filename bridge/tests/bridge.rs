@@ -21,7 +21,7 @@ use ts_gen_abi::ir::Ir;
 use ts_gen_abi::key::{Keys, Role};
 
 use ts_gen_abi::layout::{spill_name, Def, FuncType, Heap, Layouts, Storage, ValType};
-use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results};
+use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Throws};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text};
 
@@ -174,6 +174,11 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
             let _ = writeln!(
                 imports,
                 "  (import \"tw:ret\" \"push:{vt}\" (func $push_{vt} (param {vt})))"
+            );
+            // For the JS test to leave the spill dirty.
+            let _ = writeln!(
+                funcs,
+                "  (func (export \"test:push:{vt}\") (param {vt}) (call $push_{vt} (local.get 0)))"
             );
         }
     }
@@ -409,11 +414,13 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
         let sig = l
             .member(&k, &[])
             .unwrap_or_else(|e| panic!("{}: {e}", k.key));
+        // Under `throws = status` an import leads its results with the
+        // status, which the forwarder returns to the JS test.
         add(
             module,
             &k.key,
             &k.key,
-            &sig.core(),
+            &l.status(&sig.core()),
             &mut imports,
             &mut funcs,
         );
@@ -422,7 +429,14 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
             let sig = l
                 .member_as(&k, &[], Some(&tys))
                 .unwrap_or_else(|e| panic!("{key}: {e}"));
-            add(module, &key, &key, &sig.core(), &mut imports, &mut funcs);
+            add(
+                module,
+                &key,
+                &key,
+                &l.status(&sig.core()),
+                &mut imports,
+                &mut funcs,
+            );
         }
     }
     for line in protocol
@@ -448,7 +462,7 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
                 .into_iter()
                 .find(|k| k.key == base)
                 .unwrap_or_else(|| panic!("no member {base}"));
-            let f = l.member(&k, &targs).unwrap().core();
+            let f = l.status(&l.member(&k, &targs).unwrap().core());
             add(module, key, key, &f, &mut imports, &mut funcs);
             continue;
         }
@@ -535,6 +549,21 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
                 );
                 continue;
             }
+            // `throws = status`: the exception itself, taken or rethrown.
+            "tw:err" if name.is_empty() || name == "set:" => {
+                let ex = vec![ValType::EXTERNREF];
+                if name.is_empty() {
+                    FuncType {
+                        params: Vec::new(),
+                        results: ex,
+                    }
+                } else {
+                    FuncType {
+                        params: ex,
+                        results: Vec::new(),
+                    }
+                }
+            }
             "tw:err" => {
                 let (set, e) = match name.strip_prefix("set:") {
                     Some(e) => (true, e),
@@ -551,13 +580,23 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
                         results: Vec::new(),
                     }
                 } else {
+                    // Under `throws = status` it reads the reported one.
+                    let params = match profile.throws {
+                        Throws::Status => Vec::new(),
+                        _ => vec![ValType::EXTERNREF],
+                    };
                     FuncType {
-                        params: vec![ValType::EXTERNREF],
+                        params,
                         results: wire,
                     }
                 }
             }
             m => panic!("unknown protocol group {m}"),
+        };
+        let f = if protocol::reports_status(module, name) {
+            l.status(&f)
+        } else {
+            f
         };
         let group = module.trim_start_matches("tw:");
         add(
@@ -894,6 +933,18 @@ fixtures! {
     symbols => "symbols",
     recursive_callbacks => "recursive-callbacks",
     unions => "unions",
+    status => "status",
+    status_single => "status-single",
+    status_index => "status-index",
+    js_errors => "js-errors",
+    jspi_reenter => "jspi-reenter",
+    status_jspi_terminated => "status-jspi-terminated",
+    status_terminated => "status-terminated",
+    status_jspi_single => "status-jspi-single",
+    status_jspi_park => "status-jspi-park",
+    status_jspi => "status-jspi",
+    status_jspi_index => "status-jspi-index",
+    status_gc => "status-gc",
 }
 
 /// A global import's glue tests its result against the type only when
@@ -1203,6 +1254,43 @@ fn spill_and_js_throws_need_their_settings() {
     assert!(gen("all-linear\nresults = single\nrefs = index")
         .unwrap_err()
         .contains("65 references and numbers overflow the spill"));
+    // `throws = status`: no tags, `("tw:err", E)` takes no exception, the
+    // exception itself crosses only there, and an import leads with its
+    // status.
+    let status = "all-host\nthrows = status";
+    assert!(err(status, tag).contains("`throws = status` uses no tags"));
+    assert!(err(status, read).contains("the layout is ()"));
+    let take = "(import \"tw:err\" \"E\" (func (result i32 externref)))";
+    assert_eq!(err(status, take), "");
+    let exn = "(import \"tw:err\" \"\" (func (result externref)))";
+    assert_eq!(err(status, exn), "");
+    assert!(err("all-host\nthrows = js", exn).contains("only under `throws = status`"));
+    assert!(err(status, &f("i32 externref")).contains("the layout is (i32, i32, externref)"));
+    assert_eq!(err(status, &f("i32 i32 externref")), "");
+    assert_eq!(err(&format!("{status}\nresults = single"), &f("i32")), "");
+}
+
+/// Under `results = single` the status is slot 0, so a member's own slot 0
+/// spills: a GC reference there can't, and only that member is unsupported.
+#[test]
+fn status_single_gc_is_per_member() {
+    let ir = text::parse("ir 1;\nclass C { f(): str; n(): u32; }").unwrap();
+    let p = Profile::parse("all-gc\nresults = single\nthrows = status").unwrap();
+    let gen = |module: &str| {
+        let lang = wat::parse_str(format!(
+            "(module (import \"tw:ret\" \"i32\" (func (result i32))) {module})"
+        ))
+        .unwrap();
+        match ts_gen_bridge::generate(&ir, &p, &lang) {
+            Ok(_) => String::new(),
+            Err(e) => e.to_string(),
+        }
+    };
+    let n = "(import \"tw:js/global\" \"C#n()\" (func (param externref) (result i32)))";
+    assert_eq!(gen(n), "");
+    let f = "(import \"tw:js/global\" \"C#f()\" (func (param externref) (result i32)))";
+    let e = gen(f);
+    assert!(e.contains("C#f()") && e.contains("can't spill"), "{e}");
 }
 
 #[test]

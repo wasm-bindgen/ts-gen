@@ -507,7 +507,7 @@
     call $h2
     local.set $l1
     (local.set $l2 (ref.as_non_null (local.get $l1)))
-    local.get $l2
+    (local.get $l2)
     (call_indirect $entries (type $ft0) (i32.const 0))
     local.set $l3
     local.get $l3
@@ -521,7 +521,7 @@
     call $h3
     local.set $l1
     (local.set $l2 (ref.as_non_null (local.get $l1)))
-    local.get $l2
+    (local.get $l2)
     (call_indirect $entries (type $ft1) (i32.const 1))
     local.set $l3
     local.get $l3
@@ -535,7 +535,7 @@
     call $h4
     local.set $l1
     (local.set $l2 (ref.as_non_null (local.get $l1)))
-    local.get $l2
+    (local.get $l2)
     (call_indirect $entries (type $ft2) (i32.const 2))
     local.set $l3
     local.get $l3

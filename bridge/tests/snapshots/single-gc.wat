@@ -348,6 +348,11 @@
   (func $pop_f32 (export "pop_f32") (result f32) (local $v f32) (local.set $v (f32.load (call $nnext))) (call $settle) (local.get $v))
   (func $push_f64 (export "push_f64") (param $v f64) (f64.store (call $nslot) (local.get $v)))
   (func $pop_f64 (export "pop_f64") (result f64) (local $v f64) (local.set $v (f64.load (call $nnext))) (call $settle) (local.get $v))
+  (global $depth (mut i32) (i32.const 0))
+  (func (export "depth") (result i32) (global.get $depth))
+  (func (export "unwound") (param $d i32)
+    (global.set $depth (local.get $d))
+    (call $spill_reset))
   (table $entries (export "entries") 1 funcref)
   (func (export "a16get") (param $a (ref null $d0)) (param $i i32) (result i32) (array.get_u $d0 (local.get $a) (local.get $i)))
   (func (export "a16set") (param $a (ref null $d0)) (param $i i32) (param $v i32) (array.set $d0 (local.get $a) (local.get $i) (local.get $v)))
@@ -459,21 +464,30 @@
     (local $l4 externref)
     (local $l5 i32)
     (local $l6 f64)
-    local.get $p0
-    (call_indirect $entries (type $ft0) (i32.const 0))
-    (call $pop_i32)
-    (call $pop_f64)
+    (local $l7 exnref)
     (call $spill_check)
-    local.set $l3
-    local.set $l2
-    local.set $l1
-    local.get $l1
-    local.get $l2
-    local.get $l3
-    call $h3
-    local.set $l6
-    local.set $l5
-    local.set $l4
+    (global.set $depth (i32.add (global.get $depth) (i32.const 1)))
+    (block $done
+    (local.set $l7 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      (local.get $p0)
+      (call_indirect $entries (type $ft0) (i32.const 0))
+      local.set $l1
+      (call $pop_i32)
+      local.set $l2
+      (call $pop_f64)
+      local.set $l3
+      (call $spill_check)
+      local.get $l1
+      local.get $l2
+      local.get $l3
+      call $h3
+      local.set $l6
+      local.set $l5
+      local.set $l4
+    ) (br $done)))
+    (global.set $depth (i32.sub (global.get $depth) (i32.const 1))) (call $spill_reset)
+    (throw_ref (local.get $l7)))
+    (global.set $depth (i32.sub (global.get $depth) (i32.const 1)))
     local.get $l4
     local.get $l5
     local.get $l6

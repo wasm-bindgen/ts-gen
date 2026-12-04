@@ -334,7 +334,9 @@ fn mono(src: &mut Source) -> Result<(), Failure> {
         if targs.is_empty() {
             continue;
         }
-        if let (Role::Import(module), Ok(core)) = (&k.role, wl.lang_core(&out.core())) {
+        // Under `throws = status` an import's core leads with its status.
+        let core = wl.lang_core(&wl.status(&out.core()));
+        if let (Role::Import(module), Ok(core)) = (&k.role, core) {
             let owner: Vec<&str> = k.owner.iter().map(|c| c.name.as_str()).collect();
             let key = keys.member(&owner, k.owner.is_some(), k.member, &given, &k.cx);
             variants.typed(profile.name(module), &key, &wl.lang_ty(&core.ty));

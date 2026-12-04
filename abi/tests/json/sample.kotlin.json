@@ -17,6 +17,7 @@
     "jspi": "off",
     "refs": "externref"
   },
+  "status": null,
   "lib": null,
   "with": [],
   "libs": [],
@@ -93,6 +94,7 @@
           "module": "tw:box",
           "name": "Body"
         },
+        "status": false,
         "params": ["i32", "externref"],
         "results": ["externref"],
         "spill": []
@@ -102,6 +104,7 @@
           "module": "tw:unbox",
           "name": "Body"
         },
+        "status": false,
         "params": ["externref"],
         "results": ["i32"],
         "spill": ["externref"]
@@ -152,6 +155,7 @@
           "module": "tw:box",
           "name": "Method"
         },
+        "status": false,
         "params": ["i32"],
         "results": ["externref"],
         "spill": []
@@ -161,6 +165,7 @@
           "module": "tw:unbox",
           "name": "Method"
         },
+        "status": false,
         "params": ["externref"],
         "results": ["i32"],
         "spill": []
@@ -204,6 +209,7 @@
           "module": "tw:box",
           "name": "Flags"
         },
+        "status": false,
         "params": ["i32"],
         "results": ["externref"],
         "spill": []
@@ -213,6 +219,7 @@
           "module": "tw:unbox",
           "name": "Flags"
         },
+        "status": false,
         "params": ["externref"],
         "results": ["i32"],
         "spill": []
@@ -333,6 +340,7 @@
           "module": "tw:box",
           "name": "KvError"
         },
+        "status": false,
         "params": ["i32", "externref"],
         "results": ["externref"],
         "spill": []
@@ -342,6 +350,7 @@
           "module": "tw:unbox",
           "name": "KvError"
         },
+        "status": false,
         "params": ["externref"],
         "results": ["i32"],
         "spill": ["externref"]
@@ -546,6 +555,7 @@
           "module": "tw:box",
           "name": "Counter"
         },
+        "status": false,
         "params": ["externref"],
         "results": ["externref"],
         "spill": []
@@ -555,6 +565,7 @@
           "module": "tw:unbox",
           "name": "Counter"
         },
+        "status": false,
         "params": ["externref"],
         "results": ["externref"],
         "spill": []
@@ -596,6 +607,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -663,6 +675,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -717,6 +730,7 @@
                   "module": "tw:box",
                   "name": "fn(Event)"
                 },
+                "status": false,
                 "params": ["externref"],
                 "results": ["externref"],
                 "spill": []
@@ -726,11 +740,13 @@
                   "module": "tw:unbox",
                   "name": "fn(Event)"
                 },
+                "status": false,
                 "params": ["externref"],
                 "results": ["externref"],
                 "spill": []
               },
               "op": {
+                "status": false,
                 "params": [
                   {
                     "role": "env",
@@ -796,6 +812,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -847,6 +864,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -895,6 +913,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -946,6 +965,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -995,6 +1015,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1044,6 +1065,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1095,6 +1117,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1154,6 +1177,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1204,6 +1228,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1336,6 +1361,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1485,6 +1511,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1635,6 +1662,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -1683,6 +1711,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1761,6 +1790,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1822,6 +1852,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1903,6 +1934,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -1952,6 +1984,7 @@
                   "module": "tw:box",
                   "name": "fn(str,str)"
                 },
+                "status": false,
                 "params": ["externref"],
                 "results": ["externref"],
                 "spill": []
@@ -1961,11 +1994,13 @@
                   "module": "tw:unbox",
                   "name": "fn(str,str)"
                 },
+                "status": false,
                 "params": ["externref"],
                 "results": ["externref"],
                 "spill": []
               },
               "op": {
+                "status": false,
                 "params": [
                   {
                     "role": "env",
@@ -2032,6 +2067,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -2080,6 +2116,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2156,6 +2193,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2215,6 +2253,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2264,6 +2303,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2334,6 +2374,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2408,6 +2449,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2486,6 +2528,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -2565,6 +2608,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -2638,6 +2682,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2706,6 +2751,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2774,6 +2820,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2845,6 +2892,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2908,6 +2956,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -2966,6 +3015,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -3042,6 +3092,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -3081,6 +3132,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -3141,6 +3193,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -3199,6 +3252,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -3415,6 +3469,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -3644,6 +3699,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -3838,6 +3894,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -3885,6 +3942,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -3935,6 +3993,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -3993,6 +4052,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -4141,6 +4201,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -4164,6 +4225,7 @@
                   "module": "tw:box",
                   "name": "fn()"
                 },
+                "status": false,
                 "params": ["externref"],
                 "results": ["externref"],
                 "spill": []
@@ -4173,11 +4235,13 @@
                   "module": "tw:unbox",
                   "name": "fn()"
                 },
+                "status": false,
                 "params": ["externref"],
                 "results": ["externref"],
                 "spill": []
               },
               "op": {
+                "status": false,
                 "params": [
                   {
                     "role": "env",
@@ -4253,6 +4317,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -4379,6 +4444,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -4522,6 +4588,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -4582,6 +4649,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -4654,6 +4722,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -4712,6 +4781,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -4775,6 +4845,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -4845,6 +4916,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -4915,6 +4987,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "this",
@@ -4975,6 +5048,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -5031,6 +5105,7 @@
       ],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [
           {
             "role": "param",
@@ -5252,6 +5327,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {
@@ -5388,6 +5464,7 @@
       "params": [],
       "doc": null,
       "sig": {
+        "status": false,
         "params": [],
         "results": [
           {

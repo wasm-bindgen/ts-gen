@@ -51,8 +51,18 @@ function $instance(v, C, what) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// Throws a pending error (IR.md §15), made now.
+function $throwThunk(t) {
+  throw t();
 }
 
 // Whether `v` is a valid value of class `C`: an instance, or any object
@@ -81,9 +91,10 @@ function $typed(v, C, what) {
 }
 
 // A memory and its externref table, as the glue reads and writes them.
-// The language's space allocates through its exports and registers each
-// allocation on the call's cleanup list; the scratch space is the
-// bridge's own, bump allocated and reset by the bridge module.
+// The language's space allocates memory through its exports and slots
+// through the bridge module, and registers each allocation on the call's
+// cleanup list; the scratch space is the bridge's own, bump allocated and
+// reset by the bridge module.
 class $Space {
   constructor(memory, table, wide) {
     this.memory = memory;
@@ -126,6 +137,10 @@ class $Scratch extends $Space {
     super(exports.memory, exports.table, false);
     this.hdr = exports.hdr.value >>> 2;
     this.i32_ = new Int32Array(0);
+    this.reserve = exports.sreserve;
+    // Where the stack has room to, below the table allocator's records;
+    // they only move up, so a stale limit is low, and safe.
+    this.limit = 0;
   }
 
   hp() {
@@ -152,8 +167,7 @@ class $Scratch extends $Space {
   alloc(size, align) {
     const p = (this.sp + align - 1) & -align;
     const end = p + size;
-    const have = this.u8().length;
-    if (end > have) this.memory.grow(Math.ceil((end - have) / 65536));
+    if (end > this.limit) this.limit = this.reserve(end) >>> 0;
     this.sp = end;
     return p;
   }
@@ -177,19 +191,13 @@ class $Scratch extends $Space {
   }
 }
 
-// The externref table's ranges, read from the globals its definer exports
-// (IR.md §14). The constants give languages that can't produce `undefined`
-// a slot to read it from.
-function $table(table, stack, constant, heap) {
-  if (!(0 < stack && stack <= constant && constant + 4 <= heap)) {
-    throw new Error(`invalid externref table bases ${stack}, ${constant}, ${heap}`);
-  }
-  if (table.length < heap) table.grow(heap - table.length);
-  table.set(constant, undefined);
-  table.set(constant + 1, null);
-  table.set(constant + 2, true);
-  table.set(constant + 3, false);
-  return { table, stack, constant, heap };
+// The table's constants (IR.md §14), which Wasm can't make: a language
+// that can't produce `undefined` reads it from its slot.
+function $constants(table, at) {
+  table.set(at, undefined);
+  table.set(at + 1, null);
+  table.set(at + 2, true);
+  table.set(at + 3, false);
 }
 
 // `results = single` (IR.md §12): the spill is empty at every crossing.
@@ -204,49 +212,12 @@ function $spillFault(kind) {
   throw new TypeError(`results = single: ${what[kind]}`);
 }
 
-// A language export under `results = single` or `throws = js`: drains the
-// spilled slots after slot 0, or throws the error the language set with
-// `("tw:err", "set:E")` in place of its results.
-function $spilled(f, takes, single, pending) {
-  return (...a) => {
-    if (single) $spillCheck();
-    if (pending) {
-      $pending = null;
-      $B.pending.value = 0;
-    }
-    let r;
-    try {
-      r = f(...a);
-    } catch (e) {
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (pending && $B.pending.value) {
-      const e = $pending;
-      $pending = null;
-      $B.pending.value = 0;
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (takes.length === 0) {
-      if (single) $spillCheck();
-      return r;
-    }
-    const out = [r];
-    for (const t of takes) out.push(t());
-    $spillCheck();
-    return out;
-  };
-}
-
 
 let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
-let $T = null;
 const $E = [];
-let $pending = null;
 
 let $cls0 = null;
 
@@ -775,12 +746,14 @@ function $outgoing(e) {
 const $N0 = {
   grid(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h1(t1);
         const r = $E[0](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -788,12 +761,14 @@ const $N0 = {
   },
   pairs(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h4(t1);
         const r = $E[1](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -801,12 +776,14 @@ const $N0 = {
   },
   cube(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h9(t1);
         const r = $E[2](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -814,12 +791,14 @@ const $N0 = {
   },
   rows(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h12(t1);
         const r = $E[3](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -827,12 +806,14 @@ const $N0 = {
   },
   inits(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h14(t1);
         const r = $E[4](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -840,12 +821,14 @@ const $N0 = {
   },
   chunks(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h16(t1);
         const r = $E[5](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -853,12 +836,14 @@ const $N0 = {
   },
   gaps(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h17(t1);
         const r = $E[6](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -866,12 +851,14 @@ const $N0 = {
   },
   nulls(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h19(t1);
         const r = $E[7](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -879,12 +866,14 @@ const $N0 = {
   },
   cells(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h21(t1);
         const r = $E[8](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -892,12 +881,14 @@ const $N0 = {
   },
   marks(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h23(t1);
         const r = $E[9](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -905,12 +896,14 @@ const $N0 = {
   },
   reasons(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h25(t1);
         const r = $E[10](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -918,12 +911,14 @@ const $N0 = {
   },
   parts(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h27(t1);
         const r = $E[11](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -931,6 +926,7 @@ const $N0 = {
   },
   init(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h3(t1, null);
@@ -939,6 +935,7 @@ const $N0 = {
         const t4 = r[1];
         return $h6(t3, t4);
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -946,12 +943,14 @@ const $N0 = {
   },
   opts(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $h18(t1);
         const r = $E[13](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -965,11 +964,13 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Headers);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { spill_fault: $spillFault },
+    "tw:glue": { spill_fault: $spillFault, throw_thunk: $throwThunk },
   }).exports;
   $S = new $Scratch($B);
+  $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
     "tw:ret": {
       "i32": $B.pop_i32,
       "push:i32": $B.push_i32,
@@ -1019,7 +1020,6 @@ export function instantiate(language, bridge, imports = {}) {
     },
   });
   $X = instance.exports;
-  $T = $table($B["tw:table"], $B["tw:table/stack_base"].value, $B["tw:table/const_base"].value, $B["tw:table/heap_base"].value);
   $E[0] = $X["app.grid(arr<arr<f64>>)"];
   $E[1] = $X["app.pairs(arr<(str,str)>)"];
   $E[2] = $X["app.cube(arr<arr<arr<u8>>>)"];
@@ -1032,7 +1032,8 @@ export function instantiate(language, bridge, imports = {}) {
   $E[9] = $X["app.marks(arr<(Mode,str?)?>)"];
   $E[10] = $X["app.reasons(arr<Reason>)"];
   $E[11] = $X["app.parts(arr<Part>)"];
-  $E[12] = $spilled($X["app.init(HeadersInit)"], [$B.pop_externref], true, false);
+  $B.entries.set(0, $X["app.init(HeadersInit)"]);
+  $E[12] = $B.e0;
   $E[13] = $X["app.opts(arr<str?>)"];
   return instance;
 }
@@ -1042,4 +1043,7 @@ export function scratchUse() {
 }
 export function spillEmpty() {
   return $B ? $B.spill_empty() === 1 : null;
+}
+export function tableLive() {
+  return $B ? ($B.tlive ? $B.tlive() : 0) : null;
 }

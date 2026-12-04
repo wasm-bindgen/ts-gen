@@ -43,6 +43,17 @@
 //! An exported class, an enum and a function type the language provides
 //! carry `"box"` and `"unbox"`: the `tw:box` and `tw:unbox` imports of the
 //! type and their core types, for a generator's box helpers (§13).
+//!
+//! Under `throws = status` (§15) an import that reports a status leads its
+//! core results with it. A member's import `"sig"`, a `"box"`/`"unbox"`,
+//! and the `tw` operations a type names (a box's `"box"`/`"unbox"`, a
+//! future's `"get"` and the rest, a function type's `"call"`) carry
+//! `"status"`, whether it does. The top-level `"status"` (null under other
+//! profiles) has the codes (`"ok"`, `"error"`, `"exception"`), the
+//! `"take"` and `"rethrow"` imports (`("tw:err", "")` and
+//! `("tw:err", "set:")`), and which operations report one: every one of
+//! the `"groups"`, those of a `"prefixed"` group whose name starts with
+//! its `"prefix"`, and every import of a module that isn't a `tw:` group.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -219,26 +230,49 @@ fn import(i: protocol::Import) -> Json {
         .done()
 }
 
+/// An operation's import, with whether it reports a status under
+/// `throws = status` (§15).
+fn op(l: &Layouts<'_>, i: protocol::Import) -> Json {
+    if l.profile.throws != Throws::Status {
+        return import(i);
+    }
+    let status = protocol::reports_status(&i.module, &i.name);
+    match import(i) {
+        Json::Obj(mut fs) => {
+            fs.push(("status".into(), Json::Bool(status)));
+            Json::Obj(fs)
+        }
+        j => j,
+    }
+}
+
 /// `("tw:box", T)` and `("tw:unbox", T)` of a non-null `T`, for a generator's
 /// box helpers (§13): the import and its core type, since `T`'s own layout
 /// gives the conversions. `null` where `T` has no layout.
 fn boxing(l: &Layouts<'_>, ty: &str, r: crate::layout::Result<Repr>) -> (Json, Json) {
-    let op = |i: protocol::Import, s: crate::layout::Result<Signature>| {
-        s.and_then(|s| l.lang_core(&s.core()))
-            .map(|c| {
-                Json::obj()
-                    .set("import", import(i))
-                    .set("params", wire(l, &c.ty.params))
-                    .set("results", wire(l, &c.ty.results))
-                    .set("spill", wire(l, &c.spill))
-                    .done()
-            })
-            .unwrap_or(Json::Null)
+    let op = |i: protocol::Import, s: crate::layout::Result<Signature>, status: bool| {
+        s.and_then(|s| {
+            let core = s.core();
+            l.lang_core(&if status { l.status(&core) } else { core })
+        })
+        .map(|c| {
+            Json::obj()
+                .set("import", import(i))
+                .set(
+                    "status",
+                    Json::Bool(status && l.profile.throws == Throws::Status),
+                )
+                .set("params", wire(l, &c.ty.params))
+                .set("results", wire(l, &c.ty.results))
+                .set("spill", wire(l, &c.spill))
+                .done()
+        })
+        .unwrap_or(Json::Null)
     };
     match r {
         Ok(r) => (
-            op(protocol::box_(ty), l.box_of(r.clone())),
-            op(protocol::unbox(ty), l.unbox_of(&r)),
+            op(protocol::box_(ty), l.box_of(r.clone()), false),
+            op(protocol::unbox(ty), l.unbox_of(&r), true),
         ),
         Err(_) => (Json::Null, Json::Null),
     }
@@ -333,6 +367,7 @@ pub fn lower_with(ir: &Ir, libs: &[&Ir], profile: &Profile) -> Json {
         .set("format", Json::str(FORMAT))
         .set("version", Json::Int(VERSION))
         .set("profile", p.done())
+        .set("status", status_ops(profile))
         .set("lib", Json::opt_str(ir.lib.clone()))
         .set("with", Json::Arr(ir.with.iter().map(Json::str).collect()))
         .set("libs", Json::Arr(lib_decls))
@@ -716,11 +751,12 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
     let construct = match (&k.role, &m.kind) {
         (Role::Export, MemberKind::New(_)) => l
             .construct(k)
-            .and_then(|s| signature(l, &s))
+            .and_then(|s| signature(l, &s, true))
             .unwrap_or(Json::Null),
         _ => Json::Null,
     };
-    let sig = match l.member(k, &[]).and_then(|s| signature(l, &s)) {
+    let import = matches!(k.role, Role::Import(_));
+    let sig = match l.member(k, &[]).and_then(|s| signature(l, &s, import)) {
         Ok(s) => ("sig", s),
         Err(e) => ("error", Json::str(e.to_string())),
     };
@@ -759,11 +795,17 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
 }
 
 /// `core` is the language's declaration: under `results = single`, slot 0
-/// only, with the other result slots in `spill`.
-fn signature(l: &Layouts<'_>, s: &Signature) -> crate::layout::Result<Json> {
+/// only, with the other result slots in `spill`. An import's leads with its
+/// status under `throws = status` (§15).
+fn signature(l: &Layouts<'_>, s: &Signature, import: bool) -> crate::layout::Result<Json> {
     let pos = |ps: &[Position]| Json::Arr(ps.iter().map(|p| position(l, p)).collect());
-    let core = l.lang_core(&s.core())?;
+    let core = s.core();
+    let core = l.lang_core(&if import { l.status(&core) } else { core })?;
     Ok(Json::obj()
+        .set(
+            "status",
+            Json::Bool(import && l.profile.throws == Throws::Status),
+        )
         .set("params", pos(&s.params))
         .set("results", pos(&s.results))
         .set("throws", throws(l, s.throws.as_deref()))
@@ -778,12 +820,51 @@ fn signature(l: &Layouts<'_>, s: &Signature) -> crate::layout::Result<Json> {
         .done())
 }
 
-/// Under `throws = js`, `read` and `set` replace the tag (§15).
+/// Under `throws = status`, the statuses an import reports, and the
+/// imports that take and rethrow the exception behind one (§15).
+fn status_ops(p: &Profile) -> Json {
+    if p.throws != Throws::Status {
+        return Json::Null;
+    }
+    Json::obj()
+        .set("ok", Json::Int(protocol::STATUS_OK.into()))
+        .set("error", Json::Int(protocol::STATUS_ERROR.into()))
+        .set("exception", Json::Int(protocol::STATUS_EXCEPTION.into()))
+        .set("take", import(protocol::err_take()))
+        .set("rethrow", import(protocol::err_rethrow()))
+        .set(
+            "groups",
+            Json::Arr(
+                protocol::STATUS_GROUPS
+                    .iter()
+                    .map(|g| Json::str(*g))
+                    .collect(),
+            ),
+        )
+        .set(
+            "prefixed",
+            Json::Arr(
+                protocol::STATUS_PREFIXED
+                    .iter()
+                    .map(|(g, p)| {
+                        Json::obj()
+                            .set("group", Json::str(*g))
+                            .set("prefix", Json::str(*p))
+                            .done()
+                    })
+                    .collect(),
+            ),
+        )
+        .done()
+}
+
+/// Under `throws = js` and `throws = status`, `read` and `set` replace the
+/// tag (§15).
 fn throws(l: &Layouts<'_>, e: Option<&EnumLayout>) -> Json {
     let Some(e) = e else { return Json::Null };
     let o = match l.profile.throws {
         Throws::Tag => Json::obj().set("tag", import(protocol::tag(&e.path))),
-        Throws::Js => Json::obj()
+        Throws::Js | Throws::Status => Json::obj()
             .set("read", import(protocol::err_read(&e.path)))
             .set("set", import(protocol::err_set(&e.path))),
     };
@@ -1002,23 +1083,26 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                 Host::Box(inner) => o
                     .set("of", Json::str("box"))
                     .set("inner", repr(l, inner))
-                    .set("box", import(protocol::box_(&inner.ty)))
-                    .set("unbox", import(protocol::unbox(&inner.ty))),
+                    .set("box", op(l, protocol::box_(&inner.ty)))
+                    .set("unbox", op(l, protocol::unbox(&inner.ty))),
                 Host::Future { value, error } => o
                     .set("of", Json::str("future"))
                     .set("value", repr(l, value))
                     .set("rejection", enum_layout(l, error))
                     .set(
                         "get",
-                        import(protocol::future_get(&erased_op_type(l, value), &error.path)),
+                        op(
+                            l,
+                            protocol::future_get(&erased_op_type(l, value), &error.path),
+                        ),
                     )
-                    .set("errorOp", import(protocol::future_error(&error.path)))
-                    .set("new", import(protocol::future_new()))
+                    .set("errorOp", op(l, protocol::future_error(&error.path)))
+                    .set("new", op(l, protocol::future_new()))
                     .set(
                         "resolve",
-                        import(protocol::future_resolve(&erased_op_type(l, value))),
+                        op(l, protocol::future_resolve(&erased_op_type(l, value))),
                     )
-                    .set("reject", import(protocol::future_reject(&error.path))),
+                    .set("reject", op(l, protocol::future_reject(&error.path))),
             };
             nullable(o, *n)
         }
@@ -1064,11 +1148,11 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                 }
                 None => o
                     .set("provided", Json::Null)
-                    .set("call", import(protocol::call(ty))),
+                    .set("call", op(l, protocol::call(ty))),
             };
             let op = l
                 .fn_op(r)
-                .and_then(|s| signature(l, &s))
+                .and_then(|s| signature(l, &s, provided.is_none()))
                 .unwrap_or_else(|e| Json::obj().set("error", Json::str(e.to_string())).done());
             nullable(o.set("op", op), *n)
         }

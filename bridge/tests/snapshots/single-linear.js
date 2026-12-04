@@ -36,6 +36,11 @@ function $str(v) {
   return v;
 }
 
+// Throws a pending error (IR.md §15), made now.
+function $throwThunk(t) {
+  throw t();
+}
+
 function $tuple(v, n, what) {
   if (!Array.isArray(v) || v.length !== n) $fail(what, v);
   return v;
@@ -200,41 +205,6 @@ function $spillFault(kind) {
   throw new TypeError(`results = single: ${what[kind]}`);
 }
 
-// A language export under `results = single` or `throws = js`: drains the
-// spilled slots after slot 0, or throws the error the language set with
-// `("tw:err", "set:E")` in place of its results.
-function $spilled(f, takes, single, pending) {
-  return (...a) => {
-    if (single) $spillCheck();
-    if (pending) {
-      $pending = null;
-      $B.pending.value = 0;
-    }
-    let r;
-    try {
-      r = f(...a);
-    } catch (e) {
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (pending && $B.pending.value) {
-      const e = $pending;
-      $pending = null;
-      $B.pending.value = 0;
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (takes.length === 0) {
-      if (single) $spillCheck();
-      return r;
-    }
-    const out = [r];
-    for (const t of takes) out.push(t());
-    $spillCheck();
-    return out;
-  };
-}
-
 // The cleanup stack (IR.md §15): `kind, ptr, size, align` records of the
 // allocations conversions make, memory (0), table slots (1), or the `size`
 // strings of an `arr<str>` at `ptr` (2), below `n`.
@@ -362,7 +332,6 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
-let $pending = null;
 
 
 // ("tw:js/global", "P#two()")
@@ -393,6 +362,7 @@ const $N0 = {
     if (a.length >= 1) {
       const cx = $cx;
       const cxm = cx.n;
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $lowerUtf8($L, $str(t1), cx);
@@ -406,6 +376,7 @@ const $N0 = {
         return [(t5 >>> 0), (t6 >>> 0)];
       } catch (e) {
         $release(cx, cxm);
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -415,6 +386,7 @@ const $N0 = {
     if (a.length >= 1) {
       const cx = $cx;
       const cxm = cx.n;
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $lowerUtf8($L, $str(t1), cx);
@@ -425,6 +397,7 @@ const $N0 = {
         return (r >>> 0);
       } catch (e) {
         $release(cx, cxm);
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -434,6 +407,7 @@ const $N0 = {
     if (a.length >= 1) {
       const cx = $cx;
       const cxm = cx.n;
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $lowerUtf8($L, $str(t1), cx);
@@ -445,10 +419,46 @@ const $N0 = {
         return (r >>> 0);
       } catch (e) {
         $release(cx, cxm);
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
     throw new TypeError("`tally` doesn't match its arguments");
+  },
+  count(...a) {
+    if (a.length >= 1) {
+      const dp = $B.depth();
+      try {
+        const t1 = a[0];
+        const t2 = $int(t1, 0, 4294967295, "u32");
+        const r = $E[3](t2);
+        return (r >>> 0);
+      } catch (e) {
+        $B.unwound(dp);
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`count` doesn't match its arguments");
+  },
+  trap(...a) {
+    const dp = $B.depth();
+    try {
+      const r = $E[4]();
+      return (r >>> 0);
+    } catch (e) {
+      $B.unwound(dp);
+      throw $outgoing(e);
+    }
+  },
+  deep(...a) {
+    const dp = $B.depth();
+    try {
+      const r = $E[5]();
+      return (r >>> 0);
+    } catch (e) {
+      $B.unwound(dp);
+      throw $outgoing(e);
+    }
   },
 };
 
@@ -457,7 +467,7 @@ export { $N0 as app };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { spill_fault: $spillFault },
+    "tw:glue": { spill_fault: $spillFault, throw_thunk: $throwThunk },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -472,9 +482,17 @@ export function instantiate(language, bridge, imports = {}) {
     },
   });
   $X = instance.exports;
-  $E[0] = $spilled($X["app.pair(str)"], [$B.pop_i32], true, false);
+  $B.entries.set(0, $X["app.pair(str)"]);
+  $E[0] = $B.e0;
   $E[1] = $X["app.len(str)"];
-  $E[2] = $spilled($X["app.tally(str)"], [], true, true);
+  $B.entries.set(1, $X["app.tally(str)"]);
+  $E[2] = $B.e1;
+  $B.entries.set(2, $X["app.count(u32)"]);
+  $E[3] = $B.e2;
+  $B.entries.set(3, $X["app.trap()"]);
+  $E[4] = $B.e3;
+  $B.entries.set(4, $X["app.deep()"]);
+  $E[5] = $B.e4;
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }
