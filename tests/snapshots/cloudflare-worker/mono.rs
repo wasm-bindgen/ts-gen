@@ -199,6 +199,8 @@ extern "C" {
     pub fn body(this: &RequestInit) -> Option<BodyInitKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_body(this: &RequestInit, val: impl BodyInit);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    fn __set_body_with_null(this: &RequestInit, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn redirect(this: &RequestInit) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "redirect")]
@@ -209,6 +211,11 @@ extern "C" {
     pub fn signal(this: &RequestInit) -> Option<AbortSignal>;
     #[wasm_bindgen(method, setter)]
     pub fn set_signal(this: &RequestInit, val: &AbortSignal);
+}
+impl RequestInit {
+    pub fn set_body_with_null(&self) {
+        self.__set_body_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl RequestInit {
     pub fn new() -> RequestInit {
@@ -247,6 +254,10 @@ impl RequestInitBuilder {
     }
     pub fn body(self, val: impl BodyInit) -> Self {
         self.inner.set_body(val);
+        self
+    }
+    pub fn body_with_null(self) -> Self {
+        self.inner.set_body_with_null();
         self
     }
     pub fn redirect(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {

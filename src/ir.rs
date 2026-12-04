@@ -1580,9 +1580,6 @@ pub struct SetterMember {
     pub js_name: String,
     /// Parameter type of the setter.
     pub type_ref: TypeRef,
-    /// Whether declared with `?:`, so the property may be left unset: a
-    /// write says `undefined` by not setting it, whatever the type says.
-    pub optional: bool,
     pub doc: Option<String>,
     /// Slice mode from a `{@slice mode}` inline tag in the property's
     /// JSDoc, applied to the setter's value argument.
@@ -1679,8 +1676,6 @@ pub struct StaticSetterMember {
     /// Original JS property name (source of truth for naming).
     pub js_name: String,
     pub type_ref: TypeRef,
-    /// See [`SetterMember::optional`].
-    pub optional: bool,
     pub doc: Option<String>,
 }
 

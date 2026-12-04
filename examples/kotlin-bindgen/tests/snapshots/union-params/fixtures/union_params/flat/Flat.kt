@@ -155,13 +155,13 @@ external fun ret_f64(): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_i32(): Int
 
+/** tw:js/global Filter#set:eq(ExcludeScalarStringArray!) */
+@JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
+external fun Filter_set_eq_ExcludeScalarStringArray(p0: JsAny?, p1: Int, p2: JsAny?, p3: Double, p4: Int)
+
 /** tw:js/global Filter#get:eq() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Filter_get_eq(p0: JsAny?): Int
-
-/** tw:js/global Filter#set:eq(ExcludeScalarStringArray) */
-@JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
-external fun Filter_set_eq_ExcludeScalarStringArray(p0: JsAny?, p1: Int, p2: JsAny?, p3: Double, p4: Int)
 
 /** tw:js/global Filter#get:ne() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

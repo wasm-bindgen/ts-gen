@@ -77,16 +77,16 @@ export extension class FormatSettings on externref {
       let (r0, r1, r2) = __FormatSettings_nullable((this as externref));
       return __Intl_LocalesArgument_decode(r0, r1, r2);
     }
+    set(value) {
+      let (t7, t8, t9) = __Intl_LocalesArgument_encode(value);
+      __FormatSettings_nullable2((this as externref), t7, t8, t9);
+    }
   }
-  setNullable(value: Intl_LocalesArgument): void {
-    let (t7, t8, t9) = __Intl_LocalesArgument_encode(value);
-    __FormatSettings_nullable2((this as externref), t7, t8, t9);
-  }
-  setNullable(value: String): void {
+  setNullable(value: String | null): void {
     __FormatSettings_nullable3((this as externref), value);
   }
-  setNullable(value: FixedArray<String>): void {
-    __FormatSettings_nullable4((this as externref), __str_array_out(value));
+  setNullable(value: FixedArray<String> | null): void {
+    __FormatSettings_nullable4((this as externref), (if (value == null) null else __str_array_out(value)));
   }
   required: Intl_LocalesArgument | null {
     get {
@@ -170,14 +170,14 @@ declare function __FormatSettings_required4(p0: externref, p1: array<var externr
 @external("tw:js/global", "FormatSettings#get:nullable()", "tw")
 declare function __FormatSettings_nullable(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "FormatSettings#set:nullable(Intl.LocalesArgument)", "tw")
+@external("tw:js/global", "FormatSettings#set:nullable(Intl.LocalesArgument!)", "tw")
 declare function __FormatSettings_nullable2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
-@external("tw:js/global", "FormatSettings#set:nullable(str)", "tw")
-declare function __FormatSettings_nullable3(p0: externref, p1: String): void;
+@external("tw:js/global", "FormatSettings#set:nullable(str!)", "tw")
+declare function __FormatSettings_nullable3(p0: externref, p1: String | null): void;
 
-@external("tw:js/global", "FormatSettings#set:nullable(arr<str>)", "tw")
-declare function __FormatSettings_nullable4(p0: externref, p1: array<var externref | null>): void;
+@external("tw:js/global", "FormatSettings#set:nullable(arr<str>!)", "tw")
+declare function __FormatSettings_nullable4(p0: externref, p1: array<var externref | null> | null): void;
 
 @external("tw:js/global", "Store#env<{Env}>()", "tw, throws:err")
 declare function __Store_env<Env>(p0: externref): Env;

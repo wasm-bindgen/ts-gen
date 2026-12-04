@@ -194,7 +194,7 @@ own code:
 | stage | holds | as |
 |---|---|---|
 | `lower` | a `.d.ts` lowers without a panic, alone and against `std`, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal | `lower-total` |
-| `shape` | no declaration extends itself; a declaration's name is an identifier; every declaration is the source's, or is named by a member or by a declaration that is; a property with one setter is written as it's read, less the `?` | `lower-siblings`, for the last |
+| `shape` | no declaration extends itself; a declaration's name is an identifier; every declaration is the source's, or is named by a member or by a declaration that is; a property with one setter is written as it's read, less `undefined` | `lower-siblings`, for the last |
 | `json` | every member has a layout and the lowered JSON has no `"error"`, under each profile, by default and with `--strict-nullable` | `layout-total` |
 | `bridge` | a language module written from one member's lowered JSON links, for each member, and so does one written from all that link, under each profile | `names-link` |
 | `rust` | the Rust generator doesn't panic, by default and with `--experimental-generic-mono --fallible`, its output parses, and it skips nothing but for a listed reason | `rust-total` |
@@ -210,6 +210,9 @@ language's bindings are, and `rust` reads the `.d.ts` alone, as
 the source's when the `.d.ts` declares it, read by its words. A property
 the source writes as a `get` and a `set` takes the types it says, and a
 property of a union has a setter for each arm: the relation is of neither.
+A setter writes `T!` where its property admits `null` and `T` otherwise.
+With `--strict-nullable` the getter says which; by default its `T?` is
+read of either empty, so the setter is held to `T` or `T!`.
 
 Every gap is closed for the run, so no stage steps around a defect. What
 a stage finds wrong is a failure, and a profile's limit isn't one.

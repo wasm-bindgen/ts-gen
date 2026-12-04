@@ -8653,10 +8653,17 @@ extern "C" {
     pub fn web_socket(this: &ResponseInit) -> Option<WebSocket>;
     #[wasm_bindgen(method, setter, js_name = "webSocket")]
     pub fn set_web_socket(this: &ResponseInit, val: &WebSocket);
+    #[wasm_bindgen(method, setter, js_name = "webSocket")]
+    fn __set_web_socket_with_null(this: &ResponseInit, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "encodeBody")]
     pub fn encode_body(this: &ResponseInit) -> Option<ResponseInitEncodeBody>;
     #[wasm_bindgen(method, setter, js_name = "encodeBody")]
     pub fn set_encode_body(this: &ResponseInit, val: ResponseInitEncodeBody);
+}
+impl ResponseInit {
+    pub fn set_web_socket_with_null(&self) {
+        self.__set_web_socket_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponseInit {
     pub fn new() -> ResponseInit {
@@ -8703,6 +8710,10 @@ impl ResponseInitBuilder {
     }
     pub fn web_socket(self, val: &WebSocket) -> Self {
         self.inner.set_web_socket(val);
+        self
+    }
+    pub fn web_socket_with_null(self) -> Self {
+        self.inner.set_web_socket_with_null();
         self
     }
     pub fn encode_body(self, val: ResponseInitEncodeBody) -> Self {
@@ -8930,6 +8941,8 @@ extern "C" {
     pub fn set_body_with_form_data<Cf>(this: &RequestInit<Cf>, val: &FormData);
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_iterable<Cf>(this: &RequestInit<Cf>, val: &JsValue);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    fn __set_body_with_null<Cf>(this: &RequestInit<Cf>, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn redirect<Cf>(this: &RequestInit<Cf>) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "redirect")]
@@ -8940,6 +8953,8 @@ extern "C" {
     pub fn fetcher<Cf>(this: &RequestInit<Cf>) -> Option<Fetcher>;
     #[wasm_bindgen(method, setter)]
     pub fn set_fetcher<Cf>(this: &RequestInit<Cf>, val: &Fetcher);
+    #[wasm_bindgen(method, setter, js_name = "fetcher")]
+    fn __set_fetcher_with_null<Cf>(this: &RequestInit<Cf>, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn cf<Cf>(this: &RequestInit<Cf>) -> Option<Cf>
     where
@@ -8962,12 +8977,25 @@ extern "C" {
     pub fn signal<Cf>(this: &RequestInit<Cf>) -> Option<AbortSignal>;
     #[wasm_bindgen(method, setter)]
     pub fn set_signal<Cf>(this: &RequestInit<Cf>, val: &AbortSignal);
+    #[wasm_bindgen(method, setter, js_name = "signal")]
+    fn __set_signal_with_null<Cf>(this: &RequestInit<Cf>, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "encodeResponseBody")]
     pub fn encode_response_body<Cf>(
         this: &RequestInit<Cf>,
     ) -> Option<RequestInitEncodeResponseBody>;
     #[wasm_bindgen(method, setter, js_name = "encodeResponseBody")]
     pub fn set_encode_response_body<Cf>(this: &RequestInit<Cf>, val: RequestInitEncodeResponseBody);
+}
+impl<Cf> RequestInit<Cf> {
+    pub fn set_body_with_null(&self) {
+        self.__set_body_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_fetcher_with_null(&self) {
+        self.__set_fetcher_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_signal_with_null(&self) {
+        self.__set_signal_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl<Cf: ::wasm_bindgen::convert::IntoWasmAbi> RequestInit<Cf> {
     pub fn new_typed() -> RequestInit<Cf> {
@@ -9040,12 +9068,20 @@ impl<Cf: ::wasm_bindgen::convert::IntoWasmAbi> RequestInitBuilder<Cf> {
         self.inner.set_body_with_iterable(val);
         self
     }
+    pub fn body_with_null(self) -> Self {
+        self.inner.set_body_with_null();
+        self
+    }
     pub fn redirect(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_redirect(val);
         self
     }
     pub fn fetcher(self, val: &Fetcher) -> Self {
         self.inner.set_fetcher(val);
+        self
+    }
+    pub fn fetcher_with_null(self) -> Self {
+        self.inner.set_fetcher_with_null();
         self
     }
     pub fn cf(self, val: Cf) -> Self {
@@ -9062,6 +9098,10 @@ impl<Cf: ::wasm_bindgen::convert::IntoWasmAbi> RequestInitBuilder<Cf> {
     }
     pub fn signal(self, val: &AbortSignal) -> Self {
         self.inner.set_signal(val);
+        self
+    }
+    pub fn signal_with_null(self) -> Self {
+        self.inner.set_signal_with_null();
         self
     }
     pub fn encode_response_body(self, val: RequestInitEncodeResponseBody) -> Self {
@@ -11375,12 +11415,24 @@ extern "C" {
     pub fn prefix_js_string(this: &KVNamespaceListOptions) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_prefix(this: &KVNamespaceListOptions, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "prefix")]
+    fn __set_prefix_with_null(this: &KVNamespaceListOptions, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn cursor(this: &KVNamespaceListOptions) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "cursor")]
     pub fn cursor_js_string(this: &KVNamespaceListOptions) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_cursor(this: &KVNamespaceListOptions, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "cursor")]
+    fn __set_cursor_with_null(this: &KVNamespaceListOptions, val: &::wasm_bindgen::JsValue);
+}
+impl KVNamespaceListOptions {
+    pub fn set_prefix_with_null(&self) {
+        self.__set_prefix_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_cursor_with_null(&self) {
+        self.__set_cursor_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl KVNamespaceListOptions {
     pub fn new() -> KVNamespaceListOptions {
@@ -11409,8 +11461,16 @@ impl KVNamespaceListOptionsBuilder {
         self.inner.set_prefix(val);
         self
     }
+    pub fn prefix_with_null(self) -> Self {
+        self.inner.set_prefix_with_null();
+        self
+    }
     pub fn cursor(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_cursor(val);
+        self
+    }
+    pub fn cursor_with_null(self) -> Self {
+        self.inner.set_cursor_with_null();
         self
     }
     pub fn build(self) -> KVNamespaceListOptions {
@@ -18371,6 +18431,11 @@ extern "C" {
     pub fn global_outbound(this: &WorkerLoaderWorkerCode) -> Option<Fetcher>;
     #[wasm_bindgen(method, setter, js_name = "globalOutbound")]
     pub fn set_global_outbound(this: &WorkerLoaderWorkerCode, val: &Fetcher);
+    #[wasm_bindgen(method, setter, js_name = "globalOutbound")]
+    fn __set_global_outbound_with_null(
+        this: &WorkerLoaderWorkerCode,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn tails(this: &WorkerLoaderWorkerCode) -> Option<Vec<Fetcher>>;
     #[wasm_bindgen(method, setter)]
@@ -18379,6 +18444,11 @@ extern "C" {
     pub fn streaming_tails(this: &WorkerLoaderWorkerCode) -> Option<Vec<Fetcher>>;
     #[wasm_bindgen(method, setter, js_name = "streamingTails")]
     pub fn set_streaming_tails(this: &WorkerLoaderWorkerCode, val: &[Fetcher]);
+}
+impl WorkerLoaderWorkerCode {
+    pub fn set_global_outbound_with_null(&self) {
+        self.__set_global_outbound_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl WorkerLoaderWorkerCode {
     pub fn new(
@@ -18418,6 +18488,10 @@ impl WorkerLoaderWorkerCodeBuilder {
     }
     pub fn global_outbound(self, val: &Fetcher) -> Self {
         self.inner.set_global_outbound(val);
+        self
+    }
+    pub fn global_outbound_with_null(self) -> Self {
+        self.inner.set_global_outbound_with_null();
         self
     }
     pub fn tails(self, val: &[Fetcher]) -> Self {
@@ -20743,6 +20817,8 @@ extern "C" {
     pub fn background(this: &ResponsesInput) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
     pub fn set_background(this: &ResponsesInput, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "background")]
+    fn __set_background_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn conversation(this: &ResponsesInput) -> Option<ResponsesInputConversationKind>;
     #[wasm_bindgen(method, setter)]
@@ -20752,10 +20828,14 @@ extern "C" {
         this: &ResponsesInput,
         val: &ResponseConversationParam,
     );
+    #[wasm_bindgen(method, setter, js_name = "conversation")]
+    fn __set_conversation_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn include(this: &ResponsesInput) -> Option<Vec<ResponseIncludable>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_include(this: &ResponsesInput, val: &[ResponseIncludable]);
+    #[wasm_bindgen(method, setter, js_name = "include")]
+    fn __set_include_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn input(this: &ResponsesInput) -> Option<StrOrResponseInputItemArray>;
     #[wasm_bindgen(method, setter)]
@@ -20768,20 +20848,28 @@ extern "C" {
     pub fn instructions_js_string(this: &ResponsesInput) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_instructions(this: &ResponsesInput, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "instructions")]
+    fn __set_instructions_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn max_output_tokens(this: &ResponsesInput) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_max_output_tokens(this: &ResponsesInput, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "max_output_tokens")]
+    fn __set_max_output_tokens_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn parallel_tool_calls(this: &ResponsesInput) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
     pub fn set_parallel_tool_calls(this: &ResponsesInput, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "parallel_tool_calls")]
+    fn __set_parallel_tool_calls_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn previous_response_id(this: &ResponsesInput) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "previous_response_id")]
     pub fn previous_response_id_js_string(this: &ResponsesInput) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_previous_response_id(this: &ResponsesInput, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "previous_response_id")]
+    fn __set_previous_response_id_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn prompt_cache_key(this: &ResponsesInput) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "prompt_cache_key")]
@@ -20792,6 +20880,8 @@ extern "C" {
     pub fn reasoning(this: &ResponsesInput) -> Option<Reasoning>;
     #[wasm_bindgen(method, setter)]
     pub fn set_reasoning(this: &ResponsesInput, val: &Reasoning);
+    #[wasm_bindgen(method, setter, js_name = "reasoning")]
+    fn __set_reasoning_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn safety_identifier(this: &ResponsesInput) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "safety_identifier")]
@@ -20802,18 +20892,26 @@ extern "C" {
     pub fn service_tier(this: &ResponsesInput) -> Option<ResponsesInputServiceTier>;
     #[wasm_bindgen(method, setter)]
     pub fn set_service_tier(this: &ResponsesInput, val: ResponsesInputServiceTier);
+    #[wasm_bindgen(method, setter, js_name = "service_tier")]
+    fn __set_service_tier_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn stream(this: &ResponsesInput) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
     pub fn set_stream(this: &ResponsesInput, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "stream")]
+    fn __set_stream_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn stream_options(this: &ResponsesInput) -> Option<StreamOptions>;
     #[wasm_bindgen(method, setter)]
     pub fn set_stream_options(this: &ResponsesInput, val: &StreamOptions);
+    #[wasm_bindgen(method, setter, js_name = "stream_options")]
+    fn __set_stream_options_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn temperature(this: &ResponsesInput) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_temperature(this: &ResponsesInput, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "temperature")]
+    fn __set_temperature_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn text(this: &ResponsesInput) -> Option<ResponseTextConfig>;
     #[wasm_bindgen(method, setter)]
@@ -20835,10 +20933,58 @@ extern "C" {
     pub fn top_p(this: &ResponsesInput) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_top_p(this: &ResponsesInput, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "top_p")]
+    fn __set_top_p_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn truncation(this: &ResponsesInput) -> Option<ResponsesInputTruncation>;
     #[wasm_bindgen(method, setter)]
     pub fn set_truncation(this: &ResponsesInput, val: ResponsesInputTruncation);
+    #[wasm_bindgen(method, setter, js_name = "truncation")]
+    fn __set_truncation_with_null(this: &ResponsesInput, val: &::wasm_bindgen::JsValue);
+}
+impl ResponsesInput {
+    pub fn set_background_with_null(&self) {
+        self.__set_background_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_conversation_with_null(&self) {
+        self.__set_conversation_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_include_with_null(&self) {
+        self.__set_include_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_instructions_with_null(&self) {
+        self.__set_instructions_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_max_output_tokens_with_null(&self) {
+        self.__set_max_output_tokens_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_parallel_tool_calls_with_null(&self) {
+        self.__set_parallel_tool_calls_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_previous_response_id_with_null(&self) {
+        self.__set_previous_response_id_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_reasoning_with_null(&self) {
+        self.__set_reasoning_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_service_tier_with_null(&self) {
+        self.__set_service_tier_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_stream_with_null(&self) {
+        self.__set_stream_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_stream_options_with_null(&self) {
+        self.__set_stream_options_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_temperature_with_null(&self) {
+        self.__set_temperature_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_top_p_with_null(&self) {
+        self.__set_top_p_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_truncation_with_null(&self) {
+        self.__set_truncation_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponsesInput {
     pub fn new() -> ResponsesInput {
@@ -20863,6 +21009,10 @@ impl ResponsesInputBuilder {
         self.inner.set_background(val);
         self
     }
+    pub fn background_with_null(self) -> Self {
+        self.inner.set_background_with_null();
+        self
+    }
     pub fn conversation(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_conversation(val);
         self
@@ -20875,8 +21025,16 @@ impl ResponsesInputBuilder {
             .set_conversation_with_response_conversation_param(val);
         self
     }
+    pub fn conversation_with_null(self) -> Self {
+        self.inner.set_conversation_with_null();
+        self
+    }
     pub fn include(self, val: &[ResponseIncludable]) -> Self {
         self.inner.set_include(val);
+        self
+    }
+    pub fn include_with_null(self) -> Self {
+        self.inner.set_include_with_null();
         self
     }
     pub fn input(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -20891,16 +21049,32 @@ impl ResponsesInputBuilder {
         self.inner.set_instructions(val);
         self
     }
+    pub fn instructions_with_null(self) -> Self {
+        self.inner.set_instructions_with_null();
+        self
+    }
     pub fn max_output_tokens(self, val: f64) -> Self {
         self.inner.set_max_output_tokens(val);
+        self
+    }
+    pub fn max_output_tokens_with_null(self) -> Self {
+        self.inner.set_max_output_tokens_with_null();
         self
     }
     pub fn parallel_tool_calls(self, val: bool) -> Self {
         self.inner.set_parallel_tool_calls(val);
         self
     }
+    pub fn parallel_tool_calls_with_null(self) -> Self {
+        self.inner.set_parallel_tool_calls_with_null();
+        self
+    }
     pub fn previous_response_id(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_previous_response_id(val);
+        self
+    }
+    pub fn previous_response_id_with_null(self) -> Self {
+        self.inner.set_previous_response_id_with_null();
         self
     }
     pub fn prompt_cache_key(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -20911,6 +21085,10 @@ impl ResponsesInputBuilder {
         self.inner.set_reasoning(val);
         self
     }
+    pub fn reasoning_with_null(self) -> Self {
+        self.inner.set_reasoning_with_null();
+        self
+    }
     pub fn safety_identifier(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_safety_identifier(val);
         self
@@ -20919,16 +21097,32 @@ impl ResponsesInputBuilder {
         self.inner.set_service_tier(val);
         self
     }
+    pub fn service_tier_with_null(self) -> Self {
+        self.inner.set_service_tier_with_null();
+        self
+    }
     pub fn stream(self, val: bool) -> Self {
         self.inner.set_stream(val);
+        self
+    }
+    pub fn stream_with_null(self) -> Self {
+        self.inner.set_stream_with_null();
         self
     }
     pub fn stream_options(self, val: &StreamOptions) -> Self {
         self.inner.set_stream_options(val);
         self
     }
+    pub fn stream_options_with_null(self) -> Self {
+        self.inner.set_stream_options_with_null();
+        self
+    }
     pub fn temperature(self, val: f64) -> Self {
         self.inner.set_temperature(val);
+        self
+    }
+    pub fn temperature_with_null(self) -> Self {
+        self.inner.set_temperature_with_null();
         self
     }
     pub fn text(self, val: &ResponseTextConfig) -> Self {
@@ -20951,8 +21145,16 @@ impl ResponsesInputBuilder {
         self.inner.set_top_p(val);
         self
     }
+    pub fn top_p_with_null(self) -> Self {
+        self.inner.set_top_p_with_null();
+        self
+    }
     pub fn truncation(self, val: ResponsesInputTruncation) -> Self {
         self.inner.set_truncation(val);
+        self
+    }
+    pub fn truncation_with_null(self) -> Self {
+        self.inner.set_truncation_with_null();
         self
     }
     pub fn build(self) -> ResponsesInput {
@@ -20989,16 +21191,22 @@ extern "C" {
     pub fn error(this: &ResponsesOutput) -> Option<ResponseError>;
     #[wasm_bindgen(method, setter)]
     pub fn set_error(this: &ResponsesOutput, val: &ResponseError);
+    #[wasm_bindgen(method, setter, js_name = "error")]
+    fn __set_error_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn incomplete_details(this: &ResponsesOutput) -> Option<ResponseIncompleteDetails>;
     #[wasm_bindgen(method, setter)]
     pub fn set_incomplete_details(this: &ResponsesOutput, val: &ResponseIncompleteDetails);
+    #[wasm_bindgen(method, setter, js_name = "incomplete_details")]
+    fn __set_incomplete_details_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn instructions(this: &ResponsesOutput) -> Option<StrOrResponseInputItemArray>;
     #[wasm_bindgen(method, setter)]
     pub fn set_instructions(this: &ResponsesOutput, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "instructions")]
     pub fn set_instructions_with_slice(this: &ResponsesOutput, val: &[Object]);
+    #[wasm_bindgen(method, setter, js_name = "instructions")]
+    fn __set_instructions_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn object(this: &ResponsesOutput) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "object")]
@@ -21017,6 +21225,8 @@ extern "C" {
     pub fn temperature(this: &ResponsesOutput) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_temperature(this: &ResponsesOutput, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "temperature")]
+    fn __set_temperature_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn tool_choice(this: &ResponsesOutput) -> Option<ToolChoiceKind>;
     #[wasm_bindgen(method, setter)]
@@ -21034,24 +21244,34 @@ extern "C" {
     pub fn top_p(this: &ResponsesOutput) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_top_p(this: &ResponsesOutput, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "top_p")]
+    fn __set_top_p_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn max_output_tokens(this: &ResponsesOutput) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_max_output_tokens(this: &ResponsesOutput, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "max_output_tokens")]
+    fn __set_max_output_tokens_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn previous_response_id(this: &ResponsesOutput) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "previous_response_id")]
     pub fn previous_response_id_js_string(this: &ResponsesOutput) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_previous_response_id(this: &ResponsesOutput, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "previous_response_id")]
+    fn __set_previous_response_id_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn prompt(this: &ResponsesOutput) -> Option<ResponsePrompt>;
     #[wasm_bindgen(method, setter)]
     pub fn set_prompt(this: &ResponsesOutput, val: &ResponsePrompt);
+    #[wasm_bindgen(method, setter, js_name = "prompt")]
+    fn __set_prompt_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn reasoning(this: &ResponsesOutput) -> Option<Reasoning>;
     #[wasm_bindgen(method, setter)]
     pub fn set_reasoning(this: &ResponsesOutput, val: &Reasoning);
+    #[wasm_bindgen(method, setter, js_name = "reasoning")]
+    fn __set_reasoning_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn safety_identifier(this: &ResponsesOutput) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "safety_identifier")]
@@ -21062,6 +21282,8 @@ extern "C" {
     pub fn service_tier(this: &ResponsesOutput) -> Option<ResponsesOutputServiceTier>;
     #[wasm_bindgen(method, setter)]
     pub fn set_service_tier(this: &ResponsesOutput, val: ResponsesOutputServiceTier);
+    #[wasm_bindgen(method, setter, js_name = "service_tier")]
+    fn __set_service_tier_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn status(this: &ResponsesOutput) -> Option<ResponseStatus>;
     #[wasm_bindgen(method, setter)]
@@ -21074,10 +21296,47 @@ extern "C" {
     pub fn truncation(this: &ResponsesOutput) -> Option<ResponsesOutputTruncation>;
     #[wasm_bindgen(method, setter)]
     pub fn set_truncation(this: &ResponsesOutput, val: ResponsesOutputTruncation);
+    #[wasm_bindgen(method, setter, js_name = "truncation")]
+    fn __set_truncation_with_null(this: &ResponsesOutput, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn usage(this: &ResponsesOutput) -> Option<ResponseUsage>;
     #[wasm_bindgen(method, setter)]
     pub fn set_usage(this: &ResponsesOutput, val: &ResponseUsage);
+}
+impl ResponsesOutput {
+    pub fn set_error_with_null(&self) {
+        self.__set_error_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_incomplete_details_with_null(&self) {
+        self.__set_incomplete_details_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_instructions_with_null(&self) {
+        self.__set_instructions_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_temperature_with_null(&self) {
+        self.__set_temperature_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_top_p_with_null(&self) {
+        self.__set_top_p_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_max_output_tokens_with_null(&self) {
+        self.__set_max_output_tokens_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_previous_response_id_with_null(&self) {
+        self.__set_previous_response_id_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_prompt_with_null(&self) {
+        self.__set_prompt_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_reasoning_with_null(&self) {
+        self.__set_reasoning_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_service_tier_with_null(&self) {
+        self.__set_service_tier_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_truncation_with_null(&self) {
+        self.__set_truncation_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponsesOutput {
     pub fn new() -> ResponsesOutput {
@@ -21114,8 +21373,16 @@ impl ResponsesOutputBuilder {
         self.inner.set_error(val);
         self
     }
+    pub fn error_with_null(self) -> Self {
+        self.inner.set_error_with_null();
+        self
+    }
     pub fn incomplete_details(self, val: &ResponseIncompleteDetails) -> Self {
         self.inner.set_incomplete_details(val);
+        self
+    }
+    pub fn incomplete_details_with_null(self) -> Self {
+        self.inner.set_incomplete_details_with_null();
         self
     }
     pub fn instructions(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -21124,6 +21391,10 @@ impl ResponsesOutputBuilder {
     }
     pub fn instructions_with_slice(self, val: &[Object]) -> Self {
         self.inner.set_instructions_with_slice(val);
+        self
+    }
+    pub fn instructions_with_null(self) -> Self {
+        self.inner.set_instructions_with_null();
         self
     }
     pub fn object(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -21142,6 +21413,10 @@ impl ResponsesOutputBuilder {
         self.inner.set_temperature(val);
         self
     }
+    pub fn temperature_with_null(self) -> Self {
+        self.inner.set_temperature_with_null();
+        self
+    }
     pub fn tool_choice(self, val: ToolChoiceOptions) -> Self {
         self.inner.set_tool_choice(val);
         self
@@ -21158,20 +21433,40 @@ impl ResponsesOutputBuilder {
         self.inner.set_top_p(val);
         self
     }
+    pub fn top_p_with_null(self) -> Self {
+        self.inner.set_top_p_with_null();
+        self
+    }
     pub fn max_output_tokens(self, val: f64) -> Self {
         self.inner.set_max_output_tokens(val);
+        self
+    }
+    pub fn max_output_tokens_with_null(self) -> Self {
+        self.inner.set_max_output_tokens_with_null();
         self
     }
     pub fn previous_response_id(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_previous_response_id(val);
         self
     }
+    pub fn previous_response_id_with_null(self) -> Self {
+        self.inner.set_previous_response_id_with_null();
+        self
+    }
     pub fn prompt(self, val: &ResponsePrompt) -> Self {
         self.inner.set_prompt(val);
         self
     }
+    pub fn prompt_with_null(self) -> Self {
+        self.inner.set_prompt_with_null();
+        self
+    }
     pub fn reasoning(self, val: &Reasoning) -> Self {
         self.inner.set_reasoning(val);
+        self
+    }
+    pub fn reasoning_with_null(self) -> Self {
+        self.inner.set_reasoning_with_null();
         self
     }
     pub fn safety_identifier(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -21180,6 +21475,10 @@ impl ResponsesOutputBuilder {
     }
     pub fn service_tier(self, val: ResponsesOutputServiceTier) -> Self {
         self.inner.set_service_tier(val);
+        self
+    }
+    pub fn service_tier_with_null(self) -> Self {
+        self.inner.set_service_tier_with_null();
         self
     }
     pub fn status(self, val: ResponseStatus) -> Self {
@@ -21192,6 +21491,10 @@ impl ResponsesOutputBuilder {
     }
     pub fn truncation(self, val: ResponsesOutputTruncation) -> Self {
         self.inner.set_truncation(val);
+        self
+    }
+    pub fn truncation_with_null(self) -> Self {
+        self.inner.set_truncation_with_null();
         self
     }
     pub fn usage(self, val: &ResponseUsage) -> Self {
@@ -21375,6 +21678,8 @@ extern "C" {
     pub fn description_js_string(this: &ResponsesFunctionTool) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_description(this: &ResponsesFunctionTool, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "description")]
+    fn __set_description_with_null(this: &ResponsesFunctionTool, val: &::wasm_bindgen::JsValue);
 }
 impl ResponsesFunctionTool {
     pub fn set_parameters_with_null(&self) {
@@ -21382,6 +21687,9 @@ impl ResponsesFunctionTool {
     }
     pub fn set_strict_with_null(&self) {
         self.__set_strict_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_description_with_null(&self) {
+        self.__set_description_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 impl ResponsesFunctionTool {
@@ -21470,6 +21778,10 @@ impl ResponsesFunctionToolBuilder {
         self.inner.set_description(val);
         self
     }
+    pub fn description_with_null(self) -> Self {
+        self.inner.set_description_with_null();
+        self
+    }
     pub fn build(self) -> ResponsesFunctionTool {
         self.inner
     }
@@ -21536,12 +21848,24 @@ extern "C" {
     pub fn variables(this: &ResponsePrompt) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
     pub fn set_variables(this: &ResponsePrompt, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "variables")]
+    fn __set_variables_with_null(this: &ResponsePrompt, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn version(this: &ResponsePrompt) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "version")]
     pub fn version_js_string(this: &ResponsePrompt) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_version(this: &ResponsePrompt, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "version")]
+    fn __set_version_with_null(this: &ResponsePrompt, val: &::wasm_bindgen::JsValue);
+}
+impl ResponsePrompt {
+    pub fn set_variables_with_null(&self) {
+        self.__set_variables_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_version_with_null(&self) {
+        self.__set_version_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponsePrompt {
     pub fn new(id: impl ::wasm_bindgen::JsStringLike) -> ResponsePrompt {
@@ -21561,8 +21885,16 @@ impl ResponsePromptBuilder {
         self.inner.set_variables(val);
         self
     }
+    pub fn variables_with_null(self) -> Self {
+        self.inner.set_variables_with_null();
+        self
+    }
     pub fn version(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_version(val);
+        self
+    }
+    pub fn version_with_null(self) -> Self {
+        self.inner.set_version_with_null();
         self
     }
     pub fn build(self) -> ResponsePrompt {
@@ -21583,14 +21915,31 @@ extern "C" {
     pub fn effort(this: &Reasoning) -> Option<EffortKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_effort(this: &Reasoning, val: EffortKind);
+    #[wasm_bindgen(method, setter, js_name = "effort")]
+    fn __set_effort_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn generate_summary(this: &Reasoning) -> Option<ReasoningGenerateSummary>;
     #[wasm_bindgen(method, setter)]
     pub fn set_generate_summary(this: &Reasoning, val: ReasoningGenerateSummary);
+    #[wasm_bindgen(method, setter, js_name = "generate_summary")]
+    fn __set_generate_summary_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn summary(this: &Reasoning) -> Option<ReasoningSummary>;
     #[wasm_bindgen(method, setter)]
     pub fn set_summary(this: &Reasoning, val: ReasoningSummary);
+    #[wasm_bindgen(method, setter, js_name = "summary")]
+    fn __set_summary_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
+}
+impl Reasoning {
+    pub fn set_effort_with_null(&self) {
+        self.__set_effort_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_generate_summary_with_null(&self) {
+        self.__set_generate_summary_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_summary_with_null(&self) {
+        self.__set_summary_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Reasoning {
     pub fn new() -> Reasoning {
@@ -21615,12 +21964,24 @@ impl ReasoningBuilder {
         self.inner.set_effort(val);
         self
     }
+    pub fn effort_with_null(self) -> Self {
+        self.inner.set_effort_with_null();
+        self
+    }
     pub fn generate_summary(self, val: ReasoningGenerateSummary) -> Self {
         self.inner.set_generate_summary(val);
         self
     }
+    pub fn generate_summary_with_null(self) -> Self {
+        self.inner.set_generate_summary_with_null();
+        self
+    }
     pub fn summary(self, val: ReasoningSummary) -> Self {
         self.inner.set_summary(val);
+        self
+    }
+    pub fn summary_with_null(self) -> Self {
+        self.inner.set_summary_with_null();
         self
     }
     pub fn build(self) -> Reasoning {
@@ -22158,6 +22519,16 @@ extern "C" {
     pub fn strict(this: &ResponseFormatTextJSONSchemaConfig) -> Option<bool>;
     #[wasm_bindgen(method, setter)]
     pub fn set_strict(this: &ResponseFormatTextJSONSchemaConfig, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "strict")]
+    fn __set_strict_with_null(
+        this: &ResponseFormatTextJSONSchemaConfig,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl ResponseFormatTextJSONSchemaConfig {
+    pub fn set_strict_with_null(&self) {
+        self.__set_strict_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponseFormatTextJSONSchemaConfig {
     #[doc = " Construct with `type: \"json_schema\"`."]
@@ -22190,6 +22561,10 @@ impl ResponseFormatTextJSONSchemaConfigBuilder {
     }
     pub fn strict(self, val: bool) -> Self {
         self.inner.set_strict(val);
+        self
+    }
+    pub fn strict_with_null(self) -> Self {
+        self.inner.set_strict_with_null();
         self
     }
     pub fn build(self) -> ResponseFormatTextJSONSchemaConfig {
@@ -22718,6 +23093,13 @@ extern "C" {
     pub fn image_url_js_string(this: &ResponseInputImage) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_image_url(this: &ResponseInputImage, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "image_url")]
+    fn __set_image_url_with_null(this: &ResponseInputImage, val: &::wasm_bindgen::JsValue);
+}
+impl ResponseInputImage {
+    pub fn set_image_url_with_null(&self) {
+        self.__set_image_url_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponseInputImage {
     #[doc = " Construct with `detail: \"low\"` and `type: \"input_image\"`."]
@@ -22762,6 +23144,10 @@ impl ResponseInputImageBuilder {
         self.inner.set_image_url(val);
         self
     }
+    pub fn image_url_with_null(self) -> Self {
+        self.inner.set_image_url_with_null();
+        self
+    }
     pub fn build(self) -> ResponseInputImage {
         self.inner
     }
@@ -22786,6 +23172,8 @@ extern "C" {
     pub fn detail(this: &ResponseInputImageContent) -> Option<ResponseInputImageContentDetail>;
     #[wasm_bindgen(method, setter)]
     pub fn set_detail(this: &ResponseInputImageContent, val: ResponseInputImageContentDetail);
+    #[wasm_bindgen(method, setter, js_name = "detail")]
+    fn __set_detail_with_null(this: &ResponseInputImageContent, val: &::wasm_bindgen::JsValue);
     #[doc = " Base64 encoded image"]
     #[wasm_bindgen(method, getter)]
     pub fn image_url(this: &ResponseInputImageContent) -> Option<String>;
@@ -22794,6 +23182,16 @@ extern "C" {
     pub fn image_url_js_string(this: &ResponseInputImageContent) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_image_url(this: &ResponseInputImageContent, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "image_url")]
+    fn __set_image_url_with_null(this: &ResponseInputImageContent, val: &::wasm_bindgen::JsValue);
+}
+impl ResponseInputImageContent {
+    pub fn set_detail_with_null(&self) {
+        self.__set_detail_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_image_url_with_null(&self) {
+        self.__set_image_url_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponseInputImageContent {
     #[doc = " Construct with `type: \"input_image\"`."]
@@ -22815,8 +23213,16 @@ impl ResponseInputImageContentBuilder {
         self.inner.set_detail(val);
         self
     }
+    pub fn detail_with_null(self) -> Self {
+        self.inner.set_detail_with_null();
+        self
+    }
     pub fn image_url(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_image_url(val);
+        self
+    }
+    pub fn image_url_with_null(self) -> Self {
+        self.inner.set_image_url_with_null();
         self
     }
     pub fn build(self) -> ResponseInputImageContent {
@@ -22959,6 +23365,11 @@ extern "C" {
         this: &ResponseInputItemFunctionCallOutput,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "id")]
+    fn __set_id_with_null(
+        this: &ResponseInputItemFunctionCallOutput,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn status(
         this: &ResponseInputItemFunctionCallOutput,
@@ -22968,6 +23379,19 @@ extern "C" {
         this: &ResponseInputItemFunctionCallOutput,
         val: ResponseInputItemFunctionCallOutputStatus,
     );
+    #[wasm_bindgen(method, setter, js_name = "status")]
+    fn __set_status_with_null(
+        this: &ResponseInputItemFunctionCallOutput,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl ResponseInputItemFunctionCallOutput {
+    pub fn set_id_with_null(&self) {
+        self.__set_id_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_status_with_null(&self) {
+        self.__set_status_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponseInputItemFunctionCallOutput {
     #[doc = " Construct with `type: \"function_call_output\"`."]
@@ -23017,8 +23441,16 @@ impl ResponseInputItemFunctionCallOutputBuilder {
         self.inner.set_id(val);
         self
     }
+    pub fn id_with_null(self) -> Self {
+        self.inner.set_id_with_null();
+        self
+    }
     pub fn status(self, val: ResponseInputItemFunctionCallOutputStatus) -> Self {
         self.inner.set_status(val);
+        self
+    }
+    pub fn status_with_null(self) -> Self {
+        self.inner.set_status_with_null();
         self
     }
     pub fn build(self) -> ResponseInputItemFunctionCallOutput {
@@ -23686,10 +24118,20 @@ extern "C" {
         this: &ResponseReasoningItem,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "encrypted_content")]
+    fn __set_encrypted_content_with_null(
+        this: &ResponseReasoningItem,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn status(this: &ResponseReasoningItem) -> Option<ResponseReasoningItemStatus>;
     #[wasm_bindgen(method, setter)]
     pub fn set_status(this: &ResponseReasoningItem, val: ResponseReasoningItemStatus);
+}
+impl ResponseReasoningItem {
+    pub fn set_encrypted_content_with_null(&self) {
+        self.__set_encrypted_content_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponseReasoningItem {
     #[doc = " Construct with `type: \"reasoning\"`."]
@@ -23721,6 +24163,10 @@ impl ResponseReasoningItemBuilder {
     }
     pub fn encrypted_content(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_encrypted_content(val);
+        self
+    }
+    pub fn encrypted_content_with_null(self) -> Self {
+        self.inner.set_encrypted_content_with_null();
         self
     }
     pub fn status(self, val: ResponseReasoningItemStatus) -> Self {
@@ -24074,6 +24520,13 @@ extern "C" {
     pub fn verbosity(this: &ResponseTextConfig) -> Option<ResponseTextConfigVerbosity>;
     #[wasm_bindgen(method, setter)]
     pub fn set_verbosity(this: &ResponseTextConfig, val: ResponseTextConfigVerbosity);
+    #[wasm_bindgen(method, setter, js_name = "verbosity")]
+    fn __set_verbosity_with_null(this: &ResponseTextConfig, val: &::wasm_bindgen::JsValue);
+}
+impl ResponseTextConfig {
+    pub fn set_verbosity_with_null(&self) {
+        self.__set_verbosity_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl ResponseTextConfig {
     pub fn new() -> ResponseTextConfig {
@@ -24100,6 +24553,10 @@ impl ResponseTextConfigBuilder {
     }
     pub fn verbosity(self, val: ResponseTextConfigVerbosity) -> Self {
         self.inner.set_verbosity(val);
+        self
+    }
+    pub fn verbosity_with_null(self) -> Self {
+        self.inner.set_verbosity_with_null();
         self
     }
     pub fn build(self) -> ResponseTextConfig {
@@ -32648,6 +33105,16 @@ extern "C" {
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
         val: &Object,
     );
+    #[wasm_bindgen(method, setter, js_name = "prompt_logprobs")]
+    fn __set_prompt_logprobs_with_null(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response {
+    pub fn set_prompt_logprobs_with_null(&self) {
+        self.__set_prompt_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response {
     pub fn new() -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response {
@@ -32697,6 +33164,10 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseBuilder {
     }
     pub fn prompt_logprobs(self, val: &Object) -> Self {
         self.inner.set_prompt_logprobs(val);
+        self
+    }
+    pub fn prompt_logprobs_with_null(self) -> Self {
+        self.inner.set_prompt_logprobs_with_null();
         self
     }
     pub fn build(self) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_Response {
@@ -35594,6 +36065,16 @@ extern "C" {
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
         val: &Object,
     );
+    #[wasm_bindgen(method, setter, js_name = "prompt_logprobs")]
+    fn __set_prompt_logprobs_with_null(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response {
+    pub fn set_prompt_logprobs_with_null(&self) {
+        self.__set_prompt_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response {
     pub fn new() -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response {
@@ -35646,6 +36127,10 @@ impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseBuilder 
     }
     pub fn prompt_logprobs(self, val: &Object) -> Self {
         self.inner.set_prompt_logprobs(val);
+        self
+    }
+    pub fn prompt_logprobs_with_null(self) -> Self {
+        self.inner.set_prompt_logprobs_with_null();
         self
     }
     pub fn build(self) -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response {
@@ -37894,14 +38379,31 @@ extern "C" {
     pub fn score(this: &AiGatewayPatchLog) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_score(this: &AiGatewayPatchLog, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "score")]
+    fn __set_score_with_null(this: &AiGatewayPatchLog, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn feedback(this: &AiGatewayPatchLog) -> Option<AiGatewayPatchLogFeedback>;
     #[wasm_bindgen(method, setter)]
     pub fn set_feedback(this: &AiGatewayPatchLog, val: AiGatewayPatchLogFeedback);
+    #[wasm_bindgen(method, setter, js_name = "feedback")]
+    fn __set_feedback_with_null(this: &AiGatewayPatchLog, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn metadata(this: &AiGatewayPatchLog) -> Option<Object>;
     #[wasm_bindgen(method, setter)]
     pub fn set_metadata(this: &AiGatewayPatchLog, val: &Object);
+    #[wasm_bindgen(method, setter, js_name = "metadata")]
+    fn __set_metadata_with_null(this: &AiGatewayPatchLog, val: &::wasm_bindgen::JsValue);
+}
+impl AiGatewayPatchLog {
+    pub fn set_score_with_null(&self) {
+        self.__set_score_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_feedback_with_null(&self) {
+        self.__set_feedback_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_metadata_with_null(&self) {
+        self.__set_metadata_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl AiGatewayPatchLog {
     pub fn new() -> AiGatewayPatchLog {
@@ -37926,12 +38428,24 @@ impl AiGatewayPatchLogBuilder {
         self.inner.set_score(val);
         self
     }
+    pub fn score_with_null(self) -> Self {
+        self.inner.set_score_with_null();
+        self
+    }
     pub fn feedback(self, val: AiGatewayPatchLogFeedback) -> Self {
         self.inner.set_feedback(val);
         self
     }
+    pub fn feedback_with_null(self) -> Self {
+        self.inner.set_feedback_with_null();
+        self
+    }
     pub fn metadata(self, val: &Object) -> Self {
         self.inner.set_metadata(val);
+        self
+    }
+    pub fn metadata_with_null(self) -> Self {
+        self.inner.set_metadata_with_null();
         self
     }
     pub fn build(self) -> AiGatewayPatchLog {
@@ -48152,6 +48666,16 @@ pub mod cloudflare {
             pub fn port(this: &NodeStyleServerAddressReturn) -> Option<f64>;
             #[wasm_bindgen(method, setter)]
             pub fn set_port(this: &NodeStyleServerAddressReturn, val: f64);
+            #[wasm_bindgen(method, setter, js_name = "port")]
+            fn __set_port_with_null(
+                this: &NodeStyleServerAddressReturn,
+                val: &::wasm_bindgen::JsValue,
+            );
+        }
+        impl NodeStyleServerAddressReturn {
+            pub fn set_port_with_null(&self) {
+                self.__set_port_with_null(&::wasm_bindgen::JsValue::NULL)
+            }
         }
         impl NodeStyleServerAddressReturn {
             pub fn new() -> NodeStyleServerAddressReturn {
@@ -48174,6 +48698,10 @@ pub mod cloudflare {
         impl NodeStyleServerAddressReturnBuilder {
             pub fn port(self, val: f64) -> Self {
                 self.inner.set_port(val);
+                self
+            }
+            pub fn port_with_null(self) -> Self {
+                self.inner.set_port_with_null();
                 self
             }
             pub fn build(self) -> NodeStyleServerAddressReturn {
@@ -52000,6 +52528,8 @@ extern "C" {
     pub fn live_input_id_js_string(this: &StreamVideo) -> Option<JsString>;
     #[wasm_bindgen(method, setter, js_name = "liveInputId")]
     pub fn set_live_input_id(this: &StreamVideo, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "liveInputId")]
+    fn __set_live_input_id_with_null(this: &StreamVideo, val: &::wasm_bindgen::JsValue);
     #[doc = " The source video id if this is a clip."]
     #[wasm_bindgen(method, getter, js_name = "clippedFromId")]
     pub fn clipped_from_id(this: &StreamVideo) -> Option<String>;
@@ -52045,6 +52575,9 @@ impl StreamVideo {
     }
     pub fn set_watermark_with_null(&self) {
         self.__set_watermark_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_live_input_id_with_null(&self) {
+        self.__set_live_input_id_with_null(&::wasm_bindgen::JsValue::NULL)
     }
     pub fn set_clipped_from_id_with_null(&self) {
         self.__set_clipped_from_id_with_null(&::wasm_bindgen::JsValue::NULL)
@@ -52224,6 +52757,10 @@ impl StreamVideoBuilder {
     }
     pub fn live_input_id(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_live_input_id(val);
+        self
+    }
+    pub fn live_input_id_with_null(self) -> Self {
+        self.inner.set_live_input_id_with_null();
         self
     }
     pub fn build(self) -> StreamVideo {
@@ -52811,11 +53348,21 @@ extern "C" {
         this: &StreamDirectUploadCreateParams,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "scheduledDeletion")]
+    fn __set_scheduled_deletion_with_null(
+        this: &StreamDirectUploadCreateParams,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[doc = " The watermark profile to apply."]
     #[wasm_bindgen(method, getter)]
     pub fn watermark(this: &StreamDirectUploadCreateParams) -> Option<StreamDirectUploadWatermark>;
     #[wasm_bindgen(method, setter)]
     pub fn set_watermark(this: &StreamDirectUploadCreateParams, val: &StreamDirectUploadWatermark);
+}
+impl StreamDirectUploadCreateParams {
+    pub fn set_scheduled_deletion_with_null(&self) {
+        self.__set_scheduled_deletion_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl StreamDirectUploadCreateParams {
     #[doc = " * `max_duration_seconds` - The maximum duration in seconds for a video upload."]
@@ -52859,6 +53406,10 @@ impl StreamDirectUploadCreateParamsBuilder {
     }
     pub fn scheduled_deletion(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_scheduled_deletion(val);
+        self
+    }
+    pub fn scheduled_deletion_with_null(self) -> Self {
+        self.inner.set_scheduled_deletion_with_null();
         self
     }
     pub fn watermark(self, val: &StreamDirectUploadWatermark) -> Self {
@@ -52954,6 +53505,11 @@ extern "C" {
         this: &StreamUrlUploadParams,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "scheduledDeletion")]
+    fn __set_scheduled_deletion_with_null(
+        this: &StreamUrlUploadParams,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[doc = " The timestamp for a thumbnail image calculated as a percentage value"]
     #[doc = " of the video's duration. To convert from a second-wise timestamp to a"]
     #[doc = " percentage, divide the desired timestamp by the total duration of the video. If"]
@@ -52971,6 +53527,11 @@ extern "C" {
     pub fn watermark_id_js_string(this: &StreamUrlUploadParams) -> Option<JsString>;
     #[wasm_bindgen(method, setter, js_name = "watermarkId")]
     pub fn set_watermark_id(this: &StreamUrlUploadParams, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl StreamUrlUploadParams {
+    pub fn set_scheduled_deletion_with_null(&self) {
+        self.__set_scheduled_deletion_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl StreamUrlUploadParams {
     pub fn new() -> StreamUrlUploadParams {
@@ -53009,6 +53570,10 @@ impl StreamUrlUploadParamsBuilder {
     }
     pub fn scheduled_deletion(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_scheduled_deletion(val);
+        self
+    }
+    pub fn scheduled_deletion_with_null(self) -> Self {
+        self.inner.set_scheduled_deletion_with_null();
         self
     }
     pub fn thumbnail_timestamp_pct(self, val: f64) -> Self {
@@ -53646,6 +54211,11 @@ extern "C" {
         this: &StreamUpdateVideoParams,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "scheduledDeletion")]
+    fn __set_scheduled_deletion_with_null(
+        this: &StreamUpdateVideoParams,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[doc = " The timestamp for a thumbnail image calculated as a percentage value"]
     #[doc = " of the video's duration. To convert from a second-wise timestamp to a"]
     #[doc = " percentage, divide the desired timestamp by the total duration of the video. If"]
@@ -53655,6 +54225,11 @@ extern "C" {
     pub fn thumbnail_timestamp_pct(this: &StreamUpdateVideoParams) -> Option<f64>;
     #[wasm_bindgen(method, setter, js_name = "thumbnailTimestampPct")]
     pub fn set_thumbnail_timestamp_pct(this: &StreamUpdateVideoParams, val: f64);
+}
+impl StreamUpdateVideoParams {
+    pub fn set_scheduled_deletion_with_null(&self) {
+        self.__set_scheduled_deletion_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl StreamUpdateVideoParams {
     pub fn new() -> StreamUpdateVideoParams {
@@ -53697,6 +54272,10 @@ impl StreamUpdateVideoParamsBuilder {
     }
     pub fn scheduled_deletion(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_scheduled_deletion(val);
+        self
+    }
+    pub fn scheduled_deletion_with_null(self) -> Self {
+        self.inner.set_scheduled_deletion_with_null();
         self
     }
     pub fn thumbnail_timestamp_pct(self, val: f64) -> Self {
@@ -66132,6 +66711,11 @@ extern "C" {
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "stop_reason")]
+    fn __set_stop_reason_with_null(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn logprobs(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices,
@@ -66141,6 +66725,19 @@ extern "C" {
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices,
         val: &Object,
     );
+    #[wasm_bindgen(method, setter, js_name = "logprobs")]
+    fn __set_logprobs_with_null(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices {
+    pub fn set_stop_reason_with_null(&self) {
+        self.__set_stop_reason_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_logprobs_with_null(&self) {
+        self.__set_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices {
     pub fn new() -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices {
@@ -66180,8 +66777,16 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesBuilder {
         self.inner.set_stop_reason(val);
         self
     }
+    pub fn stop_reason_with_null(self) -> Self {
+        self.inner.set_stop_reason_with_null();
+        self
+    }
     pub fn logprobs(self, val: &Object) -> Self {
         self.inner.set_logprobs(val);
+        self
+    }
+    pub fn logprobs_with_null(self) -> Self {
+        self.inner.set_logprobs_with_null();
         self
     }
     pub fn build(self) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoices {
@@ -66316,6 +66921,11 @@ extern "C" {
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "stop_reason")]
+    fn __set_stop_reason_with_null(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn logprobs(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices,
@@ -66324,6 +66934,11 @@ extern "C" {
     pub fn set_logprobs(
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices,
         val: &Object,
+    );
+    #[wasm_bindgen(method, setter, js_name = "logprobs")]
+    fn __set_logprobs_with_null(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
     );
     #[wasm_bindgen(method, getter)]
     pub fn prompt_logprobs(
@@ -66334,6 +66949,22 @@ extern "C" {
         this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices,
         val: &Object,
     );
+    #[wasm_bindgen(method, setter, js_name = "prompt_logprobs")]
+    fn __set_prompt_logprobs_with_null(
+        this: &Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices {
+    pub fn set_stop_reason_with_null(&self) {
+        self.__set_stop_reason_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_logprobs_with_null(&self) {
+        self.__set_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_prompt_logprobs_with_null(&self) {
+        self.__set_prompt_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices {
     pub fn new(
@@ -66364,12 +66995,24 @@ impl Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoicesBuilder {
         self.inner.set_stop_reason(val);
         self
     }
+    pub fn stop_reason_with_null(self) -> Self {
+        self.inner.set_stop_reason_with_null();
+        self
+    }
     pub fn logprobs(self, val: &Object) -> Self {
         self.inner.set_logprobs(val);
         self
     }
+    pub fn logprobs_with_null(self) -> Self {
+        self.inner.set_logprobs_with_null();
+        self
+    }
     pub fn prompt_logprobs(self, val: &Object) -> Self {
         self.inner.set_prompt_logprobs(val);
+        self
+    }
+    pub fn prompt_logprobs_with_null(self) -> Self {
+        self.inner.set_prompt_logprobs_with_null();
         self
     }
     pub fn build(self) -> Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_ResponseChoices {
@@ -67927,6 +68570,11 @@ extern "C" {
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "stop_reason")]
+    fn __set_stop_reason_with_null(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn logprobs(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices,
@@ -67936,6 +68584,19 @@ extern "C" {
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices,
         val: &Object,
     );
+    #[wasm_bindgen(method, setter, js_name = "logprobs")]
+    fn __set_logprobs_with_null(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices {
+    pub fn set_stop_reason_with_null(&self) {
+        self.__set_stop_reason_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_logprobs_with_null(&self) {
+        self.__set_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices {
     pub fn new() -> Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoices {
@@ -67976,8 +68637,16 @@ impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesB
         self.inner.set_stop_reason(val);
         self
     }
+    pub fn stop_reason_with_null(self) -> Self {
+        self.inner.set_stop_reason_with_null();
+        self
+    }
     pub fn logprobs(self, val: &Object) -> Self {
         self.inner.set_logprobs(val);
+        self
+    }
+    pub fn logprobs_with_null(self) -> Self {
+        self.inner.set_logprobs_with_null();
         self
     }
     pub fn build(
@@ -68126,6 +68795,11 @@ extern "C" {
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices,
         val: impl ::wasm_bindgen::JsStringLike,
     );
+    #[wasm_bindgen(method, setter, js_name = "stop_reason")]
+    fn __set_stop_reason_with_null(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter)]
     pub fn logprobs(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices,
@@ -68134,6 +68808,11 @@ extern "C" {
     pub fn set_logprobs(
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices,
         val: &Object,
+    );
+    #[wasm_bindgen(method, setter, js_name = "logprobs")]
+    fn __set_logprobs_with_null(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
     );
     #[wasm_bindgen(method, getter)]
     pub fn prompt_logprobs(
@@ -68144,6 +68823,22 @@ extern "C" {
         this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices,
         val: &Object,
     );
+    #[wasm_bindgen(method, setter, js_name = "prompt_logprobs")]
+    fn __set_prompt_logprobs_with_null(
+        this: &Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices {
+    pub fn set_stop_reason_with_null(&self) {
+        self.__set_stop_reason_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_logprobs_with_null(&self) {
+        self.__set_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_prompt_logprobs_with_null(&self) {
+        self.__set_prompt_logprobs_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoices {
     pub fn new(
@@ -68174,12 +68869,24 @@ impl Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_ResponseChoicesB
         self.inner.set_stop_reason(val);
         self
     }
+    pub fn stop_reason_with_null(self) -> Self {
+        self.inner.set_stop_reason_with_null();
+        self
+    }
     pub fn logprobs(self, val: &Object) -> Self {
         self.inner.set_logprobs(val);
         self
     }
+    pub fn logprobs_with_null(self) -> Self {
+        self.inner.set_logprobs_with_null();
+        self
+    }
     pub fn prompt_logprobs(self, val: &Object) -> Self {
         self.inner.set_prompt_logprobs(val);
+        self
+    }
+    pub fn prompt_logprobs_with_null(self) -> Self {
+        self.inner.set_prompt_logprobs_with_null();
         self
     }
     pub fn build(
@@ -69803,6 +70510,8 @@ extern "C" {
     pub fn set_eq_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$eq")]
     pub fn set_eq_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "$eq")]
+    fn __set_eq_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$ne")]
     pub fn ne(
         this: &VectorizeVectorMetadataFilterOpMap,
@@ -69816,6 +70525,8 @@ extern "C" {
     pub fn set_ne_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$ne")]
     pub fn set_ne_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "$ne")]
+    fn __set_ne_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$lt")]
     pub fn lt(
         this: &VectorizeVectorMetadataFilterOpMap,
@@ -69829,6 +70540,8 @@ extern "C" {
     pub fn set_lt_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$lt")]
     pub fn set_lt_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "$lt")]
+    fn __set_lt_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$lte")]
     pub fn lte(
         this: &VectorizeVectorMetadataFilterOpMap,
@@ -69842,6 +70555,11 @@ extern "C" {
     pub fn set_lte_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$lte")]
     pub fn set_lte_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "$lte")]
+    fn __set_lte_with_null(
+        this: &VectorizeVectorMetadataFilterOpMap,
+        val: &::wasm_bindgen::JsValue,
+    );
     #[wasm_bindgen(method, getter, js_name = "$gt")]
     pub fn gt(
         this: &VectorizeVectorMetadataFilterOpMap,
@@ -69855,6 +70573,8 @@ extern "C" {
     pub fn set_gt_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$gt")]
     pub fn set_gt_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "$gt")]
+    fn __set_gt_with_null(this: &VectorizeVectorMetadataFilterOpMap, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter, js_name = "$gte")]
     pub fn gte(
         this: &VectorizeVectorMetadataFilterOpMap,
@@ -69868,6 +70588,31 @@ extern "C" {
     pub fn set_gte_with_f64(this: &VectorizeVectorMetadataFilterOpMap, val: f64);
     #[wasm_bindgen(method, setter, js_name = "$gte")]
     pub fn set_gte_with_bool(this: &VectorizeVectorMetadataFilterOpMap, val: bool);
+    #[wasm_bindgen(method, setter, js_name = "$gte")]
+    fn __set_gte_with_null(
+        this: &VectorizeVectorMetadataFilterOpMap,
+        val: &::wasm_bindgen::JsValue,
+    );
+}
+impl VectorizeVectorMetadataFilterOpMap {
+    pub fn set_eq_with_null(&self) {
+        self.__set_eq_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_ne_with_null(&self) {
+        self.__set_ne_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_lt_with_null(&self) {
+        self.__set_lt_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_lte_with_null(&self) {
+        self.__set_lte_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_gt_with_null(&self) {
+        self.__set_gt_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_gte_with_null(&self) {
+        self.__set_gte_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl VectorizeVectorMetadataFilterOpMap {
     pub fn new() -> VectorizeVectorMetadataFilterOpMap {
@@ -69900,6 +70645,10 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_eq_with_bool(val);
         self
     }
+    pub fn eq_with_null(self) -> Self {
+        self.inner.set_eq_with_null();
+        self
+    }
     pub fn ne(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_ne(val);
         self
@@ -69910,6 +70659,10 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
     }
     pub fn ne_with_bool(self, val: bool) -> Self {
         self.inner.set_ne_with_bool(val);
+        self
+    }
+    pub fn ne_with_null(self) -> Self {
+        self.inner.set_ne_with_null();
         self
     }
     pub fn lt(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -69924,6 +70677,10 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_lt_with_bool(val);
         self
     }
+    pub fn lt_with_null(self) -> Self {
+        self.inner.set_lt_with_null();
+        self
+    }
     pub fn lte(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_lte(val);
         self
@@ -69934,6 +70691,10 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
     }
     pub fn lte_with_bool(self, val: bool) -> Self {
         self.inner.set_lte_with_bool(val);
+        self
+    }
+    pub fn lte_with_null(self) -> Self {
+        self.inner.set_lte_with_null();
         self
     }
     pub fn gt(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -69948,6 +70709,10 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
         self.inner.set_gt_with_bool(val);
         self
     }
+    pub fn gt_with_null(self) -> Self {
+        self.inner.set_gt_with_null();
+        self
+    }
     pub fn gte(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_gte(val);
         self
@@ -69958,6 +70723,10 @@ impl VectorizeVectorMetadataFilterOpMapBuilder {
     }
     pub fn gte_with_bool(self, val: bool) -> Self {
         self.inner.set_gte_with_bool(val);
+        self
+    }
+    pub fn gte_with_null(self) -> Self {
+        self.inner.set_gte_with_null();
         self
     }
     pub fn build(self) -> VectorizeVectorMetadataFilterOpMap {

@@ -211,10 +211,22 @@ extern "C" {
     pub fn effort(this: &Reasoning) -> Option<EffortKind>;
     #[wasm_bindgen(method, setter)]
     pub fn set_effort(this: &Reasoning, val: EffortKind);
+    #[wasm_bindgen(method, setter, js_name = "effort")]
+    fn __set_effort_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn verbosity(this: &Reasoning) -> Option<ReasoningVerbosity>;
     #[wasm_bindgen(method, setter)]
     pub fn set_verbosity(this: &Reasoning, val: ReasoningVerbosity);
+    #[wasm_bindgen(method, setter, js_name = "verbosity")]
+    fn __set_verbosity_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
+}
+impl Reasoning {
+    pub fn set_effort_with_null(&self) {
+        self.__set_effort_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_verbosity_with_null(&self) {
+        self.__set_verbosity_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Reasoning {
     pub fn new() -> Reasoning {
@@ -239,8 +251,16 @@ impl ReasoningBuilder {
         self.inner.set_effort(val);
         self
     }
+    pub fn effort_with_null(self) -> Self {
+        self.inner.set_effort_with_null();
+        self
+    }
     pub fn verbosity(self, val: ReasoningVerbosity) -> Self {
         self.inner.set_verbosity(val);
+        self
+    }
+    pub fn verbosity_with_null(self) -> Self {
+        self.inner.set_verbosity_with_null();
         self
     }
     pub fn build(self) -> Reasoning {

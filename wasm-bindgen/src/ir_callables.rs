@@ -985,7 +985,14 @@ pub fn accessor(
     let outer = cgctx.ir_site.replace(Some(js_name.to_string()));
     let r = accessor_at(cgctx, &site, js_name, parsed, scope);
     cgctx.ir_site.replace(outer);
-    settled(cgctx, at, &site, js_name, r)
+    let r = settled(cgctx, at, &site, js_name, r)?;
+    Some(match site.form {
+        Form::Set | Form::StaticSet => {
+            let at = [site.path, &[js_name.to_string()]].concat().join(".");
+            writes(cgctx, scope, &format!("`{at}`"), &r, parsed)
+        }
+        _ => r,
+    })
 }
 
 /// `ours` where the parse's `theirs` writes an intersection the IR reads
@@ -1061,36 +1068,6 @@ fn accessor_at(
         .cloned()
         .collect();
     let ours = TypeRef::union(arms);
-    let setter = matches!(site.form, Form::Set | Form::StaticSet);
-    let read = |parsed: &TypeRef| {
-        let r = accessor_stated(cgctx, site, scope, &ours, declared, parsed)?;
-        Some(match setter {
-            true => {
-                let at = [site.path, &[js_name.to_string()]].concat().join(".");
-                writes(cgctx, scope, &format!("`{at}`"), &r, parsed)
-            }
-            false => r,
-        })
-    };
-    read(parsed).or_else(|| {
-        // An optional `T | null` the IR's setters write as `T`, not
-        // setting it being either empty, but under `--strict-nullable`.
-        let unset = setter && ours.split_empties().is_none_or(|(_, n)| !n.admits_null());
-        read(&unset.then(|| without_null(cgctx, scope, parsed))??)
-    })
-}
-
-/// The accessor's type, when the IR's arms `ours` state the parse's
-/// reading of `parsed`.
-fn accessor_stated(
-    cgctx: &CodegenContext<'_>,
-    site: &Site<'_>,
-    scope: ScopeId,
-    ours: &TypeRef,
-    declared: bool,
-    parsed: &TypeRef,
-) -> Option<TypeRef> {
-    let ours = ours.clone();
     // The parse narrows a parent's member at the child's arguments, which
     // the parent's accessor doesn't take.
     if declared {
@@ -1127,29 +1104,6 @@ fn accessor_stated(
                 .then(|| stated(cgctx, scope, &ours, &absent))
                 .flatten()
         })
-}
-
-/// `t` without the `null` it admits, an alias's included.
-fn without_null(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> Option<TypeRef> {
-    use ts_gen::ir::Nullability;
-    let split = |t: &TypeRef| {
-        super::typemap::split_empties_in(t, Some(cgctx), scope).map(|(core, n, _)| (core, n))
-    };
-    let (core, n) = match split(t) {
-        Some((core, n)) => (core, Some(n)),
-        None => (t.clone(), None),
-    };
-    // A generic alias's instance holds its empties in its target.
-    let instance = cgctx.resolve_alias_instance(&core, scope);
-    let (core, n) = match instance.as_ref().and_then(split) {
-        Some((core, m)) => (core, Some(n.map_or(m, |n| n.with(m)))),
-        None => (core, n),
-    };
-    match n? {
-        Nullability::Null => Some(core),
-        Nullability::Both => Some(core.with_empties(Nullability::Undefined)),
-        Nullability::Undefined => None,
-    }
 }
 
 /// Whether the IR's `ours` reads the parse's literal union `theirs` at

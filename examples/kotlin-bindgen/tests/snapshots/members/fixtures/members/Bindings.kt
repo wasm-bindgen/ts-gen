@@ -39,15 +39,14 @@ fun Counter.setMissing(value: String) {
     fixtures.members.flat.Counter_set_missing_str(this, value.toJsString())
 }
 
-val Counter.either: String?
+var Counter.either: String?
     get() {
         val r0 = fixtures.members.flat.Counter_get_either(this)
         return r0?.unsafeCast<JsString>()?.toString()
     }
-
-fun Counter.setEither(value: String) {
-    fixtures.members.flat.Counter_set_either_str(this, value.toJsString())
-}
+    set(value) {
+        fixtures.members.flat.Counter_set_either_str(this, value?.toJsString())
+    }
 
 var Counter.handler: JsAny?
     get() {
@@ -112,15 +111,14 @@ fun Options.setRetries(value: Double) {
     fixtures.members.flat.Options_set_retries_f64(this, value)
 }
 
-val Options.signal: AbortSignal?
+var Options.signal: AbortSignal?
     get() {
         val r0 = fixtures.members.flat.Options_get_signal(this)
         return r0?.unsafeCast<AbortSignal>()
     }
-
-fun Options.setSignal(value: AbortSignal) {
-    fixtures.members.flat.Options_set_signal_AbortSignal(this, value)
-}
+    set(value) {
+        fixtures.members.flat.Options_set_signal_AbortSignal(this, value)
+    }
 
 external interface Bag : JsAny
 

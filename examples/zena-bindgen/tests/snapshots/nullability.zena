@@ -308,9 +308,9 @@ export extension class Init on externref {
     get {
       return __Init_signal((this as externref));
     }
-  }
-  setSignal(value: Signal): void {
-    __Init_signal2((this as externref), value);
+    set(value) {
+      __Init_signal2((this as externref), value);
+    }
   }
   new() : super(__Init_new());
 }
@@ -386,17 +386,17 @@ export extension class Props on externref {
     get {
       return __Props_aliased((this as externref));
     }
-  }
-  setAliased(value: Signal): void {
-    __Props_aliased2((this as externref), value);
+    set(value) {
+      __Props_aliased2((this as externref), value);
+    }
   }
   generic: Signal | null {
     get {
       return __Props_generic((this as externref));
     }
-  }
-  setGeneric(value: Signal): void {
-    __Props_generic2((this as externref), value);
+    set(value) {
+      __Props_generic2((this as externref), value);
+    }
   }
   opt: Signal | null {
     get {
@@ -410,17 +410,17 @@ export extension class Props on externref {
     get {
       return __Props_optBoth((this as externref));
     }
-  }
-  setOptBoth(value: Signal): void {
-    __Props_optBoth2((this as externref), value);
+    set(value) {
+      __Props_optBoth2((this as externref), value);
+    }
   }
   optNull: Signal | null {
     get {
       return __Props_optNull((this as externref));
     }
-  }
-  setOptNull(value: Signal): void {
-    __Props_optNull2((this as externref), value);
+    set(value) {
+      __Props_optNull2((this as externref), value);
+    }
   }
   optUndef: Signal | null {
     get {
@@ -434,9 +434,9 @@ export extension class Props on externref {
     get {
       return __Props_reqBoth((this as externref));
     }
-  }
-  setReqBoth(value: Signal): void {
-    __Props_reqBoth2((this as externref), value);
+    set(value) {
+      __Props_reqBoth2((this as externref), value);
+    }
   }
   reqNull: Signal | null {
     get {
@@ -472,8 +472,8 @@ declare function __Init_new(): externref;
 @external("tw:js/global", "Init#get:signal()", "tw")
 declare function __Init_signal(p0: externref): Signal | null;
 
-@external("tw:js/global", "Init#set:signal(Signal)", "tw")
-declare function __Init_signal2(p0: externref, p1: Signal): void;
+@external("tw:js/global", "Init#set:signal(Signal!)", "tw")
+declare function __Init_signal2(p0: externref, p1: Signal | null): void;
 
 @external("tw:js/global", "Init#get:body()", "tw")
 declare function __Init_body(p0: externref): String | null;
@@ -529,8 +529,8 @@ declare function __Props_opt2(p0: externref, p1: Signal): void;
 @external("tw:js/global", "Props#get:optNull()", "tw")
 declare function __Props_optNull(p0: externref): Signal | null;
 
-@external("tw:js/global", "Props#set:optNull(Signal)", "tw")
-declare function __Props_optNull2(p0: externref, p1: Signal): void;
+@external("tw:js/global", "Props#set:optNull(Signal!)", "tw")
+declare function __Props_optNull2(p0: externref, p1: Signal | null): void;
 
 @external("tw:js/global", "Props#get:optUndef()", "tw")
 declare function __Props_optUndef(p0: externref): Signal | null;
@@ -541,8 +541,8 @@ declare function __Props_optUndef2(p0: externref, p1: Signal): void;
 @external("tw:js/global", "Props#get:optBoth()", "tw")
 declare function __Props_optBoth(p0: externref): Signal | null;
 
-@external("tw:js/global", "Props#set:optBoth(Signal)", "tw")
-declare function __Props_optBoth2(p0: externref, p1: Signal): void;
+@external("tw:js/global", "Props#set:optBoth(Signal!)", "tw")
+declare function __Props_optBoth2(p0: externref, p1: Signal | null): void;
 
 @external("tw:js/global", "Props#get:reqNull()", "tw")
 declare function __Props_reqNull(p0: externref): Signal | null;
@@ -559,20 +559,20 @@ declare function __Props_reqUndef2(p0: externref, p1: Signal): void;
 @external("tw:js/global", "Props#get:reqBoth()", "tw")
 declare function __Props_reqBoth(p0: externref): Signal | null;
 
-@external("tw:js/global", "Props#set:reqBoth(Signal)", "tw")
-declare function __Props_reqBoth2(p0: externref, p1: Signal): void;
+@external("tw:js/global", "Props#set:reqBoth(Signal!)", "tw")
+declare function __Props_reqBoth2(p0: externref, p1: Signal | null): void;
 
 @external("tw:js/global", "Props#get:aliased()", "tw")
 declare function __Props_aliased(p0: externref): Signal | null;
 
-@external("tw:js/global", "Props#set:aliased(Signal)", "tw")
-declare function __Props_aliased2(p0: externref, p1: Signal): void;
+@external("tw:js/global", "Props#set:aliased(Signal!)", "tw")
+declare function __Props_aliased2(p0: externref, p1: Signal | null): void;
 
 @external("tw:js/global", "Props#get:generic()", "tw")
 declare function __Props_generic(p0: externref): Signal | null;
 
-@external("tw:js/global", "Props#set:generic(Signal)", "tw")
-declare function __Props_generic2(p0: externref, p1: Signal): void;
+@external("tw:js/global", "Props#set:generic(Signal!)", "tw")
+declare function __Props_generic2(p0: externref, p1: Signal | null): void;
 
 @external("tw:js/global", "Record#at<{V}>(str)", "tw")
 declare function __Record_at<V>(p0: externref, p1: String): Option<V>;

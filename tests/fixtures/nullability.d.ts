@@ -6,8 +6,8 @@
 // `null` as an arm of its own (`f(x)` and `f_with_null()`), and `undefined`
 // in an omittable parameter as omission (`f()`), or as `None` on its first
 // arm when a later argument follows it. A setter isn't called for
-// `undefined`, so an optional property's has a `null` arm only in the
-// `strict` snapshot. The mono fixture shares this file, so the names match
+// `undefined` and writes `null`, so a property admitting `null` has a
+// `null` arm in either snapshot. The mono fixture shares this file, so the names match
 // across modes.
 
 type MaybeStr = string | null;
@@ -28,7 +28,13 @@ export interface Settings {
   owner?: Registry | null;
   values?: number[] | null;
   key?: string | number | null;
-  requiredBoth: string | null | undefined;
+}
+
+// Both empties: `undefined` is not calling the setter and `null` an arm of
+// its own, whether or not the property is optional.
+export interface Slot {
+  optional?: string | null | undefined;
+  required: string | null | undefined;
 }
 
 export declare class Registry {

@@ -21,20 +21,6 @@ fn optional_nullable_argument_sends_each_state() {
 }
 
 #[wasm_bindgen_test]
-fn optional_nullable_field_setter_assigns_null_or_a_value() {
-    assert_eq!(configure(&Options::new()), "no label key");
-    assert_eq!(
-        configure(&Options::builder().label_with_null().build()),
-        "unlabelled"
-    );
-    assert_eq!(configure(&Options::builder().label("x").build()), "label:x");
-    let options = Options::new();
-    options.set_label_with_null();
-    assert_eq!(configure(&options), "unlabelled");
-    assert!(matches!(options.label(), Nullable::Null));
-}
-
-#[wasm_bindgen_test]
 fn optional_nullable_return_tells_null_from_undefined() {
     assert!(matches!(lookup("known"), Nullable::Value(Some(v)) if v == "value"));
     assert!(matches!(lookup("other"), Nullable::Null));

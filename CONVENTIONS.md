@@ -200,7 +200,8 @@ factories expand the union instead: each empty is an arm, so a call never
 spells `f(null, undefined, x)`. The arms are the IR's: `T!` gives
 a `null` arm, and a `T?` omission. By default `T | null | undefined` is
 `T?`, so it has no `null` arm: `f(x?: T | null)` gives `f()` and
-`f_with_x(x: &T)`, and passing `undefined` stands for either empty.
+`f_with_x(x: &T)`, and passing `undefined` stands for either empty. A
+setter keeps its `null` arm in either mode, as below.
 
 * `null` gets a variant of its own with no argument for that position:
   `f(x: T | null)` gives `f(x: &T)` and `f_with_null()`. A variant
@@ -238,8 +239,15 @@ a `null` arm, and a `T?` omission. By default `T | null | undefined` is
   beside `f(a: T | undefined, b: U)`) is one binding.
 * A setter or builder method expresses `undefined` by not being called,
   so `x?: T`, `x?: T | undefined` and `x: T | undefined` all give
-  `set_x(&T)`. A setter whose only arm is `null` is `set_x_with_null()`,
-  by the rule above.
+  `set_x(&T)`. Its `null` is a write, not an omission: a setter not
+  called writes nothing, where an omitted argument still passes the
+  `undefined` that stands for `null`. So a setter takes its property's
+  type less `undefined`, the same by default and under
+  `--strict-nullable`: `x?: T | null`, `x?: T | null | undefined` and
+  `x: T | null | undefined` all give `set_x(&T)` and
+  `set_x_with_null()`, and the builder `.x(&T)` and `.x_with_null()`. A
+  setter whose only arm is `null` is `set_x_with_null()`, by the rule
+  above.
 
 | TS                                  | Write variants                                                       |
 | ----------------------------------- | -------------------------------------------------------------------- |
@@ -251,8 +259,10 @@ a `null` arm, and a `T?` omission. By default `T | null | undefined` is
 | `f(a: T \| undefined, b?: number)`  | `f()`, `f_with_a(a: &T)`, `f_with_a_and_b(a: Option<&T>, b: f64)`    |
 | `f(a?: T, b?: U \| null, c?: V)`    | `f()`, `f_with_a(a: &T)`, `f_with_a_and_b(a: Option<&T>, b: &U)`, `f_with_a_and_null(a: Option<&T>)`, `f_with_a_and_b_and_c(a: Option<&T>, b: Option<&U>, c: &V)`, `f_with_a_and_null_and_c(a: Option<&T>, c: &V)` |
 | `f(a?: string \| string[], b?: U)`  | `f()`, `f_with_str(a: &str)`, `f_with_slice(a: &[String])`, `f_with_str_and_b(a: Option<&str>, b: &U)`, `f_with_slice_and_b(a: &[String], b: &U)` |
-| `x?: T \| null` (setter)            | `set_x(&T)`; strict adds `set_x_with_null()`                         |
-| `x?: T \| null` (builder)           | `.x(&T)`; strict adds `.x_with_null()`                               |
+| `x?: T` (setter)                    | `set_x(&T)`                                                          |
+| `x?: T \| null` (setter)            | `set_x(&T)`, `set_x_with_null()`                                     |
+| `x: T \| null \| undefined` (setter) | `set_x(&T)`, `set_x_with_null()`                                   |
+| `x?: T \| null` (builder)           | `.x(&T)`, `.x_with_null()`                                           |
 | `f(x: null)`                        | `f_with_null()`                                                      |
 | `x?: null` (setter)                 | `set_x_with_null()`                                                  |
 

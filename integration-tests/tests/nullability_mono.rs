@@ -12,6 +12,7 @@ use ts_gen_integration_tests::nullability_mono::*;
 #[allow(dead_code)]
 fn nullability_mono_signatures_compile(
     settings: &Settings,
+    slot: &Slot,
     js_string: &JsString,
     registry_value: &Registry,
     holder_value: &Holder<Nullable<String>>,
@@ -20,17 +21,23 @@ fn nullability_mono_signatures_compile(
     let _: Option<JsString> = settings.both_js_string();
     settings.set_both("x");
     settings.set_both(js_string);
-    settings.set_required_both(js_string);
-    settings.set_nullable("x");
-    settings.set_nullable_with_null();
+    settings.set_both_with_null();
     settings.set_explicit(String::from("x"));
     settings.set_required(js_string);
     settings.set_empties_with_null();
+    slot.set_optional("x");
+    slot.set_optional_with_null();
+    slot.set_required("x");
+    slot.set_required_with_null();
+    let _: Slot = Slot::new(Some("r"));
+    let _: Slot = Slot::builder_with_null().optional_with_null().build();
     settings.set_key("k");
     settings.set_key_with_f64(1.0);
-    let _: Settings = Settings::new(Some("r"), "x", None, None);
-    let _: Settings = Settings::builder(None, js_string, None, Some("b"))
+    settings.set_key_with_null();
+    let _: Settings = Settings::new(Some("r"), "x", None);
+    let _: Settings = Settings::builder(None, js_string, None)
         .key_with_f64(2.0)
+        .key_with_null()
         .build();
 
     optional_with_x("x");

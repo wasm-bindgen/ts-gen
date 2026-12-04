@@ -45,8 +45,8 @@ interface Bag {
 declare function take(a: any, b: any | undefined, c?: unknown): void;
 declare function leadAny(a?: any, b?: number): void;
 declare function listen(cb: (x?: string | null, y?: any) => void): void;
-// A setter isn't called for `undefined`, so a property is set as an
-// omittable parameter of its type is passed: `T!` where it admits `null`.
+// A setter isn't called for `undefined` and writes `null`: `T!` where the
+// property's type admits `null`.
 type MaybeSignal = Signal | null;
 type Maybe<T> = T | null;
 interface Props {

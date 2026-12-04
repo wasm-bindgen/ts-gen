@@ -7,11 +7,11 @@ use ts_gen_integration_tests::nullability::*;
 
 // This fixture has no backing JavaScript module, so it provides compile-only
 // coverage of each read carrier (`Option<T>` whichever empties a read admits)
-// and each write expansion, which keeps `null` as an arm of its own. An
-// optional property's setter has none: not setting it is either empty.
+// and each write expansion, which keeps `null` as an arm of its own.
 #[allow(dead_code)]
 fn nullability_signatures_compile(
     settings: &Settings,
+    slot: &Slot,
     registry_value: &Registry,
     body: &Body,
     holder_value: &Holder<JsNullable<JsString>>,
@@ -23,25 +23,33 @@ fn nullability_signatures_compile(
     let _: Option<f64> = settings.limit();
     let _: Option<Vec<f64>> = settings.values();
     settings.set_both("x");
-    settings.set_aliased("x");
-    settings.set_required_both("x");
+    settings.set_both_with_null();
     settings.set_mode(Mode::Fast);
+    settings.set_mode_with_null();
     settings.set_limit(1.0);
+    settings.set_limit_with_null();
     settings.set_owner(registry_value);
+    settings.set_owner_with_null();
     settings.set_values(&[1.0]);
+    settings.set_values_with_null();
     settings.set_key("k");
     settings.set_key_with_f64(1.0);
-    settings.set_nullable("x");
-    settings.set_nullable_with_null();
+    settings.set_key_with_null();
     settings.set_explicit("x");
     settings.set_required("x");
     settings.set_empties_with_null();
+    slot.set_optional("x");
+    slot.set_optional_with_null();
+    slot.set_required("x");
+    slot.set_required_with_null();
+    let _: Slot = Slot::new(Some("r"));
+    let _: Slot = Slot::builder_with_null().optional_with_null().build();
     let _: Option<String> = settings.required();
-    let _: Settings = Settings::new_with_null(None, None, None);
-    let _: Settings = Settings::builder(Some("r"), "x", None, Some("b"))
+    let _: Settings = Settings::new_with_null(None, None);
+    let _: Settings = Settings::builder(Some("r"), "x", None)
         .explicit("e")
         .limit(1.0)
-        .owner(registry_value)
+        .owner_with_null()
         .key_with_f64(2.0)
         .build();
 

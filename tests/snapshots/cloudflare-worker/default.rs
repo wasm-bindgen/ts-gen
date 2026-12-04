@@ -189,6 +189,8 @@ extern "C" {
     pub fn body(this: &RequestInit) -> Option<BodyInit>;
     #[wasm_bindgen(method, setter, js_name = "body")]
     fn __set_body(this: &RequestInit, val: BodyInit);
+    #[wasm_bindgen(method, setter, js_name = "body")]
+    fn __set_body_with_null(this: &RequestInit, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn redirect(this: &RequestInit) -> Option<String>;
     #[wasm_bindgen(method, setter)]
@@ -201,6 +203,9 @@ extern "C" {
 impl RequestInit {
     pub fn set_body(&self, val: impl ::core::convert::Into<BodyInit>) {
         self.__set_body(val.into())
+    }
+    pub fn set_body_with_null(&self) {
+        self.__set_body_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 impl RequestInit {
@@ -240,6 +245,10 @@ impl RequestInitBuilder {
     }
     pub fn body(self, val: impl ::core::convert::Into<BodyInit>) -> Self {
         self.inner.set_body(val);
+        self
+    }
+    pub fn body_with_null(self) -> Self {
+        self.inner.set_body_with_null();
         self
     }
     pub fn redirect(self, val: &str) -> Self {

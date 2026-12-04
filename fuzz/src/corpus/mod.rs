@@ -440,7 +440,7 @@ impl Run<'_> {
             let start = Instant::now();
             for l in &lowered {
                 let libs: Vec<&Ir> = l.libs.iter().collect();
-                match caught(|| shape::check(&l.ir, &libs, &source)) {
+                match caught(|| shape::check(&l.ir, &libs, &source, l.strict)) {
                     Ok(wrong) => {
                         for (at, what) in wrong {
                             self.find(c.name, Stage::Shape, l.config, &at, &what, "");

@@ -18,7 +18,7 @@ interface RequestInit {
   get method(): str?;
   set method(value: str);
   get signal(): AbortSignal?;
-  set signal(value: AbortSignal);
+  set signal(value: AbortSignal!);
 }
 
 fetch(input: str): future<str>;

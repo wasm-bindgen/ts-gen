@@ -65,7 +65,7 @@ export class Room {
     this.#state.acceptWebSocket(pair._1);
     let init = new ResponseInit();
     init.setStatus(101 as u16);
-    init.setWebSocket(pair._0);
+    init.webSocket = pair._0;
     return new Response.newWithBodyAndInit(null, init);
   }
 

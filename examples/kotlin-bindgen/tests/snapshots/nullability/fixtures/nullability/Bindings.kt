@@ -5,15 +5,14 @@ package fixtures.nullability
 
 external interface Init : JsAny
 
-val Init.signal: Signal?
+var Init.signal: Signal?
     get() {
         val r0 = fixtures.nullability.flat.Init_get_signal(this)
         return r0?.unsafeCast<Signal>()
     }
-
-fun Init.setSignal(value: Signal) {
-    fixtures.nullability.flat.Init_set_signal_Signal(this, value)
-}
+    set(value) {
+        fixtures.nullability.flat.Init_set_signal_Signal(this, value)
+    }
 
 val Init.body: String?
     get() {
@@ -97,15 +96,14 @@ fun Props.setOpt(value: Signal) {
     fixtures.nullability.flat.Props_set_opt_Signal(this, value)
 }
 
-val Props.optNull: Signal?
+var Props.optNull: Signal?
     get() {
         val r0 = fixtures.nullability.flat.Props_get_optNull(this)
         return r0?.unsafeCast<Signal>()
     }
-
-fun Props.setOptNull(value: Signal) {
-    fixtures.nullability.flat.Props_set_optNull_Signal(this, value)
-}
+    set(value) {
+        fixtures.nullability.flat.Props_set_optNull_Signal(this, value)
+    }
 
 val Props.optUndef: Signal?
     get() {
@@ -117,15 +115,14 @@ fun Props.setOptUndef(value: Signal) {
     fixtures.nullability.flat.Props_set_optUndef_Signal(this, value)
 }
 
-val Props.optBoth: Signal?
+var Props.optBoth: Signal?
     get() {
         val r0 = fixtures.nullability.flat.Props_get_optBoth(this)
         return r0?.unsafeCast<Signal>()
     }
-
-fun Props.setOptBoth(value: Signal) {
-    fixtures.nullability.flat.Props_set_optBoth_Signal(this, value)
-}
+    set(value) {
+        fixtures.nullability.flat.Props_set_optBoth_Signal(this, value)
+    }
 
 var Props.reqNull: Signal?
     get() {
@@ -146,35 +143,32 @@ fun Props.setReqUndef(value: Signal) {
     fixtures.nullability.flat.Props_set_reqUndef_Signal(this, value)
 }
 
-val Props.reqBoth: Signal?
+var Props.reqBoth: Signal?
     get() {
         val r0 = fixtures.nullability.flat.Props_get_reqBoth(this)
         return r0?.unsafeCast<Signal>()
     }
+    set(value) {
+        fixtures.nullability.flat.Props_set_reqBoth_Signal(this, value)
+    }
 
-fun Props.setReqBoth(value: Signal) {
-    fixtures.nullability.flat.Props_set_reqBoth_Signal(this, value)
-}
-
-val Props.aliased: Signal?
+var Props.aliased: Signal?
     get() {
         val r0 = fixtures.nullability.flat.Props_get_aliased(this)
         return r0?.unsafeCast<Signal>()
     }
+    set(value) {
+        fixtures.nullability.flat.Props_set_aliased_Signal(this, value)
+    }
 
-fun Props.setAliased(value: Signal) {
-    fixtures.nullability.flat.Props_set_aliased_Signal(this, value)
-}
-
-val Props.generic: Signal?
+var Props.generic: Signal?
     get() {
         val r0 = fixtures.nullability.flat.Props_get_generic(this)
         return r0?.unsafeCast<Signal>()
     }
-
-fun Props.setGeneric(value: Signal) {
-    fixtures.nullability.flat.Props_set_generic_Signal(this, value)
-}
+    set(value) {
+        fixtures.nullability.flat.Props_set_generic_Signal(this, value)
+    }
 
 external interface Record<V : JsAny?> : JsAny
 

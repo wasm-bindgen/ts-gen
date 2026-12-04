@@ -1,4 +1,4 @@
-use super::{lower_with, Lowered, Options};
+use super::{lower, lower_with, Lowered, Options};
 
 fn ir(src: &str) -> String {
     ir_with(src, &Options::default())
@@ -385,49 +385,37 @@ interface P {
 }
 "#;
 
+/// A setter writes its property's type less `undefined`, which is said
+/// by not calling it: `null` is a value it writes, in either mode.
 #[test]
-fn a_setter_is_not_called_for_undefined() {
-    let text = ir(PROPERTY_EMPTIES);
-    for (name, get, set) in [
-        ("opt", "A?", "A"),
-        ("optNull", "A?", "A"),
-        ("optUndef", "A?", "A"),
-        ("optBoth", "A?", "A"),
-        ("reqNull", "A!", "A!"),
-        ("reqUndef", "A?", "A"),
-        ("reqBoth", "A?", "A"),
+fn a_setter_writes_null_and_is_not_called_for_undefined() {
+    for (strict, text) in [
+        (false, ir(PROPERTY_EMPTIES)),
+        (true, strict_ir(PROPERTY_EMPTIES)),
     ] {
-        assert_eq!(
-            accessors(&text, name),
-            format!("get {name}(): {get}; set {name}(value: {set});"),
-            "{text}"
-        );
+        for (name, get, strict_get, set) in [
+            ("opt", "A?", "A?", "A"),
+            ("optNull", "A?", "A?!", "A!"),
+            ("optUndef", "A?", "A?", "A"),
+            ("optBoth", "A?", "A?!", "A!"),
+            ("reqNull", "A!", "A!", "A!"),
+            ("reqUndef", "A?", "A?", "A"),
+            ("reqBoth", "A?", "A?!", "A!"),
+        ] {
+            let get = if strict { strict_get } else { get };
+            assert_eq!(
+                accessors(&text, name),
+                format!("get {name}(): {get}; set {name}(value: {set});"),
+                "strict: {strict}\n{text}"
+            );
+        }
     }
 }
 
+/// An alias's `null` is written too, where an omittable parameter of the
+/// same type leaves it to the omission by default.
 #[test]
-fn a_strict_setter_keeps_null() {
-    let text = strict_ir(PROPERTY_EMPTIES);
-    for (name, get, set) in [
-        ("opt", "A?", "A"),
-        ("optNull", "A?!", "A!"),
-        ("optUndef", "A?", "A"),
-        ("optBoth", "A?!", "A!"),
-        ("reqNull", "A!", "A!"),
-        ("reqUndef", "A?", "A"),
-        ("reqBoth", "A?!", "A!"),
-    ] {
-        assert_eq!(
-            accessors(&text, name),
-            format!("get {name}(): {get}; set {name}(value: {set});"),
-            "{text}"
-        );
-    }
-}
-
-/// A property is set as a trailing parameter of its type is passed.
-#[test]
-fn a_setter_takes_what_an_omittable_parameter_does() {
+fn a_setter_keeps_the_null_an_omittable_parameter_drops() {
     let src = r#"
 declare class WebSocket {}
 declare class CSSNumericValue {}
@@ -463,7 +451,7 @@ declare function currentTime(value?: CSSNumberish | null): void;
         };
         for name in ["webSocket", "aliased", "generic", "both"] {
             assert!(
-                text.contains(&format!("set {name}(value: {socket});")),
+                text.contains(&format!("set {name}(value: WebSocket!);")),
                 "{name}\n{text}"
             );
             assert!(
@@ -472,18 +460,18 @@ declare function currentTime(value?: CSSNumberish | null): void;
             );
         }
         assert!(
-            text.contains(&format!("static set shared(value: {socket});")),
+            text.contains("static set shared(value: WebSocket!);"),
             "{text}"
         );
         assert!(
-            text.contains(&format!("set currentTime(value: {numberish});")),
+            text.contains("set currentTime(value: union CSSNumberish!);"),
             "{text}"
         );
         assert!(
             text.contains(&format!("\ncurrentTime(value: {numberish}) throws;")),
             "{text}"
         );
-        // `null` alone is still its own arm.
+        // `null` alone is its own arm.
         assert!(
             text.contains("@js(args = (null))\n  set static();"),
             "{text}"
@@ -491,23 +479,16 @@ declare function currentTime(value?: CSSNumberish | null): void;
     }
 }
 
-/// A union's branch requiring `null` is written it, where every branch
-/// leaving the property out lets not setting it stand for the empty.
+/// A discriminated union's merged setter writes the `null` of the branch
+/// that has it.
 #[test]
-fn a_branch_requiring_null_keeps_its_setter() {
+fn a_merged_setter_writes_a_branch_null() {
     let src = r#"
 type Required = { kind: "image"; src?: string } | { kind: "blank"; src: null };
 type Optional = { kind: "image"; src?: string } | { kind: "blank"; src?: null };
 declare function cover(a: Required, b: Optional): void;
 "#;
     for text in [ir(src), strict_ir(src)] {
-        let required = text.split("interface Optional").next().unwrap();
-        assert!(required.contains("set src(value: str!);"), "{text}");
+        assert_eq!(text.matches("set src(value: str!);").count(), 2, "{text}");
     }
-    let optional = |text: &str| text.split("interface Optional").nth(1).unwrap().to_string();
-    assert!(optional(&ir(src)).contains("set src(value: str);"), "{src}");
-    assert!(
-        optional(&strict_ir(src)).contains("set src(value: str!);"),
-        "{src}"
-    );
 }

@@ -30,6 +30,6 @@ export function ok(body: String): Response {
 export async function note(env: Env, text: String): Future<void> {
   let init = new RequestInit<CfPropertiesBox>();
   init.setMethod("POST");
-  init.setBody(new BodyInitStr(text));
+  init.body = new BodyInitStr(text);
   await env.HELPER.fetch(new RequestInfoStr("http://helper/note"), init);
 }

@@ -133,15 +133,14 @@ fun RequestInit.setMethod(value: String) {
     fixtures.errors.flat.RequestInit_set_method_str(this, value.toJsString())
 }
 
-val RequestInit.signal: AbortSignal?
+var RequestInit.signal: AbortSignal?
     get() {
         val r0 = fixtures.errors.flat.RequestInit_get_signal(this)
         return r0?.unsafeCast<AbortSignal>()
     }
-
-fun RequestInit.setSignal(value: AbortSignal) {
-    fixtures.errors.flat.RequestInit_set_signal_AbortSignal(this, value)
-}
+    set(value) {
+        fixtures.errors.flat.RequestInit_set_signal_AbortSignal(this, value)
+    }
 
 external interface Error : JsAny
 

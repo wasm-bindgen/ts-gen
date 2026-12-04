@@ -4,7 +4,7 @@ interface Init {
   @js(object)
   new();
   get signal(): Signal?;
-  set signal(value: Signal);
+  set signal(value: Signal!);
   get body(): str?;
   set body(value: str);
 }
@@ -56,21 +56,21 @@ interface Props {
   get opt(): Signal?;
   set opt(value: Signal);
   get optNull(): Signal?;
-  set optNull(value: Signal);
+  set optNull(value: Signal!);
   get optUndef(): Signal?;
   set optUndef(value: Signal);
   get optBoth(): Signal?;
-  set optBoth(value: Signal);
+  set optBoth(value: Signal!);
   get reqNull(): Signal!;
   set reqNull(value: Signal!);
   get reqUndef(): Signal?;
   set reqUndef(value: Signal);
   get reqBoth(): Signal?;
-  set reqBoth(value: Signal);
+  set reqBoth(value: Signal!);
   get aliased(): Signal?;
-  set aliased(value: Signal);
+  set aliased(value: Signal!);
   get generic(): Signal?;
-  set generic(value: Signal);
+  set generic(value: Signal!);
 }
 
 interface Record<V> {

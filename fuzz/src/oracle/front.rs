@@ -174,11 +174,11 @@ fn boxless(t: &Type) -> Type {
 impl<'a> Sib<'a> {
     /// No members, for a relation that is given its own: the properties
     /// of a declaration, whose types are the ones it names.
-    pub(crate) fn of(keys: &'a Keys<'a>) -> Sib<'a> {
+    pub(crate) fn of(keys: &'a Keys<'a>, strict: bool) -> Sib<'a> {
         Sib {
             keys,
             members: Vec::new(),
-            strict: false,
+            strict,
             input: "",
             unnamed: false,
         }
@@ -401,31 +401,49 @@ impl<'a> Sib<'a> {
     }
 
     /// CONVENTIONS.md, "Writes": a setter "expresses `undefined` by not
-    /// being called", so it takes its getter's type without the `?`; a
-    /// null write is a `T!` parameter (§9).
+    /// being called" and writes `null`, so it takes its property's type
+    /// less `undefined`: `T!` where the type admits `null` (§9).
     fn setter(&self) -> Result<(), Failure> {
-        let relation =
-            "a setter takes its getter's type, less the `?` it writes by not being called";
-        for name in ["prop", "prop_b", "maybe", "maybe_n"] {
+        let relation = "a setter takes its property's type, less the `undefined` it writes by not being called";
+        // `prop_b` and `maybe_n` are written with `null`.
+        for (name, null) in [
+            ("prop", None),
+            ("prop_b", Some(true)),
+            ("maybe", None),
+            ("maybe_n", Some(true)),
+        ] {
             let all = self.named(name);
             let [get, set] = all.as_slice() else { continue };
-            if let Some((read, written, want)) = self.written(get, set) {
+            if let Some((read, written, want)) = self.written(get, set, null) {
                 let detail = format!(
                     "`{name}` is read as `{read}` and written as `{written}`, not `{want}`"
                 );
                 return Err(self.fail(relation, detail));
             }
         }
+        // `?:` adds only the `undefined` a setter doesn't write.
+        let relation = "`x?: T` is set as `x: T` is";
+        for (required, optional) in [("prop", "maybe"), ("prop_b", "maybe_n")] {
+            let (a, b) = (self.arms(required, true), self.arms(optional, true));
+            if a.is_empty() || b.is_empty() || a == b {
+                continue;
+            }
+            let detail = format!("`{required}` is set to {a:?}, and `{optional}` to {b:?}");
+            return Err(self.fail(relation, detail));
+        }
         Ok(())
     }
 
-    /// A property whose setter `set` doesn't take the type its getter
-    /// `get` gives less the `?`: what it's read as, what it's written as,
-    /// and what that would be.
+    /// A property whose setter `set` doesn't take its getter `get`'s
+    /// type less `undefined`: what it's read as, what it's written as,
+    /// and what that would be. By default a getter's `T?` is of either
+    /// empty, so `null` says whether the property's type admits `null`,
+    /// and unsaid the setter is `T` or `T!`.
     pub(crate) fn written(
         &self,
         get: &Keyed<'_>,
         set: &Keyed<'_>,
+        null: Option<bool>,
     ) -> Option<(String, String, String)> {
         let (MemberKind::Get(_), MemberKind::Set(_)) = (&get.member.kind, &set.member.kind) else {
             return None;
@@ -437,18 +455,36 @@ impl<'a> Sib<'a> {
             return None;
         }
         let shaped = self.shape(&get.member.result, &get.cx, 0);
-        let (base, _, null) = self.keys.symbols.empties(&shaped, &get.cx);
-        let want = match null {
-            true => Type::optional(base, true),
-            false => base,
+        let (base, undefined, read_null) = self.keys.symbols.empties(&shaped, &get.cx);
+        let null = match (read_null, undefined && !self.strict) {
+            // `any` holds `null` itself.
+            _ if base == Type::Any => Some(false),
+            (true, _) => Some(true),
+            (false, true) => null,
+            (false, false) => Some(false),
         };
-        let (got, want) = (self.spell(&value.ty, set), self.spell(&want, set));
-        (got != want).then(|| (self.spell(&get.member.result, get), got, want))
+        let wants: Vec<Type> = [(false, base.clone()), (true, Type::optional(base, true))]
+            .into_iter()
+            .filter(|(n, _)| null.is_none_or(|null| null == *n))
+            .map(|(_, t)| t)
+            .collect();
+        let got = self.spell(&value.ty, set);
+        let wants: Vec<String> = wants.iter().map(|t| self.spell(t, set)).collect();
+        (!wants.contains(&got)).then(|| {
+            let read = self.spell(&get.member.result, get);
+            (read, got, wants.join("` or `"))
+        })
     }
 
     /// The values a member writes for `x`: a parameter's type, or the
     /// constant it passes. A call without the parameter isn't one.
     fn arms(&self, name: &str, setters: bool) -> Vec<String> {
+        self.arms_but(name, setters, false)
+    }
+
+    /// [`Sib::arms`], `but_null` without the `null` among them: a `T!`
+    /// is its `T`, and the constant isn't one.
+    fn arms_but(&self, name: &str, setters: bool, but_null: bool) -> Vec<String> {
         let mut arms = Vec::new();
         for k in self.named(name) {
             let m = k.member;
@@ -460,8 +496,13 @@ impl<'a> Sib<'a> {
             match (m.params.as_slice(), args(m)) {
                 ([p], None) => {
                     let union = if p.union { "union " } else { "" };
-                    arms.push(format!("{union}{}", self.spell(&p.ty, k)));
+                    let ty = match self.shape(&p.ty, &k.cx, 0) {
+                        Type::Nullable(t, true) if but_null => *t,
+                        t => t,
+                    };
+                    arms.push(format!("{union}{}", text::print_type(&ty)));
                 }
+                ([], Some([Telem::Lit(Literal::Null)])) if but_null => {}
                 ([], Some(args)) => arms.push(format!("{args:?}")),
                 _ => {}
             }
@@ -472,14 +513,25 @@ impl<'a> Sib<'a> {
 
     /// §9's table has `x?: T` in one row, parameter or property, and
     /// CONVENTIONS.md's "Writes" gives a setter the arms of a parameter
-    /// that is left out for `undefined`.
+    /// that is left out for `undefined`, beside the `null` it writes: by
+    /// default an omitted argument stands for that too.
     fn optional(&self) -> Result<(), Failure> {
-        let relation = "`x?: T` writes the same values as a parameter and as a property";
+        let relation = match self.strict {
+            true => "`x?: T` writes the same values as a parameter and as a property",
+            false => {
+                "`x?: T` writes the same values as a parameter and as a property, \
+                 but the `null` an omitted argument stands for"
+            }
+        };
         for (param, prop) in [("opt", "maybe"), ("opt_n", "maybe_n")] {
-            let (a, b) = (self.arms(param, false), self.arms(prop, true));
-            if self.named(param).is_empty() || b.is_empty() || a == b {
+            let arms = |name: &str, setters: bool| self.arms_but(name, setters, !self.strict);
+            if self.named(param).is_empty()
+                || self.arms(prop, true).is_empty()
+                || arms(param, false) == arms(prop, true)
+            {
                 continue;
             }
+            let (a, b) = (self.arms(param, false), self.arms(prop, true));
             let detail = format!("`{param}` passes {a:?}, and `{prop}` is set to {b:?}");
             return Err(self.fail(relation, detail));
         }

@@ -23,8 +23,8 @@ declare global {
     mode: true | "x" | "y";
   }
 
-  // An optional property's `null` is not setting it, an alias's included:
-  // the setter takes the enum alone.
+  // An optional property's `null` is written, an alias's included: the
+  // setter takes the enum, beside a `null` arm.
   type ReasoningEffort = "minimal" | "low" | "medium" | "high" | null;
   interface Reasoning {
     effort?: ReasoningEffort | null;

@@ -479,19 +479,19 @@ export extension class Filter on externref {
       let (r0, r1, r2, r3) = __Filter_eq((this as externref));
       return __ExcludeScalarStringArray_decode(r0, r1, r2, r3);
     }
+    set(value) {
+      let (t5, t6, t7, t8) = __ExcludeScalarStringArray_encode(value);
+      __Filter_eq2((this as externref), t5, t6, t7, t8);
+    }
   }
-  setEq(value: ExcludeScalarStringArray): void {
-    let (t5, t6, t7, t8) = __ExcludeScalarStringArray_encode(value);
-    __Filter_eq2((this as externref), t5, t6, t7, t8);
-  }
-  setEq(value: String): void {
+  setEq(value: String | null): void {
     __Filter_eq3((this as externref), value);
   }
-  setEq(value: f64): void {
-    __Filter_eq4((this as externref), value);
+  setEq(value: Option<f64>): void {
+    __Filter_eq4((this as externref), (if (value is Some<f64>) 1 else 0), (if (value is Some<f64>) value.value else 0.0));
   }
-  setEq(value: boolean): void {
-    __Filter_eq5((this as externref), value);
+  setEq(value: Option<boolean>): void {
+    __Filter_eq5((this as externref), (if (value is Some<boolean>) (if (value.value) 1 else 0) else (2)));
   }
   ne: ExcludeScalarStringArray | null {
     get {
@@ -659,17 +659,17 @@ declare function __Filter_new(): externref;
 @external("tw:js/global", "Filter#get:eq()", "tw")
 declare function __Filter_eq(p0: externref): inline (i32, externref | null, f64, i32);
 
-@external("tw:js/global", "Filter#set:eq(ExcludeScalarStringArray)", "tw")
+@external("tw:js/global", "Filter#set:eq(ExcludeScalarStringArray!)", "tw")
 declare function __Filter_eq2(p0: externref, p1: i32, p2: externref | null, p3: f64, p4: i32): void;
 
-@external("tw:js/global", "Filter#set:eq(str)", "tw")
-declare function __Filter_eq3(p0: externref, p1: String): void;
+@external("tw:js/global", "Filter#set:eq(str!)", "tw")
+declare function __Filter_eq3(p0: externref, p1: String | null): void;
 
-@external("tw:js/global", "Filter#set:eq(f64)", "tw")
-declare function __Filter_eq4(p0: externref, p1: f64): void;
+@external("tw:js/global", "Filter#set:eq(f64!)", "tw")
+declare function __Filter_eq4(p0: externref, p1: i32, p2: f64): void;
 
-@external("tw:js/global", "Filter#set:eq(bool)", "tw")
-declare function __Filter_eq5(p0: externref, p1: boolean): void;
+@external("tw:js/global", "Filter#set:eq(bool!)", "tw")
+declare function __Filter_eq5(p0: externref, p1: i32): void;
 
 @external("tw:js/global", "Filter#get:ne()", "tw")
 declare function __Filter_ne(p0: externref): inline (i32, externref | null, f64, i32);

@@ -1208,7 +1208,6 @@ fn static_members(members: &[crate::ir::Member]) -> Vec<crate::ir::Member> {
                     scope: s.scope,
                     js_name: s.js_name.clone(),
                     type_ref: s.type_ref.clone(),
-                    optional: s.optional,
                     doc: s.doc.clone(),
                 }))
             }

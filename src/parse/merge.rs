@@ -138,7 +138,6 @@ pub fn extract_var_members(
                         scope: parent_scope,
                         js_name,
                         type_ref,
-                        optional: prop.optional,
                         doc: None,
                     }));
                 }

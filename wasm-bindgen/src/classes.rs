@@ -1425,7 +1425,7 @@ pub(crate) fn generate_dictionary_factory_with_passes(
             doc: &None,
         }];
         let setter_name = config.setter_name(MemberKind::Property, &g.js_name);
-        let sigs = build_signatures(
+        build_signatures(
             &CallableSpec {
                 js_name: &g.js_name,
                 rust_name: Some(&setter_name),
@@ -1435,13 +1435,6 @@ pub(crate) fn generate_dictionary_factory_with_passes(
             },
             &mut setter_used,
             config.cgctx,
-        );
-        setter_arms(
-            config,
-            &g.js_name,
-            g.scope,
-            super::ir_callables::Form::Set,
-            sigs,
         )
     };
 
@@ -3530,32 +3523,6 @@ fn setter_type(
     Some(ir.unwrap_or_else(|| ty.clone()))
 }
 
-/// `sigs` without the `null` arm of the parse's type, unless the IR's
-/// setters write `null`: by default it leaves an optional property's to
-/// not setting it, an alias's `null` included.
-fn setter_arms(
-    config: &ClassConfig,
-    js_name: &str,
-    scope: ScopeId,
-    form: super::ir_callables::Form,
-    mut sigs: Vec<FunctionSignature>,
-) -> Vec<FunctionSignature> {
-    let null = |t: &TypeRef| {
-        *t == TypeRef::Null || t.split_empties().is_some_and(|(_, n)| n.admits_null())
-    };
-    let arms = config
-        .cgctx
-        .zip(ir_site(config, form))
-        .and_then(|(c, site)| {
-            let (arms, _) = c.ir.as_ref()?.accessors(c.gctx, &site, js_name, scope)?;
-            Some(arms)
-        });
-    if arms.is_some_and(|arms| !arms.iter().any(null)) {
-        sigs.retain(|s| !s.params.iter().any(|p| p.type_ref == TypeRef::Null));
-    }
-    sigs
-}
-
 /// Generate instance setter bindings, expanding union types into separate overloads.
 fn generate_setter(
     config: &ClassConfig,
@@ -3607,8 +3574,6 @@ fn generate_setter(
         names,
         config.cgctx,
     );
-    let form = super::ir_callables::Form::Set;
-    let sigs = setter_arms(config, &setter.js_name, setter.scope, form, sigs);
 
     let this_generics = config.type_generics_args();
     sigs.iter()
@@ -3796,8 +3761,6 @@ fn generate_static_setter(
         names,
         config.cgctx,
     );
-    let form = super::ir_callables::Form::StaticSet;
-    let sigs = setter_arms(config, &setter.js_name, setter.scope, form, sigs);
 
     sigs.iter()
         .map(|sig| {

@@ -3,6 +3,5 @@
 // with no issue yet, which the check names until it's filed.
 #85 Hoist inline shapes in property, generic-argument and return positions
 #325 The Rust generator skips members over a union of generic interfaces, `PromiseLike`, an aliased buffer union, `typeof globalThis`, and overlapping overloads
-#333 Report a member the IR leaves out by the lowering's warning
 #340 An enum is declared for a union the IR doesn't write, and nothing names it
 #341 A stub class is declared for a lib name that the IR, lowered against the lib, doesn't name

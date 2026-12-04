@@ -202,16 +202,12 @@ pub(crate) fn merge_member_branches(branches: &[Vec<Member>], mode: MergeMode) -
                 return None;
             }
         }
-        // Not setting it stands for an empty only where every branch
-        // lets it be absent: one requiring `null` is written it.
-        let optional = present.iter().all(|s| s.optional);
         let type_ref = merge_member_types(present.iter().map(|s| s.type_ref.clone()), mode);
         let doc = present.iter().find_map(|s| s.doc.clone());
         Some(Member::Setter(SetterMember {
             scope: present[0].scope,
             js_name: name.to_string(),
             type_ref,
-            optional,
             doc,
             slice_mode: None,
         }))
@@ -368,7 +364,6 @@ mod tests {
                 scope: crate::parse::scope::ScopeId::DUMMY,
                 js_name: name.to_string(),
                 type_ref: ty,
-                optional,
                 doc: None,
                 slice_mode: None,
             }));
@@ -388,35 +383,6 @@ mod tests {
 
     fn has_setter(members: &[Member]) -> bool {
         members.iter().any(|m| matches!(m, Member::Setter(_)))
-    }
-
-    fn setter(members: &[Member]) -> &SetterMember {
-        members
-            .iter()
-            .find_map(|m| match m {
-                Member::Setter(s) => Some(s),
-                _ => None,
-            })
-            .unwrap()
-    }
-
-    #[test]
-    fn a_merged_setter_is_optional_only_when_every_branch_is() {
-        // `{ src?: string } | { src: null }`: the second is written `null`.
-        let required = [
-            prop("src", TypeRef::String, true, false),
-            prop("src", TypeRef::Null, false, false),
-        ];
-        let optional = [
-            prop("src", TypeRef::String, true, false),
-            prop("src", TypeRef::Null, true, false),
-        ];
-        let absent = [prop("src", TypeRef::String, true, false), Vec::new()];
-        for mode in [MergeMode::Join, MergeMode::Meet] {
-            assert!(!setter(&merge_member_branches(&required, mode)).optional);
-            assert!(setter(&merge_member_branches(&optional, mode)).optional);
-            assert!(setter(&merge_member_branches(&absent, mode)).optional);
-        }
     }
 
     #[test]

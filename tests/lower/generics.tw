@@ -68,7 +68,7 @@ interface RoundingOptions<Units in (DateUnitOrTimeUnit, ExcludeTimeUnitHour, Dat
   get plural(): PluralUnits?;
   set plural(value: PluralUnits);
   get unit(): PluralizeUnits?;
-  set unit(value: PluralizeUnits);
+  set unit(value: PluralizeUnits!);
   get largestUnit(): LargestUnit?;
   set largestUnit(value: LargestUnit);
 }

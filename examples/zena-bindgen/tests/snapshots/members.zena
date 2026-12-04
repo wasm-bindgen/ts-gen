@@ -309,9 +309,9 @@ export extension class Counter on externref {
     get {
       return __Counter_either((this as externref));
     }
-  }
-  setEither(value: String): void {
-    __Counter_either2((this as externref), value);
+    set(value) {
+      __Counter_either2((this as externref), value);
+    }
   }
   handler: externref | null {
     get {
@@ -397,9 +397,9 @@ export extension class Options on externref {
     get {
       return __Options_signal((this as externref));
     }
-  }
-  setSignal(value: AbortSignal): void {
-    __Options_signal2((this as externref), value);
+    set(value) {
+      __Options_signal2((this as externref), value);
+    }
   }
   new() : super(__Options_new());
 }
@@ -493,8 +493,8 @@ declare function __Counter_missing2(p0: externref, p1: String): void;
 @external("tw:js/global", "Counter#get:either()", "tw")
 declare function __Counter_either(p0: externref): String | null;
 
-@external("tw:js/global", "Counter#set:either(str)", "tw")
-declare function __Counter_either2(p0: externref, p1: String): void;
+@external("tw:js/global", "Counter#set:either(str!)", "tw")
+declare function __Counter_either2(p0: externref, p1: String | null): void;
 
 @external("tw:js/global", "Counter#get:handler()", "tw")
 declare function __Counter_handler(p0: externref): externref | null;
@@ -538,8 +538,8 @@ declare function __Options_retries2(p0: externref, p1: f64): void;
 @external("tw:js/global", "Options#get:signal()", "tw")
 declare function __Options_signal(p0: externref): AbortSignal | null;
 
-@external("tw:js/global", "Options#set:signal(AbortSignal)", "tw")
-declare function __Options_signal2(p0: externref, p1: AbortSignal): void;
+@external("tw:js/global", "Options#set:signal(AbortSignal!)", "tw")
+declare function __Options_signal2(p0: externref, p1: AbortSignal | null): void;
 
 @external("tw:js/global", "Bag#at(str)", "tw")
 declare function __Bag_at(p0: externref, p1: String): inline (i32, f64);

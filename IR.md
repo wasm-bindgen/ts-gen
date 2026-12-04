@@ -1041,6 +1041,18 @@ statics, written `static` after the arms. They key as a class's statics do
   `Any` in both, whatever empties the union adds. A lib IR is produced in
   one mode.
 
+  A property's setter takes its type less `undefined`, in both modes:
+  `T!` where the type admits `null`, and `T` otherwise, so it is never
+  `T?` or `T?!`. Not calling the setter is its `undefined`, and that
+  writes nothing, so `null` is a value it writes, where an omitted
+  argument passes the `undefined` that stands for it:
+
+  | TypeScript | getter (default) | setter |
+  |---|---|---|
+  | `x?: T`, `x: T \| undefined` | `T?` | `T` |
+  | `x: T \| null` | `T!` | `T!` |
+  | `x?: T \| null`, `x: T \| null \| undefined` | `T?` | `T!` |
+
 * `nullish` is a TypeScript-side tag, spelled `@tw-nullish`. It tells the
   producer to collapse a declaration's `null` into `undefined`, so reads
   and writes are plain `T?`.

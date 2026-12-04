@@ -35,13 +35,13 @@ export async function fetchRoute(env: Env): Future<Response> {
   // The options object: a method, a body, and a literal enum.
   let init = new RequestInit<RequestInitCfProperties>();
   init.setMethod("POST");
-  init.setBody(new BodyInitStr("ping"));
+  init.body = new BodyInitStr("ping");
   init.setCache(NoStoreOrNoCache.NoStore);
   let global = await (await fetchWithInit(new RequestInfoStr("http://helper/echo"), init)).text();
   // A caller's own signal is kept: the bridge joins it with the one it
   // aborts on a cancel, so the timeout still rejects the future.
   let timed = new RequestInit<RequestInitCfProperties>();
-  timed.setSignal(AbortSignal.timeout(50.0));
+  timed.signal = AbortSignal.timeout(50.0);
   let timeout = try {
     await fetchWithInit(new RequestInfoStr("http://helper/slow"), timed);
     "nothing"

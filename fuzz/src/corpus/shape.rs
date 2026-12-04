@@ -396,12 +396,14 @@ fn orphans(ir: &Ir, all: &[Declared<'_>], symbols: &Symbols<'_>, source: &Source
     out
 }
 
-/// CONVENTIONS.md, "Writes": a setter takes its getter's type, less the
-/// `?` it writes by not being called. That is of a property with one
-/// setter: a union's has one for each arm, and an accessor the source
-/// writes takes what the source says.
-fn setters(keys: &Keys<'_>, source: &Source, out: &mut Vec<Wrong>) {
-    let sib = Sib::of(keys);
+/// CONVENTIONS.md, "Writes": a setter takes its property's type, less
+/// the `undefined` it writes by not being called. That is of a property
+/// with one setter: a union's has one for each arm, and an accessor the
+/// source writes takes what the source says. By default a getter's `T?`
+/// doesn't say whether the type admits `null`, so its setter is `T` or
+/// `T!`.
+fn setters(keys: &Keys<'_>, source: &Source, strict: bool, out: &mut Vec<Wrong>) {
+    let sib = Sib::of(keys, strict);
     let members = keys.members();
     // A property's getter and setter are one owner's, or one scope's.
     let place = |k: &Keyed<'_>| {
@@ -431,7 +433,7 @@ fn setters(keys: &Keys<'_>, source: &Source, out: &mut Vec<Wrong>) {
         if source.accessors.contains(&accessor) {
             continue;
         }
-        if let Some((read, written, want)) = sib.written(get, set) {
+        if let Some((read, written, want)) = sib.written(get, set, None) {
             let what =
                 format!("a property read as `{read}` is written as `{written}`, not `{want}`");
             out.push((set.key.clone(), what));
@@ -441,7 +443,7 @@ fn setters(keys: &Keys<'_>, source: &Source, out: &mut Vec<Wrong>) {
 
 /// Everything wrong with the shape of `ir`, which is with `libs` and was
 /// lowered from `source`.
-pub(crate) fn check(ir: &Ir, libs: &[&Ir], source: &Source) -> Vec<Wrong> {
+pub(crate) fn check(ir: &Ir, libs: &[&Ir], source: &Source, strict: bool) -> Vec<Wrong> {
     let mut all = Vec::new();
     declared(&ir.items, None, &mut Vec::new(), &mut all);
     let keys = Keys::with_libs(ir, libs);
@@ -449,7 +451,7 @@ pub(crate) fn check(ir: &Ir, libs: &[&Ir], source: &Source) -> Vec<Wrong> {
     cycles(&all, &keys.symbols, &mut out);
     names(&all, &mut out);
     out.extend(orphans(ir, &all, &keys.symbols, source));
-    setters(&keys, source, &mut out);
+    setters(&keys, source, strict, &mut out);
     out
 }
 
@@ -463,7 +465,7 @@ mod tests {
         let ir = text::parse(&format!("ir 1;\n{ir}")).unwrap();
         let mut read = Source::default();
         read.read(source);
-        check(&ir, &[], &read)
+        check(&ir, &[], &read, false)
     }
 
     #[test]
@@ -512,17 +514,41 @@ mod tests {
     fn a_property_is_written_as_its_read() {
         let ir = "class A {}\ninterface P {\n  get d(): A?;\n  set d(value: A);\n\
                   get e(): A?;\n  set e(value: A!);\n\
+                  get g(): A?;\n  set g(value: A?);\n\
+                  get n(): A!;\n  set n(value: A);\n\
                   get u(): U;\n  set u(value: A);\n\
                   @js(name = \"u\", args = (\"t\"))\n  set uT();\n\
                   get style(): A;\n  set style(value: str);\n}\n\
                   enum U { A(A); @js(\"t\") T; }";
-        let source = "class A {} enum U {}\ninterface P { d?: A; e?: A | null; u: A | \"t\";\n\
+        let source = "class A {} enum U {}\n\
+                      interface P { d?: A; e?: A | null; g?: A | null; n: A | null; u: A | \"t\";\n\
                       get style(): A;\n  set style(text: string);\n}";
-        let found = wrong(ir, source);
-        assert_eq!(found.len(), 1, "{found:?}");
-        assert_eq!(found[0].0, "P#set:e(A!)");
+        // By default `A?` is read of either empty, so the setter may write `null`.
+        let found: Vec<(String, String)> = wrong(ir, source);
+        let found: Vec<(&str, &str)> = found.iter().map(|(a, w)| (&**a, &**w)).collect();
+        assert_eq!(
+            found,
+            [
+                (
+                    "P#set:g(A?)",
+                    "a property read as `.A?` is written as `.A?`, not `.A` or `.A!`"
+                ),
+                (
+                    "P#set:n(A)",
+                    "a property read as `.A!` is written as `.A`, not `.A!`"
+                ),
+            ]
+        );
+        // Strictly it's `undefined` alone, which a setter doesn't write.
+        let ir = text::parse(&format!("ir 1;\n{ir}")).unwrap();
+        let mut read = Source::default();
+        read.read(source);
+        let strict = check(&ir, &[], &read, true);
         let what = "a property read as `.A?` is written as `.A!`, not `.A`";
-        assert_eq!(found[0].1, what);
+        assert!(
+            strict.contains(&("P#set:e(A!)".into(), what.into())),
+            "{strict:?}"
+        );
     }
 
     #[test]
