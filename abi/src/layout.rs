@@ -438,7 +438,8 @@ pub enum Host {
     Any,
     /// A box (§13), with the layout its `tw:unbox` produces.
     Box(Box<Repr>),
-    /// `future<T, E>`: the value `get<T>` produces and the rejection enum.
+    /// `future<T, E>`: the value `get<T>` produces and the rejection enum,
+    /// `err` for a `future<T, never>` too.
     Future {
         value: Box<Repr>,
         error: Rc<EnumLayout>,
@@ -994,7 +995,7 @@ impl<'a> Layouts<'a> {
             }
             Type::Future(v, e) => host(Host::Future {
                 value: Box::new(self.lower(v, cx, flow)?),
-                error: self.enum_path(e, cx, flow)?,
+                error: self.rejection(e, cx, flow)?,
             }),
             Type::Fn(f) => Kind::Fn {
                 sig: Rc::new(self.fn_layout(f, cx, flow)?),
@@ -1222,6 +1223,15 @@ impl<'a> Layouts<'a> {
             Some(Target::Decl(loc, TypeDecl::Enum(_))) => self.enum_layout(Some(loc), flow),
             Some(_) => invalid(format!("`{}` isn't an enum", self.keys.path(p, cx))),
             None => Err(Error::Unknown(self.keys.path(p, cx))),
+        }
+    }
+
+    /// The layout of a future's `E`. One that never rejects is a
+    /// `future<T>` to the bridge, so a rejection is `err`'s to read (§16).
+    pub fn rejection(&self, e: &Path, cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
+        match e.is_never() {
+            true => self.enum_layout(None, flow),
+            false => self.enum_path(e, cx, flow),
         }
     }
 

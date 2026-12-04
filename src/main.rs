@@ -82,9 +82,9 @@ struct Cli {
     #[arg(long)]
     lib_name: Option<String>,
 
-    /// Side `.d.ts` files whose `@tw-abi` and `@throws` JSDoc tags are
-    /// layered onto the input declarations, matched by declaration and
-    /// member name.
+    /// Side `.d.ts` files whose `@tw-abi`, `@throws` and `@tw-rejects`
+    /// JSDoc tags are layered onto the input declarations, matched by
+    /// declaration and member name.
     ///
     /// Upstream declaration files carry no such tags and editing a
     /// vendored copy does not survive an upgrade. A side file re-declares

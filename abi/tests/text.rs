@@ -521,6 +521,24 @@ fn a_view_of_a_path_headed_by_mut_is_parenthesized() {
 }
 
 #[test]
+fn a_future_that_never_rejects_reads_back() {
+    type_reads_back(Type::Future(
+        Box::new(Type::Scalar(Scalar::Bool)),
+        Path::never(),
+    ));
+    let src = "ir 1;\n\nready(): future<bool, never>;\nquiet(): future<never, never>;\n";
+    let ir = parse(src);
+    let Decl::Member(m) = &ir.items[0] else {
+        panic!()
+    };
+    assert_eq!(
+        m.result,
+        Type::Future(Box::new(Type::Scalar(Scalar::Bool)), Path::never())
+    );
+    assert_eq!(text::print(&ir), src);
+}
+
+#[test]
 fn a_function_result_keeps_its_bare_throws() {
     let function = |result: Type, throws: Option<Path>| {
         Type::Fn(Box::new(FnType {

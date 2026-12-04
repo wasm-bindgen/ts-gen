@@ -1418,6 +1418,9 @@ pub struct FunctionDecl {
     pub overloads: Vec<FunctionOverload>,
     /// Failure-mode info from `@throws` JSDoc. See [`Throws`].
     pub throws: Throws,
+    /// What `@tw-rejects` says the promise it returns rejects with, apart
+    /// from what calling it throws.
+    pub rejects: Throws,
     /// Declared `async`, so calling it never throws synchronously.
     pub async_modifier: bool,
     /// Scope inside this function's body — see [`ClassDecl::body_scope`].
@@ -1434,6 +1437,8 @@ pub struct FunctionOverload {
     /// parameters.
     pub body_scope: crate::parse::scope::ScopeId,
     pub throws: Throws,
+    /// See [`FunctionDecl::rejects`].
+    pub rejects: Throws,
     /// See [`FunctionDecl::async_modifier`].
     pub async_modifier: bool,
     pub doc: Option<String>,
@@ -1593,6 +1598,8 @@ pub struct MethodMember {
     pub doc: Option<String>,
     /// Failure-mode info from `@throws` — see [`Throws`].
     pub throws: Throws,
+    /// See [`FunctionDecl::rejects`].
+    pub rejects: Throws,
     /// See [`FunctionDecl::async_modifier`].
     pub async_modifier: bool,
     /// Scope inside this method's body — child of the enclosing
@@ -1683,6 +1690,8 @@ pub struct StaticMethodMember {
     pub doc: Option<String>,
     /// Failure-mode info from `@throws` — see [`Throws`].
     pub throws: Throws,
+    /// See [`FunctionDecl::rejects`].
+    pub rejects: Throws,
     /// See [`FunctionDecl::async_modifier`].
     pub async_modifier: bool,
     /// Scope inside this static method's body — see

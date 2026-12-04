@@ -2548,7 +2548,7 @@ impl<'a> Gen<'a> {
                 Some((_, TypeDecl::Class(_))) => self.host_ref(r, cx),
                 _ => skip("a type parameter inside an enum"),
             },
-            Type::Future(v, e) if e.is_err() => {
+            Type::Future(v, e) if plain_future(e) => {
                 self.uses_async();
                 Ok(format!("Future<{}>", self.generic_surface(v, cx)?))
             }
@@ -2736,7 +2736,8 @@ impl<'a> Gen<'a> {
                 Ok(self.box_class(t, cx).unwrap_or_else(|_| "externref".into()))
             }
             Type::Future(v, e)
-                if e.is_err() && !matches!(**v, Type::Array(_) | Type::Vec(_) | Type::Tuple(_)) =>
+                if plain_future(e)
+                    && !matches!(**v, Type::Array(_) | Type::Vec(_) | Type::Tuple(_)) =>
             {
                 let value = self.targ_surface(v, cx)?;
                 // `unbox` awaits at the class's `T`, which reads no none.
@@ -2758,7 +2759,7 @@ impl<'a> Gen<'a> {
     fn handle_arg(&self, t: &Type, cx: &Context<'_>) -> bool {
         match t {
             Type::TupleBox(_) | Type::ArrBox(_) | Type::VecBox(_) => true,
-            Type::Future(_, e) => e.is_err(),
+            Type::Future(_, e) => plain_future(e),
             Type::Named(r) => {
                 r.args.is_empty()
                     && matches!(
@@ -3417,7 +3418,7 @@ impl<'a> Gen<'a> {
         flow: Flow,
     ) -> R<std::rc::Rc<EnumLayout>> {
         self.layouts
-            .enum_of(error, cx, flow)
+            .rejection(error, cx, flow)
             .or_else(|e| skip(e.to_string()))
     }
 
@@ -4823,6 +4824,12 @@ fn split_params(key: &str) -> (&str, &str) {
         at
     });
     key.split_at(params_at)
+}
+
+/// Whether a future of this `E` fails with a plain error, as `future<T>`
+/// does: one that never rejects is a `future<T>` to the bridge (§16).
+fn plain_future(e: &Path) -> bool {
+    e.is_err() || e.is_never()
 }
 
 fn is_tparam(p: &Path, cx: &Context<'_>) -> bool {

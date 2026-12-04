@@ -1416,6 +1416,13 @@ impl<'a> Validator<'a> {
     }
 
     fn throws(&self, p: &Path, cx: &Context<'a>, span: Span) {
+        if p.is_never() {
+            self.err(
+                span,
+                "`throws never`: `never` is only a `future`'s error".to_string(),
+            );
+            return;
+        }
         let e = match enums::resolve(&self.symbols, p, cx) {
             Some(e) => e,
             None => {
@@ -1529,7 +1536,7 @@ impl<'a> Validator<'a> {
             }
             Type::Future(v, e) => {
                 self.ty(v, Pos::FutureValue, cx, span);
-                if !e.is_err() {
+                if !e.is_err() && !e.is_never() {
                     self.throws(e, cx, span);
                 }
             }

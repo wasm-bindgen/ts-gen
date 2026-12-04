@@ -450,7 +450,11 @@ fn generate_tokens(
             keyed: false,
             ..Default::default()
         };
-        let mut ir = from_ir::IrDecls::new(ts_gen::lower::lower_with(module, gctx, &opts));
+        let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
+        for ignored in &lowered.ignored_tags {
+            cgctx.warn(ignored.as_str());
+        }
+        let mut ir = from_ir::IrDecls::new(lowered);
         if options.experimental_generic_mono {
             ir.monomorphize();
         }

@@ -32,6 +32,10 @@ pub struct Lowered {
     /// The declarations left out of the IR, which a generator has nothing
     /// to bind.
     pub unlowered: Vec<Unlowered>,
+    /// Those of [`Self::diagnostics`] that say a tag of the input's was
+    /// ignored, which a generator reports wherever the tag is, as the
+    /// parse's warnings of one are.
+    pub ignored_tags: Vec<String>,
     /// Where each parsed type declaration is in the IR, for generators
     /// that still read the parse alongside it.
     pub locations: HashMap<TypeId, Location>,
@@ -532,6 +536,7 @@ pub(crate) struct Lowerer<'a> {
     new_values: HashSet<(String, String)>,
     diagnostics: Vec<String>,
     unlowered: Vec<Unlowered>,
+    ignored_tags: Vec<String>,
 }
 
 /// An inline payload enum named by its first anchor.
@@ -594,6 +599,7 @@ impl<'a> Lowerer<'a> {
             new_values: HashSet::new(),
             diagnostics: Vec::new(),
             unlowered: Vec::new(),
+            ignored_tags: Vec::new(),
         }
     }
 
@@ -665,6 +671,14 @@ impl<'a> Lowerer<'a> {
             name: name.map(Into::into),
             message: message.clone(),
         });
+        self.warn(message);
+    }
+
+    /// [`Self::warn`] of a tag of the input's that is ignored.
+    pub(crate) fn warn_ignored_tag(&mut self, message: String) {
+        if !self.ignored_tags.contains(&message) {
+            self.ignored_tags.push(message.clone());
+        }
         self.warn(message);
     }
 
@@ -884,6 +898,7 @@ impl<'a> Lowerer<'a> {
                 },
                 Some(&f.return_type),
                 &crate::ir::Throws::None,
+                &crate::ir::Throws::None,
                 f.doc.clone(),
                 &cx,
             );
@@ -1083,6 +1098,7 @@ impl<'a> Lowerer<'a> {
             unlowered: IndexSet::<Unlowered>::from_iter(self.unlowered)
                 .into_iter()
                 .collect(),
+            ignored_tags: self.ignored_tags,
             locations,
         }
     }

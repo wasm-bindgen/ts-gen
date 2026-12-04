@@ -266,6 +266,7 @@ fn canonical_spelling() {
             "future<Response, FetchError>",
             "future<Response,FetchError>",
         ),
+        ("future<Response, never>", "future<Response,never>"),
         ("Tuple<str, u16>", "Tuple<str,u16>"),
         ("Vec<u8>", "Vec<u8>"),
         ("Arr<U32>", "Arr<U32>"),

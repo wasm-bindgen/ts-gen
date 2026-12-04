@@ -1,0 +1,100 @@
+// `Loader.Sync`: `@tw-rejects` is ignored, as it doesn't return a `Promise`
+// `Loader.Maybe`: `@tw-rejects` is ignored, as it doesn't return a `Promise`
+ir 1;
+
+class DOMException extends Error {}
+
+interface Loader {
+  plain(): future<bool>;
+  settles(): future<bool, never>;
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  typed(): future<bool, TypeErr>;
+  quiet(): future<bool, never>;
+  /// ## Errors
+  ///
+  /// * `TypeError` — when the load fails
+  rejects(): future<bool, TypeErr>;
+  /// ## Errors
+  ///
+  /// * `RangeError` — on a bad offset
+  /// * `TypeError` — when the load fails
+  both(offset: f64): future<bool, TypeErr> throws RangeErr;
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  onlyRejects(): future<bool, TypeErr>;
+  /// ## Errors
+  ///
+  /// * `RangeError`
+  onlyThrows(): future<bool, never> throws RangeErr;
+  /// ## Errors
+  ///
+  /// * `DOMException` — on a full store
+  /// * `TypeError | RangeError`
+  several(): future<unit, TypeOrRangeOrDOMExceptionErr>;
+  hangs(): future<never, never>;
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  sync(): bool throws;
+  maybe(): future<bool>? throws;
+}
+
+class Session {
+  static open(): future<Session, never>;
+}
+
+ready(): future<bool, never>;
+/// ## Errors
+///
+/// * `TypeError`
+connect(url: str): future<Session, TypeErr>;
+/// ## Errors
+///
+/// * `TypeError`
+connect(url: str, retries: f64): future<Session, never> throws TypeErr;
+
+interface Store {
+  get(key: str): future<str, never>;
+  /// Stores a value.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError` — on a key that isn't a string
+  /// * `DOMException` — when the store is full
+  put(key: str, value: str): future<unit, DOMExceptionErr> throws TypeErr;
+  /// ## Errors
+  ///
+  /// * `RangeError`
+  drop(key: str): future<unit, never> throws RangeErr;
+}
+
+/// ## Errors
+///
+/// * `DOMException`
+openStore(name: str): future<Store, DOMExceptionErr>;
+
+enum TypeErr {
+  @js(TypeError) TypeError(Str);
+  @fallback Error(Str);
+}
+
+enum RangeErr {
+  @js(RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+
+enum TypeOrRangeOrDOMExceptionErr {
+  @js(TypeError) TypeError(Str);
+  @js(RangeError) RangeError(Str);
+  @js(DOMException) DOMException(Str);
+  @fallback Error(Str);
+}
+
+enum DOMExceptionErr extends err {
+  @js(DOMException) DOMException(Str);
+}
+
+class Error {}

@@ -576,6 +576,7 @@ impl Lowerer<'_> {
                     },
                     Some(&m.return_type),
                     &m.throws,
+                    &m.rejects,
                     names::doc(&m.doc),
                     &cx,
                 ))
@@ -592,6 +593,7 @@ impl Lowerer<'_> {
                     },
                     Some(&m.return_type),
                     &m.throws,
+                    &m.rejects,
                     names::doc(&m.doc),
                     &cx,
                 ))
@@ -637,6 +639,7 @@ impl Lowerer<'_> {
                     },
                     None,
                     &c.throws,
+                    &Throws::None,
                     names::doc(&c.doc),
                     &cx,
                 ))
@@ -786,6 +789,7 @@ impl Lowerer<'_> {
             },
             Some(&f.return_type),
             &f.throws,
+            &f.rejects,
             doc,
             &cx,
         ));
@@ -801,6 +805,7 @@ impl Lowerer<'_> {
                 },
                 Some(&o.return_type),
                 &o.throws,
+                &o.rejects,
                 names::doc(&o.doc),
                 &cx,
             ));
@@ -936,6 +941,7 @@ impl Lowerer<'_> {
                 },
                 None,
                 &f.throws,
+                &Throws::None,
                 doc.clone(),
                 &cx,
             );
@@ -1130,6 +1136,7 @@ impl Lowerer<'_> {
         sig: Sig<'_>,
         ret: Option<&TypeRef>,
         throws: &Throws,
+        rejects: &Throws,
         doc: Option<String>,
         cx: &Tcx,
     ) -> Vec<Overload> {
@@ -1137,9 +1144,10 @@ impl Lowerer<'_> {
             Form::Method(_) => self.keyed_sig(&sig, ret, cx),
             _ => None,
         };
+        let fails = (throws, rejects);
         let Some((params, kret, keys)) = keyed else {
             let none = Vec::new();
-            return self.callable_as(form, is_static, tparams, sig, ret, throws, doc, cx, none);
+            return self.callable_as(form, is_static, tparams, sig, ret, fails, doc, cx, none);
         };
         // The evaluated reading declares the enums an erasing reading of
         // the keyed one names.
@@ -1149,19 +1157,21 @@ impl Lowerer<'_> {
         };
         let said = self.diagnostics.len();
         let left_out = self.unlowered.len();
+        let ignored = self.ignored_tags.len();
         self.callable_as(
             form.clone(),
             is_static,
             tparams,
             evaluated,
             ret,
-            throws,
+            fails,
             doc.clone(),
             cx,
             Vec::new(),
         );
         self.diagnostics.truncate(said);
         self.unlowered.truncate(left_out);
+        self.ignored_tags.truncate(ignored);
         self.keyed = keys.iter().map(|k| k.name.clone()).collect();
         let written = Sig {
             params: &params,
@@ -1169,7 +1179,7 @@ impl Lowerer<'_> {
         };
         let kret = kret.as_ref();
         let out = self.callable_as(
-            form, is_static, tparams, written, kret, throws, doc, cx, keys,
+            form, is_static, tparams, written, kret, fails, doc, cx, keys,
         );
         self.keyed.clear();
         out
@@ -1237,7 +1247,8 @@ impl Lowerer<'_> {
         plain.then_some((params, ret, keys))
     }
 
-    /// [`Self::callable`], with `keys` among its type parameters.
+    /// [`Self::callable`], with `keys` among its type parameters, and
+    /// what it throws and its promise rejects with as `fails`.
     #[allow(clippy::too_many_arguments)]
     fn callable_as(
         &mut self,
@@ -1246,7 +1257,7 @@ impl Lowerer<'_> {
         tparams: &[TypeParam],
         sig: Sig<'_>,
         ret: Option<&TypeRef>,
-        throws: &Throws,
+        (throws, rejects): (&Throws, &Throws),
         doc: Option<String>,
         cx: &Tcx,
         keys: Vec<abi::TypeParam>,
@@ -1329,19 +1340,40 @@ impl Lowerer<'_> {
             Throws::Type(t) => Some(self.throws_enum(t, cx)),
             _ => None,
         };
+        let rejection = match (rejects, &result) {
+            (Throws::None, _) => None,
+            (Throws::Type(t), abi::Type::Future(..)) => Some(self.throws_enum(t, cx)),
+            (Throws::Never, abi::Type::Future(..)) => Some(abi::Path::never()),
+            _ => {
+                self.warn_ignored_tag(format!(
+                    "{}: `@tw-rejects` is ignored, as it doesn't return a `Promise`",
+                    cx.location()
+                ));
+                None
+            }
+        };
         // A `never` return always throws, whatever `@throws` says. A
-        // promise's `@throws` names its rejections.
+        // promise's `@throws` names its rejections, unless `@tw-rejects`
+        // does: then it's what the call itself throws.
         let throws = match (throws, &mut result) {
             _ if matches!(ret, Some(TypeRef::Never)) => {
                 Some(specific.unwrap_or_else(abi::Path::err))
             }
-            (Throws::Never, _) => None,
-            (_, abi::Type::Future(_, e)) => {
-                if let Some(s) = specific {
-                    *e = s;
+            (_, abi::Type::Future(_, e)) => match rejection {
+                Some(r) => {
+                    *e = r;
+                    specific
                 }
-                None
-            }
+                None => {
+                    match (specific, throws) {
+                        (Some(s), _) => *e = s,
+                        (None, Throws::Never) => *e = abi::Path::never(),
+                        _ => {}
+                    }
+                    None
+                }
+            },
+            (Throws::Never, _) => None,
             _ => Some(specific.unwrap_or_else(abi::Path::err)),
         };
         let js_name = match &form {

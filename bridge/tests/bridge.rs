@@ -903,6 +903,7 @@ fixtures! {
     jspi_terminated => "jspi-terminated",
     rest_callbacks => "rest-callbacks",
     never => "never",
+    never_rejects => "never-rejects",
     constructor_values => "constructor-values",
     unit => "unit",
     table_alloc => "table-alloc",
