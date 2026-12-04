@@ -355,11 +355,6 @@ pub fn generate_variable(
         form: super::ir_callables::Form::Variable,
     };
     if let Some(cgctx) = cgctx {
-        // Construct signatures the IR leaves out aren't bound, whether
-        // the rest are constructors or the variable is a value.
-        if !decl.constructs.is_empty() {
-            super::ir_callables::reported(cgctx, &site, &decl.js_name);
-        }
         if let Some(targets) = construct_targets(decl, js_namespace, cgctx) {
             return generate_constructs(decl, &targets, ctx, cgctx, js_namespace);
         }

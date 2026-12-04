@@ -24,10 +24,6 @@ pub struct IrDecls {
     ids: HashMap<Location, TypeId>,
     /// See [`ir_types::synthesised_names`].
     names: HashMap<Location, String>,
-    /// What the lowering left out of the IR, and those of its warnings
-    /// already repeated.
-    unlowered: Vec<ts_gen::lower::Unlowered>,
-    repeated: RefCell<HashSet<usize>>,
     /// Whether the bindings are per monomorphization.
     mono: bool,
     pub families: super::families::Families,
@@ -67,8 +63,6 @@ impl IrDecls {
             locations: lowered.locations,
             ids,
             names,
-            unlowered: lowered.unlowered,
-            repeated: RefCell::default(),
             mono: false,
             families: Default::default(),
             why: RefCell::default(),
@@ -459,78 +453,6 @@ impl IrDecls {
             Some(!members.is_empty())
         })
         .unwrap_or(false)
-    }
-
-    /// The lowering's warnings for leaving `name` out of the IR at `site`,
-    /// each given once; `None` when it reported none. `name` is the
-    /// declaration's own, not one its module exports it as. A member a
-    /// class inherits is its parent's.
-    pub fn unlowered(&self, site: &ir_callables::Site<'_>, name: &str) -> Option<Vec<&str>> {
-        use ir_callables::Form;
-        // The path by its public name, then as written, as `members` reads it.
-        [true, false].into_iter().find_map(|public| {
-            let at = Location {
-                module: site.module.map(Into::into),
-                path: self.local_path(site, public),
-            };
-            match site.form {
-                Form::Get | Form::Set | Form::Method => {
-                    self.inherited_unlowered(&self.symbols(), &at, name, &mut Vec::new())
-                }
-                _ => self.unlowered_at(&at, Some(name)),
-            }
-        })
-    }
-
-    /// The lowering's warnings for what it left out of the declaration
-    /// `id` that nothing binds by name, each given once.
-    pub fn unnamed_unlowered(&self, id: TypeId) -> Vec<&str> {
-        let at = self.locations.get(&id);
-        at.and_then(|at| self.unlowered_at(at, None))
-            .unwrap_or_default()
-    }
-
-    fn unlowered_at(&self, owner: &Location, name: Option<&str>) -> Option<Vec<&str>> {
-        let found: Vec<(usize, &str)> = self
-            .unlowered
-            .iter()
-            .enumerate()
-            .filter(|(_, u)| u.owner == *owner && u.name.as_deref() == name)
-            .map(|(i, u)| (i, u.message.as_str()))
-            .collect();
-        let mut repeated = self.repeated.borrow_mut();
-        (!found.is_empty()).then(|| {
-            let new = found.into_iter().filter(|(i, _)| repeated.insert(*i));
-            new.map(|(_, message)| message).collect()
-        })
-    }
-
-    /// [`Self::unlowered_at`] the class at `at`, else the nearest parent
-    /// it was left out of.
-    fn inherited_unlowered(
-        &self,
-        symbols: &Symbols<'_>,
-        at: &Location,
-        name: &str,
-        seen: &mut Vec<Location>,
-    ) -> Option<Vec<&str>> {
-        if seen.contains(at) {
-            return None;
-        }
-        seen.push(at.clone());
-        if let Some(found) = self.unlowered_at(at, Some(name)) {
-            return Some(found);
-        }
-        let (class, namespace) = at.path.split_last()?;
-        let items = self.container(at.module.as_deref(), namespace)?;
-        let class = items.iter().find_map(|d| match d {
-            abi::Decl::Class(c) if &c.name == class => Some(c),
-            _ => None,
-        })?;
-        class.extends.iter().find_map(|r| {
-            let (parent, _) = symbols.resolve_decl(&r.path, &at.context())?;
-            self.inherited_unlowered(symbols, &parent, name, seen)
-        })
     }
 
     /// `site`'s path as the IR declares it: `public` reads its first name

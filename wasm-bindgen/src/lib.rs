@@ -445,8 +445,14 @@ fn generate_tokens(
     let lib_name = module.lib_name.as_deref();
     let (tokens, mut diagnostics) =
         tokens_from_ir(lowered.ir, Some(keyed), lib_name, externals, &options)?;
-    for ignored in &lowered.ignored_tags {
-        diagnostics.warn(ignored.as_str());
+    // The producer's warnings of what it left out, printed here only while
+    // this entry lowers.
+    let mut said = HashSet::new();
+    let left_out = lowered.unlowered.iter().map(|u| &u.message);
+    for message in left_out.chain(&lowered.ignored_tags) {
+        if said.insert(message) {
+            diagnostics.warn(message.as_str());
+        }
     }
     Ok((tokens, diagnostics))
 }
@@ -1300,7 +1306,6 @@ impl<'d> ModTree<'d> {
                 ModEntry::Item(id, decl, js_namespace) => {
                     cgctx.emit_path.replace(path.clone());
                     cgctx.current_decl.set(Some(*id));
-                    ir_callables::report_unnamed(cgctx, *id);
                     items.extend(if js_namespace.is_empty() {
                         generate_declaration(*id, decl, cgctx, &mut value_names)
                     } else {

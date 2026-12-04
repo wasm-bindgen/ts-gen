@@ -146,7 +146,7 @@ fn bind(
         return Vec::new();
     };
     let skip = |reason: Option<String>| {
-        if warns && !left_out(cgctx, &site, callable.js_name, Some(scope)) {
+        if warns {
             // An accessor is named with its form, as its getter is.
             let at = match setter {
                 Some(_) => format!("`{}` ({:?})", site.at(callable.js_name), site.form),
@@ -182,10 +182,6 @@ fn bind(
                 p.slice_mode = Some(ts_gen_model::ir::SliceModeHint::Copy);
             }
         }
-    }
-    // The overloads the lowering left out of those bound here.
-    if warns {
-        reported(cgctx, &site, callable.js_name);
     }
     if overloads.iter().any(|o| {
         !o.fills.is_empty()
@@ -1000,65 +996,15 @@ pub fn unread(
         Some(_) => return false,
         None => ir.why(),
     };
-    if !left_out(c, &site, js_name, Some(scope)) {
-        let at = site.at(js_name);
-        c.warn(match why {
-            Some(reason) => format!("`{at}` ({:?}): no binding for {reason}; skipped", site.form),
-            None => format!(
-                "`{at}` ({:?}): the IR declares no such member; skipped",
-                site.form
-            ),
-        });
-    }
+    let at = site.at(js_name);
+    c.warn(match why {
+        Some(reason) => format!("`{at}` ({:?}): no binding for {reason}; skipped", site.form),
+        None => format!(
+            "`{at}` ({:?}): the IR declares no such member; skipped",
+            site.form
+        ),
+    });
     true
-}
-
-/// Whether the lowering reported leaving `js_name` out of the IR at
-/// `site`. Its warning is repeated, once, where the binding would be.
-pub(crate) fn reported(cgctx: &CodegenContext<'_>, site: &Site<'_>, js_name: &str) -> bool {
-    use ts_gen_model::ir::TypeKind;
-    // The lowering names a constructor so, and a function or variable by
-    // its own name where the site has the one its module exports it as.
-    let own = cgctx
-        .current_decl
-        .get()
-        .map(|id| &cgctx.gctx.get_type(id).kind);
-    let name = match (site.form, own) {
-        (Form::Constructor, _) => "constructor",
-        (Form::Function, Some(TypeKind::Function(f))) => &f.js_name,
-        (Form::Variable, Some(TypeKind::Variable(v))) => &v.js_name,
-        _ => js_name,
-    };
-    let found = cgctx.ir.as_ref().and_then(|ir| ir.unlowered(site, name));
-    for message in found.iter().flatten() {
-        cgctx.warn(*message);
-    }
-    found.is_some()
-}
-
-/// Whether the lowering's warning stands for the generator's at `site`: it
-/// reported leaving `js_name` out, and the IR declares nothing of it
-/// there. Overloads left out in part are skipped whole, beyond its report.
-fn left_out(
-    cgctx: &CodegenContext<'_>,
-    site: &Site<'_>,
-    js_name: &str,
-    scope: Option<ScopeId>,
-) -> bool {
-    let reported = reported(cgctx, site, js_name);
-    let ir = cgctx.ir.as_ref();
-    let declared =
-        scope.is_none_or(|s| ir.is_some_and(|ir| ir.declares(cgctx.gctx, site, js_name, s)));
-    reported && !declared
-}
-
-/// Repeat the lowering's warnings for what it left out of the declaration
-/// `id`, being emitted, that no binding is named for.
-pub(crate) fn report_unnamed(cgctx: &CodegenContext<'_>, id: ts_gen_model::context::TypeId) {
-    let found = cgctx.ir.as_ref().map(|ir| ir.unnamed_unlowered(id));
-    for message in found.iter().flatten() {
-        cgctx.warn(*message);
-    }
 }
 
 /// What the getter `js_name` at `site` reads.
@@ -1116,8 +1062,6 @@ pub(crate) fn mentions(t: &TypeRef, f: &impl Fn(&TypeRef) -> bool) -> bool {
 mod tests {
     use crate::{generate_with_diagnostics, ExportSpec, GenerateOptions};
 
-    const NEVER: &str = "is `never`, so the overload is uncallable and isn't lowered";
-
     /// The generator's warnings for `src`, under `exports` when any.
     fn warnings(src: &str, exports: &[ExportSpec]) -> Vec<String> {
         let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
@@ -1125,99 +1069,6 @@ mod tests {
         let (_, diagnostics) = generate_with_diagnostics(&module, &gctx, &options).unwrap();
         let messages = diagnostics.diagnostics.into_iter().map(|d| d.message);
         messages.collect()
-    }
-
-    #[test]
-    fn a_member_left_out_is_reported_once_where_it_is_bound() {
-        let src = r#"
-            interface Named { name: string }
-            interface Tagged { tag?: never; mark(x: never): void }
-            interface Both extends Named, Tagged { id: number }
-            declare class Holder { constructor(x: never); static none: never }
-            declare const nothing: never;
-            declare namespace Deep { function refuse(x: never): void }
-            declare class Merged {}
-            declare namespace Merged { const blank: never }
-        "#;
-        // `Both` declares the members of `Tagged`, which is where they
-        // were left out.
-        let all = warnings(src, &[]);
-        assert_eq!(
-            all,
-            [
-                "`Tagged.tag: never` holds no value, so it is not lowered".to_string(),
-                format!("`Tagged.Mark`: parameter `x` {NEVER}"),
-                format!("`Holder.New`: parameter `x` {NEVER}"),
-                "`Holder.none: never` holds no value, so it is not lowered".to_string(),
-                "`nothing: never` holds no value, so it is not lowered".to_string(),
-                format!("`Refuse`: parameter `x` {NEVER}"),
-                "`blank: never` holds no value, so it is not lowered".to_string(),
-            ]
-        );
-        let only = |name: &str| warnings(src, &[ExportSpec::Decl(name.to_string())]);
-        assert_eq!(only("Named"), [] as [&str; 0]);
-        assert_eq!(only("Both"), all[..2]);
-        assert_eq!(
-            only("Deep.refuse"),
-            [format!("`Refuse`: parameter `x` {NEVER}")]
-        );
-    }
-
-    #[test]
-    fn a_module_member_left_out_is_found_under_its_own_name() {
-        let src = r#"
-            declare module "m" {
-                const _hidden: never;
-                function _refuse(x: never): void;
-                class _Holder { static none: never }
-                export { _hidden as shown, _refuse as refuse, _refuse as deny, _Holder as Holder };
-            }
-        "#;
-        assert_eq!(
-            warnings(src, &[ExportSpec::Module("m".to_string())]),
-            [
-                "`_hidden: never` holds no value, so it is not lowered".to_string(),
-                format!("`Refuse`: parameter `x` {NEVER}"),
-                "`_Holder.none: never` holds no value, so it is not lowered".to_string(),
-            ]
-        );
-    }
-
-    #[test]
-    fn overloads_left_out_in_part_bind_the_rest_with_the_lowering_warning() {
-        let src = r#"
-            interface Picker { pick(x: never): void; pick(x: string): void }
-        "#;
-        assert_eq!(
-            warnings(src, &[]),
-            [format!("`Picker.Pick`: parameter `x` {NEVER}")]
-        );
-        assert_eq!(bindings(&bound(src), "pick"), ["pick"]);
-    }
-
-    #[test]
-    fn what_no_binding_names_is_reported_with_its_declaration() {
-        let src = r#"
-            interface Keyed { [key: symbol]: string; label: string }
-            interface Stub { get(): string }
-            type Wrap = Stub;
-            declare const Wrap: { new (x: never): Stub };
-            type Other = string;
-            declare const Other: { new (): string };
-            interface Unrelated { x: string }
-        "#;
-        let only = |name: &str| warnings(src, &[ExportSpec::Decl(name.to_string())]);
-        assert_eq!(
-            only("Keyed"),
-            ["`Keyed[symbol]`: an index signature keyed by neither string nor number is not lowered"]
-        );
-        assert_eq!(only("Wrap"), [format!("`Stub.New`: parameter `x` {NEVER}")]);
-        assert_eq!(
-            only("Other"),
-            ["`Other`: construct signatures returning other than a class or interface are not lowered"]
-        );
-        assert_eq!(only("Unrelated"), [] as [&str; 0]);
-        assert_eq!(only("Stub"), [] as [&str; 0]);
     }
 
     #[test]
