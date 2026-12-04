@@ -3,7 +3,7 @@
 
 import { Future } from 'zena:async';
 import { ArrayBuffer, __tw_any_out, __tw_promise, __tw_promise_null } from "./unwind.zena";
-import { after, anyNull, anyValue, before, mistypedValue, mistypedValueAs, noAny, noNumber, noReference, nullAny, nullReference, nullReferenceAs, nullSettles, nullValue, nullValueOf, optionalValue, optionalValueAs, optionalValueOf, sync, threeStates, typedAfter } from "./app.zena";
+import { after, anyNull, anyValue, before, mistypedValue, mistypedValueAs, noAny, noNumber, noReference, nullAny, nullReference, nullReferenceAs, nullSettles, nullValue, nullValueAs, nullValueOf, optionalValue, optionalValueAs, optionalValueOf, sync, threeStates, typedAfter } from "./app.zena";
 
 @export("sync()", "tw")
 export function __export_sync(): String {
@@ -62,6 +62,12 @@ export function __export_optionalValueOf(): externref {
 @export("nullValue()", "tw")
 export function __export_nullValue(): externref {
   let result: Future<String> = nullValue();
+  return __tw_promise<String>(result);
+}
+
+@export("nullValueAs()", "tw")
+export function __export_nullValueAs(): externref {
+  let result: Future<String> = nullValueAs();
   return __tw_promise<String>(result);
 }
 

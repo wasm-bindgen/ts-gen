@@ -3,7 +3,7 @@
 import { Future } from 'zena:async';
 import { Option, Some, None, none, some } from 'zena:core';
 import {
-  boom, later, typed, mistyped, mistypedAs, maybe, maybeAs, maybeOf, orNull, orNullOf, anyOf, pick, which,
+  boom, later, typed, mistyped, mistypedAs, maybe, maybeAs, maybeOf, orNull, orNullAs, orNullOf, anyOf, pick, which,
   ArrayBuffer, KV, bufferAs, anyOrNull, settled, settledOf, settledAs, settledBy, settledByOf,
   ErrException, ErrArm,
   TypeErrException, TypeErrArm,
@@ -121,6 +121,20 @@ export async function nullValue(): Future<String> {
   } catch (e) {
     if (e is ErrException && e.arm == ErrArm.TypeError) {
       return `${none}, ${some}, err's TypeError`;
+    }
+    return "another error";
+  }
+}
+
+export async function nullValueAs(): Future<String> {
+  let none = shown(await orNullAs(0.0));
+  let some = shown(await orNullAs(2.0));
+  try {
+    await orNullAs(-1.0);
+    return "returned";
+  } catch (e) {
+    if (e is TypeErrException && e.arm == TypeErrArm.TypeError) {
+      return `${none}, ${some}, TypeErr's TypeError`;
     }
     return "another error";
   }

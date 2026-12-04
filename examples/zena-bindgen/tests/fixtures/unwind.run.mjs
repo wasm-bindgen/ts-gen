@@ -16,7 +16,7 @@ globalThis.mistyped = globalThis.mistypedAs = () =>
   new Promise((resolve) => setTimeout(resolve, 1, 'text'));
 globalThis.maybe = globalThis.maybeAs = globalThis.maybeOf = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? 'text' : n));
-globalThis.orNull = globalThis.orNullOf = (n) =>
+globalThis.orNull = globalThis.orNullAs = globalThis.orNullOf = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? null : n));
 const buffer = (key) =>
   new Promise((resolve) =>
