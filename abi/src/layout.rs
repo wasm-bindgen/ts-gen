@@ -472,6 +472,8 @@ pub enum ArgOf {
     Param(String),
     Class {
         path: String,
+        /// The lib that declares it, as [`Host::Class`] has it.
+        lib: Option<usize>,
         interface: bool,
         args: Vec<TypeArg>,
     },
@@ -1204,6 +1206,7 @@ impl<'a> Layouts<'a> {
                 Some(Target::TypeParam) => ArgOf::Param(r.path.segments[0].clone()),
                 Some(Target::Decl(loc, TypeDecl::Class(c))) => ArgOf::Class {
                     path: location(loc),
+                    lib: self.keys.symbols.lib_of(&r.path, cx),
                     interface: c.kind == ClassKind::Interface,
                     args: self.type_args(&r.args, cx),
                 },

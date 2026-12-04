@@ -126,6 +126,8 @@ pub struct Symbols<'a> {
 
 /// One IR's declarations.
 struct Unit<'a> {
+    /// Its `lib` name: none for an IR that isn't a lib.
+    name: Option<&'a str>,
     types: HashMap<Location, (Location, TypeDecl<'a>)>,
     /// The `@js(name)`, if it has one, of each declaration, namespaces
     /// included.
@@ -200,6 +202,7 @@ impl<'a> Symbols<'a> {
 
     fn unit(&mut self, ir: &'a Ir, scope: Vec<usize>) {
         self.units.push(Unit {
+            name: ir.lib.as_deref(),
             types: HashMap::new(),
             renames: HashMap::new(),
             scope,
@@ -219,6 +222,12 @@ impl<'a> Symbols<'a> {
     /// itself, and for a path that names no declaration.
     pub fn lib_of(&self, path: &Path, cx: &Context<'_>) -> Option<usize> {
         self.decl(path, cx).and_then(|(lib, _)| lib)
+    }
+
+    /// The name of a lib, by its place among the libs the IR resolves
+    /// against ([`Symbols::lib_of`]).
+    pub fn lib_name(&self, lib: usize) -> Option<&'a str> {
+        self.units.get(lib + 1).and_then(|u| u.name)
     }
 
     /// Where the types inside the declaration `path` names in `cx` are

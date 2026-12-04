@@ -183,6 +183,25 @@ fn a_libs_declarations_lower_as_the_libs() {
     assert_eq!(at(kind, "kind"), &Json::Str("enum".into()));
     assert_eq!(at(kind, "wire"), &wire(&["i32"]));
     assert_eq!(at(&shadowing, "libs[0].decls"), at(&plain, "libs[0].decls"));
+    // A reference says which IR declares what it names: the lib by its
+    // name, and the IR itself by none.
+    let std = Json::Str("std".into());
+    assert_eq!(at(g, "sig.params[0].repr.enum.lib"), &std);
+    assert_eq!(at(kind, "enum.lib"), &std);
+    let lib = text::parse("ir 1;\nlib std;\n\nclass Kind {}\n\nclass List<T> {}\n").unwrap();
+    let ir = text::parse(
+        "ir 1;\nwith std;\n\nclass Kind {}\n\nenum Own { A(Kind); B(str); }\n\n\
+         f(k: Kind, o: Own): List<Kind>;\n\ng(l: List<List<F64>>);\n",
+    )
+    .unwrap();
+    let j = json::lower_with(&ir, &[&lib], &Profile::all_linear());
+    let f = member(&j, "f(Kind,Own)");
+    assert_eq!(at(f, "sig.params[0].repr.lib"), &Json::Null);
+    assert_eq!(at(f, "sig.params[1].repr.enum.lib"), &Json::Null);
+    assert_eq!(at(f, "sig.results[0].repr.lib"), &std);
+    assert_eq!(at(f, "sig.results[0].repr.args[0].lib"), &Json::Null);
+    let g = member(&j, "g(List<List<F64>>)");
+    assert_eq!(at(g, "sig.params[0].repr.args[0].lib"), &std);
 }
 
 #[test]
