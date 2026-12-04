@@ -364,6 +364,7 @@ export extension class Square on externref {
       __Square_side2((this as externref), value);
     }
   }
+  new() : super(__Square_new());
 }
 
 export extension class Record<V> on externref {
@@ -432,6 +433,9 @@ declare function __Corner2_new(): externref;
 
 @external("tw:js/global", "Corner2#get:origin()", "tw")
 declare function __Corner2_origin(p0: externref): Point;
+
+@external("shapes", "Square.new()", "tw")
+declare function __Square_new(): externref;
 
 @external("shapes", "Square#get:side()", "tw")
 declare function __Square_side(p0: externref): f64;

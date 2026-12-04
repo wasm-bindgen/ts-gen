@@ -23,6 +23,10 @@ external fun ret_f64(): Double
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun read(): Int
 
+/** store Entry.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Entry_new(): JsAny?
+
 /** store Entry#get:key() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Entry_get_key(p0: JsAny?): JsAny?
@@ -43,6 +47,10 @@ external fun open_str(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun connect_store_Store(p0: JsAny?)
 
+/** client Local.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Local_new(): JsAny?
+
 /** client Local#set:x(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Local_set_x_f64(p0: JsAny?, p1: Double)
@@ -54,6 +62,10 @@ external fun Local_get_x(p0: JsAny?): Double
 /** client local() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun local(): JsAny?
+
+/** steps StepConfig.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun StepConfig_new(): JsAny?
 
 /** steps StepConfig#get:retries() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -70,6 +82,10 @@ external fun step_steps_StepConfig(p0: JsAny?)
 /** steps Runner#run() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Runner_run(p0: JsAny?)
+
+/** steps StepConfigRetries.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun StepConfigRetries_new(): JsAny?
 
 /** steps StepConfigRetries#set:limit(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

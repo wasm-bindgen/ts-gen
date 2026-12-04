@@ -191,6 +191,12 @@ interface Disc {
         }
     }
     assert_eq!(ctors(&ir), want);
+    // An object constructor needs no JS value of its declaration (§5).
+    let hidden = text::parse(
+        "ir 1;\nmodule \"m\" { interface H { @js(object = { a = a }) new(a: u8); get a(): u8; } }",
+    )
+    .unwrap();
+    assert_eq!(ctors(&hidden), ["H.new(u8)"]);
 }
 
 fn class<'a>(ir: &'a Ir, name: &str) -> &'a Class {

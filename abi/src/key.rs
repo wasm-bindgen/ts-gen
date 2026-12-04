@@ -439,8 +439,10 @@ impl<'a> Keys<'a> {
                     let statics = reachable(owner[0]);
                     for m in &c.members {
                         let instance = !m.is_static && !matches!(m.kind, MemberKind::New(_));
-                        // A constructor through another value reaches that.
-                        let through = m.meta.attrs.js.new_value().is_some();
+                        // A constructor through another value reaches that,
+                        // and an object constructor needs none.
+                        let js = &m.meta.attrs.js;
+                        let through = js.new_value().is_some() || js.object().is_some();
                         if !instance && !statics && !through {
                             continue;
                         }

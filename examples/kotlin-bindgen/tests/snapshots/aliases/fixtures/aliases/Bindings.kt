@@ -186,6 +186,11 @@ fun Corner2(): Corner2 {
     return r0!!.unsafeCast<Corner2>()
 }
 
+fun Square(): Square {
+    val r0 = fixtures.aliases.flat.Square_new()
+    return r0!!.unsafeCast<Square>()
+}
+
 object Geo {
     fun path(): JsArray<JsAny?> {
         val r0 = try { fixtures.aliases.flat.Geo_path() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }

@@ -111,6 +111,10 @@ external fun Corner2_new(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Corner2_get_origin(p0: JsAny?): JsAny?
 
+/** shapes Square.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Square_new(): JsAny?
+
 /** shapes Square#set:side(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Square_set_side_f64(p0: JsAny?, p1: Double)
