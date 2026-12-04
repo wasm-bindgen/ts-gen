@@ -1321,7 +1321,7 @@ class EventListenerOrEventListenerObjectWire(val arm: Int, val s0: JsAny?)
 
 fun encodeEventListenerOrEventListenerObject(v: EventListenerOrEventListenerObject?): EventListenerOrEventListenerObjectWire = when (v) {
     null -> EventListenerOrEventListenerObjectWire(0, null)
-    is EventListenerOrEventListenerObject.EventListener -> throw UnsupportedOperationException("a JS function passed back to JS")
+    is EventListenerOrEventListenerObject.EventListener -> EventListenerOrEventListenerObjectWire(1, v.value.toJsReference())
     is EventListenerOrEventListenerObject.EventListenerObject -> EventListenerOrEventListenerObjectWire(2, v.value)
 }
 
@@ -1361,7 +1361,7 @@ class EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(val arm: In
 
 fun encodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(v: EventListenerOrEventListenerObjectMessageEventOrCloseEvent?): EventListenerOrEventListenerObjectMessageEventOrCloseEventWire = when (v) {
     null -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(0, null)
-    is EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListener -> throw UnsupportedOperationException("a JS function passed back to JS")
+    is EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListener -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(1, v.value.toJsReference())
     is EventListenerOrEventListenerObjectMessageEventOrCloseEvent.EventListenerObject -> EventListenerOrEventListenerObjectMessageEventOrCloseEventWire(2, v.value)
 }
 

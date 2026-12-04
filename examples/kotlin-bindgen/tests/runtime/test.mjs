@@ -5,8 +5,10 @@
 // a box's none, ref.null, written as each node's default, a suspend lambda
 // as a callback's and a parameter's future, arrays copied each way, a
 // hinted view written into, a spread parameter as a vararg, host type
-// arguments kept typed, a future whose value is no `T`, and a cancelled
-// future awaited to its rejection.
+// arguments kept typed, a future whose value is no `T`, a cancelled
+// future awaited to its rejection, and a Kotlin lambda given where no
+// parameter takes it: as an arm of an enum's box, in a callback's result,
+// in an `Arr` and as the value an export's future resolves with.
 // Prints one line per call.
 import { readFileSync } from 'node:fs';
 const seen = [];
@@ -16,6 +18,13 @@ globalThis.Shelf = class {
   first() { return this.items[0]; }
 };
 globalThis.random = (buf) => { buf.fill(7); };
+// (module (import "env" "answer" (func (result i32))) (func (export "run") (result i32) call 0))
+const answering = new WebAssembly.Module(Uint8Array.from([
+  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f,
+  0x02, 0x0e, 0x01, 0x03, 0x65, 0x6e, 0x76, 0x06, 0x61, 0x6e, 0x73, 0x77, 0x65, 0x72, 0x00, 0x00,
+  0x03, 0x02, 0x01, 0x00, 0x07, 0x07, 0x01, 0x03, 0x72, 0x75, 0x6e, 0x00, 0x01,
+  0x0a, 0x06, 0x01, 0x04, 0x00, 0x10, 0x00, 0x0b,
+]));
 globalThis.ext = {
   shelf: () => new Shelf('word'),
   stock: async (item) => new Shelf(item),
@@ -34,6 +43,10 @@ globalThis.ext = {
   wrong: async () => 7,
   wrongBusy: async () => 7,
   hang: (signal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new RangeError('stopped')))),
+  imports: () => ({}),
+  instantiate: (env) => String(new WebAssembly.Instance(answering, { env }).exports.run()),
+  ask: (f, x) => { const r = f(x); return typeof r === 'function' ? String(r(20)) : r; },
+  each: (fs, x) => fs.map((f) => f(x, 'b')).join(','),
 };
 import { importObject } from './probe.import-object.mjs';
 import { instantiate, probe, spillEmpty, Counter } from './bridge.js';
@@ -86,5 +99,9 @@ lines.push(`attempt: ${await probe.attempt()}`);
 lines.push(`generic: ${await probe.generic()}`);
 lines.push(`mistaken: ${await probe.mistaken()}`);
 lines.push(`cancelled: ${await probe.cancelled()}`);
+lines.push(`imports: ${probe.imports()}`);
+lines.push(`reply: ${probe.reply()}`);
+lines.push(`boxed callbacks: ${probe.boxedCallbacks()}`);
+lines.push(`resolved callback: ${(await probe.resolvedCallback())(4)}`);
 lines.push(`spill empty: ${spillEmpty()}`);
 process.stdout.write(lines.join('\n') + '\n');

@@ -50,6 +50,14 @@ fun Map<String, Any?>.bool(k: String): Boolean = this[k] as? Boolean ?: false
 fun Map<String, Any?>.long(k: String): Long = this[k] as? Long ?: throw JsonError("expected a number for $k")
 fun Map<String, Any?>.strs(k: String): List<String> = list(k).map { it as String }
 
+/**
+ * A `boxed` or a `resolved`: what the language gives where a function
+ * makes that differ from what JS gives. One that holds an `error` has no
+ * layout, and is [Unsupported].
+ */
+fun Map<String, Any?>.given(k: String): Map<String, Any?>? =
+    (this[k] as Map<*, *>?)?.obj(k)?.also { g -> g.strOrNull("error")?.let { throw Unsupported(it) } }
+
 /** A type parameter; [default] is its default's layout, the type it erases to. */
 class TParam(val name: String, val default: Repr?) {
     companion object {
@@ -98,6 +106,7 @@ class DeclL(
     /** Each base's type arguments; empty when no base has any. */
     val extendsArgs: List<List<TArg>>,
     val doc: String?,
+    /** An enum's layout, as JS gives it. */
     val enum: EnumL?,
     /** An alias's layout, when it has no type parameters. */
     val repr: Repr?,
@@ -108,6 +117,9 @@ class DeclL(
     /** The decl's own JSON, for an enum's layout as a [Repr]'s. */
     val raw: Map<String, Any?>,
 ) {
+    /** An enum's layout as `tw:box` takes it, a function arm the language's: `boxed`, else `layout`. */
+    val boxed get() = raw.given("boxed") ?: raw.obj("layout")
+
     companion object {
         fun from(m: Map<String, Any?>) = DeclL(
             m.str("kind"),
@@ -303,7 +315,11 @@ class Repr(
     /** A host class's type arguments; empty when the reference has none. */
     val args get() = TArg.list(m["args"])
     val inner get() = Repr.from(m.obj("inner"))
+    /** What `tw:box` takes, where it isn't [inner]: each function in it the language's. */
+    val boxed get() = m.given("boxed")?.let { Repr.from(it) }
     val value get() = Repr.from(m.obj("value"))
+    /** What `resolve<T>` takes: [value], with each function in it the language's. */
+    val resolved get() = m.given("resolved")?.let { Repr.from(it) } ?: value
     val handleClass get() = m.str("class")
     val fnParams get() = m.list("params").map { Repr.from(it.obj("param")) }
     val fnResult get() = Repr.from(m.obj("result"))

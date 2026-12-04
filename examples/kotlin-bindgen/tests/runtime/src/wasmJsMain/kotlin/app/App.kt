@@ -3,11 +3,15 @@ package app
 
 import probe.Err
 import probe.ErrException
+import probe.ExportValue
+import probe.ImportValue
 import probe.Listener
 import probe.Mode
 import probe.ProbeError
 import probe.ProbeErrorException
+import probe.Reply
 import probe.first
+import probe.setAt
 import probe.toCounter
 import probe.toFnUIntToUInt
 import probe.toJs
@@ -147,4 +151,30 @@ suspend fun probe_cancelled(): String {
     } catch (e: ErrException) {
         "rejected (${e.message})"
     }
+}
+
+/**
+ * A `Record` of import values is an erased position, so a function among
+ * them crosses as its enum's box: the instance calls the Kotlin lambda.
+ */
+fun probe_imports(): String {
+    val env = probe.ext.imports()
+    env.setAt("answer", ImportValue.ExportValue(ExportValue.Fn { 42.toJsNumber() }).toJs())
+    return probe.ext.instantiate(env)
+}
+
+/** A callback's result is an enum, whose function arm is a Kotlin lambda too. */
+fun probe_reply(): String =
+    probe.ext.ask({ Reply.Call { n -> n + 1u } }, "x") + " " + probe.ext.ask({ Reply.Text(it) }, "text")
+
+/** Callbacks in an `Arr`, a box, are each given as their own box. */
+fun probe_boxedCallbacks(): String {
+    val fs = listOf<(String, String) -> String>({ a, b -> a + b }, { a, b -> b.uppercase() + a })
+    return probe.ext.each(fs.map { it.toJs() }.toJsArray(), "a")
+}
+
+/** An export's future resolves with a Kotlin lambda. */
+suspend fun probe_resolvedCallback(): (UInt) -> String {
+    delay(1.0)
+    return { n -> "n$n" }
 }

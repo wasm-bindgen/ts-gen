@@ -45,7 +45,8 @@ class Gen(
     /** A lib declaration's path, as its lib's bindings name it (`std.Date`). */
     private val libNames = HashMap<String, String>()
     private val enums = LinkedHashMap<String, EnumL>()
-    /** Each enum's layout as Kotlin passes it to JS, where a function arm is one Kotlin provides. */
+    private val enumDecls = HashMap<String, DeclL>()
+    /** An enum with no declaration, a `T?!`, as it is first passed to JS. */
     private val enumsToJs = HashMap<String, EnumL>()
     private val flatNames = HashSet<String>()
     private val trampolines = LinkedHashMap<String, Repr>()
@@ -76,7 +77,10 @@ class Gen(
             for ((path, n) in declNames(lib.decls)) if (path !in names) libNames.putIfAbsent(path, "$lp.$n")
             for (d in lib.decls) if (d.kind == "class" || d.kind == "interface") classes.putIfAbsent(d.path, d)
         }
-        for (d in low.decls) if (d.kind == "enum" && d.enum != null) enums[d.enum.path] = d.enum
+        for (d in low.decls) if (d.kind == "enum" && d.enum != null) {
+            enums[d.enum.path] = d.enum
+            enumDecls[d.enum.path] = d
+        }
     }
 
     /** Kotlin names for declarations: simple, or by path where simple names collide. */
@@ -260,8 +264,34 @@ class Gen(
     }
 
     private fun noteToJs(l: EnumL) {
-        if (enumsToJs.putIfAbsent(l.path, l) != null) return
+        if (l.path !in enumDecls && enumsToJs.putIfAbsent(l.path, l) != null) return
         for (a in l.arms) for (p in a.payload) if (p.kind == "enum") noteToJs(p.enum)
+    }
+
+    /**
+     * An enum's layout as Kotlin passes it to JS, where a function arm is
+     * one Kotlin provides: its declaration's `boxed`, whichever way the
+     * enum is first met.
+     */
+    private fun toJs(l: EnumL): EnumL = enumDecls[l.path]?.let { EnumL.from(it.boxed) } ?: enumsToJs[l.path] ?: l
+
+    /**
+     * Notes the functions Kotlin provides in what a box holds. A box is
+     * passed as the JS value it is, with a function in it as its own box,
+     * so each needs its trampoline and its `toJs()`.
+     */
+    private fun provides(r: Repr) {
+        when (r.kind) {
+            "rec" -> if (r.provided != null) provides(unrolled(r))
+            "fn" -> if (r.provided != null) trampolines.putIfAbsent(r.fnName, r)
+            "array" -> provides(r.elem)
+            "tuple" -> r.elems.forEach { provides(it) }
+            "enum" -> r.enum.arms.forEach { a -> a.payload.forEach { provides(it) } }
+            "host" -> when (r.of) {
+                "box" -> r.boxed?.let { provides(it) }
+                "future" -> provides(r.resolved)
+            }
+        }
     }
 
     /** The `T?` of a `T?!`. */
@@ -451,6 +481,10 @@ class Gen(
             "erased", "bigint" -> one(e)
             "host" -> when (r.of) {
                 "future" -> one(if (n) "$e?.raw" else "$e.raw")
+                "box" -> {
+                    r.boxed?.let { provides(it) }
+                    one(e)
+                }
                 else -> one(e)
             }
             "tuple" -> {
@@ -604,7 +638,7 @@ class Gen(
      * or `reject<E>`.
      */
     private fun futureExport(f: Repr, call: String): List<String> {
-        val v = f.value
+        val v = f.resolved
         val new = futureOp(f.futureNew, emptyList(), listOf("externref"))
         val resolve = futureOp(f.resolve, listOf("externref") + v.wire, emptyList())
         val reject = errors(f.rejection).reject(f.reject)
@@ -1276,9 +1310,10 @@ class Gen(
         val wireClass = "${sanitize(enumIdent(l))}Wire"
         fun wireDecls() = (listOf("val arm: Int") + slots.mapIndexed { i, t -> "val s$i: ${wireKt(t)}" }).joinToString()
         fun zeros() = slots.map { zero(it) }
-        val toJs = enumsToJs[l.path] ?: l
+        // Lazy, as a `boxed` with no layout is [Unsupported]: each arm's encoder says so.
+        val given by lazy { toJs(l) }
         fun armWire(arm: ArmL, values: List<String>): String {
-            val a = toJs.arms.first { it.index == arm.index }
+            val a = given.arms.first { it.index == arm.index }
             val convs = a.payload.zip(values).map { (p, v) -> toWire(p, v) }
             val exprs = convs.flatMap { it.exprs }
             val s = zeros().toMutableList()
@@ -1337,12 +1372,17 @@ class Gen(
                 out.append("    null -> $wireClass(${(listOf("0") + zeros()).joinToString()})\n")
                 for (a in l.arms) {
                     val an = "$name.${q(sanitize(a.name))}"
-                    if (a.payload.isEmpty()) out.append("    $an -> ${armWire(a, emptyList())}\n")
-                    else {
-                        val vs = a.payload.indices.map { if (a.payload.size == 1) "v.value" else "v.v$it" }
-                        val w = try { armWire(a, vs) } catch (e: Unsupported) { "throw UnsupportedOperationException(${lit(e.message ?: "")})" }
-                        out.append("    is $an -> $w\n")
+                    val vs = a.payload.indices.map { if (a.payload.size == 1) "v.value" else "v.v$it" }
+                    val w = try {
+                        // The arm holds its values as JS gives them, so one Kotlin gives as another type can't be passed.
+                        for ((held, to) in a.payload.zip(given.arms.first { it.index == a.index }.payload)) {
+                            if (kt(held) != kt(to)) unsupported("`${held.ty}` is `${kt(held)}` from JS, and `${kt(to)}` from Kotlin")
+                        }
+                        armWire(a, vs)
+                    } catch (e: Unsupported) {
+                        "throw UnsupportedOperationException(${lit(e.message ?: "")})"
                     }
+                    out.append("    ${if (a.payload.isEmpty()) "" else "is "}$an -> $w\n")
                 }
                 out.append("}\n\n")
                 out.append("fun ${decoder(l)}(${wireDecls().replace("val ", "")}): $name? = when (arm) {\n    0 -> null\n")
@@ -1399,14 +1439,14 @@ class Gen(
         val box = d.box ?: return ""
         val unbox = d.unbox ?: return ""
         val l = d.enum ?: return ""
-        val r = Repr(l.path, box.params, "enum", false, mapOf("enum" to d.raw["layout"]))
+        fun repr(layout: Map<String, Any?>) = Repr(l.path, box.params, "enum", false, mapOf("enum" to layout))
         tmp = 0
         val k = enumKt(l)
         val name = typeName(l.path)
-        val c = toWire(r, "this")
+        val c = toWire(repr(d.boxed), "this")
         val pre = mutableListOf<String>()
         val ws = spilled("${boxImport(unbox)}(this)", unbox.results, unbox.spill, pre)
-        val v = fromWire(r, ws)
+        val v = fromWire(repr(d.raw.obj("layout")), ws)
         return "/** `$name` as its box: its arm's JS value. */\n" +
             block("fun $k.toJs(): JsAny", c.pre + "return ${boxImport(box)}(${c.exprs.joinToString()})!!", 0) + "\n" +
             "/** The `$name` a box holds; a `JsException` unless it's one of its arms. */\n" +
