@@ -68,7 +68,7 @@
 //! future's `"get"` and the rest, a function type's `"call"`) carry
 //! `"status"`, whether it does. The top-level `"status"` (null under other
 //! profiles) has the codes (`"ok"`, `"error"`, `"exception"`), the
-//! `"take"` and `"rethrow"` imports (`("tw:err", "")` and
+//! `"take"` and `"rethrow"` imports (`("tw:err", "get:")` and
 //! `("tw:err", "set:")`), and which operations report one: every one of
 //! the `"groups"`, those of a `"prefixed"` group whose name starts with
 //! its `"prefix"`, and every import of a module that isn't a `tw:` group.

@@ -420,7 +420,7 @@ export function createBridge() {
     $constants($B.ttable, 128);
     const instance = new WebAssembly.Instance(language, {
       ...imports,
-      "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+      "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
       "tw:js/global": {
         "Probe#str(str)": $B.f0,
       },

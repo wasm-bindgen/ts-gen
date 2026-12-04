@@ -9,7 +9,7 @@
   (import "tw:future" "get<u32>" (func $get (param externref) (result i32 i32 i32)))
   (import "tw:future" "new" (func $new (result externref externref)))
   (import "tw:future" "resolve<u32>" (func $resolve (param externref i32)))
-  (import "tw:err" "" (func $take (result externref)))
+  (import "tw:err" "get:" (func $take (result externref)))
   (import "tw:err" "set:" (func $rethrow (param externref)))
 {RUNTIME}
   (func $ready (param $v i32) (result externref)

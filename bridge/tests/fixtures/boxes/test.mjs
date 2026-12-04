@@ -51,8 +51,8 @@ for (const [v, nullish, undef] of [
   [false, 0, 0],
   [{}, 0, 0],
 ]) {
-  assert.equal(L.call("isNullish:", v), nullish);
-  assert.equal(L.call("isUndefined:", v), undef);
+  assert.equal(L.call("is:nullish", v), nullish);
+  assert.equal(L.call("is:undefined", v), undef);
 }
 assert.deepEqual(L.call("unbox:str?", undefined), L.call("unbox:str?", null));
 L.balanced(() => assert.equal(L.takeStr(...L.call("unbox:str?", "q")), "q"));
@@ -61,10 +61,10 @@ assert.equal(L.call("unboxUnchecked:Request?", undefined), null);
 
 // Under `box-none = unit`, the unit box is a box's none, and the Bool
 // boxes are constants.
-const unit = L.call("unit:");
+const unit = L.call("const:unit");
 assert.equal(unit, undefined);
-assert.equal(L.call("true:"), true);
-assert.equal(L.call("false:"), false);
+assert.equal(L.call("const:true"), true);
+assert.equal(L.call("const:false"), false);
 assert.equal(L.call("box:bool?", 2), undefined);
 assert.equal(L.call("box:bool?", 1), true);
 

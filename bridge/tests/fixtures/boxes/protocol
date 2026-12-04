@@ -29,10 +29,10 @@ tw:arr get<Str>
 tw:arr get<U16>
 tw:arr get<Arr<u8>>
 tw:arr get<Str?>
-tw:isNullish
-tw:isUndefined
+tw:is nullish
+tw:is undefined
 tw:instanceof Request
-tw:unit
-tw:true
-tw:false
+tw:const unit
+tw:const true
+tw:const false
 tw:box bool?

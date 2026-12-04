@@ -34,8 +34,8 @@ pub enum Op<'a> {
     ArrGet(Repr),
     IsNullish,
     IsUndefined,
-    /// `("tw:unit")`, `("tw:true")` or `("tw:false")`, by its default group:
-    /// served by the bridge module.
+    /// `("tw:const", c)`, by `c`'s default name: served by the bridge
+    /// module.
     Constant(&'static str),
     /// `("tw:destroy", F | C)` on the handle position's repr (§14).
     Destroy(Repr),
@@ -66,7 +66,7 @@ pub enum Op<'a> {
     /// `("tw:err", E)` and `("tw:err", "set:E")` (§15).
     ErrRead(Rc<EnumLayout>),
     ErrSet(Rc<EnumLayout>),
-    /// `("tw:err", "")` and `("tw:err", "set:")`, under `throws = status`:
+    /// `("tw:err", "get:")` and `("tw:err", "set:")`, under `throws = status`:
     /// the kept exception, and the one an export throws.
     ErrTake,
     ErrRethrow,
@@ -156,11 +156,8 @@ impl<'a> Plan<'a> {
             protocol::TRY_UNBOX,
             protocol::NEW,
             protocol::ARR,
-            protocol::IS_NULLISH,
-            protocol::IS_UNDEFINED,
-            protocol::UNIT,
-            protocol::TRUE,
-            protocol::FALSE,
+            protocol::IS,
+            protocol::CONST,
             protocol::TAG,
             protocol::FUTURE,
             protocol::LOOP,
@@ -270,13 +267,13 @@ impl<'a> Plan<'a> {
                 let t = subject(&i.name, &what)?;
                 let sig = l.try_unbox(&t, &cx)?;
                 (Op::TryUnbox(sig.results[0].repr.clone()), sig)
-            } else if i.module == group(protocol::IS_NULLISH) && i.name.is_empty() {
+            } else if i.module == group(protocol::IS) && i.name == protocol::IS_NULLISH {
                 (Op::IsNullish, Signature::default())
-            } else if i.module == group(protocol::IS_UNDEFINED) && i.name.is_empty() {
+            } else if i.module == group(protocol::IS) && i.name == protocol::IS_UNDEFINED {
                 (Op::IsUndefined, Signature::default())
             } else if let Some(c) = [protocol::UNIT, protocol::TRUE, protocol::FALSE]
                 .into_iter()
-                .find(|c| i.module == group(c) && i.name.is_empty())
+                .find(|c| i.module == group(protocol::CONST) && i.name == *c)
             {
                 (Op::Constant(c), Signature::default())
             } else if i.module == group(protocol::ARR) && i.name == "len" {
@@ -499,9 +496,8 @@ impl<'a> Plan<'a> {
                 let default = match &op {
                     Op::InstanceOf(_) => protocol::INSTANCEOF,
                     Op::ArrLen => protocol::ARR,
-                    Op::IsNullish => protocol::IS_NULLISH,
-                    Op::IsUndefined => protocol::IS_UNDEFINED,
-                    Op::Constant(c) => c,
+                    Op::IsNullish | Op::IsUndefined => protocol::IS,
+                    Op::Constant(_) => protocol::CONST,
                     Op::WorkAvailable | Op::LoopDrop => protocol::LOOP,
                     _ => protocol::FUTURE,
                 };

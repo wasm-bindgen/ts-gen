@@ -453,7 +453,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             );
             continue;
         }
-        if module == "tw:isNullish" {
+        if module == "tw:is" {
             assert_eq!(Some(ty), layouts.fixed_op(Some(&module), &field));
             continue;
         }

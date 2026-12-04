@@ -470,9 +470,7 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
         let f = match module {
             "tw:box" => l.box_(&ty(name), &cx).unwrap().core(),
             "tw:unbox" | "tw:unboxUnchecked" => l.unbox(&ty(name), &cx).unwrap().core(),
-            "tw:isNullish" | "tw:isUndefined" | "tw:unit" | "tw:true" | "tw:false" => {
-                l.fixed_op(Some(module), "").unwrap()
-            }
+            "tw:is" | "tw:const" => l.fixed_op(Some(module), name).unwrap(),
             "tw:arr" if name == "len" => FuncType {
                 params: vec![ValType::EXTERNREF],
                 results: vec![ValType::I32],
@@ -550,9 +548,9 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
                 continue;
             }
             // `throws = status`: the exception itself, taken or rethrown.
-            "tw:err" if name.is_empty() || name == "set:" => {
+            "tw:err" if name == "get:" || name == "set:" => {
                 let ex = vec![ValType::EXTERNREF];
-                if name.is_empty() {
+                if name == "get:" {
                     FuncType {
                         params: Vec::new(),
                         results: ex,
@@ -915,6 +913,7 @@ fixtures! {
     table_scratch => "table-scratch",
     table_stack => "table-stack",
     index_jspi => "index-jspi",
+    index_table_ops => "index-table-ops",
     index_legacy => "index-legacy",
     index_classes => "index-classes",
     index_sequences => "index-sequences",
@@ -1265,7 +1264,7 @@ fn spill_and_js_throws_need_their_settings() {
     assert!(err(status, read).contains("the layout is ()"));
     let take = "(import \"tw:err\" \"E\" (func (result i32 externref)))";
     assert_eq!(err(status, take), "");
-    let exn = "(import \"tw:err\" \"\" (func (result externref)))";
+    let exn = "(import \"tw:err\" \"get:\" (func (result externref)))";
     assert_eq!(err(status, exn), "");
     assert!(err("all-host\nthrows = js", exn).contains("only under `throws = status`"));
     assert!(err(status, &f("i32 externref")).contains("the layout is (i32, i32, externref)"));

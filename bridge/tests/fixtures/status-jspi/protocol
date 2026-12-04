@@ -1,5 +1,5 @@
 tw:future new
 tw:future resolve<u32>
-tw:err
+tw:err get:
 tw:err set:
 tw:err set:KvError

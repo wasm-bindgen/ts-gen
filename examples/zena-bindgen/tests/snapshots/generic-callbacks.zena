@@ -409,7 +409,7 @@ declare function __List_wrap<T>(p0: externref, p1: anyref): List<T>;
 @external("tw:js/global", "Store#transaction<{T}>(fn(Store)->future<T>)", "tw")
 declare function __Store_transaction<T>(p0: externref, p1: anyref): externref;
 
-@external("tw:js/global", "each<{T}>(List<T>,fn(T)->unit throws err)", "tw")
+@external("tw:js/global", "each<{T}>(List<T>,fn(T)->unit|throws:err)", "tw")
 declare function __each<T>(p0: List<T>, p1: anyref): void;
 
 @export("tw:call:fn(Str)->{U}", "tw")
@@ -487,7 +487,7 @@ export function __tw_trampoline8<T>(env: anyref, p0_0: Store): externref {
   return promise;
 }
 
-@export("tw:call:fn({T})->unit throws err", "tw, throws:err")
+@export("tw:call:fn({T})->unit|throws:err", "tw, throws:err")
 export function __tw_trampoline9<T>(env: anyref, p0_0: T): void {
   try {
     let f = env as (a0: T) => void;

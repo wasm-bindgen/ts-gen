@@ -28,7 +28,7 @@ const impl = {
   "app.label(Probe)": (p) => {
     const [st, s] = call("Probe#name()", p);
     if (st !== 0) {
-      call("err:set:", call("err:"));
+      call("err:set:", call("err:get:"));
       return one;
     }
     return s;
@@ -47,7 +47,7 @@ assert.ok(s !== null);
 p.next = 42;
 [st, s] = call("Probe#name()", p);
 assert.deepEqual([st, s], [2, null]);
-assert.ok(call("err:") instanceof TypeError);
+assert.ok(call("err:get:") instanceof TypeError);
 assert.deepEqual(scratchUse(), idle);
 const missing = new DOMException("missing", "NotFoundError");
 p.thrown = missing;

@@ -231,7 +231,7 @@ fn canonical_spelling() {
         ("Map<Str, f64>", "Map<Str,f64>"),
         ("arr<(u32, str)>", "arr<(u32,str)>"),
         ("fn(f64, u32) -> Str", "fn(f64,u32)->Str"),
-        ("*mut u8[]", "*mut u8[]"),
+        ("*mut u8[]", "*mut:u8[]"),
         ("*u8[]", "*u8[]"),
         ("buffer", "buffer"),
         ("*buffer", "*buffer"),
@@ -241,13 +241,13 @@ fn canonical_spelling() {
         ("u8[]?", "u8[]?"),
         ("arr<u8[]>", "arr<u8[]>"),
         ("(u8[])[]", "u8[][]"),
-        ("*mut u8[]?", "*mut u8[]?"),
+        ("*mut u8[]?", "*mut:u8[]?"),
         ("*buffer?", "*buffer?"),
         (
             "fn(Event) -> unit throws KvError",
-            "fn(Event)->unit throws KvError",
+            "fn(Event)->unit|throws:KvError",
         ),
-        ("fn(Event) throws", "fn(Event)->unit throws err"),
+        ("fn(Event) throws", "fn(Event)->unit|throws:err"),
         ("fn(Event)", "fn(Event)"),
         ("fn(Event) -> unit", "fn(Event)"),
         ("fn(Event)?", "fn(Event)?"),
@@ -255,7 +255,7 @@ fn canonical_spelling() {
         ("fn(...arr<Any?>)", "fn(...arr<Any?>)"),
         ("(fn(Event) -> str)?", "(fn(Event)->str)?"),
         ("fn(Event) -> str?", "fn(Event)->str?"),
-        ("fn() -> (fn(u8)) throws", "fn()->(fn(u8)) throws err"),
+        ("fn() -> (fn(u8)) throws", "fn()->(fn(u8))|throws:err"),
         ("(f64,)", "(f64,)"),
         ("(u32, (f64, bool))", "(u32,(f64,bool))"),
         ("arr<str?>", "arr<str?>"),
@@ -280,6 +280,8 @@ fn canonical_spelling() {
         ("\"Str\"", "\"Str\""),
         ("Buffer[\"a\"][]", "Buffer[\"a\"][]"),
         ("ns.\"content-type\"", "ns.\"content-type\""),
+        ("ns.\"a b\"", "ns.\"a\\u{20}b\""),
+        ("*mut ns.\"a b\"[]", "*mut:ns.\"a\\u{20}b\"[]"),
     ];
     for (src, want) in cases {
         assert_eq!(canon(src), want, "for {src}");
@@ -418,6 +420,13 @@ fn protocol_names() {
     // The bridge defines the table; the language imports it.
     assert_eq!(protocol::table_alloc(), i("tw:table", "alloc"));
     assert_eq!(protocol::table_free(), i("tw:table", "free"));
+    assert_eq!(protocol::table_dup(), i("tw:table", "dup"));
+    assert_eq!(protocol::table_is_null(), i("tw:table", "is_null"));
+    assert_eq!(protocol::is_nullish(), i("tw:is", "nullish"));
+    assert_eq!(protocol::is_undefined(), i("tw:is", "undefined"));
+    assert_eq!(protocol::constant(protocol::UNIT), i("tw:const", "unit"));
+    assert_eq!(protocol::err_take(), i("tw:err", "get:"));
+    assert_eq!(protocol::err_rethrow(), i("tw:err", "set:"));
     assert_eq!(protocol::FutureState::Rejected as i32, 2);
     assert_eq!(protocol::TICK_BUDGET, 64);
 }
@@ -439,7 +448,7 @@ fn protocol_subjects_use_canonical_spelling() {
     );
     assert_eq!(
         protocol::call_export(&keys.ty(&m.params[1].ty, &cx)),
-        "tw:call:fn(Event)->unit throws KvError"
+        "tw:call:fn(Event)->unit|throws:KvError"
     );
 }
 

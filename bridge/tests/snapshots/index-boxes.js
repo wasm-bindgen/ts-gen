@@ -995,12 +995,12 @@ function $f38(v, w1_0) {
   }
 }
 
-// ("tw:isNullish", "")
+// ("tw:is", "nullish")
 function $f39(v) {
   return v == null ? 1 : 0;
 }
 
-// ("tw:isUndefined", "")
+// ("tw:is", "undefined")
 function $f40(v) {
   return v === undefined ? 1 : 0;
 }
@@ -1026,7 +1026,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:js/global": {
       "Map#set(K,V)": $B.ix0,
       "Probe#take(Str)": $B.ix1,
@@ -1077,23 +1077,17 @@ export function instantiate(language, bridge, imports = {}) {
       "get<Arr<u8>>": $B.ix37,
       "get<Str?>": $B.ix38,
     },
-    "tw:isNullish": {
-      "": $B.ix39,
-    },
-    "tw:isUndefined": {
-      "": $B.ix40,
+    "tw:is": {
+      "nullish": $B.ix39,
+      "undefined": $B.ix40,
     },
     "tw:instanceof": {
       "Request": $B.ix41,
     },
-    "tw:unit": {
-      "": $B.unit_slot,
-    },
-    "tw:true": {
-      "": $B.true_slot,
-    },
-    "tw:false": {
-      "": $B.false_slot,
+    "tw:const": {
+      "unit": $B.unit_slot,
+      "true": $B.true_slot,
+      "false": $B.false_slot,
     },
   });
   $X = instance.exports;

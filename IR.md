@@ -208,8 +208,11 @@ an opaque value the bridge hasn't converted
 
 Keys (§6) and protocol names (§19) print types in canonical form:
 
-* no spaces, except one space after `mut` and one space on each side of
-  `throws`;
+* no spaces, so that every key and protocol name is a Wasm name any
+  toolchain can write (Go's `//go:wasmimport` takes no space, nor an empty
+  name). A view writes `*mut:` for the text's `*mut `, a function type
+  `|throws:E` for its ` throws E`, and a quoted name writes a space as
+  `\u{20}`. The text format reads this spelling too;
 * paths are dotted;
 * type arguments are comma-separated;
 * `->` is written without spaces;
@@ -221,19 +224,19 @@ Keys (§6) and protocol names (§19) print types in canonical form:
 * empties are written `?` then `!`, as they apply through aliases
   ([§9](#9-nullability)): `M!` over `type M = Foo?` is `Foo?!`.
 
-* the built-in error enum is explicit after `throws` (`throws err`), and
+* the built-in error enum is explicit after `throws` (`|throws:err`), and
   implicit in `future` (`future<T, err>` is `future<T>`), where `never`
   is written (`future<T,never>`);
 * a rest parameter is written `...arr<T>`, with no space after `...`
   (`fn(str,...arr<f64>)`);
 * a function type omits a `unit` result unless it has `throws`
-  (`fn(Event)`, `fn(Event)->unit throws err`);
+  (`fn(Event)`, `fn(Event)->unit|throws:err`);
 * a function-typed operand of `?` or `[]` whose tail would absorb the
   operator is parenthesized (`(fn(Event)->str)?`), as is the element of
   `*` or `*mut` that isn't a primary type (`*(u8?)[]`).
 
 Examples: `Map<Str,f64>`, `arr<(u32,str)>`, `fn(f64,u32)->Str`,
-`*mut u8[]`, `fn(Event)->unit throws KvError`.
+`*mut:u8[]`, `fn(Event)->unit|throws:KvError`, `get:"a\u{20}b"()`.
 
 ### Type aliases
 
@@ -992,7 +995,7 @@ statics, written `static` after the arms. They key as a class's statics do
   `| null`.
 * A box's none is the profile's `box-none` (§12, §13): `ref.null` by
   default, which a `T?` box's two empties enter as; or under `unit`, the
-  unit box, which the language writes with `("tw:unit")`. At a `T!` box
+  unit box, which the language writes with `("tw:const", "unit")`. At a `T!` box
   node the bridge writes none as `null`.
 * A null write is a `T!` parameter: `set signal(value: AbortSignal!)`. The
   Rust generator expands it into a `_with_null` arm, as wasm-bindgen can't
@@ -1006,7 +1009,7 @@ statics, written `static` after the arms. They key as a class's statics do
   * A box `T?!` (`Str?!`) is a box: the JS value itself on one
     `externref`, with `null` as `ref.null` and `undefined` a non-null
     `externref`. A language writes its outer none as `ref.null` and its
-    inner none as `tw:unit`. `("tw:unbox", str?)` reads the `undefined` as
+    inner none as `("tw:const", "unit")`. `("tw:unbox", str?)` reads the `undefined` as
     absent. This needs `box-none = unit`: under `null`, `?!` is carried
     only by unboxed types, and a box `T?!` lowers as `T?` with a warning.
 * **An empty applies to what's under it**, where a type argument is
@@ -1635,11 +1638,12 @@ profile, it is never converted, and its parameters name unboxed inner types
   * `("tw:unboxUnchecked", T)`: the same with the value trusted (§10), in
     every setting, for a language that knows the type already. It still
     reads both empties as none.
-  * `("tw:isNullish")` and `("tw:isUndefined")`, with an empty name:
+  * `("tw:is", "nullish")` and `("tw:is", "undefined")`:
     `(externref) -> i32`, since Wasm can't compare externrefs. A `T?` box's
-    presence test is `tw:isNullish`. A `T?!` box's outer none is
-    `ref.is_null`, and its inner none is `tw:isUndefined`.
-  * `("tw:unit")`, `("tw:true")` and `("tw:false")`, with an empty name:
+    presence test is `nullish`. A `T?!` box's outer none is
+    `ref.is_null`, and its inner none is `undefined`.
+  * `("tw:const", "unit")`, `("tw:const", "true")` and
+    `("tw:const", "false")`:
     `() -> externref`, the unit box (`undefined`) and the `Bool` boxes. The
     bridge module
     serves them, so the call is Wasm to Wasm. They're the portable form of
@@ -1680,7 +1684,7 @@ profile, it is never converted, and its parameters name unboxed inner types
     `null` alone; a non-optional box node stays faithful. On exit,
     `ref.null` writes the node's default (`undefined`, or `null` for a
     `T!`), and `undefined` at a bare erased position.
-    `tw:unit` is only a value constant, read as none.
+    `("tw:const", "unit")` is only a value constant, read as none.
     The loss is empties through erased positions: an `Any` `null` read
     through an erased `Arr<T>` goes back out as `undefined`.
   * `unit`: a language writes an optional box's none as the unit box. At a
@@ -1766,14 +1770,14 @@ ownership (§11):
   tag frees it, and the bridge frees it when it leaves the language through
   an export or a callback;
 * under `throws = status`, each read of the kept exception,
-  `("tw:err", "")`, and of a status-1 error's message is a new slot the
+  `("tw:err", "get:")`, and of a status-1 error's message is a new slot the
   language owns, 0 for a foreign exception's, and `("tw:err", "set:")`
   borrows its slot, 0 for the kept exception (§15). The bridge holds the
   kept exception and the error set itself, never in a slot, so an entry
   that returns or unwinds leaves none behind;
 * an entry's reference results are the bridge's even when a pending error
   replaces them, so the bridge frees those slots too;
-* `("tw:unit")`, `("tw:true")` and `("tw:false")` return the constants'
+* `("tw:const", "unit")`, `"true"` and `"false"` return the constants'
   static slots, which freeing leaves alone, as it does slot 0.
 
 `Cache#put(Request,Response)` is `(i32 i32 i32)` under `refs = index`.
@@ -1830,7 +1834,7 @@ enumerates them.
     one whose value fits it (an `F64` box holding `3` is an `i31ref`);
   * under the `host` string carrier, `Str` ≡ `str`;
   * a `Bool` box is the table's `true` or `false` constant, or
-    `("tw:true")`/`("tw:false")` in the bridge module, with no JS call;
+    `("tw:const", "true")`/`"false"` in the bridge module, with no JS call;
   * JS class references aren't boxes, and pass through erased positions
     as-is. A language handle goes through `tw:box` and `tw:unbox` (above).
 * The cost is one bridge call per box/unbox, on erased paths only.
@@ -2070,8 +2074,8 @@ The externref table is split into ranges, wasm-bindgen heap style:
   those it allocated, or the bridge handed it.
 * The bridge instantiates before the language and stores the constants, so
   they're valid from the language's start function on.
-* The constants are the index form of `("tw:unit")`, `("tw:true")` and
-  `("tw:false")` (§13), and equivalent to them: `table.get(const_base)` is
+* The constants are the index form of `("tw:const", "unit")`, `"true"`
+  and `"false"` (§13), and equivalent to them: `table.get(const_base)` is
   the unit box. They're the fast path for a language that reaches the
   table; the function imports are the portable form.
 * The bridge's allocator owns `[heap_base, ..)`, and both sides allocate
@@ -2080,9 +2084,15 @@ The externref table is split into ranges, wasm-bindgen heap style:
   slots to null and recycles them. A range is freed whole or in parts, one
   slot at a time if need be. A single slot is O(1), and a run never scans
   live slots, so neither slows as live slots grow.
+* A language that can't `table.get` or `table.set` (`refs = index`, Go)
+  reaches its slots through two more imports: `("tw:table", "dup")(slot)
+  -> slot` copies a reference into a new slot it owns (0 for null), for a
+  value it holds twice, and `("tw:table", "is_null")(slot) -> i32` tests
+  one, for a null inside a reference run (an `arr<T>`'s elements, §11),
+  which isn't slot 0.
 * The bridge module defines the allocator only when it's used: a
   conversion keeps references in the table, `refs = index`, or the
-  language imports `alloc` or `free`. Its records share the bridge
+  language imports `alloc`, `free`, `dup` or `is_null`. Its records share the bridge
   module's one memory, at the end, past the scratch stack. They grow in
   place as the allocator's slots double. When the scratch stack would
   reach them they move up, and the memory grows by what the stack needs;
@@ -2229,7 +2239,7 @@ language, and `("tw:tag", E)` imports are an error. It needs
   |---|---|
   | 0 | it returned |
   | 1 | it threw a JS exception, mapped to its `throws E`: read with `("tw:err", "E")() -> W(E)` |
-  | 2 | it threw anything else: a JS exception with no `throws`, or a foreign Wasm exception with or without one. Its JS value is `("tw:err", "")() -> externref`, null for a foreign one (under `refs = index`, a new slot, 0 for a foreign one) |
+  | 2 | it threw anything else: a JS exception with no `throws`, or a foreign Wasm exception with or without one. Its JS value is `("tw:err", "get:")() -> externref`, null for a foreign one (under `refs = index`, a new slot, 0 for a foreign one) |
 
   * The status is the first result under `multi`, and slot 0 under
     `results = single`, where every other result spills (§12), the call's
@@ -2251,7 +2261,7 @@ language, and `("tw:tag", E)` imports are an error. It needs
     on its `TypeError` arm with `throws`, status 2 without.
   * A foreign Wasm exception (another module's `WebAssembly.Exception`)
     is status 2, kept as thrown in the bridge module. It never becomes a
-    JS value: `("tw:err", "")` reads null for it.
+    JS value: `("tw:err", "get:")` reads null for it.
   * The language's misuse inside a status import, a value that fails the
     import's validation, is reported through the status like any throw,
     since it can't be told from one. A spill fault is checked before the
@@ -2276,7 +2286,7 @@ language, and `("tw:tag", E)` imports are an error. It needs
 ```text
 st = ("tw:js/global", "Kv#get(str)")(kv, key)    ;; (i32 status, ptr, len)
 st == 1: ("tw:err", "KvError")()                 ;; (i32 arm, externref message)
-st == 2: e = ("tw:err", "")()                    ;; the JS value, or null
+st == 2: e = ("tw:err", "get:")()                ;; the JS value, or null
          ("tw:err", "set:")(null); return 0      ;; from an export: JS sees the exception
 ```
 
@@ -2934,10 +2944,10 @@ Notation in the tables:
 | `tw:new` | constructor key | `(W(args)) -> externref` | constructs an exported class with an imported base through JS (§17) |
 | `tw:arr` | `len` | `(externref) -> i32` | §13 |
 | `tw:arr` | `get<T>` | `(externref, i32) -> W(T)` | §13 |
-| `tw:isNullish` | empty | `(externref) -> i32` | 1 for `undefined` or `null` (§13) |
-| `tw:isUndefined` | empty | `(externref) -> i32` | 1 for `undefined` (§13) |
-| `tw:unit` | empty | `() -> externref` | the unit box, `undefined`: a box's none (§13); the table's `const_base` |
-| `tw:true`, `tw:false` | empty | `() -> externref` | the `Bool` boxes (§13); the table's `const_base + 2`, `+ 3` |
+| `tw:is` | `nullish` | `(externref) -> i32` | 1 for `undefined` or `null` (§13) |
+| `tw:is` | `undefined` | `(externref) -> i32` | 1 for `undefined` (§13) |
+| `tw:const` | `unit` | `() -> externref` | the unit box, `undefined`: a box's none (§13); the table's `const_base` |
+| `tw:const` | `true`, `false` | `() -> externref` | the `Bool` boxes (§13); the table's `const_base + 2`, `+ 3` |
 | `tw:tag` | enum path | tag `(W(E))` | §15; `err` for the built-in |
 | `tw:future` | `state` | `(externref) -> i32` | §16; 0 pending, 1 fulfilled, 2 rejected |
 | `tw:future` | `get<T,E>` | `(externref) -> (i32 present, W(T))` | `,E` omitted for `err` |
@@ -2959,12 +2969,14 @@ Notation in the tables:
 | `tw:ret` | `push:<vt>` | `(vt)` | `results = single`: push the next slot |
 | `tw:err` | `E` | `(externref exn) -> W(E)` | `throws = js`; `() -> W(E)` under `throws = status`, reading the kept exception |
 | `tw:err` | `set:E` | `(W(E))` | `throws = js`, `throws = status` |
-| `tw:err` | empty | `() -> externref` | `throws = status`: the kept exception's JS value, null for a foreign one (§15) |
+| `tw:err` | `get:` | `() -> externref` | `throws = status`: the kept exception's JS value, null for a foreign one (§15) |
 | `tw:err` | `set:` | `(externref)` | `throws = status`: the value an export throws, or with null the kept exception, which traps with none (§15) |
 | `tw:table` | `table` | table `externref`, minimum at most `132`, no maximum | §14 |
 | `tw:table` | `stack_base`, `const_base`, `heap_base` | global: immutable `i32` | §14; `1`, `128`, `132` |
 | `tw:table` | `alloc` | `(i32 n) -> i32 base` | §14 |
 | `tw:table` | `free` | `(i32 base, i32 n)` | §14; clears the slots |
+| `tw:table` | `dup` | `(i32 slot) -> i32` | §14; a new slot of the same reference, 0 for null |
+| `tw:table` | `is_null` | `(i32 slot) -> i32` | §14; 1 for a null slot |
 
 ### Language exports
 

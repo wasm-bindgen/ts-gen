@@ -18,7 +18,7 @@ const impl = {
   "app.run(Probe)": (p) => {
     const [st, v] = call("Probe#size()", p);
     if (st !== 0) {
-      call("err:set:", call("err:"));
+      call("err:set:", call("err:get:"));
       return null;
     }
     const [f, r] = call("future:new");

@@ -26,17 +26,18 @@ pub const UNBOX_UNCHECKED: &str = "tw:unboxUnchecked";
 pub const TRY_UNBOX: &str = "tw:tryUnbox";
 pub const NEW: &str = "tw:new";
 pub const ARR: &str = "tw:arr";
-/// `(externref) -> i32` presence tests of a box, with an empty name: a `T?`
-/// box is none on either empty, and a `T?!` box's inner none is `undefined`
+/// `(externref) -> i32` presence tests of a box: a `T?` box is none on
+/// either empty (`nullish`), and a `T?!` box's inner none is `undefined`
 /// (§13).
-pub const IS_NULLISH: &str = "tw:isNullish";
-pub const IS_UNDEFINED: &str = "tw:isUndefined";
-/// `() -> externref` constants, with an empty name: the unit box (a box's
-/// none) and the `Bool` boxes. The table's constant range holds the same
-/// values (§13).
-pub const UNIT: &str = "tw:unit";
-pub const TRUE: &str = "tw:true";
-pub const FALSE: &str = "tw:false";
+pub const IS: &str = "tw:is";
+pub const IS_NULLISH: &str = "nullish";
+pub const IS_UNDEFINED: &str = "undefined";
+/// `() -> externref` constants: the unit box (a box's none) and the `Bool`
+/// boxes. The table's constant range holds the same values (§13).
+pub const CONST: &str = "tw:const";
+pub const UNIT: &str = "unit";
+pub const TRUE: &str = "true";
+pub const FALSE: &str = "false";
 pub const TAG: &str = "tw:tag";
 pub const FUTURE: &str = "tw:future";
 pub const LOOP: &str = "tw:loop";
@@ -66,6 +67,11 @@ pub const TABLE_HEAP_BASE: &str = "heap_base";
 pub const TABLE_ALLOC: &str = "alloc";
 /// `(i32 base, i32 n)`: clears the slots and frees them.
 pub const TABLE_FREE: &str = "free";
+/// `(i32 slot) -> i32`: a new slot holding the same reference, 0 for null,
+/// for a language that can't `table.get` (`refs = index`).
+pub const TABLE_DUP: &str = "dup";
+/// `(i32 slot) -> i32`: whether the slot holds null.
+pub const TABLE_IS_NULL: &str = "is_null";
 pub const TERMINATED: &str = "tw:terminated";
 pub const LOOP_TICK: &str = "tw:loop/tick";
 pub const LOOP_NEXT_SLEEP: &str = "tw:loop/next_sleep";
@@ -155,11 +161,34 @@ pub fn table_free() -> Import {
     Import::new(TABLE, TABLE_FREE)
 }
 
+pub fn table_dup() -> Import {
+    Import::new(TABLE, TABLE_DUP)
+}
+
+pub fn table_is_null() -> Import {
+    Import::new(TABLE, TABLE_IS_NULL)
+}
+
+pub fn is_nullish() -> Import {
+    Import::new(IS, IS_NULLISH)
+}
+
+pub fn is_undefined() -> Import {
+    Import::new(IS, IS_UNDEFINED)
+}
+
+/// `("tw:const", c)`: `() -> externref`, for `c` one of [`UNIT`], [`TRUE`]
+/// and [`FALSE`].
+pub fn constant(c: &str) -> Import {
+    Import::new(CONST, c)
+}
+
 /// The spill value types, by their `tw:ret` names.
 pub const SPILL_TYPES: [&str; 5] = ["i32", "i64", "f32", "f64", "externref"];
 
 pub const RET_PUSH: &str = "push:";
 pub const ERR_SET: &str = "set:";
+pub const ERR_GET: &str = "get:";
 
 /// `("tw:ret", vt)`: pops the next spilled slot of an import's results.
 pub fn ret_pop(vt: &str) -> Import {
@@ -178,11 +207,11 @@ pub fn err_read(e: &str) -> Import {
     Import::new(ERR, e)
 }
 
-/// `("tw:err", "")`: `() -> externref`, under `throws = status`: the JS
+/// `("tw:err", "get:")`: `() -> externref`, under `throws = status`: the JS
 /// value of the kept exception, null for a foreign Wasm exception. Reading
 /// leaves it kept.
 pub fn err_take() -> Import {
-    Import::new(ERR, "")
+    Import::new(ERR, ERR_GET)
 }
 
 /// `("tw:err", "set:")`: `(externref)`, under `throws = status`: the JS
@@ -199,7 +228,7 @@ pub const STATUS_OK: i32 = 0;
 /// `("tw:err", E)`.
 pub const STATUS_ERROR: i32 = 1;
 /// It threw anything else: a JS exception with no `throws` enum, taken
-/// with `("tw:err", "")`, or a foreign Wasm exception.
+/// with `("tw:err", "get:")`, or a foreign Wasm exception.
 pub const STATUS_EXCEPTION: i32 = 2;
 
 /// The `tw` groups every operation of which reports a status under

@@ -50,7 +50,7 @@ const impl = {
     if (k === 3) {
       assert.deepEqual(call("call:fn(u32)->u32", () => app.lookup(1), 0), [0, 10]);
       assert.deepEqual(call("call:fn(u32)->u32", () => app.lookup(2), 0), [2, 0]);
-      assert.equal(call("err:").message, "no 2");
+      assert.equal(call("err:get:").message, "no 2");
     }
     // The error is made when it's thrown: here by a replaced class.
     if (k === 4) globalThis.DOMException = Made;
@@ -60,7 +60,7 @@ const impl = {
   "app.run(Probe,u32)": (p, x) => {
     const [st, v] = call("Probe#size()", p);
     if (st !== 0) {
-      call("err:set:", call("err:"));
+      call("err:set:", call("err:get:"));
       return 0;
     }
     return v + x;
@@ -90,7 +90,7 @@ const impl = {
     return x;
   },
   // An entry starts with nothing kept.
-  "app.fresh()": () => (call("err:") === null ? 1 : 0),
+  "app.fresh()": () => (call("err:get:") === null ? 1 : 0),
   "app.bare()": () => {
     call("err:set:", null);
     return 0;
@@ -136,7 +136,7 @@ idle();
 p.thrown = missing;
 assert.deepEqual(call("Probe#get(u32)", p, 1), [1, 0, 0]);
 assert.deepEqual(call("err:KvError"), [2, "missing"]);
-assert.equal(call("err:"), missing);
+assert.equal(call("err:get:"), missing);
 p.thrown = new TypeError("t");
 assert.deepEqual(call("Probe#get(u32)", p, 1), [1, 0, 0]);
 assert.deepEqual(call("err:KvError"), [1, "t"]);
@@ -174,26 +174,26 @@ idle();
 // `("tw:err", "")`.
 p.thrown = boom;
 assert.deepEqual(call("Probe#size()", p), [2, 0]);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 p.thrown = null;
 p.next = 4;
 assert.deepEqual(call("Probe#size()", p), [0, 4]);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 p.thrown = boom;
 assert.deepEqual(call("Probe#me()", p), [2, null]);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 assert.equal(call("Probe#touch()", p), 2);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 assert.deepEqual(call("Probe#name()", p), [2, 0, 0]);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 p.thrown = null;
 p.next = "x";
 assert.deepEqual(call("Probe#size()", p), [2, 0]);
-assert.ok(call("err:") instanceof TypeError);
+assert.ok(call("err:get:") instanceof TypeError);
 // A string result that fails validation allocates nothing.
 p.next = 42;
 assert.deepEqual(call("Probe#name()", p), [2, 0, 0]);
-assert.ok(call("err:") instanceof TypeError);
+assert.ok(call("err:get:") instanceof TypeError);
 p.next = "abc";
 const [st, ptr, len] = call("Probe#name()", p);
 assert.equal(st, 0);
@@ -209,10 +209,10 @@ assert.deepEqual(
   }, 4),
   [2, 0],
 );
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 assert.deepEqual(call("unbox:u32", 5), [0, 5]);
 assert.deepEqual(call("unbox:u32", "x"), [2, 0]);
-assert.ok(call("err:") instanceof TypeError);
+assert.ok(call("err:get:") instanceof TypeError);
 // An unchecked unbox runs a `valueOf`.
 const bad = {
   valueOf() {
@@ -221,7 +221,7 @@ const bad = {
 };
 assert.deepEqual(call("unboxUnchecked:u32", 5), [0, 5]);
 assert.deepEqual(call("unboxUnchecked:u32", bad), [2, 0]);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 assert.equal(call("box:u32", 5), 5);
 // So do an array's reads, a future's, and a construction.
 assert.deepEqual(call("arr:len", [1, 2]), [0, 2]);
@@ -231,18 +231,18 @@ const proxy = new Proxy([], {
   },
 });
 assert.deepEqual(call("arr:len", proxy), [2, 0]);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 assert.deepEqual(call("arr:get<u32>", [1, 2], 1), [0, 2]);
 assert.deepEqual(call("arr:get<u32>", [1, "x"], 1), [2, 0]);
-assert.ok(call("err:") instanceof TypeError);
+assert.ok(call("err:get:") instanceof TypeError);
 // A future read declares `err`: its failures are status 1.
 assert.deepEqual(call("future:get<u32>", {}), [1, 0, 0]);
-assert.ok(call("err:") instanceof TypeError);
+assert.ok(call("err:get:") instanceof TypeError);
 const [nst, item] = call("new:Item.new(u32)", 1);
 assert.deepEqual([nst, item instanceof Item], [0, true]);
 Base.fail = true;
 assert.deepEqual(call("new:Item.new(u32)", 2), [2, null]);
-assert.equal(call("err:"), boom);
+assert.equal(call("err:get:"), boom);
 Base.fail = false;
 // A trampoline is an entry, which the language never throws from.
 call("Probe#on(fn(u32)->u32)", p, 100);
@@ -303,7 +303,7 @@ const tag = new WebAssembly.Tag({ parameters: ["i32"] });
 const foreign = new WebAssembly.Exception(tag, [7]);
 p.thrown = foreign;
 assert.deepEqual(call("Probe#size()", p), [2, 0]);
-assert.equal(call("err:"), null);
+assert.equal(call("err:get:"), null);
 assert.throws(() => app.run(p, 1), (e) => e === foreign);
 // So is a JS exception, once taken.
 p.thrown = boom;

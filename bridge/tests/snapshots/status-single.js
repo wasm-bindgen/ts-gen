@@ -986,7 +986,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:ret": {
       "i32": $B.pop_i32,
       "push:i32": $B.push_i32,
@@ -1011,7 +1011,7 @@ export function instantiate(language, bridge, imports = {}) {
     "tw:err": {
       "KvError": $f17$s,
       "set:KvError": $f18,
-      "": $B.kept_exn,
+      "get:": $B.kept_exn,
       "set:": $B.rethrow,
     },
     "tw:call": {

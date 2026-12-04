@@ -1385,14 +1385,14 @@ function $f51(w0_0, w1_0, w1_1, w1_2) {
   w0_0.seeBodies(t1);
 }
 
-// ("tw:js/global", "Probe#fill(*mut u8[])")
+// ("tw:js/global", "Probe#fill(*mut:u8[])")
 function $f52(w0_0, w1_0, w1_1) {
   const t1 = $liftVec($S, w1_0, w1_1, Uint8Array);
   w0_0.fill(t1);
   $writeback($S, w1_0, w1_1, t1);
 }
 
-// ("tw:js/global", "Probe#optFill(*mut u8[]?)")
+// ("tw:js/global", "Probe#optFill(*mut:u8[]?)")
 function $f53(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? undefined : $liftVec($S, w1_0, w1_1, Uint8Array));
   w0_0.optFill(t1);
@@ -1422,7 +1422,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:js/global": {
       "Probe#makeStr()": $B.f0,
       "Probe#seeStr(str)": $B.f1,
@@ -1476,8 +1476,8 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#seeMethod(Method)": $f49,
       "Probe#makeBodies()": $B.f50,
       "Probe#seeBodies(arr<Body>)": $B.f51,
-      "Probe#fill(*mut u8[])": $B.f52,
-      "Probe#optFill(*mut u8[]?)": $B.f53,
+      "Probe#fill(*mut:u8[])": $B.f52,
+      "Probe#optFill(*mut:u8[]?)": $B.f53,
       "Probe#peek(*u8[])": $B.f54,
       "Probe#peekBuf(*buffer)": $B.f55,
     },

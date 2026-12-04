@@ -582,6 +582,18 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// A function type's `throws`, also in the canonical spelling's
+    /// `|throws:E` (§3).
+    fn fn_throws(&mut self) -> Res<Option<Path>> {
+        if self.is("|") && is_kw(self.peek_at(1), "throws") && is_p(self.peek_at(2), ":") {
+            self.bump();
+            self.bump();
+            self.bump();
+            return self.path("an error enum").map(Some);
+        }
+        self.throws()
+    }
+
     fn param(&mut self) -> Res<Param> {
         let span = self.here();
         let (mut once, mut unshared) = (false, false);
@@ -683,6 +695,10 @@ impl<'a> Parser<'a> {
     fn prefix(&mut self) -> Res<Type> {
         if self.eat("*") {
             let mutable = self.eat_kw("mut");
+            // `*mut:` is the canonical spelling's (§3).
+            if mutable {
+                self.eat(":");
+            }
             if !mutable && self.eat_kw("buffer") {
                 return Ok(Type::View {
                     mutable,
@@ -712,7 +728,7 @@ impl<'a> Parser<'a> {
             } else {
                 Type::Unit
             };
-            let throws = self.throws()?;
+            let throws = self.fn_throws()?;
             return Ok(Type::Fn(Box::new(FnType {
                 params,
                 rest,

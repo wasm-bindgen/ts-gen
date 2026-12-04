@@ -449,7 +449,7 @@ f(bytes: u8[], xs: arr<(u32, str)>, into: *mut f64[]): u8[]?;
         "(externref, externref, externref)"
     );
     assert_eq!(
-        sig(&ir, &host, "f(u8[],arr<(u32,str)>,*mut f64[])"),
+        sig(&ir, &host, "f(u8[],arr<(u32,str)>,*mut:f64[])"),
         "(externref, externref, externref) -> (externref)"
     );
     // Host sequences inside a linear `arr<T>` are table entries.
