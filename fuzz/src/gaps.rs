@@ -103,8 +103,6 @@ gaps! {
         ["lower-siblings"];
     NullishReach: [293, 315], "`@tw-nullish` out of reach",
         ["lower-siblings"];
-    SideEvaluated: [0], "A side file's member of an evaluated type",
-        ["lower-siblings"];
     RustSkips: [295, 296, 297, 298, 299, 300, 320], "A binding the Rust generator skips",
         ["rust-total"];
     RustSetterSkip: [353], "A setter the Rust generator skips",
@@ -410,14 +408,6 @@ pub(crate) fn respelled(keys: &Keys<'_>, cx: &Context<'_>, t: &Type) -> bool {
         };
     });
     found
-}
-
-/// #0: whether `lower-siblings` takes `--annotate`'s refusal of a side
-/// file, by its `errors`: each of a declaration the side file doesn't
-/// write, which its parse names for an evaluated type of a member's.
-pub(crate) fn side_refused(errors: &[String]) -> bool {
-    let shape = "`…`: only classes, interfaces and functions can be annotated…";
-    open(Gap::SideEvaluated) && errors.iter().all(|e| shaped(shape, e))
 }
 
 fn rust(g: &Dts) -> bool {

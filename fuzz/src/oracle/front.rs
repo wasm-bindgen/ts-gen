@@ -797,9 +797,6 @@ fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
         parse(&sided.side).map_err(|e| fail(format!("the side file has errors\n{e}")))?;
     let errors = ts_gen::parse::annotate::apply(&mut gctx, &module, &annotations, &agctx);
     if !errors.is_empty() {
-        if gaps::side_refused(&errors) {
-            return Ok(());
-        }
         let detail = format!("the side file doesn't apply\n{}", errors.join("\n"));
         return Err(fail(detail));
     }

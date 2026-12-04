@@ -556,21 +556,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   }
   ```
 
-* **A side file's member of an evaluated type**
-  ([#0](https://github.com/wasm-bindgen/ts-gen/issues/0)).
-  `lower-siblings` takes `--annotate`'s refusal of its side file. A side
-  file re-declares the members it tags, and its tags are applied by
-  declaration name and member name (CONVENTIONS.md), but its parse
-  declares a type for a member's `NonNullable` or `Exclude`, which
-  `--annotate` takes for a declaration the side file wrote:
-
-  ```ts
-  declare class C { m(): NonNullable<"a" | "b">; }
-  // the side file:
-  declare class C { /** @throws {never} */ m(): NonNullable<"a" | "b">; }
-  // "`NonNullableAOrB`: only classes, interfaces and functions can be annotated"
-  ```
-
 * **A binding the Rust generator skips**
   ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "the IR doesn't state the
   parse's reading; skipped". For Rust, `gen::dts` writes none of these in

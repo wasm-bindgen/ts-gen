@@ -209,6 +209,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
             doc: None,
             scope_id: scope,
         });
+        gctx.evaluated_type_ids.insert(id);
         gctx.scopes.insert(scope, synth.name.clone(), id);
         gctx.declare(scope, &synth.name, id);
         let exports = gctx.scopes.get(scope).exports.unwrap_or(scope);
