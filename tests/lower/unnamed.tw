@@ -1,5 +1,6 @@
 // `Crypto.getRandomValues.T extends Int8Array | Uint8Array`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `pick.T extends Either`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `type EventListenerOrEventListenerObject`: `EventListener<EventType> | EventListenerObject<EventType>` is an enum for each use's type arguments, so the alias is not lowered
 ir 1;
 
 class Event {}
