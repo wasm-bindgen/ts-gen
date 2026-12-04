@@ -1,0 +1,106 @@
+// `Filter2.SKIP`: the literal type `1` widens to `f64`
+ir 1;
+
+interface Cloudflare {
+  @js(object)
+  new();
+  get version(): str;
+}
+
+@js(name = "Cloudflare")
+get cloudflare(): Cloudflare;
+
+interface URL {
+  @js(object)
+  new();
+  get href(): str;
+  set href(value: str);
+}
+
+@js(name = "URL")
+get url(): URL;
+@js(name = "URL")
+set url(value: URL);
+
+interface Make {
+  @js(object)
+  new();
+  get made(): bool;
+}
+
+@js(name = "Make")
+make(n: f64): Make throws;
+@js(name = "Filter")
+get filter(): Filter2;
+@js(name = "Filter")
+set filter(value: Filter2);
+walk(filter: union Filter) throws;
+
+interface Env {
+  @js(object)
+  new();
+  get name(): str;
+  set name(value: str);
+}
+
+@js(name = "Env")
+get env2(): Env;
+get env(): str;
+
+namespace shapes {
+  interface Thing {
+    @js(object)
+    new();
+    get id(): f64;
+    set id(value: f64);
+  }
+
+  @js(name = "Thing")
+  get thing(): Thing;
+  get Other(): Thing;
+}
+
+get Thing(): str;
+
+interface Reply {
+  @js(object)
+  new();
+  get text(): str;
+}
+
+@js(name = "Tally")
+get tally(): f64;
+
+interface Filter2 {
+  @js(object)
+  new();
+  get SKIP(): f64;
+}
+
+enum Filter {
+  Fn(fn(f64) -> f64);
+  Object(Object);
+}
+
+@js(name = "Reply")
+export reply(text: str): Reply throws;
+
+export class Tally {
+  get count(): f64;
+}
+
+module "remote" {
+  interface Item {
+    @js(object)
+    new();
+    get id(): f64;
+    set id(value: f64);
+  }
+
+  @js(name = "Item")
+  get item(): Item;
+
+  export { Item };
+}
+
+interface Object {}

@@ -15,9 +15,10 @@ class Bool {
 }
 globalThis.Str = Str;
 globalThis.Any = { f: () => 1, Vec: { g: () => 2, Bool } };
+globalThis.Reply = 8;
 
 const mod = await bridge();
-const { instantiate, Arr, Tuple } = mod;
+const { instantiate, Arr, Tuple, Reply } = mod;
 const { Unit } = await import("./host.mjs");
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
@@ -26,6 +27,7 @@ const impl = {
   "Arr_#get:n()": (self, h) => h.n,
   "Tuple_.twice(u32)": (n) => n * 2,
   "Tuple_.new_.thrice(u32)": (n) => n * 3,
+  "reply(u32)": (n) => n + 1,
 };
 const ex = instantiate(compile("lang.wasm"), compile("bridge.wasm"), { "test:impl": impl }).exports;
 const call = (k, ...a) => ex["call:" + k](...a);
@@ -49,8 +51,15 @@ assert.throws(() => call("Any_.Vec_.Bool_.of()"), TypeError);
 assert.equal(call("Unit_.h()"), 4);
 assert.ok(call("Unit_.in_.make()") instanceof Unit.in);
 
+// A value renamed beside a type of its name is still that JS value.
+assert.equal(call("get:reply()"), 8);
+assert.equal(call("get:item()"), 9);
+assert.equal(call("pickA()"), 10);
+assert.equal(call("pickB()"), 11);
+
 // The exports carry their JS names, at every level.
-assert.ok(!("Arr_" in mod) && !("Tuple_" in mod));
+assert.ok(!("Arr_" in mod) && !("Tuple_" in mod) && !("reply" in mod));
+assert.equal(Reply(2), 3);
 assert.equal(new Arr(5).n, 5);
 assert.throws(() => Arr.prototype.n, /Arr/);
 assert.equal(Tuple.twice(2), 4);

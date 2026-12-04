@@ -287,6 +287,22 @@ function value (§10). These are validation errors:
 * `@js(name = "...")` renames a single segment: the IR name is the escaped
   or synthesized name, and the JS name is the string. Dots are never allowed.
   Paths come from nesting.
+* Within one container, a name is a type declaration (a class, interface,
+  enum or type alias) or a value member (a getter, setter or function),
+  never both: a container declaring both is a validation error. A
+  namespace is neither, and may share a type's name (below).
+  * TypeScript keeps types and values in separate namespaces, so there
+    one name can be both. The producer renames a value named as a type of
+    its container to that name in lower camel case, and keeps the JS name:
+    `declare const Cloudflare: Cloudflare` beside `interface Cloudflare`
+    is `@js(name = "Cloudflare") get cloudflare(): Cloudflare;`, keyed
+    `get:cloudflare()`. `URL` becomes `url`.
+  * Where a type, another value or a namespace of the container has the
+    new name, or it is the name itself, it is numbered: `env2`, `env3`.
+  * A getter and setter of one value take one name.
+  * A function the language exports is renamed the same way, and JS sees
+    its JS name: `@js(name = "Reply") export reply(text: str): Reply;` has
+    the Wasm export name `reply(str)`, and is the JS export `Reply`.
 
 ### Namespaces
 
@@ -367,9 +383,10 @@ module "cloudflare:workers" {
 ```
 
 * A `module` block describes a JS module. Its export list names which
-  declarations it exports, and under which names. A function renamed
-  apart from its overloads ([§6](#6-members-and-keys)) is listed by its JS
-  name, which names all of them.
+  declarations it exports, and under which names. A member is listed by
+  its JS name: a function renamed apart from its overloads
+  ([§6](#6-members-and-keys)), which that name names all of, or a value
+  renamed beside a type of its name (§4).
 * Imports key on the **declaration**, never on an export name: an export
   name resolves to the declaration slot (ecma262 ResolveExport). The bridge
   reaches the slot through any export that names it.

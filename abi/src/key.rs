@@ -372,13 +372,15 @@ impl<'a> Keys<'a> {
                     }
                 }
                 Decl::Member(m) => {
-                    let top = cx
-                        .namespace
-                        .first()
-                        .copied()
-                        .or(m.kind.name())
-                        .unwrap_or("");
-                    if !reachable(top) {
+                    // An export list names a member by its JS name too (§5).
+                    let reached = match cx.namespace.first() {
+                        Some(top) => reachable(top),
+                        None => [m.meta.attrs.js.rename(), m.kind.name()]
+                            .into_iter()
+                            .flatten()
+                            .any(reachable),
+                    };
+                    if !reached {
                         continue;
                     }
                     let mcx = cx.with_tparams(&m.tparams);

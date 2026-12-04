@@ -458,6 +458,27 @@ fn enum_statics_key_as_statics() {
 }
 
 #[test]
+fn a_renamed_module_member_is_reached_by_its_js_name() {
+    let src = r#"ir 1;
+module "m" {
+  interface Item {}
+  @js(name = "Item") get item(): Item;
+  @js(name = "make", args = ("a")) makeA();
+  @js(name = "make", args = ("b")) makeB();
+  @js(name = "hidden") get shown(): Item;
+  export { Item, make };
+}
+"#;
+    let ir = text::parse(src).unwrap();
+    let keys: Vec<String> = Keys::new(&ir)
+        .members()
+        .into_iter()
+        .map(|k| k.key)
+        .collect();
+    assert_eq!(keys, ["get:item()", "makeA()", "makeB()"]);
+}
+
+#[test]
 fn paths_resolve_lexically_and_from_the_root() {
     let src = r#"ir 1;
 interface Inner {}

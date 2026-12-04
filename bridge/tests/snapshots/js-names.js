@@ -344,6 +344,34 @@ function $f7() {
   return t1;
 }
 
+// ("./host.mjs", "get:item()")
+function $f8() {
+  const r = $m0.Item;
+  const t1 = $int(r, 0, 4294967295, "u32");
+  return t1;
+}
+
+// ("./host.mjs", "pickA()")
+function $f9() {
+  const r = $m0.pick("a");
+  const t1 = $int(r, 0, 4294967295, "u32");
+  return t1;
+}
+
+// ("./host.mjs", "pickB()")
+function $f10() {
+  const r = $m0.pick("b");
+  const t1 = $int(r, 0, 4294967295, "u32");
+  return t1;
+}
+
+// ("tw:js/global", "get:reply()")
+function $f11() {
+  const r = globalThis.Reply;
+  const t1 = $int(r, 0, 4294967295, "u32");
+  return t1;
+}
+
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
   }
@@ -376,8 +404,39 @@ class $C0 {
   }
 }
 
-const $N0 = {
+const $X0 = function Reply(...a) {
+  if (a.length >= 1) {
+    try {
+      const t1 = a[0];
+      const t2 = $int(t1, 0, 4294967295, "u32");
+      const r = $E[2](t2);
+      return (r >>> 0);
+    } catch (e) {
+      throw $outgoing(e);
+    }
+  }
+  throw new TypeError("`Reply` doesn't match its arguments");
+};
+
+const $N1 = {
   thrice(...a) {
+    if (a.length >= 1) {
+      try {
+        const t1 = a[0];
+        const t2 = $int(t1, 0, 4294967295, "u32");
+        const r = $E[4](t2);
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`thrice` doesn't match its arguments");
+  },
+};
+
+const $N2 = {
+  new: $N1,
+  twice(...a) {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
@@ -388,28 +447,11 @@ const $N0 = {
         throw $outgoing(e);
       }
     }
-    throw new TypeError("`thrice` doesn't match its arguments");
-  },
-};
-
-const $N1 = {
-  new: $N0,
-  twice(...a) {
-    if (a.length >= 1) {
-      try {
-        const t1 = a[0];
-        const t2 = $int(t1, 0, 4294967295, "u32");
-        const r = $E[2](t2);
-        return (r >>> 0);
-      } catch (e) {
-        throw $outgoing(e);
-      }
-    }
     throw new TypeError("`twice` doesn't match its arguments");
   },
 };
 
-export { $C0 as Arr, $N1 as Tuple };
+export { $C0 as Arr, $X0 as Reply, $N2 as Tuple };
 
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
@@ -431,17 +473,22 @@ export function instantiate(language, bridge, imports = {}) {
       "Any_.f()": $f3,
       "Any_.Vec_.g()": $f4,
       "Any_.Vec_.Bool_.of()": $f5,
+      "get:reply()": $f11,
     },
     "./host.mjs": {
       "Unit_.h()": $f6,
       "Unit_.in_.make()": $f7,
+      "get:item()": $f8,
+      "pickA()": $f9,
+      "pickB()": $f10,
     },
   });
   $X = instance.exports;
   $E[0] = $X["Arr_.new(u32)"];
   $E[1] = $X["Arr_#get:n()"];
-  $E[2] = $X["Tuple_.twice(u32)"];
-  $E[3] = $X["Tuple_.new_.thrice(u32)"];
+  $E[2] = $X["reply(u32)"];
+  $E[3] = $X["Tuple_.twice(u32)"];
+  $E[4] = $X["Tuple_.new_.thrice(u32)"];
   return instance;
 }
 

@@ -5,7 +5,8 @@
 //! generators can rely on a validated IR:
 //!
 //! * declarations: built-in names are escaped, type names are unique in
-//!   their scope, module export lists name the block's declarations;
+//!   their scope and no value there has one, module export lists name the
+//!   block's declarations;
 //! * types: every path resolves, with the right number of type arguments;
 //!   `unit` not in an array; each empty written once, `?` first; `T[]`
 //!   element types; `*T[]` only in import parameters;
@@ -185,6 +186,20 @@ impl<'a> Validator<'a> {
                 if types.insert(name, meta.span).is_some() {
                     self.err(meta.span, format!("`{name}` is declared twice"));
                 }
+            }
+        }
+        for d in items {
+            let Decl::Member(m) = d else { continue };
+            let (MemberKind::Method(name) | MemberKind::Get(name) | MemberKind::Set(name)) =
+                &m.kind
+            else {
+                continue;
+            };
+            if types.contains_key(name.as_str()) {
+                self.err(
+                    m.meta.span,
+                    format!("`{name}` is both a type and a value here; the value takes another name, with `@js(name = \"{name}\")`"),
+                );
             }
         }
         for d in items {

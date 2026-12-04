@@ -6085,6 +6085,17 @@ lists them for workers-types. The kinds are:
 * **Renamed**
   * Overloads whose keys collide, and a parameter repeating an earlier
     one's name.
+  * A value named as a type of its scope, without a warning, as its JS
+    name is kept. TypeScript keeps types and values in separate
+    namespaces, and the IR has one (IR.md §4), so `declare const
+    Cloudflare: Cloudflare` beside `interface Cloudflare` is the getter
+    `cloudflare`, `@js(name = "Cloudflare")`: the name in lower camel
+    case (`URL` is `url`), numbered where a type, value or namespace of
+    the scope has it (`env2`). A `var`'s getter and setter take one name.
+    A function the module provides (`--provides`) is renamed the same
+    way, and is still exported to JS under its own name.
+    The Rust binding is the same either way: a static is named for its
+    JS name in snake case, with `js_name` where they differ.
 * **Read as another arm**
   * A payload enum with arms the bridge tests the same way, such as two
     interfaces (any object), two numbers, two arrays or two tuples of one

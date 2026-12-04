@@ -1113,6 +1113,7 @@ impl<'a> Lowerer<'a> {
                 (id, loc)
             })
             .collect();
+        name_values_apart(&mut items);
         let mut ir = abi::Ir {
             lib: self.opts.lib.as_ref().map(|l| l.name.clone()),
             with: self
@@ -1270,6 +1271,49 @@ impl<'a> Lowerer<'a> {
 
 #[cfg(test)]
 mod tests;
+
+/// Renames each value named as a type of its scope, where TypeScript's
+/// two namespaces meet in the IR's one (IR.md §4): to its name in lower
+/// camel case, numbered past the names the scope has, with its JS name
+/// kept. A getter and setter of one value take one name, as an import and
+/// an export of one name do.
+fn name_values_apart(items: &mut [abi::Decl]) {
+    let mut types = HashSet::new();
+    let mut taken = HashSet::new();
+    for d in items.iter() {
+        match d {
+            abi::Decl::Class(_) | abi::Decl::Enum(_) | abi::Decl::Alias(_) => {
+                types.extend(d.name().map(String::from));
+            }
+            abi::Decl::Namespace(n) => {
+                taken.insert(n.name.clone());
+            }
+            abi::Decl::Member(m) => taken.extend(m.kind.name().map(String::from)),
+            abi::Decl::Module(_) => {}
+        }
+    }
+    let mut renamed: HashMap<String, String> = HashMap::new();
+    for d in items.iter_mut() {
+        match d {
+            abi::Decl::Namespace(n) => name_values_apart(&mut n.items),
+            abi::Decl::Module(m) => name_values_apart(&mut m.items),
+            abi::Decl::Member(m) => {
+                let Some(name) = m.kind.name().filter(|n| types.contains(*n)) else {
+                    continue;
+                };
+                let to = renamed.entry(name.to_string()).or_insert_with(|| {
+                    let to = names::unique(&names::value(name), |n| {
+                        n == name || types.contains(n) || taken.contains(n)
+                    });
+                    taken.insert(to.clone());
+                    to
+                });
+                callables::rename_member(m, to);
+            }
+            _ => {}
+        }
+    }
+}
 
 /// A declaration's IR name and its JS name.
 fn js_names(d: &abi::Decl) -> impl Iterator<Item = &str> {
