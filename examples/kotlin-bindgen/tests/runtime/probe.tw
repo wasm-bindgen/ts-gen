@@ -19,6 +19,15 @@ enum Reply {
   Text(str);
 }
 
+/// workers-types' `TailStream.TailEventHandlerType`, its event a string.
+enum TailEventHandlerType {
+  TailEventHandler(fn(str) -> future<unit>?);
+  TailEventHandlerObject(TailEventHandlerObject);
+}
+
+interface TailEventHandlerObject {
+}
+
 class Shelf<T> {
   first(): T;
 }
@@ -79,6 +88,11 @@ namespace ext {
   instantiate(imports: Record<WebAssembly.ImportValue>): str;
   ask(f: fn(str) -> Reply, x: str): str;
   each(fs: Arr<fn(str, str) -> str>, x: str): str;
+  tail(handler: TailEventHandlerType, event: str): future<str>;
+  tailHandler(awaits: bool): TailEventHandlerType;
+  tailed(): str;
+  /// lib.dom's `ontouchstart` under `--strict-nullable`, its event a string.
+  ontouchstart(n: u32): (fn(str) -> Any)?!;
 }
 
 export class Counter {
@@ -118,4 +132,6 @@ export namespace probe {
   reply(): str;
   boxedCallbacks(): str;
   resolvedCallback(): future<fn(u32) -> str>;
+  tail(): future<str>;
+  touch(): str;
 }

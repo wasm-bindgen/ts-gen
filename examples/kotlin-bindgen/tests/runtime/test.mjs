@@ -6,13 +6,16 @@
 // as a callback's and a parameter's future, arrays copied each way, a
 // hinted view written into, a spread parameter as a vararg, host type
 // arguments kept typed, a future whose value is no `T`, a cancelled
-// future awaited to its rejection, and a Kotlin lambda given where no
-// parameter takes it: as an arm of an enum's box, in a callback's result,
-// in an `Arr` and as the value an export's future resolves with.
+// future awaited to its rejection, an enum's function arm that returns a
+// future called each way, a function read under a `?!`, and a Kotlin
+// lambda given where no parameter takes it: as an arm of an enum's box,
+// in a callback's result, in an `Arr` and as the value an export's future
+// resolves with.
 // Prints one line per call.
 import { readFileSync } from 'node:fs';
 const seen = [];
 const pairs = [];
+const tailed = [];
 globalThis.Shelf = class {
   constructor(...items) { this.items = items; }
   first() { return this.items[0]; }
@@ -47,6 +50,13 @@ globalThis.ext = {
   instantiate: (env) => String(new WebAssembly.Instance(answering, { env }).exports.run()),
   ask: (f, x) => { const r = f(x); return typeof r === 'function' ? String(r(20)) : r; },
   each: (fs, x) => fs.map((f) => f(x, 'b')).join(','),
+  tail: async (handler, event) => { const p = handler(event); await p; return String(p instanceof Promise); },
+  tailHandler: (awaits) => (event) => {
+    if (!awaits) return void tailed.push(event);
+    return new Promise((done) => setTimeout(() => { tailed.push(event); done(); }, 1));
+  },
+  tailed: () => tailed.join(''),
+  ontouchstart: (n) => [(event) => event + '!', null, undefined][n],
 };
 import { importObject } from './probe.import-object.mjs';
 import { instantiate, probe, spillEmpty, Counter } from './bridge.js';
@@ -103,5 +113,7 @@ lines.push(`imports: ${probe.imports()}`);
 lines.push(`reply: ${probe.reply()}`);
 lines.push(`boxed callbacks: ${probe.boxedCallbacks()}`);
 lines.push(`resolved callback: ${(await probe.resolvedCallback())(4)}`);
+lines.push(`tail: ${await probe.tail()}`);
+lines.push(`touch: ${probe.touch()}`);
 lines.push(`spill empty: ${spillEmpty()}`);
 process.stdout.write(lines.join('\n') + '\n');

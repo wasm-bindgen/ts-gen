@@ -1129,6 +1129,90 @@ fn null_type_argument_is_not_spelled_optional() {
     );
 }
 
+/// Zena lays an `Option` of a `String | null` out as a struct, so a `Str?`
+/// type argument is a class spelled `str?`, whose `Option` is the IR's
+/// `str?`. The record is lib.dom's `URLPatternComponentResult#groups`, a
+/// `Record<string, string | undefined>`, whose `at` reads a `V?`.
+#[test]
+fn optional_string_argument_is_a_class() {
+    let ir: Ir = ts_gen_abi::text::parse(
+        "ir 1;\n\
+         interface Record<V> {\n  @js(index)\n  at(key: str): V?;\n  \
+         @js(index)\n  setAt(key: str, value: V);\n}\n\
+         interface URLPatternComponentResult {\n  get groups(): Record<Str?>;\n}\n\
+         unboxed(): Record<str?>;\n",
+    )
+    .unwrap();
+    let out = generate(&ir, &[], &zena_bindgen::Options::default());
+    assert_eq!(out.skipped, [], "a `Str?` type argument skips members");
+    for line in [
+        "@spelling(\"str?\")\nexport extension class StrOpt on (externref | null) {",
+        "  groups: Record<StrOpt> {",
+        "export function unboxed(): Record<StrOpt> {",
+    ] {
+        assert!(out.zena.contains(line), "no `{line}`");
+    }
+}
+
+/// What Zena doesn't take of a subclass's methods under an inherited name
+/// is left out, each a member of lib.dom: an overload that overlaps the
+/// signature it inherits (`HTMLCollectionOf<T>`'s `setAt`, and
+/// `CustomStateSet`'s `forEach` over std's `Set`), one that overlaps an
+/// overload of a class beside it (`CookieStore`'s keyed listener), and an
+/// override after the class's first, with a result of its own
+/// (`DOMPoint.fromPoint`).
+/// The rest of each class stays, and `imports_match` compiles it.
+#[test]
+fn subclass_overloads_zena_refuses_are_skipped() {
+    let ir = read_ir(&crate_root().join("tests/fixtures/subclass-overloads.tw"));
+    let out = generate(&ir, &libs(&ir), &zena_bindgen::Options::default());
+    let skipped: Vec<(&str, &str)> = out
+        .skipped
+        .iter()
+        .map(|s| (s.key.as_str(), s.reason.as_str()))
+        .collect();
+    assert_eq!(
+        skipped,
+        [
+            (
+                "CookieStore#addEventListener(K,fn(CookieStoreEventMap[K])->Any)",
+                "an overload that overlaps `AbortSignal`'s `addEventListener`, which Zena holds against the classes that share its superclass"
+            ),
+            (
+                "DOMPoint.fromPoint(DOMPointInit)",
+                "an override after the class's first `fromPoint`, which Zena types as `DOMPointReadOnly`'s"
+            ),
+            (
+                "HTMLCollectionOf#setAt(u32,T)",
+                "an overload that overlaps the `setAt` it inherits from `HTMLCollectionBase`, which Zena takes none of in a subclass"
+            ),
+            (
+                "CustomStateSet#forEach(fn(str,str,CustomStateSet))",
+                "an overload that overlaps the `forEach` it inherits from `Set`, which Zena takes none of in a subclass"
+            ),
+            (
+                "CustomStateSet#forEach(fn(str,str,CustomStateSet),Any)",
+                "an overload that overlaps the `forEach` it inherits from `Set`, which Zena takes none of in a subclass"
+            ),
+        ]
+    );
+    for line in [
+        "  addEventListener(type_: String, listener: (a0: Event) => externref | null): void {",
+        "  static fromPoint(): DOMPoint {",
+        "  at(i: u32): Option<T> {",
+    ] {
+        assert!(out.zena.contains(line), "no `{line}`");
+    }
+    for line in [
+        "(a0: CookieChangeEvent) =>",
+        "  static fromPoint(other: DOMPointInit): DOMPoint {",
+        "  setAt(i: u32, value: T): void {",
+        "a2: CustomStateSet) =>",
+    ] {
+        assert!(!out.zena.contains(line), "`{line}` is written");
+    }
+}
+
 /// The imports of `tests/fixtures/<name>.main.zena` compiled against the
 /// fixture's bindings, by module and name.
 fn main_imports(zena: &(PathBuf, PathBuf), name: &str) -> BTreeSet<(String, String)> {
@@ -1147,7 +1231,8 @@ fn main_imports(zena: &(PathBuf, PathBuf), name: &str) -> BTreeSet<(String, Stri
 }
 
 /// A member and a future operation over a `T!` type argument are imported
-/// at the `T!`, and those over a `T?` at the `T?`.
+/// at the `T!`, and those over a `T?` at the `T?`: a `Str?`'s too, which
+/// is a class as a `Str!` is.
 #[test]
 fn null_type_argument_names_its_imports() {
     let Some(zena) = zena() else {
@@ -1158,7 +1243,7 @@ fn null_type_argument_names_its_imports() {
         .iter()
         .map(|(_, field)| field.as_str())
         .filter(|field| {
-            ["Holder#get<", "Map#get<", "get<"]
+            ["Holder#get<", "Map#get<", "Record#at<", "get<"]
                 .iter()
                 .any(|p| field.starts_with(p))
         })
@@ -1174,6 +1259,7 @@ fn null_type_argument_names_its_imports() {
             "Holder#get<Holder<A!>!>()",
             "Holder#get<future<A!>>()",
             "Map#get<str,str!>(K)",
+            "Record#at<str?>(str)",
         ]
     );
 }
@@ -1210,6 +1296,20 @@ fn null_map_values_cross_as_null() {
         run_fixture(&zena, "null-args", &["nullValues", "undefinedValue"]),
         "nullValues: held=held absent=none held, no value; text, null\n\
          undefinedValue: err's TypeError\n"
+    );
+}
+
+/// The values of lib.dom's `Record<string, string | undefined>` are `str?`:
+/// `at` reads a stored `undefined` as it does a missing key (its `V?` is a
+/// `str?`), and a none is stored as `undefined`.
+#[test]
+fn optional_record_values_cross() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "null-args", &["optionalValues"]),
+        "optionalValues: name, no value, no value; text, undefined\n"
     );
 }
 

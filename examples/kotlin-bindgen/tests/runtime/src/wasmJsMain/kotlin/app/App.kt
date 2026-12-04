@@ -10,6 +10,7 @@ import probe.Mode
 import probe.ProbeError
 import probe.ProbeErrorException
 import probe.Reply
+import probe.TailEventHandlerType
 import probe.first
 import probe.setAt
 import probe.toCounter
@@ -178,3 +179,22 @@ suspend fun probe_resolvedCallback(): (UInt) -> String {
     delay(1.0)
     return { n -> "n$n" }
 }
+
+/**
+ * An enum's function arm that returns a future is a suspend lambda each
+ * way: Kotlin's runs as a task that settles the future JS awaits, and
+ * JS's awaits the future it returns, if it returns one.
+ */
+suspend fun probe_tail(): String {
+    var seen = ""
+    val promised = probe.ext.tail({ event -> delay(1.0); seen += event }, "a").await()
+    for (awaits in listOf(true, false)) {
+        val handler = probe.ext.tailHandler(awaits)
+        if (handler is TailEventHandlerType.TailEventHandler) handler.value(if (awaits) "b" else "c")
+    }
+    return "$promised $seen ${probe.ext.tailed()}"
+}
+
+/** A function JS gives under a `?!` is called, and either empty is none. */
+fun probe_touch(): String =
+    (0u..2u).joinToString(" ") { n -> probe.ext.ontouchstart(n)?.invoke("a")?.toString() ?: "none" }

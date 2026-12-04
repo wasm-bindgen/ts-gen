@@ -13,6 +13,11 @@ heldAny(): Holder<Any!>;
 heldEntry(): Holder<Entry!>;
 heldLater(): Holder<future<A!>>;
 heldHolder(): Holder<Holder<A!>!>;
+/// lib.dom's `URLPatternComponentResult`, whose groups hold `undefined` at
+/// `unmatched` and else the key.
+get matched(): URLPatternComponentResult;
+/// Names `groups`' value at `key`: `undefined`, or the string.
+groupAt(groups: Record<Str?>, key: str): str;
 /// No Zena type lays out as a scalar's `T!`, and none spells a type
 /// parameter's.
 heldNumber(): Holder<F64!>;
@@ -44,6 +49,20 @@ interface KVNamespace {
   getJson<ExpectedValue = Any>(key: arr<str>): future<Map<Str, ExpectedValue!>>;
 }
 
+/// lib.dom's `URLPatternComponentResult`, less `input`: its `groups` is a
+/// `Record<string, string | undefined>`.
+interface URLPatternComponentResult {
+  get groups(): Record<Str?>;
+}
+
+/// `Record<string, V>`: `at` reads its `V` under a `?` of its own.
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
 /// The standard library's `Map`, less all but these.
 class Map<K, V> {
   forEach(callbackfn: fn(V, K, Map<K, V>)) throws;
@@ -56,3 +75,4 @@ export optionalArgument(): str;
 export nullWritten(): str;
 export nullValues(): future<str>;
 export undefinedValue(): future<str>;
+export optionalValues(): str;

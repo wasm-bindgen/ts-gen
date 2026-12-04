@@ -46,6 +46,12 @@
 //! lays out as a scalar's `T!` or spells a type parameter's, so a member
 //! with either as a type argument is skipped.
 //!
+//! A `Str?` type argument is a class too, `StrOpt`, spelled `str?`. Its
+//! `String | null` spells the same, but a member that reads its parameter
+//! as a `T?` is an `Option<T>`, and Zena lays an `Option` of a
+//! `String | null` out as a struct, where one of the class is the IR's
+//! `str?`: a `Record<Str?>` is a `Record<StrOpt>`.
+//!
 //! The standard library's `Iterator<T>` gains `step()`, which reads one
 //! `next()` result through `IteratorYieldResult<T>` as `(true, value)` or
 //! `(false, _)`, the form a `while (let (true, x) = it.step())` loop takes.
@@ -58,6 +64,11 @@
 //! What has no Zena form yet is left out with a `// skipped` line and
 //! listed in [`Output::skipped`]: type parameters anywhere but whole
 //! positions, host type arguments and generic callbacks' whole positions.
+//!
+//! So is a method Zena's checker doesn't take as the class's bases and
+//! the classes beside it declare theirs, or types as another class's
+//! (`overloads`). That is read off the bindings as they are written, so
+//! they are written again without each such method.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -72,6 +83,8 @@ use ts_gen_abi::layout::{
 use ts_gen_abi::naming::Slot;
 use ts_gen_abi::profile::{Profile, StrCarrier};
 use ts_gen_abi::resolve::{Context, Location, TypeDecl};
+
+mod overloads;
 
 /// The profile the bindings are generated for: every category GC, with
 /// strings on the host carrier, which is what a Zena `String` is on `-t js`,
@@ -515,10 +528,44 @@ pub fn generate(ir: &Ir, opts: &Options) -> anyhow::Result<Output> {
 
 /// [`generate`] for an IR with libs, in its `with` order.
 pub fn generate_with(ir: &Ir, libs: &[Lib<'_>], opts: &Options) -> anyhow::Result<Output> {
+    Ok(declared(ir, libs, opts)?.0)
+}
+
+/// The bindings and the classes they declare. They are written again
+/// without each method Zena doesn't take of what was written, until it
+/// takes them all.
+fn declared(
+    ir: &Ir,
+    libs: &[Lib<'_>],
+    opts: &Options,
+) -> anyhow::Result<(Output, Vec<overloads::Class>)> {
+    let mut before = Vec::new();
+    for (i, lib) in libs.iter().enumerate() {
+        before.extend(declared(lib.ir, &libs[i + 1..], &Options::default())?.1);
+    }
+    let mut refused = HashMap::new();
+    loop {
+        let (out, classes) = pass(ir, libs, opts, &refused)?;
+        let more = overloads::refused(&before, &classes);
+        if more.is_empty() {
+            return Ok((out, classes));
+        }
+        refused.extend(more);
+    }
+}
+
+/// The bindings without the methods `refused` lists, by class and key.
+fn pass(
+    ir: &Ir,
+    libs: &[Lib<'_>],
+    opts: &Options,
+    refused: &HashMap<(String, String), String>,
+) -> anyhow::Result<(Output, Vec<overloads::Class>)> {
     let profile = profile();
     let irs: Vec<&Ir> = libs.iter().map(|l| l.ir).collect();
     let layouts = Layouts::with_libs(ir, &irs, &profile);
     let mut g = Gen::new(&layouts, opts);
+    g.refused = refused.clone();
     g.lib = ir.lib.is_some();
     g.collect(&ir.items, None, &mut Vec::new());
     g.assign_names();
@@ -611,7 +658,8 @@ pub fn generate_with(ir: &Ir, libs: &[Lib<'_>], opts: &Options) -> anyhow::Resul
     g.enums()?;
     g.classes(&members)?;
     g.functions(&members)?;
-    Ok(g.finish())
+    let classes = std::mem::take(&mut g.declared);
+    Ok((g.finish(), classes))
 }
 
 impl<'a> Gen<'a> {
@@ -654,6 +702,9 @@ impl<'a> Gen<'a> {
             owner: None,
             opaque_boxes: false,
             spelled: false,
+            declared: Vec::new(),
+            locals: HashMap::new(),
+            refused: HashMap::new(),
         }
     }
 
@@ -723,8 +774,9 @@ struct Gen<'a> {
     arm: Option<Arm>,
     /// Box handle classes, by the box's canonical spelling.
     boxes: HashMap<String, String>,
-    /// The classes of `T!` type arguments ([`Gen::null_class`]), by their
-    /// spelling and the Zena type under it.
+    /// The classes of `T!` and `Str?` type arguments
+    /// ([`Gen::empty_class`]), by their spelling and the Zena type under
+    /// it.
     nulls: HashMap<(String, String), String>,
     /// The class of a JS iterator's results, where the IR declares the
     /// iterator protocol ([`Gen::iterator_protocol`]).
@@ -744,6 +796,14 @@ struct Gen<'a> {
     /// Inside a type the compiler spells into an import's name, where a
     /// bare `Any` stays `externref`: `externref | null` spells `Any?`.
     spelled: bool,
+    /// The classes written, with their methods, as [`overloads`] reads
+    /// them.
+    declared: Vec<overloads::Class>,
+    /// The canonical location of each declaration, by its Zena name.
+    locals: HashMap<String, String>,
+    /// The methods to leave out, by their class in [`Gen::declared`] and
+    /// key, each with the reason.
+    refused: HashMap<(String, String), String>,
 }
 
 /// The class a `throws` enum's tag carries, the enum of its arms, and the
@@ -1520,6 +1580,11 @@ impl<'a> Gen<'a> {
     }
 
     fn classes(&mut self, members: &[Keyed<'a>]) -> anyhow::Result<()> {
+        self.locals = self
+            .names
+            .iter()
+            .map(|(c, n)| (n.clone(), c.clone()))
+            .collect();
         // A bound element with no Zena type, such as a skipped enum, has
         // no class; a class with none is generic.
         let mut specs = std::mem::take(&mut self.specs);
@@ -1693,6 +1758,22 @@ impl<'a> Gen<'a> {
             }
         };
         let specialized = self.specs.contains_key(&canonical);
+        let class_tparams: Vec<String> = match spec {
+            Some(_) => Vec::new(),
+            None => c.tparams.iter().map(|p| ident(&p.name)).collect(),
+        };
+        let id = match spec {
+            Some(_) => name.clone(),
+            None => canonical.clone(),
+        };
+        self.declared.push(overloads::Class {
+            id: id.clone(),
+            parent: parent
+                .as_ref()
+                .map(|p| self.overload_ty(p, &class_tparams, &[])),
+            tparams: class_tparams.clone(),
+            methods: Vec::new(),
+        });
         // A subclass's constructors reach the value through its parent's
         // `__wrap`, since `super(...)` calls the parent's constructor.
         let init = if parent.is_some() {
@@ -1740,6 +1821,19 @@ impl<'a> Gen<'a> {
             // shares the instantiation with the enum's backing type. One
             // with type parameters of its own stays generic in those.
             let own_tparams = !k.member.tparams.is_empty();
+            let key = match (spec, &self.arm) {
+                (Some(s), _) => instance_key(k, &[s.arg.as_str()]),
+                (None, Some((key, _))) => key.clone(),
+                (None, None) => k.key.clone(),
+            };
+            if let Some(why) = self.refused.get(&(id.clone(), key.clone())) {
+                let _ = writeln!(body, "  // skipped {key}: {why}");
+                self.skipped.push(Skipped {
+                    key,
+                    reason: why.clone(),
+                });
+                continue;
+            }
             let call = match spec {
                 Some(_) if own_tparams => self.generic_call_at(k, c, &row),
                 Some(_) => self.call(k, &row),
@@ -1751,11 +1845,6 @@ impl<'a> Gen<'a> {
             let call = match call {
                 Ok(call) => call,
                 Err(Skip(why)) => {
-                    let key = match (spec, &self.arm) {
-                        (Some(s), _) => instance_key(k, &[s.arg.as_str()]),
-                        (None, Some((key, _))) => key.clone(),
-                        (None, None) => k.key.clone(),
-                    };
                     let _ = writeln!(body, "  // skipped {key}: {why}");
                     self.skipped.push(Skipped { key, reason: why });
                     continue;
@@ -1824,6 +1913,26 @@ impl<'a> Gen<'a> {
                 }
                 MemberKind::Method(n) => {
                     let mname = overload_name(&mut sigs, m.is_static, &ident(n), &call.params);
+                    // A static's are all its own, the class's among them.
+                    let own: Vec<String> = match m.is_static {
+                        true => c.tparams.iter().chain(&m.tparams),
+                        false => [].iter().chain(&m.tparams),
+                    }
+                    .map(|p| ident(&p.name))
+                    .collect();
+                    let of_class: &[String] = if m.is_static { &[] } else { &class_tparams };
+                    let method = overloads::Method {
+                        key,
+                        is_static: m.is_static,
+                        name: mname.clone(),
+                        params: call
+                            .params
+                            .iter()
+                            .map(|(_, t)| self.overload_ty(t, of_class, &own))
+                            .collect(),
+                        result: self.overload_ty(&call.result, of_class, &own),
+                    };
+                    self.declared.last_mut().unwrap().methods.push(method);
                     if let Some(d) = doc {
                         push_doc(&mut methods, "  ", d);
                     }
@@ -1896,6 +2005,22 @@ impl<'a> Gen<'a> {
         self.types.push_str(&body);
         self.types.push_str("}\n\n");
         Ok(())
+    }
+
+    /// A type of the bindings as [`overloads`] reads it: a declaration by
+    /// its canonical location, a class's type parameter by name and a
+    /// method's by position.
+    fn overload_ty(&self, t: &str, of_class: &[String], of_method: &[String]) -> overloads::Ty {
+        overloads::Ty::parse(t, &|name| {
+            if let Some(i) = of_method.iter().position(|p| p == name) {
+                return Some(overloads::Ty::Param(format!("#{i}")));
+            }
+            if of_class.iter().any(|p| p == name) {
+                return Some(overloads::Ty::Param(name.into()));
+            }
+            let id = self.locals.get(name)?;
+            Some(overloads::Ty::Named(id.clone(), Vec::new()))
+        })
     }
 
     /// Each member, then the arm variants of a method's or setter's `union`
@@ -2602,7 +2727,7 @@ impl<'a> Gen<'a> {
         };
         let cx = Context::default();
         let (inner, ..) = self.layouts.keys.symbols.empties(&t, &cx);
-        self.null_class(&inner, &cx)
+        self.empty_class(&inner, true, &cx)
     }
 
     /// [`Self::surface`] with a `T!` as its `T | null` or `Option<T>`
@@ -2739,14 +2864,16 @@ impl<'a> Gen<'a> {
     fn targ(&mut self, t: &Type, cx: &Context<'_>) -> R<String> {
         let (inner, undefined, null) = self.layouts.keys.symbols.empties(t, cx);
         if null && !undefined {
-            return self.null_class(&inner, cx);
+            return self.empty_class(&inner, true, cx);
+        }
+        // An `Option` of a `String | null` is a struct, where one of its
+        // class is the IR's `str?`, as a member reading `T?` needs.
+        if undefined && !null && matches!(inner, Type::Str | Type::StrBox) {
+            return self.empty_class(&inner, false, cx);
         }
         match t {
             Type::StrBox => Ok("String".into()),
             Type::ScalarBox(s) => Ok(scalar(*s).into()),
-            Type::Nullable(inner, _) if matches!(**inner, Type::StrBox) => {
-                Ok("String | null".into())
-            }
             t if self.opaque_boxes && mentions_tparam(t, cx) && self.handle_arg(t, cx) => {
                 self.generic_surface(t, cx)
             }
@@ -2801,12 +2928,14 @@ impl<'a> Gen<'a> {
     /// the `t` under the `!`: an extension class on the Zena type of a `T`
     /// or `null`, spelled `T!` where that type spells `T?`. Its `value` is
     /// that type's. A string is its handle there, which an `Option` of the
-    /// class lays out as the IR's `str?`.
-    fn null_class(&mut self, t: &Type, cx: &Context<'_>) -> R<String> {
+    /// class lays out as the IR's `str?`: so a `Str?` has its class too
+    /// (`null` unset), spelled `str?`.
+    fn empty_class(&mut self, t: &Type, null: bool, cx: &Context<'_>) -> R<String> {
         if mentions_tparam(t, cx) {
             return skip("a `T!` over a type parameter as a type argument, which Zena spells `T?`");
         }
-        let spelling = format!("{}!", self.targ_spelling(t, cx)?);
+        let empty = if null { '!' } else { '?' };
+        let spelling = format!("{}{empty}", self.targ_spelling(t, cx)?);
         let (on, value, wrap, read) = match t {
             Type::Str | Type::StrBox => (
                 "externref".to_string(),
@@ -2830,11 +2959,15 @@ impl<'a> Gen<'a> {
         let ir = self
             .layouts
             .keys
-            .ty(&Type::Nullable(Box::new(t.clone()), true), cx);
+            .ty(&Type::Nullable(Box::new(t.clone()), null), cx);
         let name = unique(&mut self.used, type_ident(&upper_camel(&ir)));
+        let why = match null {
+            true => format!("whose `{value} | null` alone would spell a `T?`"),
+            false => format!("whose `{value} | null` alone an `Option` lays out as a struct"),
+        };
         let _ = writeln!(
             self.types,
-            "/** The type argument `{ir}`, whose `{value} | null` alone would spell a `T?`. */\n@spelling({})\nexport extension class {name} on ({on} | null) {{\n  new(value: {value} | null) : super({wrap});\n  value: {value} | null {{\n    get {{\n      return {read};\n    }}\n  }}\n}}\n",
+            "/** The type argument `{ir}`, {why}. */\n@spelling({})\nexport extension class {name} on ({on} | null) {{\n  new(value: {value} | null) : super({wrap});\n  value: {value} | null {{\n    get {{\n      return {read};\n    }}\n  }}\n}}\n",
             zena_string(spelling)
         );
         self.nulls.insert(key, name.clone());

@@ -1,6 +1,6 @@
 import { Future } from 'zena:async';
 import {
-  heldA, heldOpt, KV, heldAny, heldEntry, heldLater, heldHolder,
+  heldA, heldOpt, KV, heldAny, heldEntry, heldLater, heldHolder, matched,
 } from './null-args.zena';
 
 // Each call instantiates its member at the type argument the bindings
@@ -14,4 +14,5 @@ export async function run(): Future<void> {
   let entry = heldEntry().get();
   let later = await heldLater().get().unbox();
   let holder = heldHolder().get();
+  let group = matched().groups.at("name");
 }

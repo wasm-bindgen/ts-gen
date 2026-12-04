@@ -37,6 +37,17 @@ export extension class TupleStrShape on externref {
   }
 }
 
+/** The type argument `Str?`, whose `String | null` alone an `Option` lays out as a struct. */
+@spelling("str?")
+export extension class StrOpt on (externref | null) {
+  new(value: String | null) : super((if (value == null) null else value.handle));
+  value: String | null {
+    get {
+      return (if (this == null) null else String.fromHandle(this as externref));
+    }
+  }
+}
+
 /** The box `Arr<str>`: the JS value, which `unbox` converts. */
 @spelling("Arr<str>")
 export extension class ArrStr on externref {
@@ -64,7 +75,7 @@ export extension class Table on externref {
   key(): Cell<String> {
     return __Table_key((this as externref));
   }
-  maybeKey(): Cell<String | null> {
+  maybeKey(): Cell<StrOpt> {
     return __Table_maybeKey((this as externref));
   }
   flag(): Cell<boolean> {
@@ -117,7 +128,7 @@ declare function __Table_shape(p0: externref): Cell<TupleStrShape>;
 declare function __Table_key(p0: externref): Cell<String>;
 
 @external("tw:js/global", "Table#maybeKey()", "tw")
-declare function __Table_maybeKey(p0: externref): Cell<String | null>;
+declare function __Table_maybeKey(p0: externref): Cell<StrOpt>;
 
 @external("tw:js/global", "Table#flag()", "tw")
 declare function __Table_flag(p0: externref): Cell<boolean>;

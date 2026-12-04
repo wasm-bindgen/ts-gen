@@ -32,6 +32,9 @@ globalThis.valueAt = (map, key) => {
   return typeof value === 'string' ? value : String(value);
 };
 
+globalThis.matched = { groups: { name: 'name', unmatched: undefined } };
+globalThis.groupAt = (groups, key) => String(groups[key]);
+
 const bridge = await import('./bridge.js');
 bridge.instantiate(
   await wasm('./language.wasm', { builtins: ['js-string'], importedStringConstants: '_' }),
