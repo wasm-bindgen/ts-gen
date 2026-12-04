@@ -348,10 +348,10 @@ impl Syntax<'_, '_> {
             13 => Type::Tuple(self.types(1, 3, d)),
             14 => Type::TupleBox(self.types(1, 3, d)),
             15 => Type::Future(self.boxed(d), {
-                if self.src.flip() {
-                    Path::err()
-                } else {
-                    self.path()
+                match self.src.below(4) {
+                    0 => Path::never(),
+                    1 => Path::err(),
+                    _ => self.path(),
                 }
             }),
             16 | 17 => {

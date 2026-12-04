@@ -273,6 +273,73 @@ impl From<Settings> for SettingsBuilder {
 }
 #[wasm_bindgen(module = "nullability")]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Slot;
+    #[wasm_bindgen(method, getter)]
+    pub fn optional(this: &Slot) -> Option<String>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_optional(this: &Slot, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "optional")]
+    fn __set_optional_with_null(this: &Slot, val: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(method, getter)]
+    pub fn required(this: &Slot) -> Option<String>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_required(this: &Slot, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "required")]
+    fn __set_required_with_null(this: &Slot, val: &::wasm_bindgen::JsValue);
+}
+impl Slot {
+    pub fn set_optional_with_null(&self) {
+        self.__set_optional_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_required_with_null(&self) {
+        self.__set_required_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+}
+impl Slot {
+    pub fn new(required: Option<&str>) -> Slot {
+        Self::builder(required).build()
+    }
+    pub fn new_with_null() -> Slot {
+        Self::builder_with_null().build()
+    }
+    pub fn builder(required: Option<&str>) -> SlotBuilder {
+        let inner: Slot = JsCast::unchecked_into(js_sys::Object::new());
+        if let Some(val) = required {
+            inner.set_required(val);
+        }
+        SlotBuilder { inner }
+    }
+    pub fn builder_with_null() -> SlotBuilder {
+        let inner: Slot = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_required_with_null();
+        SlotBuilder { inner }
+    }
+}
+pub struct SlotBuilder {
+    inner: Slot,
+}
+impl SlotBuilder {
+    pub fn optional(self, val: &str) -> Self {
+        self.inner.set_optional(val);
+        self
+    }
+    pub fn optional_with_null(self) -> Self {
+        self.inner.set_optional_with_null();
+        self
+    }
+    pub fn build(self) -> Slot {
+        self.inner
+    }
+}
+impl From<Slot> for SlotBuilder {
+    fn from(inner: Slot) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen(module = "nullability")]
+extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Registry;
@@ -1504,6 +1571,13 @@ extern "C" {
     pub fn path(this: &Upload) -> Option<String>;
     #[wasm_bindgen(method, setter)]
     pub fn set_path(this: &Upload, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "path")]
+    fn __set_path_with_null(this: &Upload, val: &::wasm_bindgen::JsValue);
+}
+impl Upload {
+    pub fn set_path_with_null(&self) {
+        self.__set_path_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Upload {
     #[doc = " Construct with `kind: \"file\"`."]
@@ -1540,6 +1614,10 @@ pub struct UploadBuilder {
 impl UploadBuilder {
     pub fn path(self, val: &str) -> Self {
         self.inner.set_path(val);
+        self
+    }
+    pub fn path_with_null(self) -> Self {
+        self.inner.set_path_with_null();
         self
     }
     pub fn build(self) -> Upload {

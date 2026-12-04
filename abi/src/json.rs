@@ -26,6 +26,24 @@
 //! `"recs"` entry name it: its `"ty"` without the empties of where it
 //! stands.
 //!
+//! A type parameter names nothing outside its member, so the protocol
+//! operations of a type that names one are its erasure's (§13): a box's
+//! `"box"` and `"unbox"`, a future's `"get"` and `"resolve"`, and a
+//! function type's `"fn"`, `"trampoline"`, `"call"` and `"op"` name and
+//! lay out the type with each type parameter as `Any`. Its `"ty"`,
+//! `"params"` and `"result"` are the type as written, for a generator's
+//! surface.
+//!
+//! A function flowing to JS is the language's, and one flowing back is
+//! JS's (§18). So where a box's `"inner"`, a future's `"value"` or an enum
+//! declaration's `"layout"` holds a function, what `tw:box` or `resolve`
+//! takes is beside it, under `"boxed"` or `"resolved"`: the same type
+//! with each function the language's, and the `"trampoline"` the bridge
+//! calls it through. A recursive function type has both under `"recs"`,
+//! and a box that a recursive alias reaches inside its own `"boxed"` has
+//! the enclosing one's. Where what the operation takes has no layout,
+//! `"boxed"` or `"resolved"` holds its `"error"`.
+//!
 //! A view (`*T[]`, `*mut T[]`, `*buffer`) is `"kind": "view"` under every
 //! profile, with `"elem"`, `"mutable"` and `"lend"`: `memory` is
 //! `(ptr, len)` into the linear memory, and `gc` or `host` the `vec`
@@ -249,7 +267,12 @@ fn op(l: &Layouts<'_>, i: protocol::Import) -> Json {
 /// `("tw:box", T)` and `("tw:unbox", T)` of a non-null `T`, for a generator's
 /// box helpers (§13): the import and its core type, since `T`'s own layout
 /// gives the conversions. `null` where `T` has no layout.
-fn boxing(l: &Layouts<'_>, ty: &str, r: crate::layout::Result<Repr>) -> (Json, Json) {
+fn boxing(
+    l: &Layouts<'_>,
+    ty: &str,
+    box_: crate::layout::Result<Signature>,
+    unbox: crate::layout::Result<Signature>,
+) -> (Json, Json) {
     let op = |i: protocol::Import, s: crate::layout::Result<Signature>, status: bool| {
         s.and_then(|s| {
             let core = s.core();
@@ -269,12 +292,62 @@ fn boxing(l: &Layouts<'_>, ty: &str, r: crate::layout::Result<Repr>) -> (Json, J
         })
         .unwrap_or(Json::Null)
     };
-    match r {
-        Ok(r) => (
-            op(protocol::box_(ty), l.box_of(r.clone()), false),
-            op(protocol::unbox(ty), l.unbox_of(&r), true),
-        ),
-        Err(_) => (Json::Null, Json::Null),
+    (
+        op(protocol::box_(ty), box_, false),
+        op(protocol::unbox(ty), unbox, true),
+    )
+}
+
+/// Whether a value of `r` holds a function outside a box, which is the
+/// language's flowing to JS and JS's flowing back (§18). A recursive
+/// one's layouts are under `recs`, each way.
+fn holds_fn(r: &Repr) -> bool {
+    match &r.kind {
+        Kind::Fn { .. } => true,
+        Kind::Array { elem, .. } => holds_fn(elem),
+        Kind::Tuple { elems, .. } => elems.iter().any(holds_fn),
+        Kind::Enum { layout, .. } => layout.arms.iter().flat_map(|a| &a.payload).any(holds_fn),
+        Kind::Host {
+            of: Host::Future { value, .. },
+            ..
+        } => holds_fn(value),
+        _ => false,
+    }
+}
+
+/// What `op`, the box or the resolve of `r`'s type, takes, where that
+/// isn't `r`: a function the language gives is its own, with its
+/// trampoline. The operation is laid out from its name, as the bridge
+/// reads the import.
+fn given(
+    l: &Layouts<'_>,
+    r: &Repr,
+    op: impl Fn(&Type, &Context<'_>) -> crate::layout::Result<Signature>,
+) -> Json {
+    let name = r.name();
+    // A recursive alias reaches a box of the same type inside its own.
+    if !holds_fn(r) || GIVEN.with(|g| g.borrow().iter().any(|n| n == name)) {
+        return Json::Null;
+    }
+    // An operation with no layout is an `"error"`, as a member's is: a
+    // generator would otherwise give the function as it's held.
+    let fails = |e: String| Json::obj().set("error", Json::str(e)).done();
+    let t = match crate::text::parse_type(name) {
+        Ok(t) => t,
+        Err(e) => return fails(format!("`{name}` isn't a type: {e}")),
+    };
+    let sig = match op(&t, &Context::default()) {
+        Ok(sig) => sig,
+        Err(e) => return fails(e.to_string()),
+    };
+    match sig.params.into_iter().find(|p| p.role == Pos::Param(0)) {
+        Some(p) if p.repr != *r => {
+            GIVEN.with(|g| g.borrow_mut().push(name.into()));
+            let given = repr(l, &p.repr);
+            GIVEN.with(|g| g.borrow_mut().pop());
+            given
+        }
+        _ => Json::Null,
     }
 }
 
@@ -380,6 +453,8 @@ pub fn lower_with(ir: &Ir, libs: &[&Ir], profile: &Profile) -> Json {
 thread_local! {
     /// The back-edges [`repr`] met, to lay out under `"recs"`.
     static RECS: RefCell<Vec<(String, Type)>> = const { RefCell::new(Vec::new()) };
+    /// The types whose `"boxed"` or `"resolved"` is being written.
+    static GIVEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
 fn walk_decls<'a>(
@@ -490,11 +565,10 @@ fn walk_decls<'a>(
                 };
                 let path = key::location(&loc(&c.name));
                 let (box_, unbox) = match (exported || c.export) && c.tparams.is_empty() {
-                    true => boxing(
-                        l,
-                        &path,
-                        l.repr(&Type::named([c.name.as_str()]), cx, Flow::ToJs),
-                    ),
+                    true => {
+                        let t = Type::named([c.name.as_str()]);
+                        boxing(l, &path, l.box_(&t, cx), l.unbox(&t, cx))
+                    }
                     false => (Json::Null, Json::Null),
                 };
                 out.push(
@@ -517,12 +591,20 @@ fn walk_decls<'a>(
             }
             Decl::Enum(e) => {
                 let path = Path::new([e.name.as_str()]);
+                let t = Type::named([e.name.as_str()]);
                 let (box_, unbox) = boxing(
                     l,
                     &key::location(&loc(&e.name)),
-                    l.repr(&Type::named([e.name.as_str()]), cx, Flow::ToLang),
+                    l.box_(&t, cx),
+                    l.unbox(&t, cx),
                 );
-                let layout = match l.enum_of(&path, cx, Flow::ToLang) {
+                let from_js = l.enum_of(&path, cx, Flow::ToLang);
+                let boxed = match (&from_js, l.enum_of(&path, cx, Flow::ToJs)) {
+                    (Ok(from_js), Ok(to_js)) if *from_js != to_js => enum_layout(l, &to_js),
+                    (Ok(_), Err(e)) => Json::obj().set("error", Json::str(e.to_string())).done(),
+                    _ => Json::Null,
+                };
+                let layout = match from_js {
                     Ok(layout) => ("layout", enum_layout(l, &layout)),
                     Err(err) => ("error", Json::str(err.to_string())),
                 };
@@ -535,6 +617,7 @@ fn walk_decls<'a>(
                         .set("jsName", js_name(&e.meta))
                         .set("doc", doc(&e.meta))
                         .set(layout.0, layout.1)
+                        .some("boxed", boxed)
                         .some("box", box_)
                         .some("unbox", unbox)
                         .done(),
@@ -921,65 +1004,6 @@ fn type_args(args: &[TypeArg]) -> Json {
     Json::Arr(args.iter().map(arg).collect())
 }
 
-/// A future operation's subject with each of `value`'s type parameters
-/// erased to `Any`: a type parameter names nothing outside its member, so
-/// the operation on it is the one on its erasure (§16). `get<T?>` is
-/// `get<Any?>`, `get<D1Result<T>>` is `get<D1Result<Any>>`. The names
-/// come from `value`'s layout, so a type parameter that shadows a
-/// declaration (`get<Box>(): future<Box?>`) is erased too.
-fn erased_op_type(l: &Layouts<'_>, value: &Repr) -> String {
-    let mut names = Vec::new();
-    type_params(value, &mut names);
-    if names.is_empty() {
-        return value.ty.clone();
-    }
-    let Ok(t) = crate::text::parse_type(&value.ty) else {
-        return value.ty.clone();
-    };
-    let t = t.map_named(&|r| {
-        let param = matches!(&r.path.segments[..], [n] if names.contains(n)) && r.args.is_empty();
-        param.then_some(Type::Any)
-    });
-    l.keys.ty(&t, &Context::default())
-}
-
-/// The type parameters `r` names, in its layout.
-fn type_params(r: &Repr, out: &mut Vec<String>) {
-    match &r.kind {
-        Kind::Erased { .. } => out.push(r.ty.trim_end_matches(['?', '!']).into()),
-        Kind::Array { elem, .. } => type_params(elem, out),
-        Kind::Tuple { elems, .. } => elems.iter().for_each(|e| type_params(e, out)),
-        Kind::Fn { sig, .. } => {
-            sig.params.iter().for_each(|p| type_params(p, out));
-            type_params(&sig.result, out);
-        }
-        // A `T?!` is spelled by its value. A declared enum is its path.
-        Kind::Enum { layout, .. } if layout.origin == Origin::Nested => layout
-            .arms
-            .iter()
-            .flat_map(|a| &a.payload)
-            .for_each(|p| type_params(p, out)),
-        Kind::Host { of, .. } => match of {
-            Host::Class { args, .. } => args.iter().for_each(|a| arg_params(a, out)),
-            Host::Box(inner) => type_params(inner, out),
-            Host::Future { value, .. } => type_params(value, out),
-            Host::Any => {}
-        },
-        _ => {}
-    }
-}
-
-fn arg_params(a: &TypeArg, out: &mut Vec<String>) {
-    match &a.of {
-        ArgOf::Param(n) => out.push(n.clone()),
-        ArgOf::Class { args, .. } | ArgOf::Tuple(args) => {
-            args.iter().for_each(|a| arg_params(a, out))
-        }
-        ArgOf::Array(e) => arg_params(e, out),
-        _ => {}
-    }
-}
-
 /// A type's layout: its canonical spelling, its wire values, and what it is.
 pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
     let w = l.wire(r).map(|w| wire(l, &w)).unwrap_or(Json::Null);
@@ -1083,25 +1107,21 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                 Host::Box(inner) => o
                     .set("of", Json::str("box"))
                     .set("inner", repr(l, inner))
-                    .set("box", op(l, protocol::box_(&inner.ty)))
-                    .set("unbox", op(l, protocol::unbox(&inner.ty))),
+                    .some("boxed", given(l, inner, |t, cx| l.box_(t, cx)))
+                    .set("box", op(l, protocol::box_(inner.name())))
+                    .set("unbox", op(l, protocol::unbox(inner.name()))),
                 Host::Future { value, error } => o
                     .set("of", Json::str("future"))
                     .set("value", repr(l, value))
+                    .some("resolved", given(l, value, |t, cx| l.future_resolve(t, cx)))
                     .set("rejection", enum_layout(l, error))
                     .set(
                         "get",
-                        op(
-                            l,
-                            protocol::future_get(&erased_op_type(l, value), &error.path),
-                        ),
+                        op(l, protocol::future_get(value.name(), &error.path)),
                     )
                     .set("errorOp", op(l, protocol::future_error(&error.path)))
                     .set("new", op(l, protocol::future_new()))
-                    .set(
-                        "resolve",
-                        op(l, protocol::future_resolve(&erased_op_type(l, value))),
-                    )
+                    .set("resolve", op(l, protocol::future_resolve(value.name())))
                     .set("reject", op(l, protocol::future_reject(&error.path))),
             };
             nullable(o, *n)
@@ -1133,6 +1153,7 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                 Some(c) => {
                     let some = Repr {
                         ty: ty.into(),
+                        erased: None,
                         kind: Kind::Fn {
                             sig: sig.clone(),
                             provided: *provided,
@@ -1140,7 +1161,7 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                         },
                         js_null: false,
                     };
-                    let (box_, unbox) = boxing(l, ty, Ok(some));
+                    let (box_, unbox) = boxing(l, ty, l.box_of(some.clone()), l.unbox_of(&some));
                     o.set("provided", Json::str(carrier(*c)))
                         .set("trampoline", Json::str(protocol::call_export(ty)))
                         .some("box", box_)

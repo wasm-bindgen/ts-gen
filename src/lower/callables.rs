@@ -718,9 +718,9 @@ impl Lowerer<'_> {
         })
     }
 
-    /// A setter per value arm. `undefined` alone is expressed by not
-    /// setting. An export receives either absence from JS, so its value
-    /// arms are plain `T?`.
+    /// A setter per value arm. `undefined` is expressed by not setting,
+    /// and `null` is written. An export receives either absence from JS,
+    /// so its value arms are plain `T?`.
     fn setter(
         &mut self,
         js: &str,
@@ -733,6 +733,8 @@ impl Lowerer<'_> {
         let (mut arms, union) = self.arms(ty, &cx);
         if cx.export {
             arms = fold_absent(arms, true);
+        } else {
+            set_empties(&mut arms, self.opts.strict_nullable);
         }
         let mut out = Vec::new();
         for arm in arms {
@@ -2010,6 +2012,22 @@ fn absent_arms(mut arms: Vec<Arm>, null: bool, undefined: bool, strict: bool) ->
         arms.push(Arm::Undefined);
     }
     arms
+}
+
+/// The empties of a setter's value arm: `T!` where the type admits
+/// `null`, and `T` otherwise, in either mode. A setter not called writes
+/// nothing, so `null` is a write of its own where an omitted argument's
+/// `undefined` stands for it.
+fn set_empties(arms: &mut [Arm], strict: bool) {
+    if let Some(Arm::Value(t)) = arms.iter_mut().find(|a| matches!(a, Arm::Value(_))) {
+        let (v, undefined, null) = split_empties(std::mem::replace(t, abi::Type::Unit));
+        // By default `T?` is `null` beside `undefined`: the latter alone
+        // is its own arm.
+        *t = match null || (undefined && !strict) {
+            true => abi::Type::optional(v, true),
+            false => v,
+        };
+    }
 }
 
 /// Members keyed by a well-known symbol (`[Symbol.iterator]`) take its

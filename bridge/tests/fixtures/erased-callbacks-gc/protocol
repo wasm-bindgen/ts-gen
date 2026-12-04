@@ -1,0 +1,7 @@
+tw:call fn(Request,Any)->f64
+tw:box WebAssembly.ExportValue
+tw:unbox WebAssembly.ExportValue
+export tw:call:fn(Any,f64,NodeListOf<Any>)
+export tw:call:fn(Request,Any)->f64
+export tw:call:fn(Request,Env)->f64
+export tw:call:fn()->Any

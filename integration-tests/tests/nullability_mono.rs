@@ -12,6 +12,7 @@ use ts_gen_integration_tests::nullability_mono::*;
 #[allow(dead_code)]
 fn nullability_mono_signatures_compile(
     settings: &Settings,
+    slot: &Slot,
     js_string: &JsString,
     registry_value: &Registry,
     holder_value: &Holder<Nullable<String>>,
@@ -24,6 +25,12 @@ fn nullability_mono_signatures_compile(
     settings.set_explicit(String::from("x"));
     settings.set_required(js_string);
     settings.set_empties_with_null();
+    slot.set_optional("x");
+    slot.set_optional_with_null();
+    slot.set_required("x");
+    slot.set_required_with_null();
+    let _: Slot = Slot::new(Some("r"));
+    let _: Slot = Slot::builder_with_null().optional_with_null().build();
     settings.set_key("k");
     settings.set_key_with_f64(1.0);
     settings.set_key_with_null();

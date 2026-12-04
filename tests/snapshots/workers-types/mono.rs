@@ -48666,6 +48666,16 @@ pub mod cloudflare {
             pub fn port(this: &NodeStyleServerAddressReturn) -> Option<f64>;
             #[wasm_bindgen(method, setter)]
             pub fn set_port(this: &NodeStyleServerAddressReturn, val: f64);
+            #[wasm_bindgen(method, setter, js_name = "port")]
+            fn __set_port_with_null(
+                this: &NodeStyleServerAddressReturn,
+                val: &::wasm_bindgen::JsValue,
+            );
+        }
+        impl NodeStyleServerAddressReturn {
+            pub fn set_port_with_null(&self) {
+                self.__set_port_with_null(&::wasm_bindgen::JsValue::NULL)
+            }
         }
         impl NodeStyleServerAddressReturn {
             pub fn new() -> NodeStyleServerAddressReturn {
@@ -48688,6 +48698,10 @@ pub mod cloudflare {
         impl NodeStyleServerAddressReturnBuilder {
             pub fn port(self, val: f64) -> Self {
                 self.inner.set_port(val);
+                self
+            }
+            pub fn port_with_null(self) -> Self {
+                self.inner.set_port_with_null();
                 self
             }
             pub fn build(self) -> NodeStyleServerAddressReturn {

@@ -8,13 +8,13 @@
 
 use std::collections::HashMap;
 
-use ts_gen::lower::{lower_with, Options};
+use ts_gen::lower::lower_with;
 use ts_gen::util::diagnostics::DiagnosticLevel;
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{Keyed, Keys};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 use ts_gen_abi::text;
-use ts_gen_abi::validate::validate;
+use ts_gen_abi::validate::{validate, validate_with, Options};
 
 use crate::gen::dts::{self, For};
 use crate::{gaps, stage, Failure, Oracle, Source};
@@ -54,7 +54,7 @@ fn lower(dts: &str, strict: bool) -> Result<Ir, Failure> {
         let errors = gctx.diagnostics.render(false);
         return Err(Failure::new(format!("the text has errors\n{errors}"), dts));
     }
-    let opts = Options {
+    let opts = ts_gen::lower::Options {
         strict_nullable: strict,
         ..Default::default()
     };
@@ -81,43 +81,68 @@ fn nameless(items: &[Decl]) -> bool {
     })
 }
 
+/// What a lowered IR is held to: it validates, against the `libs` it's
+/// with, names every declaration, and prints to text that parses back
+/// equal. Gives each way `ir` isn't so, as what is wrong and the error
+/// that says it.
+pub(crate) fn unsound(ir: &Ir, libs: &[Ir]) -> Vec<(&'static str, String)> {
+    let mut out = Vec::new();
+    let checks = Options {
+        libs,
+        ..Default::default()
+    };
+    if let Err(es) = validate_with(ir, checks) {
+        let invalid = "a lowered IR doesn't validate";
+        out.extend(es.iter().map(|e| (invalid, e.to_string())));
+    }
+    if nameless(&ir.items) {
+        out.push(("a lowered IR declares a type with no name", String::new()));
+    }
+    let printed = text::print(ir);
+    match text::parse(&printed) {
+        Err(e) => out.push(("a lowered IR's text doesn't parse", e.to_string())),
+        Ok(back) if back != *ir || text::print(&back) != printed => {
+            out.push(("a lowered IR reads back different", String::new()))
+        }
+        Ok(_) => {}
+    }
+    out
+}
+
 fn lower_total(src: &mut Source) -> Result<(), Failure> {
     let dts = dts::file(src, For::Ir { strict: false });
     stage(&dts);
     dump(&dts);
     for strict in [false, true] {
         let ir = lower(&dts, strict)?;
-        let printed = text::print(&ir);
-        let input = format!("{dts}\n// {}:\n{printed}", mode(strict));
-        let fail = |m: String| Failure::new(m, &input);
-        if let Err(es) = validate(&ir) {
-            let lines: Vec<String> = es.iter().map(ToString::to_string).collect();
-            return Err(fail(format!(
-                "a lowered IR doesn't validate\n{}",
-                lines.join("\n")
-            )));
-        }
-        if nameless(&ir.items) {
-            return Err(fail("a lowered IR declares a type with no name".into()));
-        }
-        let back = text::parse(&printed)
-            .map_err(|e| fail(format!("a lowered IR's text doesn't parse\n{e}")))?;
-        if back != ir || text::print(&back) != printed {
-            return Err(fail("a lowered IR reads back different".into()));
-        }
+        let unsound = unsound(&ir, &[]);
+        let Some((what, _)) = unsound.first() else {
+            continue;
+        };
+        // The first thing wrong, with each error that says it.
+        let errors = unsound.iter().filter(|(w, e)| w == what && !e.is_empty());
+        let lines: Vec<&str> = [*what]
+            .into_iter()
+            .chain(errors.map(|(_, e)| e.as_str()))
+            .collect();
+        let input = format!("{dts}\n// {}:\n{}", mode(strict), text::print(&ir));
+        return Err(Failure::new(lines.join("\n"), input));
     }
     Ok(())
 }
 
 /// The members of `Sib` (see [`dts::siblings`]) in one lowering.
-struct Sib<'a> {
+pub(crate) struct Sib<'a> {
     keys: &'a Keys<'a>,
     members: Vec<Keyed<'a>>,
     strict: bool,
     input: &'a str,
+    /// Whether an enum reads as its arms and a dictionary as its fields.
+    /// A declaration's own members name one type, as it is.
+    unnamed: bool,
 }
 
-fn js_name(m: &Member) -> &str {
+pub(crate) fn js_name(m: &Member) -> &str {
     m.meta
         .attrs
         .js
@@ -147,6 +172,18 @@ fn boxless(t: &Type) -> Type {
 }
 
 impl<'a> Sib<'a> {
+    /// No members, for a relation that is given its own: the properties
+    /// of a declaration, whose types are the ones it names.
+    pub(crate) fn of(keys: &'a Keys<'a>, strict: bool) -> Sib<'a> {
+        Sib {
+            keys,
+            members: Vec::new(),
+            strict,
+            input: "",
+            unnamed: false,
+        }
+    }
+
     /// A failure of `relation`, with the lines of the text that declare
     /// the members `detail` names.
     fn fail(&self, relation: &str, detail: String) -> Failure {
@@ -181,6 +218,9 @@ impl<'a> Sib<'a> {
     /// producer names for where they're written.
     fn shape(&self, t: &Type, cx: &Context<'_>, depth: u32) -> Type {
         let t = self.keys.symbols.absolute(t, cx, &HashMap::new());
+        if !self.unnamed {
+            return t;
+        }
         t.map(&|t| {
             let Type::Named(r) = t else {
                 return None;
@@ -361,44 +401,90 @@ impl<'a> Sib<'a> {
     }
 
     /// CONVENTIONS.md, "Writes": a setter "expresses `undefined` by not
-    /// being called", so it takes its getter's type without the `?`; a
-    /// null write is a `T!` parameter (§9).
+    /// being called" and writes `null`, so it takes its property's type
+    /// less `undefined`: `T!` where the type admits `null` (§9).
     fn setter(&self) -> Result<(), Failure> {
-        let relation =
-            "a setter takes its getter's type, less the `?` it writes by not being called";
-        for name in ["prop", "prop_b", "maybe", "maybe_n"] {
+        let relation = "a setter takes its property's type, less the `undefined` it writes by not being called";
+        // `prop_b` and `maybe_n` are written with `null`.
+        for (name, null) in [
+            ("prop", None),
+            ("prop_b", Some(true)),
+            ("maybe", None),
+            ("maybe_n", Some(true)),
+        ] {
             let all = self.named(name);
             let [get, set] = all.as_slice() else { continue };
-            let (MemberKind::Get(_), MemberKind::Set(_)) = (&get.member.kind, &set.member.kind)
-            else {
-                continue;
-            };
-            let [value] = set.member.params.as_slice() else {
-                continue;
-            };
-            if value.union {
-                continue;
-            }
-            let shaped = self.shape(&get.member.result, &get.cx, 0);
-            let (base, _, null) = self.keys.symbols.empties(&shaped, &get.cx);
-            let want = match null {
-                true => Type::optional(base, true),
-                false => base,
-            };
-            let (got, want) = (self.spell(&value.ty, set), self.spell(&want, set));
-            if got != want {
-                let get = self.spell(&get.member.result, get);
-                let detail =
-                    format!("`{name}` is read as `{get}` and written as `{got}`, not `{want}`");
+            if let Some((read, written, want)) = self.written(get, set, null) {
+                let detail = format!(
+                    "`{name}` is read as `{read}` and written as `{written}`, not `{want}`"
+                );
                 return Err(self.fail(relation, detail));
             }
         }
+        // `?:` adds only the `undefined` a setter doesn't write.
+        let relation = "`x?: T` is set as `x: T` is";
+        for (required, optional) in [("prop", "maybe"), ("prop_b", "maybe_n")] {
+            let (a, b) = (self.arms(required, true), self.arms(optional, true));
+            if a.is_empty() || b.is_empty() || a == b {
+                continue;
+            }
+            let detail = format!("`{required}` is set to {a:?}, and `{optional}` to {b:?}");
+            return Err(self.fail(relation, detail));
+        }
         Ok(())
+    }
+
+    /// A property whose setter `set` doesn't take its getter `get`'s
+    /// type less `undefined`: what it's read as, what it's written as,
+    /// and what that would be. By default a getter's `T?` is of either
+    /// empty, so `null` says whether the property's type admits `null`,
+    /// and unsaid the setter is `T` or `T!`.
+    pub(crate) fn written(
+        &self,
+        get: &Keyed<'_>,
+        set: &Keyed<'_>,
+        null: Option<bool>,
+    ) -> Option<(String, String, String)> {
+        let (MemberKind::Get(_), MemberKind::Set(_)) = (&get.member.kind, &set.member.kind) else {
+            return None;
+        };
+        let [value] = set.member.params.as_slice() else {
+            return None;
+        };
+        if value.union {
+            return None;
+        }
+        let shaped = self.shape(&get.member.result, &get.cx, 0);
+        let (base, undefined, read_null) = self.keys.symbols.empties(&shaped, &get.cx);
+        let null = match (read_null, undefined && !self.strict) {
+            // `any` holds `null` itself.
+            _ if base == Type::Any => Some(false),
+            (true, _) => Some(true),
+            (false, true) => null,
+            (false, false) => Some(false),
+        };
+        let wants: Vec<Type> = [(false, base.clone()), (true, Type::optional(base, true))]
+            .into_iter()
+            .filter(|(n, _)| null.is_none_or(|null| null == *n))
+            .map(|(_, t)| t)
+            .collect();
+        let got = self.spell(&value.ty, set);
+        let wants: Vec<String> = wants.iter().map(|t| self.spell(t, set)).collect();
+        (!wants.contains(&got)).then(|| {
+            let read = self.spell(&get.member.result, get);
+            (read, got, wants.join("` or `"))
+        })
     }
 
     /// The values a member writes for `x`: a parameter's type, or the
     /// constant it passes. A call without the parameter isn't one.
     fn arms(&self, name: &str, setters: bool) -> Vec<String> {
+        self.arms_but(name, setters, false)
+    }
+
+    /// [`Sib::arms`], `but_null` without the `null` among them: a `T!`
+    /// is its `T`, and the constant isn't one.
+    fn arms_but(&self, name: &str, setters: bool, but_null: bool) -> Vec<String> {
         let mut arms = Vec::new();
         for k in self.named(name) {
             let m = k.member;
@@ -410,8 +496,13 @@ impl<'a> Sib<'a> {
             match (m.params.as_slice(), args(m)) {
                 ([p], None) => {
                     let union = if p.union { "union " } else { "" };
-                    arms.push(format!("{union}{}", self.spell(&p.ty, k)));
+                    let ty = match self.shape(&p.ty, &k.cx, 0) {
+                        Type::Nullable(t, true) if but_null => *t,
+                        t => t,
+                    };
+                    arms.push(format!("{union}{}", text::print_type(&ty)));
                 }
+                ([], Some([Telem::Lit(Literal::Null)])) if but_null => {}
                 ([], Some(args)) => arms.push(format!("{args:?}")),
                 _ => {}
             }
@@ -422,14 +513,25 @@ impl<'a> Sib<'a> {
 
     /// §9's table has `x?: T` in one row, parameter or property, and
     /// CONVENTIONS.md's "Writes" gives a setter the arms of a parameter
-    /// that is left out for `undefined`.
+    /// that is left out for `undefined`, beside the `null` it writes: by
+    /// default an omitted argument stands for that too.
     fn optional(&self) -> Result<(), Failure> {
-        let relation = "`x?: T` writes the same values as a parameter and as a property";
+        let relation = match self.strict {
+            true => "`x?: T` writes the same values as a parameter and as a property",
+            false => {
+                "`x?: T` writes the same values as a parameter and as a property, \
+                 but the `null` an omitted argument stands for"
+            }
+        };
         for (param, prop) in [("opt", "maybe"), ("opt_n", "maybe_n")] {
-            let (a, b) = (self.arms(param, false), self.arms(prop, true));
-            if self.named(param).is_empty() || b.is_empty() || a == b {
+            let arms = |name: &str, setters: bool| self.arms_but(name, setters, !self.strict);
+            if self.named(param).is_empty()
+                || self.arms(prop, true).is_empty()
+                || arms(param, false) == arms(prop, true)
+            {
                 continue;
             }
+            let (a, b) = (self.arms(param, false), self.arms(prop, true));
             let detail = format!("`{param}` passes {a:?}, and `{prop}` is set to {b:?}");
             return Err(self.fail(relation, detail));
         }
@@ -587,6 +689,7 @@ fn lower_siblings(src: &mut Source) -> Result<(), Failure> {
         members: keys.members().into_iter().filter(of_sib).collect(),
         strict,
         input: &input,
+        unnamed: true,
     };
     for i in 0..RELATIONS.len() {
         RELATIONS[(first + i) % RELATIONS.len()](&sib)?;
@@ -609,9 +712,9 @@ pub const RUST_SIBLINGS: Oracle = Oracle {
 };
 
 /// How the generator ran: its output and its warnings.
-struct Generated {
-    rust: String,
-    warnings: Vec<String>,
+pub(crate) struct Generated {
+    pub(crate) rust: String,
+    pub(crate) warnings: Vec<String>,
 }
 
 /// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it, by default
@@ -619,12 +722,21 @@ struct Generated {
 fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
     let fails = |e: String| Failure::new(format!("the generator fails\n{e}"), dts);
     let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e.to_string()))?;
+    generated(&module, &gctx, mono).map_err(fails)
+}
+
+/// The Rust of a parse, or the generator's error.
+pub(crate) fn generated(
+    module: &ts_gen::ir::Module,
+    gctx: &ts_gen::context::GlobalContext,
+    mono: bool,
+) -> Result<Generated, String> {
     let options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(mono)
         .fallible(mono);
     let (rust, diagnostics) =
-        ts_gen_wasm_bindgen::generate_with_diagnostics(&module, &gctx, &options)
-            .map_err(|e| fails(e.to_string()))?;
+        ts_gen_wasm_bindgen::generate_with_diagnostics(module, gctx, &options)
+            .map_err(|e| e.to_string())?;
     let warnings = diagnostics
         .diagnostics
         .into_iter()
@@ -634,7 +746,7 @@ fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
     Ok(Generated { rust, warnings })
 }
 
-fn config(mono: bool) -> &'static str {
+pub(crate) fn config(mono: bool) -> &'static str {
     match mono {
         true => "--experimental-generic-mono --fallible",
         false => "by default",
@@ -644,6 +756,14 @@ fn config(mono: bool) -> &'static str {
 /// The skips that are the generator's to make, by the end of their
 /// warning. Any other warning of a skip is a failure.
 const SKIPS: &[&str] = &["a required field without a setter; `new` and `builder` skipped"];
+
+/// The warnings of a skip that isn't the generator's to make.
+pub(crate) fn skipped(warnings: &[String]) -> impl Iterator<Item = &String> {
+    let listed = |w: &String| SKIPS.iter().any(|s| w.ends_with(s));
+    warnings
+        .iter()
+        .filter(move |w| w.contains("skipped") && !listed(w))
+}
 
 /// The lines of `dts` that declare `name`.
 fn declaring<'a>(dts: &'a str, name: &str) -> Vec<&'a str> {
@@ -876,10 +996,7 @@ fn rust_total(src: &mut Source) -> Result<(), Failure> {
         let fail = |m: String| Failure::new(m, &input);
         let file = syn::parse_file(&generated.rust)
             .map_err(|e| fail(format!("the Rust doesn't parse\n{e}")))?;
-        for w in &generated.warnings {
-            if !w.contains("skipped") || SKIPS.iter().any(|s| w.ends_with(s)) {
-                continue;
-            }
+        if let Some(w) = skipped(&generated.warnings).next() {
             // `Owner.member` (form): what was skipped.
             let (at, what) = w
                 .split_once("`: ")

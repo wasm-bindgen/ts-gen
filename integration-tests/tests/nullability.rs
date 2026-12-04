@@ -11,6 +11,7 @@ use ts_gen_integration_tests::nullability::*;
 #[allow(dead_code)]
 fn nullability_signatures_compile(
     settings: &Settings,
+    slot: &Slot,
     registry_value: &Registry,
     body: &Body,
     holder_value: &Holder<JsNullable<JsString>>,
@@ -37,6 +38,12 @@ fn nullability_signatures_compile(
     settings.set_explicit("x");
     settings.set_required("x");
     settings.set_empties_with_null();
+    slot.set_optional("x");
+    slot.set_optional_with_null();
+    slot.set_required("x");
+    slot.set_required_with_null();
+    let _: Slot = Slot::new(Some("r"));
+    let _: Slot = Slot::builder_with_null().optional_with_null().build();
     let _: Option<String> = settings.required();
     let _: Settings = Settings::new_with_null(None, None);
     let _: Settings = Settings::builder(Some("r"), "x", None)

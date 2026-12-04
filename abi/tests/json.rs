@@ -445,3 +445,374 @@ fn status_spills_slot_zero_under_single() {
     assert_eq!(get(&core, "results").unwrap(), strs(&["i32"]));
     assert_eq!(get(&core, "spill").unwrap(), strs(&["i32"]));
 }
+
+/// The value at `path` (`members[0].sig.params[1].repr`).
+fn at<'j>(j: &'j Json, path: &str) -> &'j Json {
+    let mut j = j;
+    for seg in path.split('.') {
+        let (key, index) = match seg.split_once('[') {
+            Some((key, i)) => (key, Some(i.trim_end_matches(']').parse::<usize>().unwrap())),
+            None => (seg, None),
+        };
+        j = match j {
+            Json::Obj(fs) => fs
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v)
+                .unwrap_or_else(|| panic!("no `{key}` of `{path}` in {}", j.pretty())),
+            _ => panic!("`{key}` of `{path}` isn't in an object"),
+        };
+        if let Some(i) = index {
+            let Json::Arr(xs) = j else {
+                panic!("`{key}` of `{path}` isn't an array")
+            };
+            j = &xs[i];
+        }
+    }
+    j
+}
+
+/// The member keyed `key`.
+fn member<'j>(j: &'j Json, key: &str) -> &'j Json {
+    let Json::Arr(ms) = at(j, "members") else {
+        panic!("no members")
+    };
+    ms.iter()
+        .find(|m| *at(m, "key") == Json::Str(key.into()))
+        .unwrap_or_else(|| panic!("no member `{key}`"))
+}
+
+/// The declaration at `path`.
+fn decl<'j>(j: &'j Json, path: &str) -> &'j Json {
+    let Json::Arr(ds) = at(j, "decls") else {
+        panic!("no decls")
+    };
+    ds.iter()
+        .find(
+            |d| matches!(d, Json::Obj(fs) if fs.contains(&("path".into(), Json::Str(path.into())))),
+        )
+        .unwrap_or_else(|| panic!("no declaration `{path}`"))
+}
+
+fn import(module: &str, name: &str) -> Json {
+    Json::Obj(vec![
+        ("module".into(), Json::Str(module.into())),
+        ("name".into(), Json::Str(name.into())),
+    ])
+}
+
+fn wire(vs: &[&str]) -> Json {
+    Json::Arr(vs.iter().map(|v| Json::Str((*v).into())).collect())
+}
+
+/// A type parameter names nothing outside its member, so the operations of
+/// a function type or a box over one are its erasure's (§13, §18), in name
+/// and in layout: `blockConcurrencyWhile<T>(callback: () => Promise<T>)`,
+/// `QueuingStrategy<T>`'s `size?: (chunk: T) => number` and
+/// `NodeListOf<TNode>`'s `forEach`.
+#[test]
+fn ops_over_a_type_parameter_are_the_erasures() {
+    let ir = text::parse(
+        "ir 1;\n\nclass DurableObjectState {\n  blockConcurrencyWhile<T>(callback: fn() -> future<T>): future<T>;\n}\n\n\
+         interface QueuingStrategy<T> {\n  get size(): (fn(T) -> f64)?;\n}\n\n\
+         interface NodeListOf<TNode> {\n  forEach(callbackfn: fn(TNode, f64, NodeListOf<TNode>));\n  keys(): Arr<TNode>;\n}\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    for profile in ["all-linear", "all-gc", "all-host"] {
+        let out = json::lower(&ir, &Profile::parse(profile).unwrap());
+        check(&out.pretty());
+        let handle = match profile {
+            "all-linear" => "i32",
+            "all-gc" => "anyref",
+            _ => "externref",
+        };
+
+        // A function the language provides: its trampoline and its box.
+        let m = member(
+            &out,
+            "DurableObjectState#blockConcurrencyWhile(fn()->future<T>)",
+        );
+        let cb = at(m, "sig.params[1].repr");
+        assert_eq!(*at(cb, "ty"), Json::Str("fn()->future<T>".into()));
+        assert_eq!(*at(cb, "fn"), Json::Str("fn()->future<Any>".into()));
+        assert_eq!(
+            *at(cb, "trampoline"),
+            Json::Str("tw:call:fn()->future<Any>".into())
+        );
+        assert_eq!(*at(cb, "box.import"), import("tw:box", "fn()->future<Any>"));
+        assert_eq!(
+            *at(cb, "unbox.import"),
+            import("tw:unbox", "fn()->future<Any>")
+        );
+        assert_eq!(*at(cb, "result.get"), import("tw:future", "get<Any>"));
+        assert_eq!(
+            *at(cb, "result.resolve"),
+            import("tw:future", "resolve<Any>")
+        );
+
+        // A function JS provides: its call, typed as the erasure's.
+        let m = member(&out, "QueuingStrategy#get:size()");
+        let size = at(m, "sig.results[0].repr");
+        assert_eq!(*at(size, "ty"), Json::Str("(fn(T)->f64)?".into()));
+        assert_eq!(*at(size, "call"), import("tw:call", "fn(Any)->f64"));
+        assert_eq!(
+            *at(size, "op.core.params"),
+            wire(&["externref", "externref"])
+        );
+        assert_eq!(*at(size, "op.params[1].repr.ty"), Json::Str("Any".into()));
+        // The type as it's written keeps the parameter, for a surface.
+        assert_eq!(*at(size, "params[0].kind"), Json::Str("erased".into()));
+
+        let m = member(&out, "NodeListOf#forEach(fn(TNode,f64,NodeListOf<TNode>))");
+        let cb = at(m, "sig.params[1].repr");
+        assert_eq!(
+            *at(cb, "trampoline"),
+            Json::Str("tw:call:fn(Any,f64,NodeListOf<Any>)".into())
+        );
+        assert_eq!(
+            *at(cb, "op.core.params"),
+            wire(&[handle, "externref", "f64", "externref"])
+        );
+
+        // A box over a type parameter.
+        let m = member(&out, "NodeListOf#keys()");
+        let keys = at(m, "sig.results[0].repr");
+        assert_eq!(*at(keys, "box"), import("tw:box", "arr<Any>"));
+        assert_eq!(*at(keys, "unbox"), import("tw:unbox", "arr<Any>"));
+    }
+}
+
+/// An enum's `box` takes the enum as the language gives it, a function
+/// arm as its handle, and its `unbox` gives it as JS does (§13, §18):
+/// `type TimerHandler = string | Function` and
+/// `type ExportValue = Function | Global | Memory | Table`.
+#[test]
+fn an_enums_box_takes_the_languages_layout() {
+    let ir = text::parse(
+        "ir 1;\n\nenum TimerHandler {\n  Str(str);\n  Fn(fn() -> Any);\n}\n\n\
+         namespace WebAssembly {\n  class Global {}\n  class Memory {}\n  class Table {}\n\n  \
+         enum ExportValue {\n    Fn(fn() -> Any);\n    Global(Global);\n    Memory(Memory);\n    Table(Table);\n  }\n}\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let e = decl(&out, "TimerHandler");
+    assert_eq!(*at(e, "box.import"), import("tw:box", "TimerHandler"));
+    assert_eq!(*at(e, "box.params"), wire(&["i32", "i32", "i32"]));
+    assert_eq!(*at(e, "box.results"), wire(&["externref"]));
+    assert_eq!(
+        *at(e, "unbox.results"),
+        wire(&["i32", "i32", "i32", "externref"])
+    );
+    // As JS gives it, a function to call; as the language does, its handle,
+    // with the trampoline the bridge calls.
+    assert_eq!(*at(e, "layout.arms[1].payload[0].provided"), Json::Null);
+    assert_eq!(
+        *at(e, "layout.arms[1].payload[0].call"),
+        import("tw:call", "fn()->Any")
+    );
+    assert_eq!(
+        *at(e, "boxed.arms[1].payload[0].provided"),
+        Json::Str("linear".into())
+    );
+    assert_eq!(
+        *at(e, "boxed.arms[1].payload[0].trampoline"),
+        Json::Str("tw:call:fn()->Any".into())
+    );
+
+    let gc = json::lower(&ir, &Profile::all_gc());
+    let e = decl(&gc, "WebAssembly.ExportValue");
+    assert_eq!(*at(e, "box.params"), wire(&["i32", "anyref", "externref"]));
+    assert_eq!(*at(e, "unbox.results"), wire(&["i32", "externref"]));
+
+    let host = json::lower(
+        &ir,
+        &Profile::parse("all-host\nresults = single\nthrows = js").unwrap(),
+    );
+    let e = decl(&host, "WebAssembly.ExportValue");
+    assert_eq!(
+        *at(e, "boxed.arms[0].payload[0].trampoline"),
+        Json::Str("tw:call:fn()->Any".into())
+    );
+
+    // An enum the two ways lay out alike has the one layout.
+    let plain = text::parse("ir 1;\n\nenum Body {\n  Text(str);\n  Size(f64);\n}\n").unwrap();
+    let out = json::lower(&plain, &Profile::all_linear()).pretty();
+    assert!(!out.contains("\"boxed\""), "{out}");
+}
+
+/// A box and a resolved future take what they hold as the language gives
+/// it, so a function there is the language's, with its trampoline (§18):
+/// `tailStream?(event): TailEventHandlerType | Promise<TailEventHandlerType>`.
+#[test]
+fn a_box_and_a_resolve_take_the_languages_function() {
+    let ir = text::parse(
+        "ir 1;\n\nnamespace TailStream {\n  class Onset {}\n  class Outcome {}\n\n  interface TailEvent<Event> {\n    get event(): Event;\n  }\n\n  \
+         interface TailEventHandlerObject {}\n\n  enum EventType {\n    Onset(Onset);\n    Outcome(Outcome);\n  }\n\n  \
+         type TailEventHandler<Event = EventType> = fn(TailEvent<Event>) -> future<unit>?;\n\n  \
+         enum TailEventHandlerType {\n    TailEventHandler(TailEventHandler);\n    TailEventHandlerObject(TailEventHandlerObject);\n  }\n}\n\n\
+         enum TailEventHandlerTypeOrFuture {\n  TailEventHandlerType(TailStream.TailEventHandlerType);\n  Future(future<TailStream.TailEventHandlerType>);\n}\n\n\
+         class WorkerEntrypoint {\n  tailStream(event: TailStream.TailEvent<TailStream.Onset>): TailEventHandlerTypeOrFuture;\n}\n\n\
+         listeners(p: Arr<fn()>);\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    let handler = "fn(TailStream.TailEvent<TailStream.EventType>)->future<unit>?";
+    for profile in ["all-linear", "all-gc", "all-host"] {
+        let out = json::lower(&ir, &Profile::parse(profile).unwrap());
+        check(&out.pretty());
+        let m = member(
+            &out,
+            "WorkerEntrypoint#tailStream(TailStream.TailEvent<TailStream.Onset>)",
+        );
+        let future = at(m, "sig.results[0].repr.enum.arms[1].payload[0]");
+        assert_eq!(
+            *at(future, "resolve"),
+            import("tw:future", "resolve<TailStream.TailEventHandlerType>")
+        );
+        // JS gives the future, so the function it holds is JS's.
+        assert_eq!(
+            *at(future, "value.enum.arms[0].payload[0].call"),
+            import("tw:call", handler)
+        );
+        // `resolve` takes the language's.
+        assert_eq!(
+            *at(future, "resolved.enum.arms[0].payload[0].trampoline"),
+            Json::Str(format!("tw:call:{handler}"))
+        );
+
+        let m = member(&out, "listeners(Arr<fn()>)");
+        let p = at(m, "sig.params[0].repr");
+        assert_eq!(*at(p, "box"), import("tw:box", "arr<fn()>"));
+        assert_eq!(*at(p, "inner.elem.call"), import("tw:call", "fn()"));
+        assert_eq!(
+            *at(p, "boxed.elem.trampoline"),
+            Json::Str("tw:call:fn()".into())
+        );
+    }
+    // A box and a future that hold no function are the same both ways.
+    let plain = text::parse("ir 1;\n\nf(p: Arr<str>): future<arr<str>>;\n").unwrap();
+    let out = json::lower(&plain, &Profile::all_linear()).pretty();
+    assert!(!out.contains("\"boxed\""), "{out}");
+    assert!(!out.contains("\"resolved\""), "{out}");
+}
+
+/// A function type over a type parameter named like a declaration isn't
+/// the function type over that declaration: `ExportedHandler<Env>`'s
+/// `fetch?: ExportedHandlerFetchHandler<Env>` beside `interface Env`.
+#[test]
+fn a_type_parameter_named_like_a_declaration_is_erased() {
+    let ir = text::parse(
+        "ir 1;\n\nclass Request {}\n\ninterface Env {}\n\n\
+         type ExportedHandlerFetchHandler<Env = Any> = fn(Request, Env) -> f64;\n\n\
+         interface ExportedHandler<Env = Any> {\n  get fetch(): ExportedHandlerFetchHandler<Env>?;\n  \
+         set fetch(value: ExportedHandlerFetchHandler<Env>);\n}\n\n\
+         serve(handler: fn(Request, Env) -> f64);\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    for profile in ["all-linear", "all-gc", "all-host"] {
+        let out = json::lower(&ir, &Profile::parse(profile).unwrap());
+        check(&out.pretty());
+        let handle = match profile {
+            "all-linear" => "i32",
+            "all-gc" => "anyref",
+            _ => "externref",
+        };
+        let get = at(
+            member(&out, "ExportedHandler#get:fetch()"),
+            "sig.results[0].repr",
+        );
+        assert_eq!(*at(get, "call"), import("tw:call", "fn(Request,Any)->f64"));
+        assert_eq!(
+            *at(get, "op.core.params"),
+            wire(&["externref", "externref", "externref"])
+        );
+        let set = at(
+            member(&out, "ExportedHandler#set:fetch(fn(Request,Env)->f64)"),
+            "sig.params[1].repr",
+        );
+        assert_eq!(
+            *at(set, "trampoline"),
+            Json::Str("tw:call:fn(Request,Any)->f64".into())
+        );
+        assert_eq!(
+            *at(set, "op.core.params"),
+            wire(&[handle, "externref", "externref"])
+        );
+        assert_eq!(*at(set, "op.params[2].repr.kind"), Json::Str("host".into()));
+        assert_eq!(*at(set, "op.params[2].repr.of"), Json::Str("any".into()));
+        // The declaration's own.
+        let serve = at(
+            member(&out, "serve(fn(Request,Env)->f64)"),
+            "sig.params[0].repr",
+        );
+        assert_eq!(
+            *at(serve, "trampoline"),
+            Json::Str("tw:call:fn(Request,Env)->f64".into())
+        );
+        assert_eq!(
+            *at(serve, "op.params[2].repr.of"),
+            Json::Str("interface".into())
+        );
+    }
+}
+
+/// A future's operations and the callback it holds are named by the one
+/// erasure, wherever the type parameter stands in the value.
+#[test]
+fn a_future_and_its_callback_share_the_erasure() {
+    let ir = text::parse(
+        "ir 1;\n\nclass Box<T> {}\n\nclass C<T> {\n  m(p: future<fn(T)>);\n}\n\n\
+         a<T>(): future<Box<fn(T) -> T>>;\nd<U>(): future<Box<fn(U) -> U>>;\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let p = at(member(&out, "C#m(future<fn(T)>)"), "sig.params[1].repr");
+    assert_eq!(*at(p, "resolve"), import("tw:future", "resolve<fn(Any)>"));
+    assert_eq!(
+        *at(p, "value.trampoline"),
+        Json::Str("tw:call:fn(Any)".into())
+    );
+    for key in ["a()", "d()"] {
+        let r = at(member(&out, key), "sig.results[0].repr");
+        assert_eq!(*at(r, "get"), import("tw:future", "get<Box<fn(Any)->Any>>"));
+        assert_eq!(
+            *at(r, "resolve"),
+            import("tw:future", "resolve<Box<fn(Any)->Any>>")
+        );
+    }
+}
+
+/// A recursive function alias reaches a box or a future of itself: its
+/// layouts, each way, are under `recs`, and what a box of it takes is
+/// written once.
+#[test]
+fn a_recursive_alias_in_a_box_or_a_future_ends() {
+    let ir = text::parse(
+        "ir 1;\n\ntype A = fn(future<A>);\n\ntype F = fn(Arr<fn(F)>);\n\nexport x(p: A, q: F);\n\ny(p: A, q: F);\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    for profile in ["all-linear", "all-gc", "all-host"] {
+        let out = json::lower(&ir, &Profile::parse(profile).unwrap());
+        check(&out.pretty());
+        let m = member(&out, "x(fn(future<A>),fn(Arr<fn(F)>))");
+        let future = at(m, "sig.params[0].repr.params[0]");
+        assert_eq!(*at(future, "value.kind"), Json::Str("rec".into()));
+        assert!(!future.pretty().contains("\"resolved\""));
+        // `q` is JS's function, so its argument is the language's box:
+        // `tw:box` takes the language's functions, where `inner` has JS's.
+        let arr = at(m, "sig.params[1].repr.params[0]");
+        assert_eq!(*at(arr, "inner.elem.provided"), Json::Null);
+        assert_ne!(*at(arr, "boxed.elem.provided"), Json::Null);
+        assert!(
+            matches!(at(arr, "boxed.elem.trampoline"), Json::Str(t) if t.starts_with("tw:call:fn("))
+        );
+    }
+}

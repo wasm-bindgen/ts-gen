@@ -175,6 +175,82 @@ external fun leadAny_Any_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun listen_fn_str_Any(p0: JsAny?)
 
+/** tw:js/global Props.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_new(): JsAny?
+
+/** tw:js/global Props#get:opt() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_opt(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#set:opt(Signal) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_opt_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#set:optNull(Signal!) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_optNull_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#get:optNull() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_optNull(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#get:optUndef() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_optUndef(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#set:optUndef(Signal) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_optUndef_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#set:optBoth(Signal!) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_optBoth_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#get:optBoth() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_optBoth(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#set:reqNull(Signal!) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_reqNull_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#get:reqNull() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_reqNull(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#get:reqUndef() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_reqUndef(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#set:reqUndef(Signal) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_reqUndef_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#set:reqBoth(Signal!) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_reqBoth_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#get:reqBoth() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_reqBoth(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#set:aliased(Signal!) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_aliased_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#get:aliased() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_aliased(p0: JsAny?): JsAny?
+
+/** tw:js/global Props#set:generic(Signal!) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_set_generic_Signal(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Props#get:generic() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_get_generic(p0: JsAny?): JsAny?
+
 /** tw:js/global Record#at(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Record_at_str(p0: JsAny?, p1: JsAny?): JsAny?

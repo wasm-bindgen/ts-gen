@@ -267,6 +267,9 @@ impl Flow {
 pub struct Repr {
     /// The canonical spelling (§3): how protocol names refer to the type.
     pub ty: String,
+    /// Where the type names a type parameter, the spelling of its erasure:
+    /// each one as `Any` (§13).
+    pub erased: Option<String>,
     pub kind: Kind,
     /// A `T!`: its absence is `null`, both ways.
     pub js_null: bool,
@@ -367,17 +370,24 @@ pub enum Lend {
 }
 
 impl Repr {
+    /// The type as its protocol operations name it. A type parameter names
+    /// nothing outside its member, so they're its erasure's (§13).
+    pub fn name(&self) -> &str {
+        self.erased.as_deref().unwrap_or(&self.ty)
+    }
+
     /// A function type as its protocol operations name it (§18): without
     /// the empties of where it stands, which a result's own aren't.
     pub fn fn_name(&self) -> &str {
+        let name = self.name();
         match &self.kind {
             Kind::Fn { nullable: true, .. } | Kind::Rec { nullable: true, .. } => {
-                let t = self.ty.trim_end_matches(['?', '!']);
+                let t = name.trim_end_matches(['?', '!']);
                 t.strip_prefix('(')
                     .and_then(|t| t.strip_suffix(')'))
                     .unwrap_or(t)
             }
-            _ => &self.ty,
+            _ => name,
         }
     }
 
@@ -499,6 +509,17 @@ pub struct FnLayout {
     pub rest: bool,
     pub result: Repr,
     pub throws: Option<Rc<EnumLayout>>,
+    /// Where the type names a type parameter, its erasure's layout (§18).
+    pub erased: Option<Rc<FnLayout>>,
+}
+
+impl FnLayout {
+    /// The layout the type's operations take: one name is one layout, so
+    /// over a type parameter it's the erasure's, an `Any` where the
+    /// parameter is (§18).
+    pub fn op(&self) -> &FnLayout {
+        self.erased.as_deref().unwrap_or(self)
+    }
 }
 
 /// An enum's arms and wire (§8).
@@ -881,13 +902,40 @@ impl<'a> Layouts<'a> {
 
     fn lower(&self, t: &Type, cx: &Context<'_>, flow: Flow) -> Result<Repr> {
         let ty = self.keys.ty(t, cx);
+        // An alias can drop its argument, and a type parameter with it.
+        let erased = self
+            .erasure(t, cx)
+            .map(|t| self.keys.ty(&t, cx))
+            .filter(|erased| *erased != ty);
         let kind = self.kind(t, cx, flow, false)?;
         let (_, undefined, null) = self.empties(t, cx);
         Ok(Repr {
             ty,
+            erased,
             kind,
             js_null: null && !undefined,
         })
+    }
+
+    /// `t` with each type parameter written in it as `Any`, under the
+    /// empties written on it (§13); `None` where none is.
+    fn erasure(&self, t: &Type, cx: &Context<'_>) -> Option<Type> {
+        if cx.tparams.is_empty() {
+            return None;
+        }
+        let param = |r: &TypeRef| {
+            matches!(
+                self.keys.symbols.resolve(&r.path, cx),
+                Some(Target::TypeParam)
+            )
+        };
+        let mut open = false;
+        t.walk(&mut |t| {
+            if let Type::Named(r) = t {
+                open |= param(r);
+            }
+        });
+        open.then(|| t.map_named(&|r| param(r).then_some(Type::Any)))
     }
 
     /// [`Symbols::empties`], through what an associated or indexed type
@@ -1155,17 +1203,7 @@ impl<'a> Layouts<'a> {
             ));
         }
         let ty = self.keys.symbols.absolute(t, cx, &HashMap::new());
-        let mut open = false;
-        ty.walk(&mut |t| {
-            if let Type::Named(r) = t {
-                open |= r.path.base == Base::Lexical
-                    && matches!(
-                        self.keys.symbols.resolve(&r.path, cx),
-                        Some(Target::TypeParam)
-                    );
-            }
-        });
-        if open {
+        if self.erasure(t, cx).is_some() {
             return invalid(format!(
                 "`{}`: a recursive alias over a type parameter has no layout",
                 self.keys.ty(t, cx)
@@ -1202,7 +1240,7 @@ impl<'a> Layouts<'a> {
     }
 
     fn fn_layout_in(&self, f: &FnType, cx: &Context<'_>, flow: Flow) -> Result<FnLayout> {
-        Ok(FnLayout {
+        let mut layout = FnLayout {
             params: f
                 .params
                 .iter()
@@ -1214,7 +1252,16 @@ impl<'a> Layouts<'a> {
                 Some(e) => Some(self.enum_path(e, cx, flow)?),
                 None => None,
             },
-        })
+            erased: None,
+        };
+        if let Some(Type::Fn(f)) = self.erasure(&Type::Fn(Box::new(f.clone())), cx) {
+            let erased = self.fn_layout_in(&f, cx, flow)?;
+            // The same where an alias drops the type parameter.
+            if erased != layout {
+                layout.erased = Some(Rc::new(erased));
+            }
+        }
+        Ok(layout)
     }
 
     fn enum_path(&self, p: &Path, cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
@@ -1736,6 +1783,7 @@ impl<'a> Layouts<'a> {
             role,
             Repr {
                 ty: ty.into(),
+                erased: None,
                 kind,
                 js_null: false,
             },
@@ -1955,8 +2003,11 @@ impl<'a> Layouts<'a> {
         let Kind::Fn { sig, provided, .. } = &r.kind else {
             return invalid(format!("`{}` isn't a function type", r.ty));
         };
+        // Over a type parameter, the layout of what the name spells.
+        let sig = sig.erased.as_ref().unwrap_or(sig);
         let callee = Repr {
             ty: r.ty.clone(),
+            erased: r.erased.clone(),
             kind: Kind::Fn {
                 sig: sig.clone(),
                 provided: *provided,
@@ -2126,6 +2177,7 @@ impl<'a> Layouts<'a> {
         };
         let r = Repr {
             ty,
+            erased: None,
             kind: Kind::Tuple {
                 elems,
                 nullable: true,
@@ -2224,6 +2276,7 @@ impl<'a> Layouts<'a> {
         let layout = self.enum_path(e, cx, flow)?;
         Ok(Repr {
             ty: layout.path.clone(),
+            erased: None,
             kind: Kind::Enum {
                 layout,
                 nullable: false,

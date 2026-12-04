@@ -1041,6 +1041,18 @@ statics, written `static` after the arms. They key as a class's statics do
   `Any` in both, whatever empties the union adds. A lib IR is produced in
   one mode.
 
+  A property's setter takes its type less `undefined`, in both modes:
+  `T!` where the type admits `null`, and `T` otherwise, so it is never
+  `T?` or `T?!`. Not calling the setter is its `undefined`, and that
+  writes nothing, so `null` is a value it writes, where an omitted
+  argument passes the `undefined` that stands for it:
+
+  | TypeScript | getter (default) | setter |
+  |---|---|---|
+  | `x?: T`, `x: T \| undefined` | `T?` | `T` |
+  | `x: T \| null` | `T!` | `T!` |
+  | `x?: T \| null`, `x: T \| null \| undefined` | `T?` | `T!` |
+
 * `nullish` is a TypeScript-side tag, spelled `@tw-nullish`. It tells the
   producer to collapse a declaration's `null` into `undefined`, so reads
   and writes are plain `T?`.
@@ -1825,8 +1837,14 @@ enumerates them.
   Converting to a JS value has to happen anyway.
 * An erased `T` is `Any`, which holds both empties: TS's `<T>` can be
   `undefined`. An empty written on it stays (`T?` is `Any?`).
+* A type parameter names nothing outside its member, so a derived
+  operation on a type that names one is its erasure's, in name and in
+  wire: each type parameter is `Any`, under the empties written on it
+  (`keys(): Arr<T>` is unboxed through `("tw:unbox", "arr<Any>")`). A
+  type parameter named like a declaration is erased all the same.
 * A future of an erased `T` is read and resolved on its erasure
-  ([§16](#16-async)).
+  ([§16](#16-async)), and a function type over one is called on its
+  erasure ([§18](#18-callbacks)).
 
 ### Bounds
 
@@ -2814,6 +2832,11 @@ Function types are first class and structural: `fn(Event)`,
 
 * The direction is the position's: an import parameter is
   language → JS; an import result or an export parameter is JS → language.
+  What `("tw:box", T)` and `resolve<T>` take is language → JS, and what
+  `("tw:unbox", T)` and `get<T>` give is JS → language. So an enum with a
+  function arm (`TimerHandler { Str(str); Fn(fn() -> Any) }`) is boxed
+  with the arm a handle, whose trampoline the language exports, and
+  unboxed with it an `externref`.
 * The trampoline converts its arguments outgoing to the language (incoming
   from JS) and its result back to JS. The call import does the reverse.
   What comes from JS, the trampoline's arguments and the call import's
@@ -2833,7 +2856,19 @@ Function types are first class and structural: `fn(Event)`,
 * The JS receiver (`this`) of a callback call is ignored. Binding it to a
   parameter is future work (§22).
 * Keys: mono keys are concrete at each use (`fn(f64,u32)->Str`). Erased type
-  parameters become boxes, so the key is the erased shape.
+  parameters become boxes, so the key is the erased shape: each type
+  parameter is `Any`, under the empties written on it
+  ([§13](#13-boxes-reference-wire-types-and-generics)).
+  `forEach(cb: fn(T, f64))` exports `tw:call:fn(Any,f64)`, and
+  `get size(): (fn(T) -> f64)?` is called through
+  `("tw:call", "fn(Any)->f64")`. One key is one set of operations, so
+  their wire is the erasure's too: `Any`'s `externref` where the type
+  parameter is, in every profile, holding both empties as `Any` does.
+  Under GC handles the language converts, as it does around
+  `("tw:unbox", T)`. A type parameter named like a declaration is erased
+  all the same: under `interface ExportedHandler<Env>`,
+  `fn(Request, Env)` is `fn(Request,Any)`, not the function type over a
+  declared `Env`.
 * Pairing, finalizers, `destroy` and `@once` are as in [§14](#14-handles).
 
 * A JS → language `fn` position stays `externref`, since it can hold any JS

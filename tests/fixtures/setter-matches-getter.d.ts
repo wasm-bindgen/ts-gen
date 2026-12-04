@@ -22,6 +22,14 @@ declare global {
   interface Toggle {
     mode: true | "x" | "y";
   }
+
+  // An optional property's `null` is written, an alias's included: the
+  // setter takes the enum, beside a `null` arm.
+  type ReasoningEffort = "minimal" | "low" | "medium" | "high" | null;
+  interface Reasoning {
+    effort?: ReasoningEffort | null;
+    verbosity?: "low" | "medium" | "high" | null;
+  }
 }
 
 export {};

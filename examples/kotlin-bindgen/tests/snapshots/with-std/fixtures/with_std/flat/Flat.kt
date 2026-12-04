@@ -67,7 +67,7 @@ external fun FormatSettings_get_required(p0: JsAny?): Int
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_set_required_Intl_LocalesArgument(p0: JsAny?, p1: Int, p2: JsAny?)
 
-/** tw:js/global FormatSettings#set:nullable(Intl.LocalesArgument?) */
+/** tw:js/global FormatSettings#set:nullable(Intl.LocalesArgument!) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun FormatSettings_set_nullable_Intl_LocalesArgument(p0: JsAny?, p1: Int, p2: JsAny?)
 

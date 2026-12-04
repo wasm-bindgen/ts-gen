@@ -85,6 +85,97 @@ var Bag.missing: JsAny?
         fixtures.nullability_strict.flat.Bag_set_missing_Any(this, value)
     }
 
+external interface Props : JsAny
+
+val Props.opt: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_opt(this)
+        return r0?.unsafeCast<Signal>()
+    }
+
+fun Props.setOpt(value: Signal) {
+    fixtures.nullability_strict.flat.Props_set_opt_Signal(this, value)
+}
+
+var Props.optNull: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_optNull(this)
+        val s1 = fixtures.nullability_strict.flat.ret_externref()
+        return decodeNested_Signal(r0, s1)
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Props_set_optNull_Signal(this, value)
+    }
+
+val Props.optUndef: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_optUndef(this)
+        return r0?.unsafeCast<Signal>()
+    }
+
+fun Props.setOptUndef(value: Signal) {
+    fixtures.nullability_strict.flat.Props_set_optUndef_Signal(this, value)
+}
+
+var Props.optBoth: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_optBoth(this)
+        val s1 = fixtures.nullability_strict.flat.ret_externref()
+        return decodeNested_Signal(r0, s1)
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Props_set_optBoth_Signal(this, value)
+    }
+
+var Props.reqNull: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_reqNull(this)
+        return r0?.unsafeCast<Signal>()
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Props_set_reqNull_Signal(this, value)
+    }
+
+val Props.reqUndef: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_reqUndef(this)
+        return r0?.unsafeCast<Signal>()
+    }
+
+fun Props.setReqUndef(value: Signal) {
+    fixtures.nullability_strict.flat.Props_set_reqUndef_Signal(this, value)
+}
+
+var Props.reqBoth: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_reqBoth(this)
+        val s1 = fixtures.nullability_strict.flat.ret_externref()
+        return decodeNested_Signal(r0, s1)
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Props_set_reqBoth_Signal(this, value)
+    }
+
+var Props.aliased: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_aliased(this)
+        val s1 = fixtures.nullability_strict.flat.ret_externref()
+        return decodeNested_Signal(r0, s1)
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Props_set_aliased_Signal(this, value)
+    }
+
+var Props.generic: Signal?
+    get() {
+        val r0 = fixtures.nullability_strict.flat.Props_get_generic(this)
+        val s1 = fixtures.nullability_strict.flat.ret_externref()
+        return decodeNested_Signal(r0, s1)
+    }
+    set(value) {
+        fixtures.nullability_strict.flat.Props_set_generic_Signal(this, value)
+    }
+
 external interface Record<V : JsAny?> : JsAny
 
 fun <V : JsAny?> Record<V>.at(key: String): V? {
@@ -182,6 +273,11 @@ fun leadAny(a: JsAny?, b: Double) {
 
 fun listen(cb: (String?, JsAny?) -> Unit) {
     try { fixtures.nullability_strict.flat.listen_fn_str_Any(cb.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun Props(): Props {
+    val r0 = fixtures.nullability_strict.flat.Props_new()
+    return r0!!.unsafeCast<Props>()
 }
 
 /** A `future<str!>` that runs `block` as a task and settles with its outcome. */

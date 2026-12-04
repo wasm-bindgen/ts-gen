@@ -47,7 +47,7 @@ external fun Counter_get_missing(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Counter_set_missing_str(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global Counter#set:either(str?) */
+/** tw:js/global Counter#set:either(str!) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Counter_set_either_str(p0: JsAny?, p1: JsAny?)
 

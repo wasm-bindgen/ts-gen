@@ -10,7 +10,7 @@ js_code	fixtures.members.flat.Counter_set_maybe_str	tw:js/global	Counter#set:may
 js_code	fixtures.members.flat.Counter_get_missing	tw:js/global	Counter#get:missing()
 js_code	fixtures.members.flat.Counter_set_missing_str	tw:js/global	Counter#set:missing(str)
 js_code	fixtures.members.flat.Counter_get_either	tw:js/global	Counter#get:either()
-js_code	fixtures.members.flat.Counter_set_either_str	tw:js/global	Counter#set:either(str?)
+js_code	fixtures.members.flat.Counter_set_either_str	tw:js/global	Counter#set:either(str!)
 js_code	fixtures.members.flat.Counter_get_handler	tw:js/global	Counter#get:handler()
 js_code	fixtures.members.flat.Counter_set_handler_Any	tw:js/global	Counter#set:handler(Any)
 js_code	fixtures.members.flat.Counter_get_zero	tw:js/global	Counter.get:zero()

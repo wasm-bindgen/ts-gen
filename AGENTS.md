@@ -65,6 +65,8 @@ integration-tests/
 fuzz/                          # ts-gen-fuzz: generators and oracles over the IR (fuzz/README.md)
 ├── src/gen/                   # IR generators, each reading a `Source` of bytes
 ├── src/oracle/                # one check per arrow of the IR's pipeline
+├── src/corpus/                # the real corpora, taken through every stage
+├── corpus/                    # their ledger of known failures, and a worker's inputs
 ├── js/runner.mjs              # the runtime oracle's JS half, run in Node
 └── tests/smoke.rs             # every oracle over a fixed range of seeds
 ```
@@ -104,6 +106,7 @@ The `justfile` is the single source for repeatable commands:
 just test                # unit + snapshot tests
 just test-overwrite      # bless snapshots after intentional output changes
 just fuzz                # fuzz the IR (fuzz/README.md)
+just corpus              # hold the real corpora to their ledger (fuzz/README.md)
 just test-integration    # wasm-bindgen integration tests (needs wasm32 target)
 just clippy              # workspace clippy with -D warnings
 just fmt                 # apply rustfmt

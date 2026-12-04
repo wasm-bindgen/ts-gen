@@ -52,35 +52,49 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
     let profile = profile::profile(src);
     let input = case(&ir, &profile);
     stage(&input);
-    let keys = Keys::new(&ir);
-    let l = Layouts::new(&ir, &profile);
-    let check = |key: &str, sig: layout::Result<Signature>| match sig {
-        Ok(_) => Ok(()),
-        Err(e) if limit(&profile, &e.to_string()) => Ok(()),
-        Err(e) => Err(Failure::new(
+    if let Some((key, e)) = unlaid(&ir, &[], &profile).first() {
+        return Err(Failure::new(
             format!("a valid member has no layout\n{e}\n\nin {key}"),
             &input,
-        )),
-    };
-    for k in keys.members() {
-        check(&k.key, l.member(&k, &[]))?;
-        for (key, tys) in lang::variants(&keys, &k) {
-            check(&key, l.member_as(&k, &[], Some(&tys)))?;
-        }
+        ));
     }
     json::lower(&ir, &profile).pretty();
     Ok(())
 }
 
+/// The members of `ir`, and their mono variants, that have no layout
+/// under `profile` where it carries them, each by its key with the error.
+pub(crate) fn unlaid(ir: &Ir, libs: &[&Ir], profile: &Profile) -> Vec<(String, String)> {
+    let keys = Keys::with_libs(ir, libs);
+    let l = Layouts::with_libs(ir, libs, profile);
+    let mut out = Vec::new();
+    let mut check = |key: &str, sig: layout::Result<Signature>| match sig {
+        Ok(_) => {}
+        Err(e) if limit(profile, &e.to_string()) => {}
+        Err(e) => out.push((key.to_string(), e.to_string())),
+    };
+    for k in keys.members() {
+        check(&k.key, l.member(&k, &[]));
+        for (key, tys) in lang::variants(&keys, &k) {
+            check(&key, l.member_as(&k, &[], Some(&tys)));
+        }
+    }
+    out
+}
+
+/// What is wrong with an `Unsupported` of the bridge's, unless a listed
+/// gap accounts for it.
+pub(crate) fn unlisted(message: &str) -> Option<String> {
+    let head = "the bridge refuses a valid IR, and no gap says why";
+    (!gaps::refused(message)).then(|| format!("{head}\nunsupported: {message}"))
+}
+
 /// An `Unsupported` of the bridge's: the outcome when a listed gap
 /// accounts for it, and a failure otherwise.
 pub(crate) fn refusal(message: String, input: &str) -> Result<Outcome, Failure> {
-    match gaps::refused(&message) {
-        true => Ok(Outcome::Unsupported(message)),
-        false => Err(Failure::new(
-            format!("the bridge refuses a valid IR, and no gap says why\nunsupported: {message}"),
-            input,
-        )),
+    match unlisted(&message) {
+        None => Ok(Outcome::Unsupported(message)),
+        Some(wrong) => Err(Failure::new(wrong, input)),
     }
 }
 
@@ -151,18 +165,21 @@ fn bridged(ir: &Ir, profile: &Profile, mono: bool) -> Result<Outcome, Failure> {
             },
         }
     };
-    parses(&bridge.js, &input).map(|()| Outcome::Generated)
+    match parses(&bridge.js) {
+        Ok(()) => Ok(Outcome::Generated),
+        Err(e) => Err(Failure::new(
+            format!("the glue doesn't parse\n{e}"),
+            format!("{input}\n{}", bridge.js),
+        )),
+    }
 }
 
-/// The bridge's glue is a module of JS.
-pub(crate) fn parses(js: &str, input: &str) -> Result<(), Failure> {
+/// The bridge's glue is a module of JS: the first error of its parse.
+pub(crate) fn parses(js: &str) -> Result<(), String> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, js, SourceType::mjs()).parse();
     match parsed.diagnostics.first() {
         None => Ok(()),
-        Some(e) => Err(Failure::new(
-            format!("the glue doesn't parse\n{e}"),
-            format!("{input}\n{js}"),
-        )),
+        Some(e) => Err(e.to_string()),
     }
 }

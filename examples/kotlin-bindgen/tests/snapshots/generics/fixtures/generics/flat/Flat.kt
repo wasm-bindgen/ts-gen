@@ -839,13 +839,13 @@ external fun unbox_SpanningLargestUnitHour(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_SpanningLargestUnitHour(p0: Int): JsAny?
 
-/** tw:box fn(T)->U */
+/** tw:box fn(Any)->Any */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_T_U(p0: JsAny?): JsAny?
+external fun box_fn_Any_Any(p0: JsAny?): JsAny?
 
-/** tw:unbox fn(T)->U */
+/** tw:unbox fn(Any)->Any */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_T_U(p0: JsAny?): JsAny?
+external fun unbox_fn_Any_Any(p0: JsAny?): JsAny?
 
 /** tw:box fn(SignalOrHalt) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

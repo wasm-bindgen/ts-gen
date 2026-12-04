@@ -200,6 +200,78 @@ impl From<Toggle> for ToggleBuilder {
         Self { inner }
     }
 }
+#[allow(dead_code)]
+pub type ReasoningEffort = Nullable<String>;
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Reasoning;
+    #[wasm_bindgen(method, getter)]
+    pub fn effort(this: &Reasoning) -> Option<EffortKind>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_effort(this: &Reasoning, val: EffortKind);
+    #[wasm_bindgen(method, setter, js_name = "effort")]
+    fn __set_effort_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(method, getter)]
+    pub fn verbosity(this: &Reasoning) -> Option<ReasoningVerbosity>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_verbosity(this: &Reasoning, val: ReasoningVerbosity);
+    #[wasm_bindgen(method, setter, js_name = "verbosity")]
+    fn __set_verbosity_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
+}
+impl Reasoning {
+    pub fn set_effort_with_null(&self) {
+        self.__set_effort_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn set_verbosity_with_null(&self) {
+        self.__set_verbosity_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+}
+impl Reasoning {
+    pub fn new() -> Reasoning {
+        Self::builder().build()
+    }
+    pub fn builder() -> ReasoningBuilder {
+        ReasoningBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
+        }
+    }
+}
+impl Default for Reasoning {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub struct ReasoningBuilder {
+    inner: Reasoning,
+}
+impl ReasoningBuilder {
+    pub fn effort(self, val: EffortKind) -> Self {
+        self.inner.set_effort(val);
+        self
+    }
+    pub fn effort_with_null(self) -> Self {
+        self.inner.set_effort_with_null();
+        self
+    }
+    pub fn verbosity(self, val: ReasoningVerbosity) -> Self {
+        self.inner.set_verbosity(val);
+        self
+    }
+    pub fn verbosity_with_null(self) -> Self {
+        self.inner.set_verbosity_with_null();
+        self
+    }
+    pub fn build(self) -> Reasoning {
+        self.inner
+    }
+}
+impl From<Reasoning> for ReasoningBuilder {
+    fn from(inner: Reasoning) -> Self {
+        Self { inner }
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AutoOrF64 {
@@ -218,4 +290,19 @@ pub enum ToggleModeKind {
     Bool(bool),
     X = "x",
     Y = "y",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EffortKind {
+    Minimal = "minimal",
+    Low = "low",
+    Medium = "medium",
+    High = "high",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReasoningVerbosity {
+    Low = "low",
+    Medium = "medium",
+    High = "high",
 }

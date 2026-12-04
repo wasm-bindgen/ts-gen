@@ -769,6 +769,7 @@ impl<'a, 'b> Wat<'a, 'b> {
         };
         let jsw = self.f.jsw(&Repr {
             ty: e.path.clone(),
+            erased: None,
             kind: Kind::Enum {
                 layout: std::rc::Rc::new(e.clone()),
                 nullable: false,

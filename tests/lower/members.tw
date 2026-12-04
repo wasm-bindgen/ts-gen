@@ -11,7 +11,7 @@ class Counter {
   get missing(): str?;
   set missing(value: str);
   get either(): str?;
-  set either(value: str?);
+  set either(value: str!);
   get handler(): Any;
   set handler(value: Any);
   static get zero(): Counter;

@@ -5,8 +5,10 @@
 //! [`Source`] of bytes, and an [`Oracle`] checks one arrow of the chain on
 //! each. A case is a function of its bytes, so a seed replays it and
 //! [`reduce`] shrinks it. What they step around, a defect that isn't
-//! fixed yet, is in [`gaps`] and nowhere else.
+//! fixed yet, is in [`gaps`] and nowhere else. [`corpus`] holds real
+//! declaration files to the same stages.
 
+pub mod corpus;
 pub mod gaps;
 pub mod gen;
 pub mod lang;
@@ -92,23 +94,27 @@ pub fn stage(input: &str) {
     });
 }
 
+/// What `f` gives, or the message it panicked with.
+pub(crate) fn caught<T>(f: impl FnOnce() -> T) -> Result<T, String> {
+    panic::catch_unwind(AssertUnwindSafe(f)).map_err(|payload| {
+        payload
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "a panic".into())
+    })
+}
+
 /// Runs `oracle` on the case `bytes` name. A panic is a failure.
 pub fn run(oracle: &Oracle, bytes: &[u8]) -> Result<(), Failure> {
     stage("");
     let mut src = Source::new(bytes);
-    match panic::catch_unwind(AssertUnwindSafe(|| (oracle.check)(&mut src))) {
+    match caught(|| (oracle.check)(&mut src)) {
         Ok(r) => r,
-        Err(payload) => {
-            let what = payload
-                .downcast_ref::<&str>()
-                .map(|s| s.to_string())
-                .or_else(|| payload.downcast_ref::<String>().cloned())
-                .unwrap_or_else(|| "a panic".into());
-            Err(Failure::new(
-                format!("panic: {what}"),
-                STAGED.with(|s| s.borrow().clone()),
-            ))
-        }
+        Err(what) => Err(Failure::new(
+            format!("panic: {what}"),
+            STAGED.with(|s| s.borrow().clone()),
+        )),
     }
 }
 

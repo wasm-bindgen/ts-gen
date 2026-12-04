@@ -493,7 +493,7 @@ declare function __Counter_missing2(p0: externref, p1: String): void;
 @external("tw:js/global", "Counter#get:either()", "tw")
 declare function __Counter_either(p0: externref): String | null;
 
-@external("tw:js/global", "Counter#set:either(str?)", "tw")
+@external("tw:js/global", "Counter#set:either(str!)", "tw")
 declare function __Counter_either2(p0: externref, p1: String | null): void;
 
 @external("tw:js/global", "Counter#get:handler()", "tw")
