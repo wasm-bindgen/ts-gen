@@ -72031,13 +72031,17 @@ extern "C" {
     #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteLength")]
     fn byte_length(this: &__TsGenBytes) -> f64;
     # [wasm_bindgen (js_namespace = ArrayBuffer , js_name = "isView")]
-    fn __ts_gen_is_view(value: &JsValue) -> bool;
+    fn __ts_gen_is_view(__ts_gen_value: &JsValue) -> bool;
 }
-fn __ts_gen_buffer_bytes(value: &JsValue) -> Vec<u8> {
-    let view: &__TsGenBytes = ::wasm_bindgen::JsCast::unchecked_ref(value);
-    let bytes = match __ts_gen_is_view(value) {
-        true => __TsGenBytes::new(&view.buffer(), view.byte_offset(), view.byte_length()),
-        false => __TsGenBytes::new(value, 0.0, view.byte_length()),
+fn __ts_gen_buffer_bytes(__ts_gen_value: &JsValue) -> Vec<u8> {
+    let __ts_gen_view: &__TsGenBytes = ::wasm_bindgen::JsCast::unchecked_ref(__ts_gen_value);
+    let __ts_gen_bytes = match __ts_gen_is_view(__ts_gen_value) {
+        true => __TsGenBytes::new(
+            &__ts_gen_view.buffer(),
+            __ts_gen_view.byte_offset(),
+            __ts_gen_view.byte_length(),
+        ),
+        false => __TsGenBytes::new(__ts_gen_value, 0.0, __ts_gen_view.byte_length()),
     };
-    ::wasm_bindgen::JsCast::unchecked_into::<::js_sys::Uint8Array>(bytes).to_vec()
+    ::wasm_bindgen::JsCast::unchecked_into::<::js_sys::Uint8Array>(__ts_gen_bytes).to_vec()
 }
