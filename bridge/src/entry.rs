@@ -304,7 +304,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     }
 
     fn enum_release(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
-        let key = format!("erelease {}", e.path);
+        let key = format!("erelease {}", e.id());
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
@@ -584,7 +584,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     }
 
     fn reach_enum(&self, e: &EnumLayout, out: &mut HashSet<String>, seen: &mut HashSet<String>) {
-        if !seen.insert(format!("enum {}", e.path)) {
+        if !seen.insert(format!("enum {}", e.id())) {
             return;
         }
         for p in e.arms.iter().flat_map(|a| &a.payload) {
@@ -718,7 +718,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// Constructs an arm's first class with the message, satisfying its
     /// predicates.
     pub(crate) fn error_out(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
-        let key = format!("eout {}", e.path);
+        let key = format!("eout {}", e.id());
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();

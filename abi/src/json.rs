@@ -1096,6 +1096,7 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                     path,
                     interface,
                     args,
+                    ..
                 } => o
                     .set(
                         "of",

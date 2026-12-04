@@ -1,15 +1,16 @@
 //! Edits that keep an IR's meaning keep what the stages make of it: each
-//! member's key, role and signature.
+//! member's key, role and signature. So does reading it as a lib, under
+//! an IR that declares its names (§5).
 
 use std::collections::BTreeMap;
 
 use ts_gen_abi::ir::*;
-use ts_gen_abi::key::Keys;
+use ts_gen_abi::key::{Keyed, Keys};
 use ts_gen_abi::layout::Layouts;
 use ts_gen_abi::profile::Profile;
 use ts_gen_abi::resolve::{Context, Target};
-use ts_gen_abi::text;
-use ts_gen_abi::validate::validate;
+use ts_gen_abi::text::{self, Error};
+use ts_gen_abi::validate::{validate, validate_with, Options};
 
 use crate::gen::{profile, valid};
 use crate::{gaps, stage, Failure, Oracle, Source};
@@ -28,6 +29,13 @@ pub const ALIAS: Oracle = Oracle {
     cost: 4,
 };
 
+pub const LIBS: Oracle = Oracle {
+    name: "lib-scoped",
+    about: "a lib's members have the same keys and signatures under an IR that declares the lib's names",
+    check: libs,
+    cost: 4,
+};
+
 pub const SPELLING: Oracle = Oracle {
     name: "spelling-reads-back",
     about: "a type's canonical spelling parses, to a type spelled the same",
@@ -35,23 +43,80 @@ pub const SPELLING: Oracle = Oracle {
     cost: 1,
 };
 
-/// Each member's role and signature, by key.
-fn surface(ir: &Ir, profile: &Profile) -> Result<BTreeMap<String, String>, String> {
-    validate(ir).map_err(|es| {
-        let lines: Vec<String> = es.iter().map(ToString::to_string).collect();
-        lines.join("\n")
-    })?;
-    let keys = Keys::new(ir);
-    let l = Layouts::new(ir, profile);
+type Surface = BTreeMap<String, String>;
+
+fn lines(errors: Vec<Error>) -> String {
+    let lines: Vec<String> = errors.iter().map(ToString::to_string).collect();
+    lines.join("\n")
+}
+
+/// The role and signature of each of `members`, by key.
+fn signatures(l: &Layouts<'_>, members: Vec<Keyed<'_>>) -> Surface {
     let mut out = BTreeMap::new();
-    for k in keys.members() {
+    for k in members {
         let sig = match l.member(&k, &[]) {
             Ok(s) => format!("{s:?}"),
             Err(e) => format!("no layout: {e}"),
         };
         out.insert(k.key.clone(), format!("{:?} {sig}", k.role));
     }
-    Ok(out)
+    out
+}
+
+/// Each member's role and signature, by key.
+fn surface(ir: &Ir, profile: &Profile) -> Result<Surface, String> {
+    validate(ir).map_err(lines)?;
+    let l = Layouts::new(ir, profile);
+    Ok(signatures(&l, Keys::new(ir).members()))
+}
+
+/// A signature without the lib each path of a back edge is pinned to
+/// (`Base::Lib`), which it is where the IR declares the path too: the
+/// path as the lib alone bases it.
+fn unpinned(sig: &str) -> String {
+    const PIN: &str = "base: Lib(";
+    let mut out = String::new();
+    let mut rest = sig;
+    while let Some(at) = rest.find(PIN) {
+        out.push_str(&rest[..at]);
+        let pin = &rest[at + PIN.len()..];
+        let module = pin.trim_start_matches(|c: char| c.is_ascii_digit());
+        rest = match module.strip_prefix(", None)") {
+            Some(after) => {
+                out.push_str("base: Root");
+                after
+            }
+            None => {
+                // `, Some("spec"))`: the specifier ends at its quote.
+                let spec = &module[", Some(".len()..];
+                let mut escaped = false;
+                let end = spec[1..].find(|c: char| {
+                    let ends = c == '"' && !escaped;
+                    escaped = c == '\\' && !escaped;
+                    ends
+                });
+                let end = end.map_or(spec.len(), |e| e + 2);
+                out.push_str("base: Module(");
+                out.push_str(&spec[..end]);
+                &spec[end + 1..]
+            }
+        };
+    }
+    out + rest
+}
+
+/// [`surface`] of `lib`'s members, read under `ir`, which is `with` it.
+fn lib_surface(ir: &Ir, lib: &Ir, profile: &Profile) -> Result<Surface, String> {
+    let libs = std::slice::from_ref(lib);
+    let opts = Options {
+        libs,
+        ..Options::default()
+    };
+    validate_with(ir, opts).map_err(lines)?;
+    let l = Layouts::with_libs(ir, &[lib], profile);
+    let mut members = signatures(&l, Keys::with_libs(ir, &[lib]).lib_members());
+    members.values_mut().for_each(|sig| *sig = unpinned(sig));
+    Ok(members)
 }
 
 /// Where two renderings part: each from a little before their first
@@ -78,7 +143,16 @@ fn same(ir: &Ir, edited: &Ir, profile: &Profile, what: &str) -> Result<(), Failu
     let fail = |m: String| Failure::new(format!("{what}, the IR differs\n{m}"), &input);
     let before = surface(ir, profile).map_err(|e| fail(format!("it was invalid\n{e}")))?;
     let after = surface(edited, profile).map_err(|e| fail(format!("it's invalid\n{e}")))?;
-    for (key, sig) in &before {
+    agree(&before, &after, fail)
+}
+
+/// `after` has `before`'s keys, each with its signature.
+fn agree(
+    before: &Surface,
+    after: &Surface,
+    fail: impl Fn(String) -> Failure,
+) -> Result<(), Failure> {
+    for (key, sig) in before {
         match after.get(key) {
             Some(s) if s == sig => {}
             Some(s) => {
@@ -320,6 +394,84 @@ fn transparent(ir: &Ir, profile: &Profile) -> Result<(), Failure> {
         *t = written_out(t, &aliases, scope)
     });
     same(ir, &edited, profile, "with its aliases written out")
+}
+
+/// A declaration of another kind where each of `items`' types is declared:
+/// an enum for a class, an interface for an enum or an alias. A namespace
+/// or module is one of those among its own.
+fn shadows(items: &[Decl], class: &Class, enum_: &Enum) -> Vec<Decl> {
+    let shadow = |d: &Decl| match d {
+        Decl::Member(_) => None,
+        Decl::Class(c) => Some(Decl::Enum(Enum {
+            name: c.name.clone(),
+            ..enum_.clone()
+        })),
+        Decl::Enum(Enum { name, .. }) | Decl::Alias(Alias { name, .. }) => {
+            Some(Decl::Class(Class {
+                name: name.clone(),
+                ..class.clone()
+            }))
+        }
+        Decl::Namespace(n) => {
+            let items = shadows(&n.items, class, enum_);
+            (!items.is_empty()).then(|| {
+                Decl::Namespace(Namespace {
+                    meta: Meta::default(),
+                    items,
+                    ..n.clone()
+                })
+            })
+        }
+        Decl::Module(m) => {
+            let items = shadows(&m.items, class, enum_);
+            (!items.is_empty()).then(|| {
+                Decl::Module(Module {
+                    meta: Meta::default(),
+                    items,
+                    exports: None,
+                    ..m.clone()
+                })
+            })
+        }
+    };
+    items.iter().filter_map(shadow).collect()
+}
+
+/// A lib's paths name the lib's declarations (§5): its members are the
+/// same under an IR that declares none of its names and one that declares
+/// each of them.
+fn libs(src: &mut Source) -> Result<(), Failure> {
+    let mut lib = valid::ir(src);
+    let profile = profile::profile(src);
+    lib.lib = Some("fuzzed".into());
+    let other = text::parse("ir 1;\ninterface C {}\nenum E { @js(\"e\") A; }\n").unwrap();
+    let [Decl::Class(class), Decl::Enum(enum_)] = &other.items[..] else {
+        unreachable!()
+    };
+    let over = |items| Ir {
+        lib: None,
+        with: vec!["fuzzed".into()],
+        items,
+    };
+    let plain = over(Vec::new());
+    let shadowing = over(shadows(&lib.items, class, enum_));
+    let input = format!(
+        "{}\n// under:\n{}",
+        text::print(&lib),
+        text::print(&shadowing)
+    );
+    stage(&input);
+    let fail = |m: String| {
+        Failure::new(
+            format!("under an IR that declares its names, the lib differs\n{m}"),
+            &input,
+        )
+    };
+    let before = lib_surface(&plain, &lib, &profile)
+        .map_err(|e| fail(format!("the lib was invalid\n{e}")))?;
+    let after = lib_surface(&shadowing, &lib, &profile)
+        .map_err(|e| fail(format!("the IR is invalid\n{e}")))?;
+    agree(&before, &after, fail)
 }
 
 fn spelling(src: &mut Source) -> Result<(), Failure> {

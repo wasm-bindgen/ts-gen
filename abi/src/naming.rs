@@ -207,7 +207,7 @@ pub fn type_word(t: &Type) -> String {
         Type::Index(m, _) => type_word(m),
         Type::Named(r) => {
             let spec = match &r.path.base {
-                crate::ir::Base::Module(spec) => Some(spec),
+                crate::ir::Base::Module(spec) | crate::ir::Base::Lib(_, Some(spec)) => Some(spec),
                 _ => None,
             };
             spec.into_iter()

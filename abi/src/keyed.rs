@@ -63,8 +63,8 @@ fn map_at(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>, depth: usize) -> Option
             let (_, u) = sym.unfold(r, cx)?;
             map_at(sym, &u, cx, depth + 1)
         }
-        Target::Decl(loc, TypeDecl::Class(c)) => {
-            let ccx = loc.context().with_class(c);
+        Target::Decl(_, TypeDecl::Class(c)) => {
+            let ccx = sym.inside(&r.path, cx)?.with_class(c);
             let none = HashMap::new();
             let mut subst = HashMap::new();
             for (i, p) in c.tparams.iter().enumerate() {

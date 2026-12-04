@@ -6,6 +6,11 @@
 //! path based at a module specifier (`"node:buffer".Buffer`) names a
 //! declaration of that block from anywhere, and a rooted one (`.X`) a
 //! global.
+//!
+//! A path resolves in the scope of the IR that writes it (IR.md §5): its
+//! own declarations, then those of each lib it is `with`, in order. So an
+//! IR's declaration shadows a lib's for the IR's paths, and never for the
+//! lib's own: [`Context::lib`] says which IR a path is written in.
 
 use std::collections::{HashMap, HashSet};
 
@@ -28,7 +33,8 @@ pub struct Location {
 }
 
 impl Location {
-    /// Where the declaration's own types are written.
+    /// Where the declaration's own types are written, for one of the
+    /// IR's own: [`Symbols::inside`] is where a lib's are too.
     pub fn context(&self) -> Context<'_> {
         Context {
             module: self.module.as_deref(),
@@ -40,7 +46,8 @@ impl Location {
         }
     }
 
-    /// The path naming the declaration from anywhere.
+    /// The path naming the declaration from anywhere in the IR:
+    /// [`Symbols::absolute_path`] names a lib's that the IR declares too.
     pub fn absolute(&self) -> Path {
         Path {
             base: match &self.module {
@@ -77,6 +84,10 @@ pub struct Context<'a> {
     /// The type parameters in scope that [`Context::with_tparams`] added,
     /// for their bounds.
     pub bounds: Vec<&'a TypeParam>,
+    /// The lib whose text the path is in, by its place among the libs the
+    /// IR resolves against: a lib's member, or the inside of a lib's
+    /// declaration ([`Symbols::inside`]). `None` in the IR itself.
+    pub lib: Option<usize>,
 }
 
 impl<'a> Context<'a> {
@@ -106,11 +117,21 @@ impl<'a> Context<'a> {
 }
 
 pub struct Symbols<'a> {
-    types: HashMap<Location, (Location, TypeDecl<'a>)>,
-    /// The `@js(name)` of each declaration that has one, namespaces
-    /// included.
-    renames: HashMap<Location, &'a str>,
+    /// The IR, then each lib.
+    units: Vec<Unit<'a>>,
+    /// The locations more than one of them declares.
+    shared: HashSet<Location>,
     modules: HashSet<&'a str>,
+}
+
+/// One IR's declarations.
+struct Unit<'a> {
+    types: HashMap<Location, (Location, TypeDecl<'a>)>,
+    /// The `@js(name)`, if it has one, of each declaration, namespaces
+    /// included.
+    renames: HashMap<Location, Option<&'a str>>,
+    /// The units its paths resolve in, in order: itself first (§5).
+    scope: Vec<usize>,
 }
 
 /// The libs `ir`'s `with` names, in order, from those `supplied`; the
@@ -131,39 +152,138 @@ pub fn libs_for<'a>(ir: &Ir, supplied: &'a [Ir]) -> Result<Vec<&'a Ir>, Vec<Stri
     }
 }
 
+/// A declaration, with the lib that declares it: `None` for the IR itself.
+type Found<'s, 'a> = (Option<usize>, &'s (Location, TypeDecl<'a>));
+
+/// What `path` names of `cx`'s own: a type parameter or an associated type
+/// in scope.
+fn scoped<'s>(path: &Path, cx: &Context<'_>) -> Option<Target<'s>> {
+    if path.base != Base::Lexical {
+        return None;
+    }
+    let segs = &path.segments;
+    if segs.len() == 1 && cx.tparams.contains(&segs[0].as_str()) {
+        return Some(Target::TypeParam);
+    }
+    cx.assoc(path).map(|_| Target::Assoc)
+}
+
 impl<'a> Symbols<'a> {
     pub fn new(ir: &'a Ir) -> Symbols<'a> {
         Symbols::with_libs(ir, &[])
     }
 
     /// `ir`'s declarations, then those of the libs it resolves against
-    /// (`with`, §5), which its own shadow.
+    /// (`with`, §5), which its own shadow for its own paths. A lib's paths
+    /// resolve against the lib's declarations, then those of the libs its
+    /// own `with` names.
     pub fn with_libs(ir: &'a Ir, libs: &[&'a Ir]) -> Symbols<'a> {
         let mut s = Symbols {
-            types: HashMap::new(),
-            renames: HashMap::new(),
+            units: Vec::new(),
+            shared: HashSet::new(),
             modules: HashSet::new(),
         };
-        s.collect(None, &mut Vec::new(), &ir.items);
-        for lib in libs {
-            s.collect(None, &mut Vec::new(), &lib.items);
+        s.unit(ir, (0..=libs.len()).collect());
+        for (i, lib) in libs.iter().enumerate() {
+            let named = |name: &String| libs.iter().position(|l| l.lib.as_ref() == Some(name));
+            let with = lib.with.iter().filter_map(named).filter(|w| *w != i);
+            s.unit(lib, [i].into_iter().chain(with).map(|l| l + 1).collect());
+        }
+        for (i, unit) in s.units.iter().enumerate() {
+            let later =
+                |loc: &&Location| s.units[i + 1..].iter().any(|u| u.types.contains_key(loc));
+            let shared: Vec<Location> = unit.types.keys().filter(later).cloned().collect();
+            s.shared.extend(shared);
         }
         s
     }
 
+    fn unit(&mut self, ir: &'a Ir, scope: Vec<usize>) {
+        self.units.push(Unit {
+            types: HashMap::new(),
+            renames: HashMap::new(),
+            scope,
+        });
+        self.collect(None, &mut Vec::new(), &ir.items);
+    }
+
+    /// The units a path written in `lib` resolves in, in order.
+    fn scope(&self, lib: Option<usize>) -> impl Iterator<Item = (Option<usize>, &Unit<'a>)> {
+        let home = &self.units[lib.map_or(0, |l| l + 1)];
+        home.scope
+            .iter()
+            .map(|u| (u.checked_sub(1), &self.units[*u]))
+    }
+
+    /// The lib that declares what `path` names in `cx`: `None` for the IR
+    /// itself, and for a path that names no declaration.
+    pub fn lib_of(&self, path: &Path, cx: &Context<'_>) -> Option<usize> {
+        self.decl(path, cx).and_then(|(lib, _)| lib)
+    }
+
+    /// Where the types inside the declaration `path` names in `cx` are
+    /// written: its module and namespaces, in the IR that declares it. A
+    /// lib's declaration reads in the lib's scope (§5).
+    pub fn inside(&self, path: &Path, cx: &Context<'_>) -> Option<Context<'_>> {
+        let (lib, (loc, _)) = self.decl(path, cx)?;
+        Some(Context {
+            lib,
+            ..loc.context()
+        })
+    }
+
+    /// The path that names, from any context, the declaration `path` names
+    /// in `cx`; `path` itself when it names none. A lib's declaration that
+    /// isn't the only one at its location is pinned to its lib.
+    pub fn absolute_path(&self, path: &Path, cx: &Context<'_>) -> Path {
+        match self.decl(path, cx) {
+            Some((lib, (loc, _))) => self.pinned(loc, lib),
+            None => path.clone(),
+        }
+    }
+
+    fn pinned(&self, loc: &Location, lib: Option<usize>) -> Path {
+        match lib {
+            Some(lib) if self.shared.contains(loc) => Path {
+                base: Base::Lib(lib, loc.module.clone()),
+                segments: loc.path.clone(),
+            },
+            _ => loc.absolute(),
+        }
+    }
+
+    /// The declarations a path in `from` can name, each with the lib that
+    /// declares it: each location's first in `from`'s scope.
+    fn visible<'s>(
+        &'s self,
+        from: &Context<'_>,
+    ) -> impl Iterator<Item = (Option<usize>, &'s (Location, TypeDecl<'a>))> {
+        let lib = from.lib;
+        let units = self.scope(lib).enumerate();
+        units.flat_map(move |(at, (declares, unit))| {
+            let shadowed = move |loc: &Location| {
+                let mut before = self.scope(lib).take(at);
+                before.any(|(_, u)| u.types.contains_key(loc))
+            };
+            let seen = unit.types.values().filter(move |(loc, _)| !shadowed(loc));
+            seen.map(move |d| (declares, d))
+        })
+    }
+
     fn collect(&mut self, module: Option<&'a str>, ns: &mut Vec<String>, items: &'a [Decl]) {
+        let unit = self.units.len() - 1;
         for d in items {
             let rename = d.meta().attrs.js.rename();
             let decl = match d {
                 Decl::Namespace(n) => {
                     ns.push(n.name.clone());
-                    if let Some(js) = rename {
-                        let loc = Location {
-                            module: module.map(Into::into),
-                            path: ns.clone(),
-                        };
-                        self.renames.entry(loc).or_insert(js);
-                    }
+                    let loc = Location {
+                        module: module.map(Into::into),
+                        path: ns.clone(),
+                    };
+                    // A namespace declared in parts is renamed by any.
+                    let js = self.units[unit].renames.entry(loc).or_default();
+                    *js = js.or(rename);
                     self.collect(module, ns, &n.items);
                     ns.pop();
                     continue;
@@ -184,23 +304,44 @@ impl<'a> Symbols<'a> {
                 module: module.map(Into::into),
                 path,
             };
-            if let Some(js) = rename {
-                self.renames.entry(loc.clone()).or_insert(js);
-            }
-            self.types.entry(loc.clone()).or_insert((loc, decl.1));
+            let js = self.units[unit].renames.entry(loc.clone()).or_default();
+            *js = js.or(rename);
+            self.units[unit]
+                .types
+                .entry(loc.clone())
+                .or_insert((loc, decl.1));
         }
     }
 
     /// A declaration path in JS names (§4): each segment's `@js(name)`,
     /// or else its IR name.
     pub fn js_path(&self, module: Option<&str>, path: &[String]) -> Vec<String> {
+        self.js_path_in(module, path, None)
+    }
+
+    /// [`Symbols::js_path`] of a declaration of `lib`'s
+    /// ([`Symbols::lib_of`]).
+    pub fn js_path_in(
+        &self,
+        module: Option<&str>,
+        path: &[String],
+        lib: Option<usize>,
+    ) -> Vec<String> {
         (1..=path.len())
             .map(|n| {
                 let loc = Location {
                     module: module.map(Into::into),
                     path: path[..n].to_vec(),
                 };
-                match self.renames.get(&loc) {
+                // The first to declare a type names it; a namespace is
+                // every IR's that declares a part of it.
+                let js = self
+                    .scope(lib)
+                    .find_map(|(_, u)| match u.renames.get(&loc)? {
+                        None if !u.types.contains_key(&loc) => None,
+                        js => Some(*js),
+                    });
+                match js.flatten() {
                     Some(js) => js.to_string(),
                     None => path[n - 1].clone(),
                 }
@@ -212,35 +353,49 @@ impl<'a> Symbols<'a> {
         self.modules.contains(spec)
     }
 
-    fn get(&self, module: Option<&str>, path: &[String]) -> Option<Target<'_>> {
+    /// The declaration at `module` and `path` that a path written in
+    /// `lib` names, with the lib that declares it.
+    fn get(
+        &self,
+        module: Option<&str>,
+        path: &[String],
+        lib: Option<usize>,
+    ) -> Option<Found<'_, 'a>> {
         let loc = Location {
             module: module.map(Into::into),
             path: path.to_vec(),
         };
-        self.types.get(&loc).map(|(l, d)| Target::Decl(l, *d))
+        self.scope(lib)
+            .find_map(|(declares, u)| Some((declares, u.types.get(&loc)?)))
     }
 
     /// [`Symbols::resolve`] to a declaration, which outlives the symbols.
     pub fn resolve_decl(&self, path: &Path, cx: &Context<'_>) -> Option<(Location, TypeDecl<'a>)> {
-        match self.resolve(path, cx)? {
-            Target::Decl(loc, _) => self.types.get(loc).map(|(l, d)| (l.clone(), *d)),
-            _ => None,
+        self.decl(path, cx).map(|(_, (l, d))| (l.clone(), *d))
+    }
+
+    /// The declaration `path` names in `cx`, with the lib that declares
+    /// it: none for a type parameter or an associated type in scope.
+    fn decl(&self, path: &Path, cx: &Context<'_>) -> Option<Found<'_, 'a>> {
+        match scoped(path, cx) {
+            Some(_) => None,
+            None => self.find(path, cx),
         }
     }
 
-    /// `None` when the path names nothing declared.
-    pub fn resolve(&self, path: &Path, cx: &Context<'_>) -> Option<Target<'_>> {
+    fn find(&self, path: &Path, cx: &Context<'_>) -> Option<Found<'_, 'a>> {
         let segs = &path.segments;
         match &path.base {
-            Base::Root => return self.get(None, segs),
-            Base::Module(spec) => return self.get(Some(spec), segs),
+            Base::Root => return self.get(None, segs, cx.lib),
+            Base::Module(spec) => return self.get(Some(spec), segs, cx.lib),
+            Base::Lib(lib, module) => {
+                let loc = Location {
+                    module: module.clone(),
+                    path: segs.clone(),
+                };
+                return Some((Some(*lib), self.units.get(lib + 1)?.types.get(&loc)?));
+            }
             Base::Lexical => {}
-        }
-        if segs.len() == 1 && cx.tparams.contains(&segs[0].as_str()) {
-            return Some(Target::TypeParam);
-        }
-        if cx.assoc(path).is_some() {
-            return Some(Target::Assoc);
         }
         let scopes: Vec<Option<&str>> = match cx.module {
             Some(m) => vec![Some(m), None],
@@ -256,26 +411,38 @@ impl<'a> Symbols<'a> {
                 let mut full: Vec<String> =
                     cx.namespace[..k].iter().map(|s| s.to_string()).collect();
                 full.extend(segs.iter().cloned());
-                if let Some(t) = self.get(scope, &full) {
-                    return Some(t);
+                if let Some(found) = self.get(scope, &full, cx.lib) {
+                    return Some(found);
                 }
             }
         }
-        if path.is_err() {
-            return Some(Target::Err);
-        }
         None
+    }
+
+    /// `None` when the path names nothing declared. A path written in a
+    /// lib ([`Context::lib`]) names the lib's own declarations first, and
+    /// none of the IR's (§5).
+    pub fn resolve(&self, path: &Path, cx: &Context<'_>) -> Option<Target<'_>> {
+        if let Some(target) = scoped(path, cx) {
+            return Some(target);
+        }
+        if let Some((_, (loc, decl))) = self.find(path, cx) {
+            return Some(Target::Decl(loc, *decl));
+        }
+        path.is_err().then_some(Target::Err)
     }
 
     /// The alias `r` names, unfolded once: its type with every path made
     /// absolute and `r`'s arguments, else the defaults, for its
     /// parameters, so it reads in `cx` as `r` does. References inside it,
-    /// to the alias itself too, stay as written.
-    pub fn unfold(&self, r: &TypeRef, cx: &Context<'_>) -> Option<(Location, Type)> {
-        let Some(Target::Decl(loc, TypeDecl::Alias(a))) = self.resolve(&r.path, cx) else {
+    /// to the alias itself too, stay as written. It comes with the
+    /// alias's [`Symbols::absolute_path`], which tells it from every
+    /// other.
+    pub fn unfold(&self, r: &TypeRef, cx: &Context<'_>) -> Option<(Path, Type)> {
+        let Some(Target::Decl(_, TypeDecl::Alias(a))) = self.resolve(&r.path, cx) else {
             return None;
         };
-        let acx = loc.context().with_tparams(&a.tparams);
+        let acx = self.inside(&r.path, cx)?.with_tparams(&a.tparams);
         let mut subst = HashMap::new();
         for (i, p) in a.tparams.iter().enumerate() {
             let t = match (r.args.get(i), &p.default) {
@@ -285,7 +452,8 @@ impl<'a> Symbols<'a> {
             };
             subst.insert(p.name.as_str(), t);
         }
-        Some((loc.clone(), self.absolute(&a.ty, &acx, &subst)))
+        let alias = self.absolute_path(&r.path, cx);
+        Some((alias, self.absolute(&a.ty, &acx, &subst)))
     }
 
     /// `t` with its head unfolded until it isn't an alias.
@@ -337,10 +505,7 @@ impl<'a> Symbols<'a> {
         let q = |t: &Type| self.absolute(t, cx, subst);
         let qb = |t: &Type| Box::new(q(t));
         let qs = |ts: &[Type]| ts.iter().map(q).collect::<Vec<_>>();
-        let path = |p: &Path| match self.resolve(p, cx) {
-            Some(Target::Decl(loc, _)) => loc.absolute(),
-            _ => p.clone(),
-        };
+        let path = |p: &Path| self.absolute_path(p, cx);
         match t {
             Type::Vec(e) => Type::Vec(qb(e)),
             Type::VecBox(e) => Type::VecBox(qb(e)),
@@ -379,58 +544,57 @@ impl<'a> Symbols<'a> {
     pub fn enum_of(&self, ts: &[Type], cx: &Context<'_>) -> Option<Type> {
         let none = HashMap::new();
         let want: Vec<Type> = ts.iter().map(|t| self.absolute(t, cx, &none)).collect();
-        let mut found: Vec<&Location> = self
-            .types
-            .values()
-            .filter_map(|(loc, d)| {
+        let mut found: Vec<(&Location, Option<usize>)> = self
+            .visible(cx)
+            .filter_map(|(lib, (loc, d))| {
                 let TypeDecl::Enum(e) = d else { return None };
-                let ecx = loc.context();
+                let ecx = Context {
+                    lib,
+                    ..loc.context()
+                };
                 let fits = e.arms.len() == want.len()
                     && e.extends.is_empty()
                     && e.arms.iter().all(|a| match &a.payload[..] {
                         [t] => want.contains(&self.absolute(t, &ecx, &none)),
                         _ => false,
                     });
-                fits.then_some(loc)
+                fits.then_some((loc, lib))
             })
             .collect();
-        found.sort_by_key(|l| (&l.module, &l.path));
-        let loc = found.first()?;
+        found.sort_by_key(|(l, _)| (&l.module, &l.path));
+        let (loc, lib) = found.first()?;
         Some(Type::Named(TypeRef {
-            path: loc.absolute(),
+            path: self.pinned(loc, *lib),
             args: Vec::new(),
         }))
     }
 
     /// Whether the alias at `loc` reaches itself, through other aliases.
     pub fn recursive(&self, loc: &Location) -> bool {
-        let Some((_, TypeDecl::Alias(a))) = self.types.get(loc) else {
+        let from = Context::default();
+        let Some((lib, (_, TypeDecl::Alias(a)))) = self.find(&loc.absolute(), &from) else {
             return false;
         };
+        let inside = Context {
+            lib,
+            ..loc.context()
+        };
         let mut seen = HashSet::new();
-        self.reaches(
-            &a.ty,
-            &loc.context().with_tparams(&a.tparams),
-            loc,
-            &mut seen,
-        )
+        let to = self.pinned(loc, lib);
+        self.reaches(&a.ty, &inside.with_tparams(&a.tparams), &to, &mut seen)
     }
 
-    fn reaches(
-        &self,
-        t: &Type,
-        cx: &Context<'_>,
-        to: &Location,
-        seen: &mut HashSet<Location>,
-    ) -> bool {
+    fn reaches(&self, t: &Type, cx: &Context<'_>, to: &Path, seen: &mut HashSet<Path>) -> bool {
         let mut found = false;
         t.walk(&mut |t| {
             let Type::Named(r) = t else { return };
-            if let Some(Target::Decl(l, TypeDecl::Alias(b))) = self.resolve(&r.path, cx) {
-                if l == to {
+            if let Some(Target::Decl(_, TypeDecl::Alias(b))) = self.resolve(&r.path, cx) {
+                let alias = self.absolute_path(&r.path, cx);
+                if alias == *to {
                     found = true;
-                } else if !found && seen.insert(l.clone()) {
-                    found = self.reaches(&b.ty, &l.context().with_tparams(&b.tparams), to, seen);
+                } else if !found && seen.insert(alias) {
+                    let inside = self.inside(&r.path, cx).unwrap_or_default();
+                    found = self.reaches(&b.ty, &inside.with_tparams(&b.tparams), to, seen);
                 }
             }
         });

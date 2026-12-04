@@ -102,6 +102,7 @@ impl IrDecls {
             &symbols,
             EnumRef {
                 loc: Some(loc),
+                lib: symbols.lib_of(&r.path, &cx),
                 decl,
             },
         )
@@ -695,6 +696,7 @@ impl IrDecls {
             &symbols,
             EnumRef {
                 loc: Some(loc),
+                lib: symbols.lib_of(&path, &cx),
                 decl,
             },
         )

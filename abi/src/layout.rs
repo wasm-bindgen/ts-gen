@@ -442,6 +442,8 @@ pub enum Host {
     /// Its type arguments are erased, and kept for a generator's surface.
     Class {
         path: String,
+        /// The lib that declares it (§5): `None` for the IR's own.
+        lib: Option<usize>,
         interface: bool,
         args: Vec<TypeArg>,
     },
@@ -528,10 +530,25 @@ pub struct EnumLayout {
     /// The canonical spelling: the enum's path, `err`, or `T?!`.
     pub path: String,
     pub origin: Origin,
+    /// The lib that declares it, by its place among the libs the IR
+    /// resolves against (§5): its [`Origin::Decl`] is read in that lib's
+    /// scope. `None` for the IR's own, `err` and `T?!`.
+    pub lib: Option<usize>,
     pub shape: Shape,
     /// In index order: base enums first, then declaration order. Aliases
     /// are left out.
     pub arms: Vec<ArmLayout>,
+}
+
+impl EnumLayout {
+    /// What tells the enum from every other the IR and its libs lay out:
+    /// an IR's declaration and a lib's can share a path (§5).
+    pub fn id(&self) -> String {
+        match self.lib {
+            Some(lib) => format!("{} of lib {lib}", self.path),
+            None => self.path.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -790,7 +807,26 @@ fn err_decl() -> Enum {
     }
 }
 
-type EnumKey = (Option<Location>, Flow);
+/// A declared enum: where it is, in the lib that declares it (`None` for
+/// the IR itself).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct Site {
+    loc: Location,
+    lib: Option<usize>,
+}
+
+impl Site {
+    /// Where the declaration's own types are written.
+    fn context(&self) -> Context<'_> {
+        Context {
+            lib: self.lib,
+            ..self.loc.context()
+        }
+    }
+}
+
+/// `None` is the built-in `err`.
+type EnumKey = (Option<Site>, Flow);
 
 /// Layouts of one IR under one profile.
 pub struct Layouts<'a> {
@@ -804,7 +840,7 @@ pub struct Layouts<'a> {
     pending: RefCell<Vec<EnumKey>>,
     /// The aliases being laid out, each with the function depth it began
     /// at.
-    unfolding: RefCell<Vec<(Location, usize)>>,
+    unfolding: RefCell<Vec<(Path, usize)>>,
     fns: Cell<usize>,
     /// Approximations met since the last [`Layouts::take_warnings`].
     warnings: RefCell<Vec<String>>,
@@ -820,17 +856,6 @@ fn erase_assoc(t: &Type, cx: &Context<'_>) -> Type {
         let (_, row) = cx.assoc(&r.path)?.rows.first()?;
         Some(row.clone())
     })
-}
-
-fn context_of(loc: &Location) -> Context<'_> {
-    Context {
-        module: loc.module.as_deref(),
-        namespace: loc.path[..loc.path.len() - 1]
-            .iter()
-            .map(String::as_str)
-            .collect(),
-        ..Context::default()
-    }
 }
 
 impl<'a> Layouts<'a> {
@@ -1106,18 +1131,18 @@ impl<'a> Layouts<'a> {
                 }
             }
             Type::Named(r) => match self.keys.symbols.resolve(&r.path, cx) {
-                Some(Target::Decl(loc, TypeDecl::Alias(_))) => {
+                Some(Target::Decl(_, TypeDecl::Alias(_))) => {
+                    let (alias, u) = self.keys.symbols.unfold(r, cx).unwrap();
                     let at = self
                         .unfolding
                         .borrow()
                         .iter()
-                        .find(|(l, _)| l == loc)
+                        .find(|(a, _)| *a == alias)
                         .map(|e| e.1);
                     if let Some(at) = at {
                         return self.back_edge(t, cx, flow, nullable, at);
                     }
-                    let (loc, u) = self.keys.symbols.unfold(r, cx).unwrap();
-                    self.unfolding.borrow_mut().push((loc, self.fns.get()));
+                    self.unfolding.borrow_mut().push((alias, self.fns.get()));
                     let kind = self.kind(&u, cx, flow, nullable);
                     self.unfolding.borrow_mut().pop();
                     return kind;
@@ -1133,12 +1158,12 @@ impl<'a> Layouts<'a> {
                     layout: self.enum_layout(None, flow)?,
                     nullable,
                 },
-                Some(Target::Decl(loc, TypeDecl::Enum(_))) => Kind::Enum {
-                    layout: self.enum_layout(Some(loc), flow)?,
+                Some(Target::Decl(_, TypeDecl::Enum(_))) => Kind::Enum {
+                    layout: self.enum_path(&r.path, cx, flow)?,
                     nullable,
                 },
                 Some(Target::Decl(loc, TypeDecl::Class(c))) => {
-                    if self.exported.contains(loc) {
+                    if self.is_exported(&r.path, cx) {
                         Kind::Handle {
                             class: location(loc),
                             carrier: p.handles,
@@ -1147,6 +1172,7 @@ impl<'a> Layouts<'a> {
                     } else {
                         host(Host::Class {
                             path: location(loc),
+                            lib: self.keys.symbols.lib_of(&r.path, cx),
                             interface: c.kind == ClassKind::Interface,
                             args: self.type_args(&r.args, cx),
                         })
@@ -1264,10 +1290,29 @@ impl<'a> Layouts<'a> {
         Ok(layout)
     }
 
+    /// The declaration `p` names in `cx`, in the lib that declares it.
+    fn site(&self, p: &Path, cx: &Context<'_>) -> Option<Site> {
+        match self.keys.symbols.resolve(p, cx)? {
+            Target::Decl(loc, _) => Some(Site {
+                loc: loc.clone(),
+                lib: self.keys.symbols.lib_of(p, cx),
+            }),
+            _ => None,
+        }
+    }
+
+    /// Whether `p` names an exported class in `cx`: one of the IR's own.
+    fn is_exported(&self, p: &Path, cx: &Context<'_>) -> bool {
+        self.site(p, cx)
+            .is_some_and(|s| s.lib.is_none() && self.exported.contains(&s.loc))
+    }
+
     fn enum_path(&self, p: &Path, cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
         match self.keys.symbols.resolve(p, cx) {
             Some(Target::Err) => self.enum_layout(None, flow),
-            Some(Target::Decl(loc, TypeDecl::Enum(_))) => self.enum_layout(Some(loc), flow),
+            Some(Target::Decl(_, TypeDecl::Enum(_))) => {
+                self.enum_layout(self.site(p, cx).as_ref(), flow)
+            }
             Some(_) => invalid(format!("`{}` isn't an enum", self.keys.path(p, cx))),
             None => Err(Error::Unknown(self.keys.path(p, cx))),
         }
@@ -1287,46 +1332,46 @@ impl<'a> Layouts<'a> {
         self.enum_path(p, cx, flow)
     }
 
-    fn decl_enum(&self, loc: Option<&Location>) -> Result<&Enum> {
-        let Some(loc) = loc else {
+    fn decl_enum(&self, at: Option<&Site>) -> Result<&Enum> {
+        let Some(at) = at else {
             return Ok(&self.err);
         };
-        let cx = context_of(loc);
-        let last = Path::new([loc.path.last().unwrap().as_str()]);
+        let cx = at.context();
+        let last = Path::new([at.loc.path.last().unwrap().as_str()]);
         match self.keys.symbols.resolve(&last, &cx) {
             Some(Target::Decl(_, TypeDecl::Enum(e))) => Ok(e),
-            _ => invalid(format!("`{}` isn't an enum", location(loc))),
+            _ => invalid(format!("`{}` isn't an enum", location(&at.loc))),
         }
     }
 
     /// An enum's layout (`None` is the built-in `err`), computed once per
     /// flow.
-    fn enum_layout(&self, loc: Option<&Location>, flow: Flow) -> Result<Rc<EnumLayout>> {
-        let key = (loc.cloned(), flow);
+    fn enum_layout(&self, at: Option<&Site>, flow: Flow) -> Result<Rc<EnumLayout>> {
+        let key = (at.cloned(), flow);
         if let Some(l) = self.enums.borrow().get(&key) {
             return Ok(l.clone());
         }
-        let path = loc.map_or_else(|| ERR.to_string(), location);
+        let path = at.map_or_else(|| ERR.to_string(), |at| location(&at.loc));
         if self.pending.borrow().contains(&key) {
             return invalid(format!(
                 "`{path}` contains itself: recursive enum layouts are unsupported"
             ));
         }
         self.pending.borrow_mut().push(key.clone());
-        let built = self.build_enum(loc, &path, flow);
+        let built = self.build_enum(at, &path, flow);
         self.pending.borrow_mut().pop();
         let l = Rc::new(built?);
         self.enums.borrow_mut().insert(key, l.clone());
         Ok(l)
     }
 
-    fn build_enum(&self, loc: Option<&Location>, path: &str, flow: Flow) -> Result<EnumLayout> {
+    fn build_enum(&self, at: Option<&Site>, path: &str, flow: Flow) -> Result<EnumLayout> {
         // Each enum of the hierarchy once, bases first, with the context
         // its arms are written in.
-        let mut order: Vec<Option<Location>> = Vec::new();
-        self.hierarchy(loc, &mut order, &mut Vec::new())?;
+        let mut order: Vec<Option<Site>> = Vec::new();
+        self.hierarchy(at, &mut order, &mut Vec::new())?;
         let mut carrier = None;
-        let mut arms: Vec<(&Arm, Option<&Location>)> = Vec::new();
+        let mut arms: Vec<(&Arm, Option<&Site>)> = Vec::new();
         for l in &order {
             let e = self.decl_enum(l.as_ref())?;
             carrier = carrier.or(e.carrier);
@@ -1352,8 +1397,9 @@ impl<'a> Layouts<'a> {
             Shape::Carrier(_) => HashMap::new(),
             _ => {
                 let this = crate::enums::EnumRef {
-                    loc: loc.cloned(),
-                    decl: self.decl_enum(loc)?,
+                    loc: at.map(|at| at.loc.clone()),
+                    lib: at.and_then(|at| at.lib),
+                    decl: self.decl_enum(at)?,
                 };
                 let flat = crate::enums::flatten(&self.keys.symbols, this).map_err(|es| {
                     Error::Invalid(format!(
@@ -1380,7 +1426,7 @@ impl<'a> Layouts<'a> {
                 _ if fallback => -1,
                 _ => indices[a.name.as_str()],
             };
-            let cx = l.map(context_of).unwrap_or_default();
+            let cx = l.map(Site::context).unwrap_or_default();
             let payload: Vec<Repr> = a
                 .payload
                 .iter()
@@ -1419,8 +1465,9 @@ impl<'a> Layouts<'a> {
         };
         Ok(EnumLayout {
             path: path.into(),
-            origin: match loc {
-                Some(l) => Origin::Decl(l.clone()),
+            lib: at.and_then(|at| at.lib),
+            origin: match at {
+                Some(at) => Origin::Decl(at.loc.clone()),
                 None => Origin::Err,
             },
             shape,
@@ -1430,27 +1477,29 @@ impl<'a> Layouts<'a> {
 
     fn hierarchy(
         &self,
-        loc: Option<&Location>,
-        out: &mut Vec<Option<Location>>,
-        stack: &mut Vec<Option<Location>>,
+        at: Option<&Site>,
+        out: &mut Vec<Option<Site>>,
+        stack: &mut Vec<Option<Site>>,
     ) -> Result<()> {
-        let key = loc.cloned();
+        let key = at.cloned();
         if out.contains(&key) {
             return Ok(());
         }
         if stack.contains(&key) {
             return invalid(format!(
                 "`{}` extends itself",
-                loc.map_or_else(|| ERR.into(), location)
+                at.map_or_else(|| ERR.into(), |at| location(&at.loc))
             ));
         }
         stack.push(key.clone());
-        let e = self.decl_enum(loc)?;
-        let cx = loc.map(context_of).unwrap_or_default();
+        let e = self.decl_enum(at)?;
+        let cx = at.map(Site::context).unwrap_or_default();
         for b in &e.extends {
             match self.keys.symbols.resolve(b, &cx) {
                 Some(Target::Err) => self.hierarchy(None, out, stack)?,
-                Some(Target::Decl(l, TypeDecl::Enum(_))) => self.hierarchy(Some(l), out, stack)?,
+                Some(Target::Decl(_, TypeDecl::Enum(_))) => {
+                    self.hierarchy(self.site(b, &cx).as_ref(), out, stack)?
+                }
                 Some(_) => {
                     return invalid(format!("`{}` isn't an enum", self.keys.path(b, &cx)));
                 }
@@ -1471,6 +1520,7 @@ impl<'a> Layouts<'a> {
         Ok(Rc::new(EnumLayout {
             path: format!("{}!", value.ty),
             origin: Origin::Nested,
+            lib: None,
             shape: Shape::Payload {
                 slots: slots.clone(),
             },
@@ -1856,12 +1906,16 @@ impl<'a> Layouts<'a> {
         let owner_host = |(c, loc): &(&Class, Location)| Kind::Host {
             of: Host::Class {
                 path: location(loc),
+                lib: k.cx.lib,
                 interface: c.kind == ClassKind::Interface,
                 args: Vec::new(),
             },
             nullable: false,
         };
-        let exported_owner = owner.as_ref().filter(|(_, l)| self.exported.contains(l));
+        let exported = k
+            .owner
+            .is_some_and(|c| self.is_exported(&Path::new([c.name.as_str()]), &k.cx));
+        let exported_owner = owner.as_ref().filter(|_| exported);
         let mut params = Vec::new();
         if instance || (ctor && !import && exported_owner.is_some()) {
             let o = owner.as_ref().unwrap();
@@ -1917,10 +1971,7 @@ impl<'a> Layouts<'a> {
         let q = |t: &Type| self.qualify(t, cx, subst);
         let qb = |t: &Type| Box::new(q(t));
         let qs = |ts: &[Type]| ts.iter().map(q).collect::<Vec<_>>();
-        let path = |p: &Path| match self.keys.symbols.resolve(p, cx) {
-            Some(Target::Decl(loc, _)) => loc.absolute(),
-            _ => p.clone(),
-        };
+        let path = |p: &Path| self.keys.symbols.absolute_path(p, cx);
         match t {
             Type::Vec(e) => Type::Vec(qb(e)),
             Type::VecBox(e) => Type::VecBox(qb(e)),
@@ -2109,7 +2160,9 @@ impl<'a> Layouts<'a> {
                 .symbols
                 .resolve(&Path::new([c.name.as_str()]), &k.cx)
             {
-                Some(Target::Decl(loc, _)) if self.exported.contains(loc) => Some(loc.clone()),
+                Some(Target::Decl(loc, _)) if self.exported.contains(loc) && k.cx.lib.is_none() => {
+                    Some(loc.clone())
+                }
                 _ => None,
             }
         });

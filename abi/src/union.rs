@@ -37,12 +37,7 @@ pub fn payloads(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<Type> {
         .iter()
         .filter(|a| !a.arm.payload.is_empty())
         .map(|a| {
-            let cx = a
-                .owner
-                .loc
-                .as_ref()
-                .map(|l| l.context())
-                .unwrap_or_default();
+            let cx = a.owner.context();
             let q = |t: &Type| symbols.absolute(t, &cx, &HashMap::new());
             match a.arm.payload.as_slice() {
                 [t] => q(t),
@@ -111,12 +106,7 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
         if a.arm.payload.is_empty() || a.is_fallback() {
             continue;
         }
-        let acx = a
-            .owner
-            .loc
-            .as_ref()
-            .map(|l| l.context())
-            .unwrap_or_default();
+        let acx = a.owner.context();
         let test = match a.arm.payload.as_slice() {
             [t] => test(symbols, t, &acx),
             ts => Some(format!("{TUPLE}{}", ts.len())),

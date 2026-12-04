@@ -35,6 +35,7 @@ change for four minutes.
 | `names-link` | a language module written from the lowered JSON alone links: the bridge takes each name it gives, with the type it gives |
 | `order-invariant` | declarations in another order have the same keys and signatures |
 | `alias-transparent` | an IR with its aliases written out has the same keys and signatures |
+| `lib-scoped` | a lib's members have the same keys and signatures under an IR that declares the lib's names |
 | `mono-refines` | a mono variant has the signature of its member written out with its type arguments (§9), refines the erased one, and is the one the bridge takes |
 | `spelling-reads-back` | a type's canonical spelling parses, to a type spelled the same |
 | `runtime-echo` | a value sent through the language comes back as it went, under every profile, and leaves no allocation |
@@ -62,7 +63,9 @@ property (§13), and a template may read a property through a parameter
 (§7). Module specifiers and property names are of what the text quotes
 and the protocol's names nest: commas, brackets, quotes and spaces. It
 writes one IR and no lib (§5), since each oracle validates, lays out and
-bridges one IR alone. `tests/smoke.rs` lists the constructs it doesn't
+bridges one IR alone, but for `lib-scoped`: that one reads the IR as a
+lib, under an IR that is `with` it and declares another type at each of
+its types' paths. `tests/smoke.rs` lists the constructs it doesn't
 build yet, and holds its IRs to every kind of layout in each position.
 
 `gen::mutate` is a list of edits that each break one rule, with the error

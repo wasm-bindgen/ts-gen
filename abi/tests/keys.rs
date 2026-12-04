@@ -3,7 +3,7 @@
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{import_module, Keys, Role};
 use ts_gen_abi::protocol::{self, Import};
-use ts_gen_abi::resolve::Context;
+use ts_gen_abi::resolve::{Context, TypeDecl};
 use ts_gen_abi::text;
 
 const SRC: &str = r#"ir 1;
@@ -584,4 +584,118 @@ fn trust_follows_where_an_import_is_declared() {
     assert_eq!(import("cloudflare:workers"), Trust::Trusted);
     assert_eq!(import("some-package"), Trust::Untrusted);
     assert_eq!(Trust::of(&Role::Export), Trust::Untrusted);
+}
+
+/// The declaration `name` is, written in `cx`.
+fn class_at<'a>(keys: &'a Keys<'a>, name: &str, cx: &Context<'_>) -> &'a Class {
+    match keys.symbols.resolve_decl(&Path::new([name]), cx) {
+        Some((_, TypeDecl::Class(c))) => c,
+        other => panic!("`{name}` is {other:?}"),
+    }
+}
+
+/// A path resolves in the scope of the IR that writes it (§5), so an IR's
+/// declaration comes first for the IR's paths and never for a lib's own.
+/// `@cloudflare/workers-types` declares `interface Disposable {}` beside
+/// the one std's `IteratorObject<T>` extends.
+#[test]
+fn a_libs_paths_name_the_libs_declarations() {
+    let std = text::parse(
+        "ir 1;\nlib std;\n\ninterface Iterator<T> {}\n\n\
+         interface IteratorObject<T> extends Iterator<T>, Disposable {\n  \
+         @js(symbol = iterator)\n  iterator(): IteratorObject<T> throws;\n}\n\n\
+         interface Disposable {\n  @js(symbol = dispose)\n  dispose() throws;\n}\n",
+    )
+    .unwrap();
+    let ir = text::parse(
+        "ir 1;\nwith std;\n\ninterface StubBase<T> extends Disposable {\n  get stub(): StubBase<T>;\n}\n\n\
+         interface Disposable {}\n",
+    )
+    .unwrap();
+    let keys = Keys::with_libs(&ir, &[&std]);
+    let own = class_at(&keys, "Disposable", &Context::default());
+    assert!(own.members.is_empty());
+    let of_std = match &std.items[2] {
+        Decl::Class(c) => c,
+        _ => unreachable!(),
+    };
+    // The IR's own path names the IR's.
+    let stub = &keys.members()[0];
+    assert_eq!(stub.key, "StubBase#get:stub()");
+    assert!(std::ptr::eq(class_at(&keys, "Disposable", &stub.cx), own));
+    // A lib's member names its own class, and the base its class extends.
+    let lib = keys.lib_members();
+    let listed: Vec<&str> = lib.iter().map(|k| k.key.as_str()).collect();
+    assert_eq!(
+        listed,
+        ["IteratorObject#iterator()", "Disposable#dispose()"]
+    );
+    for k in &lib {
+        assert!(
+            std::ptr::eq(class_at(&keys, "Disposable", &k.cx), of_std),
+            "{}",
+            k.key
+        );
+    }
+    assert!(std::ptr::eq(lib[1].owner.unwrap(), of_std));
+    // A rooted path of the lib's is the lib's too.
+    let rooted = keys
+        .symbols
+        .resolve_decl(&Path::rooted(["Disposable"]), &lib[0].cx);
+    assert!(matches!(rooted, Some((_, TypeDecl::Class(c))) if std::ptr::eq(c, of_std)));
+}
+
+/// A lib's member has the key it has in the lib alone (§5), whatever the
+/// IR declares.
+#[test]
+fn a_libs_keys_are_the_libs() {
+    let lib = text::parse(
+        "ir 1;\nlib std;\n\nenum Kind { @js(\"a\") A; @js(\"b\") B; }\n\ntype Kinds = arr<Kind>;\n\n\
+         class Date {\n  kind(): Kind;\n  of(k: Kind, all: Kinds): Date;\n}\n",
+    )
+    .unwrap();
+    let ir = text::parse(
+        "ir 1;\nwith std;\n\nclass Kind {}\n\ntype Kinds = Kind;\n\nclass Date {\n  f(k: Kinds);\n}\n",
+    )
+    .unwrap();
+    let alone: Vec<String> = Keys::new(&lib)
+        .members()
+        .into_iter()
+        .map(|k| k.key)
+        .collect();
+    let keys = Keys::with_libs(&ir, &[&lib]);
+    let with: Vec<String> = keys.lib_members().into_iter().map(|k| k.key).collect();
+    assert_eq!(with, alone);
+    assert_eq!(with, ["Date#kind()", "Date#of(Kind,arr<Kind>)"]);
+    let own: Vec<String> = keys.members().into_iter().map(|k| k.key).collect();
+    assert_eq!(own, ["Date#f(Kind)"]);
+}
+
+/// An IR's alias and a lib's of its name are two aliases (§5): the IR's
+/// `Next` expands through std's `Pair` to std's `Next`, which is no back
+/// edge.
+#[test]
+fn a_libs_alias_isnt_the_irs_of_its_name() {
+    let lib = text::parse(
+        "ir 1;\nlib std;\n\ntype Next = f64;\n\ntype Pair = (Next, Next);\n\ntype Step = fn(Next);\n",
+    )
+    .unwrap();
+    let ir = text::parse("ir 1;\nwith std;\n\ntype Next = Pair;\n\nf(n: Next, s: Step): Next;\n")
+        .unwrap();
+    let libs = std::slice::from_ref(&lib);
+    let opts = ts_gen_abi::validate::Options {
+        libs,
+        ..Default::default()
+    };
+    let errors = ts_gen_abi::validate::validate_with(&ir, opts).err();
+    let errors: Vec<String> = errors.iter().flatten().map(ToString::to_string).collect();
+    assert_eq!(errors, [""; 0]);
+    let keys = Keys::with_libs(&ir, &[&lib]);
+    let own: Vec<String> = keys.members().into_iter().map(|k| k.key).collect();
+    assert_eq!(own, ["f((f64,f64),fn(f64))"]);
+    let at = ts_gen_abi::resolve::Location {
+        module: None,
+        path: vec!["Next".into()],
+    };
+    assert!(!keys.symbols.recursive(&at));
 }

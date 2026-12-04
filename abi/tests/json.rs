@@ -162,6 +162,29 @@ fn libs() {
     assert!(out.contains("Event#get:timeStamp()"));
 }
 
+/// A member that reaches a lib's declaration has the lowering it has
+/// without the IR's of the same name (§5): std's `Pick` carries std's
+/// `enum Kind`, under an IR that declares a `class Kind`.
+#[test]
+fn a_libs_declarations_lower_as_the_libs() {
+    let lib = text::parse(
+        "ir 1;\nlib std;\n\nenum Kind { @js(\"a\") A; @js(\"b\") B; }\n\n\
+         enum Pick { K(Kind); S(str); }\n\ntype Kinds = arr<Kind>;\n",
+    )
+    .unwrap();
+    let lower = |own: &str| {
+        let ir = text::parse(&format!("ir 1;\nwith std;\n\n{own}g(p: Pick): Kinds;\n")).unwrap();
+        json::lower_with(&ir, &[&lib], &Profile::all_linear())
+    };
+    let (plain, shadowing) = (lower(""), lower("class Kind {}\n\n"));
+    let g = member(&shadowing, "g(Pick)");
+    assert_eq!(g, member(&plain, "g(Pick)"));
+    let kind = at(g, "sig.params[0].repr.enum.arms[0].payload[0]");
+    assert_eq!(at(kind, "kind"), &Json::Str("enum".into()));
+    assert_eq!(at(kind, "wire"), &wire(&["i32"]));
+    assert_eq!(at(&shadowing, "libs[0].decls"), at(&plain, "libs[0].decls"));
+}
+
 #[test]
 fn variants() {
     let ir = text::parse(
