@@ -6001,9 +6001,9 @@ lists them for workers-types. The kinds are:
     unevaluated intersection), a recursive alias, an empty tuple, a lib
     type outside the `with` libs, a type declared outside the input, and
     a value named as a type.
-  * Type parameters of a generic `--provides` class, in its instance
-    members and its base. A method's own type parameter of the same name
-    is kept, and a static member is outside them.
+  * Type parameters of a generic `--provides` class, in its instance and
+    static members and its base. A method's own type parameter of the
+    same name is kept.
 * **Narrowed**
   * An intersection with no member that is every other (`Derived` of
     `Base & Derived`) reads as its first named member alone.

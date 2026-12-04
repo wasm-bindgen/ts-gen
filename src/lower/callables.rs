@@ -194,10 +194,6 @@ impl Lowerer<'_> {
         let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name, &c.name);
         cx.this = Some(abi::Type::named([c.name.as_str()]));
         cx.export = true;
-        // A static is outside the class's type parameters, so a name of
-        // theirs is left as written there: the IR's declaration of that
-        // name, or one that isn't declared.
-        let statics = cx.clone();
         cx.subst = std::rc::Rc::new(
             c.type_params
                 .iter()
@@ -211,11 +207,7 @@ impl Lowerer<'_> {
             .collect();
         let mut out = Vec::new();
         for m in &c.members {
-            let is_static = matches!(
-                m,
-                Member::StaticMethod(_) | Member::StaticGetter(_) | Member::StaticSetter(_)
-            );
-            self.member(m, if is_static { &statics } else { &cx }, &mut out);
+            self.member(m, &cx, &mut out);
         }
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let members: Vec<abi::Member> = out.into_iter().map(|o| o.member).collect();

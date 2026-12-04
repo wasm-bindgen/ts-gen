@@ -286,11 +286,16 @@ class ME<T = Any> extends Ev {
 
 #[test]
 fn a_provided_classes_type_parameters_are_any() {
-    let text = ir_providing(
-        "declare class Response {}
-declare class Base<X> { base(): X; }
-interface T { outer: string; }",
-        r#"
+    // A method's own `T` hides the class's, and no member reads a `T`
+    // declared outside the class.
+    for outer in ["", "interface T { outer: string; }"] {
+        let text = ir_providing(
+            &format!(
+                "declare class Response {{}}
+declare class Base<X> {{ base(): X; }}
+{outer}"
+            ),
+            r#"
 export declare class Slot<T, U extends Response = Response> extends Base<T> {
   get(): T;
   later(): Promise<T>;
@@ -304,13 +309,11 @@ export declare class Slot<T, U extends Response = Response> extends Base<T> {
   static wrap<V>(value: V): Slot<V>;
 }
 "#,
-    );
-    let class = &text[text.find("export class Slot").unwrap()..];
-    // A method's own `T` hides the class's, and a static's `T` is the
-    // interface outside the class.
-    assert_eq!(
-        class,
-        "export class Slot extends Base<Any> {
+        );
+        let class = &text[text.find("export class Slot").unwrap()..];
+        assert_eq!(
+            class,
+            "export class Slot extends Base<Any> {
   get(): Any throws;
   later(): future<Any>;
   either(): future<Any>;
@@ -319,11 +322,12 @@ export declare class Slot<T, U extends Response = Response> extends Base<T> {
   get value(): Any;
   map<T>(f: T): T throws;
   static of<T>(value: T): Slot throws;
-  static outer(): T throws;
+  static outer(): Any throws;
   static wrap<V>(value: V): Slot throws;
 }
 "
-    );
+        );
+    }
 }
 
 #[test]
