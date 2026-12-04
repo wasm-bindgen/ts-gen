@@ -1776,8 +1776,11 @@ impl Lowerer<'_> {
                 // An export receives JS `null` as its own absence.
                 if cx.export {
                     arms = fold_absent(arms, false);
-                } else if let Some(SliceModeHint::View { mutable }) = p.slice_mode {
-                    arms = with_views(arms, mutable);
+                } else if let Some(hint) = p.slice_mode {
+                    let listed = raw.iter().any(|(l, _)| {
+                        matches!(l, Leaf::Ty(abi::Type::Array(e)) if matches!(**e, abi::Type::Scalar(_)))
+                    });
+                    arms = hinted(arms, hint, listed);
                 }
                 let admits_undefined = arms.iter().any(|a| matches!(a, Arm::Undefined));
                 (arms, admits_undefined)
@@ -2158,25 +2161,57 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
         .collect()
 }
 
-/// `{@slice view}`: a `*T[]` view beside each `T[]` copy, and a `*u8[]`
-/// beside a `buffer`, zero-copy over a memory (IR.md §11). `{@slice mut
-/// view}` says the callee writes into it too, as `*mut T[]`.
-fn with_views(arms: Vec<Arm>, mutable: bool) -> Vec<Arm> {
-    let view = |t: &abi::Type| {
+/// A parameter's arms under its `{@slice …}` hint (IR.md §11).
+///
+/// * `view`: a `*T[]` view beside each `T[]` copy, and a `*u8[]` beside a
+///   `buffer`, zero-copy over a memory. `mut view` says the callee writes
+///   into it too, as `*mut T[]`. A list of numbers is lent as its view.
+/// * `copy`: a list of numbers is passed as its typed array, `T[]`.
+/// * `array`: the copy standing for a list of numbers, where one is
+///   `listed` beside the typed array, is passed as the `Array` the list
+///   declares, `arr<T>`. A typed array alone takes none.
+fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: bool) -> Vec<Arm> {
+    use abi::Type as T;
+    fn under_empties(t: T, f: &dyn Fn(T) -> T) -> T {
+        match t {
+            T::Nullable(inner, null) => T::Nullable(Box::new(under_empties(*inner, f)), null),
+            t => f(t),
+        }
+    }
+    let numbers = |t: &T| matches!(t, T::Scalar(s) if ts_gen_abi::validate::is_vec_element(*s));
+    let stated = |t: T| match (hint, t) {
+        (SliceModeHint::Copy, T::Array(elem)) if numbers(&elem) => T::Vec(elem),
+        (SliceModeHint::View { mutable }, T::Array(elem)) if numbers(&elem) => {
+            T::View { mutable, elem }
+        }
+        (SliceModeHint::Array, T::Vec(elem)) if listed => T::Array(elem),
+        (_, t) => t,
+    };
+    let view = |t: &T| {
+        let SliceModeHint::View { mutable } = hint else {
+            return None;
+        };
         let elem = match t {
-            abi::Type::Vec(e) => e.clone(),
-            abi::Type::Buffer => Box::new(abi::Type::Scalar(abi::Scalar::U8)),
+            T::Vec(e) => e.clone(),
+            T::Buffer => Box::new(T::Scalar(abi::Scalar::U8)),
             _ => return None,
         };
-        Some(abi::Type::View { mutable, elem })
+        Some(T::View { mutable, elem })
     };
     let mut out: Vec<Arm> = Vec::new();
     for a in arms {
+        let a = match a {
+            Arm::Value(t) => Arm::Value(under_empties(t, &stated)),
+            a => a,
+        };
         let view = match &a {
             Arm::Value(t) => view(t),
             _ => None,
         };
-        out.push(a);
+        // A list beside its typed array is the one copy, or the one view.
+        if !out.contains(&a) {
+            out.push(a);
+        }
         // A `buffer` and a `u8[]` arm share the one view of bytes.
         if let Some(v) = view.map(Arm::Value) {
             if !out.contains(&v) {

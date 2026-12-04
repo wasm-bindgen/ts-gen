@@ -94,6 +94,62 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
 extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    #[wasm_bindgen(catch)]
+    pub fn bytes(values: &Uint8Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn bytes_js_string(values: &Uint8Array) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn bytes_with_slice(
+        #[wasm_bindgen(slice = "array")] values: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn bytes_with_slice_js_string(
+        #[wasm_bindgen(slice = "array")] values: &[u8],
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `values`"]
+    #[wasm_bindgen(catch, js_name = "listCopy")]
+    pub fn list_copy(#[wasm_bindgen(slice = "copy")] values: &[f64]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `values`"]
+    #[wasm_bindgen(catch, js_name = "listCopy")]
+    pub fn list_copy_js_string(
+        #[wasm_bindgen(slice = "copy")] values: &[f64],
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `values` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "listView")]
+    pub fn list_view(#[wasm_bindgen(slice = "view")] values: &[f64]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
+    #[doc = " * `values` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "listView")]
+    pub fn list_view_js_string(
+        #[wasm_bindgen(slice = "view")] values: &[f64],
+    ) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
+extern "C" {
     #[doc = " * `bytes`"]
     #[wasm_bindgen(catch)]
     pub fn digest(bytes: &Uint8Array) -> Result<String, JsValue>;

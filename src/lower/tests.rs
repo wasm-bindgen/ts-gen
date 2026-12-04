@@ -213,6 +213,56 @@ declare module "m" {
 }
 
 #[test]
+fn a_slice_hint_states_how_a_list_crosses() {
+    let lower = |hint: &str, ty: &str| {
+        let text = ir(&format!(
+            "/** @param v {hint} */\ndeclare function f(v: {ty}): void;"
+        ));
+        let members = text.lines().filter(|l| l.starts_with("f("));
+        members.map(str::to_string).collect::<Vec<_>>()
+    };
+    let cases: [(&str, &str, &[&str]); 7] = [
+        // The array a typed array's copy stands for, as the `Array` it is.
+        (
+            "{@slice array}",
+            "Uint8Array | number[]",
+            &["f(v: Uint8Array) throws;", "f(v: arr<u8>) throws;"],
+        ),
+        // A list of numbers as a typed array: a copy, or a view.
+        ("{@slice copy}", "number[]", &["f(v: f64[]) throws;"]),
+        ("{@slice view}", "number[]", &["f(v: *f64[]) throws;"]),
+        (
+            "{@slice mut view}",
+            "number[]",
+            &["f(v: *mut f64[]) throws;"],
+        ),
+        (
+            "{@slice copy}",
+            "number[] | null",
+            &["f(v: f64[]!) throws;"],
+        ),
+        // A typed array alone takes no `Array`, and a list of numbers is one.
+        (
+            "{@slice array}",
+            "Uint8Array",
+            &["f(v: Uint8Array) throws;", "f(v: u8[]) throws;"],
+        ),
+        ("{@slice array}", "number[]", &["f(v: arr<f64>) throws;"]),
+    ];
+    for (hint, ty, expected) in cases {
+        assert_eq!(lower(hint, ty), expected, "{hint} on `{ty}`");
+    }
+    // Each of these is the hint's: without it the list crosses otherwise.
+    for (hint, ty, expected) in &cases[..5] {
+        assert_ne!(lower("", ty), *expected, "{hint} on `{ty}`");
+    }
+    // A list of anything else has one way to cross.
+    for ty in ["string[]", "bigint[]"] {
+        assert_eq!(lower("{@slice copy}", ty), lower("", ty), "`{ty}`");
+    }
+}
+
+#[test]
 fn a_unions_empties_join_a_types_own() {
     use super::types::with_empties;
     use ts_gen_abi::ir::Type as T;

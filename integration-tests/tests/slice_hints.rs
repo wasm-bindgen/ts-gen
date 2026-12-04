@@ -54,6 +54,9 @@ fn hints_select_the_wire_shape() {
         entries_with_values_slice(&[js_sys::BigInt::from(-1)]),
         "Array(-1)"
     );
+    assert_eq!(bytes_with_slice(&[7, 8]), "Array(7,8)");
+    assert_eq!(list_copy(&[0.5]), "Float64Array(0.5)");
+    assert_eq!(list_view(&[0.5]), "Float64Array(0.5)");
     assert_eq!(digest_with_slice(&[7, 8]), "Uint8Array(7,8)");
     assert_eq!(
         digest(&js_sys::Uint8Array::new_from_slice(&[3])),

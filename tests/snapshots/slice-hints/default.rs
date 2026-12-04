@@ -132,6 +132,57 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-hints")]
 extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    pub fn bytes(values: &Uint8Array) -> String;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn try_bytes(values: &Uint8Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    #[wasm_bindgen(js_name = "bytes")]
+    pub fn bytes_with_slice(#[wasm_bindgen(slice = "array")] values: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `values` - a plain `Array` instead of the typed copy"]
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn try_bytes_with_slice(
+        #[wasm_bindgen(slice = "array")] values: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `values`"]
+    #[wasm_bindgen(js_name = "listCopy")]
+    pub fn list_copy(#[wasm_bindgen(slice = "copy")] values: &[f64]) -> String;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `values`"]
+    #[wasm_bindgen(catch, js_name = "listCopy")]
+    pub fn try_list_copy(#[wasm_bindgen(slice = "copy")] values: &[f64])
+        -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `values` - read before the call returns"]
+    #[wasm_bindgen(js_name = "listView")]
+    pub fn list_view(#[wasm_bindgen(slice = "view")] values: &[f64]) -> String;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
+    #[doc = " * `values` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "listView")]
+    pub fn try_list_view(#[wasm_bindgen(slice = "view")] values: &[f64])
+        -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-hints")]
+extern "C" {
     #[doc = " * `bytes`"]
     pub fn digest(bytes: &Uint8Array) -> String;
 }
