@@ -14,7 +14,7 @@ use ts_gen_abi::layout::{
     scalar_storage, Def, EnumLayout, FuncType, Heap, Kind, Layouts, Lend, Repr, Shape, Signature,
     Storage, ValType,
 };
-use ts_gen_abi::profile::{Carrier, Eh, Encoding, Results, StrCarrier, Throws};
+use ts_gen_abi::profile::{Carrier, Eh, Encoding, Refs, Results, StrCarrier, Throws, Validation};
 use ts_gen_abi::protocol;
 
 use crate::form::{Forms, Jv, Num, Store};
@@ -32,6 +32,9 @@ pub struct Wat<'a, 'b> {
     pub js_string: bool,
     /// Whether the glue lowers `arr<str>` through `allocn`.
     pub allocn: bool,
+    /// Whether the bridge allocates table slots, or the language imports
+    /// the allocator: the allocator and its exports are emitted (§14).
+    pub table_alloc: bool,
     /// The function types of the language exports reached through the
     /// `entries` table, by slot.
     entries: Vec<String>,
@@ -146,6 +149,7 @@ impl<'a, 'b> Wat<'a, 'b> {
             js_string: false,
             entries: Vec::new(),
             allocn: false,
+            table_alloc: false,
             jspi: false,
             roots: 0,
         }
@@ -1173,16 +1177,7 @@ impl<'a, 'b> Wat<'a, 'b> {
 
     /// A slot in the `entries` table for a language export of type `core`.
     pub fn entry_slot(&mut self, core: &FuncType) -> usize {
-        let mut ft = String::from("(func");
-        if !core.params.is_empty() {
-            let ps: Vec<String> = core.params.iter().map(|v| self.ty(v)).collect();
-            let _ = write!(ft, " (param {})", ps.join(" "));
-        }
-        if !core.results.is_empty() {
-            let rs: Vec<String> = core.results.iter().map(|v| self.ty(v)).collect();
-            let _ = write!(ft, " (result {})", rs.join(" "));
-        }
-        ft.push(')');
+        let ft = format!("(func{})", self.sig_text(core));
         self.entries.push(ft);
         self.entries.len() - 1
     }
@@ -1271,6 +1266,7 @@ impl<'a, 'b> Wat<'a, 'b> {
             .collect();
         let call = match gc {
             Some(n) => format!("(call $e{n}{args})"),
+            None if self.l.profile.refs == Refs::Index => format!("(call $x{slot}{args})"),
             None => format!("(call_indirect $entries (type $ft{slot}){args} (i32.const {slot}))"),
         };
         let rs: Vec<String> = outs.iter().map(|t| fb.local(t.clone())).collect();
@@ -1421,6 +1417,133 @@ impl<'a, 'b> Wat<'a, 'b> {
         name.to_string()
     }
 
+    /// Under `refs = index` (§13), the language's side of `inner`, whose
+    /// bridge type is `ty`: it reads each reference argument from its slot,
+    /// which the language keeps, and puts each reference result in a new
+    /// slot, which the language owns. `inner` is a bridge function, or with
+    /// `glue` a glue function it imports.
+    pub fn index_import(&mut self, export: &str, inner: &str, glue: bool, ty: &FuncType) {
+        if glue {
+            let mut imp = format!("  (import \"{GLUE}\" \"{inner}\" (func ${inner}");
+            imp.push_str(&self.sig_text(ty));
+            imp.push_str("))");
+            self.imports.push(imp);
+        }
+        let mut fb = Fb::new();
+        let mut args = String::new();
+        for v in &ty.params {
+            let p = fb.param(self.ty(&self.l.lang_val(v)));
+            let _ = write!(args, " {}", self.read_slot(v, &format!("(local.get {p})")));
+        }
+        fb.results = ty
+            .results
+            .iter()
+            .map(|v| self.ty(&self.l.lang_val(v)))
+            .collect();
+        let rs: Vec<String> = ty
+            .results
+            .iter()
+            .map(|v| {
+                let t = self.ty(v);
+                fb.local(t)
+            })
+            .collect();
+        fb.op(format!("(call ${inner}{args})"));
+        for r in rs.iter().rev() {
+            fb.op(format!("local.set {r}"));
+        }
+        for (r, v) in rs.iter().zip(&ty.results) {
+            fb.op(self.write_slot(v, &format!("(local.get {r})")));
+        }
+        self.funcs
+            .push(fb.finish(&format!("${export} (export \"{export}\")")));
+    }
+
+    /// Under `refs = index`, `x{slot}`: JS calls it with the bridge type
+    /// `ty` of the language export in `entries` slot `slot`. It puts each
+    /// reference argument in a new slot, which the language owns, and takes
+    /// each reference result out of its slot.
+    pub fn index_entry(&mut self, slot: usize, ty: &FuncType) {
+        let mut fb = Fb::new();
+        let mut args = String::new();
+        for v in &ty.params {
+            let t = self.ty(v);
+            let p = fb.param(t);
+            let _ = write!(args, " {}", self.write_slot(v, &format!("(local.get {p})")));
+        }
+        fb.results = ty.results.iter().map(|v| self.ty(v)).collect();
+        let rs: Vec<String> = ty
+            .results
+            .iter()
+            .map(|v| {
+                let t = self.ty(&self.l.lang_val(v));
+                fb.local(t)
+            })
+            .collect();
+        fb.op(format!(
+            "(call_indirect $entries (type $ft{slot}){args} (i32.const {slot}))"
+        ));
+        for r in rs.iter().rev() {
+            fb.op(format!("local.set {r}"));
+        }
+        for (r, v) in rs.iter().zip(&ty.results) {
+            fb.op(self.take_slot(v, &format!("(local.get {r})")));
+        }
+        self.funcs
+            .push(fb.finish(&format!("$x{slot} (export \"x{slot}\")")));
+    }
+
+    /// A value of bridge type `v` read from the language's `at`.
+    fn read_slot(&mut self, v: &ValType, at: &str) -> String {
+        match v {
+            ValType::Ref(r) if r.heap == Heap::Extern => {
+                let get = format!("(table.get $tw {at})");
+                if r.nullable {
+                    get
+                } else {
+                    format!("(ref.as_non_null {get})")
+                }
+            }
+            _ => at.to_string(),
+        }
+    }
+
+    /// A value of bridge type `v` at `at`, as the language receives it.
+    fn write_slot(&mut self, v: &ValType, at: &str) -> String {
+        match v {
+            ValType::Ref(r) if r.heap == Heap::Extern => format!("(call $tput {at})"),
+            _ => at.to_string(),
+        }
+    }
+
+    /// A value of bridge type `v` the language hands over at `at`.
+    fn take_slot(&mut self, v: &ValType, at: &str) -> String {
+        match v {
+            ValType::Ref(r) if r.heap == Heap::Extern => {
+                let take = format!("(call $ttake {at})");
+                if r.nullable {
+                    take
+                } else {
+                    format!("(ref.as_non_null {take})")
+                }
+            }
+            _ => at.to_string(),
+        }
+    }
+
+    fn sig_text(&mut self, ty: &FuncType) -> String {
+        let mut s = String::new();
+        if !ty.params.is_empty() {
+            let ps: Vec<String> = ty.params.iter().map(|v| self.ty(v)).collect();
+            let _ = write!(s, " (param {})", ps.join(" "));
+        }
+        if !ty.results.is_empty() {
+            let rs: Vec<String> = ty.results.iter().map(|v| self.ty(v)).collect();
+            let _ = write!(s, " (result {})", rs.join(" "));
+        }
+        s
+    }
+
     pub fn finish(mut self) -> String {
         let mut s = String::from("(module\n");
         let a16 = if self.js_string {
@@ -1470,34 +1593,65 @@ impl<'a, 'b> Wat<'a, 'b> {
         s.push_str(
             &RUNTIME
                 .replace("{HDR}", &hdr.to_string())
-                .replace("{SP}", &sp),
-        );
-        if single {
-            let p = self.l.profile;
-            let global = |name: &str, v: u32| {
-                format!(
-                    "  (global (export \"{}\") i32 (i32.const {v}))\n",
-                    p.name(name)
+                .replace("{SP}", &sp)
+                .replace(
+                    "{LIMIT}",
+                    if self.table_alloc {
+                        RECORDS_LIMIT
+                    } else {
+                        MEMORY_LIMIT
+                    },
                 )
+                .replace(
+                    "{SRESERVE}",
+                    if self.table_alloc {
+                        RECORDS_RESERVE
+                    } else {
+                        MEMORY_RESERVE
+                    },
+                ),
+        );
+        let checked = self.l.profile.validation != Validation::Off;
+        let heap = protocol::DEFAULT_HEAP_BASE.to_string();
+        s.push_str(
+            &TABLE
+                .replace("{STACK}", &protocol::DEFAULT_STACK_BASE.to_string())
+                .replace("{CONST}", &protocol::DEFAULT_CONST_BASE.to_string())
+                .replace("{HEAP}", &heap),
+        );
+        if self.table_alloc {
+            // Checked, a free traps on a slot that isn't live, and on a range
+            // running from below `heap_base` into it.
+            let (low, live, one) = if checked {
+                (
+                    "\n        (if (i32.gt_u (local.get $n) (i32.sub (i32.const {HEAP}) (local.get $b))) (then unreachable))",
+                    "    (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $b) (i32.const 12))))\n    (local.set $z (i32.add (global.get $rb) (i32.mul (local.get $e) (i32.const 12))))\n    (block $ok (loop $c\n      (br_if $ok (i32.ge_u (local.get $a) (local.get $z)))\n      (if (i32.ne (i32.load (local.get $a)) (i32.const -1)) (then unreachable))\n      (local.set $a (i32.add (local.get $a) (i32.const 12)))\n      (br $c)))",
+                    "\n        (if (i32.ne (i32.load (local.get $a)) (i32.const -1)) (then unreachable))",
+                )
+            } else {
+                ("", "", "")
             };
-            let _ = writeln!(
-                s,
-                "  (table $tw (export \"{}\") {} externref)",
-                p.name(protocol::TABLE),
-                protocol::DEFAULT_HEAP_BASE
+            s.push_str(
+                &ALLOC
+                    .replace("{ALLOC_ONE}", ALLOC_ONE)
+                    .replace("{FREE_ONE}", FREE_ONE)
+                    .replace("{CLEAR}", CLEAR)
+                    .replace("{CHECK_LOW}", low)
+                    .replace("{CHECK_LIVE}", live)
+                    .replace("{CHECK_ONE}", one)
+                    .replace("{HEAP}", &heap),
             );
-            s.push_str(&global(
-                protocol::TABLE_STACK_BASE,
-                protocol::DEFAULT_STACK_BASE,
-            ));
-            s.push_str(&global(
-                protocol::TABLE_CONST_BASE,
-                protocol::DEFAULT_CONST_BASE,
-            ));
-            s.push_str(&global(
-                protocol::TABLE_HEAP_BASE,
-                protocol::DEFAULT_HEAP_BASE,
-            ));
+        }
+        if self.l.profile.refs == Refs::Index {
+            for (c, k) in [("unit", 0), ("true", 2), ("false", 3)] {
+                let _ = writeln!(
+                    s,
+                    "  (func (export \"{c}_slot\") (result i32) (i32.const {}))",
+                    protocol::DEFAULT_CONST_BASE + k
+                );
+            }
+        }
+        if single {
             s.push_str(
                 &SPILL
                     .replace("{STACK}", &protocol::DEFAULT_STACK_BASE.to_string())
@@ -1512,6 +1666,11 @@ impl<'a, 'b> Wat<'a, 'b> {
             ] {
                 let _ = writeln!(s, "  (func $push_{vt} (export \"push_{vt}\") (param $v {vt}) ({store} (call $nslot) (local.get $v)))");
                 let _ = writeln!(s, "  (func $pop_{vt} (export \"pop_{vt}\") (result {vt}) (local $v {vt}) (local.set $v ({load} (call $nnext))) (call $settle) (local.get $v))");
+            }
+            if self.l.profile.refs == Refs::Index {
+                // A spilled reference is a slot on the numbers' stream (§12).
+                s.push_str("  (func (export \"push_ref\") (param $v externref) (call $push_i32 (call $tput (local.get $v))))\n");
+                s.push_str("  (func (export \"pop_ref\") (result externref) (call $ttake (call $pop_i32)))\n");
             }
         }
         if self.l.profile.throws == Throws::Js {
@@ -1603,13 +1762,22 @@ const RUNTIME: &str = r#"  (memory $m (export "memory") 1)
   (func $tsp (result i32) (i32.load offset=4 (i32.const {HDR})))
   (func $set_sp (param $v i32) (i32.store (i32.const {HDR}) (local.get $v)))
   (func $set_tsp (param $v i32) (i32.store offset=4 (i32.const {HDR}) (local.get $v)))
-  (func $salloc (param $size i32) (param $align i32) (result i32)
-    (local $p i32) (local $end i32) (local $have i32)
-    (local.set $p (i32.and (i32.add (call $sp) (i32.sub (local.get $align) (i32.const 1))) (i32.sub (i32.const 0) (local.get $align))))
-    (local.set $end (i32.add (local.get $p) (local.get $size)))
+  ;; Grows the memory to `end`.
+  (func $mgrow (param $end i32)
+    (local $have i32)
     (local.set $have (i32.shl (memory.size) (i32.const 16)))
     (if (i32.gt_u (local.get $end) (local.get $have))
-      (then (if (i32.eq (memory.grow (i32.shr_u (i32.add (i32.sub (local.get $end) (local.get $have)) (i32.const 65535)) (i32.const 16))) (i32.const -1)) (then unreachable))))
+      (then (if (i32.eq (memory.grow (i32.shr_u (i32.add (i32.sub (local.get $end) (local.get $have)) (i32.const 65535)) (i32.const 16))) (i32.const -1)) (then unreachable)))))
+  ;; Makes room for the scratch stack up to `end`, and returns its limit:
+  ;; the table allocator's records, or the memory's end.
+  (func $sreserve (export "sreserve") (param $end i32) (result i32)
+{SRESERVE})
+  (func $salloc (param $size i32) (param $align i32) (result i32)
+    (local $p i32) (local $end i32)
+    (local.set $p (i32.and (i32.add (call $sp) (i32.sub (local.get $align) (i32.const 1))) (i32.sub (i32.const 0) (local.get $align))))
+    (local.set $end (i32.add (local.get $p) (local.get $size)))
+    (if (i32.gt_u (local.get $end) {LIMIT})
+      (then (drop (call $sreserve (local.get $end)))))
     (call $set_sp (local.get $end))
     (local.get $p))
   (func $stalloc (param $n i32) (result i32)
@@ -1625,6 +1793,278 @@ const RUNTIME: &str = r#"  (memory $m (export "memory") 1)
     (call $set_tsp (local.get $tsp))
     (call $set_sp (local.get $sp)))
 "#;
+
+/// The scratch stack's limit, and `$sreserve`'s body: past the stack, the
+/// table allocator's records when there are any, or the memory's end.
+const RECORDS_LIMIT: &str = "(global.get $rb)";
+const RECORDS_RESERVE: &str = r#"    (if (i32.gt_u (local.get $end) (global.get $rb))
+      (then (call $rmove (local.get $end))))
+    (global.get $rb)"#;
+const MEMORY_LIMIT: &str = "(i32.shl (memory.size) (i32.const 16))";
+const MEMORY_RESERVE: &str = r#"    (call $mgrow (local.get $end))
+    (i32.shl (memory.size) (i32.const 16))"#;
+
+// The free lists' heads are the first 128 bytes of the records, which are
+// the records of slots below `heap_base`.
+const _: () = assert!(protocol::DEFAULT_HEAP_BASE * 12 >= 128);
+
+/// `tw:table` and its bases (§14), which the bridge always defines.
+const TABLE: &str = r#"  (table $tw (export "ttable") {HEAP} externref)
+  (global (export "stack_base") i32 (i32.const {STACK}))
+  (global (export "const_base") i32 (i32.const {CONST}))
+  (global (export "heap_base") i32 (i32.const {HEAP}))
+"#;
+
+/// The allocator of `[heap_base, ..)` (§14). Each slot below `$tcap` has a
+/// 12-byte record at `$rb + slot * 12` in the scratch memory `$m`: a tag,
+/// and the `next` and `prev` links of a free list. The records are the end
+/// of `$m`, past the scratch stack, which can't move while it's live: when
+/// the stack would reach them, they move up instead (`$rmove`), and the
+/// memory past them is zero. The tag is `-1` for a live slot, `-2` for a
+/// single slot on the quick list, the block's size at a free block's first
+/// and last slots, and 0 inside a free block. Free blocks merge with their
+/// neighbours on the way in and sit on doubly linked lists by size class
+/// (the size's highest bit), whose heads are the first 128 bytes at `$rb`,
+/// with a bit per non-empty class in `$mask`. A single slot freed goes onto
+/// the quick list instead, unmerged, so `alloc(1)` and `free(1)` cost a tag
+/// and a link, inline. The quick list is merged into the blocks only when a
+/// run finds none to fit, so a run never scans live slots.
+const ALLOC: &str = r#"  (global $rb (mut i32) (i32.const 65536))
+  (global $rlen (mut i32) (i32.const 0))
+  (global $tcap (mut i32) (i32.const {HEAP}))
+  (func $rec (param $s i32) (result i32)
+    (i32.add (global.get $rb) (i32.mul (local.get $s) (i32.const 12))))
+  ;; Moves the records up past `end`, the scratch stack's new end. Only the
+  ;; allocator points into them, and it isn't running. Each move copies
+  ;; them, so past 64 KiB of records the memory grows by up to twice their
+  ;; size more than it needs, or the memory's size if that's less, and by
+  ;; what it needs when that fails.
+  (func $rmove (param $end i32)
+    (local $top i32) (local $pages i32) (local $need i32) (local $more i32) (local $to i64)
+    (local.set $top (i32.add (local.get $end) (global.get $rlen)))
+    (if (i32.lt_u (local.get $top) (local.get $end)) (then unreachable))
+    (local.set $pages (i32.add (i32.shr_u (local.get $top) (i32.const 16))
+      (i32.ne (i32.and (local.get $top) (i32.const 65535)) (i32.const 0))))
+    (if (i32.gt_u (local.get $pages) (memory.size))
+      (then
+        (local.set $need (i32.sub (local.get $pages) (memory.size)))
+        (local.set $more (local.get $need))
+        (if (i32.ge_u (global.get $rlen) (i32.const 65536))
+          (then
+            (local.set $more (i32.shr_u (global.get $rlen) (i32.const 15)))
+            (if (i32.gt_u (local.get $more) (memory.size)) (then (local.set $more (memory.size))))
+            (if (i32.lt_u (local.get $more) (local.get $need)) (then (local.set $more (local.get $need))))))
+        (if (i32.eq (memory.grow (local.get $more)) (i32.const -1))
+          (then
+            (if (i32.eq (local.get $more) (local.get $need)) (then unreachable))
+            (if (i32.eq (memory.grow (local.get $need)) (i32.const -1)) (then unreachable))))))
+    ;; The memory's end can be 4 GiB, past an `i32`.
+    (local.set $to (i64.sub (i64.shl (i64.extend_i32_u (memory.size)) (i64.const 16))
+      (i64.extend_i32_u (global.get $rlen))))
+    (if (i64.gt_u (local.get $to) (i64.const 0xfffffffc)) (then (local.set $to (i64.const 0xfffffffc))))
+    (if (i64.lt_u (local.get $to) (i64.extend_i32_u (local.get $end))) (then unreachable))
+    (memory.copy (i32.wrap_i64 (local.get $to)) (global.get $rb) (global.get $rlen))
+    (global.set $rb (i32.wrap_i64 (local.get $to))))
+  (global $qhead (mut i32) (i32.const 0))
+  (global $mask (mut i32) (i32.const 0))
+  (global $tlive (mut i32) (i32.const 0))
+  (func $tag (param $s i32) (result i32) (i32.load (call $rec (local.get $s))))
+  (func $set_tag (param $s i32) (param $v i32) (i32.store (call $rec (local.get $s)) (local.get $v)))
+  (func $next (param $s i32) (result i32) (i32.load offset=4 (call $rec (local.get $s))))
+  (func $set_next (param $s i32) (param $v i32) (i32.store offset=4 (call $rec (local.get $s)) (local.get $v)))
+  (func $prev (param $s i32) (result i32) (i32.load offset=8 (call $rec (local.get $s))))
+  (func $set_prev (param $s i32) (param $v i32) (i32.store offset=8 (call $rec (local.get $s)) (local.get $v)))
+  (func $class (param $size i32) (result i32) (i32.sub (i32.const 31) (i32.clz (local.get $size))))
+  (func $head (param $c i32) (result i32) (i32.load (i32.add (global.get $rb) (i32.shl (local.get $c) (i32.const 2)))))
+  (func $set_head (param $c i32) (param $s i32) (i32.store (i32.add (global.get $rb) (i32.shl (local.get $c) (i32.const 2))) (local.get $s)))
+  (func $link (param $s i32) (param $size i32)
+    (local $c i32) (local $h i32)
+    (local.set $c (call $class (local.get $size)))
+    (local.set $h (call $head (local.get $c)))
+    (call $set_tag (local.get $s) (local.get $size))
+    (call $set_tag (i32.sub (i32.add (local.get $s) (local.get $size)) (i32.const 1)) (local.get $size))
+    (call $set_next (local.get $s) (local.get $h))
+    (call $set_prev (local.get $s) (i32.const 0))
+    (if (local.get $h) (then (call $set_prev (local.get $h) (local.get $s))))
+    (call $set_head (local.get $c) (local.get $s))
+    (global.set $mask (i32.or (global.get $mask) (i32.shl (i32.const 1) (local.get $c)))))
+  (func $unlink (param $s i32) (param $size i32)
+    (local $c i32) (local $n i32) (local $p i32)
+    (local.set $c (call $class (local.get $size)))
+    (local.set $n (call $next (local.get $s)))
+    (local.set $p (call $prev (local.get $s)))
+    (if (local.get $p)
+      (then (call $set_next (local.get $p) (local.get $n)))
+      (else
+        (call $set_head (local.get $c) (local.get $n))
+        (if (i32.eqz (local.get $n))
+          (then (global.set $mask (i32.and (global.get $mask) (i32.xor (i32.shl (i32.const 1) (local.get $c)) (i32.const -1))))))))
+    (if (local.get $n) (then (call $set_prev (local.get $n) (local.get $p)))))
+  ;; Frees `[b, e)`, whose tags are already 0, merging it with a free block
+  ;; on either side.
+  (func $merge (param $b i32) (param $e i32)
+    (local $t i32)
+    (if (i32.gt_u (local.get $b) (i32.const {HEAP}))
+      (then
+        (local.set $t (call $tag (i32.sub (local.get $b) (i32.const 1))))
+        (if (i32.gt_s (local.get $t) (i32.const 0))
+          (then
+            (call $set_tag (i32.sub (local.get $b) (i32.const 1)) (i32.const 0))
+            (local.set $b (i32.sub (local.get $b) (local.get $t)))
+            (call $unlink (local.get $b) (local.get $t))))))
+    (if (i32.lt_u (local.get $e) (global.get $tcap))
+      (then
+        (local.set $t (call $tag (local.get $e)))
+        (if (i32.gt_s (local.get $t) (i32.const 0))
+          (then
+            (call $unlink (local.get $e) (local.get $t))
+            (call $set_tag (local.get $e) (i32.const 0))
+            (local.set $e (i32.add (local.get $e) (local.get $t)))))))
+    (call $link (local.get $b) (i32.sub (local.get $e) (local.get $b))))
+  ;; Merges the quick list into the blocks.
+  (func $drain
+    (local $s i32)
+    (block $done (loop $l
+      (local.set $s (global.get $qhead))
+      (br_if $done (i32.eqz (local.get $s)))
+      (global.set $qhead (call $next (local.get $s)))
+      (call $set_tag (local.get $s) (i32.const 0))
+      (call $merge (local.get $s) (i32.add (local.get $s) (i32.const 1)))
+      (br $l))))
+  ;; Grows the allocator's slots by at least `n`, doubling them, and
+  ;; returns the free block at their end, which the new slots join.
+  (func $grow (param $n i32) (result i32)
+    (local $old i32) (local $end i32)
+    (local.set $old (global.get $tcap))
+    (local.set $end (i32.add (local.get $old)
+      (select (local.get $n) (local.get $old) (i32.gt_u (local.get $n) (local.get $old)))))
+    (if (i32.lt_u (local.get $end) (local.get $old)) (then unreachable))
+    (if (i32.gt_u (local.get $end) (table.size $tw))
+      (then
+        (if (i32.eq (table.grow $tw (ref.null extern) (i32.sub (local.get $end) (table.size $tw))) (i32.const -1))
+          (then unreachable))))
+    ;; The records are the end of `$m`, and the memory past them is zero,
+    ;; so they extend in place.
+    (global.set $rlen (i32.mul (local.get $end) (i32.const 12)))
+    (if (i32.lt_u (i32.add (global.get $rb) (global.get $rlen)) (global.get $rb)) (then unreachable))
+    (call $mgrow (i32.add (global.get $rb) (global.get $rlen)))
+    (global.set $tcap (local.get $end))
+    (call $merge (local.get $old) (local.get $end))
+    (i32.sub (local.get $end) (call $tag (i32.sub (local.get $end) (i32.const 1)))))
+  ;; Takes `n` slots from the end of the free block at `s`.
+  (func $carve (param $s i32) (param $n i32) (result i32)
+    (local $size i32) (local $out i32) (local $i i32) (local $z i32)
+    (local.set $size (call $tag (local.get $s)))
+    (call $unlink (local.get $s) (local.get $size))
+    (if (i32.gt_u (local.get $size) (local.get $n))
+      (then (call $link (local.get $s) (i32.sub (local.get $size) (local.get $n)))))
+    (local.set $out (i32.add (local.get $s) (i32.sub (local.get $size) (local.get $n))))
+    (local.set $i (i32.add (global.get $rb) (i32.mul (local.get $out) (i32.const 12))))
+    (local.set $z (i32.add (global.get $rb) (i32.mul (i32.add (local.get $out) (local.get $n)) (i32.const 12))))
+    (block $done (loop $l
+      (br_if $done (i32.ge_u (local.get $i) (local.get $z)))
+      (i32.store (local.get $i) (i32.const -1))
+      (local.set $i (i32.add (local.get $i) (i32.const 12)))
+      (br $l)))
+    (global.set $tlive (i32.add (global.get $tlive) (local.get $n)))
+    (local.get $out))
+  (func $talloc (export "talloc") (param $n i32) (result i32)
+    (local $s i32) (local $a i32) (local $c i32) (local $m i32)
+    (if (i32.eq (local.get $n) (i32.const 1))
+      (then
+{ALLOC_ONE}
+        (if (local.get $s) (then (return (local.get $s))))))
+    (if (i32.eqz (local.get $n)) (then (return (i32.const 0))))
+    ;; The smallest class whose every block fits `n`.
+    (local.set $c (i32.sub (i32.const 32) (i32.clz (i32.sub (local.get $n) (i32.const 1)))))
+    (loop $retry
+      ;; The head of the class below it may fit too.
+      (if (i32.and (i32.ne (local.get $c) (call $class (local.get $n)))
+            (i32.ne (i32.and (global.get $mask) (i32.shl (i32.const 1) (i32.sub (local.get $c) (i32.const 1)))) (i32.const 0)))
+        (then
+          (local.set $s (call $head (i32.sub (local.get $c) (i32.const 1))))
+          (if (i32.ge_u (call $tag (local.get $s)) (local.get $n))
+            (then (return (call $carve (local.get $s) (local.get $n)))))))
+      (local.set $m
+        (if (result i32) (i32.lt_u (local.get $c) (i32.const 32))
+          (then (i32.and (global.get $mask) (i32.shl (i32.const -1) (local.get $c))))
+          (else (i32.const 0))))
+      (if (local.get $m)
+        (then (return (call $carve (call $head (i32.ctz (local.get $m))) (local.get $n)))))
+      (if (global.get $qhead) (then (call $drain) (br $retry))))
+    (call $carve (call $grow (local.get $n)) (local.get $n)))
+  (func $tfree (export "tfree") (param $b i32) (param $n i32)
+    (local $e i32) (local $i i32) (local $a i32) (local $z i32)
+    (if (i32.eq (local.get $n) (i32.const 1))
+      (then
+{FREE_ONE}
+        (return)))
+    (if (i32.eqz (local.get $n)) (then (return)))
+    ;; Null and the constants are static.
+    (if (i32.lt_u (local.get $b) (i32.const {HEAP}))
+      (then{CHECK_LOW} (return)))
+    (local.set $e (i32.add (local.get $b) (local.get $n)))
+    (if (i32.or (i32.lt_u (local.get $e) (local.get $b)) (i32.gt_u (local.get $e) (global.get $tcap)))
+      (then unreachable))
+{CHECK_LIVE}
+{CLEAR}
+    (global.set $tlive (i32.sub (global.get $tlive) (local.get $n)))
+    (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $b) (i32.const 12))))
+    (local.set $z (i32.add (global.get $rb) (i32.mul (local.get $e) (i32.const 12))))
+    (block $done (loop $l
+      (br_if $done (i32.ge_u (local.get $a) (local.get $z)))
+      (i32.store (local.get $a) (i32.const 0))
+      (local.set $a (i32.add (local.get $a) (i32.const 12)))
+      (br $l)))
+    (call $merge (local.get $b) (local.get $e)))
+  (func (export "tlive") (result i32) (global.get $tlive))
+  ;; A reference into a new slot the receiver owns; null is slot 0.
+  (func $tput (export "tput") (param $v externref) (result i32)
+    (local $s i32) (local $a i32)
+    (if (ref.is_null (local.get $v)) (then (return (i32.const 0))))
+{ALLOC_ONE}
+    (if (i32.eqz (local.get $s)) (then (local.set $s (call $talloc (i32.const 1)))))
+    (table.set $tw (local.get $s) (local.get $v))
+    (local.get $s))
+  ;; A slot's reference, freeing the slot.
+  (func $ttake (export "ttake") (param $b i32) (result externref)
+    (local $v externref) (local $a i32)
+    (local.set $v (table.get $tw (local.get $b)))
+{FREE_ONE}
+    (local.get $v))
+"#;
+
+/// `alloc(1)` off the quick list into `$s`, or 0 when it's empty.
+const ALLOC_ONE: &str = r#"    (local.set $s (global.get $qhead))
+    (if (local.get $s)
+      (then
+        (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $s) (i32.const 12))))
+        (global.set $qhead (i32.load offset=4 (local.get $a)))
+        (i32.store (local.get $a) (i32.const -1))
+        (global.set $tlive (i32.add (global.get $tlive) (i32.const 1)))))"#;
+
+/// Clears `[b, e)`. `table.fill` is a call out of Wasm, which costs more
+/// than a slot at a time up to 64 slots or so.
+const CLEAR: &str = r#"    (if (i32.le_u (local.get $n) (i32.const 64))
+      (then
+        (local.set $i (local.get $b))
+        (block $done (loop $l
+          (br_if $done (i32.ge_u (local.get $i) (local.get $e)))
+          (table.set $tw (local.get $i) (ref.null extern))
+          (local.set $i (i32.add (local.get $i) (i32.const 1)))
+          (br $l))))
+      (else (table.fill $tw (local.get $b) (ref.null extern) (local.get $n))))"#;
+
+/// `free($b, 1)` onto the quick list; a slot below `heap_base` is static.
+const FREE_ONE: &str = r#"    (if (i32.ge_u (local.get $b) (i32.const {HEAP}))
+      (then
+        (if (i32.ge_u (local.get $b) (global.get $tcap)) (then unreachable))
+        (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $b) (i32.const 12)))){CHECK_ONE}
+        (table.set $tw (local.get $b) (ref.null extern))
+        (global.set $tlive (i32.sub (global.get $tlive) (i32.const 1)))
+        (i32.store (local.get $a) (i32.const -2))
+        (i32.store offset=4 (local.get $a) (global.get $qhead))
+        (global.set $qhead (local.get $b))))"#;
 
 /// A `tw:future` suspension's result while it's parked (§16).
 pub(crate) const PARKED: i32 = i32::MIN;
@@ -1714,6 +2154,8 @@ const SPILL: &str = r#"  (global $rh (mut i32) (i32.const {CONST}))
     (table.set $tw (global.get $rh) (ref.null extern))
     (call $settle)
     (local.get $v))
+  ;; Under `refs = index` a reference is a slot on the numbers' stream,
+  ;; which a reset drops unfreed: a fault leaks it.
   (func $spill_reset (export "spill_reset")
     (table.fill $tw (global.get $rt) (ref.null extern) (i32.sub (i32.const {CONST}) (global.get $rt)))
     (global.set $rh (i32.const {CONST}))

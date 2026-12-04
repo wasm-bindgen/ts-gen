@@ -2,7 +2,8 @@
 //! and with some of its protocol names renamed.
 
 use ts_gen_abi::profile::{
-    BoxNone, Carrier, Eh, Encoding, MemoryWidth, Profile, Results, StrCarrier, Throws, Validation,
+    BoxNone, Carrier, Eh, Encoding, MemoryWidth, Profile, Refs, Results, StrCarrier, Throws,
+    Validation,
 };
 
 use ts_gen_abi::protocol;
@@ -16,12 +17,8 @@ pub const PRESETS: [fn() -> Profile; 3] = [Profile::all_linear, Profile::all_gc,
 const RENAMED: &[&str] = &[
     protocol::TERMINATED,
     protocol::MEMORY,
-    protocol::TABLE,
     protocol::REALLOC,
     protocol::FREE,
-    protocol::TABLE_ALLOC,
-    protocol::TABLE_FREE,
-    protocol::TABLE_STACK_BASE,
     protocol::GLOBAL,
     protocol::BOX,
     protocol::CALL,
@@ -106,6 +103,15 @@ fn moved(src: &mut Source, preset: Profile) -> Profile {
         p.throws = Throws::Js;
     }
     p.jspi = src.flip();
+    // Index needs every category linear, which few moves keep, so it's
+    // only taken when the rest still checks.
+    if src.flip() {
+        let mut q = p.clone();
+        q.refs = Refs::Index;
+        if q.check().is_ok() {
+            p = q;
+        }
+    }
     match p.check() {
         Ok(()) => p,
         Err(_) => preset,

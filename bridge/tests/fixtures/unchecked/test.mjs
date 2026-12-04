@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Request {}
 class Probe {}
@@ -14,7 +14,7 @@ for (const m of members) {
 const Keys = { echo: () => Keys.next };
 Object.assign(globalThis, { Request, Probe, Keys });
 
-const { instantiate, Counter, len, pick } = await import("./bridge.js");
+const { instantiate, Counter, len, pick } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 let L;

@@ -189,9 +189,10 @@ function $message(e) {
 }
 
 // A memory and its externref table, as the glue reads and writes them.
-// The language's space allocates through its exports and registers each
-// allocation on the call's cleanup list; the scratch space is the
-// bridge's own, bump allocated and reset by the bridge module.
+// The language's space allocates memory through its exports and slots
+// through the bridge module, and registers each allocation on the call's
+// cleanup list; the scratch space is the bridge's own, bump allocated and
+// reset by the bridge module.
 class $Space {
   constructor(memory, table, wide) {
     this.memory = memory;
@@ -229,13 +230,11 @@ class $Space {
 }
 
 class $Lang extends $Space {
-  constructor(exports, names, wide) {
-    super(exports[names.memory], exports[names.table], wide);
+  constructor(exports, names, wide, table) {
+    super(exports[names.memory], table, wide);
     this.shared = this.grows;
     this.realloc_ = exports[names.realloc];
     this.free_ = exports[names.free];
-    this.talloc_ = exports[names.talloc];
-    this.tfree_ = exports[names.tfree];
   }
 
   realloc(old, oldSize, align, size) {
@@ -256,14 +255,14 @@ class $Lang extends $Space {
   }
 
   talloc(n, cx) {
-    const b = this.talloc_(n) >>> 0;
+    const b = $B.talloc(n);
     if (cx) $cxPush(cx, 1, b, n, 0);
     return b;
   }
 
+  // Clears the slots too.
   tfree(b, n) {
-    for (let i = 0; i < n; i++) this.table.set(b + i, null);
-    this.tfree_(b, n);
+    $B.tfree(b, n);
   }
 }
 
@@ -273,6 +272,10 @@ class $Scratch extends $Space {
     super(exports.memory, exports.table, false);
     this.hdr = exports.hdr.value >>> 2;
     this.i32_ = new Int32Array(0);
+    this.reserve = exports.sreserve;
+    // Where the stack has room to, below the table allocator's records;
+    // they only move up, so a stale limit is low, and safe.
+    this.limit = 0;
   }
 
   hp() {
@@ -299,8 +302,7 @@ class $Scratch extends $Space {
   alloc(size, align) {
     const p = (this.sp + align - 1) & -align;
     const end = p + size;
-    const have = this.u8().length;
-    if (end > have) this.memory.grow(Math.ceil((end - have) / 65536));
+    if (end > this.limit) this.limit = this.reserve(end) >>> 0;
     this.sp = end;
     return p;
   }
@@ -324,19 +326,13 @@ class $Scratch extends $Space {
   }
 }
 
-// The externref table's ranges, read from the globals its definer exports
-// (IR.md §14). The constants give languages that can't produce `undefined`
-// a slot to read it from.
-function $table(table, stack, constant, heap) {
-  if (!(0 < stack && stack <= constant && constant + 4 <= heap)) {
-    throw new Error(`invalid externref table bases ${stack}, ${constant}, ${heap}`);
-  }
-  if (table.length < heap) table.grow(heap - table.length);
-  table.set(constant, undefined);
-  table.set(constant + 1, null);
-  table.set(constant + 2, true);
-  table.set(constant + 3, false);
-  return { table, stack, constant, heap };
+// The table's constants (IR.md §14), which Wasm can't make: a language
+// that can't produce `undefined` reads it from its slot.
+function $constants(table, at) {
+  table.set(at, undefined);
+  table.set(at + 1, null);
+  table.set(at + 2, true);
+  table.set(at + 3, false);
 }
 
 // `results = single` (IR.md §12): the spill is empty at every crossing.

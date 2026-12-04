@@ -14,7 +14,8 @@
     "finalizers": "on",
     "results": "multi",
     "throws": "tag",
-    "jspi": "off"
+    "jspi": "off",
+    "refs": "externref"
   },
   "lib": null,
   "with": [],

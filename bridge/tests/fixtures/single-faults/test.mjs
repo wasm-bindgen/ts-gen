@@ -1,11 +1,11 @@
-import { assert } from "./harness.mjs";
+import { assert, bridge } from "./harness.mjs";
 
 globalThis.P = class {
   two() {
     return [1, 2];
   }
 };
-const { instantiate, spillEmpty } = await import("./bridge.js");
+const { instantiate, spillEmpty } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const ex = instantiate(compile("lang.wasm"), compile("bridge.wasm")).exports;

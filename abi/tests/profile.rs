@@ -98,9 +98,10 @@ fn display_reads_back() {
     p.memory = Some(MemoryWidth::M64);
     p.str = StrCarrier::Linear(Encoding::Wtf16);
     p.termination_flag = true;
-    p.renames
-        .insert("tw:table".into(), "__wbindgen_externrefs".into());
-    for p in [Profile::all_linear(), Profile::all_gc(), p] {
+    p.renames.insert("memory".into(), "__mem".into());
+    let mut index = Profile::all_linear();
+    index.refs = Refs::Index;
+    for p in [Profile::all_linear(), Profile::all_gc(), p, index] {
         assert_eq!(Profile::parse(&p.to_string()).unwrap(), p, "{p}");
     }
 }
@@ -141,6 +142,11 @@ fn errors() {
             "rename.tw:free =",
             "profile line 1: `rename.<name> = <new name>`",
         ),
+        ("refs = slot", "profile line 1: `slot` is not a valid `refs`"),
+        ("all-host\nrefs = index", "profile line 2: `refs = index` needs every category linear"),
+        ("all-linear\nrefs = index\nthrows = js", "profile line 3: `refs = index` can't catch a JS exception, so it can't use `throws = js`"),
+        ("rename.tw:table = __wbindgen_externrefs", "profile line 1: `rename.tw:table`: the bridge defines `tw:table`, which the language imports (IR.md §14, migrating a generator)"),
+        ("rename.tw:table/alloc = x", "profile line 1: `rename.tw:table/alloc`: the bridge defines `tw:table`, which the language imports (IR.md §14, migrating a generator)"),
     ];
     for (src, want) in cases {
         assert_eq!(

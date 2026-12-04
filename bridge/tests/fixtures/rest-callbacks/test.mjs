@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Timer {
   setTimeout(h) {
@@ -10,7 +10,7 @@ class Timer {
 }
 globalThis.Timer = Timer;
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const calls = [];

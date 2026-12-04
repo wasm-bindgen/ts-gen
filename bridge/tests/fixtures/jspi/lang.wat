@@ -74,20 +74,23 @@
         unreachable))
     (i32.const 7))
 
-  ;; Three futures in table slots 1 to 3, the list the suspension takes.
+  ;; Three futures in three table slots from `$three`, the list the
+  ;; suspension takes.
+  (global $three (mut i32) (i32.const 0))
   (func $three (param $api externref)
-    (table.set $tab (i32.const 1) (call $later (local.get $api)))
-    (table.set $tab (i32.const 2) (call $later (local.get $api)))
-    (table.set $tab (i32.const 3) (call $later (local.get $api))))
+    (global.set $three (call $talloc (i32.const 3)))
+    (table.set $tab (global.get $three) (call $later (local.get $api)))
+    (table.set $tab (i32.add (global.get $three) (i32.const 1)) (call $later (local.get $api)))
+    (table.set $tab (i32.add (global.get $three) (i32.const 2)) (call $later (local.get $api))))
   (func $drop3
-    (table.fill $tab (i32.const 1) (ref.null extern) (i32.const 3)))
+    (call $tfree (global.get $three) (i32.const 3)))
 
   ;; The winner's index times 100, plus its value.
   (func (export "app.race(Api)") (param $api externref) (result externref)
     (local $i i32) (local $v i32)
     (call $three (local.get $api))
-    (local.set $i (call $race (i32.const 1) (i32.const 3)))
-    (local.set $v (call $value (table.get $tab (i32.add (i32.const 1) (local.get $i)))))
+    (local.set $i (call $race (global.get $three) (i32.const 3)))
+    (local.set $v (call $value (table.get $tab (i32.add (global.get $three) (local.get $i)))))
     (call $drop3)
     (call $ready (i32.add (i32.mul (local.get $i) (i32.const 100)) (local.get $v))))
 
@@ -95,8 +98,8 @@
   (func (export "app.lowest(Api)") (param $api externref) (result externref)
     (local $i i32)
     (call $three (local.get $api))
-    (drop (call $suspend (table.get $tab (i32.const 3))))
-    (local.set $i (call $race (i32.const 1) (i32.const 3)))
+    (drop (call $suspend (table.get $tab (i32.add (global.get $three) (i32.const 2)))))
+    (local.set $i (call $race (global.get $three) (i32.const 3)))
     (call $drop3)
     (call $ready (local.get $i)))
 

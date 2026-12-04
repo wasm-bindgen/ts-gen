@@ -282,6 +282,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     b.line(format!("$L.free(base, n * {}, {});", e.size, e.align));
                 }
                 if e.refs > 0 {
+                    g.talloc = true;
                     b.line(format!("$L.tfree(x0, n * {});", e.refs));
                 }
             }
@@ -682,8 +683,13 @@ impl<'a, 'b> Glue<'a, 'b> {
         let tags = self.tags.clone();
         for (_, var, layout) in &tags {
             let h = self.error_out(layout)?;
+            let m = if self.l.profile.refs == ts_gen_abi::profile::Refs::Index {
+                format!("$B.ttake(e.getArg({var}, 1))")
+            } else {
+                format!("e.getArg({var}, 1)")
+            };
             b.line(format!(
-                "if (e.is({var})) return {h}(e.getArg({var}, 0), e.getArg({var}, 1));"
+                "if (e.is({var})) return {h}(e.getArg({var}, 0), {m});"
             ));
         }
         b.close("}");

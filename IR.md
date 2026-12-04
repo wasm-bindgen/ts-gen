@@ -1341,28 +1341,25 @@ The language exports allocation in Rust's model (the Component Model's
 * `tw:realloc(old_ptr, old_size, align, new_size) -> ptr`;
 * `tw:free(ptr, size, align)`.
 
-The externref table has the hooks `tw:table/alloc(n) -> base` and
-`tw:table/free(base, n)` (wasm-bindgen's `__externref_table_alloc` pattern).
-A freed range's slots hold their values until they're reused, and root
-them until then, so whichever side frees a range clears it to null first:
-the bridge does, and so does the language for a range it owns.
-The language defines and exports both the memory and the externref table,
-by default as `memory` and `tw:table`. Both names are configurable, so a
-bridge can share them with another binary. The table's index ranges are in
-§14.
+The bridge defines the externref table and allocates its slots (§14), and
+the language imports the allocator: `("tw:table", "alloc")(n) -> base` and
+`("tw:table", "free")(base, n)`. Both sides allocate and free through it,
+and freeing a range clears it to null, so a freed slot roots nothing.
+The language defines and exports the memory, by default as `memory`. The
+name is configurable, so a bridge can share it with another binary.
 
 **Ownership:**
 
 * **Results** transfer ownership to the caller.
   * Import results: the bridge allocates with `tw:realloc` and
-    `tw:table/alloc`, and the language owns the result.
+    `("tw:table", "alloc")`, and the language owns the result.
   * Export results: the bridge reads, converts, then frees with `tw:free`
-    and `tw:table/free`.
+    and `("tw:table", "free")`.
 * **Import parameters** are borrowed for the call: the language owns them,
   and the bridge never frees them.
 * **Export parameters** all transfer ownership to the language, as do the
   arguments of a callback it provides (`tw:call:F`).
-  * The bridge allocates them with `tw:realloc` and `tw:table/alloc`, and
+  * The bridge allocates them with `tw:realloc` and `("tw:table", "alloc")`, and
     they're the language's from the moment the call is entered. It frees
     them, nested allocations included (an `arr<str>`'s strings), whether it
     returns or unwinds, and may keep them past the call.
@@ -1483,7 +1480,7 @@ generator. The IR is unchanged by it.
 | `str` | `linear` + encoding (UTF-8 by default, WTF-16) \| `gc` + encoding (WTF-16 by default, UTF-8) \| `host` |
 | handles | `linear` (`i32`/`i64`) \| `gc` (`anyref`) \| `host` (`externref`) |
 | linear memory | none \| `32` \| `64`; defined and exported by the language (default name `memory`) |
-| externref table | defined and exported by the language (default name `tw:table`); alloc/free hook names |
+| externref table | defined by the bridge and imported by the language, with its allocator (§14) |
 | exception handling | `modern` (default) \| `legacy` |
 | validation | on (default) \| untrusted \| off: which values from JS are validated (§10) |
 | `box-none` | `null` (default) \| `unit`: an optional box's none in Wasm (§13) |
@@ -1492,6 +1489,7 @@ generator. The IR is unchanged by it.
 | `results` | `multi` (default) \| `single` |
 | `throws` | `tag` (default) \| `js` (§15) |
 | `jspi` | off (default) \| on: the language may suspend in `tw:future suspend` and `suspend_list` (§16) |
+| `refs` | `externref` (default) \| `index`: a reference on the core wire is an `i32` table slot (§13) |
 | protocol names | defaults (§19), each overridable |
 
 Presets:
@@ -1577,9 +1575,11 @@ in, first out within a crossing. It's empty at every crossing boundary:
 
 Storage is the bridge's: `externref` slots in the `tw:table` range
 `[stack_base, const_base)` (§14), growing down from `const_base`, and numbers
-in 8-byte slots of the bridge's scratch memory. So under `single` the bridge
-defines `tw:table` and its base globals itself, and the language must not
-export one. Each crossing's spill fits in 127 references and 64 numbers.
+in 8-byte slots of the bridge's scratch memory. Each crossing's spill fits in
+127 references and 64 numbers. Under `refs = index` a spilled reference is a
+number, a table slot (§13): the language pops it with `("tw:ret", "i32")`
+and owns it as a result, and the spill fits in 64 references and numbers
+together.
 
 ## 13. Boxes, reference wire types and generics
 
@@ -1696,11 +1696,11 @@ Unboxing in the GC profile: a JS string goes into `$str` with
 
 A reference's wire type follows what the value **can be**:
 
-| the value can be | linear | GC |
-|---|---|---|
-| only a host value: classes, interfaces, `Any`, boxes, `future`, a JS function received | `externref` | `externref` |
-| a language object: handles ([§14](#14-handles)) | `i32` (`i64` on memory64) | `anyref` |
-| erased `T`: a box, a host reference or a wrapper | `externref` | `anyref` |
+| the value can be | linear | GC | `refs = index` |
+|---|---|---|---|
+| only a host value: classes, interfaces, `Any`, boxes, `future`, a JS function received | `externref` | `externref` | `i32` slot |
+| a language object: handles ([§14](#14-handles)) | `i32` (`i64` on memory64) | `anyref` | `i32` (`i64` on memory64) |
+| erased `T`: a box, a host reference or a wrapper | `externref` | `anyref` | `i32` slot |
 
 The linear and GC columns of handles and erased `T` follow the handle
 carrier setting ([§12](#12-profiles)). With `host` handles, both are
@@ -1714,6 +1714,27 @@ its wrapper (below).
 * From an erased (`anyref`) position, the language converts to `externref`
   with `extern.convert_any` before calling `("tw:unbox", T)`. The JS API
   maps an externalized `i31` back to a number.
+
+Under `refs = index` ([§12](#12-profiles)) every `externref` on the core
+wire between the language and the bridge, in every operation of §19, is an
+`i32` slot of the externref table ([§14](#14-handles)) instead, with null as
+slot 0. It's for a linear language whose toolchain can't hold an
+`externref` (Go): it needs every category linear, and `throws = tag`,
+since a JS exception is an `externref`. The bridge converts in its Wasm
+module, so a crossing stays Wasm to Wasm. A slot follows its value's
+ownership (§11):
+
+* a reference result is a new slot that the receiver owns and frees: the
+  language for an import's, the bridge for an export's;
+* an import's reference parameter is borrowed for the call, and an
+  export's is the language's;
+* a tag's message slot moves with the exception: whoever catches it as a
+  tag frees it, and the bridge frees it when it leaves the language through
+  an export or a callback;
+* `("tw:unit")`, `("tw:true")` and `("tw:false")` return the constants'
+  static slots, which freeing leaves alone, as it does slot 0.
+
+`Cache#put(Request,Response)` is `(i32 i32 i32)` under `refs = index`.
 
 In every profile, a language handle enters an erased position only as its
 JS wrapper ([§14](#14-handles)): `("tw:box", C)` makes or reuses the wrapper
@@ -1989,22 +2010,55 @@ The externref table is split into ranges, wasm-bindgen heap style:
 | `[stack_base, const_base)` | the spill (§12 `results = single`), growing down from `const_base` |
 | `[const_base, const_base + 4)` | the constants `undefined`, `null`, `true`, `false`, in that order |
 | `[const_base + 4, heap_base)` | reserved |
-| `[heap_base, ..)` | the slots `tw:table/alloc` hands out |
+| `[heap_base, ..)` | the slots `("tw:table", "alloc")` hands out |
 
-* Whichever side defines `tw:table` also exports the three bases as
-  immutable `i32` globals: `tw:table/stack_base`, `tw:table/const_base` and
-  `tw:table/heap_base`. Tables are 32-bit indexed, so they're `i32` under
-  memory64 too. They need `0 < stack_base <= const_base` and
-  `const_base + 4 <= heap_base`.
-* The bridge reads the bases at instantiation, grows the table to at least
-  `heap_base`, and stores the constants. They're valid from the first
-  entry into the language, not during its start function.
+* The bridge defines the table, and the language imports what it uses of
+  it from `tw:table`: the table as `table` (a minimum of at most `132`, and
+  no maximum), the bases as the immutable `i32` globals `stack_base`,
+  `const_base` and `heap_base` (`1`, `128` and `132`), and the allocator.
+  Tables are 32-bit indexed, so the bases and slots are `i32` under memory64
+  too.
+* The language never grows the table, and writes only the slots it owns:
+  those it allocated, or the bridge handed it.
+* The bridge instantiates before the language and stores the constants, so
+  they're valid from the language's start function on.
 * The constants are the index form of `("tw:unit")`, `("tw:true")` and
   `("tw:false")` (§13), and equivalent to them: `table.get(const_base)` is
   the unit box. They're the fast path for a language that reaches the
   table; the function imports are the portable form.
-* When the language doesn't export a table, the bridge defines `tw:table`
-  and its globals with the defaults `1`, `128` and `132`.
+* The bridge's allocator owns `[heap_base, ..)`, and both sides allocate
+  through it: `("tw:table", "alloc")(n) -> base` returns `n` contiguous
+  slots (0 for `n = 0`), and `("tw:table", "free")(base, n)` clears `n`
+  slots to null and recycles them. A range is freed whole or in parts, one
+  slot at a time if need be. A single slot is O(1), and a run never scans
+  live slots, so neither slows as live slots grow.
+* The bridge module defines the allocator only when it's used: a
+  conversion keeps references in the table, `refs = index`, or the
+  language imports `alloc` or `free`. Its records share the bridge
+  module's one memory, at the end, past the scratch stack. They grow in
+  place as the allocator's slots double. When the scratch stack would
+  reach them they move up, and the memory grows by what the stack needs;
+  past 64 KiB of records, by up to twice their size more (no more than the
+  memory's size), unless that fails.
+* Freeing slot 0, a constant or anything below `heap_base` does nothing, so
+  the language frees a reference slot without testing what it holds.
+  Freeing a slot past the allocator's traps. Unless `validation = off`
+  (§12), so does freeing a slot that isn't live (a double free), or a range
+  that starts below `heap_base` and reaches it. Under `validation = off`
+  such a range is ignored whole, and a double free is undefined: the slot
+  may be handed out twice.
+* The glue's `tableLive()` counts the live slots, for leak tests.
+
+**Migrating a generator** from a language-defined table: drop the exports
+`tw:table`, `tw:table/stack_base`, `tw:table/const_base`,
+`tw:table/heap_base`, `tw:table/alloc` and `tw:table/free`, and the
+language's own slot allocator. Import from `tw:table` the table, the bases
+the language reads, and `alloc` and `free`, and call those instead. The
+ranges and slot numbers are unchanged. The bridge rejects a language that
+still exports any of them. Renaming them is gone too: the profile rejects a
+`rename.tw:table` or `rename.tw:table/…`. So a module that defines its own
+externref table, as wasm-bindgen output does, can't be used unmodified: it
+must import the bridge's.
 
 ## 15. Exceptions
 
@@ -2662,6 +2716,7 @@ Notation in the tables:
 * `handle` is `i32`/`i64` (linear) or `anyref` (GC).
 * `W(T)` is `T`'s wire ([§10](#10-primitives-and-validation),
   [§11](#11-sequences-and-memory)).
+* Under `refs = index`, each `externref` is an `i32` table slot (§13).
 
 ### Bridge imports
 
@@ -2704,6 +2759,10 @@ Notation in the tables:
 | `tw:ret` | `push:<vt>` | `(vt)` | `results = single`: push the next slot |
 | `tw:err` | `E` | `(externref exn) -> W(E)` | `throws = js` |
 | `tw:err` | `set:E` | `(W(E))` | `throws = js` |
+| `tw:table` | `table` | table `externref`, minimum at most `132`, no maximum | §14 |
+| `tw:table` | `stack_base`, `const_base`, `heap_base` | global: immutable `i32` | §14; `1`, `128`, `132` |
+| `tw:table` | `alloc` | `(i32 n) -> i32 base` | §14 |
+| `tw:table` | `free` | `(i32 base, i32 n)` | §14; clears the slots |
 
 ### Language exports
 
@@ -2711,11 +2770,7 @@ Notation in the tables:
 |---|---|---|
 | `tw:realloc` | `(ptr old, size old, align, size new) -> ptr` | linear memory configured |
 | `tw:free` | `(ptr, size, align)` | linear memory configured |
-| `tw:table/alloc` | `(i32 n) -> i32 base` | externref table used |
-| `tw:table/free` | `(i32 base, i32 n)` | externref table used |
 | `memory` | memory | linear memory configured |
-| `tw:table` | table `externref` | externref table used |
-| `tw:table/stack_base`, `tw:table/const_base`, `tw:table/heap_base` | global: immutable `i32` | `tw:table` exported (§14) |
 | `tw:terminated` | global: immutable `ptr` address (linear memory) or mutable `i32` state (GC, no memory) | termination flag option |
 | `tw:loop/tick` | `(i32 loop, i32 max) -> i32` | async used |
 | `tw:loop/next_sleep` | `(i32 loop) -> W(u53?)` | async used |

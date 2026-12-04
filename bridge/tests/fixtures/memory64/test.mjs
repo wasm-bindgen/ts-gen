@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Request {}
 class Probe {}
@@ -13,7 +13,7 @@ Probe.prototype.fill = function (view) {
 };
 Object.assign(globalThis, { Request, Probe });
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -73,10 +73,10 @@ L.balanced(() => {
   const d = L.dv();
   const o = Number(rp);
   assert.equal(d.getUint32(o, true), 9);
-  assert.equal(L.ex["tw:table"].get(rx), r);
+  assert.equal(L.ex["test:table"].get(rx), r);
   L.takeStr(d.getBigUint64(o + 4, true), d.getBigUint64(o + 12, true));
   L.take(rp, rl, 20, 8);
-  L.ex["tw:table/free"](rx, 1);
+  L.ex["test:tfree"](rx, 1);
 });
 
 // A null array's table base stays an i32.

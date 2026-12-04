@@ -1,0 +1,1 @@
+the bridge module exports its allocator records as test:rb (the records' base in `memory`), test:qhead and test:mask

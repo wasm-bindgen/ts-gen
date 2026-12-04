@@ -202,8 +202,14 @@ fn str_carrier(c: StrCarrier) -> String {
     }
 }
 
-fn wire(w: &[ValType]) -> Json {
-    Json::Arr(w.iter().map(|v| Json::str(v.to_string())).collect())
+/// Wire values as the language declares them: under `refs = index` a
+/// reference is an `i32` slot (§13).
+fn wire(l: &Layouts<'_>, w: &[ValType]) -> Json {
+    Json::Arr(
+        w.iter()
+            .map(|v| Json::str(l.lang_val(v).to_string()))
+            .collect(),
+    )
 }
 
 fn import(i: protocol::Import) -> Json {
@@ -222,9 +228,9 @@ fn boxing(l: &Layouts<'_>, ty: &str, r: crate::layout::Result<Repr>) -> (Json, J
             .map(|c| {
                 Json::obj()
                     .set("import", import(i))
-                    .set("params", wire(&c.ty.params))
-                    .set("results", wire(&c.ty.results))
-                    .set("spill", wire(&c.spill))
+                    .set("params", wire(l, &c.ty.params))
+                    .set("results", wire(l, &c.ty.results))
+                    .set("spill", wire(l, &c.spill))
                     .done()
             })
             .unwrap_or(Json::Null)
@@ -764,9 +770,9 @@ fn signature(l: &Layouts<'_>, s: &Signature) -> crate::layout::Result<Json> {
         .set(
             "core",
             Json::obj()
-                .set("params", wire(&core.ty.params))
-                .set("results", wire(&core.ty.results))
-                .set("spill", wire(&core.spill))
+                .set("params", wire(l, &core.ty.params))
+                .set("results", wire(l, &core.ty.results))
+                .set("spill", wire(l, &core.spill))
                 .done(),
         )
         .done())
@@ -802,7 +808,7 @@ fn position(l: &Layouts<'_>, p: &Position) -> Json {
     // The function value of its own operation: its wire only, since its
     // repr is the one being described.
     if matches!(p.role, Pos::Env | Pos::Callee) {
-        return o.set("wire", wire(&p.wire)).done();
+        return o.set("wire", wire(l, &p.wire)).done();
     }
     o.set("repr", repr(l, &p.repr)).done()
 }
@@ -895,7 +901,7 @@ fn arg_params(a: &TypeArg, out: &mut Vec<String>) {
 
 /// A type's layout: its canonical spelling, its wire values, and what it is.
 pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
-    let w = l.wire(r).map(|w| wire(&w)).unwrap_or(Json::Null);
+    let w = l.wire(r).map(|w| wire(l, &w)).unwrap_or(Json::Null);
     let o = Json::obj().set("ty", Json::str(&r.ty)).set("wire", w);
     let nullable = |o: Obj, n: bool| o.set("nullable", Json::Bool(n));
     match &r.kind {
@@ -1124,7 +1130,7 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
             .done(),
         Shape::Payload { slots } => Json::obj()
             .set("kind", Json::str("payload"))
-            .set("slots", wire(slots))
+            .set("slots", wire(l, slots))
             .done(),
     };
     let arms = e

@@ -244,7 +244,7 @@ async function run(variant, shape, seed, rounds) {
   globalThis.produce = () => next;
   const wasm = (hex) => new WebAssembly.Module(Buffer.from(hex, "hex"));
   const ex = mod.instantiate(wasm(variant.lang), wasm(variant.bridge)).exports;
-  const live = () => [ex["test:live"](), ex["test:bytes"](), ex["test:tlive"]()].join(" ");
+  const live = () => [ex["test:live"](), ex["test:bytes"](), mod.tableLive()].join(" ");
   const rng = prng(seed);
   // Sends `v`, which comes back as `want`, or where it isn't of the type
   // is a `TypeError` when validated: what the export takes unless

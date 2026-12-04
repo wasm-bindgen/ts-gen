@@ -1,4 +1,4 @@
-import { assert } from "./harness.mjs";
+import { assert, bridge } from "./harness.mjs";
 
 class Probe {
   triple() {
@@ -20,7 +20,7 @@ class Probe {
 }
 globalThis.Probe = Probe;
 
-const { instantiate, util, scratchUse, spillEmpty } = await import("./bridge.js");
+const { instantiate, util, scratchUse, spillEmpty } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 

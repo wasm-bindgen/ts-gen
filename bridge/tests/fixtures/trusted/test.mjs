@@ -1,5 +1,5 @@
 import { registerHooks } from "node:module";
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 // Node has no `cloudflare:` modules, and the package and URL load from here.
 const local = {
@@ -29,7 +29,7 @@ for (const m of ["on", "both", "mixed"]) {
 const Keys = { echo: () => Keys.next };
 Object.assign(globalThis, { Request, Probe, Keys });
 
-const { instantiate, app } = await import("./bridge.js");
+const { instantiate, app } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -174,7 +174,7 @@ const err = L.ex["tag:err"];
   await tick();
   assert.throws(
     () => L.call("future:get<i8>", waiting),
-    (e) => e instanceof WebAssembly.Exception && e.is(err) && /i8/.test(e.getArg(err, 1)),
+    (e) => e instanceof WebAssembly.Exception && e.is(err) && /i8/.test(L.message(e, err)),
   );
   app.wait(Promise.resolve(7));
   await tick();

@@ -1,4 +1,4 @@
-import { assert } from "./harness.mjs";
+import { assert, bridge } from "./harness.mjs";
 
 class Kv {
   constructor() {
@@ -15,7 +15,7 @@ for (const m of ["get", "raw", "name", "nameRaw"]) {
 }
 globalThis.Kv = Kv;
 
-const { instantiate, scratchUse } = await import("./bridge.js");
+const { instantiate, scratchUse } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const ex = instantiate(compile("lang.wasm"), compile("bridge.wasm")).exports;

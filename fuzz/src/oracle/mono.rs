@@ -337,7 +337,7 @@ fn mono(src: &mut Source) -> Result<(), Failure> {
         if let (Role::Import(module), Ok(core)) = (&k.role, wl.lang_core(&out.core())) {
             let owner: Vec<&str> = k.owner.iter().map(|c| c.name.as_str()).collect();
             let key = keys.member(&owner, k.owner.is_some(), k.member, &given, &k.cx);
-            variants.typed(profile.name(module), &key, &core.ty);
+            variants.typed(profile.name(module), &key, &wl.lang_ty(&core.ty));
         }
         match l.member(k, &[]) {
             Ok(erased) if refined(&erased, &mono) => {}

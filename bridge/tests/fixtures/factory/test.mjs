@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Probe {
   str(v) {
@@ -7,7 +7,7 @@ class Probe {
 }
 globalThis.Probe = Probe;
 
-const mod = await import("./bridge.js");
+const mod = await bridge();
 assert.deepEqual(Object.keys(mod), ["createBridge"]);
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
@@ -24,7 +24,7 @@ const make = (k) => {
     // frees it as its own.
     "util.len(str)": (p, n) => L.take(p, n).length + k,
   };
-  L = lang(b.instantiate(language, bridgeModule, { "test:impl": impl }));
+  L = lang(b.instantiate(language, bridgeModule, { "test:impl": impl }), {}, b.tableLive);
   return { b, L };
 };
 const one = make(1);

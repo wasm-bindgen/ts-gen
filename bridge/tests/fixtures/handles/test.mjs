@@ -1,4 +1,4 @@
-import { assert, lang, collect } from "./harness.mjs";
+import { assert, lang, collect, bridge } from "./harness.mjs";
 
 class Base {
   constructor() {
@@ -39,7 +39,7 @@ class Mode {
 class Plain {}
 Object.assign(globalThis, { Base, Needy, Target, Mode, Plain });
 
-const { instantiate, Counter, Sub, Orphan, Dual, Rest, util, version } = await import("./bridge.js");
+const { instantiate, Counter, Sub, Orphan, Dual, Rest, util, version } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 
@@ -72,7 +72,7 @@ const impl = {
   "Counter#pick(u32)": () => L.own("num"),
   "Counter#pick(str)": (self, h, p, len) => (L.take(p, len), L.own("str")),
   "Counter#fail()": () => {
-    throw new WebAssembly.Exception(L.ex["tag:KvError"], [2, "missing"]);
+    throw new WebAssembly.Exception(L.ex["tag:KvError"], L.payload(2, "missing"));
   },
   // A base-less class is constructed natively.
   "Counter.zero()": () => (objs.zero ??= alloc({ n: 0 })),
@@ -302,7 +302,7 @@ for (const [key, wire] of [["listenOpt(fn(u32)?)", [324]], ["listenBoth(fn(u32)?
 }
 
 // Callbacks share the entry error membrane.
-thrown = new WebAssembly.Exception(L.ex["tag:KvError"], [3, "coded"]);
+thrown = new WebAssembly.Exception(L.ex["tag:KvError"], L.payload(3, "coded"));
 L.call("Target#listen(fn(u32))", t, 316);
 assert.throws(() => t.listened(1), (e) => e instanceof RangeError && e.code === 7 && e.message === "coded");
 thrown = null;

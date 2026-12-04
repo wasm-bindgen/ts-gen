@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Util {
   static first(xs) {
@@ -20,7 +20,7 @@ class Shape {
 }
 Object.assign(globalThis, { Util, Bag, Shape });
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -56,9 +56,9 @@ assert.deepEqual(L.call("Util.first<u32>(arr<T>)", xs, 2), [1, 5]);
 const [p0, p1, flag] = L.call("Util.pair<str,bool>(A,B)", ...L.str("s"), 1);
 assert.equal(L.takeStr(p0, p1), "s");
 assert.equal(flag, 1);
-const xb = L.ex["tw:table/alloc"](2);
-L.ex["tw:table"].set(xb, "e0");
-L.ex["tw:table"].set(xb + 1, 9);
+const xb = L.ex["test:talloc"](2);
+L.ex["test:table"].set(xb, "e0");
+L.ex["test:table"].set(xb + 1, 9);
 assert.equal(L.call("Util.first(arr<T>)", xb, 2), "e0");
 
 const b = new Bag();

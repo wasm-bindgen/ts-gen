@@ -263,17 +263,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   f(): Unit?!;               // "`unit?` isn't a type"
   ```
 
-* **A table under `results = single`**
-  ([#272](https://github.com/wasm-bindgen/ts-gen/issues/272)).
-  The bridge defines `tw:table` for
-  its spill and the language must not export one, but a conversion that
-  keeps references in the table asks the language to export it. The
-  oracles take that request as the profile's limit:
-
-  ```ts
-  f(a: arr<Any>);            // `all-linear, results = single`: "it must export `tw:table`"
-  ```
-
 * **A function the language gives a box, a future or an enum**
   ([#275](https://github.com/wasm-bindgen/ts-gen/issues/275), [#276](https://github.com/wasm-bindgen/ts-gen/issues/276)).
   `names-link` leaves out the `box` of a host box holding a function

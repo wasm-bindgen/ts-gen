@@ -1,6 +1,6 @@
-import { assert } from "./harness.mjs";
+import { assert, bridge } from "./harness.mjs";
 
-const { instantiate, util } = await import("./bridge.js");
+const { instantiate, util } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const called = [];

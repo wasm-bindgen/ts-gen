@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Probe {}
 for (const m of ["str", "optStr", "strs", "rows", "body", "pair"]) {
@@ -9,7 +9,7 @@ for (const m of ["str", "optStr", "strs", "rows", "body", "pair"]) {
 }
 globalThis.Probe = Probe;
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -18,7 +18,7 @@ const call = (key, next, ...wire) => {
   p.next = next;
   return L.call(key, p, ...wire);
 };
-const table = L.ex["tw:table"];
+const table = L.ex["test:table"];
 
 // Strings cross as JS strings (externref), lone surrogates intact.
 assert.equal(call("Probe#str(str)", (v) => v + "!", "a\ud800"), "a\ud800!");
@@ -34,7 +34,7 @@ L.balanced(() => {
   assert.deepEqual([table.get(base), table.get(base + 1)], ["x", "y"]);
   call("Probe#strs(arr<str>)", [], base, len);
   assert.deepEqual(p.seen, ["x", "y"]);
-  L.ex["tw:table/free"](base, len);
+  L.ex["test:tfree"](base, len);
 });
 L.balanced(() => L.throwsType(() => call("Probe#strs(arr<str>)", ["x", 1], 0, 0)));
 
@@ -44,7 +44,7 @@ L.balanced(() => {
   assert.equal(L.dv().getUint32(ptr + 4, true), 2);
   assert.equal(table.get(base + 1), "b");
   L.take(ptr, len, 4, 4);
-  L.ex["tw:table/free"](base, len);
+  L.ex["test:tfree"](base, len);
 });
 
 // An enum's str slot is an externref.

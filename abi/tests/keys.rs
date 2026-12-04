@@ -396,10 +396,7 @@ fn protocol_names() {
     let exports = [
         protocol::REALLOC,
         protocol::FREE,
-        protocol::TABLE_ALLOC,
-        protocol::TABLE_FREE,
         protocol::MEMORY,
-        protocol::TABLE,
         protocol::TERMINATED,
         protocol::LOOP_TICK,
         protocol::LOOP_NEXT_SLEEP,
@@ -410,16 +407,16 @@ fn protocol_names() {
         [
             "tw:realloc",
             "tw:free",
-            "tw:table/alloc",
-            "tw:table/free",
             "memory",
-            "tw:table",
             "tw:terminated",
             "tw:loop/tick",
             "tw:loop/next_sleep",
             "tw:future/wake",
         ]
     );
+    // The bridge defines the table; the language imports it.
+    assert_eq!(protocol::table_alloc(), i("tw:table", "alloc"));
+    assert_eq!(protocol::table_free(), i("tw:table", "free"));
     assert_eq!(protocol::FutureState::Rejected as i32, 2);
     assert_eq!(protocol::TICK_BUDGET, 64);
 }

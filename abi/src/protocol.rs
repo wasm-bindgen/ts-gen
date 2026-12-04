@@ -49,16 +49,23 @@ pub const ERR: &str = "tw:err";
 
 pub const REALLOC: &str = "tw:realloc";
 pub const FREE: &str = "tw:free";
-pub const TABLE_ALLOC: &str = "tw:table/alloc";
-pub const TABLE_FREE: &str = "tw:table/free";
 pub const MEMORY: &str = "memory";
+/// The externref table's import module (§14). The bridge defines the
+/// table, its bases and its allocator, and the language imports them.
 pub const TABLE: &str = "tw:table";
+/// The prefix of the names the language once exported for the table.
+pub const TABLE_GROUP: &str = "tw:table/";
+/// `("tw:table", "table")`: the `externref` table.
+pub const TABLE_TABLE: &str = "table";
 /// The table's index ranges, `0..stack_base..const_base..heap_base..`, as
-/// immutable `i32` globals exported beside the table by whichever side
-/// defines it (§14).
-pub const TABLE_STACK_BASE: &str = "tw:table/stack_base";
-pub const TABLE_CONST_BASE: &str = "tw:table/const_base";
-pub const TABLE_HEAP_BASE: &str = "tw:table/heap_base";
+/// immutable `i32` globals (§14).
+pub const TABLE_STACK_BASE: &str = "stack_base";
+pub const TABLE_CONST_BASE: &str = "const_base";
+pub const TABLE_HEAP_BASE: &str = "heap_base";
+/// `(i32 n) -> i32 base`: `n` consecutive slots from `heap_base` on.
+pub const TABLE_ALLOC: &str = "alloc";
+/// `(i32 base, i32 n)`: clears the slots and frees them.
+pub const TABLE_FREE: &str = "free";
 pub const TERMINATED: &str = "tw:terminated";
 pub const LOOP_TICK: &str = "tw:loop/tick";
 pub const LOOP_NEXT_SLEEP: &str = "tw:loop/next_sleep";
@@ -138,6 +145,14 @@ pub fn arr_get(t: &str) -> Import {
 /// The tag of an enum used in `throws`; `err` for the built-in.
 pub fn tag(e: &str) -> Import {
     Import::new(TAG, e)
+}
+
+pub fn table_alloc() -> Import {
+    Import::new(TABLE, TABLE_ALLOC)
+}
+
+pub fn table_free() -> Import {
+    Import::new(TABLE, TABLE_FREE)
 }
 
 /// The spill value types, by their `tw:ret` names.

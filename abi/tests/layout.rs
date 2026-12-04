@@ -904,7 +904,9 @@ fn protocol_operations() {
     );
     assert_eq!(op(&m64, None, "tw:free"), "(i64, i64, i64)");
     assert_eq!(op(&gc, None, "tw:realloc"), "none");
-    assert_eq!(op(&m64, None, "tw:table/alloc"), "(i32) -> (i32)");
+    assert_eq!(op(&m64, Some("tw:table"), "alloc"), "(i32) -> (i32)");
+    assert_eq!(op(&m64, Some("tw:table"), "free"), "(i32, i32)");
+    assert_eq!(op(&m64, None, "tw:table/alloc"), "none");
     assert_eq!(op(&lin, None, "tw:loop/tick"), "(i32, i32) -> (i32)");
     assert_eq!(op(&lin, None, "tw:loop/next_sleep"), "(i32) -> (i64)");
     assert_eq!(op(&lin, Some("tw:future"), "state"), "(externref) -> (i32)");

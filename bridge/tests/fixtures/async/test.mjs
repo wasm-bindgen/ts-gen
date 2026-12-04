@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Api {
   fetch() {
@@ -34,7 +34,7 @@ class Api {
 }
 globalThis.Api = Api;
 
-const { instantiate, app } = await import("./bridge.js");
+const { instantiate, app } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -78,8 +78,8 @@ const api = new Api();
 const state = (f) => L.call("future:state", f);
 // Futures as the language's `arr<Any>`: `[base, len]` in its table.
 const refs = (fs) => {
-  const base = L.ex["tw:table/alloc"](fs.length);
-  fs.forEach((f, i) => L.ex["tw:table"].set(base + i, f));
+  const base = L.ex["test:talloc"](fs.length);
+  fs.forEach((f, i) => L.ex["test:table"].set(base + i, f));
   return [base, fs.length];
 };
 const states = (fs) => [...L.take(...L.call("future:states", ...refs(fs)))];
@@ -89,7 +89,7 @@ const unlistenList = (fs, w) => L.call("future:remove_listener_list", ...refs(fs
 const err = L.ex["tag:err"];
 const fetchError = L.ex["tag:FetchError"];
 // A read's failure, thrown to the future's `E` with its message.
-const thrown = (tag, re) => (e) => e instanceof WebAssembly.Exception && e.is(tag) && re.test(e.getArg(tag, 1));
+const thrown = (tag, re) => (e) => e instanceof WebAssembly.Exception && e.is(tag) && re.test(L.message(e, tag));
 
 // A JS promise as a future: its state, its wake, and its value.
 let resolve;

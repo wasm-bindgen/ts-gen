@@ -18,7 +18,7 @@ use ts_gen_abi::layout::{
     ArmLayout, EnumLayout, Host, Kind, Layouts, Lend, Origin, Pos, Position, Repr, ScalarNull,
     Shape, Signature,
 };
-use ts_gen_abi::profile::{BoxNone, Carrier, Encoding, StrCarrier, Throws, Validation};
+use ts_gen_abi::profile::{BoxNone, Carrier, Encoding, Refs, StrCarrier, Throws, Validation};
 use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 use ts_gen_abi::text;
 
@@ -163,6 +163,10 @@ pub struct Glue<'a, 'b> {
     nullable: HashSet<String>,
     /// Whether an `arr<str>` lowers through the bridge's `allocn`.
     pub allocn: bool,
+    /// Whether the glue allocates or frees slots of the language's table.
+    pub talloc: bool,
+    /// Whether the glue hands the language slots it owns.
+    pub lang_slots: bool,
     /// The GC values the bridge module converts in and out of the
     /// language's table (`$B.c{i}`, `$B.d{i}`).
     pub convs: Vec<Repr>,
@@ -367,6 +371,8 @@ impl<'a, 'b> Glue<'a, 'b> {
             ret_used: false,
             nullable: HashSet::new(),
             allocn: false,
+            talloc: false,
+            lang_slots: false,
             convs: Vec::new(),
             lang_exports: Vec::new(),
             mono_targs: HashMap::new(),
@@ -1754,6 +1760,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                 out.push(g.wire_ptr(s, "p"));
             }
             if e.refs > 0 {
+                g.talloc |= s == Space::Lang;
+                g.lang_slots |= s == Space::Lang;
                 b.line(format!(
                     "const x0 = n ? {}.talloc(n * {}, cx) : 0;",
                     s.js(),
@@ -2793,7 +2801,14 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let map = self.error_map(e)?;
                     let tag = self.tag_var(e);
                     b.line("if (e instanceof WebAssembly.Exception) throw e;");
-                    b.line(format!("throw new WebAssembly.Exception({tag}, {map}(e));"));
+                    if self.l.profile.refs == Refs::Index {
+                        // The message in a slot the language owns (§13).
+                        b.line(format!("const t = {map}(e);"));
+                        b.line("t[1] = $B.tput(t[1]);");
+                        b.line(format!("throw new WebAssembly.Exception({tag}, t);"));
+                    } else {
+                        b.line(format!("throw new WebAssembly.Exception({tag}, {map}(e));"));
+                    }
                 }
                 _ => b.line("throw e;"),
             }
