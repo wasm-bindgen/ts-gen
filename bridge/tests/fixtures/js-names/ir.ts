@@ -34,8 +34,25 @@ module "./host.mjs" {
       static make(): in_;
     }
   }
-  export { Unit_ as Unit };
+
+  // A value named as a type takes another IR name (§4), and the export
+  // list names it by its JS name.
+  interface Item {}
+  @js(name = "Item")
+  get item(): u32;
+  @js(name = "pick", args = ("a"))
+  pickA(): u32;
+  @js(name = "pick", args = ("b"))
+  pickB(): u32;
+
+  export { Unit_ as Unit, Item, pick };
 }
+
+interface Reply {}
+@js(name = "Reply")
+get reply(): u32;
+@js(name = "Reply")
+export reply(n: u32): u32;
 
 @js(name = "Arr")
 export class Arr_ {

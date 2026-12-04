@@ -96,6 +96,39 @@ fn type_names_are_unique_in_a_scope() {
 }
 
 #[test]
+fn a_name_is_a_type_or_a_value_in_a_scope() {
+    ok("interface A {}\n@js(name = \"A\") get a(): A;");
+    ok("class A {}\nnamespace A { f(); }\nnamespace n { A(); }");
+    ok("class A { A(); static get A(): A; }");
+    ok("interface A {}\n@js(name = \"A\") export a(): A;");
+    for value in ["get A(): A;", "set A(value: A);", "A();", "export A();"] {
+        for ty in [
+            "class A {}",
+            "interface A {}",
+            "enum A { @js(\"a\") X; }",
+            "type A = str;",
+        ] {
+            bad(
+                &format!("{ty}\n{value}"),
+                "`A` is both a type and a value here",
+            );
+        }
+    }
+    bad(
+        "namespace n { get A(): A; interface A {} }",
+        "`A` is both a type and a value here",
+    );
+    bad(
+        "module \"m\" { interface A {} A(); export { A }; }",
+        "`A` is both a type and a value here",
+    );
+    bad(
+        "interface A {}\n@js(name = \"a\") get A(): A;",
+        "`A` is both a type and a value here",
+    );
+}
+
+#[test]
 fn paths_resolve() {
     ok("class A {}\nnamespace n { class B { f(a: A): B; } }");
     ok("module \"m\" { class C {} export { C }; }\nclass D { f(c: \"m\".C); }");

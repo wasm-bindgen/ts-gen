@@ -1011,3 +1011,144 @@ interface Bag { whole: Whole; generic: Generic; }
         );
     }
 }
+
+#[test]
+fn a_value_named_as_a_type_takes_its_lower_camel_name() {
+    let text = ir("
+interface Cloudflare { version: string; }
+declare const Cloudflare: Cloudflare;
+interface URL { href: string; }
+declare const URL: URL;
+interface Make { made: boolean; }
+declare function Make(n: number): Make;
+type Filter = ((n: number) => number) | { accept(n: number): number };
+declare var Filter: { readonly SKIP: 1 };
+declare function walk(filter: Filter): void;
+");
+    assert_lines(
+        &text,
+        &[
+            "interface Cloudflare {",
+            "@js(name = \"Cloudflare\")",
+            "get cloudflare(): Cloudflare;",
+            "@js(name = \"URL\")",
+            "get url(): URL;",
+            "@js(name = \"Make\")",
+            "make(n: f64): Make throws;",
+            "enum Filter {",
+            "@js(name = \"Filter\")",
+            "get filter(): Filter2;",
+            "@js(name = \"Filter\")",
+            "set filter(value: Filter2);",
+        ],
+    );
+    for value in ["get Cloudflare(", "get URL(", "Make(", "get Filter("] {
+        assert!(!text.lines().any(|l| l.starts_with(value)), "{text}");
+    }
+}
+
+#[test]
+fn a_renamed_value_is_numbered_past_a_taken_name() {
+    let text = ir("
+interface Env { name: string; }
+declare const Env: Env;
+declare const env: string;
+interface Ctx { id: number; }
+interface ctx { id: number; }
+declare const Ctx: Ctx;
+interface lower { id: number; }
+declare const lower: lower;
+interface Api { id: number; }
+declare const Api: Api;
+declare namespace api { function call(): void; }
+");
+    assert_lines(
+        &text,
+        &[
+            "get env(): str;",
+            "@js(name = \"Env\")",
+            "get env2(): Env;",
+            "@js(name = \"Ctx\")",
+            "get ctx2(): Ctx;",
+            "@js(name = \"lower\")",
+            "get lower2(): lower;",
+            "@js(name = \"Api\")",
+            "get api2(): Api;",
+            "namespace api {",
+        ],
+    );
+}
+
+#[test]
+fn a_getter_and_setter_of_one_value_take_one_name() {
+    let text = ir("
+interface Config { depth: number; }
+declare var Config: Config;
+");
+    let at = text.find("@js(name = \"Config\")").expect(&text);
+    assert!(
+        text[at..].starts_with(
+            "@js(name = \"Config\")\nget config(): Config;\n@js(name = \"Config\")\nset config(value: Config);\n"
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_value_is_renamed_in_the_scope_that_declares_its_type() {
+    let text = ir("
+declare namespace shapes {
+  interface Thing { id: number; }
+  const Thing: Thing;
+  const Other: Thing;
+}
+declare const Thing: string;
+declare module \"m\" {
+  export interface Item { id: number; }
+  export const Item: Item;
+}
+interface Space { id: number; }
+declare namespace Space { function make(): Space; }
+");
+    assert_lines(
+        &text,
+        &[
+            "  @js(name = \"Thing\")",
+            "  get thing(): Thing;",
+            "  get Other(): Thing;",
+            "get Thing(): str;",
+            "  @js(name = \"Item\")",
+            "  get item(): Item;",
+            "  export { Item };",
+            "interface Space {",
+            "namespace Space {",
+            "  make(): Space throws;",
+        ],
+    );
+}
+
+#[test]
+fn a_provided_value_named_as_a_type_takes_its_lower_camel_name() {
+    let text = ir_providing(
+        "
+interface Reply { text: string; }
+declare const Counter: number;
+",
+        "
+export declare function Reply(text: string): Reply;
+export declare class Counter { constructor(); }
+export declare const api: { Reply(text: string): Reply };
+",
+    );
+    assert_lines(
+        &text,
+        &[
+            "@js(name = \"Reply\")",
+            "export reply(text: str): Reply throws;",
+            "  Reply(text: str): Reply throws;",
+            "@js(name = \"Counter\")",
+            "get counter(): f64;",
+            "export class Counter {",
+        ],
+    );
+}

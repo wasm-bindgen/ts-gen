@@ -2531,7 +2531,7 @@ fn base_name(m: &abi::Member) -> String {
     }
 }
 
-fn rename_member(m: &mut abi::Member, to: &str) {
+pub(crate) fn rename_member(m: &mut abi::Member, to: &str) {
     let original = base_name(m);
     match &mut m.kind {
         abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => {

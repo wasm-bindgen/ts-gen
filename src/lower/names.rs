@@ -90,6 +90,12 @@ pub(crate) fn camel(s: &str) -> String {
     }
 }
 
+/// A value's name beside a type named `js`, in lower camel case:
+/// `NodeFilter` → `nodeFilter`, `URL` → `url`.
+pub(crate) fn value(js: &str) -> String {
+    escape_member(&camel(&crate::util::naming::to_pascal_case(js)))
+}
+
 /// `name`, or `name2`, `name3`, … , the first that `taken` refuses.
 pub(crate) fn unique(name: &str, mut taken: impl FnMut(&str) -> bool) -> String {
     if !taken(name) {
