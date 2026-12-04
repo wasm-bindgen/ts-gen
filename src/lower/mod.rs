@@ -22,7 +22,8 @@ use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
 use crate::context::{GlobalContext, TypeId};
-use crate::ir::{Module, ModuleContext, TypeKind};
+use crate::ir::{Module, ModuleContext, TypeKind, TypeRef, VariableDecl};
+use crate::parse::scope::ScopeId;
 use crate::provides::Provides;
 
 /// A lowered IR, with what lowering couldn't express faithfully.
@@ -133,18 +134,28 @@ pub fn lower(module: &Module, gctx: &GlobalContext) -> Lowered {
 
 /// [`lower`], configured.
 pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowered {
-    let mut l = Lowerer::new(module, gctx, opts);
-    l.index();
-    for &id in &module.types {
-        let place = Place::of(&gctx.get_type(id).module_context);
-        if !l.in_lib(id, &place) {
-            continue;
+    // A path is written before the aliases are declared, around each one
+    // that would shadow its name. An alias left out shadows nothing after
+    // all, so lowering starts over without it.
+    let mut left_out = HashMap::new();
+    loop {
+        let mut l = Lowerer::new(module, gctx, opts, &left_out);
+        l.index();
+        for &id in &module.types {
+            let place = Place::of(&gctx.get_type(id).module_context);
+            if !l.in_lib(id, &place) {
+                continue;
+            }
+            l.decl(id, &place);
         }
-        l.decl(id, &place);
+        l.emit_pulled();
+        l.provide();
+        let (renames, shadowing) = l.state_aliases();
+        if shadowing.is_empty() {
+            return l.finish(renames);
+        }
+        left_out.extend(shadowing);
     }
-    l.emit_pulled();
-    l.provide();
-    l.finish()
 }
 
 /// Makes `union` each import's parameter typed by a payload enum, for a
@@ -504,10 +515,25 @@ pub(crate) struct Lowerer<'a> {
     declared: HashSet<(Option<String>, Vec<String>)>,
     /// Where each alias is declared: a union alias's enum goes there.
     alias_places: HashMap<TypeId, Place>,
-    /// The aliases declared in the IR, each with its IR name, and their
-    /// full paths: each is a function type.
+    /// The aliases a use names, each with its IR name, and their full
+    /// paths: each is a function type.
     kept: HashMap<TypeId, String>,
     fn_aliases: HashSet<(Option<String>, Vec<String>)>,
+    /// The input's aliases, in order, each declared once every use is
+    /// lowered (IR.md §3).
+    aliases: Vec<TypeId>,
+    /// Their full paths, which a path to another declaration mustn't
+    /// resolve to.
+    aliased: HashSet<(Option<String>, Vec<String>)>,
+    /// The aliases an earlier lowering left out after writing paths
+    /// around them, each with its warning.
+    left_out: &'a HashMap<TypeId, String>,
+    /// Set while an alias's own type is lowered for its declaration.
+    stating: Option<Stating>,
+    /// The values that are the class a type alias of their name states
+    /// ([`Self::is_alias_class`]), each left out once the alias is
+    /// declared.
+    class_values: Vec<(TypeId, Place)>,
     /// The full path of every class, for namespace folding.
     classes: HashSet<(Option<String>, Vec<String>)>,
     /// Every type name used anywhere, so synthesized names stay unique
@@ -588,8 +614,26 @@ pub(crate) struct Shared {
 /// A type parameter by declaration and index.
 pub(crate) type LitParam = (Place, String, usize);
 
+/// What lowering an alias's own type for its declaration finds. The
+/// declaration adds nothing else to the IR, so its type states only what
+/// the uses already declare.
+#[derive(Default)]
+pub(crate) struct Stating {
+    /// What the type would add: an enum, a lib type's stub.
+    pub lacks: Option<String>,
+    /// The warnings of its lowering, reported once the alias is declared.
+    pub warnings: Vec<String>,
+    /// The function aliases it's the first to name, declared with it.
+    pub named: Vec<(TypeId, abi::Alias)>,
+}
+
 impl<'a> Lowerer<'a> {
-    fn new(module: &'a Module, gctx: &'a GlobalContext, opts: &'a Options) -> Self {
+    fn new(
+        module: &'a Module,
+        gctx: &'a GlobalContext,
+        opts: &'a Options,
+        left_out: &'a HashMap<TypeId, String>,
+    ) -> Self {
         Lowerer {
             module,
             gctx,
@@ -600,6 +644,11 @@ impl<'a> Lowerer<'a> {
             alias_places: HashMap::new(),
             kept: HashMap::new(),
             fn_aliases: HashSet::new(),
+            aliases: Vec::new(),
+            aliased: HashSet::new(),
+            left_out,
+            stating: None,
+            class_values: Vec::new(),
             classes: HashSet::new(),
             // A synthesized name mustn't shadow a lib's global (`Object`).
             taken: opts
@@ -646,11 +695,16 @@ impl<'a> Lowerer<'a> {
         let Some(lib) = &self.opts.lib else {
             return true;
         };
-        self.info.get(&id).is_some_and(|i| {
-            let mut path = i.place.ns.clone();
-            path.push(i.name.clone());
-            i.place.module.is_none() && lib.roots.contains(&path.join("."))
-        })
+        let (module, path) = match (self.info.get(&id), &self.gctx.get_type(id).kind) {
+            (Some(i), _) => {
+                let mut path = i.place.ns.clone();
+                path.push(i.name.clone());
+                (i.place.module.clone(), path)
+            }
+            (None, TypeKind::TypeAlias(_)) => self.alias_key(id),
+            _ => return false,
+        };
+        module.is_none() && lib.roots.contains(&path.join("."))
     }
 
     /// Whether `id`, at `place`, belongs in the output: in lib mode, a
@@ -672,9 +726,15 @@ impl<'a> Lowerer<'a> {
 
     /// In lib mode, has the enum at `key` emitted if it's outside the roots.
     pub(crate) fn pull(&mut self, key: (Option<String>, Vec<String>)) {
-        if self.opts.lib.is_some() {
-            self.pulled.insert(key);
+        let Some(lib) = &self.opts.lib else {
+            return;
+        };
+        let emitted =
+            self.pulled.contains(&key) || key.0.is_none() && lib.roots.contains(&key.1.join("."));
+        if !emitted && self.lacks(|| format!("the enum `{}`", key.1.join("."))) {
+            return;
         }
+        self.pulled.insert(key);
     }
 
     fn emit_pulled(&mut self) {
@@ -696,7 +756,9 @@ impl<'a> Lowerer<'a> {
 
     pub(crate) fn warn(&mut self, message: impl Into<String>) {
         let message = message.into();
-        if !self.diagnostics.contains(&message) {
+        if let Some(stating) = &mut self.stating {
+            stating.warnings.push(message);
+        } else if !self.diagnostics.contains(&message) {
             self.diagnostics.push(message);
         }
     }
@@ -718,6 +780,26 @@ impl<'a> Lowerer<'a> {
             self.ignored_tags.push(message.clone());
         }
         self.warn(message);
+    }
+
+    /// Whether an alias's own type is being lowered, which records `what`
+    /// the type would add to the IR instead of adding it.
+    pub(crate) fn lacks(&mut self, what: impl FnOnce() -> String) -> bool {
+        match &mut self.stating {
+            Some(stating) => {
+                stating.lacks.get_or_insert_with(what);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Run `f` lowering an alias's own type.
+    pub(crate) fn stating<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> (T, Stating) {
+        let outer = self.stating.replace(Stating::default());
+        let out = f(self);
+        let own = std::mem::replace(&mut self.stating, outer);
+        (out, own.unwrap_or_default())
     }
 
     /// Record every type declaration's IR name and place before lowering,
@@ -752,6 +834,9 @@ impl<'a> Lowerer<'a> {
             TypeKind::TsEnum(e) => &e.name,
             TypeKind::TypeAlias(_) => {
                 self.alias_places.insert(id, place.clone());
+                if self.written_alias(id) && self.is_root(id) && !self.left_out.contains_key(&id) {
+                    self.aliased.insert(self.alias_key(id));
+                }
                 return;
             }
             TypeKind::Function(_) | TypeKind::Variable(_) => return,
@@ -863,15 +948,18 @@ impl<'a> Lowerer<'a> {
                     self.push(place, abi::Decl::Member(o.member));
                 }
             }
+            TypeKind::Variable(v) if self.is_alias_class(v, decl.scope_id, place) => {
+                self.class_values.push((id, place.clone()));
+            }
             TypeKind::Variable(v) => {
                 let members = self.variable(v, decl.scope_id, place, doc, false);
                 for o in members {
                     self.push(place, abi::Decl::Member(o.member));
                 }
             }
-            // Aliases have no IR declaration: uses read through them, and a
-            // union alias becomes an enum where it's used.
-            TypeKind::TypeAlias(_) => {}
+            // Uses read through an alias, and a union alias becomes an enum
+            // where it's used, so its declaration waits for them.
+            TypeKind::TypeAlias(_) => self.aliases.push(id),
         }
     }
 
@@ -973,8 +1061,99 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    fn finish(mut self) -> Lowered {
+    /// Declare the aliases, now that every use is lowered and every other
+    /// name is settled. Returns the enums' renames, and each alias left
+    /// out that a path was written around, with its warning.
+    fn state_aliases(&mut self) -> (HashMap<String, String>, HashMap<TypeId, String>) {
         self.finish_assoc();
+        let renames = self.shared_renames();
+        let mut left = HashMap::new();
+        for id in std::mem::take(&mut self.aliases) {
+            if let Some(warning) = self.declare_alias(id) {
+                self.warn(warning.clone());
+                left.insert(id, warning);
+            }
+        }
+        left.retain(|&id, _| {
+            let key = self.alias_key(id);
+            self.aliased.contains(&key) && !self.declared.contains(&key) && self.shadows(&key)
+        });
+        for (id, place) in std::mem::take(&mut self.class_values) {
+            self.class_value(id, &place);
+        }
+        (renames, left)
+    }
+
+    /// Whether `v` is `typeof C` beside `type <v> = C` in its scope, `C` a
+    /// class: the alias states the class, and the value is the class too.
+    fn is_alias_class(&self, v: &VariableDecl, scope: ScopeId, place: &Place) -> bool {
+        let cx = types::Tcx::new(scope, place, &v.js_name);
+        let class = v
+            .type_of
+            .as_ref()
+            .and_then(|path| self.resolve_id(path, &cx));
+        let Some(class) =
+            class.filter(|&c| matches!(self.gctx.get_type(c).kind, TypeKind::Class(_)))
+        else {
+            return false;
+        };
+        self.alias_places.iter().any(|(&id, at)| {
+            let TypeKind::TypeAlias(alias) = &self.gctx.get_type(id).kind else {
+                return false;
+            };
+            at == place
+                && alias.name == v.js_name
+                && alias.type_params.is_empty()
+                && matches!(&alias.target, TypeRef::Reference { segments, generic_args }
+                    if generic_args.is_empty()
+                        && self.resolve_id(segments, &cx.at(alias.body_scope)) == Some(class))
+        })
+    }
+
+    /// Leave out a value [`Self::is_alias_class`] found, now that its alias
+    /// is declared. One whose alias is left out is lowered after all.
+    fn class_value(&mut self, id: TypeId, place: &Place) {
+        let decl = self.gctx.get_type(id);
+        let TypeKind::Variable(v) = &decl.kind else {
+            unreachable!("a variable")
+        };
+        let name = names::escape_type(&v.js_name);
+        let stated = self.container(place).synth.iter().any(|d| {
+            matches!(d, abi::Decl::Alias(a) if a.name == name && matches!(a.ty, abi::Type::Named(_)))
+        });
+        if stated {
+            let cx = types::Tcx::new(decl.scope_id, place, &v.js_name);
+            let message = format!(
+                "`{0}`: `typeof {1}` is the class the alias `{0}` names, so the value is not lowered",
+                v.js_name,
+                v.type_of.as_deref().unwrap_or_default().join(".")
+            );
+            self.unlowered(&cx, Some(&v.js_name), message);
+        } else {
+            let doc = names::doc(&decl.doc);
+            for o in self.variable(v, decl.scope_id, place, doc, false) {
+                self.push(place, abi::Decl::Member(o.member));
+            }
+        }
+    }
+
+    /// Whether an alias at `path` would shadow a declaration, or a `with`
+    /// lib's type: one named by an ending of the path, further out.
+    fn shadows(&self, (module, path): &(Option<String>, Vec<String>)) -> bool {
+        (0..path.len()).any(|at| {
+            let name = &path[at..];
+            let declared = |module: &Option<String>, ns: &[String]| {
+                let full = [ns, name].concat();
+                self.declared.contains(&(module.clone(), full))
+            };
+            let inner = module.is_some() || at > 0;
+            (0..at).any(|k| declared(module, &path[..k]))
+                || module.is_some() && declared(&None, &[])
+                || inner && self.lib_types.contains_key(&name.join("."))
+        })
+    }
+
+    fn finish(mut self, renames: HashMap<String, String>) -> Lowered {
         for (key, _) in &self.opts.bounds {
             if !self.bounds_used.contains(key) {
                 self.diagnostics.push(format!(
@@ -999,7 +1178,9 @@ impl<'a> Lowerer<'a> {
                 let es: Vec<_> = es
                     .into_iter()
                     .filter(|e| {
-                        inner.iter().any(|d| js_names(d).any(|n| n == e.name))
+                        inner
+                            .iter()
+                            .any(|d| has_value(d) && js_names(d).any(|n| n == e.name))
                             || self.new_values.contains(&(spec.clone(), e.name.clone()))
                     })
                     .collect();
@@ -1042,7 +1223,6 @@ impl<'a> Lowerer<'a> {
         let stubs = std::mem::take(&mut self.stubs);
         let arities: HashMap<&str, usize> =
             stubs.iter().map(|(n, (_, a))| (n.as_str(), *a)).collect();
-        let renames = self.shared_renames();
         walk::decls(&mut items, &mut |r| {
             if let [.., last] = r.path.segments.as_mut_slice() {
                 if let Some(new) = renames.get(last.as_str()) {
@@ -1164,6 +1344,13 @@ impl<'a> Lowerer<'a> {
         for (base, name) in std::mem::take(&mut self.qualified) {
             if freed.remove(&base) {
                 out.insert(name, base);
+            }
+        }
+        for (place, old) in self.synth.values() {
+            if let Some(new) = out.get(old) {
+                let mut path = place.ns.clone();
+                path.push(new.clone());
+                self.declared.insert((place.module.clone(), path));
             }
         }
         out
@@ -1322,6 +1509,16 @@ fn js_names(d: &abi::Decl) -> impl Iterator<Item = &str> {
         _ => None,
     });
     d.name().into_iter().chain(js)
+}
+
+/// Whether `d` is more than aliases, which are types alone: an export
+/// names a declaration with a value.
+fn has_value(d: &abi::Decl) -> bool {
+    match d {
+        abi::Decl::Alias(_) => false,
+        abi::Decl::Namespace(n) => n.items.iter().any(has_value),
+        _ => true,
+    }
 }
 
 /// A module declaration no export reaches has no JS value (IR.md §5): a

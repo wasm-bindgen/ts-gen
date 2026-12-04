@@ -3,6 +3,8 @@
 
 package fixtures.objects
 
+typealias Listing = List<ListingItem>
+
 external interface Upload : JsAny
 
 val Upload.retry: UploadRetry?

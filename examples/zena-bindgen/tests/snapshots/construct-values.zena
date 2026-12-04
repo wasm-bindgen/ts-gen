@@ -98,9 +98,9 @@ declare function __Count_count(p0: externref): f64;
 @external("remote", "Count.new(f64)", "tw, throws:err")
 declare function __Count_new(p0: f64): externref;
 
-@external("tw:js/global", "get:Num()", "tw")
-declare function __Num(): Object;
+@external("tw:js/global", "get:num()", "tw")
+declare function __num(): Object;
 
-export function Num(): Object {
-  return __Num();
+export function num(): Object {
+  return __num();
 }

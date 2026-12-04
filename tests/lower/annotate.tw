@@ -1,3 +1,5 @@
+// `type CfProperties`: `Incoming | Outgoing` takes the enum `CfProperties`, which no use declares, so the alias is not lowered
+// `type RequestInfo`: `Request<Meta, Cf> | string` is an enum for each use's type arguments, so the alias is not lowered
 ir 1;
 
 class Response {

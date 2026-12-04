@@ -1459,6 +1459,9 @@ pub struct VariableDecl {
     /// T): Rpc.Stub<T> }`. Each constructs the type it returns, `js_class`
     /// being the variable, when codegen can bind it so.
     pub constructs: Vec<FunctionDecl>,
+    /// The value its type queries, as written: `["DOMMatrix"]` of `typeof
+    /// DOMMatrix`, which `type_ref` leaves unresolved.
+    pub type_of: Option<Vec<String>>,
 }
 
 // ─── Namespace ───────────────────────────────────────────────────────

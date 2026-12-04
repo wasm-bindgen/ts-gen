@@ -33,3 +33,5 @@ interface Result<T = unit> {
 
 result(r: Result<unit>) throws;
 fetcher(f: Result<unit>) throws;
+
+type Fetcher<T = unit> = Result<T>;

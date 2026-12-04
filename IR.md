@@ -280,6 +280,34 @@ function value (§10). These are validation errors:
 * `Next<T>` outside an alias, with `T` a type parameter of the member or
   class: its back-edge has no canonical spelling to name a trampoline by.
 
+The producer declares every TypeScript alias where it's written, with its
+parameters and their defaults: `type Id = string` is `type Id = str;`, and
+`type Pair<A, B = string> = [A, B]` is `type Pair<A, B = str> = (A, B);`.
+A use names a function alias (`on(h: Handler)`) and reads through any
+other, writing the alias's type with the arguments in place, so
+`list(): Id[]` stays `list(): arr<str>`. A recursive alias that isn't a
+function type reads `Any` where it recurs: `type Tree = Tree[]` is
+`type Tree = arr<Any>;`.
+
+A union alias its uses read as an enum has no `type`: it is that enum, of
+the alias's name (§8). One that joins into a type has
+(`type Bytes = ArrayBuffer | ArrayBufferView` is `type Bytes = buffer;`).
+The declaration is all an alias adds to the IR, so the producer reports,
+and leaves out, an alias:
+
+* whose type has no IR form (a conditional type) or holds no value
+  (`never`, `void`);
+* that is a union over its own type parameters, an enum for each use's
+  arguments;
+* whose type would add an enum, or a lib type's stub, that no use
+  declares, or names a function alias that is left out;
+* whose name another declaration has.
+
+An alias is a type alone: a `module` block's export list names neither
+it nor a namespace of aliases alone. Where a declared alias shadows a
+name (§4), a path to the outer declaration is written qualified or
+rooted, as past any other declaration.
+
 ## 4. Names and containers
 
 * The IR name is the JS name, verbatim. Names the producer synthesizes are
@@ -303,6 +331,13 @@ function value (§10). These are validation errors:
   * A function the language exports is renamed the same way, and JS sees
     its JS name: `@js(name = "Reply") export reply(text: str): Reply;` has
     the Wasm export name `reply(str)`, and is the JS export `Reply`.
+  * A value named as a type alias is left out instead where both are one
+    class: the alias's type is the class `C`, without type arguments, and
+    the value's is `typeof C`. `type SVGMatrix = DOMMatrix` beside
+    `declare var SVGMatrix: typeof DOMMatrix` is `type SVGMatrix =
+    DOMMatrix;` alone: the alias names the class, and the value is that
+    class under another name. Where the alias has no declaration (§3),
+    the value keeps its getter and setter.
 
 ### Namespaces
 

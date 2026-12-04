@@ -7,7 +7,8 @@ use crate::parse::ctx::ParseCtx;
 use crate::parse::members::{create_body_scope, property_key_name};
 use crate::parse::scope::ScopeId;
 use crate::parse::types::{
-    convert_formal_params_scoped, convert_ts_type_scoped, convert_type_params,
+    collect_type_name_path, convert_formal_params_scoped, convert_ts_type_scoped,
+    convert_type_params,
 };
 use crate::util::naming::to_snake_case;
 
@@ -58,6 +59,18 @@ pub fn var_declarator_name(declarator: &VariableDeclarator<'_>) -> Option<String
         BindingPattern::BindingIdentifier(ident) => Some(ident.name.to_string()),
         _ => None,
     }
+}
+
+/// The value a declarator's `typeof a.b` type queries, as its path.
+pub fn queried_value(declarator: &VariableDeclarator<'_>) -> Option<Vec<String>> {
+    let TSType::TSTypeQuery(query) = &declarator.type_annotation.as_deref()?.type_annotation else {
+        return None;
+    };
+    if query.type_arguments.is_some() {
+        return None;
+    }
+    let (head, rest) = collect_type_name_path(query.expr_name.as_ts_type_name()?);
+    Some(std::iter::once(head).chain(rest).collect())
 }
 
 /// Extract constructor, static methods, and static properties from the

@@ -9,7 +9,9 @@ use oxc_ast::ast;
 use crate::ir;
 use crate::parse::ctx::ParseCtx;
 use crate::parse::docs::DocComments;
-use crate::parse::merge::{extract_var_members, is_class_constructor_var, var_declarator_name};
+use crate::parse::merge::{
+    extract_var_members, is_class_constructor_var, queried_value, var_declarator_name,
+};
 use crate::parse::scope::{ScopeArena, ScopeId};
 use crate::parse::types::{convert_ts_type_scoped, convert_type_params};
 use crate::util::diagnostics::DiagnosticCollector;
@@ -793,6 +795,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                             type_ref,
                             is_const,
                             constructs,
+                            type_of: queried_value(declarator),
                         }),
                         doc.clone(),
                     ));

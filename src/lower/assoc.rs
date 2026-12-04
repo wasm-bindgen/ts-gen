@@ -97,6 +97,9 @@ impl Lowerer<'_> {
         } else {
             cx.anchor.clone()
         };
+        if self.lacks(|| "an associated type".into()) {
+            return None;
+        }
         let pending = self.pending_assoc.entry(p.owner).or_default();
         let name = names::unique(&names::escape_type(&base), |n| {
             self.taken.contains(n)

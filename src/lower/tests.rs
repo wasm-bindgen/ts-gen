@@ -1152,3 +1152,254 @@ export declare const api: { Reply(text: string): Reply };
         ],
     );
 }
+
+#[test]
+fn every_alias_is_declared() {
+    let text = ir(r#"
+type Id = string;
+type Pair<A, B = string> = [A, B];
+declare class Point { x: number; }
+type Origin = Point;
+interface Box<T> { value: T; }
+type Ids = Box<Id>;
+declare namespace Geo {
+  type Path = Point[];
+  function path(): Path;
+}
+declare function list(): Id[];
+"#);
+    for decl in [
+        "\ntype Id = str;\n",
+        "\ntype Pair<A, B = str> = (A, B);\n",
+        "\ntype Origin = Point;\n",
+        "\ntype Ids = Box<Str>;\n",
+        "\n  type Path = arr<Point>;\n",
+    ] {
+        assert!(text.contains(decl), "{decl:?} is missing from\n{text}");
+    }
+    // A use reads through the alias, as before.
+    assert!(text.contains("list(): arr<str> throws;"), "{text}");
+    assert!(text.contains("path(): arr<Point> throws;"), "{text}");
+}
+
+#[test]
+fn a_path_is_rooted_past_a_declared_alias_alone() {
+    let text = ir(r#"
+declare class Point { x: number; }
+declare class Size { w: number; }
+declare class Color { c: number; }
+type Origin = Point;
+type Extent = Size;
+type Paint = Color;
+declare namespace Geo {
+  type Point = [number, number];
+  // Neither is declared, so neither shadows the class.
+  type Size<T> = T extends string ? number : boolean;
+  type Color = string | number;
+  function origin(): Origin;
+  function extent(): Extent;
+  function paint(): Paint;
+}
+"#);
+    assert!(text.contains("\n  type Point = (f64, f64);\n"), "{text}");
+    assert!(text.contains("origin(): .Point throws;"), "{text}");
+    assert!(text.contains("extent(): Size throws;"), "{text}");
+    assert!(text.contains("paint(): Color throws;"), "{text}");
+}
+
+#[test]
+fn a_global_is_rooted_past_an_alias_of_its_name() {
+    let text = ir(r#"
+type Dict = Record<string, number>;
+type Counts = Record<number, number>;
+declare namespace Scoped {
+  type Record = boolean;
+  type NumberRecord = boolean;
+  function dict(): Dict;
+  function counts(): Counts;
+}
+declare module "m" {
+  export type Record<T> = T[];
+  export function dict(): Dict;
+}
+"#);
+    assert_eq!(
+        text.matches("dict(): .Record<F64> throws;").count(),
+        2,
+        "{text}"
+    );
+    assert!(
+        text.contains("counts(): .NumberRecord<F64> throws;"),
+        "{text}"
+    );
+    assert!(text.contains("\n  type Record<T> = arr<T>;\n"), "{text}");
+}
+
+#[test]
+fn a_provided_class_is_rooted_past_an_alias_of_its_name() {
+    let (module, mut gctx) = crate::parse_source(
+        r#"
+type Shared = Registry;
+declare namespace Scoped {
+  type Registry = string;
+  function shared(): Shared;
+}
+"#,
+        None,
+    )
+    .unwrap();
+    let side = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/side/export-class.d.ts"
+    );
+    let mut provides = crate::provides::resolve(side, &module, &mut gctx).unwrap();
+    provides.fns.clear();
+    provides.classes.retain(|c| c.decl.name == "Registry");
+    let opts = Options {
+        provides,
+        ..Options::default()
+    };
+    let text = printed(&lower_with(&module, &gctx, &opts));
+    assert!(text.contains("shared(): .Registry throws;"), "{text}");
+    assert!(text.contains("\n  type Registry = str;\n"), "{text}");
+}
+
+#[test]
+fn an_alias_is_nothing_to_export() {
+    let text = ir(r#"
+declare module "m" {
+  export namespace Types { type Id = string; }
+  export function Dropped(x: never): void;
+  export type Dropped = number;
+  export function kept(): Types.Id;
+}
+"#);
+    assert!(text.contains("\n    type Id = str;\n"), "{text}");
+    assert!(text.contains("\n  type Dropped = f64;\n"), "{text}");
+    assert!(text.contains("export { kept };"), "{text}");
+}
+
+#[test]
+fn function_aliases_naming_each_other_are_declared_together() {
+    // `Ping` would add the lib's `Map`, so `Pong`, which names it, has no
+    // declaration either, whichever is written first.
+    for src in [
+        "type Ping = (pong: Pong, seen: Map<string, string>) => void;
+         type Pong = (ping: Ping) => void;",
+        "type Pong = (ping: Ping) => void;
+         type Ping = (pong: Pong, seen: Map<string, string>) => void;",
+    ] {
+        let text = ir(src);
+        assert!(!text.contains("type "), "{text}");
+        let text = ir(&format!(
+            "{src} declare function seen(): Map<string, string>;"
+        ));
+        assert!(
+            text.contains("type Ping = fn(Pong, Map<Str, Str>);"),
+            "{text}"
+        );
+        assert!(text.contains("type Pong = fn(Ping);"), "{text}");
+    }
+}
+
+#[test]
+fn a_value_naming_its_aliass_class_is_dropped() {
+    let lowered = {
+        let (module, gctx) = crate::parse_source(
+            "
+interface DOMMatrix { a: number; }
+declare var DOMMatrix: { prototype: DOMMatrix; new(): DOMMatrix };
+declare class Rect { constructor(); }
+type SVGMatrix = DOMMatrix;
+declare var SVGMatrix: typeof DOMMatrix;
+declare namespace svg {
+  type Box = Rect;
+  const Box: typeof Rect;
+}
+type Other = DOMMatrix;
+declare var Other: typeof Rect;
+type Proto = DOMMatrix;
+declare const Proto: { prototype: DOMMatrix };
+type Listed = DOMMatrix[];
+declare var Listed: typeof DOMMatrix;
+declare var Lone: typeof DOMMatrix;
+",
+            None,
+        )
+        .unwrap();
+        lower(&module, &gctx)
+    };
+    let text = printed(&lowered);
+    assert_lines(
+        &text,
+        &[
+            "type SVGMatrix = DOMMatrix;",
+            "  type Box = Rect;",
+            "type Other = DOMMatrix;",
+            "@js(name = \"Other\")",
+            "get other(): Any;",
+            "set other(value: Any);",
+            "get proto(): Proto2;",
+            "type Listed = arr<DOMMatrix>;",
+            "get listed(): Any;",
+            "get Lone(): Any;",
+        ],
+    );
+    for value in ["SVGMatrix(", "svgMatrix(", "Box(", "box("] {
+        assert!(!text.contains(value), "`{value}` in\n{text}");
+    }
+    let dropped: Vec<(String, Option<&str>)> = lowered
+        .unlowered
+        .iter()
+        .map(|u| (u.owner.path.join("."), u.name.as_deref()))
+        .collect();
+    assert_eq!(
+        dropped,
+        [
+            (String::new(), Some("SVGMatrix")),
+            ("svg".to_string(), Some("Box"))
+        ]
+    );
+    let typeofs = |name: &str| {
+        let at = format!("`{name}`: `typeof query` has no IR type");
+        lowered.diagnostics.iter().any(|d| d.starts_with(&at))
+    };
+    assert!(
+        typeofs("Lone") && !typeofs("SVGMatrix"),
+        "{:#?}",
+        lowered.diagnostics
+    );
+}
+
+#[test]
+fn a_value_keeps_its_accessors_where_its_alias_is_left_out() {
+    // The lib's `Blob` has the alias's name, so there is no alias to
+    // stand for the value.
+    let (module, gctx) = crate::parse_source("declare class Blob { size: number; }", None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: vec!["Blob".to_string()],
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    let (module, gctx) = crate::parse_source(
+        "
+declare class Mine { constructor(); }
+type Blob = Mine;
+declare var Blob: typeof Mine;
+",
+        None,
+    )
+    .unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let text = ts_gen_abi::text::print(&lowered.ir);
+    assert!(!text.contains("type Blob"), "{text}");
+    assert_lines(&text, &["get Blob(): Any;", "set Blob(value: Any);"]);
+    assert!(lowered.unlowered.is_empty(), "{:?}", lowered.unlowered);
+}

@@ -3,6 +3,8 @@
 
 package fixtures.nullability
 
+typealias MaybeSignal = Signal?
+
 external interface Init : JsAny
 
 var Init.signal: Signal?

@@ -59,9 +59,9 @@ external fun Options_set_depth_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Options_new_opts_f64(p0: Double): JsAny?
 
-/** tw:js/global get:Num() */
+/** tw:js/global get:num() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun get_Num(): JsAny?
+external fun get_num(): JsAny?
 
 /** remote Count#count() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
