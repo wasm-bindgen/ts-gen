@@ -361,7 +361,7 @@ function $f3() {
 
 // ("tw:unbox", "u8[]")
 function $f4(v) {
-  const e = v == null ? v : $bytes(v);
+  const e = v == null || v instanceof Uint8Array ? v : $bytes(v);
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -405,11 +405,75 @@ function $f6(v, w1_0) {
   const i = w1_0 >>> 0;
   if (i >= v.length) throw new TypeError("an index out of range");
   const x = v[i];
-  const e = x == null ? x : $bytes(x);
+  const e = x == null || x instanceof Uint8Array ? x : $bytes(x);
   const cx = $cx;
   const cxm = cx.n;
   try {
     const t1 = $lowerVec($L, $typed(e, Uint8Array, "u8[]"), Uint8Array, cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:unbox", "u8[]?")
+function $f7(v) {
+  const e = v == null || v instanceof Uint8Array ? v : $bytes(v);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const t1 = (e == null ? [0, -1] : $lowerVec($L, $typed(e, Uint8Array, "u8[]?"), Uint8Array, cx));
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:unboxUnchecked", "u8[]?")
+function $f8(v) {
+  const e = v == null || v instanceof Uint8Array ? v : (v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const t1 = (e == null ? [0, -1] : $lowerVec($L, e, Uint8Array, cx));
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:arr", "get<u8[]?>")
+function $f9(v, w1_0) {
+  $array(v, "Arr");
+  const i = w1_0 >>> 0;
+  if (i >= v.length) throw new TypeError("an index out of range");
+  const x = v[i];
+  const e = x == null || x instanceof Uint8Array ? x : $bytes(x);
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const t1 = (e == null ? [0, -1] : $lowerVec($L, $typed(e, Uint8Array, "u8[]?"), Uint8Array, cx));
     const t2 = t1[0];
     const t3 = t1[1];
     const ra = $ret();
@@ -474,7 +538,7 @@ export { $N0 as app };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, r4: $f4, r5: $f5, r6: $f6 },
+    "tw:glue": { r0: $f0, r1: $f1, r2: $f2, r3: $f3, r4: $f4, r5: $f5, r6: $f6, r7: $f7, r8: $f8, r9: $f9 },
   }).exports;
   $S = new $Scratch($B);
   const instance = new WebAssembly.Instance(language, {
@@ -489,12 +553,15 @@ export function instantiate(language, bridge, imports = {}) {
     },
     "tw:unbox": {
       "u8[]": $B.f4,
+      "u8[]?": $B.f7,
     },
     "tw:unboxUnchecked": {
       "u8[]": $B.f5,
+      "u8[]?": $B.f8,
     },
     "tw:arr": {
       "get<u8[]>": $B.f6,
+      "get<u8[]?>": $B.f9,
     },
   });
   $X = instance.exports;

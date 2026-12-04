@@ -1163,10 +1163,13 @@ Trusted, a value converts as a valid one does, with no test of its type:
   the value itself.
 * `T[]` copies `length` elements of the value, `arr<T>` and a tuple read
   its indices, and a `buffer` takes an `ArrayBuffer`, or a view's window.
-  A value with no `length` is empty. The value of `("tw:unbox", u8[])` is
-  read as a `buffer` is: every buffer is valid there
-  ([§11](#11-sequences-and-memory)), and reading one as its bytes is the
-  conversion, not a test.
+  A value with no `length` is empty.
+* `("tw:unbox", u8[])` takes every buffer ([§11](#11-sequences-and-memory)),
+  and reading one as its bytes is the conversion, not a test: a
+  `Uint8Array` is copied as a `u8[]` is, by its `length`, and an
+  `ArrayBuffer` or any other view gives its bytes as it does for a
+  `buffer`. A value that is neither and has no `buffer` is empty, whatever
+  its `length`.
 
 A trusted value of the wrong type is a broken contract, and what follows
 is the language's to bear: it may read a wrong value, trap, or see whatever

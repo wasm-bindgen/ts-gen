@@ -1,3 +1,6 @@
 tw:unbox u8[]
 tw:unboxUnchecked u8[]
 tw:arr get<u8[]>
+tw:unbox u8[]?
+tw:unboxUnchecked u8[]?
+tw:arr get<u8[]?>

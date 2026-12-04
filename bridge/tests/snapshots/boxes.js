@@ -652,7 +652,7 @@ function $f18(v) {
 
 // ("tw:unbox", "u8[]")
 function $f19(v) {
-  const e = v == null ? v : $bytes(v);
+  const e = v == null || v instanceof Uint8Array ? v : $bytes(v);
   const cx = $cx;
   const cxm = cx.n;
   try {

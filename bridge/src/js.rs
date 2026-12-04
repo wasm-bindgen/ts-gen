@@ -231,16 +231,13 @@ fn bytes_of(v: &str, checked: bool) -> String {
 }
 
 /// `v` as the subject of `("tw:unbox", u8[])`: any buffer as its bytes,
-/// validated or not (§11), and an empty as it is. Trusted, a `Uint8Array`
-/// is read as it is, without the cost of reading its `buffer`.
+/// validated or not (§11), and an empty as it is. A `Uint8Array` is its
+/// bytes already, read by its `length` as a `u8[]` is.
 fn unbox_bytes(v: &str, checked: bool) -> String {
-    match checked {
-        true => format!("{v} == null ? {v} : $bytes({v})"),
-        false => format!(
-            "{v} == null || {v} instanceof Uint8Array ? {v} : {}",
-            bytes_of(v, false)
-        ),
-    }
+    format!(
+        "{v} == null || {v} instanceof Uint8Array ? {v} : {}",
+        bytes_of(v, checked)
+    )
 }
 
 fn typed_array(s: Scalar) -> &'static str {
@@ -2155,7 +2152,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                 };
                 match &r.kind {
                     Kind::Vec {
-                        elem: Scalar::U8, ..
+                        elem: Scalar::U8,
+                        buffer: false,
+                        ..
                     } => {
                         b.line("const x = v[i];");
                         b.line(format!("const e = {};", unbox_bytes("x", m.checked)));
@@ -2188,7 +2187,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                 };
                 let v = match &repr.kind {
                     Kind::Vec {
-                        elem: Scalar::U8, ..
+                        elem: Scalar::U8,
+                        buffer: false,
+                        ..
                     } => {
                         b.line(format!("const e = {};", unbox_bytes("v", m.checked)));
                         "e"
