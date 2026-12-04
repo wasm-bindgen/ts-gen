@@ -157,6 +157,42 @@ fn member_keys() {
     assert_eq!(got, want);
 }
 
+#[test]
+fn object_constructor_keys() {
+    let src = r#"ir 1;
+interface Keep {
+  @js(object = { a = a, b = b })
+  new(a: str, b: str?);
+  get a(): str;
+  get b(): str?;
+}
+interface Disc {
+  @js(object = { kind = "a", id = id })
+  new a(id: str);
+  @js(object = { kind = "b" })
+  new b();
+  get kind(): str;
+  get id(): str?;
+}
+"#;
+    let ctors = |ir: &Ir| -> Vec<String> {
+        let members = Keys::new(ir).members().into_iter();
+        let ctors = members.filter(|k| matches!(k.member.kind, MemberKind::New(_)));
+        ctors.map(|k| k.key).collect()
+    };
+    let mut ir = text::parse(src).unwrap();
+    let want = ["Keep.new(str,str?)", "Disc.new:a(str)", "Disc.new:b()"];
+    assert_eq!(ctors(&ir), want);
+    // The fill is JS ABI only (§1): without `@js`, the same imports.
+    for d in &mut ir.items {
+        let Decl::Class(c) = d else { panic!() };
+        for m in &mut c.members {
+            m.meta.attrs.js.clear();
+        }
+    }
+    assert_eq!(ctors(&ir), want);
+}
+
 fn class<'a>(ir: &'a Ir, name: &str) -> &'a Class {
     ir.items
         .iter()

@@ -1649,7 +1649,7 @@ fn type_only(items: &mut Vec<abi::Decl>, exports: &[abi::ExportName]) {
                     !m.is_static
                         && match m.kind {
                             abi::MemberKind::New(_) => {
-                                m.meta.attrs.js.contains(&abi::JsEntry::Object)
+                                abi::JsEntries::object(&m.meta.attrs.js[..]).is_some()
                                     || abi::JsEntries::new_value(&m.meta.attrs.js[..]).is_some()
                             }
                             _ => true,

@@ -1128,12 +1128,12 @@ fn expand(m: abi::Member, nulls: Vec<(usize, String)>) -> Vec<(abi::Member, Vec<
         abi::JsEntry::Args(t) => Some(t),
         _ => None,
     });
-    let lit = abi::Telem::Lit(abi::Literal::Null);
+    let lit = abi::Expr::Lit(abi::Literal::Null);
     let mut null_nulls = nulls.clone();
     match template {
         Some(t) => {
             for (at, e) in t.iter_mut().enumerate() {
-                if matches!(e, abi::Telem::Param(n) if *n == name) {
+                if e.as_name() == Some(&name) {
                     *e = lit.clone();
                     null_nulls.push((at, name.clone()));
                 }
@@ -1149,7 +1149,7 @@ fn expand(m: abi::Member, nulls: Vec<(usize, String)>) -> Vec<(abi::Member, Vec<
                         null_nulls.push((at, name.clone()));
                         lit.clone()
                     }
-                    false => abi::Telem::Param(p.name.clone()),
+                    false => abi::Expr::name(&p.name),
                 })
                 .collect();
             null.meta.attrs.js.push(abi::JsEntry::Args(args));

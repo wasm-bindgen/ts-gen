@@ -195,7 +195,7 @@ pub fn overload(
             // without the `AbortSignal` it would pass.
             abi::JsEntry::Let(..) | abi::JsEntry::Cancel(_) => {}
             abi::JsEntry::Args(t) => template = Some(t),
-            abi::JsEntry::Object => return cx.unstated(|| "`@js(object)`".into()),
+            abi::JsEntry::Object(_) => return cx.unstated(|| "`@js(object)`".into()),
             abi::JsEntry::Index => return cx.unstated(|| "`@js(index)`".into()),
             abi::JsEntry::This(_) => return cx.unstated(|| "`@js(this)`".into()),
             abi::JsEntry::Super(_) => return cx.unstated(|| "`@js(super)`".into()),
@@ -222,7 +222,11 @@ pub fn overload(
     let made: Vec<(&str, TypeRef)> = template.map_or(Vec::new(), |t| {
         t.iter()
             .filter_map(|e| {
-                let abi::Telem::Fill { param, fields } = e else {
+                let abi::Expr::Fill {
+                    over: Some(param),
+                    fields,
+                } = e
+                else {
                     return None;
                 };
                 if !fields
@@ -263,25 +267,33 @@ pub fn overload(
         Some(t) => t
             .iter()
             .enumerate()
-            .filter(|(_, e)| !matches!(e, abi::Telem::Fill { param, .. } if index(param).is_none()))
+            .filter(
+                |(_, e)| !matches!(e, abi::Expr::Fill { over: Some(p), .. } if index(p).is_none()),
+            )
             .map(|(at, e)| match e {
-                abi::Telem::Param(n)
-                | abi::Telem::Spread(n)
-                | abi::Telem::Fill { param: n, .. } => index(n).map(Arg::Param),
-                abi::Telem::Lit(abi::Literal::Null) => {
+                abi::Expr::Spread(n) | abi::Expr::Fill { over: Some(n), .. } => {
+                    index(n).map(Arg::Param)
+                }
+                abi::Expr::Lit(abi::Literal::Null) => {
                     let name = nulls.iter().find(|(i, _)| *i == at);
                     Some(Arg::Null(name.map(|(_, n)| n.clone())))
                 }
-                abi::Telem::Lit(l) => Some(Arg::Lit(literal_type(l))),
-                abi::Telem::Undefined => cx.unstated(|| "an `undefined` argument".into()),
-                abi::Telem::Expr(_) => cx.unstated(|| "an argument the bridge computes".into()),
+                abi::Expr::Lit(l) => Some(Arg::Lit(literal_type(l))),
+                abi::Expr::Undefined => cx.unstated(|| "an `undefined` argument".into()),
+                e => match e.as_name() {
+                    Some(n) => index(n).map(Arg::Param),
+                    None => cx.unstated(|| "an argument the bridge computes".into()),
+                },
             })
             .collect::<Option<Vec<_>>>()?,
     };
     let fills = template.map_or(Vec::new(), |t| {
         t.iter()
             .filter_map(|e| match e {
-                abi::Telem::Fill { param, fields } => Some((index(param)?, fields)),
+                abi::Expr::Fill {
+                    over: Some(param),
+                    fields,
+                } => Some((index(param)?, fields)),
                 _ => None,
             })
             .flat_map(|(j, fields)| {
@@ -298,7 +310,7 @@ pub fn overload(
     let spread = |n: &str| {
         template.is_some_and(|t| {
             t.iter()
-                .any(|e| matches!(e, abi::Telem::Spread(s) if s == n))
+                .any(|e| matches!(e, abi::Expr::Spread(s) if s == n))
         })
     };
     // wasm-bindgen: a filled argument is absent only to be filled, with
@@ -307,7 +319,7 @@ pub fn overload(
     let filled = |n: &str| {
         template.is_some_and(|t| {
             t.iter()
-                .any(|e| matches!(e, abi::Telem::Fill { param, .. } if param == n))
+                .any(|e| matches!(e, abi::Expr::Fill { over: Some(p), .. } if p == n))
         })
     };
     let params = m
@@ -725,7 +737,7 @@ fn constant_write(m: &abi::Member) -> Option<TypeRef> {
         match e {
             abi::JsEntry::Name(_) => {}
             abi::JsEntry::Args(args) => match &args[..] {
-                [abi::Telem::Lit(l)] => lit = Some(l),
+                [abi::Expr::Lit(l)] => lit = Some(l),
                 _ => return None,
             },
             _ => return None,

@@ -16,7 +16,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::ir::{JsEntry, Literal, MemberKind, Type};
+use crate::ir::{JsEntries, Literal, MemberKind, Type};
 use crate::resolve::{Context, Symbols, TypeDecl};
 
 /// One position of a variant's JS argument list, before constants are
@@ -166,8 +166,8 @@ pub fn variant_names_with(
     names
 }
 
-/// Whether `t` is a dictionary: an interface the bridge makes with
-/// `@js(object) new()`.
+/// Whether `t` is a dictionary: an interface the bridge builds as a
+/// plain object, with an `@js(object)` constructor.
 pub fn is_dictionary(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool {
     let t = match t {
         Type::Nullable(t, _) => t,
@@ -177,9 +177,10 @@ pub fn is_dictionary(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool 
         return false;
     };
     match symbols.resolve_decl(&r.path, cx) {
-        Some((_, TypeDecl::Class(c))) => c.members.iter().any(|m| {
-            matches!(m.kind, MemberKind::New(_)) && m.meta.attrs.js.contains(&JsEntry::Object)
-        }),
+        Some((_, TypeDecl::Class(c))) => c
+            .members
+            .iter()
+            .any(|m| matches!(m.kind, MemberKind::New(_)) && m.meta.attrs.js.object().is_some()),
         _ => false,
     }
 }

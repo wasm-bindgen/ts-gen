@@ -274,7 +274,8 @@ fn js_name_of<'a>(meta: &'a abi::Meta, name: &'a str) -> &'a str {
 }
 
 fn object_new(m: &abi::Member) -> bool {
-    matches!(m.kind, abi::MemberKind::New(_)) && m.meta.attrs.js.contains(&abi::JsEntry::Object)
+    let object = |e: &abi::JsEntry| matches!(e, abi::JsEntry::Object(_));
+    matches!(m.kind, abi::MemberKind::New(_)) && m.meta.attrs.js.iter().any(object)
 }
 
 impl<'a> Builder<'a> {
@@ -672,7 +673,7 @@ impl<'a> Builder<'a> {
         let spread = |name: &str| {
             m.meta.attrs.js.args().is_some_and(|args| {
                 args.iter()
-                    .any(|a| matches!(a, abi::Telem::Spread(n) if n == name))
+                    .any(|a| matches!(a, abi::Expr::Spread(n) if n == name))
             })
         };
         m.params
@@ -1139,6 +1140,7 @@ impl<'a> Builder<'a> {
             T::Scalar(s) | T::ScalarBox(s) => scalar(*s),
             T::BigInt | T::BigIntBox => TypeRef::BigInt,
             T::Buffer => TypeRef::union([TypeRef::ident("ArrayBuffer"), TypeRef::ArrayBufferView]),
+            T::Union(arms) => TypeRef::union(arms.iter().map(r)),
             T::View { elem, .. } if **elem == T::Buffer => {
                 TypeRef::TypedSlice(pm::TypedArrayElement::U8, pm::SharedMemory::Accepted)
             }

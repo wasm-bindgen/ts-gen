@@ -949,15 +949,12 @@ impl Valid<'_, '_> {
 
     /// `@js(args = (...))` over `params`: each once, in any order, among
     /// constants, with a trailing sequence spread.
-    fn args(&mut self, params: &[Param]) -> Vec<Telem> {
-        let mut elems: Vec<Telem> = params
-            .iter()
-            .map(|p| Telem::Param(p.name.clone()))
-            .collect();
+    fn args(&mut self, params: &[Param]) -> Vec<Expr> {
+        let mut elems: Vec<Expr> = params.iter().map(|p| Expr::name(&p.name)).collect();
         let spread = match params.last() {
             Some(p) if matches!(p.ty, Type::Array(_) | Type::Vec(_)) && self.src.flip() => {
                 elems.pop();
-                Some(Telem::Spread(p.name.clone()))
+                Some(Expr::Spread(p.name.clone()))
             }
             _ => None,
         };
@@ -967,11 +964,11 @@ impl Valid<'_, '_> {
         for _ in 0..self.src.count(2) {
             let at = self.src.below(elems.len() + 1);
             let constant = match self.src.below(5) {
-                0 => Telem::Undefined,
-                1 => Telem::Lit(Literal::Null),
-                2 => Telem::Lit(Literal::Bool(self.src.flip())),
-                3 => Telem::Lit(Literal::Int(self.src.byte() as i64 - 128)),
-                _ => Telem::Lit(Literal::Str(self.fresh("k"))),
+                0 => Expr::Undefined,
+                1 => Expr::Lit(Literal::Null),
+                2 => Expr::Lit(Literal::Bool(self.src.flip())),
+                3 => Expr::Lit(Literal::Int(self.src.byte() as i64 - 128)),
+                _ => Expr::Lit(Literal::Str(self.fresh("k"))),
             };
             elems.insert(at, constant);
         }
@@ -1120,10 +1117,10 @@ impl Valid<'_, '_> {
             let (c, getter) = self.src.pick(&self.world.getters).clone();
             let ty = self.through(c, &scope);
             params.push(param("o", ty));
-            through = Some(Telem::Expr(Expr::Ref {
+            through = Some(Expr::Ref {
                 path: vec!["o".into(), getter],
                 call: None,
-            }));
+            });
         }
         let mut entries = Vec::new();
         let renamed = self.src.chance(24);
@@ -1134,11 +1131,11 @@ impl Valid<'_, '_> {
             let passed = &params[..params.len() - usize::from(through.is_some())];
             let mut elems = match kind {
                 // A setter assigns its one value.
-                MemberKind::Set(_) => vec![Telem::Param(params[0].name.clone())],
+                MemberKind::Set(_) => vec![Expr::name(&params[0].name)],
                 _ => self.args(passed),
             };
             if let Some(read) = through {
-                let spread = matches!(elems.last(), Some(Telem::Spread(_)));
+                let spread = matches!(elems.last(), Some(Expr::Spread(_)));
                 let at = self.src.below(elems.len() + 1 - usize::from(spread));
                 elems.insert(at, read);
             }
@@ -1246,7 +1243,7 @@ impl Valid<'_, '_> {
                 }
                 // A dictionary interface is made as `{}` (§6).
                 _ => Member {
-                    meta: js(vec![JsEntry::Object]),
+                    meta: js(vec![JsEntry::Object(Expr::object(Vec::new()))]),
                     export: false,
                     is_static: false,
                     kind: MemberKind::New(None),
@@ -1261,7 +1258,7 @@ impl Valid<'_, '_> {
                 let symbol = *self.src.pick(WELL_KNOWN_SYMBOLS);
                 m.meta.attrs.js.push(JsEntry::Symbol(symbol.into()));
             }
-            if !value && constructor && m.meta.attrs.js != [JsEntry::Object] {
+            if !value && constructor && m.meta.attrs.js.object().is_none() {
                 continue;
             }
             m.is_static = value && !constructor && self.src.chance(48);

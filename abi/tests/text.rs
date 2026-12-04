@@ -145,13 +145,13 @@ fn sample_reads_as_written() {
     assert_eq!(
         method(target, "padded").meta.attrs.js,
         [JsEntry::Args(vec![
-            Telem::Param("a".into()),
-            Telem::Undefined,
-            Telem::Lit(Literal::Int(1)),
-            Telem::Lit(Literal::Bool(true)),
-            Telem::Lit(Literal::Bool(false)),
-            Telem::Lit(Literal::Int(-2)),
-            Telem::Lit(Literal::Str("x".into())),
+            Expr::name("a"),
+            Expr::Undefined,
+            Expr::Lit(Literal::Int(1)),
+            Expr::Lit(Literal::Bool(true)),
+            Expr::Lit(Literal::Bool(false)),
+            Expr::Lit(Literal::Int(-2)),
+            Expr::Lit(Literal::Str("x".into())),
         ])]
     );
 
@@ -255,6 +255,40 @@ fn rest_parameters_print() {
 fn array_expressions_print() {
     let src = "ir 1;\n\n@js(let c = C.new(), args = (o? { all = C.any([o.one, c.one]), none = [] }))\nf(o: O?);\n";
     assert_eq!(text::print(&parse(src)), src);
+}
+
+#[test]
+fn object_fills_print() {
+    let src = "ir 1;\n\ninterface Keep {\n  @js(object = { a = a, \"b-c\" = b, at = [a, 1] })\n  new(a: str, b: str?);\n  @js(object = { kind = \"a\" }, let c = C.new())\n  new a();\n  @js(object)\n  new b();\n}\n";
+    assert_eq!(text::print(&parse(src)), src);
+    // `object` alone is the empty fill, and a fill may end in a comma.
+    let fills = |entry: &str| {
+        parse(&format!(
+            "ir 1;\ninterface I {{ @js({entry}) new(a: u8); }}"
+        ))
+    };
+    assert_eq!(fills("object = {}"), fills("object"));
+    assert_eq!(fills("object = { a = a, }"), fills("object = { a = a }"));
+    assert_eq!(
+        fills("args = (a? { x = 1, })"),
+        fills("args = (a? { x = 1 })")
+    );
+    assert_ne!(fills("object = { a = a }"), fills("object"));
+}
+
+#[test]
+fn one_expression_prints() {
+    // An argument, a field's value and `object` take the same forms.
+    let src = "ir 1;\n\ninterface I {\n  @js(args = ({ a = a, b = undefined }, p? { c = { d = [q? {}, undefined] } }, C.new({}, undefined), ...r))\n  f(a: u8, p: I?, q: I?, r: arr<u8>);\n  @js(object = p? { a = [a] })\n  new(p: I?, a: u8);\n  @js(object = a)\n  new a(a: u8);\n}\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let args = class(&ir, "I").members[0].meta.attrs.js.args().unwrap();
+    let fields = vec![
+        ("a".to_string(), Expr::name("a")),
+        ("b".to_string(), Expr::Undefined),
+    ];
+    assert_eq!(args[0], Expr::object(fields));
+    assert_eq!(args[3], Expr::Spread("r".into()));
 }
 
 #[test]
@@ -373,6 +407,14 @@ fn errors_are_positioned() {
         (
             "ir 1;\n@js(object)\n/// late\nf();",
             "3:1: a doc comment must come before the attributes",
+        ),
+        (
+            "ir 1;\ninterface I { @js(args = ([...a])) f(a: arr<u8>): unit; }",
+            "2:28: expected an expression, found `...`",
+        ),
+        (
+            "ir 1;\ninterface I { @js(object = { a }) new(a: u8); }",
+            "2:32: expected `=`, found `}`",
         ),
         ("ir 1;\nf(a: u8 b: u8);", "2:9: expected `)`, found `b`"),
         (

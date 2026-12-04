@@ -144,7 +144,7 @@ fn js_name(m: &Member) -> &str {
 }
 
 /// `@js(args = (...))`: the member passes a constant.
-fn args(m: &Member) -> Option<&[Telem]> {
+fn args(m: &Member) -> Option<&[Expr]> {
     m.meta.attrs.js.args()
 }
 
@@ -237,9 +237,7 @@ impl<'a> Sib<'a> {
                     e.arms.iter().map(arm).collect()
                 }
                 TypeDecl::Class(c)
-                    if c.members
-                        .iter()
-                        .any(|m| m.meta.attrs.js.contains(&JsEntry::Object)) =>
+                    if c.members.iter().any(|m| m.meta.attrs.js.object().is_some()) =>
                 {
                     let field = |m: &Member| {
                         let ps: Vec<String> = m.params.iter().map(|p| spell(&p.ty)).collect();
@@ -495,7 +493,7 @@ impl<'a> Sib<'a> {
                     };
                     arms.push(format!("{union}{}", text::print_type(&ty)));
                 }
-                ([], Some([Telem::Lit(Literal::Null)])) if but_null => {}
+                ([], Some([Expr::Lit(Literal::Null)])) if but_null => {}
                 ([], Some(args)) => arms.push(format!("{args:?}")),
                 _ => {}
             }
@@ -1106,7 +1104,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
             MemberKind::Set(_) => Form::Set,
             MemberKind::New(_) => Form::New,
         };
-        let written = m.meta.attrs.js.contains(&JsEntry::Object);
+        let written = m.meta.attrs.js.object().is_some();
         if written || gaps::setter_unlooked(form == Form::Set && owner.is_none()) {
             continue;
         }

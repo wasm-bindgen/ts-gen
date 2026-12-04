@@ -600,6 +600,41 @@ fn args_templates() {
         "@js(args = (a), args = (a)) f(a: u8);",
         "more than one `@js(args ...)`",
     );
+    // A template reads every parameter: through a path, or in a `let`.
+    bad(
+        "@js(args = (a)) f(a: u8, b: u8);",
+        "`@js(args)` never uses the parameter `b` of `f`",
+    );
+    ok("class C { new(); get one(): C; }\n@js(args = (a.one, c), let c = [b]) f(a: C, b: u8);");
+    // An argument is any expression: a new object, a class, a nested fill.
+    ok("class C { new(); }\ninterface D { @js(object) new(); set a(v: u8); }\n@js(args = ({ a = a, b = { c = [d? { a = 1 }, undefined] } }, C, C.new(undefined)))\nf(a: u8, d: D?);");
+    bad(
+        "@js(args = ([a, { x = a }])) f(a: u8);",
+        "`a` appears more than once in `@js(args)`",
+    );
+    bad(
+        "@js(args = ({ x = d? { y = 1 } })) f(d: u8);",
+        "`d? {..}` fills a nullable parameter",
+    );
+    bad(
+        "export namespace u { @js(args = ({ a = 1 })) f(); }",
+        "`{ a = 1 }` in `@js(args)` of export `f` can't be matched",
+    );
+}
+
+#[test]
+fn a_spread_is_a_template_element() {
+    use ts_gen_abi::ir::{Decl, Expr, JsEntry};
+    // The text can't write one anywhere else.
+    let mut ir = text::parse("ir 1;\n@js(args = ([a])) f(a: arr<u8>);").unwrap();
+    let Decl::Member(m) = &mut ir.items[0] else {
+        panic!("a member")
+    };
+    let spread = Expr::Array(vec![Expr::Spread("a".into())]);
+    m.meta.attrs.js = vec![JsEntry::Args(vec![spread])];
+    let es = validate::validate(&ir).unwrap_err();
+    let want = "`...a` is a template's last element";
+    assert!(es.iter().any(|e| e.to_string().contains(want)), "{es:?}");
 }
 
 #[test]

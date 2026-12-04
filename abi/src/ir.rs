@@ -632,14 +632,16 @@ pub enum JsEntry {
     Class(Vec<ClassPred>),
     /// `name = "..."`: a rename, and only a rename.
     Name(String),
-    Object,
+    /// `object = { ... }`: a constructor builds the plain object its fill
+    /// makes; `object` alone is `object = {}` (§7).
+    Object(Expr),
     Index,
     /// `symbol = iterator`: a well-known symbol.
     Symbol(String),
     /// `this = p`.
     This(String),
-    Args(Vec<Telem>),
-    Super(Vec<Telem>),
+    Args(Vec<Expr>),
+    Super(Vec<Expr>),
     Let(String, Expr),
     Cancel(Expr),
     /// `new = a.b`: a constructor runs `new a.b(...)`, the JS value at that
@@ -652,8 +654,9 @@ pub trait JsEntries {
     fn rename(&self) -> Option<&str>;
     fn new_value(&self) -> Option<&Path>;
     fn symbol(&self) -> Option<&str>;
-    fn args(&self) -> Option<&[Telem]>;
-    fn super_args(&self) -> Option<&[Telem]>;
+    fn object(&self) -> Option<&Expr>;
+    fn args(&self) -> Option<&[Expr]>;
+    fn super_args(&self) -> Option<&[Expr]>;
     fn cancel(&self) -> Option<&Expr>;
     fn literal(&self) -> Option<&str>;
     fn classes(&self) -> Option<&[ClassPred]>;
@@ -678,13 +681,19 @@ impl JsEntries for [JsEntry] {
             _ => None,
         })
     }
-    fn args(&self) -> Option<&[Telem]> {
+    fn object(&self) -> Option<&Expr> {
+        self.iter().find_map(|j| match j {
+            JsEntry::Object(f) => Some(f),
+            _ => None,
+        })
+    }
+    fn args(&self) -> Option<&[Expr]> {
         self.iter().find_map(|j| match j {
             JsEntry::Args(t) => Some(t.as_slice()),
             _ => None,
         })
     }
-    fn super_args(&self) -> Option<&[Telem]> {
+    fn super_args(&self) -> Option<&[Expr]> {
         self.iter().find_map(|j| match j {
             JsEntry::Super(t) => Some(t.as_slice()),
             _ => None,
@@ -724,32 +733,50 @@ pub enum Literal {
     Null,
 }
 
-/// An element of an `args = (...)` or `super = (...)` template.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Telem {
-    Param(String),
-    Lit(Literal),
-    Undefined,
-    /// `...rest`.
-    Spread(String),
-    /// `p? { field = <expr>, ... }`.
-    Fill {
-        param: String,
-        fields: Vec<(String, Expr)>,
-    },
-    Expr(Expr),
-}
-
-/// An `@js` expression: a constant, a path through IR members with an
-/// optional call at the end (`AbortController.new()`, `c.signal`,
-/// `$result.cancel`), or an array of expressions.
+/// An `@js` expression (§7): an element of `args = (...)` or
+/// `super = (...)`, a fill's field, a `let` or a `cancel`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Expr {
     Lit(Literal),
+    /// `undefined`: padding as an argument, and no field in a fill.
+    Undefined,
+    /// A parameter or a `let`, or a path through one or through IR members
+    /// with an optional call at the end (`AbortController.new()`,
+    /// `c.signal`, `$result.cancel`).
     Ref {
         path: Vec<String>,
         call: Option<Vec<Expr>>,
     },
     /// `[a, b]`: a JS array of the elements that are neither `undefined` nor `null`.
     Array(Vec<Expr>),
+    /// `{ field = <expr>, ... }`: a new object with the fields set, in
+    /// order. `p? { ... }` sets them on a copy of `p`.
+    Fill {
+        over: Option<String>,
+        fields: Vec<(String, Expr)>,
+    },
+    /// `...rest`: the last element of a template, and nowhere else.
+    Spread(String),
+}
+
+impl Expr {
+    pub fn name(name: impl Into<String>) -> Expr {
+        Expr::Ref {
+            path: vec![name.into()],
+            call: None,
+        }
+    }
+
+    /// The bare name this is: a parameter or a `let`.
+    pub fn as_name(&self) -> Option<&str> {
+        match self {
+            Expr::Ref { path, call: None } if path.len() == 1 => Some(&path[0]),
+            _ => None,
+        }
+    }
+
+    /// `{ field = <expr>, ... }`.
+    pub fn object(fields: Vec<(String, Expr)>) -> Expr {
+        Expr::Fill { over: None, fields }
+    }
 }

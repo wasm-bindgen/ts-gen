@@ -377,8 +377,9 @@ pub fn same_call(a: &Member, b: &Member) -> bool {
             .js
             .iter()
             .map(|j| match j {
-                JsEntry::Args(t) => JsEntry::Args(t.iter().map(|e| telem(e, &at)).collect()),
-                JsEntry::Super(t) => JsEntry::Super(t.iter().map(|e| telem(e, &at)).collect()),
+                JsEntry::Object(e) => JsEntry::Object(expr(e, &at)),
+                JsEntry::Args(t) => JsEntry::Args(exprs(t, &at)),
+                JsEntry::Super(t) => JsEntry::Super(exprs(t, &at)),
                 JsEntry::Let(x, e) => JsEntry::Let(x.clone(), expr(e, &at)),
                 JsEntry::Cancel(e) => JsEntry::Cancel(expr(e, &at)),
                 j => j.clone(),
@@ -389,20 +390,8 @@ pub fn same_call(a: &Member, b: &Member) -> bool {
     norm(a) == norm(b)
 }
 
-fn telem(e: &Telem, at: &dyn Fn(&str) -> String) -> Telem {
-    match e {
-        Telem::Param(p) => Telem::Param(at(p)),
-        Telem::Spread(p) => Telem::Spread(at(p)),
-        Telem::Fill { param, fields } => Telem::Fill {
-            param: at(param),
-            fields: fields
-                .iter()
-                .map(|(f, x)| (f.clone(), expr(x, at)))
-                .collect(),
-        },
-        Telem::Expr(x) => Telem::Expr(expr(x, at)),
-        e => e.clone(),
-    }
+fn exprs(es: &[Expr], at: &dyn Fn(&str) -> String) -> Vec<Expr> {
+    es.iter().map(|x| expr(x, at)).collect()
 }
 
 fn expr(e: &Expr, at: &dyn Fn(&str) -> String) -> Expr {
@@ -412,11 +401,17 @@ fn expr(e: &Expr, at: &dyn Fn(&str) -> String) -> Expr {
                 [p, rest @ ..] => std::iter::once(at(p)).chain(rest.iter().cloned()).collect(),
                 [] => Vec::new(),
             },
-            call: call
-                .as_ref()
-                .map(|c| c.iter().map(|x| expr(x, at)).collect()),
+            call: call.as_ref().map(|c| exprs(c, at)),
         },
-        Expr::Array(elems) => Expr::Array(elems.iter().map(|x| expr(x, at)).collect()),
+        Expr::Array(elems) => Expr::Array(exprs(elems, at)),
+        Expr::Fill { over, fields } => Expr::Fill {
+            over: over.as_deref().map(at),
+            fields: fields
+                .iter()
+                .map(|(f, x)| (f.clone(), expr(x, at)))
+                .collect(),
+        },
+        Expr::Spread(p) => Expr::Spread(at(p)),
         e => e.clone(),
     }
 }

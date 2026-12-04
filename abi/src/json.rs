@@ -824,7 +824,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
     let spread = |p: String| {
         m.meta.attrs.js.args().is_some_and(|args| {
             args.iter()
-                .any(|t| matches!(t, Telem::Spread(n) if name(n) == p))
+                .any(|t| matches!(t, Expr::Spread(n) if name(n) == p))
         })
     };
     let params = m

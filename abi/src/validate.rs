@@ -16,9 +16,10 @@
 //!   `(Str)` arms;
 //! * members: the member forms, `@js` entries where they apply, and
 //!   colliding keys;
-//! * `@js(args)` and `@js(super)`: each parameter at most once, known
-//!   names, a trailing spread of a sequence, `p? {..}` on a nullable `p`,
-//!   `*T[]` only in `@js(args)`, and `@js` expressions type-checked
+//! * `@js(args)`, `@js(super)` and `@js(object)`: one expression, with
+//!   each parameter supplied at most once and, outside `super`, read;
+//!   known names, a trailing spread of a sequence, `p? {..}` on a
+//!   nullable `p`, `*T[]` only in `@js(args)`, and paths type-checked
 //!   against IR members;
 //! * `export class`: at most one imported parent (IR.md §17).
 
@@ -148,7 +149,7 @@ struct Scope<'m, 'a> {
     lets: &'m HashMap<&'a str, Value<'a>>,
     /// `$result` is in scope (`cancel`).
     result: bool,
-    /// References to each parameter.
+    /// Each parameter read, by the times it's supplied.
     uses: HashMap<&'a str, usize>,
 }
 
@@ -370,8 +371,7 @@ impl<'a> Validator<'a> {
             m.is_static
                 || match m.kind {
                     MemberKind::New(_) => {
-                        !m.meta.attrs.js.contains(&JsEntry::Object)
-                            && m.meta.attrs.js.new_value().is_none()
+                        m.meta.attrs.js.object().is_none() && m.meta.attrs.js.new_value().is_none()
                     }
                     _ => false,
                 }
@@ -925,7 +925,7 @@ impl<'a> Validator<'a> {
             }
             MemberKind::Set(_) => {
                 let one = match m.meta.attrs.js.args() {
-                    Some([e]) => !matches!(e, Telem::Spread(_)),
+                    Some([e]) => !matches!(e, Expr::Spread(_)),
                     Some(_) => false,
                     None => true,
                 };
@@ -1000,7 +1000,9 @@ impl<'a> Validator<'a> {
         let mut kinds: HashMap<&str, usize> = HashMap::new();
         let mut lets: HashMap<&'a str, Value<'a>> = HashMap::new();
         let params: HashSet<&str> = m.params.iter().map(|p| p.name.as_str()).collect();
-        let mut args: Option<&'a [Telem]> = None;
+        let mut args: Option<&'a [Expr]> = None;
+        // The parameters a `let` or a `cancel` reads.
+        let mut read: HashSet<&'a str> = HashSet::new();
         for j in &m.meta.attrs.js {
             let kind = match j {
                 JsEntry::Literal(_) | JsEntry::Class(_) => {
@@ -1018,7 +1020,7 @@ impl<'a> Validator<'a> {
                     if !matches!(m.kind, MemberKind::New(_))
                         || incoming
                         || owner.is_some_and(|c| c.export)
-                        || m.meta.attrs.js.contains(&JsEntry::Object)
+                        || m.meta.attrs.js.object().is_some()
                     {
                         self.err(
                             span,
@@ -1040,8 +1042,11 @@ impl<'a> Validator<'a> {
                     }
                     "new"
                 }
-                JsEntry::Object => {
-                    if !matches!(m.kind, MemberKind::New(_)) || !m.params.is_empty() {
+                JsEntry::Object(e) => {
+                    if !matches!(m.kind, MemberKind::New(_))
+                        || !m.params.is_empty()
+                        || *e != Expr::object(Vec::new())
+                    {
                         self.err(span, format!("`@js(object)` applies to a constructor with no parameters, not `{label}`"));
                     }
                     "object"
@@ -1099,6 +1104,8 @@ impl<'a> Validator<'a> {
                     }
                     let mut scope = Scope::new(m, cx, &lets, false);
                     self.template(t, "super", &mut scope, span, false);
+                    // The constructor takes what `super` doesn't.
+                    self.uses(&scope, "super", None, span);
                     "super"
                 }
                 JsEntry::Let(name, e) => {
@@ -1111,6 +1118,7 @@ impl<'a> Validator<'a> {
                     let mut scope = Scope::new(m, cx, &lets, false);
                     let v = self.expr(e, &mut scope, span);
                     self.no_pointer_uses(&scope, span);
+                    read.extend(scope.uses.keys());
                     lets.insert(name, v);
                     continue;
                 }
@@ -1121,6 +1129,7 @@ impl<'a> Validator<'a> {
                     let mut scope = Scope::new(m, cx, &lets, true);
                     self.expr(e, &mut scope, span);
                     self.no_pointer_uses(&scope, span);
+                    read.extend(scope.uses.keys());
                     "cancel"
                 }
             };
@@ -1134,6 +1143,7 @@ impl<'a> Validator<'a> {
         let mut scope = Scope::new(m, cx, &lets, false);
         if let Some(t) = args {
             self.template(t, "args", &mut scope, span, incoming);
+            self.uses(&scope, "args", Some(&read), span);
         }
     }
 
@@ -1150,43 +1160,24 @@ impl<'a> Validator<'a> {
 
     fn template(
         &self,
-        t: &'a [Telem],
+        t: &'a [Expr],
         which: &str,
         scope: &mut Scope<'_, 'a>,
         span: Span,
         incoming: bool,
     ) {
         let label = member_label(scope.member);
-        let mut fields = HashSet::new();
         for (i, e) in t.iter().enumerate() {
             match e {
-                Telem::Param(n) => {
-                    self.use_name(n, scope);
-                }
-                Telem::Lit(_) | Telem::Undefined => {}
-                Telem::Spread(n) => {
+                Expr::Spread(n) => {
                     if i + 1 != t.len() {
                         self.err(
                             span,
                             format!("`...{n}` must be the last element of `@js({which})`"),
                         );
                     }
-                    match param_type(scope.member, n) {
-                        Some(Type::Array(_) | Type::ArrBox(_) | Type::Vec(_)) => {
-                            *scope
-                                .uses
-                                .entry(
-                                    scope
-                                        .member
-                                        .params
-                                        .iter()
-                                        .find(|p| p.name == *n)
-                                        .unwrap()
-                                        .name
-                                        .as_str(),
-                                )
-                                .or_default() += 1;
-                        }
+                    match scope.read(n, true) {
+                        Some(Type::Array(_) | Type::ArrBox(_) | Type::Vec(_)) => {}
                         Some(_) => self.err(span, format!("`...{n}` spreads a sequence parameter")),
                         None => self.err(
                             span,
@@ -1194,72 +1185,86 @@ impl<'a> Validator<'a> {
                         ),
                     }
                 }
-                Telem::Fill { param, fields: fs } => {
-                    match param_type(scope.member, param) {
-                        Some(Type::Nullable(..)) => {
-                            self.use_name(param, scope);
-                        }
-                        Some(_) => self.err(
-                            span,
-                            format!("`{param}? {{..}}` fills a nullable parameter"),
-                        ),
-                        // An object the bridge makes for the call.
-                        None if !incoming && scope.lets.contains_key(param.as_str()) => {}
-                        None => self.err(
-                            span,
-                            format!("`@js({which})`: `{label}` has no parameter `{param}`"),
-                        ),
+                // An argument's fill is a pattern on the object it binds.
+                Expr::Fill {
+                    over: Some(p),
+                    fields,
+                } => self.fill(Some(p), fields, scope, span, incoming),
+                e => {
+                    let binds = e.as_name().and_then(|n| param_type(scope.member, n));
+                    if incoming && binds.is_none() {
+                        self.pattern(e, scope, span);
                     }
-                    fields.clear();
-                    for (f, x) in fs {
-                        if !fields.insert(f.as_str()) {
-                            self.err(span, format!("`{param}? {{..}}` sets `{f}` twice"));
-                        }
-                        let bind = matches!(x, Expr::Ref { path, call: None }
-                            if path.len() == 1 && param_type(scope.member, &path[0]).is_some());
-                        if incoming && !bind {
-                            self.pattern(x, scope, span);
-                        }
-                        self.expr(x, scope, span);
-                    }
-                }
-                Telem::Expr(x) => {
-                    if incoming {
-                        self.pattern(x, scope, span);
-                    }
-                    self.expr(x, scope, span);
+                    self.expr(e, scope, span);
                 }
             }
         }
+    }
+
+    /// A template supplies each parameter at most once, so it inverts.
+    /// Given those a `let` reads, it reads every other one.
+    fn uses(&self, scope: &Scope<'_, 'a>, which: &str, read: Option<&HashSet<&str>>, span: Span) {
         for p in &scope.member.params {
-            if scope.uses.get(p.name.as_str()).copied().unwrap_or(0) > 1 {
+            let name = p.name.as_str();
+            let n = scope.uses.get(name);
+            if n.is_some_and(|n| *n > 1) {
                 self.err(
                     span,
                     format!(
-                        "`{}` appears more than once in `@js({which})`, so it can't be inverted",
-                        p.name
+                        "`{name}` appears more than once in `@js({which})`, so it can't be inverted"
+                    ),
+                );
+            }
+            if n.is_none() && read.is_some_and(|r| !r.contains(name)) {
+                self.err(
+                    span,
+                    format!(
+                        "`@js({which})` never uses the parameter `{name}` of `{}`",
+                        member_label(scope.member)
                     ),
                 );
             }
         }
     }
 
-    /// A bare name in a template: a parameter (counted) or a `let`.
-    fn use_name(&self, n: &'a str, scope: &mut Scope<'_, 'a>) -> bool {
-        if let Some(p) = scope.member.params.iter().find(|p| p.name == n) {
-            *scope.uses.entry(p.name.as_str()).or_default() += 1;
-            true
-        } else {
-            if !scope.lets.contains_key(n) {
-                self.err(
-                    scope.member.meta.span,
-                    format!(
-                        "`{n}` isn't a parameter of `{}` or a `let`",
-                        member_label(scope.member)
-                    ),
-                );
+    /// A fill (§7): a copy of the nullable parameter or the `let` it's
+    /// over, with each field set once.
+    fn fill(
+        &self,
+        over: Option<&'a str>,
+        fs: &'a [(String, Expr)],
+        scope: &mut Scope<'_, 'a>,
+        span: Span,
+        incoming: bool,
+    ) {
+        let what = match over {
+            Some(p) => format!("{p}? {{..}}"),
+            None => "{..}".into(),
+        };
+        let what = what.as_str();
+        match over.map(|p| (p, scope.read(p, true))) {
+            None | Some((_, Some(Type::Nullable(..)))) => {}
+            Some((_, Some(_))) => self.err(span, format!("`{what}` fills a nullable parameter")),
+            // An object the bridge makes for the call.
+            Some((p, None)) if !incoming && scope.lets.contains_key(p) => {}
+            Some((p, None)) => self.err(
+                span,
+                format!(
+                    "`{what}`: `{}` has no parameter `{p}`",
+                    member_label(scope.member)
+                ),
+            ),
+        }
+        let mut set = HashSet::new();
+        for (f, x) in fs {
+            if !set.insert(f.as_str()) {
+                self.err(span, format!("`{what}` sets `{f}` twice"));
             }
-            false
+            let bind = x.as_name().and_then(|n| param_type(scope.member, n));
+            if incoming && bind.is_none() {
+                self.pattern(x, scope, span);
+            }
+            self.expr(x, scope, span);
         }
     }
 
@@ -1267,8 +1272,8 @@ impl<'a> Validator<'a> {
     /// constant: no parameters, `let`s or calls.
     fn pattern(&self, e: &Expr, scope: &Scope<'_, 'a>, span: Span) {
         let constant = match e {
-            Expr::Lit(_) => true,
-            Expr::Array(_) => false,
+            Expr::Lit(_) | Expr::Undefined => true,
+            Expr::Array(_) | Expr::Fill { .. } | Expr::Spread(_) => false,
             Expr::Ref { path, call } => {
                 call.is_none()
                     && path[0] != "$result"
@@ -1290,11 +1295,19 @@ impl<'a> Validator<'a> {
 
     fn expr(&self, e: &'a Expr, scope: &mut Scope<'_, 'a>, span: Span) -> Value<'a> {
         let (segs, call) = match e {
-            Expr::Lit(_) => return Value::Unknown,
+            Expr::Lit(_) | Expr::Undefined => return Value::Unknown,
             Expr::Array(elems) => {
                 for x in elems {
                     self.expr(x, scope, span);
                 }
+                return Value::Unknown;
+            }
+            Expr::Fill { over, fields } => {
+                self.fill(over.as_deref(), fields, scope, span, false);
+                return Value::Unknown;
+            }
+            Expr::Spread(n) => {
+                self.err(span, format!("`...{n}` is a template's last element"));
                 return Value::Unknown;
             }
             Expr::Ref { path, call } => (path.as_slice(), call.as_deref()),
@@ -1305,17 +1318,22 @@ impl<'a> Validator<'a> {
                 self.err(span, "`$result` is only in scope in `@js(cancel = ...)`");
             }
             (Value::Unknown, &segs[1..])
-        } else if let Some(p) = scope.member.params.iter().find(|p| p.name == head) {
-            // A path through a parameter reads it, and doesn't supply it.
-            *scope.uses.entry(p.name.as_str()).or_default() += usize::from(segs.len() == 1);
-            (Value::Instance(p.ty.clone(), scope.cx.clone()), &segs[1..])
+        } else if let Some(t) = scope.read(head, segs.len() == 1) {
+            (Value::Instance(t.clone(), scope.cx.clone()), &segs[1..])
         } else if let Some(v) = scope.lets.get(head) {
             (v.clone(), &segs[1..])
         } else {
             match self.static_head(segs, scope.cx) {
                 Some((v, n)) => (v, &segs[n..]),
                 None => {
-                    if !self.opts.allow_unresolved {
+                    // A bare name is a parameter, a `let` or a declaration.
+                    if segs.len() == 1 && call.is_none() {
+                        let label = member_label(scope.member);
+                        self.err(
+                            span,
+                            format!("`{head}` isn't a parameter of `{label}` or a `let`"),
+                        );
+                    } else if !self.opts.allow_unresolved {
                         self.err(span, format!("`{}` names nothing in scope", segs.join(".")));
                     }
                     (Value::Unknown, &segs[segs.len()..])
@@ -1786,6 +1804,14 @@ impl<'m, 'a> Scope<'m, 'a> {
             result,
             uses: HashMap::new(),
         }
+    }
+
+    /// The type of the parameter `name`, read here. A path through it
+    /// reads it without supplying it.
+    fn read(&mut self, name: &str, supplied: bool) -> Option<&'a Type> {
+        let p = self.member.params.iter().find(|p| p.name == name)?;
+        *self.uses.entry(p.name.as_str()).or_default() += usize::from(supplied);
+        Some(&p.ty)
     }
 }
 

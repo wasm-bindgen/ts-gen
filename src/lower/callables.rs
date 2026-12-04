@@ -49,7 +49,7 @@ type LiteralFields = (Vec<usize>, Vec<(String, abi::Expr)>);
 /// One expanded overload's parameters and JS argument list.
 struct Variant {
     params: Vec<abi::Param>,
-    args: Vec<abi::Telem>,
+    args: Vec<abi::Expr>,
     /// Whether `args` differs from the parameters in order.
     shaped: bool,
     slots: Vec<Slot>,
@@ -1883,7 +1883,7 @@ impl Lowerer<'_> {
                         }
                         Arm::Const(lit) => v.push_const(name, lit),
                         Arm::Undefined => {
-                            v.args.push(abi::Telem::Undefined);
+                            v.args.push(abi::Expr::Undefined);
                             v.shaped = true;
                         }
                     }
@@ -1891,7 +1891,7 @@ impl Lowerer<'_> {
                 if let (true, Some(t)) = (spread, &rest_ty) {
                     let name = &pnames[fixed.len()];
                     v.params.push(param(name, t.clone()));
-                    v.args.push(abi::Telem::Spread(name.clone()));
+                    v.args.push(abi::Expr::Spread(name.clone()));
                     v.slots.push(Slot::Param {
                         name: name.clone(),
                         ty: t.clone(),
@@ -1922,8 +1922,8 @@ impl Variant {
             p.ty = abi::Type::Nullable(Box::new(p.ty.clone()), false);
             *ty = p.ty.clone();
         }
-        *arg = abi::Telem::Fill {
-            param: p.name.clone(),
+        *arg = abi::Expr::Fill {
+            over: Some(p.name.clone()),
             fields,
         };
         self.shaped = true;
@@ -1937,7 +1937,7 @@ impl Variant {
             tag,
         });
         self.params.push(param(name, ty));
-        self.args.push(abi::Telem::Param(name.into()));
+        self.args.push(abi::Expr::name(name));
     }
 
     /// Pass a `dictionary` the bridge makes, with `fields` set, where the
@@ -1958,15 +1958,15 @@ impl Variant {
                 value: value.clone(),
             });
         }
-        self.args.push(abi::Telem::Fill {
-            param: name.into(),
+        self.args.push(abi::Expr::Fill {
+            over: Some(name.into()),
             fields,
         });
         self.shaped = true;
     }
 
     fn push_const(&mut self, name: &str, value: abi::Literal) {
-        self.args.push(abi::Telem::Lit(value.clone()));
+        self.args.push(abi::Expr::Lit(value.clone()));
         self.slots.push(Slot::Const {
             name: name.into(),
             value,
@@ -2376,16 +2376,12 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
         let object = names::unique(param, taken);
         let ctl = names::unique("ctl", |n| taken(n) || n == object);
         if !v.shaped {
-            v.args = v
-                .params
-                .iter()
-                .map(|p| abi::Telem::Param(p.name.clone()))
-                .collect();
+            v.args = v.params.iter().map(|p| abi::Expr::name(&p.name)).collect();
             v.shaped = true;
         }
-        v.args.resize(cancel.index, abi::Telem::Undefined);
-        v.args.push(abi::Telem::Fill {
-            param: object.clone(),
+        v.args.resize(cancel.index, abi::Expr::Undefined);
+        v.args.push(abi::Expr::Fill {
+            over: Some(object.clone()),
             fields: vec![(
                 "signal".into(),
                 path(vec![ctl.clone(), "signal".into()], None),
@@ -2412,11 +2408,7 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
     }
     let ctl = names::unique("ctl", |n| v.params.iter().any(|p| p.name == n));
     if !v.shaped {
-        v.args = v
-            .params
-            .iter()
-            .map(|p| abi::Telem::Param(p.name.clone()))
-            .collect();
+        v.args = v.params.iter().map(|p| abi::Expr::name(&p.name)).collect();
         v.shaped = true;
     }
     let mut any = cancel.signal.segments.clone();
@@ -2430,14 +2422,17 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
     );
     for t in &mut v.args {
         match t {
-            abi::Telem::Param(p) if p == param => {
-                *t = abi::Telem::Fill {
-                    param: param.to_string(),
+            abi::Expr::Fill {
+                over: Some(p),
+                fields,
+            } if p == param => {
+                fields.push(("signal".into(), joined.clone()));
+            }
+            t if t.as_name() == Some(param) => {
+                *t = abi::Expr::Fill {
+                    over: Some(param.to_string()),
                     fields: vec![("signal".into(), joined.clone())],
                 };
-            }
-            abi::Telem::Fill { param: p, fields } if p == param => {
-                fields.push(("signal".into(), joined.clone()));
             }
             _ => {}
         }
@@ -2453,7 +2448,7 @@ fn object_ctor() -> abi::Member {
     abi::Member {
         meta: abi::Meta {
             attrs: abi::Attrs {
-                js: vec![abi::JsEntry::Object],
+                js: vec![abi::JsEntry::Object(abi::Expr::object(Vec::new()))],
                 ..Default::default()
             },
             ..Default::default()

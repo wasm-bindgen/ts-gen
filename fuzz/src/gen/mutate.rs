@@ -492,7 +492,7 @@ pub const MUTATIONS: &[Mutation] = &[
             one(ir, src, members, &want, &mut |m| {
                 let p = &mut m.params[0];
                 (p.ty, p.once, p.union, p.unshared) = (arr(Type::Str), false, false, false);
-                let spread = Telem::Spread(p.name.clone());
+                let spread = Expr::Spread(p.name.clone());
                 m.meta.attrs.js.retain(|j| !matches!(j, JsEntry::Args(_)));
                 m.meta.attrs.js.push(JsEntry::Args(vec![spread]));
             })
@@ -590,12 +590,8 @@ pub const MUTATIONS: &[Mutation] = &[
             one(ir, src, members, &want, &mut |m| {
                 let name = m.params[0].name.clone();
                 m.meta.attrs.js.retain(|j| !matches!(j, JsEntry::Args(_)));
-                let mut elems: Vec<Telem> = m
-                    .params
-                    .iter()
-                    .map(|p| Telem::Param(p.name.clone()))
-                    .collect();
-                elems.insert(0, Telem::Param(name));
+                let mut elems: Vec<Expr> = m.params.iter().map(|p| Expr::name(&p.name)).collect();
+                elems.insert(0, Expr::name(name));
                 m.meta.attrs.js.push(JsEntry::Args(elems));
             })
         },
@@ -606,12 +602,8 @@ pub const MUTATIONS: &[Mutation] = &[
         apply: |ir, src| {
             plain(ir, src, &mut |m| {
                 m.meta.attrs.js.retain(|j| !matches!(j, JsEntry::Args(_)));
-                let mut elems: Vec<Telem> = m
-                    .params
-                    .iter()
-                    .map(|p| Telem::Param(p.name.clone()))
-                    .collect();
-                elems.push(Telem::Param("nope".into()));
+                let mut elems: Vec<Expr> = m.params.iter().map(|p| Expr::name(&p.name)).collect();
+                elems.push(Expr::name("nope"));
                 m.meta.attrs.js.push(JsEntry::Args(elems));
             })
         },

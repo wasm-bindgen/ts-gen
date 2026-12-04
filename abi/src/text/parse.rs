@@ -931,7 +931,7 @@ impl<'a> Parser<'a> {
                 self.bump();
                 self.bump();
                 self.expect("(")?;
-                let t = self.list(")", true, Self::telem)?;
+                let t = self.list(")", true, Self::elem)?;
                 self.expect(")")?;
                 Ok(if is_args {
                     JsEntry::Args(t)
@@ -957,7 +957,12 @@ impl<'a> Parser<'a> {
             }
             "object" if bare => {
                 self.bump();
-                Ok(JsEntry::Object)
+                Ok(JsEntry::Object(Expr::object(Vec::new())))
+            }
+            "object" if keyed => {
+                self.bump();
+                self.bump();
+                Ok(JsEntry::Object(self.expr()?))
             }
             "index" if bare => {
                 self.bump();
@@ -1006,42 +1011,11 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn telem(&mut self) -> Res<Telem> {
+    fn elem(&mut self) -> Res<Expr> {
         if self.eat("...") {
-            return Ok(Telem::Spread(self.ident("a sequence parameter")?));
+            return Ok(Expr::Spread(self.ident("a sequence parameter")?));
         }
-        if let Some(l) = self.try_literal() {
-            return Ok(Telem::Lit(l));
-        }
-        if self.is("[") {
-            return Ok(Telem::Expr(self.expr()?));
-        }
-        let Tok::Ident(id) = self.peek() else {
-            return self.unexpected("a template element");
-        };
-        let next = self.peek_at(1);
-        if is_p(next, ".") || is_p(next, "(") {
-            return Ok(Telem::Expr(self.expr()?));
-        }
-        if is_p(next, "?") {
-            let param = id.clone();
-            self.bump();
-            self.bump();
-            self.expect("{")?;
-            let fields = self.list("}", false, |p| {
-                let k = p.name("a field")?;
-                p.expect("=")?;
-                Ok((k, p.expr()?))
-            })?;
-            self.expect("}")?;
-            return Ok(Telem::Fill { param, fields });
-        }
-        self.bump();
-        Ok(if id == "undefined" {
-            Telem::Undefined
-        } else {
-            Telem::Param(id.clone())
-        })
+        self.expr()
     }
 
     fn expr(&mut self) -> Res<Expr> {
@@ -1053,10 +1027,20 @@ impl<'a> Parser<'a> {
             self.expect("]")?;
             return Ok(Expr::Array(elems));
         }
-        let mut path = vec![self.ident("an expression")?];
+        if self.is("{") {
+            return self.fill(None);
+        }
+        let id = self.ident("an expression")?;
+        if self.eat("?") {
+            return self.fill(Some(id));
+        }
+        let mut path = vec![id];
         while self.is(".") && self.is_name_at(1) {
             self.bump();
             path.push(self.name("a member")?);
+        }
+        if path == ["undefined"] && !self.is("(") {
+            return Ok(Expr::Undefined);
         }
         let call = if self.eat("(") {
             let args = self.list(")", false, Self::expr)?;
@@ -1066,6 +1050,17 @@ impl<'a> Parser<'a> {
             None
         };
         Ok(Expr::Ref { path, call })
+    }
+
+    fn fill(&mut self, over: Option<String>) -> Res<Expr> {
+        self.expect("{")?;
+        let fields = self.list("}", true, |p| {
+            let k = p.name("a field")?;
+            p.expect("=")?;
+            Ok((k, p.expr()?))
+        })?;
+        self.expect("}")?;
+        Ok(Expr::Fill { over, fields })
     }
 }
 

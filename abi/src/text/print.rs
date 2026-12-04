@@ -530,43 +530,36 @@ fn literal(l: &Literal) -> String {
 }
 
 pub(crate) fn expr(e: &Expr) -> String {
+    let list = |es: &[Expr]| es.iter().map(expr).collect::<Vec<_>>().join(", ");
     match e {
         Expr::Lit(l) => literal(l),
+        Expr::Undefined => "undefined".into(),
         Expr::Ref { path, call } => {
             let segs: Vec<String> = path.iter().map(|s| name(s)).collect();
             let mut s = segs.join(".");
             if let Some(args) = call {
-                let args: Vec<String> = args.iter().map(expr).collect();
-                let _ = write!(s, "({})", args.join(", "));
+                let _ = write!(s, "({})", list(args));
             }
             s
         }
-        Expr::Array(elems) => {
-            let elems: Vec<String> = elems.iter().map(expr).collect();
-            format!("[{}]", elems.join(", "))
-        }
-    }
-}
-
-fn telem(t: &Telem) -> String {
-    match t {
-        Telem::Param(p) => p.clone(),
-        Telem::Lit(l) => literal(l),
-        Telem::Undefined => "undefined".into(),
-        Telem::Spread(p) => format!("...{p}"),
-        Telem::Fill { param, fields } => {
+        Expr::Array(elems) => format!("[{}]", list(elems)),
+        Expr::Fill { over, fields } => {
+            let over = over.iter().map(|p| format!("{p}? ")).collect::<String>();
             let fields: Vec<String> = fields
                 .iter()
                 .map(|(k, e)| format!("{} = {}", name(k), expr(e)))
                 .collect();
-            format!("{param}? {{ {} }}", fields.join(", "))
+            match fields.is_empty() {
+                true => format!("{over}{{}}"),
+                false => format!("{over}{{ {} }}", fields.join(", ")),
+            }
         }
-        Telem::Expr(e) => expr(e),
+        Expr::Spread(p) => format!("...{p}"),
     }
 }
 
-fn template(ts: &[Telem]) -> String {
-    let ts: Vec<String> = ts.iter().map(telem).collect();
+fn template(ts: &[Expr]) -> String {
+    let ts: Vec<String> = ts.iter().map(expr).collect();
     format!("({})", ts.join(", "))
 }
 
@@ -592,7 +585,8 @@ fn js_entry(e: &JsEntry) -> String {
             preds.join(" | ")
         }
         JsEntry::Name(n) => format!("name = {}", quote(n)),
-        JsEntry::Object => "object".into(),
+        JsEntry::Object(e) if *e == Expr::object(Vec::new()) => "object".into(),
+        JsEntry::Object(e) => format!("object = {}", expr(e)),
         JsEntry::Index => "index".into(),
         JsEntry::Symbol(s) => format!("symbol = {s}"),
         JsEntry::This(p) => format!("this = {p}"),

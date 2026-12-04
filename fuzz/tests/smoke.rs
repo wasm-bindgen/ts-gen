@@ -99,11 +99,9 @@ const CONSTRUCTS: &[&str] = &[
     "Super",
     "Let",
     "Cancel",
-    "Param",
     "Undefined",
     "Spread",
     "Fill",
-    "Expr",
     "Ref",
     "Bool",
     "Null",
@@ -132,8 +130,9 @@ fn syntax_covers_the_model() {
 /// What the valid generator doesn't build yet, so the stages past
 /// validation aren't fuzzed on it: associated types (§13), `@js(this)`,
 /// which isn't supported, and the templates past a permutation and a path
-/// through a parameter (§7).
-const NOT_BUILT_VALID: &[&str] = &["Assoc", "This", "Super", "Let", "Cancel", "Fill"];
+/// through a parameter (§7). The one fill it builds is `@js(object)`'s,
+/// of no field.
+const NOT_BUILT_VALID: &[&str] = &["Assoc", "This", "Super", "Let", "Cancel"];
 
 #[test]
 fn valid_covers_the_model() {

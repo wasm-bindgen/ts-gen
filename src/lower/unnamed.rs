@@ -140,7 +140,7 @@ impl Names<'_> {
     /// of its prefixes may name.
     fn expr(&mut self, e: &abi::Expr, cx: &Context<'_>) {
         match e {
-            abi::Expr::Lit(_) => {}
+            abi::Expr::Lit(_) | abi::Expr::Undefined | abi::Expr::Spread(_) => {}
             abi::Expr::Ref { path, call } => {
                 for n in 1..=path.len() {
                     self.path(&abi::Path::new(path[..n].iter().cloned()), cx);
@@ -148,6 +148,7 @@ impl Names<'_> {
                 call.iter().flatten().for_each(|e| self.expr(e, cx));
             }
             abi::Expr::Array(es) => es.iter().for_each(|e| self.expr(e, cx)),
+            abi::Expr::Fill { fields, .. } => fields.iter().for_each(|(_, e)| self.expr(e, cx)),
         }
     }
 
@@ -156,17 +157,11 @@ impl Names<'_> {
             match entry {
                 abi::JsEntry::Class(preds) => preds.iter().for_each(|p| self.path(&p.class, cx)),
                 abi::JsEntry::Args(ts) | abi::JsEntry::Super(ts) => {
-                    for t in ts {
-                        match t {
-                            abi::Telem::Fill { fields, .. } => {
-                                fields.iter().for_each(|(_, e)| self.expr(e, cx))
-                            }
-                            abi::Telem::Expr(e) => self.expr(e, cx),
-                            _ => {}
-                        }
-                    }
+                    ts.iter().for_each(|e| self.expr(e, cx))
                 }
-                abi::JsEntry::Let(_, e) | abi::JsEntry::Cancel(e) => self.expr(e, cx),
+                abi::JsEntry::Object(e) | abi::JsEntry::Let(_, e) | abi::JsEntry::Cancel(e) => {
+                    self.expr(e, cx)
+                }
                 _ => {}
             }
         }

@@ -399,7 +399,7 @@ impl Syntax<'_, '_> {
     fn binding(&mut self) -> String {
         let id = ident(self.src);
         match id.as_str() {
-            "true" | "false" | "null" => "x".into(),
+            "true" | "false" | "null" | "undefined" => "x".into(),
             _ => id,
         }
     }
@@ -429,33 +429,21 @@ impl Syntax<'_, '_> {
         Expr::Ref { path, call }
     }
 
-    fn template(&mut self) -> Vec<Telem> {
+    fn template(&mut self) -> Vec<Expr> {
         (0..self.src.count(3))
             .map(|_| match self.src.below(8) {
-                0 | 1 => {
-                    let id = self.binding();
-                    match id.as_str() {
-                        "undefined" => Telem::Undefined,
-                        _ => Telem::Param(id),
-                    }
-                }
-                2 => Telem::Lit(self.literal()),
-                3 => Telem::Undefined,
-                4 => Telem::Spread(ident(self.src)),
-                5 => Telem::Fill {
-                    param: self.binding(),
+                0 | 1 => Expr::name(self.binding()),
+                2 => Expr::Lit(self.literal()),
+                3 => Expr::Undefined,
+                4 => Expr::Spread(ident(self.src)),
+                5 => Expr::Fill {
+                    over: Some(self.binding()),
                     fields: (0..self.src.count(2))
                         .map(|_| (name(self.src), self.expr(2)))
                         .collect(),
                 },
-                6 => Telem::Expr(Expr::Array(
-                    (0..self.src.count(2)).map(|_| self.expr(1)).collect(),
-                )),
-                _ => Telem::Expr(match self.reference(1, 0) {
-                    // A lone name is a parameter.
-                    Expr::Ref { path, call: None } if path.len() == 1 => self.reference(1, 1),
-                    e => e,
-                }),
+                6 => Expr::Array((0..self.src.count(2)).map(|_| self.expr(1)).collect()),
+                _ => self.reference(1, 0),
             })
             .collect()
     }
@@ -493,7 +481,7 @@ impl Syntax<'_, '_> {
         match self.src.below(12) {
             0 => JsEntry::Name(string(self.src)),
             1 => JsEntry::Literal(string(self.src)),
-            2 => JsEntry::Object,
+            2 => JsEntry::Object(Expr::object(Vec::new())),
             3 => JsEntry::Index,
             4 => JsEntry::Symbol(ident(self.src)),
             5 => JsEntry::This(ident(self.src)),
