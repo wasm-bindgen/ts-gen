@@ -1,0 +1,17 @@
+import { Future } from 'zena:async';
+import {
+  heldA, heldOpt, KV, heldAny, heldEntry, heldLater, heldHolder,
+} from './null-args.zena';
+
+// Each call instantiates its member at the type argument the bindings
+// give it, which the compiler spells into the import's name.
+export async function run(): Future<void> {
+  let a = heldA(0.0).get();
+  let b = heldOpt(0.0).get();
+  let map = await KV().getText(["held"]);
+  let value = map.get("held");
+  let any = heldAny().get();
+  let entry = heldEntry().get();
+  let later = await heldLater().get().unbox();
+  let holder = heldHolder().get();
+}
