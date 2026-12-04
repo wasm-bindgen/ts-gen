@@ -450,11 +450,7 @@ fn generate_tokens(
             keyed: false,
             ..Default::default()
         };
-        let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
-        for d in &lowered.unlowered {
-            cgctx.warn(d);
-        }
-        let mut ir = from_ir::IrDecls::new(lowered);
+        let mut ir = from_ir::IrDecls::new(ts_gen::lower::lower_with(module, gctx, &opts));
         if options.experimental_generic_mono {
             ir.monomorphize();
         }
@@ -1251,6 +1247,7 @@ impl<'d> ModTree<'d> {
                 ModEntry::Item(id, decl, js_namespace) => {
                     cgctx.emit_path.replace(path.clone());
                     cgctx.current_decl.set(Some(*id));
+                    ir_callables::report_unnamed(cgctx, *id);
                     items.extend(if js_namespace.is_empty() {
                         generate_declaration(*id, decl, cgctx, &mut value_names)
                     } else {

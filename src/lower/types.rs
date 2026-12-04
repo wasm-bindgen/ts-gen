@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use ts_gen_abi::ir as abi;
+use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
 use super::{names, LitParam, Lowerer, Place};
@@ -36,6 +37,8 @@ pub(crate) struct Tcx {
     /// The JS name of the enclosing class or interface, for config that
     /// names members (`Owner.member.param`).
     pub owner: Option<String>,
+    /// The enclosing class's or interface's name in the IR, at `place`.
+    pub decl: Option<String>,
     /// Inside an export, whose values come from JS.
     pub export: bool,
     /// In a union of `bigint` with other values (a comparator's
@@ -79,6 +82,7 @@ impl Tcx {
             subst: Rc::default(),
             aliases: Rc::default(),
             owner: None,
+            decl: None,
             export: false,
             mixed: false,
             arg: false,
@@ -94,10 +98,21 @@ impl Tcx {
         }
     }
 
-    pub fn owned(scope: ScopeId, place: &Place, owner: &str) -> Tcx {
+    /// A use in the class or interface `owner`, named `decl` in the IR.
+    pub fn owned(scope: ScopeId, place: &Place, owner: &str, decl: &str) -> Tcx {
         Tcx {
             owner: Some(owner.to_string()),
+            decl: Some(decl.to_string()),
             ..Tcx::new(scope, place, owner)
+        }
+    }
+
+    /// The enclosing class or interface, else the container the use is
+    /// declared in.
+    pub fn declared(&self) -> Location {
+        Location {
+            module: self.place.module.clone(),
+            path: self.place.ns.iter().chain(&self.decl).cloned().collect(),
         }
     }
 

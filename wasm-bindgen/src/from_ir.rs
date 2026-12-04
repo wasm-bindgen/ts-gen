@@ -4,7 +4,8 @@
 //! move over one at a time: a kind handled here is emitted from its IR
 //! declaration, and every other kind still reads the parse.
 
-use std::collections::HashMap;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -21,6 +22,10 @@ pub struct IrDecls {
     ir: abi::Ir,
     locations: HashMap<TypeId, Location>,
     ids: HashMap<Location, TypeId>,
+    /// What the lowering left out of the IR, and those of its warnings
+    /// already repeated.
+    unlowered: Vec<ts_gen::lower::Unlowered>,
+    repeated: RefCell<HashSet<usize>>,
     /// Whether the bindings are per monomorphization.
     mono: bool,
     pub families: super::families::Families,
@@ -42,6 +47,8 @@ impl IrDecls {
             ir: lowered.ir,
             locations: lowered.locations,
             ids,
+            unlowered: lowered.unlowered,
+            repeated: RefCell::default(),
             mono: false,
             families: Default::default(),
         }
@@ -361,6 +368,91 @@ impl IrDecls {
         .unwrap_or(false)
     }
 
+    /// The lowering's warnings for leaving `name` out of the IR at `site`,
+    /// each given once; `None` when it reported none. `name` is the
+    /// declaration's own, not one its module exports it as. A member a
+    /// class inherits is its parent's.
+    pub fn unlowered(&self, site: &ir_callables::Site<'_>, name: &str) -> Option<Vec<&str>> {
+        use ir_callables::Form;
+        // The path by its public name, then as written, as `members` reads it.
+        [true, false].into_iter().find_map(|public| {
+            let at = Location {
+                module: site.module.map(Into::into),
+                path: self.local_path(site, public),
+            };
+            match site.form {
+                Form::Get | Form::Set | Form::Method => {
+                    self.inherited_unlowered(&self.symbols(), &at, name, &mut Vec::new())
+                }
+                _ => self.unlowered_at(&at, Some(name)),
+            }
+        })
+    }
+
+    /// The lowering's warnings for what it left out of the declaration
+    /// `id` that nothing binds by name, each given once.
+    pub fn unnamed_unlowered(&self, id: TypeId) -> Vec<&str> {
+        let at = self.locations.get(&id);
+        at.and_then(|at| self.unlowered_at(at, None))
+            .unwrap_or_default()
+    }
+
+    fn unlowered_at(&self, owner: &Location, name: Option<&str>) -> Option<Vec<&str>> {
+        let found: Vec<(usize, &str)> = self
+            .unlowered
+            .iter()
+            .enumerate()
+            .filter(|(_, u)| u.owner == *owner && u.name.as_deref() == name)
+            .map(|(i, u)| (i, u.message.as_str()))
+            .collect();
+        let mut repeated = self.repeated.borrow_mut();
+        (!found.is_empty()).then(|| {
+            let new = found.into_iter().filter(|(i, _)| repeated.insert(*i));
+            new.map(|(_, message)| message).collect()
+        })
+    }
+
+    /// [`Self::unlowered_at`] the class at `at`, else the nearest parent
+    /// it was left out of.
+    fn inherited_unlowered(
+        &self,
+        symbols: &Symbols<'_>,
+        at: &Location,
+        name: &str,
+        seen: &mut Vec<Location>,
+    ) -> Option<Vec<&str>> {
+        if seen.contains(at) {
+            return None;
+        }
+        seen.push(at.clone());
+        if let Some(found) = self.unlowered_at(at, Some(name)) {
+            return Some(found);
+        }
+        let (class, namespace) = at.path.split_last()?;
+        let items = self.container(at.module.as_deref(), namespace)?;
+        let class = items.iter().find_map(|d| match d {
+            abi::Decl::Class(c) if &c.name == class => Some(c),
+            _ => None,
+        })?;
+        class.extends.iter().find_map(|r| {
+            let (parent, _) = symbols.resolve_decl(&r.path, &at.context())?;
+            self.inherited_unlowered(symbols, &parent, name, seen)
+        })
+    }
+
+    /// `site`'s path as the IR declares it: `public` reads its first name
+    /// as one its module exports.
+    fn local_path(&self, site: &ir_callables::Site<'_>, public: bool) -> Vec<String> {
+        match site.path.split_first() {
+            Some((first, rest)) if public => {
+                std::iter::once(self.local(site.module, first).to_string())
+                    .chain(rest.iter().cloned())
+                    .collect()
+            }
+            _ => site.path.to_vec(),
+        }
+    }
+
     /// The members at `site` that bind `js_name` in its form.
     fn members<R>(
         &self,
@@ -397,21 +489,13 @@ impl IrDecls {
         f: &impl Fn(&ir_types::Cx<'_>, Vec<&abi::Member>) -> Option<R>,
     ) -> Option<R> {
         use ir_callables::Form;
-        let local = |name: &str| match public {
-            true => self.local(site.module, name).to_string(),
-            false => name.to_string(),
-        };
-        let path: Vec<String> = match site.path.split_first() {
-            Some((first, rest)) => std::iter::once(local(first))
-                .chain(rest.iter().cloned())
-                .collect(),
-            None => Vec::new(),
-        };
+        let path = self.local_path(site, public);
         let js_name = match site.form {
-            Form::Function | Form::Variable if path.is_empty() => local(js_name),
-            _ => js_name.to_string(),
+            Form::Function | Form::Variable if path.is_empty() && public => {
+                self.local(site.module, js_name)
+            }
+            _ => js_name,
         };
-        let js_name = js_name.as_str();
         let site = &ir_callables::Site {
             path: &path,
             ..*site

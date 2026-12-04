@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use ts_gen_abi::ir as abi;
 use ts_gen_abi::ir::JsEntries;
 use ts_gen_abi::naming;
+use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
 use super::types::{
@@ -146,7 +147,7 @@ impl Lowerer<'_> {
             Some(&c.js_name),
             Some(&ir),
         );
-        let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name);
+        let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name, &ir);
         cx.subst = self.defaults(&c.type_params, &cx);
         cx.this = self.this_type(id, &tparams, &place);
         let extends = c
@@ -190,7 +191,7 @@ impl Lowerer<'_> {
                 c.name
             ));
         }
-        let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name);
+        let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name, &c.name);
         cx.this = Some(abi::Type::named([c.name.as_str()]));
         cx.export = true;
         cx.subst = std::rc::Rc::new(
@@ -266,7 +267,7 @@ impl Lowerer<'_> {
             Some(&i.js_name),
             Some(&ir),
         );
-        let mut cx = Tcx::owned(i.body_scope, &place, &i.js_name);
+        let mut cx = Tcx::owned(i.body_scope, &place, &i.js_name, &ir);
         cx.subst = self.defaults(&i.type_params, &cx);
         cx.this = self.this_type(id, &tparams, &place);
         let extends = i
@@ -336,7 +337,7 @@ impl Lowerer<'_> {
             Some(&d.js_name),
             Some(&ir),
         );
-        let mut cx = Tcx::owned(d.body_scope, &place, &d.js_name);
+        let mut cx = Tcx::owned(d.body_scope, &place, &d.js_name, &ir);
         cx.this = self.this_type(id, &tparams, &place);
         let mut out = vec![Overload::plain(object_ctor())];
         for m in &d.members {
@@ -647,10 +648,11 @@ impl Lowerer<'_> {
                     abi::Type::Scalar(abi::Scalar::F64) => abi::Type::Scalar(abi::Scalar::U32),
                     _ => {
                         let owner = cx.owner.as_deref().unwrap_or("<anonymous>");
-                        self.unlowered(format!(
+                        let message = format!(
                             "`{owner}[{}]`: an index signature keyed by neither string nor number is not lowered",
                             i.key_type.format_ts()
-                        ));
+                        );
+                        self.unlowered(&cx, None, message);
                         return;
                     }
                 };
@@ -682,10 +684,11 @@ impl Lowerer<'_> {
         // `onmessage: never` is a property TS forbids.
         if result == abi::Type::Unit {
             let owner = cx.owner.as_ref().map_or(String::new(), |o| format!("{o}."));
-            self.unlowered(format!(
+            let message = format!(
                 "`{owner}{js}: {}` holds no value, so it is not lowered",
                 ty.format_ts()
-            ));
+            );
+            self.unlowered(&cx, Some(js), message);
             return None;
         }
         let name = names::escape_member(js);
@@ -815,6 +818,7 @@ impl Lowerer<'_> {
         doc: Option<String>,
         is_static: bool,
     ) -> Vec<Overload> {
+        let cx = Tcx::new(scope, place, &v.js_name);
         if !v.constructs.is_empty() {
             match self.constructs(v, place, &doc) {
                 Some(ctors) => {
@@ -823,13 +827,15 @@ impl Lowerer<'_> {
                     }
                     return Vec::new();
                 }
-                None => self.unlowered(format!(
-                    "`{}`: construct signatures returning other than a class or interface are not lowered",
-                    v.js_name
-                )),
+                None => {
+                    let message = format!(
+                        "`{}`: construct signatures returning other than a class or interface are not lowered",
+                        v.js_name
+                    );
+                    self.unlowered(&cx, Some(&v.js_name), message);
+                }
             }
         }
-        let cx = Tcx::new(scope, place, &v.js_name);
         let mut out: Vec<Overload> = self
             .getter(
                 &v.js_name,
@@ -881,7 +887,7 @@ impl Lowerer<'_> {
                 .filter(|p| !self.dropped(p, tscope))
                 .map(|p| abi::Type::named([p.name.as_str()]))
                 .collect();
-            let mut cx = Tcx::owned(f.body_scope, &at, &js).anchored("new");
+            let mut cx = Tcx::owned(f.body_scope, &at, &js, &name).anchored("new");
             // `new <T>(value: T): Stub<T>` constructs the type at its own
             // parameters, in order, as a class constructor does.
             let own = if generic_args.len() == f.type_params.len()
@@ -919,6 +925,7 @@ impl Lowerer<'_> {
                 self.new_values.insert((spec.clone(), segments[0].clone()));
             }
             let value = abi::JsEntry::New(abi::Path { base, segments });
+            let said = self.unlowered.len();
             let ctors = self.callable(
                 Form::Ctor,
                 false,
@@ -932,6 +939,15 @@ impl Lowerer<'_> {
                 doc.clone(),
                 &cx,
             );
+            // The variable declares a construct signature, not its type.
+            let declared = Location {
+                module: place.module.clone(),
+                path: place.ns.clone(),
+            };
+            for u in &mut self.unlowered[said..] {
+                u.owner = declared.clone();
+                u.name = Some(v.js_name.clone());
+            }
             out.extend(ctors.into_iter().map(|mut o| {
                 o.member.meta.attrs.js.push(value.clone());
                 ((at.clone(), name.clone()), o)
@@ -1132,6 +1148,7 @@ impl Lowerer<'_> {
             scope: sig.scope,
         };
         let said = self.diagnostics.len();
+        let left_out = self.unlowered.len();
         self.callable_as(
             form.clone(),
             is_static,
@@ -1144,6 +1161,7 @@ impl Lowerer<'_> {
             Vec::new(),
         );
         self.diagnostics.truncate(said);
+        self.unlowered.truncate(left_out);
         self.keyed = keys.iter().map(|k| k.name.clone()).collect();
         let written = Sig {
             params: &params,
@@ -1335,7 +1353,7 @@ impl Lowerer<'_> {
             abi::Type::Future(..) => self.cancel_param(&sig, cx),
             _ => None,
         };
-        let variants = self.expand(&sig, cx);
+        let variants = self.expand(&sig, js_name, cx);
         variants
             .into_iter()
             .map(|mut v| {
@@ -1648,7 +1666,9 @@ impl Lowerer<'_> {
         out
     }
 
-    fn expand(&mut self, sig: &Sig<'_>, cx: &Tcx) -> Vec<Variant> {
+    /// The variants of `js_name`'s signature `sig`: none when a parameter
+    /// is `never`.
+    fn expand(&mut self, sig: &Sig<'_>, js_name: &str, cx: &Tcx) -> Vec<Variant> {
         let params = sig.params;
         let (fixed, rest) = match params.split_last() {
             Some((last, init)) if last.variadic => (init, Some(last)),
@@ -1701,11 +1721,12 @@ impl Lowerer<'_> {
             .collect();
         // No argument is a `never`, so nothing can call the overload.
         if let Some(i) = never {
-            self.unlowered(format!(
+            let message = format!(
                 "{}: parameter `{}` is `never`, so the overload is uncallable and isn't lowered",
                 cx.location(),
                 pnames[i]
-            ));
+            );
+            self.unlowered(cx, Some(js_name), message);
             return Vec::new();
         }
         // A parameter is omittable when optional, or when it admits

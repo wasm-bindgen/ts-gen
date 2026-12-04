@@ -5900,7 +5900,11 @@ lists them for workers-types. The kinds are:
   * An unevaluated TS `enum`.
 
   A dropped member, property, index signature or construct signature has
-  no Rust binding, and the Rust generator repeats its warning.
+  no Rust binding. The Rust generator repeats its warning once, where it
+  would bind it, so not for a declaration `--export` leaves out. A
+  binding it skips that wasn't dropped here has the generator's own
+  warning (`the IR doesn't state the parse's reading; skipped`), as does
+  an overload set of which only some were.
 * **Renamed**
   * Overloads whose keys collide, and a parameter repeating an earlier
     one's name.

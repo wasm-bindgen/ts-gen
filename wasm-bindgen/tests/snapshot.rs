@@ -481,6 +481,51 @@ fn a_member_without_a_value_is_reported_once() {
     assert!(!stderr.contains("the IR doesn't state"), "{stderr}");
 }
 
+/// The lowering covers the whole input, and its report of a member is
+/// repeated where the member would be bound: not for a declaration
+/// `--export` leaves out.
+#[test]
+fn a_member_of_an_unemitted_declaration_is_not_reported() {
+    let fixture = crate_root().join("tests/fixtures/unwritable-fields.d.ts");
+    let out_dir = TempDir::new("unlowered-export");
+    let output = Command::new(ts_gen_bin())
+        .arg("--input")
+        .arg(&fixture)
+        .args(["--export", "Sealed"])
+        .arg("--output")
+        .arg(out_dir.0.join("bindings.rs"))
+        .output()
+        .expect("Failed to execute ts-gen binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    let warning = "[ts-gen warning]: `Sealed.seal: never` holds no value, so it is not lowered";
+    assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
+    assert!(!stderr.contains("Unsealed"), "{stderr}");
+}
+
+/// A member the generator doesn't find in the IR, which the lowering
+/// didn't report leaving out, is skipped with the generator's warning.
+#[test]
+fn a_member_the_lowering_did_not_report_is_warned() {
+    let fixture = crate_root().join("tests/fixtures/unstated-members.d.ts");
+    let out_dir = TempDir::new("unstated-members");
+    let output = Command::new(ts_gen_bin())
+        .arg("--input")
+        .arg(&fixture)
+        .arg("--output")
+        .arg(out_dir.0.join("bindings.rs"))
+        .output()
+        .expect("Failed to execute ts-gen binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    for at in ["`Wide.value` (Get)", "`Wide.value` (Set)", "`Wide.put`"] {
+        let warning =
+            format!("[ts-gen warning]: {at}: the IR doesn't state the parse's reading; skipped");
+        assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
+    }
+    assert!(!stderr.contains("is not lowered"), "{stderr}");
+}
+
 /// Diagnostics aren't part of a snapshot, so the absence of the dropped
 /// generic argument warning is checked separately.
 #[test]

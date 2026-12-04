@@ -410,7 +410,17 @@ pub fn generate_variable(
     if !value_names.bindings.insert(binding.clone()) {
         return TokenStream::new();
     }
+    let site = super::ir_callables::Site {
+        module: ctx.specifier(),
+        path: js_namespace,
+        form: super::ir_callables::Form::Variable,
+    };
     if let Some(cgctx) = cgctx {
+        // Construct signatures the IR leaves out aren't bound, whether
+        // the rest are constructors or the variable is a value.
+        if !decl.constructs.is_empty() {
+            super::ir_callables::reported(cgctx, &site, &decl.js_name);
+        }
         if let Some(targets) = construct_targets(decl, js_namespace, cgctx) {
             return generate_constructs(decl, &targets, ctx, cgctx, doc, js_namespace);
         }
@@ -418,11 +428,6 @@ pub fn generate_variable(
     let base = value_names.take(&binding, ident_chars(&decl.name));
     let rust_name = value_names.idents.declare(&base, Suffix::Snake);
     let rust_ident = super::typemap::make_ident(&rust_name);
-    let site = super::ir_callables::Site {
-        module: ctx.specifier(),
-        path: js_namespace,
-        form: super::ir_callables::Form::Variable,
-    };
     let type_ref = match super::ir_callables::accessor(
         cgctx,
         Some(site),
