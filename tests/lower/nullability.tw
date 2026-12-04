@@ -73,6 +73,10 @@ interface Props {
   set generic(value: Signal!);
 }
 
+type MaybeSignal = Signal!;
+
+type Maybe<T> = T!;
+
 interface Record<V> {
   @js(index)
   at(key: str): V?;

@@ -1,3 +1,6 @@
+// `type Wrapped`: `T | Part` is an enum for each use's type arguments, so the alias is not lowered
+// `type Value`: `string | number | string[]` takes the enum `Value`, which no use declares, so the alias is not lowered
+// `type Scalar`: `string | number | boolean | string[]` takes the enum `Scalar`, which no use declares, so the alias is not lowered
 ir 1;
 
 class Blob {}
@@ -176,6 +179,8 @@ enum BufferSource {
   ArrayBuffer(ArrayBuffer);
   ArrayBufferView(ArrayBufferView);
 }
+
+type Payload = Body;
 
 export namespace default {
   receive(body: Body) throws;

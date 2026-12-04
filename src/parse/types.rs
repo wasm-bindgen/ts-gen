@@ -383,7 +383,7 @@ fn convert_type_reference(
 
 /// Convert a `TSTypeName` into its head identifier and any qualified
 /// path segments (`A.B.C` → `("A", ["B", "C"])`).
-fn collect_type_name_path(type_name: &TSTypeName<'_>) -> (String, Vec<String>) {
+pub(crate) fn collect_type_name_path(type_name: &TSTypeName<'_>) -> (String, Vec<String>) {
     match type_name {
         TSTypeName::IdentifierReference(ident) => (ident.name.to_string(), Vec::new()),
         TSTypeName::QualifiedName(qualified) => {

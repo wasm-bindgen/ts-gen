@@ -19,6 +19,8 @@ namespace Shapes {
     @js(new = Shapes.Label)
     new(n: f64, unit: str) throws;
   }
+
+  type Label = Labelled;
 }
 
 interface Options {
@@ -30,7 +32,16 @@ interface Options {
   new opts(depth: f64) throws;
 }
 
-get Num(): Object;
+@js(name = "Num")
+get num(): Object;
+
+type Wrap<T> = Stub<T>;
+
+type Wrap2<T> = Stub<T>;
+
+type Opts = Options;
+
+type Num = f64;
 
 module "remote" {
   interface Count {
@@ -38,6 +49,10 @@ module "remote" {
     @js(new = Counter)
     new(start: f64) throws;
   }
+
+  type Remote<T> = Stub<T>;
+
+  type Counter = Count;
 
   export { Remote, Counter };
 }

@@ -238,6 +238,25 @@ ir: `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCall
 ir: `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls.Type`: the literal type `"function"` widens to `str`
 ir: `AutoRagSearchResponseDataContent.Type`: the literal type `"text"` widens to `str`
 ir: `ConversionOptionsHtml.Images`: `EmbeddedImageConversionOptions & ConversionOptionsHtmlImages` reads as `EmbeddedImageConversionOptions` alone
+ir: `type EventListenerOrEventListenerObject`: `EventListener<EventType> | EventListenerObject<EventType>` is an enum for each use's type arguments, so the alias is not lowered
+ir: `type RequestInfo`: `Request<CfHostMetadata, Cf> | string` is an enum for each use's type arguments, so the alias is not lowered
+ir: `type Service`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type LoopbackForExport`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type ResponseContent`: `ResponseInputText | ResponseInputImage | ResponseOutputText | ResponseOutputRefusal | ResponseContentReasoningText` takes the enum `ResponseContent`, which no use declares, so the alias is not lowered
+ir: `type ResponseItem`: `ResponseInputMessageItem | ResponseOutputMessage | ResponseFunctionToolCallItem | ResponseFunctionToolCallOutputItem` takes the enum `ResponseItem`, which no use declares, so the alias is not lowered
+ir: `type ResponseStreamEvent`: `ResponseCompletedEvent | ResponseCreatedEvent | ResponseErrorEvent | ResponseFunctionCallArgumentsDeltaEvent | ResponseFunctionCallArgumentsDoneEvent | ResponseFailedEvent | ResponseIncompleteEvent | ResponseOutputItemAddedEvent | ResponseOutputItemDoneEvent | ResponseReasoningTextDeltaEvent | ResponseReasoningTextDoneEvent | ResponseRefusalDeltaEvent | ResponseRefusalDoneEvent | ResponseTextDeltaEvent | ResponseTextDoneEvent` takes the enum `ResponseStreamEvent`, which no use declares, so the alias is not lowered
+ir: `type CfProperties`: `IncomingRequestCfProperties<HostMetadata> | RequestInitCfProperties` is an enum for each use's type arguments, so the alias is not lowered
+ir: `type Stubify`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type Unstubify`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type UnstubifyAll`: `mapped type` has no IR type, so the alias is not lowered
+ir: `type MaybeProvider`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type MaybeDisposable`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type Result`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type MethodOrProperty`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type MaybeCallableProvider`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type GlobalProp`: `conditional type` has no IR type, so the alias is not lowered
+ir: `type MainModule`: `GlobalProp<"mainModule", object>` has no IR type, so the alias is not lowered
+ir: `type Exports`: `mapped type` has no IR type, so the alias is not lowered
 ir: `TailStream.HibernatableWebSocketEventInfo#get:info()`: the result reads `TailStream.HibernatableWebSocketEventInfoKind`, whose arms `HibernatableWebSocketEventInfoClose`, `HibernatableWebSocketEventInfoError` and `HibernatableWebSocketEventInfoMessage` can't be told apart (an object): each reads as `HibernatableWebSocketEventInfoClose`
 ir: `TailStream.Onset#get:info()`: the result reads `TailStream.OnsetInfoKind`, whose arms `FetchEventInfo`, `JsRpcEventInfo`, `ScheduledEventInfo`, `AlarmEventInfo`, `QueueEventInfo`, `EmailEventInfo`, `TraceEventInfo`, `HibernatableWebSocketEventInfo` and `CustomEventInfo` can't be told apart (an object): each reads as `FetchEventInfo`
 ir: `TailStream.SpanOpen#get:info()`: the result reads `TailStream.SpanOpenInfoKind`, whose arms `FetchEventInfo`, `JsRpcEventInfo` and `Attributes` can't be told apart (an object): each reads as `FetchEventInfo`

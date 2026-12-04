@@ -1,0 +1,143 @@
+// `Tree`: recursive alias `Tree` reads as `Any`
+// `type Modes`: `("r" | "w")[]` takes an enum, which no use declares, so the alias is not lowered
+// `type Lonely`: `Point | string` takes the enum `Lonely`, which no use declares, so the alias is not lowered
+// `type OneOf`: `T | string` is an enum for each use's type arguments, so the alias is not lowered
+// `type Cond`: `conditional type` has no IR type, so the alias is not lowered
+// `type Never`: `never` holds no value, so the alias is not lowered
+// `type Nothing`: `void` holds no value, so the alias is not lowered
+// `type FlagMode`: another declaration has its name, so the alias is not lowered
+// `Spot`: `typeof Point` is the class the alias `Spot` names, so the value is not lowered
+ir 1;
+
+class Point {
+  get x(): f64;
+  set x(value: f64);
+}
+
+interface Box<T> {
+  @js(object)
+  new();
+  get value(): T;
+  set value(value: T);
+}
+
+list(): arr<str> throws;
+pair(p: (f64, str)): future<Box<Str>>;
+find(): str! throws;
+find(id: str): str! throws;
+
+namespace Geo {
+  path(): arr<(f64, f64)> throws;
+  origin(): .Point throws;
+
+  type Path = arr<(f64, f64)>;
+
+  type Point = (f64, f64);
+}
+
+namespace Units {
+  type Metres = f64;
+}
+
+on(h: Handler) throws;
+put(v: Value): arr<Value> throws;
+read(): ArrayBuffer throws;
+view(): ArrayBufferView throws;
+fields(): Record<FieldsKind> throws;
+
+interface Flag {
+  @js(object)
+  new();
+  get mode(): FlagMode;
+  set mode(value: FlagMode);
+}
+
+@js(name = "Corner")
+get corner(): Corner2;
+@js(name = "Corner")
+set corner(value: Corner2);
+
+interface Corner2 {
+  @js(object)
+  new();
+  get origin(): Point;
+}
+
+type Handler = fn(str);
+
+enum Value {
+  Str(str);
+  F64(f64);
+}
+
+enum FieldsKind {
+  Str(str);
+  Bool(bool);
+}
+
+enum FlagMode {
+  @js("on") On;
+  @js("off") Off;
+}
+
+type Id = str;
+
+type Ids = arr<str>;
+
+type Origin = Point;
+
+type Boxed = Box<Str>;
+
+type Pair<A, B = str> = (A, B);
+
+type Later<T> = future<Box<T>>;
+
+type MaybeId = str?;
+
+type NullId = str!;
+
+type NoId = str?;
+
+type Str_ = str;
+
+type Unused = fn(Point) -> str;
+
+type Next<T> = fn(Next<T>, T) -> T;
+
+type Handlers = arr<Handler>;
+
+type Tree = arr<Any>;
+
+type Scalar = Value;
+
+type Values = arr<Value>;
+
+type Bytes = buffer;
+
+type Fields = Record<FieldsKind>;
+
+type Spot = Point;
+
+type Corner = Point;
+
+module "shapes" {
+  interface Square {
+    @js(object)
+    new();
+    get side(): f64;
+    set side(value: f64);
+  }
+
+  type Size = f64;
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+class ArrayBuffer {}
+
+interface ArrayBufferView {}

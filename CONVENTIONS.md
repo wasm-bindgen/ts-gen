@@ -6075,6 +6075,18 @@ lists them for workers-types. The kinds are:
   * Construct signatures returning anything but a class or interface:
     the value keeps its getter.
   * An unevaluated TS `enum`.
+  * A type alias's own declaration (`type Name = type;`, IR.md §3), when
+    its type has no IR form (a conditional type), holds no value
+    (`never`, `void`), is a union over its own type parameters (an enum
+    for each use's type arguments), would add an enum or a lib type that
+    no use declares, or names a function alias that is itself dropped,
+    or when another declaration has its name. Its uses still read
+    through it.
+  * A value named as a type alias, where both are one class: `declare
+    var SVGMatrix: typeof DOMMatrix` beside `type SVGMatrix = DOMMatrix`.
+    The IR keeps the alias, which names the class, and the value has no
+    Rust static. Any other value named as an alias is renamed (below),
+    as is this one where the alias has no declaration.
 
   A dropped member, property, index signature or construct signature has
   no Rust binding. The Rust generator repeats its warning once, where it

@@ -2,6 +2,8 @@
 // `View.New`: the constructor's own type parameter `S` reads as `Store`
 // `View.New`: the constructor's own type parameter `T` reads as `Any`
 // `first.T extends Signal[]`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `Amount`: the literal type ``${number} ${T}`` widens to `str`
+// `type EventListenerOrEventListenerObject`: `EventListener<E> | EventListenerObject<E>` is an enum for each use's type arguments, so the alias is not lowered
 // `--bound Crate.T` names no type parameter, so it is unused
 ir 1;
 
@@ -554,6 +556,8 @@ enum SpanningLargestUnitHour {
   @js("auto") Auto;
   @js("hour") Hour;
 }
+
+type Amount<T> = str;
 
 interface Record<V> {
   @js(index)

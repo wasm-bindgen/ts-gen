@@ -12,7 +12,7 @@ js_code	fixtures.construct_values.flat.Options_get_depth	tw:js/global	Options#ge
 js_code	fixtures.construct_values.flat.ret_f64	tw:ret	f64
 js_code	fixtures.construct_values.flat.Options_set_depth_f64	tw:js/global	Options#set:depth(f64)
 js_code	fixtures.construct_values.flat.Options_new_opts_f64	tw:js/global	Options.new:opts(f64)
-js_code	fixtures.construct_values.flat.get_Num	tw:js/global	get:Num()
+js_code	fixtures.construct_values.flat.get_num	tw:js/global	get:num()
 js_code	fixtures.construct_values.flat.Count_count	remote	Count#count()
 js_code	fixtures.construct_values.flat.Count_new_f64	remote	Count.new(f64)
 js_code	tsgen.runtime.futureState	tw:future	state

@@ -229,6 +229,8 @@ enum XCustomCostKind {
   Str(str);
 }
 
+type Listing = arr<ListingItem>;
+
 interface Record<V> {
   @js(index)
   at(key: str): V?;

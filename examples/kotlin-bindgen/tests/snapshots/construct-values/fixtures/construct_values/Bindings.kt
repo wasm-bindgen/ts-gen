@@ -3,6 +3,14 @@
 
 package fixtures.construct_values
 
+typealias Label = Labelled
+
+typealias Opts = Options
+
+typealias Num = Double
+
+typealias Counter = Count
+
 external interface Stub<T : JsAny?> : JsAny
 
 fun <T : JsAny?> Stub<T>.get(): T {
@@ -78,9 +86,9 @@ fun Options(): Options {
     return r0!!.unsafeCast<Options>()
 }
 
-val Num: Object
+val num: Object
     get() {
-        val r0 = fixtures.construct_values.flat.get_Num()
+        val r0 = fixtures.construct_values.flat.get_num()
         return r0!!.unsafeCast<Object>()
     }
 

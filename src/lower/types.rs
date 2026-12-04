@@ -11,9 +11,9 @@ use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
-use super::{names, LitParam, Lowerer, Place};
+use super::{names, LitParam, Lowerer, Place, Stating};
 use crate::context::TypeId;
-use crate::ir::{FunctionSig, TypeKind, TypeParam, TypeRef};
+use crate::ir::{FunctionSig, TypeAliasDecl, TypeKind, TypeParam, TypeRef};
 use crate::parse::scope::{Binding, ScopeId};
 
 /// Where a type is read, and what it reads against.
@@ -956,6 +956,9 @@ impl Lowerer<'_> {
             .iter()
             .find(|(_, _, have)| *have == want)?
             .clone();
+        if !self.with_used.contains(&lib) && self.lacks(|| format!("the lib `{lib}`")) {
+            return None;
+        }
         self.with_used.insert(lib);
         Some(abi::Type::Named(abi::TypeRef {
             path: self.global_path(path.split('.').map(String::from).collect(), from),
@@ -1015,7 +1018,11 @@ impl Lowerer<'_> {
     /// The full path of the declaration `p` names, read at `from`.
     fn path_key(&self, p: &abi::Path, from: &Place) -> Option<(Option<String>, Vec<String>)> {
         let key = match &p.base {
-            abi::Base::Lexical => return self.resolves(&p.segments, from),
+            abi::Base::Lexical => {
+                return self
+                    .resolves(&p.segments, from)
+                    .filter(|k| self.declared.contains(k))
+            }
             abi::Base::Root => (None, p.segments.clone()),
             abi::Base::Module(spec) => (Some(spec.clone()), p.segments.clone()),
         };
@@ -1296,6 +1303,9 @@ impl Lowerer<'_> {
             ));
             return abi::Type::Any;
         }
+        if self.lacks(|| lacking_enum(named.as_ref())) {
+            return abi::Type::Any;
+        }
         if literal_set && !used {
             self.open_sets.entry(sorted).or_insert_with(|| key.clone());
         }
@@ -1407,7 +1417,7 @@ impl Lowerer<'_> {
                 (key(last), names::unique(last, taken))
             }
         };
-        if !self.synth.contains_key(&key) {
+        if !self.synth.contains_key(&key) && self.stating.is_none() {
             let mut full = cx.place.ns.clone();
             full.push(name.clone());
             self.anonymous.insert((cx.place.module.clone(), full));
@@ -1421,6 +1431,10 @@ impl Lowerer<'_> {
     }
 
     fn anchor(&mut self, key: &str, cx: &Tcx) {
+        // An alias's own type isn't a use: it leaves the enum its name.
+        if self.stating.is_some() {
+            return;
+        }
         if let Some(&i) = self.made.get(key) {
             self.anchors[i]
                 .anchors
@@ -1437,6 +1451,9 @@ impl Lowerer<'_> {
         cx: &Tcx,
         named: Option<Named>,
     ) -> abi::Type {
+        if self.lacks(|| lacking_enum(named.as_ref())) {
+            return abi::Type::Any;
+        }
         // A use's enum that another already named takes its owner's name
         // before a number, as `<Owner><Anchor>Kind`.
         let alias = named.is_some();
@@ -1851,8 +1868,8 @@ impl Lowerer<'_> {
         }
     }
 
-    /// A reference to an alias the IR declares, declaring it at its first
-    /// use: its type lowered where the alias is, its parameters open.
+    /// A reference to an alias a use names, declaring it at its first:
+    /// its type lowered where the alias is, its parameters open.
     fn kept_alias(&mut self, id: TypeId, args: &[TypeRef], cx: &Tcx) -> Option<abi::Type> {
         if !self.keeps_alias(id) {
             return None;
@@ -1860,30 +1877,219 @@ impl Lowerer<'_> {
         let place = self.alias_place(id);
         let name = match self.kept.get(&id) {
             Some(n) => n.clone(),
+            // Another alias's own type is the first to name it.
+            None if self.stating.is_some() => match self.state_kept(id) {
+                Ok(name) => name,
+                Err(_) => {
+                    let name = self.alias_decl(id).name.clone();
+                    self.lacks(|| format!("the alias `{name}`"));
+                    return Some(abi::Type::Any);
+                }
+            },
+            None => self.declare_kept(id),
+        };
+        let args = args.iter().map(|a| self.type_arg(a, false, cx)).collect();
+        Some(abi::Type::Named(abi::TypeRef {
+            path: self.path_to(&place, &name, &cx.place),
+            args,
+        }))
+    }
+
+    /// Whether `id` is an alias the input writes as one: not the stub of
+    /// a re-export (`export { A as B }`), which has no body scope of its
+    /// own, or a builtin.
+    pub(crate) fn written_alias(&self, id: TypeId) -> bool {
+        let decl = self.gctx.get_type(id);
+        matches!(&decl.kind, TypeKind::TypeAlias(a)
+            if a.from_module.is_none() && a.body_scope != decl.scope_id)
+            && !self.gctx.builtin_type_ids.contains(&id)
+    }
+
+    /// Whether an alias declared at `key` would take another declaration's
+    /// name: one of the IR's there, or a `with` lib's global, which a
+    /// global of the IR's shadows.
+    fn alias_taken(&self, key: &(Option<String>, Vec<String>)) -> bool {
+        self.declared.contains(key)
+            || matches!(key, (None, path) if self.lib_types.contains_key(&path.join(".")))
+    }
+
+    fn alias_decl(&self, id: TypeId) -> &TypeAliasDecl {
+        match &self.gctx.get_type(id).kind {
+            TypeKind::TypeAlias(alias) => alias,
+            _ => unreachable!("an alias"),
+        }
+    }
+
+    /// The parameters of an alias's declaration, as written.
+    fn alias_tparams(&mut self, ps: &[TypeParam], cx: &Tcx) -> Vec<abi::TypeParam> {
+        ps.iter()
+            .map(|p| abi::TypeParam {
+                name: p.name.clone(),
+                bound: None,
+                default: p.default.as_ref().map(|d| self.type_arg(d, false, cx)),
+            })
+            .collect()
+    }
+
+    /// The full path the alias `id` is declared at.
+    pub(crate) fn alias_key(&self, id: TypeId) -> (Option<String>, Vec<String>) {
+        let place = self.alias_place(id);
+        let mut full = place.ns;
+        full.push(names::escape_type(&self.alias_decl(id).name));
+        (place.module, full)
+    }
+
+    /// Declare the alias `id`, one that [`Self::keeps_alias`], and return
+    /// its IR name.
+    fn declare_kept(&mut self, id: TypeId) -> String {
+        let alias = self.alias_decl(id).clone();
+        let place = self.alias_place(id);
+        let doc = names::doc(&self.gctx.get_type(id).doc);
+        let name = names::escape_type(&alias.name);
+        self.kept.insert(id, name.clone());
+        let key = self.alias_key(id);
+        self.declared.insert(key.clone());
+        self.fn_aliases.insert(key);
+        // No name is synthesized once the aliases are stated.
+        if self.stating.is_none() {
+            self.taken.insert(name.clone());
+        }
+        let acx = Tcx::new(alias.body_scope, &place, &alias.name);
+        let tparams = self.alias_tparams(&alias.type_params, &acx);
+        let ty = self.ty(&alias.target, &acx);
+        let decl = abi::Alias {
+            meta: abi::Meta {
+                doc,
+                ..abi::Meta::default()
+            },
+            name: name.clone(),
+            tparams,
+            ty,
+        };
+        match &mut self.stating {
+            Some(stating) => stating.named.push((id, decl)),
+            None => self.container(&place).synth.push(abi::Decl::Alias(decl)),
+        }
+        name
+    }
+
+    /// [`Self::declare_kept`] for an alias no use names, which adds nothing
+    /// else to the IR. One whose type would is left out, for the reason in
+    /// the `Err`, with the aliases it was the first to name, which may
+    /// name it.
+    fn state_kept(&mut self, id: TypeId) -> Result<String, String> {
+        let alias = self.alias_decl(id);
+        let (alias, target) = (alias.name.clone(), alias.target.format_ts());
+        if let Some(warning) = self.left_out.get(&id) {
+            return Err(warning.clone());
+        }
+        if self.alias_taken(&self.alias_key(id)) {
+            return Err(not_lowered(&alias, "another declaration has its name"));
+        }
+        let (name, own) = self.stating(|l| l.declare_kept(id));
+        match &own.lacks {
             None => {
-                let TypeKind::TypeAlias(alias) = &self.gctx.get_type(id).kind else {
-                    unreachable!()
-                };
-                let alias = alias.clone();
+                self.settle(own);
+                Ok(name)
+            }
+            Some(what) => {
+                let why = format!("`{target}` takes {what}, which no use declares");
+                self.forget(own);
+                Err(not_lowered(&alias, &why))
+            }
+        }
+    }
+
+    /// Keep what a declared alias's own type found: its warnings, and the
+    /// function aliases it was the first to name, which are declared with
+    /// it, or with the alias whose type named it in turn.
+    fn settle(&mut self, own: Stating) {
+        if let Some(outer) = &mut self.stating {
+            outer.warnings.extend(own.warnings);
+            outer.named.extend(own.named);
+            return;
+        }
+        for message in own.warnings {
+            self.warn(message);
+        }
+        for (id, alias) in own.named {
+            let place = self.alias_place(id);
+            self.container(&place).synth.push(abi::Decl::Alias(alias));
+        }
+    }
+
+    /// Drop the function aliases an alias with no declaration was the
+    /// first to name. Each is stated again in its own turn.
+    fn forget(&mut self, own: Stating) {
+        for (id, _) in own.named {
+            let key = self.alias_key(id);
+            self.kept.remove(&id);
+            self.declared.remove(&key);
+            self.fn_aliases.remove(&key);
+        }
+    }
+
+    /// Declare the alias `id` (IR.md §3), unless a use did or it's the
+    /// enum of a union: its own type, lowered where the alias is with its
+    /// parameters open. The declaration is all it adds to the IR, so an
+    /// alias whose type takes more is left out instead, with the warning
+    /// returned.
+    pub(crate) fn declare_alias(&mut self, id: TypeId) -> Option<String> {
+        let TypeKind::TypeAlias(alias) = &self.gctx.get_type(id).kind else {
+            return None;
+        };
+        if !self.written_alias(id) || self.kept.contains_key(&id) {
+            return None;
+        }
+        if self.keeps_alias(id) {
+            return self.state_kept(id).err();
+        }
+        if let Some(warning) = self.left_out.get(&id) {
+            return Some(warning.clone());
+        }
+        let alias = alias.clone();
+        let place = self.alias_place(id);
+        let name = names::escape_type(&alias.name);
+        let key = self.alias_key(id);
+        let cx = Tcx::new(alias.body_scope, &place, &alias.name);
+        // Read as a use reads it, so a union alias names its enum.
+        let segments = [alias.name.clone()];
+        let args: Vec<TypeRef> = alias
+            .type_params
+            .iter()
+            .map(|p| TypeRef::ident(&p.name))
+            .collect();
+        let taken = "another declaration has its name";
+        if self.resolve_id(&segments, &cx) != Some(id) {
+            return Some(not_lowered(&alias.name, taken));
+        }
+        let ((union, ty, tparams), own) = self.stating(|l| {
+            let union = l
+                .union_alias_name(&segments, &args, &cx)
+                .filter(|n| n.id == Some(id));
+            let tparams = l.alias_tparams(&alias.type_params, &cx);
+            (union, l.reference(&segments, &args, &cx), tparams)
+        });
+        let target = alias.target.format_ts();
+        let why = match (&union, &own.lacks, &ty) {
+            // A union alias is the enum its uses declared, or one for each
+            // use's arguments.
+            (Some(n), ..) if n.name != alias.name => Some(format!(
+                "`{target}` is an enum for each use's type arguments"
+            )),
+            (Some(n), ..) if self.synth.get(&n.key()) == Some(&(place.clone(), name.clone())) => {
+                None
+            }
+            (_, Some(what), _) => Some(format!("`{target}` takes {what}, which no use declares")),
+            (.., abi::Type::Unit) => Some(format!("`{target}` holds no value")),
+            (.., abi::Type::Any) if !own.warnings.is_empty() => {
+                Some(format!("`{target}` has no IR type"))
+            }
+            _ if self.alias_taken(&key) => Some(taken.to_string()),
+            _ => {
+                self.settle(own);
+                self.declared.insert(key);
                 let doc = names::doc(&self.gctx.get_type(id).doc);
-                let name = names::escape_type(&alias.name);
-                self.kept.insert(id, name.clone());
-                let mut full = place.ns.clone();
-                full.push(name.clone());
-                self.declared.insert((place.module.clone(), full.clone()));
-                self.fn_aliases.insert((place.module.clone(), full));
-                self.taken.insert(name.clone());
-                let acx = Tcx::new(alias.body_scope, &place, &alias.name);
-                let tparams = alias
-                    .type_params
-                    .iter()
-                    .map(|p| abi::TypeParam {
-                        name: p.name.clone(),
-                        bound: None,
-                        default: p.default.as_ref().map(|d| self.type_arg(d, false, &acx)),
-                    })
-                    .collect();
-                let ty = self.ty(&alias.target, &acx);
                 self.container(&place)
                     .synth
                     .push(abi::Decl::Alias(abi::Alias {
@@ -1891,18 +2097,15 @@ impl Lowerer<'_> {
                             doc,
                             ..abi::Meta::default()
                         },
-                        name: name.clone(),
+                        name,
                         tparams,
                         ty,
                     }));
-                name
+                return None;
             }
         };
-        let args = args.iter().map(|a| self.type_arg(a, false, cx)).collect();
-        Some(abi::Type::Named(abi::TypeRef {
-            path: self.path_to(&place, &name, &cx.place),
-            args,
-        }))
+        self.forget(own);
+        why.map(|why| not_lowered(&alias.name, &why))
     }
 
     /// A type argument, or a parameter's constraint. A few literals alone
@@ -2210,13 +2413,12 @@ impl Lowerer<'_> {
             }
             if self.literal_set(t, &cx.place).is_some() {
                 let t = self.rebase(t, &cx.place, &info.place);
-                if let Some(args) =
-                    self.lit_args
-                        .get_mut(&(info.place.clone(), info.name.clone(), k))
-                {
-                    if !args.contains(&t) {
-                        args.push(t);
-                    }
+                let new = self
+                    .lit_args
+                    .get(&to)
+                    .is_some_and(|args| !args.contains(&t));
+                if new && !self.lacks(|| format!("`{}` of other literals", info.name)) {
+                    self.lit_args.entry(to).or_default().push(t);
                 }
             }
         }
@@ -2272,7 +2474,10 @@ impl Lowerer<'_> {
                 .iter()
                 .any(|c| c.decl.name == name) =>
             {
-                abi::Type::named([name])
+                abi::Type::Named(abi::TypeRef {
+                    path: self.global_path(vec![name.to_string()], &cx.place),
+                    args: Vec::new(),
+                })
             }
             "Promise" | "PromiseLike" => {
                 let inner = match args.first() {
@@ -2337,11 +2542,14 @@ impl Lowerer<'_> {
             Some(v) => self.inner(v, &cx.arg()),
             None => abi::Type::Any,
         };
+        if !self.records.contains(name) && self.lacks(|| format!("the lib type `{name}`")) {
+            return abi::Type::Any;
+        }
         self.taken.insert(name.to_string());
         self.declared.insert((None, vec![name.to_string()]));
         self.records.insert(name);
         abi::Type::Named(abi::TypeRef {
-            path: abi::Path::new([name]),
+            path: self.global_path(vec![name.to_string()], &cx.place),
             args: vec![boxed(value)],
         })
     }
@@ -2354,6 +2562,9 @@ impl Lowerer<'_> {
         cx: &Tcx,
     ) -> abi::Type {
         if let Some((lib, arity, _)) = self.lib_types.get(name).cloned() {
+            if !self.with_used.contains(&lib) && self.lacks(|| format!("the lib `{lib}`")) {
+                return abi::Type::Any;
+            }
             self.with_used.insert(lib);
             args.resize(arity, abi::Type::Any);
             return abi::Type::Named(abi::TypeRef {
@@ -2362,6 +2573,10 @@ impl Lowerer<'_> {
             });
         }
         let arity = args.len();
+        let stubbed = self.stubs.get(name).is_some_and(|(_, a)| *a >= arity);
+        if !stubbed && self.lacks(|| format!("the lib type `{name}`")) {
+            return abi::Type::Any;
+        }
         let entry = self.stubs.entry(name.to_string()).or_insert((kind, arity));
         entry.1 = entry.1.max(arity);
         self.taken.insert(name.to_string());
@@ -2530,13 +2745,26 @@ impl Lowerer<'_> {
                 let mut full = from.ns[..k].to_vec();
                 full.extend(segs.iter().cloned());
                 let key = (scope.clone(), full);
-                if self.declared.contains(&key) {
+                if self.declared.contains(&key) || self.aliased.contains(&key) {
                     return Some(key);
                 }
             }
         }
         None
     }
+}
+
+/// What an alias's own type lacks for an enum it would add.
+fn lacking_enum(named: Option<&Named>) -> String {
+    match named {
+        Some(n) if n.id.is_some() => format!("the enum `{}`", n.name),
+        _ => "an enum".into(),
+    }
+}
+
+/// The warning for an alias the IR doesn't declare.
+fn not_lowered(alias: &str, why: &str) -> String {
+    format!("`type {alias}`: {why}, so the alias is not lowered")
 }
 
 pub(crate) fn abi_scalar(s: crate::ir::AbiScalar) -> abi::Scalar {

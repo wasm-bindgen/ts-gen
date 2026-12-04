@@ -3,6 +3,8 @@
 
 package fixtures.union_params
 
+typealias Payload = Body
+
 external interface Blob : JsAny
 
 external interface Stream : JsAny

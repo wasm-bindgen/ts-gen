@@ -1,3 +1,4 @@
+// `type Awaitable`: `T | Promise<T>` is an enum for each use's type arguments, so the alias is not lowered
 ir 1;
 
 interface Env {}
