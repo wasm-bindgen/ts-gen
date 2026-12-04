@@ -31,6 +31,7 @@
       "doc": "A response body.",
       "layout": {
         "path": "Body",
+        "lib": null,
         "origin": "decl",
         "shape": {
           "kind": "payload",
@@ -82,6 +83,7 @@
                 "kind": "host",
                 "of": "class",
                 "path": "ReadableStream",
+                "lib": null,
                 "nullable": false
               }
             ],
@@ -119,6 +121,7 @@
       "doc": null,
       "layout": {
         "path": "Method",
+        "lib": null,
         "origin": "decl",
         "shape": {
           "kind": "index"
@@ -180,6 +183,7 @@
       "doc": null,
       "layout": {
         "path": "Flags",
+        "lib": null,
         "origin": "decl",
         "shape": {
           "kind": "carrier",
@@ -234,6 +238,7 @@
       "doc": null,
       "layout": {
         "path": "KvError",
+        "lib": null,
         "origin": "decl",
         "shape": {
           "kind": "payload",
@@ -617,6 +622,7 @@
               "kind": "host",
               "of": "class",
               "path": "Event",
+              "lib": null,
               "nullable": false
             }
           }
@@ -685,6 +691,7 @@
               "kind": "host",
               "of": "class",
               "path": "EventTarget",
+              "lib": null,
               "nullable": false
             }
           },
@@ -714,6 +721,7 @@
                   "kind": "host",
                   "of": "class",
                   "path": "Event",
+                  "lib": null,
                   "nullable": false
                 }
               ],
@@ -761,6 +769,7 @@
                       "kind": "host",
                       "of": "class",
                       "path": "Event",
+                      "lib": null,
                       "nullable": false
                     }
                   }
@@ -835,6 +844,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -875,6 +885,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -936,6 +947,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -975,6 +987,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1025,6 +1038,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1075,6 +1089,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1088,6 +1103,7 @@
               "kind": "host",
               "of": "class",
               "path": "Headers",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1127,6 +1143,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1187,6 +1204,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           },
@@ -1238,6 +1256,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1251,6 +1270,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1262,6 +1282,7 @@
           },
           "enum": {
             "path": "err",
+            "lib": null,
             "origin": "err",
             "shape": {
               "kind": "payload",
@@ -1367,6 +1388,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1388,6 +1410,7 @@
               },
               "rejection": {
                 "path": "err",
+                "lib": null,
                 "origin": "err",
                 "shape": {
                   "kind": "payload",
@@ -1517,6 +1540,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1539,6 +1563,7 @@
               },
               "rejection": {
                 "path": "err",
+                "lib": null,
                 "origin": "err",
                 "shape": {
                   "kind": "payload",
@@ -1669,6 +1694,7 @@
               "kind": "host",
               "of": "class",
               "path": "Headers",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1717,6 +1743,7 @@
               "kind": "host",
               "of": "class",
               "path": "Headers",
+              "lib": null,
               "nullable": false
             }
           },
@@ -1796,6 +1823,7 @@
               "kind": "host",
               "of": "class",
               "path": "Headers",
+              "lib": null,
               "nullable": false
             }
           },
@@ -1858,6 +1886,7 @@
               "kind": "host",
               "of": "class",
               "path": "Headers",
+              "lib": null,
               "nullable": false
             }
           }
@@ -1940,6 +1969,7 @@
               "kind": "host",
               "of": "class",
               "path": "Headers",
+              "lib": null,
               "nullable": false
             }
           },
@@ -2074,6 +2104,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2122,6 +2153,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "nullable": false
             }
           },
@@ -2199,6 +2231,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "nullable": false
             }
           },
@@ -2259,6 +2292,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2309,6 +2343,7 @@
               "kind": "host",
               "of": "class",
               "path": "Index",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2322,6 +2357,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "args": [
                 {
                   "of": "box",
@@ -2331,6 +2367,7 @@
                 {
                   "of": "class",
                   "path": "Index",
+                  "lib": null,
                   "args": [
                     {
                       "of": "param",
@@ -2380,6 +2417,7 @@
               "kind": "host",
               "of": "class",
               "path": "Index",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2393,6 +2431,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "args": [
                 {
                   "of": "box",
@@ -2455,6 +2494,7 @@
               "kind": "host",
               "of": "class",
               "path": "Index",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2468,6 +2508,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "args": [
                 {
                   "of": "box",
@@ -2535,6 +2576,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "args": [
                 {
                   "of": "box",
@@ -2560,6 +2602,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2615,6 +2658,7 @@
               "kind": "host",
               "of": "class",
               "path": "Map",
+              "lib": null,
               "args": [
                 {
                   "of": "box",
@@ -2640,6 +2684,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2688,6 +2733,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           },
@@ -2757,6 +2803,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           },
@@ -2826,6 +2873,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           },
@@ -2850,6 +2898,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2898,6 +2947,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           },
@@ -2910,6 +2960,7 @@
               "kind": "host",
               "of": "interface",
               "path": "SliceOptions",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2923,6 +2974,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           }
@@ -2962,6 +3014,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           }
@@ -3021,6 +3074,7 @@
               "kind": "host",
               "of": "class",
               "path": "Bytes",
+              "lib": null,
               "nullable": false
             }
           }
@@ -3099,6 +3153,7 @@
               "kind": "host",
               "of": "interface",
               "path": "SliceOptions",
+              "lib": null,
               "nullable": false
             }
           }
@@ -3138,6 +3193,7 @@
               "kind": "host",
               "of": "interface",
               "path": "SliceOptions",
+              "lib": null,
               "nullable": false
             }
           }
@@ -3199,6 +3255,7 @@
               "kind": "host",
               "of": "interface",
               "path": "SliceOptions",
+              "lib": null,
               "nullable": false
             }
           },
@@ -3258,6 +3315,7 @@
               "kind": "host",
               "of": "class",
               "path": "KVNamespace",
+              "lib": null,
               "nullable": false
             }
           },
@@ -3290,6 +3348,7 @@
               },
               "rejection": {
                 "path": "KvError",
+                "lib": null,
                 "origin": "decl",
                 "shape": {
                   "kind": "payload",
@@ -3475,6 +3534,7 @@
               "kind": "host",
               "of": "class",
               "path": "KVNamespace",
+              "lib": null,
               "nullable": false
             }
           },
@@ -3528,6 +3588,7 @@
               },
               "rejection": {
                 "path": "KvError",
+                "lib": null,
                 "origin": "decl",
                 "shape": {
                   "kind": "payload",
@@ -3705,6 +3766,7 @@
               "kind": "host",
               "of": "class",
               "path": "KVNamespace",
+              "lib": null,
               "nullable": false
             }
           },
@@ -3771,6 +3833,7 @@
               },
               "rejection": {
                 "path": "err",
+                "lib": null,
                 "origin": "err",
                 "shape": {
                   "kind": "payload",
@@ -4081,6 +4144,7 @@
           },
           "enum": {
             "path": "err",
+            "lib": null,
             "origin": "err",
             "shape": {
               "kind": "payload",
@@ -4332,6 +4396,7 @@
               "kind": "enum",
               "enum": {
                 "path": "Body",
+                "lib": null,
                 "origin": "decl",
                 "shape": {
                   "kind": "payload",
@@ -4383,6 +4448,7 @@
                         "kind": "host",
                         "of": "class",
                         "path": "ReadableStream",
+                        "lib": null,
                         "nullable": false
                       }
                     ],
@@ -4447,6 +4513,7 @@
               "kind": "enum",
               "enum": {
                 "path": "Method",
+                "lib": null,
                 "origin": "decl",
                 "shape": {
                   "kind": "index"
@@ -4490,6 +4557,7 @@
               "kind": "enum",
               "enum": {
                 "path": "Flags",
+                "lib": null,
                 "origin": "decl",
                 "shape": {
                   "kind": "carrier",
@@ -4527,6 +4595,7 @@
               "kind": "enum",
               "enum": {
                 "path": "Flags",
+                "lib": null,
                 "origin": "decl",
                 "shape": {
                   "kind": "carrier",
@@ -4847,6 +4916,7 @@
               "kind": "host",
               "of": "class",
               "path": "Counter",
+              "lib": null,
               "nullable": false
             }
           },
@@ -4918,6 +4988,7 @@
               "kind": "host",
               "of": "class",
               "path": "Counter",
+              "lib": null,
               "nullable": false
             }
           },
@@ -4989,6 +5060,7 @@
               "kind": "host",
               "of": "class",
               "path": "Counter",
+              "lib": null,
               "nullable": false
             }
           },
@@ -5108,6 +5180,7 @@
               "kind": "host",
               "of": "class",
               "path": "Response",
+              "lib": null,
               "nullable": false
             }
           },
@@ -5120,6 +5193,7 @@
               "kind": "enum",
               "enum": {
                 "path": "Body",
+                "lib": null,
                 "origin": "decl",
                 "shape": {
                   "kind": "payload",
@@ -5171,6 +5245,7 @@
                         "kind": "host",
                         "of": "class",
                         "path": "ReadableStream",
+                        "lib": null,
                         "nullable": false
                       }
                     ],
@@ -5196,10 +5271,12 @@
                 "kind": "host",
                 "of": "class",
                 "path": "Response",
+                "lib": null,
                 "nullable": false
               },
               "rejection": {
                 "path": "err",
+                "lib": null,
                 "origin": "err",
                 "shape": {
                   "kind": "payload",
@@ -5337,6 +5414,7 @@
               },
               "rejection": {
                 "path": "err",
+                "lib": null,
                 "origin": "err",
                 "shape": {
                   "kind": "payload",
@@ -5474,6 +5552,7 @@
               },
               "rejection": {
                 "path": "err",
+                "lib": null,
                 "origin": "err",
                 "shape": {
                   "kind": "payload",

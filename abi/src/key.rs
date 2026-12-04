@@ -20,7 +20,7 @@ pub struct Keys<'a> {
     libs: Vec<&'a Ir>,
     pub symbols: Symbols<'a>,
     /// The aliases [`Keys::ty`] is spelling the expansion of.
-    expanding: RefCell<Vec<Location>>,
+    expanding: RefCell<Vec<Path>>,
 }
 
 /// Whether the language imports a member or exports it.
@@ -238,9 +238,9 @@ impl<'a> Keys<'a> {
             Type::Lit(l) => crate::text::print_type(&Type::Lit(l.clone())),
             Type::Index(m, k) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
             Type::Named(r) => {
-                if let Some((loc, t)) = self.symbols.unfold(r, cx) {
-                    if !self.expanding.borrow().contains(&loc) {
-                        self.expanding.borrow_mut().push(loc);
+                if let Some((alias, t)) = self.symbols.unfold(r, cx) {
+                    if !self.expanding.borrow().contains(&alias) {
+                        self.expanding.borrow_mut().push(alias);
                         let s = self.ty(&t, cx);
                         self.expanding.borrow_mut().pop();
                         return s;
@@ -300,11 +300,16 @@ impl<'a> Keys<'a> {
     }
 
     /// The members of the libs: imports the lib's bindings share with the
-    /// IR's (§5).
+    /// IR's (§5). Each is in its lib's scope, so it has the key and the
+    /// types it has in the lib alone.
     pub fn lib_members(&self) -> Vec<Keyed<'a>> {
         let mut out = Vec::new();
-        for lib in &self.libs {
-            self.walk(&lib.items, &Context::default(), false, None, &mut out);
+        for (i, lib) in self.libs.iter().enumerate() {
+            let cx = Context {
+                lib: Some(i),
+                ..Context::default()
+            };
+            self.walk(&lib.items, &cx, false, None, &mut out);
         }
         out
     }
@@ -339,6 +344,7 @@ impl<'a> Keys<'a> {
                         .collect();
                     let inner = Context {
                         module: Some(&m.spec),
+                        lib: cx.lib,
                         ..Context::default()
                     };
                     self.walk(&m.items, &inner, false, Some(&names), out);

@@ -496,6 +496,13 @@ interface Event {
   reference to a lib type adds no imports to the referencing IR: the lib's
   own bindings provide its members (as js-sys does for Rust), and the same
   key from two IRs is one import.
+* A lib's paths resolve in the lib's own scope, whichever IR reads it: its
+  declarations first, then those of the libs its own `with` names. So an
+  IR that declares a name its lib declares too shadows it for the IR's
+  paths only. The lib's members, and what the lib's declarations are made
+  of (an alias's type, an enum's arms and bases, a class's parents), name
+  the lib's declaration, and lay out as they do without the IR's. A
+  declaration's `@js(name = "...")` is likewise its own IR's.
 * A generic lib declaration takes the type arguments its lib declares.
 
 ## 6. Members and keys

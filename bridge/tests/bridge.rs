@@ -879,6 +879,7 @@ fixtures! {
     host_depth_trusted => "host-depth-trusted",
     mixed_host => "mixed-host",
     libs => "libs",
+    libs_shadow => "libs-shadow",
     async_ => "async",
     async_gc => "async-gc",
     generics => "generics",
@@ -1376,6 +1377,41 @@ fn an_enum_of_a_module_resolves() {
     let p = Profile::all_host();
     let lang = wat::parse_str(passthrough(&ir, &[], &p, "")).unwrap();
     ts_gen_bridge::generate(&ir, &p, &lang).unwrap();
+}
+
+/// A lib's member is laid out against the lib's own declarations (§5):
+/// an IR that declares `class Kind` leaves std's `Date#kind()` its
+/// `enum Kind`, and the bridge it has without the class.
+#[test]
+fn a_libs_member_keeps_the_libs_declarations() {
+    let lib = text::parse(
+        "ir 1;\nlib std;\n\nenum Kind { @js(\"a\") A; @js(\"b\") B; }\nclass Date { kind(): Kind; }\n",
+    )
+    .unwrap();
+    let libs = [lib];
+    let lang = |result: &str| {
+        wat::parse_str(format!(
+            "(module (import \"tw:js/global\" \"Date#kind()\" (func (param externref) (result {result}))))"
+        ))
+        .unwrap()
+    };
+    let p = Profile::all_linear();
+    let bridge = |ir: &str, result: &str| {
+        let ir = text::parse(ir).unwrap();
+        ts_gen_bridge::generate_with(&ir, &libs, &p, &lang(result)).map_err(|e| e.to_string())
+    };
+    let plain = bridge("ir 1;\nwith std;\n", "i32").unwrap_or_else(|e| panic!("{e}"));
+    let shadowed =
+        bridge("ir 1;\nwith std;\n\nclass Kind {}\n", "i32").unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shadowed.js, plain.js);
+    assert_eq!(shadowed.wat, plain.wat);
+    let e = bridge("ir 1;\nwith std;\n\nclass Kind {}\n", "externref")
+        .err()
+        .unwrap();
+    assert!(
+        e.contains("the language declares (externref), the layout is (i32)"),
+        "{e}"
+    );
 }
 
 #[test]

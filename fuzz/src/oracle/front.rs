@@ -220,10 +220,10 @@ impl<'a> Sib<'a> {
             if let Some((_, body)) = self.keys.symbols.unfold(r, cx) {
                 return Some(self.shape(&body, cx, depth + 1));
             }
-            let Target::Decl(loc, decl) = self.keys.symbols.resolve(&r.path, cx)? else {
+            let Target::Decl(_, decl) = self.keys.symbols.resolve(&r.path, cx)? else {
                 return None;
             };
-            let cx = loc.context();
+            let cx = self.keys.symbols.inside(&r.path, cx)?;
             let spell = |t: &Type| text::print_type(&self.shape(t, &cx, depth + 1));
             let parts: Vec<String> = match decl {
                 TypeDecl::Enum(e) => {

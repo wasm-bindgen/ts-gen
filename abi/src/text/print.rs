@@ -345,8 +345,8 @@ pub(super) fn path(p: &Path) -> String {
 fn anchor(p: &Path, s: String) -> String {
     match &p.base {
         Base::Lexical => s,
-        Base::Root => format!(".{s}"),
-        Base::Module(spec) => format!("{}.{s}", quote(spec)),
+        Base::Root | Base::Lib(_, None) => format!(".{s}"),
+        Base::Module(spec) | Base::Lib(_, Some(spec)) => format!("{}.{s}", quote(spec)),
     }
 }
 

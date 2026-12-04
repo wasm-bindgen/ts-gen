@@ -391,6 +391,13 @@ pub enum Base {
     Root,
     /// `"spec".A.B`: that `module` block's top level.
     Module(String),
+    /// The top level, or that `module` block's, of a lib the IR resolves
+    /// against, by the lib's place among them: the lib's declaration,
+    /// where another IR declares the same path (IR.md §5). No text spells
+    /// it. A path made to read from any context has it
+    /// ([`crate::resolve::Symbols::absolute`]), and prints as the rooted
+    /// or module path it stands for.
+    Lib(usize, Option<String>),
 }
 
 impl Path {

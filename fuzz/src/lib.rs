@@ -70,6 +70,7 @@ pub const ORACLES: &[Oracle] = &[
     oracle::names::NAMES,
     oracle::metamorphic::ORDER,
     oracle::metamorphic::ALIAS,
+    oracle::metamorphic::LIBS,
     oracle::mono::MONO,
     oracle::metamorphic::SPELLING,
     oracle::runtime::ECHO,

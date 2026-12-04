@@ -76,6 +76,9 @@ pub fn builtin_err() -> &'static Enum {
 #[derive(Clone, Debug)]
 pub struct EnumRef<'a> {
     pub loc: Option<Location>,
+    /// The lib that declares it ([`Symbols::lib_of`]): `None` for the
+    /// IR's own.
+    pub lib: Option<usize>,
     pub decl: &'a Enum,
 }
 
@@ -85,15 +88,11 @@ impl EnumRef<'_> {
     }
 
     /// The context paths inside the declaration resolve in.
-    fn context(&self) -> Context<'_> {
+    pub fn context(&self) -> Context<'_> {
         match &self.loc {
             Some(loc) => Context {
-                module: loc.module.as_deref(),
-                namespace: loc.path[..loc.path.len() - 1]
-                    .iter()
-                    .map(String::as_str)
-                    .collect(),
-                ..Context::default()
+                lib: self.lib,
+                ..loc.context()
             },
             None => Context::default(),
         }
@@ -210,10 +209,12 @@ pub fn resolve<'a>(symbols: &'a Symbols<'a>, path: &Path, cx: &Context<'_>) -> O
     match symbols.resolve(path, cx)? {
         Target::Decl(loc, TypeDecl::Enum(e)) => Some(EnumRef {
             loc: Some(loc.clone()),
+            lib: symbols.lib_of(path, cx),
             decl: e,
         }),
         Target::Err => Some(EnumRef {
             loc: None,
+            lib: None,
             decl: builtin_err(),
         }),
         _ => None,

@@ -136,8 +136,9 @@ enum Value<'a> {
     Unknown,
     /// An instance of a type.
     Instance(Type, Context<'a>),
-    /// A class itself, for statics and constructors.
-    Static(&'a Class, Location),
+    /// A class itself, for statics and constructors, with the lib that
+    /// declares it.
+    Static(&'a Class, Location, Option<usize>),
 }
 
 /// The scope of an `@js` template or expression.
@@ -428,7 +429,7 @@ impl<'a> Validator<'a> {
             args: a.tparams.iter().map(|_| Type::Any).collect(),
         };
         let this = Type::Named(this);
-        if self.unguarded(&this, cx, &mut Vec::new(), loc) {
+        if self.unguarded(&this, cx, &mut Vec::new(), &loc.absolute()) {
             self.err(
                 span,
                 format!(
@@ -464,7 +465,7 @@ impl<'a> Validator<'a> {
 
     /// Whether unfolding `t` reaches a back-edge whose arguments name one of
     /// `cx`'s type parameters, which has no layout.
-    fn open_back_edge(&self, t: &Type, cx: &Context<'_>, on: &mut Vec<Location>) -> bool {
+    fn open_back_edge(&self, t: &Type, cx: &Context<'_>, on: &mut Vec<Path>) -> bool {
         let open = |t: &Type| self.open(t, cx);
         let mut found = false;
         t.walk(&mut |t| {
@@ -472,13 +473,13 @@ impl<'a> Validator<'a> {
             if found {
                 return;
             }
-            let Some((loc, u)) = self.symbols.unfold(r, cx) else {
+            let Some((alias, u)) = self.symbols.unfold(r, cx) else {
                 return;
             };
-            if on.contains(&loc) {
+            if on.contains(&alias) {
                 found = r.args.iter().any(open);
             } else {
-                on.push(loc);
+                on.push(alias);
                 found = self.open_back_edge(&u, cx, on);
                 on.pop();
             }
@@ -487,17 +488,17 @@ impl<'a> Validator<'a> {
     }
 
     /// Whether `t` reaches the alias `to` through aliases and `?` alone.
-    fn unguarded(&self, t: &Type, cx: &Context<'_>, on: &mut Vec<Location>, to: &Location) -> bool {
+    fn unguarded(&self, t: &Type, cx: &Context<'_>, on: &mut Vec<Path>, to: &Path) -> bool {
         match t {
             Type::Nullable(t, _) => self.unguarded(t, cx, on, to),
             Type::Named(r) => {
-                let Some((loc, u)) = self.symbols.unfold(r, cx) else {
+                let Some((alias, u)) = self.symbols.unfold(r, cx) else {
                     return false;
                 };
-                if on.contains(&loc) {
-                    return loc == *to;
+                if on.contains(&alias) {
+                    return alias == *to;
                 }
-                on.push(loc);
+                on.push(alias);
                 let found = self.unguarded(&u, cx, on, to);
                 on.pop();
                 found
@@ -733,6 +734,7 @@ impl<'a> Validator<'a> {
                 module: cx.module.map(Into::into),
                 path: p,
             }),
+            lib: cx.lib,
             decl: e,
         };
         let flat = match enums::flatten(&self.symbols, this) {
@@ -1336,11 +1338,11 @@ impl<'a> Validator<'a> {
     /// The longest prefix of `segs` naming a class.
     fn static_head(&self, segs: &[String], cx: &Context<'a>) -> Option<(Value<'a>, usize)> {
         (1..=segs.len()).rev().find_map(|n| {
-            match self
-                .symbols
-                .resolve_decl(&Path::new(segs[..n].iter().cloned()), cx)?
-            {
-                (loc, TypeDecl::Class(c)) => Some((Value::Static(c, loc), n)),
+            let path = Path::new(segs[..n].iter().cloned());
+            match self.symbols.resolve_decl(&path, cx)? {
+                (loc, TypeDecl::Class(c)) => {
+                    Some((Value::Static(c, loc, self.symbols.lib_of(&path, cx)), n))
+                }
                 _ => None,
             }
         })
@@ -1348,16 +1350,16 @@ impl<'a> Validator<'a> {
 
     /// `value.seg`, called when `call`.
     fn access(&self, value: Value<'a>, seg: &str, call: bool, span: Span) -> Value<'a> {
-        let (class, loc, is_static) = match value {
+        let (class, loc, lib, is_static) = match value {
             Value::Unknown => return Value::Unknown,
-            Value::Static(c, loc) => (c, loc, true),
+            Value::Static(c, loc, lib) => (c, loc, lib, true),
             Value::Instance(t, cx) => match self.class_of(&t, &cx) {
-                Some((c, loc)) => (c, loc, false),
+                Some((c, loc, lib)) => (c, loc, lib, false),
                 None => return Value::Unknown,
             },
         };
         let mut seen = HashSet::new();
-        match self.find_member(class, &loc, seg, is_static, &mut seen) {
+        match self.find_member(class, &loc, lib, seg, is_static, &mut seen) {
             Some((m, mcx)) => match &m.kind {
                 MemberKind::New(_) => Value::Instance(
                     Type::Named(TypeRef {
@@ -1366,6 +1368,7 @@ impl<'a> Validator<'a> {
                     }),
                     Context {
                         module: mcx.module,
+                        lib: mcx.lib,
                         ..Context::default()
                     },
                 ),
@@ -1384,7 +1387,7 @@ impl<'a> Validator<'a> {
         }
     }
 
-    fn class_of(&self, t: &Type, cx: &Context<'a>) -> Option<(&'a Class, Location)> {
+    fn class_of(&self, t: &Type, cx: &Context<'a>) -> Option<(&'a Class, Location, Option<usize>)> {
         // A path through a nullable value is `undefined` when it's absent.
         let t = match t {
             Type::Nullable(t, _) => t,
@@ -1394,16 +1397,18 @@ impl<'a> Validator<'a> {
             return None;
         };
         match self.symbols.resolve_decl(&r.path, cx)? {
-            (loc, TypeDecl::Class(c)) => Some((c, loc)),
+            (loc, TypeDecl::Class(c)) => Some((c, loc, self.symbols.lib_of(&r.path, cx))),
             _ => None,
         }
     }
 
-    /// A member named `seg`, here or inherited through `extends`.
+    /// A member named `seg`, here or inherited through `extends`, of the
+    /// class at `loc` that `lib` declares.
     fn find_member(
         &self,
         class: &'a Class,
         loc: &Location,
+        lib: Option<usize>,
         seg: &str,
         is_static: bool,
         seen: &mut HashSet<*const Class>,
@@ -1411,7 +1416,10 @@ impl<'a> Validator<'a> {
         if !seen.insert(class) {
             return None;
         }
-        let cx = context_of(loc, self.ir);
+        let cx = Context {
+            lib,
+            ..context_of(loc, lib.map_or(self.ir, |l| self.libs[l]))
+        };
         let found = class.members.iter().find(|m| match &m.kind {
             MemberKind::New(None) => is_static && seg == "new",
             MemberKind::New(Some(n)) => is_static && seg == format!("new:{n}"),
@@ -1425,7 +1433,10 @@ impl<'a> Validator<'a> {
             .extends
             .iter()
             .find_map(|e| match self.symbols.resolve_decl(&e.path, &cx)? {
-                (bloc, TypeDecl::Class(b)) => self.find_member(b, &bloc, seg, is_static, seen),
+                (bloc, TypeDecl::Class(b)) => {
+                    let lib = self.symbols.lib_of(&e.path, &cx);
+                    self.find_member(b, &bloc, lib, seg, is_static, seen)
+                }
                 _ => None,
             })
     }
@@ -1801,8 +1812,8 @@ fn new_values<'a>(
                 for p in c.members.iter().filter_map(|m| m.meta.attrs.js.new_value()) {
                     let spec = match &p.base {
                         Base::Lexical => module,
-                        Base::Root => None,
-                        Base::Module(s) => Some(s.as_str()),
+                        Base::Root | Base::Lib(_, None) => None,
+                        Base::Module(s) | Base::Lib(_, Some(s)) => Some(s.as_str()),
                     };
                     out.push((spec, &p.segments[0]));
                 }

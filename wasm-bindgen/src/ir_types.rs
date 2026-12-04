@@ -413,6 +413,7 @@ fn enum_arms<'a>(cx: &Cx<'a>, path: &abi::Path) -> Option<Vec<&'a abi::Arm>> {
     };
     let this = ts_gen_abi::enums::EnumRef {
         loc: Some(loc),
+        lib: cx.symbols.lib_of(path, &cx.context()),
         decl,
     };
     let flat = ts_gen_abi::enums::flatten(cx.symbols, this).ok()?;
@@ -469,6 +470,7 @@ fn members(cx: &Cx<'_>, t: &abi::Type) -> Option<Vec<TypeRef>> {
         cx.symbols,
         ts_gen_abi::enums::EnumRef {
             loc: Some(loc.clone()),
+            lib: cx.symbols.lib_of(&r.path, &cx.context()),
             decl,
         },
     )
@@ -820,6 +822,7 @@ fn literals(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
         cx.symbols,
         ts_gen_abi::enums::EnumRef {
             loc: Some(loc.clone()),
+            lib: cx.symbols.lib_of(&r.path, &cx.context()),
             decl,
         },
     )

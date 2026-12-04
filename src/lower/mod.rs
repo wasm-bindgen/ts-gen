@@ -356,12 +356,7 @@ impl Reads<'_> {
         }
         // An arm's payload crosses with its enum.
         for a in &flat.arms {
-            let acx = a
-                .owner
-                .loc
-                .as_ref()
-                .map(|l| l.context())
-                .unwrap_or_default();
+            let acx = a.owner.context();
             for t in &a.arm.payload {
                 self.ty(t, &acx, incoming);
             }

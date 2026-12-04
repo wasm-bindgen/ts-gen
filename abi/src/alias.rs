@@ -5,7 +5,7 @@
 use std::cell::RefCell;
 
 use crate::ir::*;
-use crate::resolve::{Context, Location, Symbols, Target};
+use crate::resolve::{Context, Symbols, Target};
 
 /// `ir` without its alias declarations, every reference to one expanded.
 pub fn expand(ir: &Ir, libs: &[&Ir]) -> Ir {
@@ -21,7 +21,7 @@ pub fn expand(ir: &Ir, libs: &[&Ir]) -> Ir {
 
 struct Expander<'a> {
     symbols: Symbols<'a>,
-    on: RefCell<Vec<Location>>,
+    on: RefCell<Vec<Path>>,
 }
 
 impl<'a> Expander<'a> {
@@ -151,9 +151,9 @@ impl<'a> Expander<'a> {
         let qb = |t: &Type| Box::new(q(t));
         match t {
             Type::Named(r) => match self.symbols.unfold(r, cx) {
-                Some((loc, _)) if self.on.borrow().contains(&loc) => Type::Any,
-                Some((loc, u)) => {
-                    self.on.borrow_mut().push(loc);
+                Some((alias, _)) if self.on.borrow().contains(&alias) => Type::Any,
+                Some((alias, u)) => {
+                    self.on.borrow_mut().push(alias);
                     let t = q(&u);
                     self.on.borrow_mut().pop();
                     t

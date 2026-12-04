@@ -459,14 +459,25 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// The JS value of a declaration (§5): a member get on `globalThis`, or
     /// on the module's namespace through an export naming the declaration.
     pub(crate) fn decl_value(&mut self, loc: &Location) -> Result<String> {
-        self.decl_expr(loc, prop)
+        self.decl_expr(loc, None, prop)
+    }
+
+    /// [`Self::decl_value`] of a declaration of `lib`'s, in the JS names
+    /// its lib gives it (§5).
+    fn decl_value_in(&mut self, loc: &Location, lib: Option<usize>) -> Result<String> {
+        self.decl_expr(loc, lib, prop)
     }
 
     /// [`Self::path_expr`] of a declaration: its path in JS names (§4). A
     /// module's head stays the name the export list has.
-    fn decl_expr(&mut self, loc: &Location, member: fn(&str, &str) -> String) -> Result<String> {
+    fn decl_expr(
+        &mut self,
+        loc: &Location,
+        lib: Option<usize>,
+        member: fn(&str, &str) -> String,
+    ) -> Result<String> {
         let module = loc.module.as_deref();
-        let mut path = self.l.keys.symbols.js_path(module, &loc.path);
+        let mut path = self.l.keys.symbols.js_path_in(module, &loc.path, lib);
         if module.is_some() {
             path[0].clone_from(&loc.path[0]);
         }
@@ -515,17 +526,24 @@ impl<'a, 'b> Glue<'a, 'b> {
 
     /// The variable holding the value a class check tests against, named in
     /// canonical spelling: the class, or `null` when its path doesn't hold
-    /// a function (§8).
-    pub(crate) fn class_value(&mut self, canonical: &str) -> Result<String> {
+    /// a function (§8). The name is read in `lib`'s scope (§5), `None` for
+    /// the IR's.
+    pub(crate) fn class_value(&mut self, canonical: &str, lib: Option<usize>) -> Result<String> {
         let path = match text::parse_type(canonical) {
             Ok(Type::Named(r)) => r.path,
             _ => return Err(Error::Import(format!("`{canonical}` isn't a class path"))),
         };
-        self.class_check(&path)
+        self.class_check(&path, lib)
     }
 
-    pub(crate) fn class_check(&mut self, path: &Path) -> Result<String> {
-        let loc = match self.l.keys.symbols.resolve_decl(path, &Context::default()) {
+    pub(crate) fn class_check(&mut self, path: &Path, lib: Option<usize>) -> Result<String> {
+        let cx = Context {
+            lib,
+            ..Context::default()
+        };
+        let symbols = &self.l.keys.symbols;
+        let lib = symbols.lib_of(path, &cx);
+        let loc = match symbols.resolve_decl(path, &cx) {
             Some((loc, TypeDecl::Class(_))) => loc,
             _ => {
                 return Err(Error::Import(format!(
@@ -534,7 +552,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 )))
             }
         };
-        let v = self.decl_expr(&loc, opt_prop)?;
+        let v = self.decl_expr(&loc, lib, opt_prop)?;
         let i = match self.classes.iter().position(|c| *c == v) {
             Some(i) => i,
             None => {
@@ -1072,7 +1090,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     }
 
     fn enum_lift(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
-        let key = format!("elift {}", e.path);
+        let key = format!("elift {}", e.id());
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
@@ -1404,10 +1422,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                         of if of.symbol() => format!("$symbol({v}, {what})"),
                         Host::Class {
                             path,
+                            lib,
                             interface: false,
                             ..
                         } => {
-                            let c = self.class_value(path)?;
+                            let c = self.class_value(path, *lib)?;
                             format!("$instance({v}, {c}, {what})")
                         }
                         Host::Any => v.to_string(),
@@ -1633,7 +1652,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// dispatched as `enum_lower` dispatches it. An arm a `@js` entry or
     /// the `@fallback` takes is the value itself (§13).
     fn enum_host(&mut self, e: &Rc<EnumLayout>, m: Mode) -> Result<String> {
-        let key = format!("ehost {} {}", m.key(), e.path);
+        let key = format!("ehost {} {}", m.key(), e.id());
         let e = e.clone();
         self.helper(key, move |g, name| {
             let b = g.enum_dispatch(&e, |g, b, route| {
@@ -1812,10 +1831,15 @@ impl<'a, 'b> Glue<'a, 'b> {
             Origin::Nested => return Ok(None),
             Origin::Err => enums::EnumRef {
                 loc: None,
+                lib: None,
                 decl: enums::builtin_err(),
             },
             Origin::Decl(loc) => {
-                enums::resolve(&self.l.keys.symbols, &loc.absolute(), &Context::default())
+                let cx = Context {
+                    lib: e.lib,
+                    ..Context::default()
+                };
+                enums::resolve(&self.l.keys.symbols, &loc.absolute(), &cx)
                     .ok_or_else(|| Error::Import(format!("can't resolve the enum `{}`", e.path)))?
             }
         };
@@ -1875,13 +1899,13 @@ impl<'a, 'b> Glue<'a, 'b> {
         let d = &flat.discrimination;
         let fallback = d.last().copied().filter(|&i| e.arms[i].fallback);
         let end = d.len() - usize::from(fallback.is_some());
-        stack.push(e.path.clone());
+        stack.push(e.id());
         let mut out = Vec::new();
         for tier in [&d[..flat.own_tier], &d[flat.own_tier..end]] {
             let mut ls = Vec::new();
             for &i in tier {
                 match Self::nested(&e.arms[i]) {
-                    Some(n) if !stack.contains(&n.path) => {
+                    Some(n) if !stack.contains(&n.id()) => {
                         for mut l in self.leaves(n, stack)? {
                             l.route.insert(0, i);
                             ls.push(l);
@@ -2002,14 +2026,16 @@ impl<'a, 'b> Glue<'a, 'b> {
                 of if of.symbol() => format!("typeof {v} === \"symbol\""),
                 Host::Class {
                     path,
+                    lib,
                     interface: false,
                     ..
-                } if arm => format!("$isInstance({v}, {})", self.class_value(path)?),
+                } if arm => format!("$isInstance({v}, {})", self.class_value(path, *lib)?),
                 Host::Class {
                     path,
+                    lib,
                     interface: false,
                     ..
-                } => format!("$isValue({v}, {})", self.class_value(path)?),
+                } => format!("$isValue({v}, {})", self.class_value(path, *lib)?),
                 Host::Class { .. } => format!("$isObject({v})"),
                 Host::Any => "true".into(),
                 Host::Box(inner) => self.test_as(inner, v, arm)?,
@@ -2072,7 +2098,7 @@ impl<'a, 'b> Glue<'a, 'b> {
 
     /// Whether `v` is some arm of the enum, for a nested enum's arm test.
     fn enum_test(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
-        let key = format!("etest {}", e.path);
+        let key = format!("etest {}", e.id());
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
@@ -2185,7 +2211,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// helper returns the index, or `[arm, slots...]` for a payload enum.
     /// A nested enum's arms are tested among the containing enum's.
     fn enum_lower(&mut self, e: &Rc<EnumLayout>, m: Mode) -> Result<String> {
-        let key = format!("elower {} {}", m.key(), e.path);
+        let key = format!("elower {} {}", m.key(), e.id());
         let e = e.clone();
         self.helper(key, move |g, name| {
             let payload = matches!(e.shape, Shape::Payload { .. });
@@ -2234,7 +2260,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// Maps a caught JS value to `[arm, message]` of a `throws` enum: arms in
     /// discrimination order by class match, the `@fallback` last.
     fn error_map(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
-        let key = format!("emap {}", e.path);
+        let key = format!("emap {}", e.id());
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
@@ -2272,7 +2298,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         match &func.op {
             Op::InstanceOf(path) => {
-                let c = self.class_check(path)?;
+                let c = self.class_check(path, None)?;
                 b.line(format!("return $isInstance(v, {c}) ? 1 : 0;"));
                 return Ok(b.finish(&format!("function {name}(v)")));
             }
@@ -2857,18 +2883,21 @@ impl<'a, 'b> Glue<'a, 'b> {
         if let (MemberKind::New(_), Some(value)) = (&m.kind, js.new_value()) {
             let module = match &value.base {
                 Base::Lexical => k.cx.module,
-                Base::Root => None,
-                Base::Module(spec) => Some(spec.as_str()),
+                Base::Root | Base::Lib(_, None) => None,
+                Base::Module(spec) | Base::Lib(_, Some(spec)) => Some(spec.as_str()),
             };
             let value = self.path_value(module, &value.segments)?;
             return Ok(format!("new {value}({})", argv.join(", ")));
         }
-        let owner_loc = |g: &Self| -> Result<Option<Location>> {
+        let owner_loc = |g: &Self| -> Result<Option<(Location, Option<usize>)>> {
             match k.owner {
                 Some(c) => {
                     let p = Path::new([c.name.as_str()]);
-                    match g.l.keys.symbols.resolve(&p, &k.cx) {
-                        Some(Target::Decl(loc, _)) => Ok(Some(loc.clone())),
+                    let symbols = &g.l.keys.symbols;
+                    match symbols.resolve(&p, &k.cx) {
+                        Some(Target::Decl(loc, _)) => {
+                            Ok(Some((loc.clone(), symbols.lib_of(&p, &k.cx))))
+                        }
                         _ => Err(Error::Import(format!(
                             "can't resolve the owner of {}",
                             k.key
@@ -2881,7 +2910,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         // The receiver: the instance, the class, or the enclosing scope.
         let base = match (recv, owner_loc(self)?) {
             (Some(r), _) => r.to_string(),
-            (None, Some(loc)) => self.decl_value(&loc)?,
+            (None, Some((loc, lib))) => self.decl_value_in(&loc, lib)?,
             (None, None) => {
                 let ns: Vec<String> = k.cx.namespace.iter().map(|s| s.to_string()).collect();
                 if ns.is_empty() {
@@ -2890,10 +2919,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                         Some(_) => String::new(),
                     }
                 } else {
-                    self.decl_value(&Location {
+                    let scope = Location {
                         module: k.cx.module.map(Into::into),
                         path: ns,
-                    })?
+                    };
+                    self.decl_value_in(&scope, k.cx.lib)?
                 }
             }
         };
@@ -3042,7 +3072,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                 if object && call_args.is_some() && matches!(rest, [m] if m == "new") {
                     return Ok("{}".into());
                 }
-                let c = self.decl_value(&loc)?;
+                let lib = self.l.keys.symbols.lib_of(&p, cx);
+                let c = self.decl_value_in(&loc, lib)?;
                 return Ok(match (rest, call_args) {
                     ([m], Some(a)) if m == "new" => format!("new {c}({})", a.join(", ")),
                     (rest, a) => {

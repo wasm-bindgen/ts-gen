@@ -1129,8 +1129,10 @@ impl Lowerer<'_> {
                     .resolves(&p.segments, from)
                     .filter(|k| self.declared.contains(k))
             }
-            abi::Base::Root => (None, p.segments.clone()),
-            abi::Base::Module(spec) => (Some(spec.clone()), p.segments.clone()),
+            abi::Base::Root | abi::Base::Lib(_, None) => (None, p.segments.clone()),
+            abi::Base::Module(spec) | abi::Base::Lib(_, Some(spec)) => {
+                (Some(spec.clone()), p.segments.clone())
+            }
         };
         self.declared.contains(&key).then_some(key)
     }

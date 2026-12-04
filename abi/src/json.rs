@@ -49,11 +49,17 @@
 //! `(ptr, len)` into the linear memory, and `gc` or `host` the `vec`
 //! carrier's `T[]` where there's no memory (§11).
 //!
+//! A host class reference and an enum's layout say which IR declares what
+//! their `"path"` names, under `"lib"`: a lib by its name, and the IR
+//! itself as `null`. An IR and a lib can each declare a type at one path
+//! (§5), so a path alone doesn't name one of the two.
+//!
 //! A host class reference with type arguments carries them under `"args"`,
 //! and a class its bases' under `"extendsArgs"` (one list per base), for a
 //! generator that keeps them in its surface. Each is what the argument
 //! names, without a layout: `"of"` is `param` (a type parameter, by
-//! `"name"`), `class` or `interface` (by `"path"`, with its own `"args"`),
+//! `"name"`), `class` or `interface` (by `"path"` and `"lib"`, with its
+//! own `"args"`),
 //! `box` (of the `"inner"` scalar, `str` or `bigint`), `array` or `tuple`
 //! (a JS array, of the element or elements in `"args"`), `any` or `other`,
 //! with `"nullable"`.
@@ -544,7 +550,7 @@ fn walk_decls<'a>(
                             .iter()
                             .map(|r| match r.args.is_empty() {
                                 true => Json::Arr(Vec::new()),
-                                false => type_args(&l.type_args(&r.args, &ccx)),
+                                false => type_args(l, &l.type_args(&r.args, &ccx)),
                             })
                             .collect(),
                     ),
@@ -989,8 +995,17 @@ fn position(l: &Layouts<'_>, p: &Position) -> Json {
     o.set("repr", repr(l, &p.repr)).done()
 }
 
+/// The name of the lib that declares what a reference names; `null` for
+/// the IR's own.
+fn lib_name(l: &Layouts<'_>, lib: Option<usize>) -> Json {
+    Json::opt_str(
+        lib.and_then(|lib| l.keys.symbols.lib_name(lib))
+            .map(str::to_string),
+    )
+}
+
 /// A class reference's type arguments; `null` when it has none.
-fn type_args(args: &[TypeArg]) -> Json {
+fn type_args(l: &Layouts<'_>, args: &[TypeArg]) -> Json {
     if args.is_empty() {
         return Json::Null;
     }
@@ -1000,14 +1015,18 @@ fn type_args(args: &[TypeArg]) -> Json {
             ArgOf::Param(name) => of("param").set("name", Json::str(name)),
             ArgOf::Class {
                 path,
+                lib,
                 interface,
                 args,
             } => of(if *interface { "interface" } else { "class" })
                 .set("path", Json::str(path))
-                .some("args", type_args(args)),
+                .set("lib", lib_name(l, *lib))
+                .some("args", type_args(l, args)),
             ArgOf::Box(inner) => of("box").set("inner", Json::str(*inner)),
-            ArgOf::Array(elem) => of("array").set("args", type_args(std::slice::from_ref(&**elem))),
-            ArgOf::Tuple(elems) => of("tuple").set("args", type_args(elems)),
+            ArgOf::Array(elem) => {
+                of("array").set("args", type_args(l, std::slice::from_ref(&**elem)))
+            }
+            ArgOf::Tuple(elems) => of("tuple").set("args", type_args(l, elems)),
             ArgOf::Any => of("any"),
             ArgOf::Other => of("other"),
         };
@@ -1106,6 +1125,7 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
             let o = match of {
                 Host::Class {
                     path,
+                    lib,
                     interface,
                     args,
                 } => o
@@ -1114,7 +1134,8 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                         Json::str(if *interface { "interface" } else { "class" }),
                     )
                     .set("path", Json::str(path))
-                    .some("args", type_args(args)),
+                    .set("lib", lib_name(l, *lib))
+                    .some("args", type_args(l, args)),
                 Host::Any => o.set("of", Json::str("any")),
                 Host::Box(inner) => o
                     .set("of", Json::str("box"))
@@ -1276,6 +1297,7 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
         .collect();
     Json::obj()
         .set("path", Json::str(&e.path))
+        .set("lib", lib_name(l, e.lib))
         .set("origin", Json::str(origin))
         .set("shape", shape)
         .set("arms", Json::Arr(arms))

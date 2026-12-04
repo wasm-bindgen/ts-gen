@@ -1566,3 +1566,64 @@ fn status_results() {
         "state"
     ));
 }
+
+/// A lib's members and the inside of its declarations are laid out against
+/// the lib's own declarations (§5), under an IR that declares their names
+/// too: std's `enum Kind` in `Date#kind()`, not the IR's `class Kind`.
+#[test]
+fn a_libs_layouts_are_the_libs() {
+    let lib = parse(
+        "ir 1;\nlib std;\n\nenum Kind { @js(\"a\") A; @js(\"b\") B; }\n\n\
+         enum Pick { K(Kind); S(str); }\n\ntype Kinds = arr<Kind>;\n\n\
+         class Date {\n  kind(): Kind;\n  of(k: Kind?): Date;\n  all(): Kinds;\n  pick(): Pick;\n}\n",
+    );
+    let ir = parse(
+        "ir 1;\nwith std;\n\nclass Kind {}\n\nclass Date {}\n\ntype Kinds = f64;\n\n\
+         f(k: Kind): Kind;\n\ng(p: Pick): Kinds;\n",
+    );
+    let p = profile("all-linear");
+    let alone = Layouts::new(&lib, &p);
+    let alone: Vec<(String, String)> = alone
+        .keys
+        .members()
+        .iter()
+        .map(|k| {
+            (
+                k.key.clone(),
+                alone.member(k, &[]).unwrap().core().to_string(),
+            )
+        })
+        .collect();
+    let l = Layouts::with_libs(&ir, &[&lib], &p);
+    let with: Vec<(String, String)> = l
+        .keys
+        .lib_members()
+        .iter()
+        .map(|k| (k.key.clone(), l.member(k, &[]).unwrap().core().to_string()))
+        .collect();
+    assert_eq!(with, alone);
+    let of = |key: &str| {
+        let (_, sig) = with.iter().find(|(k, _)| k == key).unwrap();
+        sig.as_str()
+    };
+    assert_eq!(of("Date#kind()"), "(externref) -> (i32)");
+    assert_eq!(of("Date#of(Kind?)"), "(externref, i32) -> (externref)");
+    // The IR's own paths name the IR's declarations, and a lib's enum the
+    // IR names keeps the lib's payload: `K(Kind)` is an `i32`.
+    let keys = l.keys.members();
+    let own = |key: &str| l.member(member(&keys, key), &[]).unwrap();
+    assert_eq!(
+        own("f(Kind)").core().to_string(),
+        "(externref) -> (externref)"
+    );
+    let g = own("g(Pick)");
+    let Kind::Enum { layout, .. } = &g.params[0].repr.kind else {
+        panic!("{:?}", g.params[0].repr.kind)
+    };
+    assert!(
+        matches!(&layout.arms[0].payload[0].kind, Kind::Enum { layout, .. } if layout.path == "Kind"),
+        "{:?}",
+        layout.arms[0].payload[0].kind
+    );
+    assert_eq!(g.results[0].repr.ty, "f64");
+}
