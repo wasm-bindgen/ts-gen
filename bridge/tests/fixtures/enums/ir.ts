@@ -84,6 +84,19 @@ enum Either {
   Init(Init);
   Named(Named);
 }
+enum Sized {
+  Num(f64);
+  @js("auto") Auto;
+  Text(str);
+}
+enum Count {
+  Num(f64);
+  Index(u32);
+}
+enum Index {
+  Index(u32);
+  Num(f64);
+}
 
 class Probe {
   method(v: Method): Method;
@@ -106,4 +119,7 @@ class Probe {
   wide(): Wide!;
   tri(): Tri;
   either(): Either;
+  sized(): Sized;
+  count(): Count;
+  index(): Index;
 }

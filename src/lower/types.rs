@@ -199,8 +199,8 @@ pub(crate) struct Leaves {
     /// other string in a `@fallback Other(Str)` arm. `str` isn't in
     /// `values` then.
     pub open: bool,
-    /// The value types and string literals in source order, which a name
-    /// spelled from them follows.
+    /// The value types and literals in source order, which an enum's arms
+    /// and a name spelled from them follow.
     pub order: Vec<Leaf>,
     /// The `ArrayBuffer` and `ArrayBufferView` a `buffer` among `values`
     /// stands for.
@@ -211,7 +211,8 @@ impl Leaves {
     pub fn of(leaves: Vec<Leaf>) -> Leaves {
         let mut l = Leaves::default();
         for leaf in leaves {
-            if matches!(leaf, Leaf::Ty(_) | Leaf::Str(_)) && !l.order.contains(&leaf) {
+            let written = !matches!(leaf, Leaf::Top | Leaf::Null | Leaf::Undefined);
+            if written && !l.order.contains(&leaf) {
                 l.order.push(leaf.clone());
             }
             match leaf {
@@ -271,17 +272,49 @@ impl Leaves {
             return;
         };
         self.handles = vec![self.values[a].clone(), self.values[b].clone()];
-        self.values[a.min(b)] = abi::Type::Buffer;
-        self.values.remove(a.max(b));
-        let mut folded = false;
+        // One `buffer` for the two and for an alias of them, where the
+        // first is written.
         let handles = &self.handles;
-        self.order.retain_mut(|leaf| match leaf {
-            Leaf::Ty(t) if handles.contains(t) => {
-                *t = abi::Type::Buffer;
-                !std::mem::replace(&mut folded, true)
+        let first = |t: &mut abi::Type, folded: &mut bool| {
+            if *t != abi::Type::Buffer && !handles.contains(t) {
+                return true;
             }
+            *t = abi::Type::Buffer;
+            !std::mem::replace(folded, true)
+        };
+        let (mut value, mut written) = (false, false);
+        self.values.retain_mut(|t| first(t, &mut value));
+        self.order.retain_mut(|leaf| match leaf {
+            Leaf::Ty(t) => first(t, &mut written),
             _ => true,
         });
+    }
+
+    /// The arms of the union's enum, as written: each literal it keeps and
+    /// each value type where it's first written, a literal that widens as
+    /// its primitive. A literal beside its primitive isn't an arm.
+    fn arms(&self) -> Vec<Leaf> {
+        let mut out: Vec<Leaf> = Vec::new();
+        for leaf in &self.order {
+            let arm = match leaf {
+                Leaf::Num(_) => Leaf::Ty(abi::Type::Scalar(abi::Scalar::F64)),
+                Leaf::Bool(_) => Leaf::Ty(abi::Type::Scalar(abi::Scalar::Bool)),
+                leaf => leaf.clone(),
+            };
+            if arm != *leaf && self.order.contains(&arm) {
+                continue;
+            }
+            let kept = match &arm {
+                Leaf::Ty(t) => self.values.contains(t),
+                Leaf::Str(s) => self.strs.contains(s),
+                _ => false,
+            };
+            if kept && !out.contains(&arm) {
+                out.push(arm);
+            }
+        }
+        debug_assert_eq!(out.len(), self.values.len() + self.strs.len());
+        out
     }
 
     /// Whether the union is a `buffer` and nothing else.
@@ -831,7 +864,7 @@ impl Lowerer<'_> {
             }
         }
         if l.open {
-            let value = self.payload_enum(&l.strs, &l.values, true, cx, named);
+            let value = self.payload_enum(&l.arms(), true, cx, named);
             return self.absent(value, &l, read);
         }
         if let Some(value) = named.as_ref().and_then(|n| self.named_literal(n, &l, cx)) {
@@ -854,7 +887,7 @@ impl Lowerer<'_> {
                 T::Str
             }
             (0, _) => self.literal_enum(&l.strs, cx, named),
-            _ => self.payload_enum(&l.strs, &l.values, false, cx, named),
+            _ => self.payload_enum(&l.arms(), false, cx, named),
         };
         self.absent(value, &l, read)
     }
@@ -1241,19 +1274,33 @@ impl Lowerer<'_> {
         }
     }
 
-    /// A payload enum over a union's value types, after a unit arm per
-    /// literal beside them, keyed by the member that declares it (#194).
-    /// An `open` set ends in `@fallback Other(Str)`, for any other string;
-    /// an unnamed one of literals alone is named and shared as a literal
-    /// enum is.
+    /// A payload enum over a union's `written` literals and value types,
+    /// an arm for each in that order, keyed by the member that declares it
+    /// (#194). An `open` set ends in `@fallback Other(Str)`, for any other
+    /// string; an unnamed one of literals alone is named and shared as a
+    /// literal enum is.
     pub(crate) fn payload_enum(
         &mut self,
-        strs: &[String],
-        values: &[abi::Type],
+        written: &[Leaf],
         open: bool,
         cx: &Tcx,
         named: Option<Named>,
     ) -> abi::Type {
+        let mut strs: Vec<String> = Vec::new();
+        let mut values: Vec<abi::Type> = Vec::new();
+        let mut members: Vec<String> = Vec::new();
+        for leaf in written {
+            match leaf {
+                Leaf::Str(s) => strs.push(s.clone()),
+                Leaf::Ty(t) => values.push(t.clone()),
+                _ => continue,
+            }
+            members.push(match leaf {
+                Leaf::Ty(t) => print_type(t),
+                leaf => format!("{leaf:?}"),
+            });
+        }
+        let (strs, values) = (strs.as_slice(), values.as_slice());
         let mut sorted = strs.to_vec();
         sorted.sort();
         let printed: Vec<String> = values.iter().map(print_type).collect();
@@ -1267,7 +1314,7 @@ impl Lowerer<'_> {
             false => cx.place.clone(),
         };
         let kind = if open { "open" } else { "pay" };
-        let shape = format!("{kind}:{home:?}:{printed:?}:{strs:?}");
+        let shape = format!("{kind}:{home:?}:{members:?}");
         let at = Tcx {
             place: home.clone(),
             ..cx.clone()
@@ -1310,10 +1357,15 @@ impl Lowerer<'_> {
             self.open_sets.entry(sorted).or_insert_with(|| key.clone());
         }
         let mut arms: Vec<abi::Arm> = Vec::new();
-        for s in strs {
-            push_literal(&mut arms, s);
-        }
-        for v in values {
+        for leaf in written {
+            let v = match leaf {
+                Leaf::Str(s) => {
+                    push_literal(&mut arms, s);
+                    continue;
+                }
+                Leaf::Ty(v) => v,
+                _ => continue,
+            };
             let name = names::unique(&names::arm_name(v), |n| arms.iter().any(|a| a.name == n));
             arms.push(abi::Arm {
                 meta: abi::Meta::default(),

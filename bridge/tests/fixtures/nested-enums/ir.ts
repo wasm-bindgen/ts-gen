@@ -31,4 +31,16 @@ enum ZonedLikeOrDayLike {
   DayLike(DayLike);
 }
 
+// A union naming a literal alias, and a literal the alias holds too.
+enum Level {
+  @js("low") Low;
+  @js("high") High;
+}
+enum LevelOrOff {
+  Level(Level);
+  @js("off") Off;
+  @js("low") Low;
+}
+
 relativeTo(): ZonedLikeOrDayLike;
+level(): LevelOrOff;

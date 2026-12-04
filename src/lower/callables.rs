@@ -1069,7 +1069,8 @@ impl Lowerer<'_> {
             let named = named
                 .clone()
                 .filter(|_| l.values.is_empty() && l.nums.is_empty());
-            arms.push(Arm::Value(self.payload_enum(&strs, &[], true, cx, named)));
+            let strs: Vec<Leaf> = strs.into_iter().map(Leaf::Str).collect();
+            arms.push(Arm::Value(self.payload_enum(&strs, true, cx, named)));
         }
         if let Some(t) = named.as_ref().and_then(|n| self.named_literal(n, &l, cx)) {
             arms.push(Arm::Value(t));
