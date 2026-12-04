@@ -211,12 +211,15 @@ if (L.ex["tw:drop:fn(u32)"]) {
   app = await start(await another());
   h.act = () => {};
   L.call(KEYS[0], h, env);
-  let uncaught;
-  process.once("uncaughtException", (e) => (uncaught = e));
+  // Any instance's handle may be finalized here, each drop trapping.
+  const uncaught = [];
+  const seen = (e) => uncaught.push(e);
+  process.on("uncaughtException", seen);
   dropping = trap;
   await collect();
   dropping = () => {};
-  assert.ok(trapped(uncaught));
+  process.off("uncaughtException", seen);
+  assert.ok(uncaught.length > 0 && uncaught.every(trapped));
   terminated();
 }
 
