@@ -94,6 +94,15 @@ fun export_Counter_fetch_Request(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny? {
 }
 
 @JsExport
+@JsName("Counter#alarm()")
+fun export_Counter_alarm(p0: JsAny?, p1: JsAny?): JsAny? {
+    val future = fixtures.export_class.flat.future_new()
+    val resolver = fixtures.export_class.flat.ret_externref()
+    tsgen.runtime.Loop.main.launch({ p1!!.unsafeCast<JsReference<fixtures.export_class.app.Counter>>().get().alarm() }) { o -> o.fold({ r -> fixtures.export_class.flat.future_resolve_unit(resolver) }, { e -> rejectErr(resolver, e) }) }
+    return future
+}
+
+@JsExport
 @JsName("Counter.restore(str)")
 fun export_Counter_restore_str(p0: JsAny?): JsAny? {
     try {

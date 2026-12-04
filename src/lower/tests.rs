@@ -1,8 +1,24 @@
-use super::lower;
+use super::{lower, lower_with, Lowered, Options};
 
 fn ir(src: &str) -> String {
     let (module, gctx) = crate::parse_source(src, None).unwrap();
-    let lowered = lower(&module, &gctx);
+    printed(&lower(&module, &gctx))
+}
+
+/// The IR of `src` with the exports of a `--provides` file, `provides`.
+fn ir_providing(src: &str, provides: &str) -> String {
+    let (module, mut gctx) = crate::parse_source(src, None).unwrap();
+    let path = std::env::temp_dir().join(format!("ts-gen-lower-{}.d.ts", std::process::id()));
+    std::fs::write(&path, provides).unwrap();
+    let provides = crate::provides::resolve(path.to_str().unwrap(), &module, &mut gctx).unwrap();
+    let opts = Options {
+        provides,
+        ..Options::default()
+    };
+    printed(&lower_with(&module, &gctx, &opts))
+}
+
+fn printed(lowered: &Lowered) -> String {
     let text = ts_gen_abi::text::print(&lowered.ir);
     let back = ts_gen_abi::text::parse(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
     assert_eq!(back, lowered.ir);
@@ -125,4 +141,42 @@ class ME<T = Any> extends Ev {
             );
         }
     }
+}
+
+#[test]
+fn a_provided_classes_type_parameters_are_any() {
+    let text = ir_providing(
+        "declare class Response {}",
+        r#"
+export declare class Slot<T, U extends Response = Response> {
+  get(): T;
+  later(): Promise<T>;
+  either(): T | Promise<T>;
+  set(value: T, other: U): void;
+  list(): T[];
+  readonly value: T;
+  static of(value: T): T;
+  static later(): Promise<T>;
+  static either(): T | Promise<T>;
+  static wrap<V>(value: V): Slot<V>;
+}
+"#,
+    );
+    let class = &text[text.find("export class Slot").unwrap()..];
+    assert_eq!(
+        class,
+        "export class Slot {
+  get(): Any throws;
+  later(): future<Any>;
+  either(): future<Any>;
+  set(value: Any, other: Any) throws;
+  list(): arr<Any> throws;
+  get value(): Any;
+  static of(value: Any): Any throws;
+  static later(): future<Any>;
+  static either(): future<Any>;
+  static wrap<V>(value: V): Slot throws;
+}
+"
+    );
 }

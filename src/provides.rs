@@ -16,8 +16,8 @@ use oxc_span::SourceType;
 
 use crate::context::GlobalContext;
 use crate::ir::{
-    ClassDecl, Heritage, InterfaceDecl, Member, Module, ModuleContext, Nullability, Param,
-    TypeKind, TypeParam, TypeRef,
+    ClassDecl, Heritage, InterfaceDecl, Member, Module, ModuleContext, Param, TypeKind, TypeParam,
+    TypeRef,
 };
 use crate::parse::ctx::ParseCtx;
 use crate::parse::docs::DocComments;
@@ -78,7 +78,8 @@ impl ProvidedFn {
 }
 
 /// A class the module provides: `export declare class` in a provides file,
-/// realized by the bridge as a JS class (IR.md §17).
+/// realized by the bridge as a JS class (IR.md §17). A method's result is
+/// recorded as [`ProvidedFn::return_type`] is.
 #[derive(Clone, Debug)]
 pub struct ProvidedClass {
     pub decl: ClassDecl,
@@ -319,7 +320,7 @@ impl Members<'_> {
             out.push(ProvidedFn {
                 path: child,
                 params,
-                return_type: normalise_result(ret),
+                return_type: normalise_result(self.gctx, ret, scope),
                 doc: doc.clone(),
                 scope,
                 rust_name: String::new(),
@@ -419,62 +420,76 @@ fn function_type(
     ty: &TypeRef,
     scope: ScopeId,
 ) -> Option<(Vec<Param>, TypeRef)> {
-    match ty {
-        TypeRef::Function(sig) => Some((sig.params.clone(), (*sig.return_type).clone())),
-        TypeRef::Reference {
-            segments,
-            generic_args,
-        } => {
-            let type_id = gctx.resolve_path(scope, &segments.join("."))?;
-            let TypeKind::TypeAlias(alias) = &gctx.get_type(type_id).kind else {
-                return None;
-            };
-            let subst: HashMap<&str, TypeRef> = alias
-                .type_params
-                .iter()
-                .enumerate()
-                .map(|(i, p)| {
-                    let ty = generic_args
-                        .get(i)
-                        .cloned()
-                        .or_else(|| p.default.clone())
-                        .unwrap_or(TypeRef::Unknown);
-                    (p.name.as_str(), ty)
-                })
-                .collect();
-            let target = alias.target.substitute(&subst);
-            function_type(gctx, &target, alias.body_scope)
-        }
-        _ => None,
+    if let TypeRef::Function(sig) = ty {
+        return Some((sig.params.clone(), (*sig.return_type).clone()));
     }
+    let (target, scope) = alias_target(gctx, ty, scope)?;
+    function_type(gctx, &target, scope)
 }
 
-/// `T | Promise<T>` is provided as `Promise<T>`; `Promise<T>` and plain
-/// types pass through. `void | Promise<void>` arrives as the promise
-/// with an `undefined` arm, since `void` coalesces like `undefined`.
-fn normalise_result(ret: TypeRef) -> TypeRef {
-    if let Some((inner, Nullability::Undefined)) = ret.split_empties() {
-        if inner.as_generic_head("Promise") == Some(&[TypeRef::Void][..]) {
-            return inner;
-        }
-    }
-    let TypeRef::Union(union) = &ret else {
-        return ret;
+/// What a reference to a type alias stands for, at its type arguments
+/// (the given ones, else the declared default, else `unknown`), and the
+/// scope the alias is written in.
+fn alias_target(gctx: &GlobalContext, ty: &TypeRef, scope: ScopeId) -> Option<(TypeRef, ScopeId)> {
+    let TypeRef::Reference {
+        segments,
+        generic_args,
+    } = ty
+    else {
+        return None;
     };
-    let members = union.members();
-    let promise = members
+    let type_id = gctx.resolve_path(scope, &segments.join("."))?;
+    let TypeKind::TypeAlias(alias) = &gctx.get_type(type_id).kind else {
+        return None;
+    };
+    let subst: HashMap<&str, TypeRef> = alias
+        .type_params
         .iter()
-        .find_map(|m| m.as_generic_head("Promise").map(|a| a.to_vec()));
-    match promise {
-        Some(args)
-            if members
-                .iter()
-                .all(|m| m.as_generic_head("Promise").is_some() || Some(m) == args.first()) =>
-        {
-            TypeRef::generic("Promise", args)
-        }
-        _ => ret,
-    }
+        .enumerate()
+        .map(|(i, p)| {
+            let ty = generic_args
+                .get(i)
+                .cloned()
+                .or_else(|| p.default.clone())
+                .unwrap_or(TypeRef::Unknown);
+            (p.name.as_str(), ty)
+        })
+        .collect();
+    Some((alias.target.substitute(&subst), alias.body_scope))
+}
+
+/// The result of a provided function or class method: one that may be a
+/// promise is provided as the promise, and any other as declared.
+fn normalise_result(gctx: &GlobalContext, ret: TypeRef, scope: ScopeId) -> TypeRef {
+    promised(gctx, &ret, scope).unwrap_or(ret)
+}
+
+/// `Promise<P>` for a result declared as `P` or its promise: a union of
+/// one `Promise<P>` and the members that together are `P`
+/// (`T | Promise<T>`, `A | B | Promise<A | B>`, `T | null | Promise<T | null>`),
+/// written out or named by an alias. A union of other promises
+/// (`Promise<A> | Promise<B>`, `A | Promise<B>`) isn't one. An alias's
+/// promise is read in the result's scope, as a function alias's types are.
+fn promised(gctx: &GlobalContext, ret: &TypeRef, scope: ScopeId) -> Option<TypeRef> {
+    let TypeRef::Union(union) = ret else {
+        let (target, scope) = alias_target(gctx, ret, scope)?;
+        return promised(gctx, &target, scope);
+    };
+    let (promises, rest): (Vec<&TypeRef>, Vec<&TypeRef>) = union
+        .members()
+        .iter()
+        .partition(|m| m.as_generic_head("Promise").is_some());
+    let [promise] = promises[..] else {
+        return None;
+    };
+    let own = match promise.as_generic_head("Promise")? {
+        [TypeRef::Union(p)] => p.members(),
+        // Beside its promise `void` is a member like `undefined`.
+        [TypeRef::Void] => &[TypeRef::Undefined],
+        [p] => std::slice::from_ref(p),
+        _ => return None,
+    };
+    (rest.len() == own.len() && rest.iter().all(|m| own.contains(m))).then(|| promise.clone())
 }
 
 fn member_kind(m: &Member) -> &'static str {
@@ -703,7 +718,7 @@ impl Walker<'_, '_> {
             },
         );
         self.gctx.diagnostics = diag;
-        let Some(decl) = decl else {
+        let Some(mut decl) = decl else {
             bail!("--provides: an exported class needs a name");
         };
         if !synth.is_empty() {
@@ -711,6 +726,18 @@ impl Walker<'_, '_> {
                 "--provides: class {}: inline object types are not supported; declare an interface",
                 decl.name
             );
+        }
+        // A property keeps its type: it has no call for JS to await, and
+        // a writable one hands back the value JS set.
+        for member in &mut decl.members {
+            let (ret, scope) = match member {
+                Member::Method(m) => (&mut m.return_type, m.body_scope),
+                Member::StaticMethod(m) => (&mut m.return_type, m.body_scope),
+                _ => continue,
+            };
+            if let Some(promise) = promised(self.gctx, ret, scope) {
+                *ret = promise;
+            }
         }
         Ok(decl)
     }
@@ -740,7 +767,7 @@ impl Walker<'_, '_> {
         self.out.push(ProvidedFn {
             path,
             params,
-            return_type: normalise_result(return_type),
+            return_type: normalise_result(self.gctx, return_type, self.scope),
             doc: strip_provides_tag(doc),
             scope: self.scope,
             rust_name: String::new(),
@@ -901,7 +928,7 @@ impl Walker<'_, '_> {
         self.out.push(ProvidedFn {
             path,
             params,
-            return_type: normalise_result(ret),
+            return_type: normalise_result(self.gctx, ret, self.scope),
             doc: strip_provides_tag(doc.map(str::to_string)),
             scope: self.scope,
             rust_name: String::new(),
@@ -951,6 +978,8 @@ mod tests {
             custom(): void;
         }
         type Label = string;
+        type Awaitable<T> = T | Promise<T>;
+        type Voidish = void | Promise<void>;
     "#;
 
     fn with_spec(spec: &str) -> Result<(Vec<ProvidedFn>, GlobalContext)> {
@@ -959,7 +988,7 @@ mod tests {
         Ok((fns.fns, gctx))
     }
 
-    fn with_file(src: &str) -> Result<(Vec<ProvidedFn>, GlobalContext)> {
+    fn provides_file(src: &str) -> String {
         let dir = std::env::temp_dir().join(format!("ts-gen-provides-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("{:x}.d.ts", {
@@ -969,7 +998,25 @@ mod tests {
             h.finish()
         }));
         std::fs::write(&path, src).unwrap();
-        with_spec(path.to_str().unwrap())
+        path.to_str().unwrap().to_string()
+    }
+
+    fn with_file(src: &str) -> Result<(Vec<ProvidedFn>, GlobalContext)> {
+        with_spec(&provides_file(src))
+    }
+
+    /// The results of the functions `src` provides, then of its class's
+    /// methods.
+    fn results(src: &str) -> Vec<String> {
+        let (module, mut gctx) = crate::parse_source(WORKER, None).unwrap();
+        let provides = resolve(&provides_file(src), &module, &mut gctx).unwrap();
+        let methods = provides.classes[0].decl.members.iter().map(|m| match m {
+            Member::Method(m) => &m.return_type,
+            Member::StaticMethod(m) => &m.return_type,
+            other => panic!("unexpected {}", member_kind(other)),
+        });
+        let fns = provides.fns.iter().map(|f| &f.return_type);
+        fns.chain(methods).map(TypeRef::format_ts).collect()
     }
 
     fn paths(fns: &[ProvidedFn]) -> Vec<String> {
@@ -1123,6 +1170,115 @@ mod tests {
             "{:?}",
             fns[3].doc
         );
+    }
+
+    #[test]
+    fn file_class_methods_return_the_promise() {
+        let (module, mut gctx) = crate::parse_source(WORKER, None).unwrap();
+        let spec = provides_file(
+            r#"
+            export declare class Counter {
+                fetch(request: Request): Response | Promise<Response>;
+                alarm(): void | Promise<void>;
+                static open(name: string): Counter | Promise<Counter>;
+                static reset(): void | Promise<void>;
+                size(): number;
+                readonly last: Response | Promise<Response>;
+            }
+            "#,
+        );
+        let provides = resolve(&spec, &module, &mut gctx).unwrap();
+        let types: Vec<(&str, String)> = provides.classes[0]
+            .decl
+            .members
+            .iter()
+            .map(|m| match m {
+                Member::Method(m) => (m.js_name.as_str(), m.return_type.format_ts()),
+                Member::StaticMethod(m) => (m.js_name.as_str(), m.return_type.format_ts()),
+                Member::Getter(g) => (g.js_name.as_str(), g.type_ref.format_ts()),
+                other => panic!("unexpected {}", member_kind(other)),
+            })
+            .collect();
+        assert_eq!(
+            types,
+            [
+                ("fetch", "Promise<Response>".to_string()),
+                ("alarm", "Promise<void>".to_string()),
+                ("open", "Promise<Counter>".to_string()),
+                ("reset", "Promise<void>".to_string()),
+                ("size", "number".to_string()),
+                // A property keeps its type.
+                ("last", "Response | Promise<Response>".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_union_with_the_promise_of_its_other_members_is_the_promise() {
+        let types = results(
+            r#"
+            export function two(): Response | string | Promise<Response | string>;
+            export function swapped(): string | Response | Promise<Response | string>;
+            export function nullable(): Response | null | Promise<Response | null>;
+            export function optional(): Response | undefined | Promise<Response | undefined>;
+            export declare class Counter {
+                two(): Response | string | Promise<Response | string>;
+                swapped(): string | Response | Promise<Response | string>;
+                nullable(): Response | null | Promise<Response | null>;
+                static optional(): Response | undefined | Promise<Response | undefined>;
+            }
+            "#,
+        );
+        let expected = [
+            "Promise<Response | string>",
+            "Promise<Response | string>",
+            "Promise<Response | null>",
+            "Promise<Response | undefined>",
+        ];
+        assert_eq!(types, [expected, expected].concat());
+    }
+
+    #[test]
+    fn a_union_of_other_promises_is_provided_as_declared() {
+        let types = results(
+            r#"
+            export function two(): Promise<Response> | Promise<string>;
+            export function other(): Response | Promise<string>;
+            export function part(): Response | string | Promise<Response>;
+            export function like(): Response | PromiseLike<Response>;
+            export declare class Counter {
+                two(): Promise<Response> | Promise<string>;
+                static other(): Response | Promise<string>;
+                part(): Response | string | Promise<Response>;
+                like(): Response | PromiseLike<Response>;
+            }
+            "#,
+        );
+        let expected = [
+            "Promise<Response> | Promise<string>",
+            "Response | Promise<string>",
+            "Response | string | Promise<Response>",
+            "Response | PromiseLike<Response>",
+        ];
+        assert_eq!(types, [expected, expected].concat());
+    }
+
+    #[test]
+    fn an_aliased_result_is_provided_as_its_promise() {
+        let types = results(
+            r#"
+            export function fetch(): Awaitable<Response>;
+            export function tail(): Voidish;
+            export function label(): Label;
+            export declare class Counter {
+                fetch(): Awaitable<Response>;
+                static tail(): Voidish;
+                label(): Label;
+            }
+            "#,
+        );
+        let expected = ["Promise<Response>", "Promise<void>", "Label"];
+        assert_eq!(types, [expected, expected].concat());
     }
 
     #[test]

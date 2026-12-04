@@ -366,6 +366,7 @@ export function newCounter(ctx: DurableObjectState, env: Env): anyref {
 // export Counter#get:label(): the entry module's __export_Counter_label, over the app's Counter#label
 // export Counter#set:label(str?): the entry module's __export_Counter_label2, over the app's Counter#label
 // export Counter#fetch(Request): the entry module's __export_Counter_fetch, over the app's Counter#fetch
+// export Counter#alarm(): the entry module's __export_Counter_alarm, over the app's Counter#alarm
 // export Counter.restore(str): the entry module's __export_Counter_restore, over the app's Counter.restore
 // export Registry.create(): the entry module's __export_Registry_create, over the app's Registry.create
 // export Registry#get:size(): the entry module's __export_Registry_size, over the app's Registry#size

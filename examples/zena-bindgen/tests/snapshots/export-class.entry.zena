@@ -57,6 +57,13 @@ export function __export_Counter_fetch(this_: externref, handle: anyref, request
   return __tw_promise<Response>(result);
 }
 
+@export("Counter#alarm()", "tw")
+export function __export_Counter_alarm(this_: externref, handle: anyref): externref {
+  let self_ = (handle as Counter);
+  let result: Future<void> = self_.alarm();
+  return __tw_promise<void>(result);
+}
+
 @export("Counter.restore(str)", "tw, throws:err")
 export function __export_Counter_restore(id_0: String): anyref {
   try {

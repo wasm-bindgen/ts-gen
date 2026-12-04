@@ -10,6 +10,7 @@ js_code	fixtures.export_class.flat.future_new	tw:future	new
 js_code	fixtures.export_class.flat.future_resolve_f64	tw:future	resolve<f64>
 js_code	fixtures.export_class.flat.reject_err	tw:future	reject<err>
 js_code	fixtures.export_class.flat.future_resolve_Response	tw:future	resolve<Response>
+js_code	fixtures.export_class.flat.future_resolve_unit	tw:future	resolve<unit>
 js_code	fixtures.export_class.flat.box_Counter	tw:box	Counter
 js_code	fixtures.export_class.flat.box_Registry	tw:box	Registry
 js_code	fixtures.export_class.flat.unbox_Registry	tw:unbox	Registry

@@ -33,6 +33,7 @@ export class Counter extends DurableObject {
   get label(): str!;
   set label(value: str?);
   fetch(request: Request): future<Response>;
+  alarm(): future<unit>;
   static restore(id: str): Counter throws;
 }
 

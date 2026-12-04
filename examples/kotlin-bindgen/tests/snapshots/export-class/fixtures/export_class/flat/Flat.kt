@@ -51,6 +51,10 @@ external fun reject_err(p0: JsAny?, p1: Int, p2: JsAny?)
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun future_resolve_Response(p0: JsAny?, p1: JsAny?)
 
+/** tw:future resolve<unit> */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun future_resolve_unit(p0: JsAny?)
+
 /** tw:box Counter */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Counter(p0: JsAny?): JsAny?
