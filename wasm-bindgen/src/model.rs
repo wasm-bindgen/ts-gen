@@ -461,7 +461,18 @@ impl<'a> Builder<'a> {
                         abi::Decl::Enum(e) if e.name == n.name => Some(&e.members[..]),
                         _ => None,
                     });
-                    let name = js_name_of(&n.meta, &n.name);
+                    let mut name = js_name_of(&n.meta, &n.name);
+                    // Two namespaces the IR names apart and JS names alike,
+                    // a block's own beside the one its module exports.
+                    let shared = items.iter().any(|d| match d {
+                        abi::Decl::Namespace(o) => {
+                            !std::ptr::eq(o, n) && js_name_of(&o.meta, &o.name) == name
+                        }
+                        _ => false,
+                    });
+                    if shared {
+                        name = &n.name;
+                    }
                     let space = (name, n.name.as_str(), &n.meta.doc);
                     let statics = statics.unwrap_or_default();
                     out.extend(self.namespace(space, &n.items, statics, place, exports));
@@ -1703,6 +1714,24 @@ mod tests {
             .map(|id| model.gctx.get_type(*id).kind.name())
             .collect();
         assert_eq!(names, ["Approximate", "maker"]);
+    }
+
+    #[test]
+    fn a_namespace_renamed_apart_from_a_blocks_own_is_another_namespace() {
+        let model = built(
+            "ir 1;\nmodule \"loc\" {\n  namespace N {\n    f() throws;\n  }\n  @js(name = \"N\")\n  namespace N2 {\n    g() throws;\n  }\n  export { N as M, N2 as N };\n}\n",
+        );
+        let functions = |name: &str| {
+            let TypeKind::Namespace(space) = kind(&model, name, |_| true) else {
+                panic!("`{name}` is a namespace")
+            };
+            let names = space.declarations.iter();
+            names
+                .map(|id| model.gctx.get_type(*id).kind.name().to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(functions("N"), ["f"]);
+        assert_eq!(functions("N2"), ["g"]);
     }
 
     #[test]
