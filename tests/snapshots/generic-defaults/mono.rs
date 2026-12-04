@@ -223,7 +223,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::RefIntoW
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Cursor<T = JsString>;
+    pub type Cursor<T = String>;
     #[wasm_bindgen(method, catch)]
     pub fn next<T>(this: &Cursor<T>) -> Result<T, JsValue>
     where
@@ -377,9 +377,9 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<T>(this: &Store) -> Result<Promise<Map<JsString, T>>, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn scan(this: &Store) -> Result<Cursor<String>, JsValue>;
+    pub fn scan(this: &Store) -> Result<Cursor, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "scan")]
-    pub fn scan_js_string(this: &Store) -> Result<Cursor, JsValue>;
+    pub fn scan_js_string(this: &Store) -> Result<Cursor<JsString>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "scan")]
     pub fn scan_typed<T>(this: &Store) -> Result<Cursor<T>, JsValue>;
     #[wasm_bindgen(method, catch)]

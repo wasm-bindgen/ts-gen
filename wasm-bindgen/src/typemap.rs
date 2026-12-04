@@ -569,6 +569,10 @@ pub(crate) fn alias_instance(
 /// the default's target itself erases to `JsValue` (an alias of a union,
 /// an unresolved name) its type arguments go with it:
 /// `CfProperties<CfHostMetadata>` is just `JsValue`.
+///
+/// Per monomorphization a `string`, `number` or `boolean` default is the
+/// native type a written argument is (`String`, `f64`, `bool`), so the
+/// bare name is the type `Foo<string>` writes.
 pub(crate) fn type_param_default_tokens(
     default: Option<&TypeRef>,
     ctx: Option<&CodegenContext<'_>>,
@@ -578,14 +582,23 @@ pub(crate) fn type_param_default_tokens(
     let Some(default) = default else {
         return quote! { JsValue };
     };
-    let lower = || {
-        to_syn_type(
+    let native = ctx
+        .filter(|c| c.experimental_generic_mono)
+        .is_some_and(|c| {
+            matches!(
+                peel_mono(default, c, scope, &mut HashSet::new()).0.as_ref(),
+                TypeRef::String | TypeRef::Number | TypeRef::Boolean
+            )
+        });
+    let lower = || match native {
+        true => to_mono_user_generic_arg(default, ctx, scope, from_module),
+        false => to_syn_type(
             default,
             TypePosition::ARGUMENT.to_inner(),
             ctx,
             scope,
             from_module,
-        )
+        ),
     };
     let tokens = match ctx {
         Some(c) => c.in_type_arg(lower),

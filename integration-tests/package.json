@@ -20,6 +20,7 @@
     "promise-returns": "file:./js/promise-returns",
     "slice-args": "file:./js/slice-args",
     "slice-hints": "file:./js/slice-hints",
+    "type-param-defaults": "file:./js/type-param-defaults",
     "union-alias-reads": "file:./js/union-alias-reads"
   }
 }

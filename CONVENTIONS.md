@@ -3441,7 +3441,13 @@ parameters thread through every site that mentions `Foo`:
   (`string` → `JsString`, named types by reference, earlier parameters
   by name); when its target erases to `JsValue` (an unresolved name,
   an alias of an erased union) the whole default is `JsValue`, type
-  arguments included. Rust accepts defaults only on the type
+  arguments included. Under `--experimental-generic-mono` a `string`,
+  `number` or `boolean` default is the native type a written argument
+  is there: `declare class Foo<T = string>` is
+  `pub type Foo<T = String>;`, a `number` default is `f64` and a
+  `boolean` one `bool`, so the bare `Foo` reads its value as a
+  `String`. Any other default is the same in both modes (`T = Date`,
+  `T = unknown`). Rust accepts defaults only on the type
   definition, so dictionary builders and helper `impl`s keep the plain
   form.
 * Every reference to the type leaves the trailing arguments that equal
@@ -3455,8 +3461,15 @@ parameters thread through every site that mentions `Foo`:
   `Holder<JsString>`. Only the trailing run goes, as Rust can't skip a
   middle argument (`Holder<unknown, Box<string>>` stays
   `Holder<JsValue, Box_<JsString>>`), and the comparison is with the
-  Rust spelling, so under `--experimental-generic-mono` a
-  `Foo<String>` is kept against a declared `T = JsString`. An
+  Rust spelling. Under `--experimental-generic-mono` a written
+  `Foo<string>` is the `Foo<String>` a declared `T = string` defaults
+  to there, so it is the bare `Foo`, and `Foo<number>` against it
+  stays `Foo<f64>`. A result the IR states at its declared defaults
+  (`Foo<Str>`) is the bare name in one binding, with no `_js_string`
+  variant, as the bare name writes no string to return as a handle. A
+  default naming an earlier parameter isn't the argument the IR states
+  for it, so `Pair<string, string>` with `B = A` is `Pair` beside a
+  variant returning `Pair<JsString>`. An
   `undefined` argument, `()` there, is the `Undefined` its parameter
   defaults to: `Fetcher<undefined>` with `T = undefined` is `Fetcher`
   in both modes, as is a `Fetcher<T>` whose `T` no argument infers.

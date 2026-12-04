@@ -1105,6 +1105,50 @@ mod tests {
     }
 
     #[test]
+    fn a_primitive_default_is_native_per_monomorphization() {
+        let src = r#"
+            declare class Named<T = string> { value: T }
+            declare class Counted<T = number> { value: T }
+            declare class Flagged<T = boolean> { value: T }
+            declare class Stamped<T = Date> { value: T }
+            declare class Pair<A = string, B = A> { first: A; second: B }
+            declare class Label extends Named {}
+            declare function same(named: Named<string>): Named<string>;
+            declare function other(named: Named<number>): Named<number>;
+            declare function pair(): Pair;
+            declare function mixed(): Pair<string, number>;
+        "#;
+        let code = bound_mono(src);
+        for stated in [
+            "pub type Named<T = String>;",
+            "pub type Counted<T = f64>;",
+            "pub type Flagged<T = bool>;",
+            "pub type Stamped<T = Date>;",
+            "pub type Pair<A = String, B = A>;",
+            "extends = Named ,",
+            // A written argument at the default is the bare name.
+            "pub fn same(named: &Named) -> Result<Named, JsValue>;",
+            "pub fn other(named: &Named<f64>) -> Result<Named<f64>, JsValue>;",
+            "pub fn pair() -> Result<Pair, JsValue>;",
+            "pub fn mixed() -> Result<Pair<String, f64>, JsValue>;",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+        // Erased, a default is the handle a type argument is.
+        let code = bound(src);
+        for stated in [
+            "pub type Named<T: ::wasm_bindgen::JsGeneric = JsString>;",
+            "pub type Counted<T: ::wasm_bindgen::JsGeneric = Number>;",
+            "pub type Flagged<T: ::wasm_bindgen::JsGeneric = Boolean>;",
+            "pub type Stamped<T: ::wasm_bindgen::JsGeneric = Date>;",
+            "pub fn same(named: &Named) -> Named;",
+            "pub fn other(named: &Named<Number>) -> Named<Number>;",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn a_generic_alias_instance_is_taken_whole_as_its_enum() {
         // `LooseStr` is no `union` in the IR, and no alias in Rust.
         let src = r#"

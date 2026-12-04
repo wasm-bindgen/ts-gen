@@ -305,7 +305,7 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Chained<A = JsString, B = A, C = Number>;
+    pub type Chained<A = String, B = A, C = f64>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new<C>(c: C) -> Result<Chained<String, String, C>, JsValue>
     where
