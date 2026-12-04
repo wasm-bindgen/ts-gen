@@ -54,8 +54,22 @@ function $instance(v, C, what) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
 }
 
 function $isObject(v) {
@@ -304,7 +318,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -740,7 +754,7 @@ function $h10(arm, s0, s1) {
 }
 
 function $h13(e) {
-  if ((($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 

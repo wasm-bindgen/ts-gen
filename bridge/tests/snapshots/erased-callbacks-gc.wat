@@ -526,9 +526,9 @@
     local.get $p0
     call $h7
     local.set $l1
-    local.get $l1
-    local.get $p1
-    local.get $p2
+    (local.get $l1)
+    (local.get $p1)
+    (local.get $p2)
     (call_indirect $entries (type $ft0) (i32.const 0))
     local.set $l2
     local.get $l2
@@ -541,10 +541,10 @@
     local.get $p0
     call $h8
     local.set $l1
-    local.get $l1
-    local.get $p1
-    local.get $p2
-    local.get $p3
+    (local.get $l1)
+    (local.get $p1)
+    (local.get $p2)
+    (local.get $p3)
     (call_indirect $entries (type $ft1) (i32.const 1))
   )
   (func $h9 (param $p0 externref) (result anyref)
@@ -556,9 +556,9 @@
     local.get $p0
     call $h9
     local.set $l1
-    local.get $l1
-    local.get $p1
-    local.get $p2
+    (local.get $l1)
+    (local.get $p1)
+    (local.get $p2)
     (call_indirect $entries (type $ft2) (i32.const 2))
     local.set $l2
     local.get $l2
@@ -572,7 +572,7 @@
     local.get $p0
     call $h10
     local.set $l1
-    local.get $l1
+    (local.get $l1)
     (call_indirect $entries (type $ft3) (i32.const 3))
     local.set $l2
     local.get $l2
