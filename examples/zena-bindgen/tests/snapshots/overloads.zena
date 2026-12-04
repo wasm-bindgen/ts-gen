@@ -17,6 +17,9 @@ declare function __tw_future_get_any(future: externref): inline (i32, externref 
 @external("tw:future", "get<Any!>", "tw, throws:err")
 declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<{T}!>", "tw, throws:err")
+declare function __tw_future_get_null_ref<V, T>(future: externref): inline (i32, V);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -34,6 +37,9 @@ declare function __tw_future_new(): inline (externref, externref);
 
 @external("tw:future", "resolve<{T}>", "tw")
 declare function __tw_future_resolve<T>(resolver: externref, value: T): void;
+
+@external("tw:future", "resolve<{T}!>", "tw")
+declare function __tw_future_resolve_null<V, T>(resolver: externref, value: V): void;
 
 @external("tw:future", "reject<err>", "tw")
 declare function __tw_future_reject(resolver: externref, arm: i32, message: String): void;
@@ -153,6 +159,16 @@ function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>
   return true;
 }
 
+// A reference's `T!` is laid out in `get`'s result as its Zena type `V`.
+function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>): boolean {
+  let (present, value) = __tw_future_get_null_ref<V, T>(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete(value);
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -176,6 +192,15 @@ export function __tw_await_option<T>(future: externref): Future<Option<T>> {
 export function __tw_await_null<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await` for a `future<T!>` of a reference, a `V` to Zena. `V`
+ * spells `T?`, as every Zena type with a none does, so the operation is
+ * named at `T`, with its `!` written out. */
+export function __tw_await_null_ref<V, T>(future: externref): Future<V> {
+  return __tw_await_with<V>(
+      future, (f: externref, c: Completer<V>): boolean => __tw_err_get_null_ref<V, T>(f, c),
       __tw_err_fail);
 }
 
@@ -209,6 +234,30 @@ export function __tw_promise_with<T>(
 
 export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
+}
+
+async function __tw_settle_null<V, T>(
+    resolver: externref, future: Future<V>,
+    reject: (resolver: externref, e: Error) => void): Future<void> {
+  try {
+    __tw_future_resolve_null<V, T>(resolver, await future);
+  } catch (e) {
+    reject(resolver, e);
+  }
+}
+
+/** `__tw_promise_with` for a `future<T!>`, a `Future<V>` to Zena: its none
+ * resolves the JS future with `null`. */
+export function __tw_promise_null_with<V, T>(
+    future: Future<V>, reject: (resolver: externref, e: Error) => void): externref {
+  let (promise, resolver) = __tw_future_new();
+  __tw_settle_null<V, T>(resolver, future, reject);
+  __tw_work_available(1);
+  return promise;
+}
+
+export function __tw_promise_null<V, T>(future: Future<V>): externref {
+  return __tw_promise_null_with<V, T>(future, __tw_err_reject);
 }
 
 // A `future<Any>` crosses at `externref`, which spells `Any`, and its
@@ -264,7 +313,7 @@ export enum PickMode {
 export extension class KV on externref {
   getText(key: String): Future<String | null> {
     let r0 = __KV_getText((this as externref), key);
-    return __tw_await<String | null>(r0 as externref);
+    return __tw_await_null_ref<String | null, String>(r0 as externref);
   }
   getJson(key: String): Future<externref | null> {
     let r0 = __KV_getJson((this as externref), key);
@@ -392,15 +441,15 @@ export extension class GetOptions<Type> on externref {
 export extension class Store on externref {
   read(key: String): Future<String | null> {
     let r0 = __Store_read((this as externref), key);
-    return __tw_await<String | null>(r0 as externref);
+    return __tw_await_null_ref<String | null, String>(r0 as externref);
   }
   read(key: String, options: PartialGetOptionsUndefined): Future<String | null> {
     let r0 = __Store_read2((this as externref), key, options);
-    return __tw_await<String | null>(r0 as externref);
+    return __tw_await_null_ref<String | null, String>(r0 as externref);
   }
   readText(key: String, options: GetOptions<externref> | null): Future<String | null> {
     let r0 = __Store_readText((this as externref), key, options);
-    return __tw_await<String | null>(r0 as externref);
+    return __tw_await_null_ref<String | null, String>(r0 as externref);
   }
   readJson<T>(key: String, options: GetOptions<externref> | null): Future<Option<T>> {
     let r0 = __Store_readJson<T>((this as externref), key, options);
@@ -408,7 +457,7 @@ export extension class Store on externref {
   }
   readArrayBuffer(key: String, options: GetOptions<externref> | null): Future<ArrayBuffer | null> {
     let r0 = __Store_readArrayBuffer((this as externref), key, options);
-    return __tw_await<ArrayBuffer | null>(r0 as externref);
+    return __tw_await_null_ref<ArrayBuffer | null, ArrayBuffer>(r0 as externref);
   }
   tail(options: GetOptions<externref> | null): String {
     return __Store_tail((this as externref), options);

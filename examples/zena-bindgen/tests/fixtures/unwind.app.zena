@@ -4,6 +4,7 @@ import { Future } from 'zena:async';
 import { Option, Some, None, none, some } from 'zena:core';
 import {
   boom, later, typed, mistyped, mistypedAs, maybe, maybeAs, maybeOf, orNull, orNullOf, anyOf, pick, which,
+  ArrayBuffer, KV, bufferAs, anyOrNull, settled, settledOf, settledAs, settledBy, settledByOf,
   ErrException, ErrArm,
   TypeErrException, TypeErrArm,
 } from './unwind.zena';
@@ -141,6 +142,75 @@ export async function nullValueOf(): Future<String> {
 
 function held(value: externref | null): String {
   return if (value == null) "null" else "a value";
+}
+
+function buffer(value: ArrayBuffer | null): String {
+  return if (value == null) "none" else "a buffer";
+}
+
+// A reference's `future<T!>` reads as a scalar's does: `null` is its
+// none, and `undefined` isn't a `T`.
+export async function nullReference(): Future<String> {
+  let kv = KV();
+  let none = buffer(await kv.getArrayBuffer("absent"));
+  let some = buffer(await kv.getArrayBuffer("held"));
+  try {
+    await kv.getArrayBuffer("missing");
+    return "returned";
+  } catch (e) {
+    if (e is ErrException && e.arm == ErrArm.TypeError) {
+      return `${none}, ${some}, err's TypeError`;
+    }
+    return "another error";
+  }
+}
+
+export async function nullReferenceAs(): Future<String> {
+  let none = buffer(await bufferAs("absent"));
+  let some = buffer(await bufferAs("held"));
+  try {
+    await bufferAs("missing");
+    return "returned";
+  } catch (e) {
+    if (e is TypeErrException && e.arm == TypeErrArm.TypeError) {
+      return `${none}, ${some}, TypeErr's TypeError`;
+    }
+    return "another error";
+  }
+}
+
+// A `future<Any!>` reads `null` as its none, and `undefined` as a value.
+export async function nullAny(): Future<String> {
+  let missing = held(await anyOrNull(-1.0));
+  let nothing = held(await anyOrNull(0.0));
+  let text = await anyOrNull(2.0);
+  return `${missing}, ${nothing}, ${String.fromHandle(text as externref)}`;
+}
+
+// A `future<T!>`'s none resolves it with `null`.
+export async function noReference(): Future<ArrayBuffer | null> {
+  await later();
+  return null;
+}
+
+export async function noNumber(): Future<Option<f64>> {
+  await later();
+  return none;
+}
+
+export async function noAny(): Future<externref | null> {
+  await later();
+  return null;
+}
+
+// So does one JS is passed, or a callback returns.
+export async function nullSettles(): Future<String> {
+  let passed = await settled(noReference());
+  let passedOf = await settledOf<f64>(noNumber());
+  let passedAs = await settledAs(noReference());
+  let returned = await settledBy((): Future<ArrayBuffer | null> => noReference());
+  let returnedOf = await settledByOf<f64>((): Future<Option<f64>> => noNumber());
+  return `${passed}, ${passedOf}, ${passedAs}, ${returned}, ${returnedOf}`;
 }
 
 // A `future<Any>` reads `null` as itself, and `undefined` as a value.
