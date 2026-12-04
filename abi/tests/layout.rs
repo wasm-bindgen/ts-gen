@@ -116,6 +116,40 @@ fn body_enum_slots() {
 }
 
 #[test]
+fn an_enum_layout_carries_its_test_order() {
+    let ir = parse(
+        r#"
+class C {}
+interface I {}
+enum Base {
+  Text(str);
+  Obj(I);
+}
+enum Child extends Base {
+  Num(f64);
+  Inst(C);
+  @fallback Other(Any);
+}
+"#,
+    );
+    let p = profile("all-linear");
+    let l = Layouts::new(&ir, &p);
+    let layout = l
+        .enum_of(&Path::new(["Child"]), &Context::default(), Flow::ToLang)
+        .unwrap();
+    let names: Vec<&str> = layout
+        .tests
+        .iter()
+        .map(|i| layout.arms[*i].name.as_str())
+        .collect();
+    // The child's arms by kind, then the base's, then the fallback.
+    assert_eq!(names, ["Inst", "Num", "Obj", "Text", "Other"]);
+    assert_eq!(layout.own_tier, 2);
+    let ranks: Vec<u8> = layout.arms.iter().map(|a| a.rank).collect();
+    assert_eq!(ranks, [3, 2, 3, 1, 4]);
+}
+
+#[test]
 fn first_fit_never_needs_more_slots_than_positional() {
     let ir = parse(
         r#"

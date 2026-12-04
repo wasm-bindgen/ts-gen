@@ -83,6 +83,15 @@ pub struct EnumRef<'a> {
 }
 
 impl EnumRef<'_> {
+    /// The built-in `err`.
+    pub fn err() -> EnumRef<'static> {
+        EnumRef {
+            loc: None,
+            lib: None,
+            decl: builtin_err(),
+        }
+    }
+
     fn same(&self, other: &EnumRef<'_>) -> bool {
         std::ptr::eq(self.decl, other.decl)
     }
@@ -212,11 +221,7 @@ pub fn resolve<'a>(symbols: &'a Symbols<'a>, path: &Path, cx: &Context<'_>) -> O
             lib: symbols.lib_of(path, cx),
             decl: e,
         }),
-        Target::Err => Some(EnumRef {
-            loc: None,
-            lib: None,
-            decl: builtin_err(),
-        }),
+        Target::Err => Some(EnumRef::err()),
         _ => None,
     }
 }
