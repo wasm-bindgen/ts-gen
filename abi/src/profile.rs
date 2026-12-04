@@ -219,9 +219,20 @@ impl Profile {
         }
     }
 
-    /// A protocol name after renames: `name(protocol::TERMINATED)`.
+    /// A protocol name after renames: `name(protocol::TERMINATED)`. An
+    /// import's group and an export's whole name are each a name (§19), and
+    /// every one the bridge takes or the lowered JSON gives is read here.
     pub fn name<'a>(&'a self, default: &'a str) -> &'a str {
         self.renames.get(default).map_or(default, String::as_str)
+    }
+
+    /// A member's import module (§5) as the language declares it: the
+    /// globals' is a protocol name, and a module specifier is the IR's.
+    pub fn module<'a>(&'a self, module: &'a str) -> &'a str {
+        match module == crate::protocol::GLOBAL {
+            true => self.name(module),
+            false => module,
+        }
     }
 
     /// Whether any category is carried in linear memory.

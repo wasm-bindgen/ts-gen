@@ -88,7 +88,9 @@ one, and an export in its place.
 generator of another language would, and from nothing else: an import
 for each `{"module", "name"}` the JSON has, typed by the `params` and
 `results` beside it, and an export for each member, trampoline and drop
-the JSON says the language provides. Where the JSON names an operation
+the JSON says the language provides. Each name is the JSON's as it
+gives it, under a profile that renames its group or its export too
+(§12). Where the JSON names an operation
 and gives it no type (a host box, a future, an error's tag), the module
 imports it with the type the bridge's error reports, so only its name is
 checked. Half its cases are `gen::valid`'s, and half are of the shapes
@@ -312,18 +314,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   export f(x: E): E;         // `f(1)` is `1n`; with `Num` first, `1`
   enum F { Big(u64); Num(F32); }
   export g(x: F): F;         // `g(1.5)`: "expected u64, got the number 1.5"
-  ```
-
-* **The lowered JSON under `rename.*`**
-  ([#322](https://github.com/wasm-bindgen/ts-gen/issues/322)).
-  `names-link` gives each protocol name of the JSON the profile's name
-  for it. Every default name is configurable (§19) and the bridge takes
-  the profile's, but the JSON lowers each as its default, so a module
-  written from it alone doesn't link:
-
-  ```ts
-  f(p: fn());                // `all-linear, rename.tw:call:fn() = __call_fn`
-  // the JSON: `"trampoline": "tw:call:fn()"`; the bridge: "it must export `__call_fn`"
   ```
 
 * **A future's `get` over a quoted name**

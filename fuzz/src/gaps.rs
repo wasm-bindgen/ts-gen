@@ -17,7 +17,6 @@ use std::time::{Duration, Instant};
 use ts_gen_abi::ir::{Literal, Path, Type};
 use ts_gen_abi::json::Json;
 use ts_gen_abi::key::Keys;
-use ts_gen_abi::profile::Profile;
 use ts_gen_abi::resolve::{Context, Target};
 
 use crate::gen::dts::{Arms, Dts, For, Leaf, Param, Ty, NULL};
@@ -70,8 +69,6 @@ gaps! {
         ["names-link", "spelling-reads-back", "bridge-total"];
     I64ArmNumber: [280], "An `i64` arm takes a number",
         ["runtime-echo"];
-    JsonRenames: [322], "The lowered JSON under `rename.*`",
-        ["names-link"];
     FutureGetQuoted: [284], "A future's `get` over a quoted name",
         ["names-link"];
     MonoKeyQuoted: [284], "A mono key over a quoted name",
@@ -281,16 +278,6 @@ pub(crate) fn i64_arm_takes_number() -> bool {
 /// #280: an enum's `@fallback` is sent no number an `i64` arm takes.
 pub(crate) fn runner() -> String {
     format!("{{\"i64ArmTakesNumber\":{}}}", open(Gap::I64ArmNumber))
-}
-
-/// #322: `name` of the lowered JSON as the profile renames it. The JSON
-/// gives each protocol name as its default, and the bridge takes the
-/// profile's.
-pub(crate) fn renamed(profile: &Profile, name: &str) -> String {
-    match open(Gap::JsonRenames) {
-        true => profile.name(name).to_string(),
-        false => name.to_string(),
-    }
 }
 
 /// #284: whether the bridge splits a mono key inside its type arguments

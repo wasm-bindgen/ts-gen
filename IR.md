@@ -2974,7 +2974,13 @@ Every bridge ↔ language protocol member is a (group, member) pair in the
   with `/` (`tw:loop/tick`). Allocation and the termination flag are
   ungrouped.
 * Every default name is configurable, so fixed toolchain names (such as
-  wasm-bindgen's `__instance_terminated`) can be mapped.
+  wasm-bindgen's `__instance_terminated`) can be mapped. A profile's
+  `rename.<default> = <name>` renames an import group by its module
+  (`rename.tw:box = my:box`) and an export by its whole name
+  (`rename.tw:call:fn(u8) = cb_u8`). A module specifier isn't a protocol
+  name, so it's never renamed. The profile is shared (§12): the bridge
+  takes only the renamed name, and the lowered JSON gives each import and
+  export by it.
 
 Notation in the tables:
 
