@@ -873,7 +873,8 @@ takes every view class, and before the interfaces.
 Two arms with the same test, such as two interfaces, two numbers, two
 arrays or two tuples of one length, can't be told apart: the first in this
 order takes every value that passes the test, and the others are never
-read. Writing the enum is unaffected, since the language names the arm.
+read. An array arm tested ahead of a tuple arm takes every tuple as well.
+Writing the enum is unaffected, since the language names the arm.
 The producer warns of each member that reads such an enum (CONVENTIONS.md:
 IR lowering warnings).
 

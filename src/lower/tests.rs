@@ -227,6 +227,9 @@ declare class Zoo {
   guest(): Cat | string;
   pair(): [Cat, Dog] | [Cat, Dog, Fish];
   swap(): [Cat, string] | [string, Cat];
+  // An array ahead of a tuple takes the tuple too; behind it, it doesn't.
+  list(): string[] | [Cat, Dog];
+  rest(): [Cat, Dog] | string[];
 }
 // An export's parameters are read and its result written. A callback
 // it's passed is JS's, so that callback's result is read. The interface
@@ -253,6 +256,7 @@ interface Handler {
         format!("`Zoo#compare((fn(Pet),fn(Animal)))`: parameter `seen` {pet}"),
         format!("`Zoo#compare((fn(Pet),fn(Animal)))`: parameter `seen` {animal}"),
         "`Zoo#swap()`: the result reads `ZooSwapKind`, whose arms `Tuple` and `Tuple2` can't be told apart (an array of 2): each reads as `Tuple`".to_string(),
+        "`Zoo#list()`: the result reads `ZooListKind`, whose arms `StrArray` and `Tuple` can't be told apart (an array): each reads as `StrArray`".to_string(),
         format!("`Handler#admit(arr<Pet>)`: the result {pet}"),
         format!("`Handler#release(fn(Pet)->Pet)`: parameter `done` {pet}"),
         format!("`default.admit(arr<Pet>)`: parameter `pets` {pet}"),

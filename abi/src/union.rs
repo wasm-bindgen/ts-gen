@@ -84,12 +84,16 @@ pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Stri
     ))
 }
 
+const ARRAY: &str = "an array";
+const TUPLE: &str = "an array of ";
+
 /// Each set of `flat`'s arms that run the same arm test (§8), with what
 /// the test takes, as indices into [`Flat::arms`] in discrimination
 /// order. The bridge can't tell them apart: reading, the first takes
 /// every value of the others. Fallbacks and nested enums aren't compared.
 /// A tuple's test is also its length, which `lengths` compares; without
 /// it a tuple is any array, which is how a `union`'s arms are compared.
+/// With it, a tuple tested after an array is also in the array's set.
 pub fn indistinct(
     symbols: &Symbols<'_>,
     flat: &Flat<'_>,
@@ -109,10 +113,16 @@ pub fn indistinct(
             .unwrap_or_default();
         let test = match a.arm.payload.as_slice() {
             [t] => test(symbols, t, &acx, lengths),
-            ts if lengths => Some(format!("an array of {}", ts.len())),
-            _ => Some("an array".into()),
+            ts if lengths => Some(format!("{TUPLE}{}", ts.len())),
+            _ => Some(ARRAY.into()),
         };
         let Some(test) = test else { continue };
+        // An array's test passes a tuple of any length.
+        if test.starts_with(TUPLE) {
+            if let Some((_, arms)) = sets.iter_mut().find(|(t, _)| t == ARRAY) {
+                arms.push(i);
+            }
+        }
         match sets.iter_mut().find(|(t, _)| *t == test) {
             Some((_, arms)) => arms.push(i),
             None => sets.push((test, vec![i])),
@@ -134,8 +144,8 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>, lengths: bool) -> Opt
         | Type::BigInt
         | Type::BigIntBox => "`bigint`".into(),
         Type::Scalar(_) | Type::ScalarBox(_) => "`number`".into(),
-        Type::Tuple(ts) | Type::TupleBox(ts) if lengths => format!("an array of {}", ts.len()),
-        Type::Array(_) | Type::ArrBox(_) | Type::Tuple(_) | Type::TupleBox(_) => "an array".into(),
+        Type::Tuple(ts) | Type::TupleBox(ts) if lengths => format!("{TUPLE}{}", ts.len()),
+        Type::Array(_) | Type::ArrBox(_) | Type::Tuple(_) | Type::TupleBox(_) => ARRAY.into(),
         Type::Fn(_) => "a function".into(),
         Type::Future(..) => "a thenable".into(),
         Type::Vec(e) | Type::VecBox(e) => format!("a `{e:?}[]`"),

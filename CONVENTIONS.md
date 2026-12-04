@@ -5905,8 +5905,9 @@ lists them for workers-types. The kinds are:
   * A payload enum with arms the bridge tests the same way, such as two
     interfaces (any object), two numbers, two arrays or two tuples of one
     length: reading one, the first of them in discrimination order takes
-    every value of the others (IR.md §8). The warning is located at each
-    member that reads the enum, by its key
+    every value of the others (IR.md §8). An array ahead of a tuple is
+    reported with it, as it takes the tuple too. The warning is located
+    at each member that reads the enum, by its key
     (`` `RequestInit#get:body()` ``), and names the result or the
     parameter, the enum, the arms and the test they share. A JS value is
     read into an import's result, a getter's included, an export's

@@ -141,6 +141,8 @@ enum Base {{ Old(Ia); Num(f64); }}
 enum Child extends Base {{ New(Ib); }}
 enum Loose {{ Id(Id); Flag(bool); @fallback Other(bool); }}
 enum Tuples {{ Pair((str, f64)); Triple((str, f64, bool)); Swap((f64, str)); Many(arr<str>); Fields(str, bool); }}
+enum Hidden {{ Many(arr<str>); Pair((str, f64)); }}
+enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
 "
     ));
     let symbols = Symbols::new(&ir);
@@ -164,7 +166,13 @@ enum Tuples {{ Pair((str, f64)); Triple((str, f64, bool)); Swap((f64, str)); Man
     // Fallbacks and nested enums aren't compared.
     assert_eq!(sets("Loose"), Vec::<String>::new());
     // A tuple's test is also its length, which a `union` doesn't compare.
-    assert_eq!(sets("Tuples"), ["an array of 2: Pair Swap Fields"]);
+    assert_eq!(
+        sets("Tuples"),
+        ["an array of 2: Pair Swap Fields", "an array: Many Fields"]
+    );
+    // An array's test passes every tuple, so one tested first hides them.
+    assert_eq!(sets("Hidden"), ["an array: Many Pair"]);
+    assert_eq!(sets("Shown"), Vec::<String>::new());
     assert_eq!(
         sets_by("Tuples", false),
         ["an array: Pair Triple Swap Many Fields"]
