@@ -199,6 +199,17 @@ pub(crate) enum Leaf {
     Bool(bool),
 }
 
+impl Leaf {
+    /// A lowered member. One holding no value, as a type parameter bound
+    /// to `undefined` is, is the union's `undefined`.
+    fn of(t: abi::Type) -> Leaf {
+        match t {
+            abi::Type::Unit => Leaf::Undefined,
+            t => Leaf::Ty(t),
+        }
+    }
+}
+
 /// A union's leaves, sorted by what positions do with them.
 #[derive(Clone, Default, Debug)]
 pub(crate) struct Leaves {
@@ -606,7 +617,7 @@ impl Lowerer<'_> {
                     .is_some_and(|id| self.keeps_alias(id)) =>
             {
                 let t = self.ty(t, cx);
-                out.push((Leaf::Ty(t), cx.clone()));
+                out.push((Leaf::of(t), cx.clone()));
             }
             TypeRef::Reference {
                 segments,
@@ -617,13 +628,13 @@ impl Lowerer<'_> {
                     let t = self.ty(t, cx);
                     match written.then(|| self.lib_leaves(&t, cx)).flatten() {
                         Some(ls) => out.extend(ls.into_iter().map(|l| (l, cx.clone()))),
-                        None => out.push((Leaf::Ty(t), cx.clone())),
+                        None => out.push((Leaf::of(t), cx.clone())),
                     }
                 }
             },
             _ => {
                 let t = self.ty(t, cx);
-                out.push((Leaf::Ty(t), cx.clone()));
+                out.push((Leaf::of(t), cx.clone()));
             }
         }
     }
@@ -974,8 +985,9 @@ impl Lowerer<'_> {
             return self.absent(value, &l, read);
         }
         let value = match (l.values.len(), l.strs.len()) {
-            // Nothing but `undefined` is no result.
-            (0, 0) if read == Read::Result && !l.null => return (T::Unit, false),
+            // Nothing but `undefined` holds no value, and nothing at all
+            // is no result.
+            (0, 0) if !l.null && (l.undefined || read == Read::Result) => return (T::Unit, false),
             (0, 0) => T::Any,
             (1, 0) => l.values.pop().unwrap(),
             (0, 1) => {
@@ -2321,7 +2333,9 @@ impl Lowerer<'_> {
                 return self.literal_enum(&strs, cx, Some(named));
             }
         }
-        self.inner(a, &cx.arg())
+        // A type parameter bound to `unit` (`Pair<T, T>` with `T =
+        // undefined`) passes it on, alone or through an alias or a union.
+        self.ty(a, &cx.arg())
     }
 
     /// `undefined`, `void` or `never` as a type argument: `unit`, the
@@ -2329,17 +2343,6 @@ impl Lowerer<'_> {
     fn void_arg(&mut self, a: &TypeRef, cx: &Tcx) -> Option<abi::Type> {
         match a {
             TypeRef::Undefined | TypeRef::Void => Some(abi::Type::Unit),
-            // A type parameter bound to `unit` (`Pair<T, T>` with `T =
-            // undefined`) passes it on.
-            TypeRef::Reference {
-                segments,
-                generic_args,
-            } if generic_args.is_empty()
-                && matches!(&segments[..], [n] if cx.subst.get(n) == Some(&abi::Type::Unit)
-                    && matches!(self.gctx.scopes.resolve_binding(cx.scope, n), Some(Binding::TypeParam))) =>
-            {
-                Some(abi::Type::Unit)
-            }
             TypeRef::Never => {
                 self.warn(format!(
                     "{}: `never` as a type argument reads as `unit`",

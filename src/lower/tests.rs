@@ -2275,3 +2275,63 @@ declare function k(): Box<string>[\"q\"];"
         "{text}"
     );
 }
+
+/// The IR of `uses`, each `$` in it written as `ty`.
+fn spelled(uses: &str, ty: &str) -> String {
+    ir(&format!(
+        "
+type Id<T> = T;
+type Opt<T> = T | undefined;
+type Nul<T> = T | null;
+declare class Box<T = unknown, U = T | undefined> {{ t: T; u: U }}
+{}",
+        uses.replace('$', ty)
+    ))
+}
+
+#[test]
+fn an_instantiation_holding_no_value_lowers_as_written_out() {
+    let sealed = "interface Sealed { label: string; seal: $ }";
+    let text = spelled(sealed, "Opt<never>");
+    assert_eq!(text, spelled(sealed, "never | undefined"));
+    assert!(!text.contains("seal"), "{text}");
+
+    let boxed = "declare function f(b: $): void;";
+    let text = spelled(boxed, "Box<undefined>");
+    assert_eq!(
+        text,
+        spelled(boxed, "Box<undefined, undefined | undefined>")
+    );
+    assert_lines(&text, &["f(b: Box<unit, unit>) throws;"]);
+
+    let uses = [
+        "interface I { p: $; q?: $ }",
+        "interface I { [key: string]: $ }",
+        "declare function f(a: $, b: string): void;",
+        "declare function f(a?: $): void;",
+        "declare function f(): $;",
+        "declare function f(): Promise<$>;",
+        "declare function f(a: Array<$>, b: [$, string], c: (x: $) => $): void;",
+        "declare function f(b: Box<$>, c: Box<string, $>): void;",
+    ];
+    let spellings = [
+        ("Id<undefined>", "undefined"),
+        ("Id<void>", "void"),
+        ("Opt<undefined>", "undefined | undefined"),
+        ("Opt<void>", "void | undefined"),
+        ("Opt<never>", "never | undefined"),
+        ("Opt<Opt<undefined>>", "undefined"),
+        ("Nul<undefined>", "undefined | null"),
+        ("Nul<void>", "void | null"),
+        ("Opt<undefined> | string", "undefined | string"),
+    ];
+    for uses in uses {
+        for (instantiated, written) in spellings {
+            assert_eq!(
+                spelled(uses, instantiated),
+                spelled(uses, written),
+                "`{instantiated}` in `{uses}`"
+            );
+        }
+    }
+}

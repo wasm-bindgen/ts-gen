@@ -6365,7 +6365,9 @@ lists them for workers-types. The kinds are:
     type argument, reads as `Any?`.
   * `never` as a type argument reads as `unit`, except `Promise<never>`,
     which reads as `future<never>`. An `undefined` or `void` argument, or
-    default, reads as `unit` too.
+    default, reads as `unit` too, and as `undefined` where the alias or
+    default it instantiates is read: `Opt<undefined>` over `type Opt<T> =
+    T | undefined` is `undefined`, as written out.
 * **Read as `Any`**
   * A type with no IR form (a conditional type, `typeof x`, an
     unevaluated intersection), a recursive alias, an empty tuple, a lib
