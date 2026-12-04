@@ -30,7 +30,7 @@ change for four minutes.
 | `validate-total` | validating any IR the grammar writes gives a verdict |
 | `validate-accepts` | an IR built valid from the spec's rules validates |
 | `validate-rejects` | a valid IR with one rule broken is rejected, for that rule |
-| `layout-total` | a valid IR has a layout for every member and a JSON lowering, under any profile |
+| `layout-total` | a valid IR has a layout for every member, and for the variant each arm of a `union` parameter derives, and a JSON lowering, under any profile |
 | `bridge-total` | a valid IR's bridge generates, or refuses it for a listed gap; its module validates and its glue parses |
 | `names-link` | a language module written from the lowered JSON alone links: the bridge takes each name it gives, with the type it gives |
 | `order-invariant` | declarations in another order have the same keys and signatures |
@@ -56,7 +56,10 @@ from the validator's code: it declares every name first, then fills each
 declaration with types that only refer to what its position allows.
 A type parameter may take a declaration's name, which a path of one
 segment then names (§4). A carrier enum stands as a payload, an element
-and the parameter that tells two overloads apart (§7). An alias's body is
+and the parameter that tells two overloads apart (§7). An import's
+parameter takes a payload enum whole, or expanded as `union` where each
+arm derives a variant key of its own, whether or not the bridge can tell
+the arms apart (§7, §8). An alias's body is
 any type, a function type, a future and a nullable one too, and a
 function alias may name itself (§3). A member may be keyed by a map's
 property (§13), and a template may read a property through a parameter
@@ -66,7 +69,8 @@ writes one IR and no lib (§5), since each oracle validates, lays out and
 bridges one IR alone, but for `lib-scoped`: that one reads the IR as a
 lib, under an IR that is `with` it and declares another type at each of
 its types' paths. `tests/smoke.rs` lists the constructs it doesn't
-build yet, and holds its IRs to every kind of layout in each position.
+build yet, and holds its IRs to every kind of layout in each position,
+and to each way a parameter takes a payload enum.
 
 `gen::mutate` is a list of edits that each break one rule, with the error
 the rule earns. A type edit picks its site among every type nested in the
@@ -80,7 +84,8 @@ that isn't a number or an `externref`, or a table of the language's.
 
 `lang` writes the bridge generator's third input, a language module, from
 the IR's layouts. It passes values through: each import is re-exported as
-`call:<key>`, and each export forwards to `("test:impl", key)`. It exports
+`call:<key>`, the variants its `union` and `buffer` parameters derive
+(§7) beside it, and each export forwards to `("test:impl", key)`. It exports
 what the bridge asks for by name too, a callback's trampoline and a
 handle's drop. Each protocol name is the profile's. For half of
 `bridge-total`'s cases it takes the mono variants of a keyed member too
@@ -96,10 +101,12 @@ gives it, under a profile that renames its group or its export too
 (§12). Where the JSON names an operation
 and gives it no type (a host box, a future, an error's tag), the module
 imports it with the type the bridge's error reports, so only its name is
-checked. Half its cases are `gen::valid`'s, and half are of the shapes
-whose names carry an empty: a function type, a future, a box and an
-array under each of `?`, `!` and `?!`, from JS and from the language,
-with a result that ends in one, and aliases of these.
+checked. The JSON says which parameters are `union` and names no
+variant of one (§7), so a member is imported whole. Half its cases are
+`gen::valid`'s, and half are of the shapes whose names carry an empty: a
+function type, a future, a box and an array under each of `?`, `!` and
+`?!`, from JS and from the language, with a result that ends in one, and
+aliases of these.
 
 `oracle::mono` writes a generic class and the same class with no type
 parameters, each member's types written out with the type arguments by
@@ -112,7 +119,8 @@ empty.
 §13), in an IR that echoes one through the language: an export `echo`
 lends its argument to an import and returns it, and an export `make`
 returns what an import gives. A payload enum's arms each take what no
-other's test passes (§8), so a value has one arm. A carrier enum is a
+other's test passes (§8), so a value has one arm, and the import takes
+the enum whole: no parameter is `union`. A carrier enum is a
 value, and a payload, as its number. The type is echoed as it is, behind
 an alias `type A = T`, behind a generic one `type G<X> = X`, or under an
 empty of the alias, which composes with the alias's own (§9). `lang`
@@ -279,12 +287,29 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 
 * **`Unit?!`**
   ([#271](https://github.com/wasm-bindgen/ts-gen/issues/271)).
-  `gen::valid` writes no `Unit?!`. A box `T?!` is a box
+  `gen::valid` writes no `Unit?!`, and gives a `union` parameter no enum
+  an arm of which derives one. A box `T?!` is a box
   of the unboxed `T?` (§9), and `unit?` is invalid, so under
   `box-none = unit` it validates and has no layout:
 
   ```ts
   f(): Unit?!;               // "`unit?` isn't a type"
+  enum E { None(Unit); Text(str); }
+  g(x: union E?!);           // `g(Unit?!)`: "`unit` takes no empty"
+  ```
+
+* **A `unit` arm's variant under an empty**
+  ([#356](https://github.com/wasm-bindgen/ts-gen/issues/356)).
+  `gen::valid` gives a `union` parameter with a `?` or a `!` no enum with
+  a `unit` arm. An arm derives the variant that takes its payload type in
+  place of the enum, keeping the parameter's `?`s, and each such key is a
+  valid import (§7), but `unit` takes no empty (§3), so the parameter
+  validates and its variant has no layout:
+
+  ```ts
+  enum E { None(unit); Text(str); }
+  f(x: union E?);            // validates; `f(unit?)`: "`unit` takes no empty", in its layout
+  g(x: union E);             // `g(unit)` has one
   ```
 
 * **`throws` after an alias of a function type**
@@ -306,11 +331,10 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 * **An `i64` arm takes a number**
   ([#280](https://github.com/wasm-bindgen/ts-gen/issues/280)).
   `gen::data` writes no number arm beside an `i64` or `u64` arm, and the
-  runner sends such an enum's `@fallback` no number. A `union`'s
-  validation tells an `i64` arm from a number arm (§7), as a `bigint`,
-  but the bridge's test of one passes a number too, so an `i64` arm
-  declared first takes the number another arm is for, under every
-  profile:
+  runner sends such an enum's `@fallback` no number. An `i64` arm's test
+  is its `typeof`, a `bigint`, and a number arm's another (§8), but the
+  bridge's test of one passes a number too, so an `i64` arm declared
+  first takes the number another arm is for, under every profile:
 
   ```ts
   enum E { Big(i64); Num(u16); }
@@ -461,6 +485,25 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   type Cb = fn(Cb);
   g(x: Cb);                  // the JSON: `tw:call:fn(Cb)`
   // the bridge: "it must export `tw:call:fn(fn(Cb))`"
+  ```
+
+* **A member that validates, with no key**
+  ([#357](https://github.com/wasm-bindgen/ts-gen/issues/357), [#358](https://github.com/wasm-bindgen/ts-gen/issues/358)).
+  `validate-rejects` breaks a `union` parameter's rule only on a member
+  that has a key. A module's function renamed apart is exported by its
+  JS name, and a declaration its block doesn't export has no static
+  (§5), but the function has no key, and an enum's static validates and
+  has none. Neither is an import, so neither is held to the rules read
+  off the keys:
+
+  ```ts
+  enum P { A(str); B(str); }
+  module "m" {
+    @js(name = "g") f(x: union P);   // validates, with no key
+    enum Shade { @js("dark") Dark; static mix(x: union P); }  // validates, with no key
+    export { g };
+  }
+  h(x: union P);             // "`P`'s arms `A` and `B` both derive `str`"
   ```
 
 * **A generic alias's argument that isn't a value**

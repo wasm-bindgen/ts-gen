@@ -1,22 +1,26 @@
 //! Past validation (IR.md §12, §19): every stage is total on a valid IR,
 //! under any profile.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
-use ts_gen_abi::ir::Ir;
-use ts_gen_abi::key::Keys;
+use ts_gen_abi::ir::{Decl, Enum, Ir, Type};
+use ts_gen_abi::json::Json;
+use ts_gen_abi::key::{Keys, Role};
 use ts_gen_abi::layout::{self, Layouts, Signature};
 use ts_gen_abi::profile::{Profile, Results};
-use ts_gen_abi::{json, text};
+use ts_gen_abi::{json, text, union};
 use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
+use crate::oracle::names::field;
 use crate::{gaps, lang, stage, Failure, Oracle, Source};
 
 pub const LAYOUT: Oracle = Oracle {
     name: "layout-total",
-    about: "a valid IR has a layout for every member and a JSON lowering, under any profile",
+    about: "a valid IR has a layout for every member, and for the variant each arm of a `union` parameter derives, and a JSON lowering, under any profile",
     check: layout,
     cost: 4,
 };
@@ -58,12 +62,115 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
             &input,
         ));
     }
-    json::lower(&ir, &profile).pretty();
-    Ok(())
+    let lowered = json::lower(&ir, &profile);
+    lowered.pretty();
+    match unexpanded(&ir, &lowered) {
+        Some((key, what)) => Err(Failure::new(
+            format!("a parameter isn't taken as §7 has it\n{what}\n\nin {key}"),
+            &input,
+        )),
+        None => Ok(()),
+    }
 }
 
-/// The members of `ir`, and their mono variants, that have no layout
-/// under `profile` where it carries them, each by its key with the error.
+/// Each enum of `items` by its name, which is the enum's own in a
+/// generated IR.
+fn enums<'a>(items: &'a [Decl], out: &mut BTreeMap<&'a str, &'a Enum>) {
+    for d in items {
+        match d {
+            Decl::Namespace(n) => enums(&n.items, out),
+            Decl::Module(m) => enums(&m.items, out),
+            Decl::Enum(e) => {
+                out.insert(&e.name, e);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The first member of `ir` whose parameters aren't taken as §7 has
+/// them, by its key. A `union` parameter takes its enum expanded: each
+/// payload arm, a base's and a `@fallback` too, derives the variant that
+/// takes its payload in the enum's place, a key of its own, whatever the
+/// bridge can tell apart, and several such parameters each on their own.
+/// An enum parameter without `union` takes the enum whole, and derives
+/// none. `lowered` says of each parameter which it is.
+fn unexpanded(ir: &Ir, lowered: &Json) -> Option<(String, String)> {
+    let mut declared = BTreeMap::new();
+    enums(&ir.items, &mut declared);
+    fn payloads(e: &Enum, declared: &BTreeMap<&str, &Enum>) -> Vec<Vec<Type>> {
+        let own = e.arms.iter().filter(|a| !a.payload.is_empty());
+        let bases = e.extends.iter().filter_map(|b| b.segments.last());
+        let bases = bases.filter_map(|b| declared.get(b.as_str()));
+        own.map(|a| a.payload.clone())
+            .chain(bases.flat_map(|b| payloads(b, declared)))
+            .collect()
+    }
+    let buffer = |t: &Type| {
+        let mut t = t;
+        while let Type::Nullable(inner, _) = t {
+            t = inner;
+        }
+        *t == Type::Buffer
+    };
+    let keys = Keys::new(ir);
+    let members = keys.members();
+    let Some(Json::Arr(said)) = field(lowered, "members") else {
+        return Some((String::new(), "the JSON has no `members`".into()));
+    };
+    for (k, said) in members.iter().zip(said) {
+        // The variants §7 has, and those `union::variants` counts before
+        // it enumerates them: a `buffer` as each class it's one of too,
+        // which a generated IR doesn't declare.
+        let (mut wanted, mut counted) = (1, 1);
+        for (at, p) in k.member.params.iter().enumerate() {
+            let flag = match field(said, "params") {
+                Some(Json::Arr(params)) => params.get(at).and_then(|p| field(p, "union")),
+                _ => None,
+            };
+            if flag != Some(&Json::Bool(p.union)) {
+                let what = format!("the JSON says `union` is {flag:?} of `{}`", p.name);
+                return Some((k.key.clone(), what));
+            }
+            let path = union::enum_path(&p.ty).filter(|_| p.union);
+            let name = path.and_then(|path| path.segments.last());
+            let arms = match name.and_then(|n| declared.get(n.as_str())) {
+                Some(e) => payloads(e, &declared),
+                None => Vec::new(),
+            };
+            let handles = |arm: &Vec<Type>| match arm.as_slice() {
+                [t] if buffer(t) => 3,
+                _ => 1,
+            };
+            wanted *= 1 + arms.len();
+            counted *= match p.union {
+                true => 1 + arms.iter().map(handles).sum::<usize>(),
+                false if buffer(&p.ty) => 3,
+                false => 1,
+            };
+        }
+        if !matches!(k.role, Role::Import(_)) || counted > union::MAX_VARIANTS {
+            continue;
+        }
+        let derived = lang::variants(&keys, k);
+        let apart: BTreeSet<&String> = derived.iter().map(|(key, _)| key).collect();
+        if apart.len() != wanted - 1 || apart.contains(&k.key) {
+            let derived: Vec<&str> = derived.iter().map(|(key, _)| key.as_str()).collect();
+            let what = format!(
+                "it derives {} variants of a key of their own, where its `union` parameters have {}\n{}",
+                apart.len(),
+                wanted - 1,
+                derived.join("\n")
+            );
+            return Some((k.key.clone(), what));
+        }
+    }
+    None
+}
+
+/// The members of `ir`, and the variants their `union` parameters
+/// derive (§7), that have no layout under `profile` where it carries
+/// them, each by its key with the error.
 fn unlaid(ir: &Ir, profile: &Profile) -> Vec<(String, String)> {
     let keys = Keys::new(ir);
     let l = Layouts::new(ir, profile);
