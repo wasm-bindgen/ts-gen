@@ -932,6 +932,96 @@ interface Bag { whole: Whole; generic?: Generic | null; lists: Lists; inline: Bl
     );
 }
 
+/// The IR of the typed-array uses, with the unions spelled as given.
+fn typed_array_ir(floats: &str, bigs: &str, clamped: &str) -> String {
+    ir(&format!(
+        r#"
+type Float32List = Float32Array | number[];
+type BigInt64List = BigInt64Array | bigint[];
+type ClampedList = Uint8ClampedArray | number[];
+type Float16List = Float16Array | number[];
+type Views = Int32Array | Uint32Array;
+declare function read(): Float32List;
+declare function readBig(): BigInt64List;
+declare function readClamped(): ClampedList;
+declare function plain(v: {floats}): void;
+declare function nullable(v: {floats} | null): void;
+declare function optional(v?: {floats}): void;
+declare function beside(v: {floats} | string): void;
+declare function excluded(v: Exclude<{floats} | string, string>): void;
+declare function both(a: {floats}, b: {floats}): void;
+declare function big(v: {bigs}): void;
+declare function clamped(v: {clamped}): void;
+declare function nested(v: ({floats})[], f: (v: {floats}) => void): void;
+declare function views(v: Views): void;
+declare function half(v: Float16List): void;
+interface Bag {{ field: Float32List; maybe?: Float32List | null; set only(v: Float32List); }}
+"#
+    ))
+}
+
+#[test]
+fn a_typed_array_alias_is_written_as_its_union_written_out() {
+    let alias = typed_array_ir("Float32List", "BigInt64List", "ClampedList");
+    let inline = typed_array_ir(
+        "Float32Array | number[]",
+        "BigInt64Array | bigint[]",
+        "Uint8ClampedArray | number[]",
+    );
+    assert_eq!(alias, inline);
+    assert_lines(
+        &alias,
+        &[
+            "read(): Float32List throws;",
+            "plain(v: Float32Array) throws;",
+            "plain(v: f32[]) throws;",
+            "nullable(v: Float32Array!) throws;",
+            "nullable(v: f32[]) throws;",
+            "optional() throws;",
+            "optional(v: Float32Array) throws;",
+            "optional(v: f32[]) throws;",
+            "beside(v: Float32Array) throws;",
+            "beside(v: f32[]) throws;",
+            "beside(v: str) throws;",
+            "excluded(v: Float32Array) throws;",
+            "excluded(v: f32[]) throws;",
+            "both(a: f32[], b: f32[]) throws;",
+            "big(v: BigInt64Array) throws;",
+            "big(v: i64[]) throws;",
+            "clamped(v: union ClampedList) throws;",
+            "nested(v: arr<Float32List>, f: fn(Float32List)) throws;",
+            // An alias of classes alone is still passed whole.
+            "views(v: Views) throws;",
+            // Rust has no `f16` slice to bind a copy by.
+            "half(v: union Float16List) throws;",
+            // A setter's value is still the alias's enum.
+            "  get field(): Float32List;",
+            "  set field(value: union Float32List);",
+            "  set maybe(value: union Float32List!);",
+            "  set only(value: union Float32List);",
+        ],
+    );
+}
+
+/// An alias only written out still declares its enum, which a read of
+/// the same union names.
+#[test]
+fn a_typed_array_alias_only_written_out_declares_its_enum() {
+    let text = ir("type Float32List = Float32Array | number[];
+declare function plain(v: Float32List): void;
+declare function read(): Float32Array | number[];
+");
+    assert_lines(
+        &text,
+        &[
+            "plain(v: Float32Array) throws;",
+            "plain(v: f32[]) throws;",
+            "read(): Float32List throws;",
+            "enum Float32List {",
+        ],
+    );
+}
+
 #[test]
 fn an_enum_of_literals_is_never_union() {
     let text = union_ir(
@@ -1242,6 +1332,78 @@ interface Bag { whole: Whole; generic: Generic; }
                 "expanded(x: Blob) throws;",
                 "  set whole(value: Whole);",
                 "  set generic(value: union Generic);",
+            ],
+        );
+    }
+}
+
+/// A `with` lib's typed-array alias is written out as one build writes
+/// it, whether the lib reads the alias or only writes it.
+#[test]
+fn a_with_libs_typed_array_alias_is_written_as_one_build_writes_it() {
+    let uses = "declare function plain(v: Float32List): void;
+declare function nullable(v: Float32List | null): void;
+declare function optional(v?: Float32List): void;
+declare function beside(v: Float32List | Date): void;
+declare function outer(v: Outer): void;
+declare function whole(v: Views): void;
+declare function mode(v: Mode): void;
+declare function read(): Float32List;
+interface Bag { field: Float32List; maybe?: Float32List; set only(v: Float32List); }
+";
+    // The uses' members, the same lines in either build.
+    let members = |text: &str| {
+        let from = text.find("plain(").unwrap();
+        let to = from + text[from..].find("\n}\n").unwrap();
+        text[from..to].to_string()
+    };
+    for sink in [
+        "write(v: Float32List): void; all(v: Outer): void; views(v: Views): void; mode(v: Mode): void;",
+        "read(): Float32List; all(): Outer; views(v: Views): void; mode(): Mode;",
+    ] {
+        let decls = format!(
+            "type Float32List = Float32Array | number[];
+type Outer = Float32List | string;
+type Views = Int32Array | Uint32Array;
+type Mode = Float32Array | number[] | \"auto\";
+declare class Sink {{ {sink} }}
+"
+        );
+        let single = ir(&format!("{decls}{uses}"));
+        let (module, gctx) = crate::parse_source(&decls, None).unwrap();
+        let opts = Options {
+            lib: Some(LibOptions {
+                name: "l".to_string(),
+                roots: vec!["Sink".to_string()],
+            }),
+            ..Options::default()
+        };
+        let lib = lower_with(&module, &gctx, &opts);
+        assert_lines(&printed(&lib), &["enum Float32List {", "enum Outer {"]);
+        let (module, gctx) = crate::parse_source(uses, None).unwrap();
+        let opts = Options {
+            with: vec![lib.ir],
+            ..Options::default()
+        };
+        let split = ts_gen_abi::text::print(&lower_with(&module, &gctx, &opts).ir);
+        assert_eq!(members(&single), members(&split), "{sink}");
+        assert_lines(
+            &split,
+            &[
+                "with l;",
+                "plain(v: Float32Array) throws;",
+                "plain(v: f32[]) throws;",
+                "nullable(v: Float32Array!) throws;",
+                "beside(v: f32[]) throws;",
+                "outer(v: f32[]) throws;",
+                "outer(v: str) throws;",
+                "whole(v: Views) throws;",
+                "mode(v: f32[]) throws;",
+                "@js(args = (\"auto\"))",
+                "read(): Float32List throws;",
+                "  get field(): Float32List;",
+                "  set field(value: union Float32List);",
+                "  set only(value: union Float32List);",
             ],
         );
     }

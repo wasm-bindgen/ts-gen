@@ -16,8 +16,8 @@ use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
 use super::types::{
-    boxed, int_carrier, int_literals, pair_typed_arrays, split_empties, with_empties, Leaf, Leaves,
-    Named, Read, Site, Tcx,
+    boxed, int_carrier, int_literals, pair_typed_arrays, pairs_beside_array, split_empties,
+    with_empties, Leaf, Leaves, Named, Read, Site, Tcx,
 };
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
@@ -968,11 +968,12 @@ impl Lowerer<'_> {
     /// when one can hold every member, and whether an import writes the
     /// union inline: a `union` parameter then, whatever its arms, where an
     /// alias's waits on `expand_unions`. A named union is an enum, an
-    /// export's when told apart, since it comes from JS. An import's
-    /// anonymous one is when told apart and its typed arrays don't pair
-    /// with copies, but not in a lib, whose enum names every input against
-    /// it would lose. An evaluated one (`Exclude<...>`) is an enum where an
-    /// anonymous one is, under the name it reads as.
+    /// export's when told apart, since it comes from JS, and an import's
+    /// unless its parameter is written out ([`pairs_beside_array`]). An
+    /// import's anonymous one is when told apart and its typed arrays
+    /// don't pair with copies, but not in a lib, whose enum names every
+    /// input against it would lose. An evaluated one (`Exclude<...>`) is an
+    /// enum where an anonymous one is, under the name it reads as.
     fn union_enum(
         &mut self,
         l: &Leaves,
@@ -1000,7 +1001,8 @@ impl Lowerer<'_> {
         }
         let union = !cx.export;
         let fits = match named.filter(|n| n.id.is_some()) {
-            Some(_) => !cx.export || self.discriminable(l, cx),
+            Some(_) if cx.export => self.discriminable(l, cx),
+            Some(_) => !(cx.written_out() && pairs_beside_array(&l.values)),
             None => {
                 union
                     && self.opts.lib.is_none()
@@ -1030,7 +1032,7 @@ impl Lowerer<'_> {
             return (whole(t, null, undefined, self.opts.strict_nullable), false);
         }
         let mut raw = Vec::new();
-        self.leaves(ty, cx, &mut raw);
+        self.arm_leaves(ty, cx, &mut raw);
         let raw: Vec<Leaf> = raw.into_iter().map(|(l, _)| l).collect();
         let mut l = Leaves::of(raw);
         let named = match ty {
@@ -1049,6 +1051,9 @@ impl Lowerer<'_> {
             TypeRef::Union(u) => self.nullable_alias_name(u.members(), cx),
             _ => self.evaluated(ty, cx).or_else(|| named.clone()),
         };
+        if named.is_some() && cx.written_out() && pairs_beside_array(&l.values) {
+            self.name_written_out(ty, cx);
+        }
         if let Some((t, union)) = self.union_enum(&l, alias.as_ref(), cx) {
             return (
                 whole(t, l.null, l.undefined, self.opts.strict_nullable),
@@ -1747,7 +1752,7 @@ impl Lowerer<'_> {
                 let filled = (!fills[i].0.is_empty()).then(|| open_args(&p.type_ref, &fills[i].0));
                 let ty = filled.as_ref().unwrap_or(&p.type_ref);
                 let mut raw = Vec::new();
-                self.leaves(ty, &pcx, &mut raw);
+                self.arm_leaves(ty, &pcx, &mut raw);
                 if raw.is_empty() {
                     never.get_or_insert(i);
                 }

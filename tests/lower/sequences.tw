@@ -29,6 +29,30 @@ write(offset: f64, data: Float32Array) throws;
 write(offset: f64, data: f32[]) throws;
 /// * `data` - copied by the callee
 write(offset: f64, data: *f32[]) throws;
+uniform(location: f64, values: Float32Array) throws;
+uniform(location: f64, values: f32[]) throws;
+uniformMaybe(values: Float32Array!) throws;
+uniformMaybe(values: f32[]) throws;
+uniformMaybe(values: Float32Array!, offset: f64) throws;
+uniformMaybe(values: f32[], offset: f64) throws;
+label(value: Float32Array) throws;
+label(value: f32[]) throws;
+label(value: str) throws;
+current(): Float32List throws;
+
+interface Uniforms {
+  @js(object)
+  new();
+  get weights(): Float32List;
+  set weights(value: union Float32List);
+  get bias(): Float32List?;
+  set bias(value: union Float32List);
+}
+
+enum Float32List {
+  Float32Array(Float32Array);
+  F64Array(arr<f64>);
+}
 
 class Uint8Array {}
 
