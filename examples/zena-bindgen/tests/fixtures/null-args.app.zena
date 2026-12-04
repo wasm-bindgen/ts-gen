@@ -1,0 +1,82 @@
+// The app behind tests/fixtures/null-args.tw's exports: a `T!` as a type
+// argument, read and written apart from a `T?`.
+import { Future } from 'zena:async';
+import { Option, Some, None } from 'zena:core';
+import {
+  A, ANull, StrNull, Map, KV, heldA, heldOpt, valueAt,
+  ErrException, ErrArm,
+} from './null-args.zena';
+
+function shown(value: A | null): String {
+  return if (value == null) "none" else "an A";
+}
+
+// A `T!` argument's none is `null` alone: `undefined` isn't a `T`.
+export function nullArgument(): String {
+  let none = shown(heldA(0.0).get().value);
+  let some = shown(heldA(2.0).get().value);
+  try {
+    heldA(-1.0).get();
+    return "returned";
+  } catch (e) {
+    if (e is ErrException && e.arm == ErrArm.TypeError) {
+      return `${none}, ${some}, err's TypeError`;
+    }
+    return "another error";
+  }
+}
+
+// A `T?` argument's none is `undefined` and `null`.
+export function optionalArgument(): String {
+  let missing = shown(heldOpt(-1.0).get());
+  let none = shown(heldOpt(0.0).get());
+  return `${missing}, ${none}, ${shown(heldOpt(2.0).get())}`;
+}
+
+// A `T!` argument's none is written as `null`, and a `T?`'s as
+// `undefined`.
+export function nullWritten(): String {
+  let a = heldA(2.0);
+  a.set(new ANull(null));
+  let opt = heldOpt(2.0);
+  opt.set(null);
+  return `${a.holds}, ${opt.holds}`;
+}
+
+function text(value: String | null): String {
+  return value ?? "none";
+}
+
+// The map's values are `str!`: a callback reads a stored `null` as none,
+// `get` reads it as a missing key (`V?`), and a none is stored as `null`.
+export async function nullValues(): Future<String> {
+  let map = await KV().getText(["held", "absent"]);
+  var each = "";
+  map.forEach((value: StrNull, key: String, map: Map<String, StrNull>): void => {
+    each = `${each}${key}=${text(value.value)} `;
+  });
+  let held = match (map.get("held")) {
+    case Some {value}: text(value.value)
+    case None: "no value"
+  };
+  let absent = match (map.get("absent")) {
+    case Some {value}: text(value.value)
+    case None: "no value"
+  };
+  map.set("added", new StrNull("text")).set("cleared", new StrNull(null));
+  return `${each}${held}, ${absent}; ${valueAt(map, "added")}, ${valueAt(map, "cleared")}`;
+}
+
+// A stored `undefined` isn't a `str!`.
+export async function undefinedValue(): Future<String> {
+  let map = await KV().getText(["missing"]);
+  try {
+    map.forEach((value: StrNull, key: String, map: Map<String, StrNull>): void => {});
+    return "returned";
+  } catch (e) {
+    if (e is ErrException && e.arm == ErrArm.TypeError) {
+      return "err's TypeError";
+    }
+    return "another error";
+  }
+}

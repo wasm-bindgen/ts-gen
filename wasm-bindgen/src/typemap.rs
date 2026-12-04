@@ -2690,7 +2690,11 @@ fn generic_container(
 
 /// A bare reference to an in-scope type parameter. Without a context (unit
 /// tests) nothing is a type parameter.
-fn is_type_param(ty: &TypeRef, ctx: Option<&CodegenContext<'_>>, scope: ScopeId) -> bool {
+pub(crate) fn is_type_param(
+    ty: &TypeRef,
+    ctx: Option<&CodegenContext<'_>>,
+    scope: ScopeId,
+) -> bool {
     match (ty.as_ident(), ctx) {
         (Some(name), Some(c)) => matches!(
             c.gctx.scopes.resolve_binding(scope, name),

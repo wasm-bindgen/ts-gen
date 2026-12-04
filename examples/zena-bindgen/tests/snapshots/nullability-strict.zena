@@ -472,6 +472,17 @@ export extension class Record<V> on externref {
   }
 }
 
+/** The type argument `Str!`, whose `String | null` alone would spell a `T?`. */
+@spelling("str!")
+export extension class StrNull on (externref | null) {
+  new(value: String | null) : super((if (value == null) null else value.handle));
+  value: String | null {
+    get {
+      return (if (this == null) null else String.fromHandle(this as externref));
+    }
+  }
+}
+
 @external("tw:js/global", "Init.new()", "tw")
 declare function __Init_new(): externref;
 
@@ -587,7 +598,7 @@ declare function __Record_at<V>(p0: externref, p1: String): Option<V>;
 declare function __Record_setAt<V>(p0: externref, p1: String, p2: V): void;
 
 @external("tw:js/global", "nested(future<str!>,arr<str!>,Record<Str!>,fn(str!)->str!)", "tw")
-declare function __nested(p0: externref, p1: array<var externref | null>, p2: Record<String | null>, p3: anyref): externref;
+declare function __nested(p0: externref, p1: array<var externref | null>, p2: Record<StrNull>, p3: anyref): externref;
 
 @external("tw:js/global", "greet()", "tw, throws:err")
 declare function __greet(): void;
@@ -682,7 +693,7 @@ export function __tw_trampoline2(env: anyref, p0_0: i32, p0_1: externref | null,
   __tw_entered();
 }
 
-export function nested(xs: Future<String | null>, ys: FixedArray<String | null>, r: Record<String | null>, cb: (a0: String | null) => String | null): Future<String | null> {
+export function nested(xs: Future<String | null>, ys: FixedArray<String | null>, r: Record<StrNull>, cb: (a0: String | null) => String | null): Future<String | null> {
   let r0 = __nested(__tw_promise_null<String | null, String>(xs), __str_null_array_out(ys), r, (cb as anyref));
   return __tw_await_null_ref<String | null, String>(r0 as externref);
 }

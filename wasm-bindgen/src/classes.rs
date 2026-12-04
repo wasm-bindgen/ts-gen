@@ -1471,6 +1471,9 @@ pub(crate) fn generate_dictionary_factory_with_passes(
             unwrap: bool,
             /// Whether the setter takes a value, which its `null` arm doesn't.
             takes_value: bool,
+            /// Whether the setter borrows what the `Option` holds: a type
+            /// parameter, which an `Option` takes by value.
+            borrows: bool,
         },
     }
     struct FieldDim {
@@ -1697,6 +1700,9 @@ pub(crate) fn generate_dictionary_factory_with_passes(
                 }
                 assigned_types.push(assigned.clone());
                 let takes_value = assigned != ts_gen::ir::TypeRef::Null;
+                let borrows = unwrap
+                    && !CodegenContext::generic_mono(config.cgctx)
+                    && super::typemap::is_type_param(&assigned, config.cgctx, g.scope);
                 let type_ref = if unwrap {
                     assigned.with_empties(ts_gen::ir::Nullability::Undefined)
                 } else {
@@ -1716,6 +1722,7 @@ pub(crate) fn generate_dictionary_factory_with_passes(
                     setter_ident,
                     unwrap,
                     takes_value,
+                    borrows,
                 });
             }
             if options.is_empty() {
@@ -1939,11 +1946,17 @@ pub(crate) fn generate_dictionary_factory_with_passes(
                         setter_ident,
                         unwrap,
                         takes_value,
+                        borrows,
                     } => {
                         let arg_ident =
                             super::signatures::dictionary_param_ident(&param.name, config.cgctx);
                         arg_idents.push(arg_ident.clone());
                         init_calls.push(match (unwrap, takes_value) {
+                            (true, true) if *borrows => quote! {
+                                if let Some(val) = #arg_ident {
+                                    inner.#setter_ident(&val);
+                                }
+                            },
                             (true, true) => quote! {
                                 if let Some(val) = #arg_ident {
                                     inner.#setter_ident(val);

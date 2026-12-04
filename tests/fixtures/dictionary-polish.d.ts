@@ -46,6 +46,13 @@ declare global {
       value?: T;
     }
 
+    // A required field of a type parameter that admits `undefined` is an
+    // `Option<T>` factory argument, where the setter takes `&T`.
+    interface Outcome<T> {
+      done: true;
+      value: T | undefined;
+    }
+
     interface Transition {
       direction: "next" | "previous";
     }

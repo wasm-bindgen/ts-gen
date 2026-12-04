@@ -38,7 +38,13 @@
 //! A `T!` has no Zena spelling: its Zena type, `T | null` or `Option<T>`,
 //! spells `T?`. So a `future<T!>` is read and resolved at the `T` under
 //! it, through operations whose templates write the `!` (`get<{T}!>`,
-//! `resolve<{T}!>`), and as a type argument it is skipped.
+//! `resolve<{T}!>`). A type argument's name is the compiler's to spell,
+//! from the argument's Zena type, so a `T!` there is an extension class
+//! on `T | null` that is spelled `T!`: a `Map<Str, Str!>` is a
+//! `Map<String, StrNull>`, whose members import at `<str,str!>`. Its
+//! `value` is the `T | null`, and its constructor takes one. No class
+//! lays out as a scalar's `T!` or spells a type parameter's, so a member
+//! with either as a type argument is skipped.
 //!
 //! The standard library's `Iterator<T>` gains `step()`, which reads one
 //! `next()` result through `IteratorYieldResult<T>` as `(true, value)` or
@@ -639,6 +645,7 @@ impl<'a> Gen<'a> {
             lib_used: RefCell::new(BTreeSet::new()),
             arm: None,
             boxes: HashMap::new(),
+            nulls: HashMap::new(),
             iter_result: None,
             lib: false,
             runtime: false,
@@ -716,6 +723,9 @@ struct Gen<'a> {
     arm: Option<Arm>,
     /// Box handle classes, by the box's canonical spelling.
     boxes: HashMap<String, String>,
+    /// The classes of `T!` type arguments ([`Gen::null_class`]), by their
+    /// spelling and the Zena type under it.
+    nulls: HashMap<(String, String), String>,
     /// The class of a JS iterator's results, where the IR declares the
     /// iterator protocol ([`Gen::iterator_protocol`]).
     iter_result: Option<String>,
@@ -2581,8 +2591,24 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// The Zena type a value is presented as.
+    /// The Zena type a value is presented as. In a type the compiler
+    /// spells into a name, a `T!` is the class that spells it.
     fn surface(&mut self, r: &Repr) -> R<String> {
+        if !(self.spelled && r.js_null) {
+            return self.nullable_surface(r);
+        }
+        let Ok(t) = ts_gen_abi::text::parse_type(&r.ty) else {
+            return skip(format!("`{}` doesn't parse", r.ty));
+        };
+        let cx = Context::default();
+        let (inner, ..) = self.layouts.keys.symbols.empties(&t, &cx);
+        self.null_class(&inner, &cx)
+    }
+
+    /// [`Self::surface`] with a `T!` as its `T | null` or `Option<T>`
+    /// wherever it is, as a future's value is: its operations are named at
+    /// the `T` ([`Self::awaited`]).
+    fn nullable_surface(&mut self, r: &Repr) -> R<String> {
         Ok(match &r.kind {
             // A Zena function type can't name itself.
             Kind::Rec { .. } => return skip("a recursive function type"),
@@ -2711,6 +2737,10 @@ impl<'a> Gen<'a> {
     }
 
     fn targ(&mut self, t: &Type, cx: &Context<'_>) -> R<String> {
+        let (inner, undefined, null) = self.layouts.keys.symbols.empties(t, cx);
+        if null && !undefined {
+            return self.null_class(&inner, cx);
+        }
         match t {
             Type::StrBox => Ok("String".into()),
             Type::ScalarBox(s) => Ok(scalar(*s).into()),
@@ -2744,10 +2774,6 @@ impl<'a> Gen<'a> {
                 if option_arg(&value).is_some() {
                     return skip("a future of an optional as a type argument");
                 }
-                // Nor does it spell a `T!`, and so neither does the class.
-                if self.null_only(v, cx, Flow::ToLang)? {
-                    return skip("a future of a `T!` as a type argument");
-                }
                 Ok(format!("{}<{value}>", self.future_box()))
             }
             t => self.generic_surface(t, cx),
@@ -2769,6 +2795,104 @@ impl<'a> Gen<'a> {
             }
             _ => false,
         }
+    }
+
+    /// The class of a `T!` in a type the compiler spells into a name, for
+    /// the `t` under the `!`: an extension class on the Zena type of a `T`
+    /// or `null`, spelled `T!` where that type spells `T?`. Its `value` is
+    /// that type's. A string is its handle there, which an `Option` of the
+    /// class lays out as the IR's `str?`.
+    fn null_class(&mut self, t: &Type, cx: &Context<'_>) -> R<String> {
+        if mentions_tparam(t, cx) {
+            return skip("a `T!` over a type parameter as a type argument, which Zena spells `T?`");
+        }
+        let spelling = format!("{}!", self.targ_spelling(t, cx)?);
+        let (on, value, wrap, read) = match t {
+            Type::Str | Type::StrBox => (
+                "externref".to_string(),
+                "String".to_string(),
+                "(if (value == null) null else value.handle)",
+                "(if (this == null) null else String.fromHandle(this as externref))",
+            ),
+            Type::Scalar(_) | Type::ScalarBox(_) => {
+                return skip("a scalar's `T!` as a type argument, which no Zena type lays out")
+            }
+            _ => {
+                let on = self.targ_surface(t, cx)?;
+                (on.clone(), on, "value", "this")
+            }
+        };
+        let key = (spelling, on);
+        if let Some(name) = self.nulls.get(&key) {
+            return Ok(name.clone());
+        }
+        let (spelling, on) = &key;
+        let ir = self
+            .layouts
+            .keys
+            .ty(&Type::Nullable(Box::new(t.clone()), true), cx);
+        let name = unique(&mut self.used, type_ident(&upper_camel(&ir)));
+        let _ = writeln!(
+            self.types,
+            "/** The type argument `{ir}`, whose `{value} | null` alone would spell a `T?`. */\n@spelling({})\nexport extension class {name} on ({on} | null) {{\n  new(value: {value} | null) : super({wrap});\n  value: {value} | null {{\n    get {{\n      return {read};\n    }}\n  }}\n}}\n",
+            zena_string(spelling)
+        );
+        self.nulls.insert(key, name.clone());
+        Ok(name)
+    }
+
+    /// The spelling the compiler gives the Zena type of a closed type
+    /// argument ([`Self::targ`]): the IR's, but that a box spells as what
+    /// it holds and an enum as `Any`, the types those instantiate at.
+    fn targ_spelling(&self, t: &Type, cx: &Context<'_>) -> R<String> {
+        let symbols = &self.layouts.keys.symbols;
+        let (inner, undefined, null) = symbols.empties(t, cx);
+        let unspelled = || {
+            skip(format!(
+                "`{}` under a `T!` type argument, which no class spells",
+                self.layouts.keys.ty(t, cx)
+            ))
+        };
+        match (undefined, null) {
+            (false, false) => {}
+            (true, true) => return unspelled(),
+            (_, null) => {
+                let empty = if null { '!' } else { '?' };
+                return Ok(format!("{}{empty}", self.targ_spelling(&inner, cx)?));
+            }
+        }
+        Ok(match t {
+            Type::Str | Type::StrBox => "str".into(),
+            Type::Any => "Any".into(),
+            // These are Zena's `i64`, `u64` and `f32`, which spell as those.
+            Type::Scalar(Scalar::I53 | Scalar::U53 | Scalar::F16)
+            | Type::ScalarBox(Scalar::I53 | Scalar::U53 | Scalar::F16) => return unspelled(),
+            Type::Scalar(s) | Type::ScalarBox(s) => s.name().into(),
+            Type::Named(r) => match symbols.resolve_decl(&r.path, cx) {
+                Some((_, TypeDecl::Enum(_))) if r.args.is_empty() => "Any".into(),
+                // Without its arguments, Zena instantiates a class at its
+                // defaults. An exported class is the app's, no host type,
+                // and a class per element of a bound spells that element.
+                Some((loc, TypeDecl::Class(c)))
+                    if r.args.len() == c.tparams.len()
+                        && !c.export
+                        && self.specs.get(&location(&loc)).is_none_or(Vec::is_empty) =>
+                {
+                    let args: R<Vec<String>> =
+                        r.args.iter().map(|a| self.targ_spelling(a, cx)).collect();
+                    let name = as_type(location(&loc));
+                    match args?.as_slice() {
+                        [] => name,
+                        args => format!("{name}<{}>", args.join(",")),
+                    }
+                }
+                _ => return unspelled(),
+            },
+            Type::Future(v, e) if plain_future(e) => {
+                format!("future<{}>", self.targ_spelling(v, cx)?)
+            }
+            _ => return unspelled(),
+        })
     }
 
     /// The handle class of a future as a type argument: the JS promise,
@@ -3340,7 +3464,7 @@ impl<'a> Gen<'a> {
         if !as_itself {
             return skip(format!("a future of `{}`, which is converted", value.ty));
         }
-        self.surface(value)
+        self.nullable_surface(value)
     }
 
     /// A future's value as the type argument `get<{T}>` and `resolve<{T}>`
