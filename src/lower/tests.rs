@@ -466,8 +466,8 @@ declare function both(value: MaybeSocket | undefined): void;
 declare function currentTime(value?: CSSNumberish | null): void;
 "#;
     for (strict, socket, numberish) in [
-        (false, "WebSocket", "union CSSNumberish"),
-        (true, "WebSocket!", "union CSSNumberish!"),
+        (false, "WebSocket", "CSSNumberish"),
+        (true, "WebSocket!", "CSSNumberish!"),
     ] {
         let text = match strict {
             true => strict_ir(src),
@@ -488,7 +488,7 @@ declare function currentTime(value?: CSSNumberish | null): void;
             "{text}"
         );
         assert!(
-            text.contains("set currentTime(value: union CSSNumberish!);"),
+            text.contains("set currentTime(value: CSSNumberish!);"),
             "{text}"
         );
         assert!(
@@ -783,6 +783,230 @@ export declare class C {{ m(): {result}; static s(): {result}; }}"
                 "export f(): Any throws;",
                 "  m(): Any throws;",
                 "  static s(): Any throws;",
+            ],
+        );
+    }
+}
+
+const UNION_DECLS: &str = r#"
+declare class Blob {}
+declare class Stream<T = any> {}
+interface Fields { a?: number; }
+interface Other { b?: number; }
+type Whole = Blob | Fields | string | number | boolean | symbol | object;
+type Generic = Stream<string> | string;
+type Lists = string[] | number[];
+"#;
+
+fn union_ir(src: &str) -> String {
+    ir(&format!("{UNION_DECLS}{src}"))
+}
+
+#[test]
+fn an_inline_union_parameter_expands() {
+    let text = union_ir(
+        r#"
+type Pair = Blob | string;
+declare function inline(x: Blob | number): void;
+declare function nullable(x?: Blob | number | null): void;
+declare function named(x: Pair): void;
+declare function spelled(x: Blob | string): void;
+"#,
+    );
+    assert!(text.contains("\ninline(x: union XKind) throws;"), "{text}");
+    assert!(
+        text.contains("\nnullable(x: union XKind) throws;"),
+        "{text}"
+    );
+    // Written out, an alias's union is its enum, still expanded.
+    assert!(text.contains("\nnamed(x: Pair) throws;"), "{text}");
+    assert!(text.contains("\nspelled(x: union Pair) throws;"), "{text}");
+}
+
+#[test]
+fn a_union_alias_of_primitives_and_classes_is_taken_whole() {
+    let text = union_ir(
+        r#"
+type Shapes = Fields | Other;
+type Bytes = ArrayBuffer | ArrayBufferView | string;
+declare function whole(x: Whole): void;
+declare function optional(x?: Whole): void;
+declare function nullable(x: Whole | null): void;
+declare function shapes(x: Shapes): void;
+declare function bytes(x: Bytes): void;
+"#,
+    );
+    assert!(text.contains("\nwhole(x: Whole) throws;"), "{text}");
+    assert!(text.contains("\noptional(x: Whole) throws;"), "{text}");
+    assert!(text.contains("\nnullable(x: Whole!) throws;"), "{text}");
+    assert!(text.contains("\nshapes(x: Shapes) throws;"), "{text}");
+    assert!(text.contains("\nbytes(x: Bytes) throws;"), "{text}");
+    assert!(text.contains("Buffer(buffer);"), "{text}");
+}
+
+#[test]
+fn a_union_alias_with_any_other_arm_expands() {
+    let text = union_ir(
+        r#"
+type Listy = string[] | string;
+type Callback = (() => void) | string;
+type Nested = Whole | Stream;
+type Tagged = "a" | "b" | Blob;
+type Big = Blob | bigint;
+declare function generic(x: Generic): void;
+declare function listy(x: Listy): void;
+declare function callback(x: Callback): void;
+declare function nested(x: Nested): void;
+declare function tagged(x: Tagged): void;
+declare function big(x: Big): void;
+"#,
+    );
+    assert!(
+        text.contains("\ngeneric(x: union Generic) throws;"),
+        "{text}"
+    );
+    assert!(text.contains("\nlisty(x: union Listy) throws;"), "{text}");
+    assert!(
+        text.contains("\ncallback(x: union Callback) throws;"),
+        "{text}"
+    );
+    assert!(text.contains("\nnested(x: union Nested) throws;"), "{text}");
+    assert!(text.contains("\ntagged(x: union Tagged) throws;"), "{text}");
+    assert!(text.contains("\nbig(x: union Big) throws;"), "{text}");
+}
+
+#[test]
+fn a_union_alias_beside_other_arms_is_taken_as_alone() {
+    let text = union_ir(
+        r#"
+declare function expanded(x: Generic | Blob): void;
+declare function whole(x: Whole | Other): void;
+"#,
+    );
+    assert!(
+        text.contains("\nexpanded(x: union Generic) throws;"),
+        "{text}"
+    );
+    assert!(text.contains("\nexpanded(x: Blob) throws;"), "{text}");
+    assert!(text.contains("\nwhole(x: Whole) throws;"), "{text}");
+    assert!(text.contains("\nwhole(x: Other) throws;"), "{text}");
+}
+
+#[test]
+fn a_union_of_arms_the_bridge_cant_tell_apart_expands() {
+    let text = union_ir(
+        r#"
+type Streams = Stream<string> | Stream<number>;
+declare function lists(x: Lists): void;
+declare function streams(x: Streams): void;
+interface Table { [key: string]: string | number; }
+"#,
+    );
+    assert!(text.contains("\nlists(x: union Lists) throws;"), "{text}");
+    assert!(
+        text.contains("\nstreams(x: union Streams) throws;"),
+        "{text}"
+    );
+    assert!(
+        text.contains("setAt(key: str, value: union TableAtKind);"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_setter_is_union_as_a_parameter_is() {
+    let text = union_ir(
+        r#"
+interface Bag { whole: Whole; generic?: Generic | null; lists: Lists; inline: Blob | number; }
+"#,
+    );
+    assert!(text.contains("set whole(value: Whole);"), "{text}");
+    assert!(
+        text.contains("set generic(value: union Generic!);"),
+        "{text}"
+    );
+    assert!(text.contains("set lists(value: union Lists);"), "{text}");
+    assert!(
+        text.contains("set inline(value: union BagInlineKind);"),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_enum_of_literals_is_never_union() {
+    let text = union_ir(
+        r#"
+type Method = "GET" | "POST";
+type Open = "a" | "b" | (string & {});
+declare function method(x: Method): void;
+declare function open(x: Open): void;
+"#,
+    );
+    assert!(text.contains("\nmethod(x: Method) throws;"), "{text}");
+    assert!(text.contains("\nopen(x: Open) throws;"), "{text}");
+    assert!(text.contains("@fallback Other(Str);"), "{text}");
+}
+
+#[test]
+fn an_exports_parameter_is_never_union() {
+    let text = ir_providing(
+        UNION_DECLS,
+        r#"
+export declare function generic(x: Generic): void;
+"#,
+    );
+    assert!(
+        text.contains("\nexport generic(x: Generic) throws;"),
+        "{text}"
+    );
+}
+
+/// A `with` lib's union alias is whole or expanded as one build has it.
+#[test]
+fn a_with_libs_union_alias_is_taken_as_one_build_takes_it() {
+    let decls = "declare class Blob {}
+declare class Stream<T> {}
+type Whole = Blob | string;
+type Generic = Stream<string> | string;
+declare class Sink { write(x: Whole): void; send(x: Generic): void; }
+";
+    let uses = "declare function whole(x: Whole): void;
+declare function nullable(x: Whole | null): void;
+declare function generic(x: Generic): void;
+declare function beside(x: Whole | Sink): void;
+declare function expanded(x: Generic | Blob): void;
+interface Bag { whole: Whole; generic: Generic; }
+";
+    let single = ir(&format!("{decls}{uses}"));
+    let (module, gctx) = crate::parse_source(decls, None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: ["Blob", "Stream", "Sink"].map(String::from).to_vec(),
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    assert_lines(&printed(&lib), &["enum Whole {", "enum Generic {"]);
+    let (module, gctx) = crate::parse_source(uses, None).unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let split = ts_gen_abi::text::print(&lower_with(&module, &gctx, &opts).ir);
+    for text in [single, split] {
+        assert_lines(
+            &text,
+            &[
+                "whole(x: Whole) throws;",
+                "nullable(x: Whole!) throws;",
+                "generic(x: union Generic) throws;",
+                "beside(x: Whole) throws;",
+                "beside(x: Sink) throws;",
+                "expanded(x: union Generic) throws;",
+                "expanded(x: Blob) throws;",
+                "  set whole(value: Whole);",
+                "  set generic(value: union Generic);",
             ],
         );
     }

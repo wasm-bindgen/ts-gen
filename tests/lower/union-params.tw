@@ -18,19 +18,19 @@ interface Part {
   set name(value: str);
 }
 
-send(body: union Body) throws;
+send(body: Body) throws;
 sendMaybe() throws;
-sendMaybe(body: union Body) throws;
+sendMaybe(body: Body) throws;
 sendAny(body: union BodyKind) throws;
 sendPiece(piece: Piece) throws;
-sendPayload(body: union Body) throws;
-sendLoose(body: union Body) throws;
+sendPayload(body: Body) throws;
+sendLoose(body: Body) throws;
 wrapDefault(w: Wrapped) throws;
-wrapBlob(w: union WrappedBlob) throws;
-tagged(t: union Tagged) throws;
+wrapBlob(w: WrappedBlob) throws;
+tagged(t: Tagged) throws;
 
 interface Handler {
-  receive(body: union Body) throws;
+  receive(body: Body) throws;
   take(piece: Piece) throws;
 }
 

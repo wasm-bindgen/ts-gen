@@ -1440,6 +1440,7 @@ impl Lowerer<'_> {
         // A use's enum that another already named takes its owner's name
         // before a number, as `<Owner><Anchor>Kind`.
         let alias = named.is_some();
+        let aliased = named.as_ref().is_some_and(|n| n.id.is_some());
         let (base, owned, place) = match named {
             Some(n) => (n.name, None, n.place),
             None => {
@@ -1488,6 +1489,12 @@ impl Lowerer<'_> {
         self.declared.insert((place.module.clone(), full.clone()));
         if arms.iter().any(|a| !a.payload.is_empty()) {
             self.payloads.insert((place.module.clone(), full.clone()));
+        }
+        if aliased {
+            self.alias_enums.insert(Location {
+                module: place.module.clone(),
+                path: full.clone(),
+            });
         }
         self.enums.insert((place.module.clone(), full));
         self.container(&place)
@@ -2406,8 +2413,8 @@ impl Lowerer<'_> {
         let abi::Type::Named(r) = t else {
             return false;
         };
-        if let Some((_, _, interface)) = self.lib_types.get(&r.path.segments.join(".")) {
-            return *interface;
+        if let Some((_, _, kind)) = self.lib_types.get(&r.path.segments.join(".")) {
+            return *kind == Some(abi::ClassKind::Interface);
         }
         if let [name] = r.path.segments.as_slice() {
             if let Some((kind, _)) = self.stubs.get(name) {
@@ -2466,7 +2473,7 @@ impl Lowerer<'_> {
                     continue;
                 }
                 // A nested enum's literals or payloads may be anything.
-                _ if self.is_enum(v, &cx.place) => return false,
+                _ if self.is_enum(v, &cx.place) || self.is_lib_enum(v, &cx.place) => return false,
                 // An interface takes any object, so it comes after every
                 // other object arm.
                 _ if self.is_interface(v, &cx.place) => {
@@ -2491,6 +2498,15 @@ impl Lowerer<'_> {
     pub(crate) fn is_enum(&self, t: &abi::Type, from: &Place) -> bool {
         self.type_key(t, from)
             .is_some_and(|k| self.enums.contains(&k))
+    }
+
+    /// Whether `t`, read at `from`, names a `with` lib's enum.
+    fn is_lib_enum(&self, t: &abi::Type, from: &Place) -> bool {
+        let abi::Type::Named(r) = t else {
+            return false;
+        };
+        let lib = self.lib_types.get(&r.path.segments.join("."));
+        self.type_key(t, from).is_none() && lib.is_some_and(|(_, _, kind)| kind.is_none())
     }
 
     /// Whether `t`, read at `from`, names an enum with no payload arm.

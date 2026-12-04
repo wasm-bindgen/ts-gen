@@ -525,8 +525,8 @@ class Headers {
 ### Overloads
 
 * Overloads are allowed. Each is keyed by its signature.
-* A union parameter is one member with a `union` parameter (below), not
-  an overload per arm.
+* A union parameter is one member taking a payload enum, a `union`
+  parameter where it expands (below), not an overload per arm.
 * Trailing optional parameters become **arity overloads**. So a parameter's
   `?` only ever means nullable (non-trailing `T | undefined`).
 * Keys can still collide after hidden constants are moved out (below). The
@@ -540,22 +540,33 @@ class Headers {
 
 ### `union` parameters
 
-`x: union E` takes the payload enum `E`, and says every arm of `E` makes
-the same JS call: only the argument conversion differs. A generator may
-take `E` whole, or expand it into one overload per arm.
+`x: union E` takes the payload enum `E` expanded: a generator binds one
+overload per arm of `E`. Every arm makes the same JS call, and only the
+argument conversion differs. Without `union`, an enum parameter takes
+`E` whole, as one value.
 
 ```
 enum BodyInit { Text(str); Bytes(u8[]); Stream(ReadableStream); }
+enum TimeZoneLike { ZonedDateTime(ZonedDateTime); Str(str); }
 class Response {
   new(body: union BodyInit?);
+}
+class Instant {
+  toZonedDateTime(timeZone: TimeZoneLike): ZonedDateTime;
 }
 ```
 
 * `union` is a parameter flag, not part of the type, so not part of
   keys: the member above is `Response#new(BodyInit?)`.
 * It composes with nullability: `union E?`, `union E!` and `union E?!`.
-* An enum parameter without `union` is a value passed explicitly, never
-  expanded. A literal-only enum is always that, so it can't be `union`.
+* The producer chooses, once for every generator (CONVENTIONS.md: Named
+  union aliases): one without overloads names a binding per arm of a
+  `union` parameter, and takes any other enum as the one type it
+  declares for it. A literal-only enum is always whole, so it can't be
+  `union`.
+* It says nothing of what the bridge can tell apart (§8). The language
+  names the arm it writes, so two arms of one arm test, two numbers or
+  two interfaces, are written as any others are.
 * **Derived arm variants.** Each `union` parameter, independently, can
   take one arm's payload type in place of `E`, keeping its `?`s: a lone
   payload is its type, several a tuple. Each such key is a valid import,
@@ -572,9 +583,11 @@ Validation:
 
 * `union` applies to top-level import parameters, setters included: not
   nested types, results or export parameters.
-* `E` is a payload enum whose arms the bridge can tell apart (§8): no two
-  arms with the same test, such as two numbers, or two interfaces.
-  Fallbacks and nested enums aren't compared.
+* `E` is a payload enum, and no two of its arms derive the same variant
+  key: two of one payload type as a key spells it (an alias as its type,
+  the parameter's `?` once), or a `buffer` beside a class it's one of. A
+  base's arms and a `@fallback` count; a nested enum is the one type it
+  names.
 * A real overload whose key equals a derived variant key must be the same
   JS call (kind, name and `@js`, parameters matched by position). It then
   stands in for the variant.

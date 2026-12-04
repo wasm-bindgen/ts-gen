@@ -1,9 +1,11 @@
 //! @ts-gen --provides Handler
 
-// A union parameter is one `union` payload enum, named for a named union,
-// also beside `null`, and for its arms otherwise. A union the bridge can't
-// tell apart is only a named one's enum, and an anonymous one expands into
-// overloads, as an export's union always does where it can't.
+// A union parameter is one payload enum, named for a named union, also
+// beside `null`, and for its arms otherwise. It's `union`, to expand, but
+// for a named one of primitives and classes without type parameters,
+// passed whole. A union the bridge can't tell apart is only a named one's
+// enum, and an anonymous one expands into overloads, as an export's union
+// always does where it can't.
 
 declare class Blob {}
 declare class Stream {}

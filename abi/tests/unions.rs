@@ -1,6 +1,7 @@
 //! `union` parameters (IR.md §7): the flag round-trips, validation keeps
-//! it to discriminable payload enums on import parameters, and each arm
-//! derives a variant key making the same JS call.
+//! it to payload enums on import parameters whose arms each derive a key
+//! of their own, and each arm derives a variant key making the same JS
+//! call.
 
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::Keys;
@@ -92,19 +93,6 @@ fn invalid() {
             "`M` has no payload arm; a literal-only enum is passed as a value",
         ),
         (
-            "enum N { A(u8); B(f64); }\nclass C { f(x: union N); }",
-            "`N`'s arms `A` and `B` can't be told apart (`number`)",
-        ),
-        (
-            "enum O { A(Ia); B(Ib); }\ninterface Ia {}\ninterface Ib {}\nclass C { f(x: union O); }",
-            "can't be told apart (an object)",
-        ),
-        // The first pair in index order, though a child's arms are tested first.
-        (
-            "enum Base { Old(Ia); Num(f64); }\nenum Child extends Base { New(Ib); Wide(u8); }\ninterface Ia {}\ninterface Ib {}\nclass C { f(x: union Child); }",
-            "`Child`'s arms `Old` and `New` can't be told apart (an object)",
-        ),
-        (
             "enum Id { Name(str); Num(u32); }\nexport class C { f(x: union Id); }",
             "`union` applies to an import's parameter; `x` comes from JS",
         ),
@@ -122,11 +110,73 @@ fn invalid() {
         errors("enum Id { Name(str); Num(u32); }\nclass C {\n  f(x: union Id);\n  f(y: str);\n}"),
         Vec::<String>::new()
     );
-    // Fallbacks and nested enums aren't compared.
+}
+
+#[test]
+fn arms_derive_distinct_keys() {
+    let cases = [
+        (
+            "enum P { A(str); B(str); }\nclass C { f(x: union P); }",
+            "`x`: `P`'s arms `A` and `B` both derive `str`",
+        ),
+        (
+            "enum P { A(str, u32); B(str, u32); }\nclass C { f(x: union P); }",
+            "`P`'s arms `A` and `B` both derive `(str,u32)`",
+        ),
+        // A base's arms are the enum's too.
+        (
+            "enum Id { Name(str); Num(u32); }\nenum P extends Id { Text(str); }\nclass C { f(x: union P?); }",
+            "`P`'s arms `Name` and `Text` both derive `str?`",
+        ),
+        // One class, however each arm's enum names it.
+        (
+            "namespace ns {\n  class K {}\n  enum Q { A(K); }\n}\nenum P extends ns.Q { B(ns.K); }\nclass C { set v(x: union P); }",
+            "`P`'s arms `A` and `B` both derive `ns.K`",
+        ),
+        (
+            "enum P { A(Any); @fallback Other(Any); }\nclass C { f(x: union P); }",
+            "`P`'s arms `A` and `Other` both derive `Any`",
+        ),
+        // A key spells an alias as its type, and a `?` once.
+        (
+            "type Text = str;\nenum P { A(Text); B(str); }\nclass C { f(x: union P); }",
+            "`P`'s arms `A` and `B` both derive `str`",
+        ),
+        (
+            "type Pair<T> = (T, u32);\nenum P { A(Pair<str>); B(str, u32); }\nclass C { f(x: union P); }",
+            "`P`'s arms `A` and `B` both derive `(str,u32)`",
+        ),
+        (
+            "enum P { A(str); B(str?); }\nclass C { f(x: union P?); }",
+            "`x`: `P`'s arms `A` and `B` both derive `str?`",
+        ),
+        // A `buffer` arm also derives each class it's one of.
+        (
+            "class ArrayBuffer {}\nenum P { A(buffer); B(ArrayBuffer); }\nclass C { f(x: union P); }",
+            "`x`: `P`'s arms `A` and `B` both derive `ArrayBuffer`",
+        ),
+    ];
+    for (src, want) in cases {
+        let es = errors(src);
+        assert!(es.iter().any(|e| e.contains(want)), "{src}\n{es:?}");
+    }
+    // The same two arms under a parameter that isn't optional.
     assert_eq!(
-        errors(&format!("{ENUMS}enum W {{ Id(Id); Flag(bool); @fallback Other(Any); }}\nclass C {{ f(x: union W); }}")),
+        errors("enum P { A(str); B(str?); }\nclass C { f(x: union P); }"),
         Vec::<String>::new()
     );
+    // Writing an enum tells nothing apart, so arms of one arm test are
+    // valid: two numbers, two interfaces, a type and its box, a nested
+    // enum beside one of its arms' types.
+    for src in [
+        "enum N { A(u8); B(f64); }\nclass C { f(x: union N); }",
+        "enum O { A(Ia); B(Ib); }\ninterface Ia {}\ninterface Ib {}\nclass C { f(x: union O); }",
+        "enum S { A(str); B(Str); }\nclass C { f(x: union S); }",
+        "class K<T> {}\nenum G { A(K<Str>); B(K<F64>); }\nclass C { f(x: union G); }",
+        &format!("{ENUMS}enum W {{ Id(Id); Text(str); @fallback Other(Any); }}\nclass C {{ f(x: union W); }}"),
+    ] {
+        assert_eq!(errors(src), Vec::<String>::new(), "{src}");
+    }
 }
 
 #[test]
@@ -146,10 +196,10 @@ enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
 "
     ));
     let symbols = Symbols::new(&ir);
-    let sets_by = |name: &str, lengths: bool| {
+    let sets = |name: &str| {
         let e = enums::resolve(&symbols, &Path::new([name]), &Context::default()).unwrap();
         let flat = enums::flatten(&symbols, e).unwrap();
-        union::indistinct(&symbols, &flat, lengths)
+        union::indistinct(&symbols, &flat)
             .into_iter()
             .map(|(test, arms)| {
                 let names: Vec<&str> = arms.iter().map(|&i| &*flat.arms[i].arm.name).collect();
@@ -157,7 +207,6 @@ enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
             })
             .collect::<Vec<_>>()
     };
-    let sets = |name: &str| sets_by(name, true);
     assert_eq!(sets("Apart"), Vec::<String>::new());
     // Every arm with a test, in the order the bridge runs them.
     assert_eq!(sets("Three"), ["an object: A B C", "`string`: Text Name"]);
@@ -165,7 +214,7 @@ enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
     assert_eq!(sets("Child"), ["an object: New Old"]);
     // Fallbacks and nested enums aren't compared.
     assert_eq!(sets("Loose"), Vec::<String>::new());
-    // A tuple's test is also its length, which a `union` doesn't compare.
+    // A tuple's test is also its length.
     assert_eq!(
         sets("Tuples"),
         ["an array of 2: Pair Swap Fields", "an array: Many Fields"]
@@ -173,10 +222,6 @@ enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
     // An array's test passes every tuple, so one tested first hides them.
     assert_eq!(sets("Hidden"), ["an array: Many Pair"]);
     assert_eq!(sets("Shown"), Vec::<String>::new());
-    assert_eq!(
-        sets_by("Tuples", false),
-        ["an array: Pair Triple Swap Many Fields"]
-    );
 }
 
 #[test]
