@@ -69,7 +69,7 @@ extern "C" {
     #[doc = " * `values` - a plain `Array` instead of the typed copy"]
     #[wasm_bindgen(catch, js_name = "entries")]
     pub fn entries_with_slice(
-        #[wasm_bindgen(slice = "copy")] values: &[i64],
+        #[wasm_bindgen(slice = "array")] values: &[i64],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]
@@ -77,7 +77,7 @@ extern "C" {
     #[doc = " * `values` - a plain `Array` instead of the typed copy"]
     #[wasm_bindgen(catch, js_name = "entries")]
     pub fn entries_with_slice_js_string(
-        #[wasm_bindgen(slice = "copy")] values: &[i64],
+        #[wasm_bindgen(slice = "array")] values: &[i64],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-hints", experimental_generic_mono)]

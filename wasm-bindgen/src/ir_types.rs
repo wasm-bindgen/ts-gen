@@ -946,9 +946,7 @@ fn scalar(s: abi::Scalar) -> Option<TypeRef> {
         S::I53 => TypeRef::AbiScalar(AbiScalar::I53),
         S::U53 => TypeRef::AbiScalar(AbiScalar::U53),
         S::F16 => TypeRef::AbiScalar(AbiScalar::F16),
-        // `bigint` and `@tw-abi i64` both lower to `i64`, which the parse
-        // tells apart.
-        S::I64 => TypeRef::BigInt,
+        S::I64 => TypeRef::AbiScalar(AbiScalar::I64),
         S::U64 => TypeRef::AbiScalar(AbiScalar::U64),
     })
 }

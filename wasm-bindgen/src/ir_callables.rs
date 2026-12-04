@@ -1496,6 +1496,28 @@ mod tests {
     }
 
     #[test]
+    fn an_i64_is_a_value_and_a_bigint_a_handle() {
+        // `arr<i64>` is the `Array` of values a `{@slice array}` asks for,
+        // beside the `arr<bigint>` of handles.
+        let src = r#"
+            /** @param values {@slice array} */
+            declare function words(values: BigInt64Array | bigint[]): void;
+            /** @tw-abi i64 */
+            declare function last(): bigint;
+            declare function plain(v: bigint): bigint[];
+        "#;
+        let code = bound(src);
+        for stated in [
+            "pub fn words_with_slice(#[wasm_bindgen(slice = \"array\")] values: &[i64]);",
+            "pub fn words_with_values_slice(values: &[BigInt]);",
+            "pub fn last() -> i64;",
+            "pub fn plain(v: &BigInt) -> Vec<BigInt>;",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn a_field_its_dictionary_declares_by_a_literal_is_not_filled() {
         // `StoreReader::new()` sets `mode`, so the call has nothing to add.
         let src = r#"

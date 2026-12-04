@@ -1777,10 +1777,14 @@ impl Lowerer<'_> {
                 if cx.export {
                     arms = fold_absent(arms, false);
                 } else if let Some(hint) = p.slice_mode {
-                    let listed = raw.iter().any(|(l, _)| {
-                        matches!(l, Leaf::Ty(abi::Type::Array(e)) if matches!(**e, abi::Type::Scalar(_)))
-                    });
-                    arms = hinted(arms, hint, listed);
+                    let listed: Vec<&abi::Type> = raw
+                        .iter()
+                        .filter_map(|(l, _)| match l {
+                            Leaf::Ty(abi::Type::Array(e)) => Some(&**e),
+                            _ => None,
+                        })
+                        .collect();
+                    arms = hinted(arms, hint, &listed);
                 }
                 let admits_undefined = arms.iter().any(|a| matches!(a, Arm::Undefined));
                 (arms, admits_undefined)
@@ -2167,10 +2171,11 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
 ///   `buffer`, zero-copy over a memory. `mut view` says the callee writes
 ///   into it too, as `*mut T[]`. A list of numbers is lent as its view.
 /// * `copy`: a list of numbers is passed as its typed array, `T[]`.
-/// * `array`: the copy standing for a list of numbers, where one is
-///   `listed` beside the typed array, is passed as the `Array` the list
-///   declares, `arr<T>`. A typed array alone takes none.
-fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: bool) -> Vec<Arm> {
+/// * `array`: the copy standing for a list, where one is `listed` beside
+///   the typed array, is passed as the `Array` the list declares, `arr<T>`:
+///   a list of numbers, or of `bigint` for a 64-bit copy. A typed array
+///   alone takes none.
+fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: &[&abi::Type]) -> Vec<Arm> {
     use abi::Type as T;
     fn under_empties(t: T, f: &dyn Fn(T) -> T) -> T {
         match t {
@@ -2179,12 +2184,19 @@ fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: bool) -> Vec<Arm> {
         }
     }
     let numbers = |t: &T| matches!(t, T::Scalar(s) if ts_gen_abi::validate::is_vec_element(*s));
+    // Whether a list of `l` is the one a copy of `elem` stands for.
+    let lists = |l: &T, elem: &T| match elem {
+        T::Scalar(abi::Scalar::I64 | abi::Scalar::U64) => *l == T::BigInt,
+        _ => matches!(l, T::Scalar(_)),
+    };
     let stated = |t: T| match (hint, t) {
         (SliceModeHint::Copy, T::Array(elem)) if numbers(&elem) => T::Vec(elem),
         (SliceModeHint::View { mutable }, T::Array(elem)) if numbers(&elem) => {
             T::View { mutable, elem }
         }
-        (SliceModeHint::Array, T::Vec(elem)) if listed => T::Array(elem),
+        (SliceModeHint::Array, T::Vec(elem)) if listed.iter().any(|l| lists(l, &elem)) => {
+            T::Array(elem)
+        }
         (_, t) => t,
     };
     let view = |t: &T| {
