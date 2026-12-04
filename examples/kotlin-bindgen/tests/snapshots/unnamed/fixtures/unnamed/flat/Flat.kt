@@ -187,19 +187,35 @@ external fun unbox_Either(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Either(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:box fn(CloseEventOrEventOrMessageEvent)->Any */
+/** tw:unbox HTMLAnchorElement|HTMLDivElement */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_CloseEventOrEventOrMessageEvent_Any(p0: JsAny?): JsAny?
+external fun unbox_HTMLAnchorElement_HTMLDivElement(p0: JsAny?): Int
 
-/** tw:unbox fn(CloseEventOrEventOrMessageEvent)->Any */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_CloseEventOrEventOrMessageEvent_Any(p0: JsAny?): JsAny?
+/** tw:box HTMLAnchorElement|HTMLDivElement */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_HTMLAnchorElement_HTMLDivElement(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:box fn(CloseEventOrEventOrMessageEvent) */
+/** tw:unbox CloseEvent|Event|MessageEvent */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_CloseEventOrEventOrMessageEvent(p0: JsAny?): JsAny?
+external fun unbox_CloseEvent_Event_MessageEvent(p0: JsAny?): Int
 
-/** tw:unbox fn(CloseEventOrEventOrMessageEvent) */
+/** tw:box CloseEvent|Event|MessageEvent */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_CloseEvent_Event_MessageEvent(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:box fn(CloseEvent|Event|MessageEvent)->Any */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_CloseEventOrEventOrMessageEvent(p0: JsAny?): JsAny?
+external fun box_fn_CloseEvent_Event_MessageEvent_Any(p0: JsAny?): JsAny?
+
+/** tw:unbox fn(CloseEvent|Event|MessageEvent)->Any */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_fn_CloseEvent_Event_MessageEvent_Any(p0: JsAny?): JsAny?
+
+/** tw:box fn(CloseEvent|Event|MessageEvent) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_fn_CloseEvent_Event_MessageEvent(p0: JsAny?): JsAny?
+
+/** tw:unbox fn(CloseEvent|Event|MessageEvent) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_fn_CloseEvent_Event_MessageEvent(p0: JsAny?): JsAny?
 

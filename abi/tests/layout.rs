@@ -805,13 +805,17 @@ class Store {
     let lit = |s: &str| Type::Lit(Literal::Str(s.into()));
 
     // Erased, a key is a string and an index what every key gives: an
-    // open map's value, a closed one's declared enum, else `Any`.
+    // open map's value, else a closed one's union of its properties'
+    // types, and `Any` where an index names no property of one.
     let on = member(&keys, "Target#on(K,fn(M[K]))");
     let s = l.member(on, &[]).unwrap();
     assert_eq!(s.params[1].repr.ty, "str");
     assert_eq!(s.params[2].repr.ty, "fn(Event)");
     let read = member(&keys, "Store#read(K)");
-    assert_eq!(l.member(read, &[]).unwrap().results[0].repr.ty, "BagValue");
+    assert_eq!(
+        l.member(read, &[]).unwrap().results[0].repr.ty,
+        "f64|str|Bag"
+    );
     let deep = member(&keys, "Store#deep(K)");
     assert_eq!(l.member(deep, &[]).unwrap().results[0].repr.ty, "Any");
     let label = member(&keys, "Store#label()");

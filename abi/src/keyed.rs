@@ -174,8 +174,8 @@ fn readings(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>, out: &mut Vec<Type>) 
 
 /// `t` as an erasing reading has it (§13): a literal type and a key
 /// parameter as the base type, `M[K]` as the one type every key gives,
-/// else the declared enum of those types, else `Any`. A union's literal
-/// arm is an arm, and stays (§8).
+/// else the union of those types, each once. A union's literal arm is an
+/// arm, and stays (§8).
 pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
     t.map(&|t| match t {
         Type::Lit(l) => Some(base(l)),
@@ -202,7 +202,7 @@ pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
             Some(match out.len() {
                 0 => Type::Any,
                 1 => out.remove(0),
-                _ => sym.enum_of(&out, cx).unwrap_or(Type::Any),
+                _ => Type::Union(out),
             })
         }
         _ => None,

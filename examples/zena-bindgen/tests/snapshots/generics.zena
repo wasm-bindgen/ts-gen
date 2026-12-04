@@ -1433,14 +1433,21 @@ export extension class Sizes on externref {
   new() : super(__Sizes_new());
 }
 
+export sealed class TextModelInputsOrImageModelInputs {
+  case TextModelInputsOrImageModelInputsTextModelInputs(value: TextModelInputs)
+  case TextModelInputsOrImageModelInputsImageModelInputs(value: ImageModelInputs)
+}
+
+export sealed class F64OrStr2 {
+  case F64OrStr2F64(value: f64)
+  case F64OrStr2Str(value: String)
+}
+
 export extension class Ai on externref {
-  run(model: String, inputs: externref | null): Future<externref | null> {
-    let r0 = __Ai_run((this as externref), model, inputs);
-    return __tw_any_in(__tw_await<externref>(r0 as externref));
-  }
-  size(key: String): F64OrStr {
+  // skipped Ai#run(Name,AiModelList[Name]["inputs"]): a future of `TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs`, which is converted
+  size(key: String): F64OrStr2 {
     let (r0, r1, r2) = __Ai_size((this as externref), key);
-    return (__F64OrStr_decode(r0, r1, r2) as F64OrStr);
+    return (__F64OrStr2_decode(r0, r1, r2) as F64OrStr2);
   }
   sizes(): F64OrStr {
     let (r0, r1, r2) = __Ai_sizes((this as externref));
@@ -1517,12 +1524,22 @@ export extension class ArrStr on externref {
   }
 }
 
-/** The box `MessageEventOrCloseEvent`: the JS value, which `unbox` converts. */
+export sealed class SignalOrHalt2 {
+  case SignalOrHalt2Signal(value: Signal)
+  case SignalOrHalt2Halt(value: Halt)
+}
+
+export sealed class MessageEventOrCloseEvent2 {
+  case MessageEventOrCloseEvent2MessageEvent(value: MessageEvent)
+  case MessageEventOrCloseEvent2CloseEvent(value: CloseEvent)
+}
+
+/** The box `MessageEvent|CloseEvent`: the JS value, which `unbox` converts. */
 @spelling("Any")
-export extension class MessageEventOrCloseEventBox on externref {
-  unbox(): MessageEventOrCloseEvent {
-    let (r0, r1) = __tw_unbox_MessageEventOrCloseEventBox((this as externref));
-    return (__MessageEventOrCloseEvent_decode(r0, r1) as MessageEventOrCloseEvent);
+export extension class MessageEventOrCloseEvent2Box on externref {
+  unbox(): MessageEventOrCloseEvent2 {
+    let (r0, r1) = __tw_unbox_MessageEventOrCloseEvent2Box((this as externref));
+    return (__MessageEventOrCloseEvent2_decode(r0, r1) as MessageEventOrCloseEvent2);
   }
 }
 
@@ -2060,9 +2077,6 @@ declare function __Sizes_label(p0: externref): String;
 @external("tw:js/global", "Sizes#set:label(str)", "tw")
 declare function __Sizes_label2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Ai#run(Name,AiModelList[Name][\"inputs\"])", "tw")
-declare function __Ai_run(p0: externref, p1: String, p2: externref | null): externref;
-
 @external("tw:js/global", "Ai#size(K)", "tw, throws:err")
 declare function __Ai_size(p0: externref, p1: String): inline (i32, f64, externref | null);
 
@@ -2165,11 +2179,11 @@ declare function __first<T>(p0: T): T;
 @external("tw:js/global", "addEventListener(Type,fn(WebSocketEventMap[Type]))", "tw, throws:err")
 declare function __addEventListener(p0: String, p1: anyref): void;
 
-@external("tw:unbox", "MessageEventOrCloseEvent", "tw")
-declare function __tw_unbox_MessageEventOrCloseEventBox(p0: externref): inline (i32, externref | null);
+@external("tw:unbox", "MessageEvent|CloseEvent", "tw")
+declare function __tw_unbox_MessageEventOrCloseEvent2Box(p0: externref): inline (i32, externref | null);
 
 @external("tw:js/global", "addEventListener(Type,EventListenerObject<WebSocketEventMap[Type]>)", "tw, throws:err")
-declare function __addEventListener2(p0: String, p1: EventListenerObject<MessageEventOrCloseEventBox>): void;
+declare function __addEventListener2(p0: String, p1: EventListenerObject<MessageEventOrCloseEvent2Box>): void;
 
 @export("tw:call:fn(Str)->{U}", "tw")
 export function __tw_trampoline<U>(env: anyref, p0_0: externref): U {
@@ -2195,6 +2209,19 @@ export function __tw_trampoline3(env: anyref, p0_0: Event): void {
   let a0: Event = p0_0;
   f(a0);
   __tw_entered();
+}
+
+export function __TextModelInputsOrImageModelInputs_encode(v: TextModelInputsOrImageModelInputs | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is TextModelInputsOrImageModelInputsTextModelInputs) { return (1, ((v as TextModelInputsOrImageModelInputsTextModelInputs).value as externref)); }
+  if (v is TextModelInputsOrImageModelInputsImageModelInputs) { return (2, ((v as TextModelInputsOrImageModelInputsImageModelInputs).value as externref)); }
+  return (0, null);
+}
+
+export function __F64OrStr2_decode(arm: i32, s0: f64, s1: externref | null): F64OrStr2 | null {
+  if (arm == 1) { return new F64OrStr2F64(s0); }
+  if (arm == 2) { return new F64OrStr2Str(String.fromHandle(s1 as externref)); }
+  return null;
 }
 
 export function __F64OrStr_decode(arm: i32, s0: f64, s1: externref | null): F64OrStr | null {
@@ -2228,30 +2255,30 @@ export function __Intl_LocalesArgument_encode(v: Intl_LocalesArgument | null): i
   return (0, null, null);
 }
 
-export function __SignalOrHalt_decode(arm: i32, s0: externref | null): SignalOrHalt | null {
-  if (arm == 1) { return new SignalOrHaltSignal((s0 as Signal)); }
-  if (arm == 2) { return new SignalOrHaltHalt((s0 as Halt)); }
+export function __SignalOrHalt2_decode(arm: i32, s0: externref | null): SignalOrHalt2 | null {
+  if (arm == 1) { return new SignalOrHalt2Signal((s0 as Signal)); }
+  if (arm == 2) { return new SignalOrHalt2Halt((s0 as Halt)); }
   return null;
 }
 
-@export("tw:call:fn(SignalOrHalt)", "tw")
+@export("tw:call:fn(Signal|Halt)", "tw")
 export function __tw_trampoline4(env: anyref, p0_0: i32, p0_1: externref | null): void {
-  let f = env as (a0: SignalOrHalt) => void;
-  let a0: SignalOrHalt = (__SignalOrHalt_decode(p0_0, p0_1) as SignalOrHalt);
+  let f = env as (a0: SignalOrHalt2) => void;
+  let a0: SignalOrHalt2 = (__SignalOrHalt2_decode(p0_0, p0_1) as SignalOrHalt2);
   f(a0);
   __tw_entered();
 }
 
-export function __MessageEventOrCloseEvent_decode(arm: i32, s0: externref | null): MessageEventOrCloseEvent | null {
-  if (arm == 1) { return new MessageEventOrCloseEventMessageEvent((s0 as MessageEvent)); }
-  if (arm == 2) { return new MessageEventOrCloseEventCloseEvent((s0 as CloseEvent)); }
+export function __MessageEventOrCloseEvent2_decode(arm: i32, s0: externref | null): MessageEventOrCloseEvent2 | null {
+  if (arm == 1) { return new MessageEventOrCloseEvent2MessageEvent((s0 as MessageEvent)); }
+  if (arm == 2) { return new MessageEventOrCloseEvent2CloseEvent((s0 as CloseEvent)); }
   return null;
 }
 
-@export("tw:call:fn(MessageEventOrCloseEvent)", "tw")
+@export("tw:call:fn(MessageEvent|CloseEvent)", "tw")
 export function __tw_trampoline5(env: anyref, p0_0: i32, p0_1: externref | null): void {
-  let f = env as (a0: MessageEventOrCloseEvent) => void;
-  let a0: MessageEventOrCloseEvent = (__MessageEventOrCloseEvent_decode(p0_0, p0_1) as MessageEventOrCloseEvent);
+  let f = env as (a0: MessageEventOrCloseEvent2) => void;
+  let a0: MessageEventOrCloseEvent2 = (__MessageEventOrCloseEvent2_decode(p0_0, p0_1) as MessageEventOrCloseEvent2);
   f(a0);
   __tw_entered();
 }
@@ -2297,8 +2324,8 @@ export function format(): String {
 }
 
 export function formatWithLocales(locales: Intl_LocalesArgument): String {
-  let (t1, t2, t3) = __Intl_LocalesArgument_encode(locales);
-  return __format2(t1, t2, t3);
+  let (t3, t4, t5) = __Intl_LocalesArgument_encode(locales);
+  return __format2(t3, t4, t5);
 }
 
 export function round(options: RoundToOptionsMonthOrDay): void {
@@ -2313,7 +2340,7 @@ export function spanHour(span: SpanningHour): void {
   __spanHour(span);
 }
 
-export function listen(type_: String, handler: (a0: SignalOrHalt) => void): void {
+export function listen(type_: String, handler: (a0: SignalOrHalt2) => void): void {
   __listen(type_, (handler as anyref));
 }
 
@@ -2321,10 +2348,10 @@ export function first<T>(items: T): T {
   return __first<T>(items);
 }
 
-export function addEventListener(type_: String, handler: (a0: MessageEventOrCloseEvent) => void): void {
+export function addEventListener(type_: String, handler: (a0: MessageEventOrCloseEvent2) => void): void {
   __addEventListener(type_, (handler as anyref));
 }
 
-export function addEventListenerWithEventListenerObject(type_: String, handler: EventListenerObject<MessageEventOrCloseEventBox>): void {
+export function addEventListenerWithEventListenerObject(type_: String, handler: EventListenerObject<MessageEventOrCloseEvent2Box>): void {
   __addEventListener2(type_, handler);
 }

@@ -266,24 +266,6 @@ impl<'a> Symbols<'a> {
         }
     }
 
-    /// The declarations a path in `from` can name, each with the lib that
-    /// declares it: each location's first in `from`'s scope.
-    fn visible<'s>(
-        &'s self,
-        from: &Context<'_>,
-    ) -> impl Iterator<Item = (Option<usize>, &'s (Location, TypeDecl<'a>))> {
-        let lib = from.lib;
-        let units = self.scope(lib).enumerate();
-        units.flat_map(move |(at, (declares, unit))| {
-            let shadowed = move |loc: &Location| {
-                let mut before = self.scope(lib).take(at);
-                before.any(|(_, u)| u.types.contains_key(loc))
-            };
-            let seen = unit.types.values().filter(move |(loc, _)| !shadowed(loc));
-            seen.map(move |d| (declares, d))
-        })
-    }
-
     fn collect(&mut self, module: Option<&'a str>, ns: &mut Vec<String>, items: &'a [Decl]) {
         let unit = self.units.len() - 1;
         for d in items {
@@ -627,36 +609,6 @@ impl<'a> Symbols<'a> {
             },
             t => t.clone(),
         }
-    }
-
-    /// The declared enum whose arms each carry one of `ts`, and between
-    /// them all of it: the union an erasing reading gives `M[K]` (§13).
-    pub fn enum_of(&self, ts: &[Type], cx: &Context<'_>) -> Option<Type> {
-        let none = HashMap::new();
-        let want: Vec<Type> = ts.iter().map(|t| self.absolute(t, cx, &none)).collect();
-        let mut found: Vec<(&Location, Option<usize>)> = self
-            .visible(cx)
-            .filter_map(|(lib, (loc, d))| {
-                let TypeDecl::Enum(e) = d else { return None };
-                let ecx = Context {
-                    lib,
-                    ..loc.context()
-                };
-                let fits = e.arms.len() == want.len()
-                    && e.extends.is_empty()
-                    && e.arms.iter().all(|a| match &a.payload[..] {
-                        [t] => want.contains(&self.absolute(t, &ecx, &none)),
-                        _ => false,
-                    });
-                fits.then_some((loc, lib))
-            })
-            .collect();
-        found.sort_by_key(|(l, _)| (&l.module, &l.path));
-        let (loc, lib) = found.first()?;
-        Some(Type::Named(TypeRef {
-            path: self.pinned(loc, *lib),
-            args: Vec::new(),
-        }))
     }
 
     /// Whether the alias at `loc` reaches itself, through other aliases.

@@ -399,17 +399,21 @@ external fun Sizes_set_label_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Sizes_get_label(p0: JsAny?): JsAny?
 
-/** tw:future get<Any> */
+/** tw:future get<TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun get_Any(p0: JsAny?): Int
+external fun get_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(p0: JsAny?): Int
+
+/** tw:ret i32 */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun ret_i32(): Int
 
 /** tw:future error<err> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun error_err(p0: JsAny?): Int
 
 /** tw:js/global Ai#run(Name,AiModelList[Name]["inputs"]) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Ai_run_Name_AiModelList_Name_inputs(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
+@JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
+external fun Ai_run_Name_AiModelList_Name_inputs(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?): JsAny?
 
 /** tw:ret f64 */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -831,6 +835,46 @@ external fun unbox_SpanningLargestUnitHour(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_SpanningLargestUnitHour(p0: Int): JsAny?
 
+/** tw:unbox Signal|Halt */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Signal_Halt(p0: JsAny?): Int
+
+/** tw:box Signal|Halt */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Signal_Halt(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox MessageEvent|CloseEvent */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_MessageEvent_CloseEvent(p0: JsAny?): Int
+
+/** tw:box MessageEvent|CloseEvent */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_MessageEvent_CloseEvent(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox TextModelInputs|ImageModelInputs */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_TextModelInputs_ImageModelInputs(p0: JsAny?): Int
+
+/** tw:box TextModelInputs|ImageModelInputs */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_TextModelInputs_ImageModelInputs(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(p0: JsAny?): Int
+
+/** tw:box TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox f64|str */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_f64_str(p0: JsAny?): Int
+
+/** tw:box f64|str */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_f64_str(p0: Int, p1: Double, p2: JsAny?): JsAny?
+
 /** tw:box fn(Any)->Any */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_fn_Any_Any(p0: JsAny?): JsAny?
@@ -839,13 +883,13 @@ external fun box_fn_Any_Any(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_Any_Any(p0: JsAny?): JsAny?
 
-/** tw:box fn(SignalOrHalt) */
+/** tw:box fn(Signal|Halt) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_SignalOrHalt(p0: JsAny?): JsAny?
+external fun box_fn_Signal_Halt(p0: JsAny?): JsAny?
 
-/** tw:unbox fn(SignalOrHalt) */
+/** tw:unbox fn(Signal|Halt) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_SignalOrHalt(p0: JsAny?): JsAny?
+external fun unbox_fn_Signal_Halt(p0: JsAny?): JsAny?
 
 /** tw:box fn(Event) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -855,13 +899,13 @@ external fun box_fn_Event(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_fn_Event(p0: JsAny?): JsAny?
 
-/** tw:box fn(MessageEventOrCloseEvent) */
+/** tw:box fn(MessageEvent|CloseEvent) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_fn_MessageEventOrCloseEvent(p0: JsAny?): JsAny?
+external fun box_fn_MessageEvent_CloseEvent(p0: JsAny?): JsAny?
 
-/** tw:unbox fn(MessageEventOrCloseEvent) */
+/** tw:unbox fn(MessageEvent|CloseEvent) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_fn_MessageEventOrCloseEvent(p0: JsAny?): JsAny?
+external fun unbox_fn_MessageEvent_CloseEvent(p0: JsAny?): JsAny?
 
 /** tw:call fn(Event) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

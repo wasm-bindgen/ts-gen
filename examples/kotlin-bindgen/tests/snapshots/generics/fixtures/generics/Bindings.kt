@@ -352,16 +352,20 @@ var Sizes.label: String
 
 external interface Ai : JsAny
 
-fun Ai.run(model: String, inputs: JsAny?): tsgen.runtime.Future<JsAny?> {
-    val r0 = fixtures.generics.flat.Ai_run_Name_AiModelList_Name_inputs(this, model.toJsString(), inputs)
-    return tsgen.runtime.Future<JsAny?>(r0!!, { f -> val r1 = try { fixtures.generics.flat.get_Any(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.generics.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2) }, { f -> futureErrorErr(f) })
+fun Ai.run(model: String, inputs: TextModelInputsOrImageModelInputs): tsgen.runtime.Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs> {
+    val w0 = encodeTextModelInputsOrImageModelInputs(inputs)
+    val r1 = fixtures.generics.flat.Ai_run_Name_AiModelList_Name_inputs(this, model.toJsString(), w0.arm, w0.s0)
+    return tsgen.runtime.Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs>(r1!!, { f -> val r2 = try { fixtures.generics.flat.get_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s3 = fixtures.generics.flat.ret_i32(); val s4 = fixtures.generics.flat.ret_externref(); if (r2 == 0) null else tsgen.runtime.Fulfilled(decodeTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(s3, s4)!!) }, { f -> futureErrorErr(f) })
 }
 
-fun Ai.size(key: String): F64OrStr {
+fun Ai.run(model: String, inputs: TextModelInputs): tsgen.runtime.Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs> = run(model, TextModelInputsOrImageModelInputs.TextModelInputs(inputs))
+fun Ai.run(model: String, inputs: ImageModelInputs): tsgen.runtime.Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs> = run(model, TextModelInputsOrImageModelInputs.ImageModelInputs(inputs))
+
+fun Ai.size(key: String): F64OrStr2 {
     val r0 = try { fixtures.generics.flat.Ai_size_K(this, key.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.generics.flat.ret_f64()
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeF64OrStr(r0, s1, s2)!!
+    return decodeF64OrStr2(r0, s1, s2)!!
 }
 
 fun Ai.sizes(): F64OrStr {
@@ -558,7 +562,7 @@ fun SignalMap(): SignalMap {
     return r0!!.unsafeCast<SignalMap>()
 }
 
-fun listen(type: String, handler: (SignalOrHalt) -> Unit) {
+fun listen(type: String, handler: (SignalOrHalt2) -> Unit) {
     try { fixtures.generics.flat.listen_K_fn_SignalMap_K(type.toJsString(), handler.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
@@ -587,7 +591,7 @@ fun WebSocket(url: String): WebSocket {
     return r0!!.unsafeCast<WebSocket>()
 }
 
-fun addEventListener(type: String, handler: (MessageEventOrCloseEvent) -> Unit) {
+fun addEventListener(type: String, handler: (MessageEventOrCloseEvent2) -> Unit) {
     try { fixtures.generics.flat.addEventListener_Type_fn_WebSocketEventMap_Type(type.toJsString(), handler.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
@@ -1128,6 +1132,72 @@ fun SpanningLargestUnitHour.toJs(): JsAny {
 fun JsAny.toSpanningLargestUnitHour(): SpanningLargestUnitHour {
     val r0 = fixtures.generics.flat.unbox_SpanningLargestUnitHour(this)
     return SpanningLargestUnitHour.fromIndex(r0)
+}
+
+/** `SignalOrHalt2` as its box: its arm's JS value. */
+fun SignalOrHalt2.toJs(): JsAny {
+    val w0 = encodeSignalOrHalt2(this)
+    return fixtures.generics.flat.box_Signal_Halt(w0.arm, w0.s0)!!
+}
+
+/** The `SignalOrHalt2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSignalOrHalt2(): SignalOrHalt2 {
+    val r1 = fixtures.generics.flat.unbox_Signal_Halt(this)
+    val s2 = fixtures.generics.flat.ret_externref()
+    return decodeSignalOrHalt2(r1, s2)!!
+}
+
+/** `MessageEventOrCloseEvent2` as its box: its arm's JS value. */
+fun MessageEventOrCloseEvent2.toJs(): JsAny {
+    val w0 = encodeMessageEventOrCloseEvent2(this)
+    return fixtures.generics.flat.box_MessageEvent_CloseEvent(w0.arm, w0.s0)!!
+}
+
+/** The `MessageEventOrCloseEvent2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toMessageEventOrCloseEvent2(): MessageEventOrCloseEvent2 {
+    val r1 = fixtures.generics.flat.unbox_MessageEvent_CloseEvent(this)
+    val s2 = fixtures.generics.flat.ret_externref()
+    return decodeMessageEventOrCloseEvent2(r1, s2)!!
+}
+
+/** `TextModelInputsOrImageModelInputs` as its box: its arm's JS value. */
+fun TextModelInputsOrImageModelInputs.toJs(): JsAny {
+    val w0 = encodeTextModelInputsOrImageModelInputs(this)
+    return fixtures.generics.flat.box_TextModelInputs_ImageModelInputs(w0.arm, w0.s0)!!
+}
+
+/** The `TextModelInputsOrImageModelInputs` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTextModelInputsOrImageModelInputs(): TextModelInputsOrImageModelInputs {
+    val r1 = fixtures.generics.flat.unbox_TextModelInputs_ImageModelInputs(this)
+    val s2 = fixtures.generics.flat.ret_externref()
+    return decodeTextModelInputsOrImageModelInputs(r1, s2)!!
+}
+
+/** `TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs` as its box: its arm's JS value. */
+fun TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs.toJs(): JsAny {
+    val w0 = encodeTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(this)
+    return fixtures.generics.flat.box_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(w0.arm, w0.s0)!!
+}
+
+/** The `TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(): TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs {
+    val r1 = fixtures.generics.flat.unbox_TextModelPostProcessedOutputs_ImageModelPostProcessedOutputs(this)
+    val s2 = fixtures.generics.flat.ret_externref()
+    return decodeTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(r1, s2)!!
+}
+
+/** `F64OrStr2` as its box: its arm's JS value. */
+fun F64OrStr2.toJs(): JsAny {
+    val w0 = encodeF64OrStr2(this)
+    return fixtures.generics.flat.box_f64_str(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `F64OrStr2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toF64OrStr2(): F64OrStr2 {
+    val r1 = fixtures.generics.flat.unbox_f64_str(this)
+    val s2 = fixtures.generics.flat.ret_f64()
+    val s3 = fixtures.generics.flat.ret_externref()
+    return decodeF64OrStr2(r1, s2, s3)!!
 }
 
 enum class DateUnit(val index: Int) {
@@ -1689,6 +1759,106 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     else -> throw IllegalStateException("Err: arm $arm")
 }
 
+sealed interface SignalOrHalt2 {
+    data class Signal(val value: fixtures.generics.Signal) : SignalOrHalt2
+    data class Halt(val value: fixtures.generics.Halt) : SignalOrHalt2
+}
+
+class SignalOrHalt2Wire(val arm: Int, val s0: JsAny?)
+
+fun encodeSignalOrHalt2(v: SignalOrHalt2?): SignalOrHalt2Wire = when (v) {
+    null -> SignalOrHalt2Wire(0, null)
+    is SignalOrHalt2.Signal -> SignalOrHalt2Wire(1, v.value)
+    is SignalOrHalt2.Halt -> SignalOrHalt2Wire(2, v.value)
+}
+
+fun decodeSignalOrHalt2(arm: Int, s0: JsAny?): SignalOrHalt2? = when (arm) {
+    0 -> null
+    1 -> SignalOrHalt2.Signal(s0!!.unsafeCast<Signal>())
+    2 -> SignalOrHalt2.Halt(s0!!.unsafeCast<Halt>())
+    else -> throw IllegalStateException("SignalOrHalt2: arm $arm")
+}
+
+sealed interface MessageEventOrCloseEvent2 {
+    data class MessageEvent(val value: fixtures.generics.MessageEvent) : MessageEventOrCloseEvent2
+    data class CloseEvent(val value: fixtures.generics.CloseEvent) : MessageEventOrCloseEvent2
+}
+
+class MessageEventOrCloseEvent2Wire(val arm: Int, val s0: JsAny?)
+
+fun encodeMessageEventOrCloseEvent2(v: MessageEventOrCloseEvent2?): MessageEventOrCloseEvent2Wire = when (v) {
+    null -> MessageEventOrCloseEvent2Wire(0, null)
+    is MessageEventOrCloseEvent2.MessageEvent -> MessageEventOrCloseEvent2Wire(1, v.value)
+    is MessageEventOrCloseEvent2.CloseEvent -> MessageEventOrCloseEvent2Wire(2, v.value)
+}
+
+fun decodeMessageEventOrCloseEvent2(arm: Int, s0: JsAny?): MessageEventOrCloseEvent2? = when (arm) {
+    0 -> null
+    1 -> MessageEventOrCloseEvent2.MessageEvent(s0!!.unsafeCast<MessageEvent>())
+    2 -> MessageEventOrCloseEvent2.CloseEvent(s0!!.unsafeCast<CloseEvent>())
+    else -> throw IllegalStateException("MessageEventOrCloseEvent2: arm $arm")
+}
+
+sealed interface TextModelInputsOrImageModelInputs {
+    data class TextModelInputs(val value: fixtures.generics.TextModelInputs) : TextModelInputsOrImageModelInputs
+    data class ImageModelInputs(val value: fixtures.generics.ImageModelInputs) : TextModelInputsOrImageModelInputs
+}
+
+class TextModelInputsOrImageModelInputsWire(val arm: Int, val s0: JsAny?)
+
+fun encodeTextModelInputsOrImageModelInputs(v: TextModelInputsOrImageModelInputs?): TextModelInputsOrImageModelInputsWire = when (v) {
+    null -> TextModelInputsOrImageModelInputsWire(0, null)
+    is TextModelInputsOrImageModelInputs.TextModelInputs -> TextModelInputsOrImageModelInputsWire(1, v.value)
+    is TextModelInputsOrImageModelInputs.ImageModelInputs -> TextModelInputsOrImageModelInputsWire(2, v.value)
+}
+
+fun decodeTextModelInputsOrImageModelInputs(arm: Int, s0: JsAny?): TextModelInputsOrImageModelInputs? = when (arm) {
+    0 -> null
+    1 -> TextModelInputsOrImageModelInputs.TextModelInputs(s0!!.unsafeCast<TextModelInputs>())
+    2 -> TextModelInputsOrImageModelInputs.ImageModelInputs(s0!!.unsafeCast<ImageModelInputs>())
+    else -> throw IllegalStateException("TextModelInputsOrImageModelInputs: arm $arm")
+}
+
+sealed interface TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs {
+    data class TextModelPostProcessedOutputs(val value: fixtures.generics.TextModelPostProcessedOutputs) : TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs
+    data class ImageModelPostProcessedOutputs(val value: fixtures.generics.ImageModelPostProcessedOutputs) : TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs
+}
+
+class TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsWire(val arm: Int, val s0: JsAny?)
+
+fun encodeTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(v: TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs?): TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsWire = when (v) {
+    null -> TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsWire(0, null)
+    is TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs.TextModelPostProcessedOutputs -> TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsWire(1, v.value)
+    is TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs.ImageModelPostProcessedOutputs -> TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsWire(2, v.value)
+}
+
+fun decodeTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(arm: Int, s0: JsAny?): TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs? = when (arm) {
+    0 -> null
+    1 -> TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs.TextModelPostProcessedOutputs(s0!!.unsafeCast<TextModelPostProcessedOutputs>())
+    2 -> TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs.ImageModelPostProcessedOutputs(s0!!.unsafeCast<ImageModelPostProcessedOutputs>())
+    else -> throw IllegalStateException("TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs: arm $arm")
+}
+
+sealed interface F64OrStr2 {
+    data class F64(val value: Double) : F64OrStr2
+    data class Str(val value: String) : F64OrStr2
+}
+
+class F64OrStr2Wire(val arm: Int, val s0: Double, val s1: JsAny?)
+
+fun encodeF64OrStr2(v: F64OrStr2?): F64OrStr2Wire = when (v) {
+    null -> F64OrStr2Wire(0, 0.0, null)
+    is F64OrStr2.F64 -> F64OrStr2Wire(1, v.value, null)
+    is F64OrStr2.Str -> F64OrStr2Wire(2, 0.0, v.value.toJsString())
+}
+
+fun decodeF64OrStr2(arm: Int, s0: Double, s1: JsAny?): F64OrStr2? = when (arm) {
+    0 -> null
+    1 -> F64OrStr2.F64(s0)
+    2 -> F64OrStr2.Str(s1!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("F64OrStr2: arm $arm")
+}
+
 /** `err`, thrown across the boundary. */
 class ErrException(val error: Err) : kotlin.Exception(errMessage(error))
 
@@ -1707,8 +1877,8 @@ fun raiseErr(e: kotlin.js.JsException): ErrException {
 }
 
 fun futureErrorErr(f: JsAny): ErrException {
-    val r3 = fixtures.generics.flat.error_err(f)
-    val s4 = fixtures.generics.flat.ret_externref()
-    return ErrException(decodeErr(r3, s4)!!)
+    val r5 = fixtures.generics.flat.error_err(f)
+    val s6 = fixtures.generics.flat.ret_externref()
+    return ErrException(decodeErr(r5, s6)!!)
 }
 
