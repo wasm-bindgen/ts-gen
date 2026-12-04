@@ -490,7 +490,7 @@ impl<'s, 'a> Dts<'s, 'a> {
     }
 
     fn literals(&mut self) -> Ty {
-        let literals = gaps::cased(self, LITERALS);
+        let literals = LITERALS;
         let from = self.src.below(literals.len() - 1);
         let mut arms = vec![Ty::Lit(literals[from]), Ty::Lit(literals[from + 1])];
         let empties = self.src.below(4);
@@ -896,9 +896,6 @@ pub fn siblings(src: &mut Source, target: For) -> String {
     );
     let array = Ty::Array(Box::new(t.clone()));
     let written = gaps::Siblings::of(&g, &t);
-    let readonly = |set: bool| if set { "" } else { "readonly " };
-    let prop = readonly(written.set_prop);
-    let maybe = readonly(written.set_maybe);
     let mut members = vec![
         format!("lead(x: {t}, n: number): void;"),
         format!("lead_n(x: {n}, n: number): void;"),
@@ -913,10 +910,10 @@ pub fn siblings(src: &mut Source, target: For) -> String {
         format!("res_n(): {n};"),
         format!("res_u(): {u};"),
         format!("res_b(): {b};"),
-        format!("{prop}prop: {t};"),
-        format!("{}prop_b: {b};", readonly(written.set_prop_b)),
-        format!("{maybe}maybe?: {t};"),
-        format!("{}maybe_n?: {n};", readonly(written.set_maybe_n)),
+        format!("prop: {t};"),
+        format!("prop_b: {b};"),
+        format!("maybe?: {t};"),
+        format!("maybe_n?: {n};"),
     ];
     let mut put = |written: bool, member: String| {
         if written {
@@ -927,15 +924,15 @@ pub fn siblings(src: &mut Source, target: For) -> String {
     put(written.aliased, "last_s(x: S): void;".into());
     put(written.aliased, "opt_s(x?: S): void;".into());
     put(written.aliased, "res_s(): S;".into());
-    put(written.aliased, format!("{prop}prop_s: S;"));
-    put(written.aliased, format!("{maybe}maybe_s?: S;"));
+    put(written.aliased, "prop_s: S;".into());
+    put(written.aliased, "maybe_s?: S;".into());
     put(
         written.generic,
         format!("lead_g(x: G<{t}>, n: number): void;"),
     );
     put(written.generic_last, format!("last_g(x: G<{t}>): void;"));
     put(written.generic, format!("res_g(): G<{t}>;"));
-    put(written.generic_last, format!("{prop}prop_g: G<{t}>;"));
+    put(written.generic_last, format!("prop_g: G<{t}>;"));
     put(written.nested, format!("res_e(): {array};"));
     put(written.later, format!("later(): Promise<{t}>;"));
     put(

@@ -106,13 +106,9 @@ gaps! {
         ["lower-siblings", "lower-total"];
     NoValueOrLiteral: [291, 292], "A type with no value, and one literal",
         ["lower-siblings"];
-    SetterBothEmpties: [323], "A setter of both empties",
-        ["lower-siblings"];
     NullishReach: [293, 315], "`@tw-nullish` out of reach",
         ["lower-siblings"];
     RustSkips: [295, 296, 297, 298, 299, 300, 320], "A binding the Rust generator skips",
-        ["rust-total"];
-    LiteralIdent: [302], "A string literal that isn't an identifier, in an overload",
         ["rust-total"];
     RustAliasFromParse: [301], "An alias the Rust generator declares from the parse",
         ["rust-siblings", "rust-total"];
@@ -542,15 +538,10 @@ pub(crate) fn body_unread(g: &Dts, body: &Ty) -> bool {
         || rust(g) && (empty || applied) && open(Gap::RustSkips)
 }
 
-/// The members of `gen::dts::siblings` that are written of a type, and
-/// the properties that have a setter: a member a gap is about isn't, so
-/// what the spec says of it goes unchecked.
+/// The members of `gen::dts::siblings` that are written of a type: a
+/// member a gap is about isn't, so what the spec says of it goes
+/// unchecked.
 pub(crate) struct Siblings {
-    /// The setters of `prop`, `prop_b`, `maybe` and `maybe_n`.
-    pub(crate) set_prop: bool,
-    pub(crate) set_prop_b: bool,
-    pub(crate) set_maybe: bool,
-    pub(crate) set_maybe_n: bool,
     /// The `_s` members, through `type S`.
     pub(crate) aliased: bool,
     /// `lead_g` and `res_g`, through `type G<X> = X`.
@@ -568,8 +559,7 @@ pub(crate) struct Siblings {
 impl Siblings {
     pub(crate) fn of(g: &Dts, t: &Ty) -> Siblings {
         let arms = g.arms(t);
-        let strict = g.target == For::Ir { strict: true };
-        let (empty, both) = (arms.values.is_empty(), arms.null && arms.undefined);
+        let empty = arms.values.is_empty();
 
         // #291, #292: no `_s`, `_g` or nested member for a type with no
         // value, which reads as `Any!` in one place and `Any?` in another
@@ -604,11 +594,6 @@ impl Siblings {
             || promoted;
         let unread = rust(g) && unread;
 
-        // #323: a property is `readonly` where its type has `null` and
-        // `undefined`, which a setter takes as `T?`, and by default where
-        // it's optional with `null`.
-        let set = |unset: bool| !(unset && open(Gap::SetterBothEmpties));
-
         // #291: no `nn` over an alias with an empty, which `NonNullable`
         // keeps.
         let alias_with_empty = alias_with_empty(g, t) && open(Gap::AliasUnderUtility);
@@ -624,10 +609,6 @@ impl Siblings {
         let generic = !literal && !empty && !top;
         let nested = !literal && !empty;
         Siblings {
-            set_prop: set(both),
-            set_prop_b: set(true),
-            set_maybe: set(both || arms.null && !strict),
-            set_maybe_n: set(!strict || arms.undefined),
             aliased: aliases && !unread,
             generic,
             generic_last: generic && !undefined,
@@ -771,15 +752,6 @@ pub fn not_for_rust() -> Vec<&'static str> {
     ];
     let listed = NOT_FOR_RUST.iter().filter(|(gap, _)| open(*gap));
     listed.map(|(_, shape)| *shape).collect()
-}
-
-/// #302: for Rust, the `literals` that case to an identifier, which the
-/// last two don't. The generator names an overload for its literal.
-pub(crate) fn cased<'a>(g: &Dts, literals: &'a [&'static str]) -> &'a [&'static str] {
-    match rust(g) && open(Gap::LiteralIdent) {
-        true => &literals[..literals.len() - 2],
-        false => literals,
-    }
 }
 
 /// #318: `rust-total` looks for no import of a member whose owner the

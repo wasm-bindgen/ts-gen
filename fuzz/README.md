@@ -543,23 +543,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   declare function g(): S;                              // `unit`
   ```
 
-* **A setter of both empties**
-  ([#323](https://github.com/wasm-bindgen/ts-gen/issues/323)).
-  `siblings` makes a property `readonly` where its type has `null` and
-  `undefined`, and by default where it's optional with `null`.
-  CONVENTIONS.md's "Writes" has a setter express `undefined` by not being
-  called, and §9 has `x?: T | null` in one row for a parameter and a
-  property:
-
-  ```ts
-  declare class C {
-    a: A | undefined;          // `set a(value: A)`
-    b: A | null | undefined;   // `set b(value: A?)`, and `A?!` with `--strict-nullable`; `A!`
-    c?: A | null;              // `set c(value: A!)` by default,
-    m(c?: A | null): void;     // where this is `m()` and `m(c: A)`
-  }
-  ```
-
 * **`@tw-nullish` out of reach**
   ([#293](https://github.com/wasm-bindgen/ts-gen/issues/293), [#315](https://github.com/wasm-bindgen/ts-gen/issues/315)).
   `siblings` writes no `nul` for a type with a `null` in a tuple, a
@@ -617,18 +600,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   declare function w(a: Record<string, any>): A; declare function w(a: object): A;
   // and, with `--experimental-generic-mono --fallible` alone:
   declare function y(): () => Map<string, "a" | "b">;
-  ```
-
-* **A string literal that isn't an identifier, in an overload**
-  ([#302](https://github.com/wasm-bindgen/ts-gen/issues/302)).
-  For Rust, `gen::dts` writes the literals that case to an identifier.
-  The generator names an overload for its literal, and panics:
-
-  ```ts
-  declare class C {
-    constructor(a: "e:f/g");
-    constructor(a: "c-d");     // `"new_e:f/g"` is not a valid Ident
-  }
   ```
 
 * **An alias the Rust generator declares from the parse**
