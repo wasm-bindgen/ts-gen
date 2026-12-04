@@ -2015,21 +2015,26 @@ The externref table is split into ranges, wasm-bindgen heap style:
   the unit box. They're the fast path for a language that reaches the
   table; the function imports are the portable form.
 * The bridge's allocator owns `[heap_base, ..)`, and both sides allocate
-  through it. The bridge module defines it only when it's used (a
-  conversion keeps references in the table, `refs = index`, or the language
-  imports `alloc` or `free`). Its records share the bridge module's one
-  memory, past its scratch stack. `("tw:table", "alloc")(n) -> base` returns `n` contiguous
-  slots (0 for `n = 0`), growing the table geometrically, and
-  `("tw:table", "free")(base, n)` clears `n` slots to null and recycles
-  them. A range is freed whole or in parts, one slot at a time if need be.
-  A single slot is O(1), and a run never scans live slots, so neither
-  slows as live slots grow.
+  through it: `("tw:table", "alloc")(n) -> base` returns `n` contiguous
+  slots (0 for `n = 0`), and `("tw:table", "free")(base, n)` clears `n`
+  slots to null and recycles them. A range is freed whole or in parts, one
+  slot at a time if need be. A single slot is O(1), and a run never scans
+  live slots, so neither slows as live slots grow.
+* The bridge module defines the allocator only when it's used: a
+  conversion keeps references in the table, `refs = index`, or the
+  language imports `alloc` or `free`. Its records share the bridge
+  module's one memory, at the end, past the scratch stack. They grow in
+  place as the allocator's slots double. When the scratch stack would
+  reach them they move up, and the memory grows by what the stack needs;
+  past 64 KiB of records, by up to twice their size more (no more than the
+  memory's size), unless that fails.
 * Freeing slot 0, a constant or anything below `heap_base` does nothing, so
   the language frees a reference slot without testing what it holds.
-  Freeing past the table traps, and unless `validation = off` (§12) so does
-  freeing a slot that isn't live (a double free), or a range that starts
-  below `heap_base` and reaches it. Under `validation = off` a double free
-  is undefined: the slot may be handed out twice.
+  Freeing a slot past the allocator's traps. Unless `validation = off`
+  (§12), so does freeing a slot that isn't live (a double free), or a range
+  that starts below `heap_base` and reaches it. Under `validation = off`
+  such a range is ignored whole, and a double free is undefined: the slot
+  may be handed out twice.
 * The glue's `tableLive()` counts the live slots, for leak tests.
 
 **Migrating a generator** from a language-defined table: drop the exports

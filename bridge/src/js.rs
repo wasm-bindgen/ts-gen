@@ -165,6 +165,8 @@ pub struct Glue<'a, 'b> {
     pub allocn: bool,
     /// Whether the glue allocates or frees slots of the language's table.
     pub talloc: bool,
+    /// Whether the glue hands the language slots it owns.
+    pub lang_slots: bool,
     /// The GC values the bridge module converts in and out of the
     /// language's table (`$B.c{i}`, `$B.d{i}`).
     pub convs: Vec<Repr>,
@@ -330,6 +332,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             nullable: HashSet::new(),
             allocn: false,
             talloc: false,
+            lang_slots: false,
             convs: Vec::new(),
             lang_exports: Vec::new(),
             mono_targs: HashMap::new(),
@@ -1627,6 +1630,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             }
             if e.refs > 0 {
                 g.talloc |= s == Space::Lang;
+                g.lang_slots |= s == Space::Lang;
                 b.line(format!(
                     "const x0 = n ? {}.talloc(n * {}, cx) : 0;",
                     s.js(),

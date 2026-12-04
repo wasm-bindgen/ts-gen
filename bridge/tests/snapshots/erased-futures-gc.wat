@@ -18,7 +18,8 @@
   ;; Makes room for the scratch stack up to `end`, and returns its limit:
   ;; the table allocator's records, or the memory's end.
   (func $sreserve (export "sreserve") (param $end i32) (result i32)
-    (if (i32.gt_u (local.get $end) (global.get $rb)) (then (call $rmove (local.get $end))))
+    (if (i32.gt_u (local.get $end) (global.get $rb))
+      (then (call $rmove (local.get $end))))
     (global.get $rb))
   (func $salloc (param $size i32) (param $align i32) (result i32)
     (local $p i32) (local $end i32)
@@ -46,23 +47,40 @@
   (global (export "heap_base") i32 (i32.const 132))
   (global $rb (mut i32) (i32.const 65536))
   (global $rlen (mut i32) (i32.const 0))
-  (func $rec (param $s i32) (result i32) (i32.add (global.get $rb) (i32.mul (local.get $s) (i32.const 12))))
-  ;; Moves the records up past `end`, the scratch stack's new end, growing
-  ;; the memory at least twofold. Only the allocator points into them, and
-  ;; it isn't running.
+  (global $tcap (mut i32) (i32.const 132))
+  (func $rec (param $s i32) (result i32)
+    (i32.add (global.get $rb) (i32.mul (local.get $s) (i32.const 12))))
+  ;; Moves the records up past `end`, the scratch stack's new end. Only the
+  ;; allocator points into them, and it isn't running. Each move copies
+  ;; them, so past 64 KiB of records the memory grows by up to twice their
+  ;; size more than it needs, or the memory's size if that's less, and by
+  ;; what it needs when that fails.
   (func $rmove (param $end i32)
-    (local $to i32)
-    (if (i32.gt_u (i32.add (local.get $end) (global.get $rlen)) (i32.shl (memory.size) (i32.const 16)))
+    (local $top i32) (local $pages i32) (local $need i32) (local $more i32) (local $to i64)
+    (local.set $top (i32.add (local.get $end) (global.get $rlen)))
+    (if (i32.lt_u (local.get $top) (local.get $end)) (then unreachable))
+    (local.set $pages (i32.add (i32.shr_u (local.get $top) (i32.const 16))
+      (i32.ne (i32.and (local.get $top) (i32.const 65535)) (i32.const 0))))
+    (if (i32.gt_u (local.get $pages) (memory.size))
       (then
-        (if (i32.eq (memory.grow
-              (select (memory.size)
-                (local.tee $to (i32.shr_u (i32.add (i32.sub (i32.add (local.get $end) (global.get $rlen)) (i32.shl (memory.size) (i32.const 16))) (i32.const 65535)) (i32.const 16)))
-                (i32.gt_u (memory.size) (local.get $to))))
-            (i32.const -1))
-          (then unreachable))))
-    (local.set $to (i32.sub (i32.shl (memory.size) (i32.const 16)) (global.get $rlen)))
-    (memory.copy (local.get $to) (global.get $rb) (global.get $rlen))
-    (global.set $rb (local.get $to)))
+        (local.set $need (i32.sub (local.get $pages) (memory.size)))
+        (local.set $more (local.get $need))
+        (if (i32.ge_u (global.get $rlen) (i32.const 65536))
+          (then
+            (local.set $more (i32.shr_u (global.get $rlen) (i32.const 15)))
+            (if (i32.gt_u (local.get $more) (memory.size)) (then (local.set $more (memory.size))))
+            (if (i32.lt_u (local.get $more) (local.get $need)) (then (local.set $more (local.get $need))))))
+        (if (i32.eq (memory.grow (local.get $more)) (i32.const -1))
+          (then
+            (if (i32.eq (local.get $more) (local.get $need)) (then unreachable))
+            (if (i32.eq (memory.grow (local.get $need)) (i32.const -1)) (then unreachable))))))
+    ;; The memory's end can be 4 GiB, past an `i32`.
+    (local.set $to (i64.sub (i64.shl (i64.extend_i32_u (memory.size)) (i64.const 16))
+      (i64.extend_i32_u (global.get $rlen))))
+    (if (i64.gt_u (local.get $to) (i64.const 0xfffffffc)) (then (local.set $to (i64.const 0xfffffffc))))
+    (if (i64.lt_u (local.get $to) (i64.extend_i32_u (local.get $end))) (then unreachable))
+    (memory.copy (i32.wrap_i64 (local.get $to)) (global.get $rb) (global.get $rlen))
+    (global.set $rb (i32.wrap_i64 (local.get $to))))
   (global $qhead (mut i32) (i32.const 0))
   (global $mask (mut i32) (i32.const 0))
   (global $tlive (mut i32) (i32.const 0))
@@ -110,7 +128,7 @@
             (call $set_tag (i32.sub (local.get $b) (i32.const 1)) (i32.const 0))
             (local.set $b (i32.sub (local.get $b) (local.get $t)))
             (call $unlink (local.get $b) (local.get $t))))))
-    (if (i32.lt_u (local.get $e) (table.size $tw))
+    (if (i32.lt_u (local.get $e) (global.get $tcap))
       (then
         (local.set $t (call $tag (local.get $e)))
         (if (i32.gt_s (local.get $t) (i32.const 0))
@@ -129,20 +147,24 @@
       (call $set_tag (local.get $s) (i32.const 0))
       (call $merge (local.get $s) (i32.add (local.get $s) (i32.const 1)))
       (br $l))))
-  ;; Grows the table by at least `n` slots, doubling it, and returns the
-  ;; free block at its end, which the new slots join.
+  ;; Grows the allocator's slots by at least `n`, doubling them, and
+  ;; returns the free block at their end, which the new slots join.
   (func $grow (param $n i32) (result i32)
-    (local $old i32) (local $end i32) (local $have i32)
-    (local.set $old (table.size $tw))
+    (local $old i32) (local $end i32)
+    (local.set $old (global.get $tcap))
     (local.set $end (i32.add (local.get $old)
       (select (local.get $n) (local.get $old) (i32.gt_u (local.get $n) (local.get $old)))))
     (if (i32.lt_u (local.get $end) (local.get $old)) (then unreachable))
-    (if (i32.eq (table.grow $tw (ref.null extern) (i32.sub (local.get $end) (local.get $old))) (i32.const -1))
-      (then unreachable))
-    ;; The records are at the end of `$m`, and the memory past them is
-    ;; zero, so they extend in place.
+    (if (i32.gt_u (local.get $end) (table.size $tw))
+      (then
+        (if (i32.eq (table.grow $tw (ref.null extern) (i32.sub (local.get $end) (table.size $tw))) (i32.const -1))
+          (then unreachable))))
+    ;; The records are the end of `$m`, and the memory past them is zero,
+    ;; so they extend in place.
     (global.set $rlen (i32.mul (local.get $end) (i32.const 12)))
+    (if (i32.lt_u (i32.add (global.get $rb) (global.get $rlen)) (global.get $rb)) (then unreachable))
     (call $mgrow (i32.add (global.get $rb) (global.get $rlen)))
+    (global.set $tcap (local.get $end))
     (call $merge (local.get $old) (local.get $end))
     (i32.sub (local.get $end) (call $tag (i32.sub (local.get $end) (i32.const 1)))))
   ;; Takes `n` slots from the end of the free block at `s`.
@@ -199,7 +221,7 @@
       (then
     (if (i32.ge_u (local.get $b) (i32.const 132))
       (then
-        (if (i32.ge_u (local.get $b) (table.size $tw)) (then unreachable))
+        (if (i32.ge_u (local.get $b) (global.get $tcap)) (then unreachable))
         (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $b) (i32.const 12))))
         (if (i32.ne (i32.load (local.get $a)) (i32.const -1)) (then unreachable))
         (table.set $tw (local.get $b) (ref.null extern))
@@ -214,7 +236,7 @@
       (then
         (if (i32.gt_u (local.get $n) (i32.sub (i32.const 132) (local.get $b))) (then unreachable)) (return)))
     (local.set $e (i32.add (local.get $b) (local.get $n)))
-    (if (i32.or (i32.lt_u (local.get $e) (local.get $b)) (i32.gt_u (local.get $e) (table.size $tw)))
+    (if (i32.or (i32.lt_u (local.get $e) (local.get $b)) (i32.gt_u (local.get $e) (global.get $tcap)))
       (then unreachable))
     (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $b) (i32.const 12))))
     (local.set $z (i32.add (global.get $rb) (i32.mul (local.get $e) (i32.const 12))))
@@ -262,7 +284,7 @@
     (local.set $v (table.get $tw (local.get $b)))
     (if (i32.ge_u (local.get $b) (i32.const 132))
       (then
-        (if (i32.ge_u (local.get $b) (table.size $tw)) (then unreachable))
+        (if (i32.ge_u (local.get $b) (global.get $tcap)) (then unreachable))
         (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $b) (i32.const 12))))
         (if (i32.ne (i32.load (local.get $a)) (i32.const -1)) (then unreachable))
         (table.set $tw (local.get $b) (ref.null extern))

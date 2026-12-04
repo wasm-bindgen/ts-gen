@@ -111,7 +111,9 @@ export function lang(instance, names = {}, live = tableLive) {
 // of its `memory`, where `rb` is `test:rb`, is the slot's tag (-1 live, -2
 // on the quick list, a free block's size at its first and last slot, 0
 // inside one), then `next` and `prev`; class `c`'s free list head is at
-// `rb + c * 4`. `live` is the set of slots the test holds.
+// `rb + c * 4`. The records cover `[0, test:tcap)` (`test:rlen` bytes, or
+// none), and the memory past them is zero. `live` is the set of slots the
+// test holds.
 export function checkTable(B, live) {
   const heap = B.heap_base.value;
   const rb = B["test:rb"].value;
@@ -119,8 +121,14 @@ export function checkTable(B, live) {
   const m = new Int32Array(B.memory.buffer);
   const am = m.subarray(rb >>> 2);
   const tab = B.ttable;
-  const size = tab.length;
-  assert.ok(rb + size * 12 <= B.memory.buffer.byteLength, "the records fit");
+  const size = B["test:tcap"].value;
+  const rlen = B["test:rlen"].value;
+  assert.ok(size <= tab.length);
+  assert.ok(rlen === 0 || rlen === size * 12, `${rlen} bytes of records for ${size} slots`);
+  const bytes = new Uint8Array(B.memory.buffer);
+  assert.ok(rb + rlen <= bytes.length, "the records fit");
+  const dirty = bytes.subarray(rb + rlen).findIndex((b) => b !== 0);
+  assert.equal(dirty, -1, `byte ${rb + rlen + dirty} past the records isn't zero`);
   const tag = (s) => am[s * 3];
   const blocks = new Map();
   let quick = 0;

@@ -499,7 +499,7 @@ impl<'a> Plan<'a> {
 }
 
 /// An import of the bridge's `tw:table` (§14): the table, a base, or the
-/// allocator, which `instantiate` always provides.
+/// allocator, which the bridge module defines when the language imports it.
 fn table_import(
     l: &Layouts<'_>,
     name: &str,
@@ -512,12 +512,16 @@ fn table_import(
             protocol::TABLE_TABLE,
             ImportKind::Table {
                 externref,
+                table64,
                 initial,
                 maximum,
             },
         ) => {
             if !externref {
                 return bad("the table holds `externref`");
+            }
+            if *table64 {
+                return bad("the table is 32-bit indexed, so its import can't be `table64`");
             }
             if maximum.is_some() {
                 return bad(

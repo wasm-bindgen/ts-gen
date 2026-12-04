@@ -131,7 +131,9 @@ pub fn generate_opts(
     let f = Forms::new(profile);
     let m = module::Module::read(language)?;
     let plan = Plan::new(&l, &m)?;
-    let warnings = warnings(&l, &plan);
+    let mut warnings = warnings(&l, &plan);
+    // Whether the language receives table slots it owns (§11).
+    let mut owned = false;
 
     let mut g = Glue::new(&l, &f, ir, libs);
     g.lang_exports = m.export_funcs.iter().map(|(n, _)| n.clone()).collect();
@@ -260,6 +262,7 @@ pub fn generate_opts(
         };
         // Under `refs = index` the language reaches it through slots (§13).
         let has_ref = |vs: &[ts_gen_abi::layout::ValType]| vs.iter().any(|v| l.lang_val(v) != *v);
+        owned |= index && (has_ref(&func.core.ty.results) || has_ref(&func.core.spill));
         let value = if index && (has_ref(&func.core.ty.params) || has_ref(&func.core.ty.results)) {
             let export = format!("ix{i}");
             match value.strip_prefix("$B.") {
@@ -298,6 +301,7 @@ pub fn generate_opts(
         let promising = entry::promising(&l, sig);
         // Under `refs = index`, JS reaches it through `x{slot}` (§13).
         let indexed = index && (l.lang_ty(&lang.ty) != lang.ty || promising);
+        owned |= index && lang.ty.params.iter().any(|v| v.is_ref());
         let mut slot = if gc {
             Some(w.entry(sig)?)
         } else if indexed {
@@ -374,6 +378,17 @@ pub fn generate_opts(
             && (i.name == protocol::TABLE_ALLOC || i.name == protocol::TABLE_FREE)
     });
     w.table_alloc = index || g.talloc || lang_allocs;
+    let frees = m
+        .imports
+        .iter()
+        .any(|i| i.module == protocol::TABLE && i.name == protocol::TABLE_FREE);
+    if (owned || g.lang_slots) && !frees {
+        warnings.push(format!(
+            "the language receives table slots it owns (IR.md §11), but doesn't import `(\"{}\", \"{}\")` to free them",
+            protocol::TABLE,
+            protocol::TABLE_FREE
+        ));
+    }
     let table_alloc = w.table_alloc;
     let js_string = w.js_string;
     let wat_src = w.finish();
@@ -762,13 +777,13 @@ fn spill_fits(
         refs <= room && nums <= wat::SPILL_NUMBERS
     };
     if !fits {
-        let (refs, nums) = if index {
-            (0, refs + nums)
+        let counts = if index {
+            format!("{} references and numbers", refs + nums)
         } else {
-            (refs, nums)
+            format!("{refs} references and {nums} numbers")
         };
         return Err(Error::Unsupported(format!(
-            "{}: {refs} references and {nums} numbers overflow the spill",
+            "{}: {counts} overflow the spill",
             what()
         )));
     }

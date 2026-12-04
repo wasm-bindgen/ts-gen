@@ -760,23 +760,23 @@ fn fixture(name: &str) {
     };
     std::fs::write(out.join("bridge.js"), &js).unwrap();
     let wasm = match read("introspect") {
-        Some(_) => wat::parse_str(
-            bridge
-                .wat
-                .replace(
-                    "(global $rb (mut i32)",
-                    "(global $rb (export \"test:rb\") (mut i32)",
-                )
-                .replace(
-                    "(global $qhead (mut i32)",
-                    "(global $qhead (export \"test:qhead\") (mut i32)",
-                )
-                .replace(
-                    "(global $mask (mut i32)",
-                    "(global $mask (export \"test:mask\") (mut i32)",
-                ),
-        )
-        .unwrap(),
+        Some(_) => {
+            let mut w = bridge.wat.clone();
+            for g in ["rb", "rlen", "tcap", "qhead", "mask"] {
+                w = w.replace(
+                    &format!("(global ${g} (mut i32)"),
+                    &format!("(global ${g} (export \"test:{g}\") (mut i32)"),
+                );
+            }
+            // A memory that can't grow past 32 pages, for the exact grow
+            // a records move falls back on.
+            let max = w.replace(
+                "(memory $m (export \"memory\") 1)",
+                "(memory $m (export \"memory\") 1 32)",
+            );
+            std::fs::write(out.join("bridge-max.wasm"), wat::parse_str(&max).unwrap()).unwrap();
+            wat::parse_str(&w).unwrap()
+        }
         None => bridge.wasm.clone(),
     };
     std::fs::write(out.join("bridge.wasm"), &wasm).unwrap();
@@ -866,6 +866,7 @@ fixtures! {
     single_sequences => "single-sequences",
     table_model => "table-model",
     table_scratch => "table-scratch",
+    table_stack => "table-stack",
     index_jspi => "index-jspi",
     index_legacy => "index-legacy",
     index_classes => "index-classes",
@@ -1029,6 +1030,9 @@ fn the_table_is_the_bridges() {
     assert!(err("(import \"tw:table\" \"table\" (table 1 funcref))")
         .contains("the table holds `externref`"));
     assert!(
+        err("(import \"tw:table\" \"table\" (table i64 1 externref))").contains("32-bit indexed")
+    );
+    assert!(
         err("(import \"tw:table\" \"heap_base\" (global (mut i32)))")
             .contains("a base is an immutable `i32` global")
     );
@@ -1043,6 +1047,22 @@ fn the_table_is_the_bridges() {
         err("(import \"tw:table\" \"table\" (table 132 1000 externref))")
             .contains("can't declare one")
     );
+    // A language handed slots it owns is warned when it can't free them.
+    let ir = text::parse("ir 1;\nclass R {}\nclass C { f(): R; }").unwrap();
+    let warned = |free: &str| {
+        let lang = format!(
+            "(module (import \"tw:js/global\" \"C#f()\" (func (param i32) (result i32))) {free})"
+        );
+        let p = Profile::parse("all-linear\nrefs = index").unwrap();
+        let b = ts_gen_bridge::generate(&ir, &p, &wat::parse_str(lang).unwrap()).unwrap();
+        b.warnings
+            .iter()
+            .any(|w| w.contains("doesn't import `(\"tw:table\", \"free\")`"))
+    };
+    assert!(warned(""));
+    assert!(!warned(
+        "(import \"tw:table\" \"free\" (func (param i32 i32)))"
+    ));
     for old in [
         "(table (export \"tw:table\") 132 externref)",
         "(func (export \"tw:table/alloc\") (param i32) (result i32) unreachable)",
@@ -1177,7 +1197,7 @@ fn spill_and_js_throws_need_their_settings() {
     assert_eq!(gen("all-linear\nresults = single"), Ok(()));
     assert!(gen("all-linear\nresults = single\nrefs = index")
         .unwrap_err()
-        .contains("65 numbers overflow the spill"));
+        .contains("65 references and numbers overflow the spill"));
 }
 
 #[test]

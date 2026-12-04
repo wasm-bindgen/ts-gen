@@ -17,9 +17,11 @@ use crate::{Error, Result};
 pub enum ImportKind {
     Func(FuncType),
     Tag(FuncType),
-    /// A table: whether its elements are `externref`, and its limits.
+    /// A table: whether its elements are `externref`, whether it's 64-bit
+    /// indexed, and its limits.
     Table {
         externref: bool,
+        table64: bool,
         initial: u64,
         maximum: Option<u64>,
     },
@@ -118,7 +120,8 @@ impl Module {
                 TypeRef::Func(t) | TypeRef::FuncExact(t) => read(t, ImportKind::Func),
                 TypeRef::Tag(t) => read(t.func_type_idx, ImportKind::Tag),
                 TypeRef::Table(t) => ImportKind::Table {
-                    externref: t.element_type == wasmparser::RefType::EXTERNREF && !t.table64,
+                    externref: t.element_type == wasmparser::RefType::EXTERNREF,
+                    table64: t.table64,
                     initial: t.initial,
                     maximum: t.maximum,
                 },
