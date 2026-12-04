@@ -973,6 +973,8 @@ declare class Sink { write(x: Whole): void; send(x: Generic): void; }
     let uses = "declare function whole(x: Whole): void;
 declare function nullable(x: Whole | null): void;
 declare function generic(x: Generic): void;
+declare function beside(x: Whole | Sink): void;
+declare function expanded(x: Generic | Blob): void;
 interface Bag { whole: Whole; generic: Generic; }
 ";
     let single = ir(&format!("{decls}{uses}"));
@@ -999,6 +1001,10 @@ interface Bag { whole: Whole; generic: Generic; }
                 "whole(x: Whole) throws;",
                 "nullable(x: Whole!) throws;",
                 "generic(x: union Generic) throws;",
+                "beside(x: Whole) throws;",
+                "beside(x: Sink) throws;",
+                "expanded(x: union Generic) throws;",
+                "expanded(x: Blob) throws;",
                 "  set whole(value: Whole);",
                 "  set generic(value: union Generic);",
             ],

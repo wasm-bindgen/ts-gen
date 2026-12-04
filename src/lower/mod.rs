@@ -357,23 +357,17 @@ impl Reads<'_> {
     }
 }
 
-/// Each `with` lib type's lib, arity and whether it's an interface, by its
-/// dotted path through the lib's namespaces (`Intl.DateTimeFormatOptions`).
-fn lib_types(libs: &[abi::Ir]) -> HashMap<String, (String, usize, bool)> {
-    fn walk(
-        lib: &str,
-        prefix: &str,
-        items: &[abi::Decl],
-        out: &mut HashMap<String, (String, usize, bool)>,
-    ) {
+/// A `with` lib type's lib, arity and kind, an enum's `None`.
+type LibType = (String, usize, Option<abi::ClassKind>);
+
+/// Each `with` lib type, by its dotted path through the lib's namespaces
+/// (`Intl.DateTimeFormatOptions`).
+fn lib_types(libs: &[abi::Ir]) -> HashMap<String, LibType> {
+    fn walk(lib: &str, prefix: &str, items: &[abi::Decl], out: &mut HashMap<String, LibType>) {
         for d in items {
-            let (ty, arity, interface) = match d {
-                abi::Decl::Class(c) => (
-                    &c.name,
-                    c.tparams.len(),
-                    c.kind == abi::ClassKind::Interface,
-                ),
-                abi::Decl::Enum(e) => (&e.name, 0, false),
+            let (ty, arity, kind) = match d {
+                abi::Decl::Class(c) => (&c.name, c.tparams.len(), Some(c.kind)),
+                abi::Decl::Enum(e) => (&e.name, 0, None),
                 abi::Decl::Namespace(n) => {
                     walk(lib, &format!("{prefix}{}.", n.name), &n.items, out);
                     continue;
@@ -381,7 +375,7 @@ fn lib_types(libs: &[abi::Ir]) -> HashMap<String, (String, usize, bool)> {
                 _ => continue,
             };
             out.entry(format!("{prefix}{ty}"))
-                .or_insert((lib.to_string(), arity, interface));
+                .or_insert((lib.to_string(), arity, kind));
         }
     }
     let mut out = HashMap::new();
@@ -527,8 +521,8 @@ pub(crate) struct Lowerer<'a> {
     records: indexmap::IndexSet<&'static str>,
     /// The key parameters of the signature being lowered as written.
     keyed: Vec<String>,
-    /// Each `with` lib type's lib, arity and whether it's an interface.
-    lib_types: HashMap<String, (String, usize, bool)>,
+    /// Each `with` lib type, by its dotted path.
+    lib_types: HashMap<String, LibType>,
     /// Each `with` lib string enum: its lib, dotted path and sorted literals.
     lib_literals: Vec<(String, String, Vec<String>)>,
     /// The `with` libs referenced.
