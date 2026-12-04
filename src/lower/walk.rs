@@ -3,17 +3,6 @@
 
 use ts_gen_abi::ir as abi;
 
-pub(super) fn enums(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Enum)) {
-    for d in items {
-        match d {
-            abi::Decl::Namespace(n) => enums(&mut n.items, f),
-            abi::Decl::Module(m) => enums(&mut m.items, f),
-            abi::Decl::Enum(e) => f(e),
-            abi::Decl::Class(_) | abi::Decl::Member(_) | abi::Decl::Alias(_) => {}
-        }
-    }
-}
-
 /// Each member, in classes and at any depth of containers.
 pub(super) fn members(items: &mut [abi::Decl], f: &mut impl FnMut(&mut abi::Member)) {
     for d in items {
