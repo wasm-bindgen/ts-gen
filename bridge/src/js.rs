@@ -230,6 +230,19 @@ fn bytes_of(v: &str, checked: bool) -> String {
     }
 }
 
+/// `v` as the subject of `("tw:unbox", u8[])`: any buffer as its bytes,
+/// validated or not (§11), and an empty as it is. Trusted, a `Uint8Array`
+/// is read as it is, without the cost of reading its `buffer`.
+fn unbox_bytes(v: &str, checked: bool) -> String {
+    match checked {
+        true => format!("{v} == null ? {v} : $bytes({v})"),
+        false => format!(
+            "{v} == null || {v} instanceof Uint8Array ? {v} : {}",
+            bytes_of(v, false)
+        ),
+    }
+}
+
 fn typed_array(s: Scalar) -> &'static str {
     match s {
         Scalar::I8 => "Int8Array",
@@ -2135,15 +2148,21 @@ impl<'a, 'b> Glue<'a, 'b> {
                 b.line("$array(v, \"Arr\");");
                 b.line("const i = w1_0 >>> 0;");
                 b.line("if (i >= v.length) throw new TypeError(\"an index out of range\");");
-                b.line("const e = v[i];");
-                let body = |g: &mut Self, b: &mut Body| {
-                    let m = Mode {
-                        checked: g.validation != Validation::Off,
-                        unbox: true,
-                        trusted: false,
-                    };
-                    g.lower(b, r, "e", m)
+                let m = Mode {
+                    checked: self.validation != Validation::Off,
+                    unbox: true,
+                    trusted: false,
                 };
+                match &r.kind {
+                    Kind::Vec {
+                        elem: Scalar::U8, ..
+                    } => {
+                        b.line("const x = v[i];");
+                        b.line(format!("const e = {};", unbox_bytes("x", m.checked)));
+                    }
+                    _ => b.line("const e = v[i];"),
+                }
+                let body = |g: &mut Self, b: &mut Body| g.lower(b, r, "e", m);
                 self.returning(&mut b, body)?;
                 return Ok(b.finish(&format!("function {name}(v, w1_0)")));
             }
@@ -2170,8 +2189,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                 let v = match &repr.kind {
                     Kind::Vec {
                         elem: Scalar::U8, ..
-                    } if m.checked => {
-                        b.line("const e = v == null ? v : $bytes(v);");
+                    } => {
+                        b.line(format!("const e = {};", unbox_bytes("v", m.checked)));
                         "e"
                     }
                     _ => "v",
