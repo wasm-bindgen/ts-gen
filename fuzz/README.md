@@ -18,6 +18,8 @@ A failure prints its oracle, its seed and its reduced input, and
 `just fuzz <oracle> --seed <n>` replays it. `just test` runs every oracle
 over a fixed range of seeds (`FUZZ_SEEDS` widens it), and CI fuzzes each
 change for four minutes.
+`just corpus` holds real declaration files to the same stages
+([Real corpora](#real-corpora)).
 
 | oracle | checks |
 |---|---|
@@ -161,6 +163,116 @@ An oracle is a `fn(&mut Source) -> Result<(), Failure>` listed in `ORACLES`.
 It calls `stage` with its input before the code under test, so a panic
 reports it. A bug an oracle finds is fixed with a test beside the code it
 was in, and the generator isn't narrowed around it.
+
+## Real corpora
+
+A generated case is small, and of the shapes its generator knows. The
+declarations people write are neither, so `just corpus` takes each of
+these through every stage of the pipeline, and CI does for each change:
+
+| corpus | is |
+|---|---|
+| `std` | `std/std.tw`, the lib IR the others are lowered against |
+| `workers-types` | `tests/fixtures/workers-types.d.ts`, `@cloudflare/workers-types` |
+| `worker` | `workers-types` beside a worker's own declarations, `fuzz/corpus/env.d.ts`, and what it gives JS, `fuzz/corpus/provides.d.ts` |
+| `dom` | `fuzz/corpus/typescript-7.0.2/lib.dom.d.ts` |
+
+`worker` is there for its `Env`: workers-types has type parameters of
+that name (`ExportedHandler<Env = unknown, …>`), and a worker declares
+an interface of it.
+
+```sh
+just corpus                         # every corpus, through every stage
+just corpus dom --stage shape,rust
+just corpus --list
+BLESS=1 just corpus                 # rewrite the ledger
+```
+
+A stage holds what its oracle holds of a generated case, by the oracle's
+own code:
+
+| stage | holds | as |
+|---|---|---|
+| `lower` | a `.d.ts` lowers without a panic, alone and against `std`, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal | `lower-total` |
+| `shape` | no declaration extends itself; a declaration's name is an identifier; every declaration is the source's, or is named by a member or by a declaration that is; a property with one setter is written as it's read, less the `?` | `lower-siblings`, for the last |
+| `json` | every member has a layout and the lowered JSON has no `"error"`, under each profile, by default and with `--strict-nullable` | `layout-total` |
+| `bridge` | a language module written from one member's lowered JSON links, for each member, and so does one written from all that link, under each profile | `names-link` |
+| `rust` | the Rust generator doesn't panic, by default and with `--experimental-generic-mono --fallible`, its output parses, and it skips nothing but for a listed reason | `rust-total` |
+
+The profiles are `all-gc`, `all-linear`, `all-host`, Kotlin's (`all-host,
+results = single, throws = js`) and Zena's (`all-gc, str = host`). `std`
+is an IR: its `lower` is the IR as it's checked in, and it has no `rust`.
+The `json` and `bridge` stages read the IR lowered against `std`, as a
+language's bindings are, and `rust` reads the `.d.ts` alone, as
+`ts-gen-wasm-bindgen` does.
+
+`shape` is what no generated case is large enough to break. A name is
+the source's when the `.d.ts` declares it, read by its words. A property
+the source writes as a `get` and a `set` takes the types it says, and a
+property of a union has a setter for each arm: the relation is of neither.
+
+Every gap is closed for the run, so no stage steps around a defect. What
+a stage finds wrong is a failure, and a profile's limit isn't one.
+
+### The ledger
+
+The failures known today are the lines of `fuzz/corpus/ledger.txt`:
+
+```text
+#340 dom shape default,strict,with-std,with-std-strict 1 CreateElementKind: an enum nothing names, which the source doesn't declare
+```
+
+A line has its issues, the corpus, the stage, the configurations the
+failure is found under alike, how many times, and its signature. The
+check passes when the stages find these lines and no other, as many
+times each. A failure with no line fails it, and so does a line nothing
+is found for, or found another number of times: a fix takes its lines
+out in the same change, and the ledger only shrinks.
+
+A signature is the member's key, or the declaration's path, and then
+the stage's message with the types it quotes left out (`about` of
+`names-link`); a skip of the Rust generator is its warning whole, which
+names the member. The member is there so that a new failure with a
+message the ledger has, in another member, isn't taken for a known one.
+The message is there so that a member which fails otherwise isn't
+either. The bridge stops at a member's first error, so a line is the
+first thing wrong with it, and a fix may leave the next.
+
+An issue is one a `Gap` of `src/gaps.rs` has, or a line of
+`fuzz/corpus/issues.txt`: a defect that real declarations reach and no
+generator writes. A defect with no issue yet is a `?word` there, and the
+check names those each time it passes. An issue no line cites, in that
+file, fails the check.
+
+`BLESS=1` rewrites the ledger from what the stages find. A line keeps
+its issues, and a failure that had none gets `?`, which fails the check
+until someone names its issue: blessing records a new failure, and
+doesn't accept it. `--close <issues>` closes those gaps alone and lists
+what is found, without the ledger, which is how a failure is told to be
+an issue's.
+
+### A stage that stops
+
+Every member goes through every stage, and nothing is left out of a
+corpus to keep one passing. A generator that panics on a corpus makes
+nothing of the rest of it. A line with the signature
+`isolate "<literal>" as "<other>"` says how the rest is reached: once
+the generator has panicked, the stage reads its output for the input
+with that string literal written as the other, and the line's count is
+the literals it wrote. The panic has its own line. With the panic fixed
+the lines are found no more, and go.
+
+### Time
+
+The bridge reads the whole IR for each module it's given, 40 ms of
+workers-types and 160 ms of `lib.dom.d.ts`, so a module per member is
+hours. Members share a module where they name the same exports: one
+then has no trampoline in company that it lacks alone, and links in the
+one as in the other. A module that doesn't link is split until the
+member the bridge refuses is alone, and its error is the one the ledger
+has. `--alone` gives every member a module to itself, to check that the
+two agree. The profiles are linked at once, and the Rust generator runs
+beside the other stages. `--jobs` is the threads, each core by default.
 
 ## Gaps
 

@@ -145,6 +145,11 @@ pub fn close(issues: &str) -> Result<Vec<&'static str>, String> {
     Ok(closed.map(|at| ABOUT[at].title).collect())
 }
 
+/// Whether `issue` is one a gap is for.
+pub(crate) fn tracked(issue: u32) -> bool {
+    ABOUT.iter().any(|gap| gap.issues.contains(&issue))
+}
+
 /// Closes each gap alone, in turn, and runs its oracles for `budget`. Gives
 /// `line` each gap with the failure that shows its defect, or with none:
 /// a step that is wider than its defect, a defect that is fixed, or one

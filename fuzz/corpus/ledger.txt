@@ -1,0 +1,112 @@
+// The known failures of the real corpora: see "Real corpora" in fuzz/README.md.
+#340 workers-types shape default,strict,with-std,with-std-strict 1 AiSearchKind: an enum nothing names, which the source doesn't declare
+#85 workers-types shape default,strict,with-std,with-std-strict 1 ConversionOptionsHtmlImages: an interface nothing names, which the source doesn't declare
+#340 workers-types shape default,strict,with-std,with-std-strict 1 EventListenerOrEventListenerObjectHandlerKind: an enum nothing names, which the source doesn't declare
+#340 workers-types shape default,strict,with-std,with-std-strict 1 HandlerKind: an enum nothing names, which the source doesn't declare
+#85 workers-types shape default,strict,with-std,with-std-strict 1 IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement: an interface nothing names, which the source doesn't declare
+#311 workers-types shape default,strict,with-std,with-std-strict 1 Promise{Value:String;Ms?:Number}: a declaration's name isn't an identifier
+#340 workers-types shape default,strict,with-std,with-std-strict 1 TKind: an enum nothing names, which the source doesn't declare
+#333 workers-types rust default,mono 1 `D1Response.error` (Get): the IR doesn't state the parse's reading; skipped
+#333 workers-types rust default,mono 2 `D1Response.error` (Set): the IR doesn't state the parse's reading; skipped
+#333 workers-types rust default,mono 1 `D1Result.error` (Set): the IR doesn't state the parse's reading; skipped
+#333 workers-types rust default,mono 1 `PartialKvNamespaceGetOptionsUndefined.type` (Get): the IR doesn't state the parse's reading; skipped
+#333 workers-types rust default,mono 2 `PartialKvNamespaceGetOptionsUndefined.type` (Set): the IR doesn't state the parse's reading; skipped
+#333 workers-types rust default,mono 1 `onmessage` (Variable): the IR doesn't state the parse's reading; skipped
+#340 worker shape default,strict,with-std,with-std-strict 1 AiSearchKind: an enum nothing names, which the source doesn't declare
+#85 worker shape default,strict,with-std,with-std-strict 1 ConversionOptionsHtmlImages: an interface nothing names, which the source doesn't declare
+#340 worker shape default,strict,with-std,with-std-strict 1 EventListenerOrEventListenerObjectHandlerKind: an enum nothing names, which the source doesn't declare
+#340 worker shape default,strict,with-std,with-std-strict 1 HandlerKind: an enum nothing names, which the source doesn't declare
+#85 worker shape default,strict,with-std,with-std-strict 1 IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement: an interface nothing names, which the source doesn't declare
+#311 worker shape default,strict,with-std,with-std-strict 1 Promise{Value:String;Ms?:Number}: a declaration's name isn't an identifier
+#340 worker shape default,strict,with-std,with-std-strict 1 TKind: an enum nothing names, which the source doesn't declare
+#333 worker rust default,mono 1 `D1Response.error` (Get): the IR doesn't state the parse's reading; skipped
+#333 worker rust default,mono 2 `D1Response.error` (Set): the IR doesn't state the parse's reading; skipped
+#333 worker rust default,mono 1 `D1Result.error` (Set): the IR doesn't state the parse's reading; skipped
+#333 worker rust default,mono 1 `PartialKvNamespaceGetOptionsUndefined.type` (Get): the IR doesn't state the parse's reading; skipped
+#333 worker rust default,mono 2 `PartialKvNamespaceGetOptionsUndefined.type` (Set): the IR doesn't state the parse's reading; skipped
+#333 worker rust default,mono 1 `onmessage` (Variable): the IR doesn't state the parse's reading; skipped
+#341 dom shape with-std,with-std-strict 1 BuiltinIteratorReturn: a class nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 CreateElementKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 DocumentCreateElementKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 DocumentListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 EventOrErrorEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 EventOrIDBVersionChangeEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 EventOrMediaKeyMessageEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 EventOrMessageEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 GlobalEventHandlersListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 HTMLAudioElementListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 HTMLBodyElementListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 HTMLVideoElementListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 IDBVersionChangeEventOrEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 MIDIInputListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 MediaRecorderListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 NavigationListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 OfflineAudioContextListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 PaymentRequestListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 RTCDataChannelListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 RTCErrorEventOrEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 RTCPeerConnectionListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 SpeechSynthesisUtteranceListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 TaskPriorityChangeEventOrEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 TrackEventOrEvent: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 WebSocketListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 WindowEventHandlersListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 WindowListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 WorkerListenerKind: an enum nothing names, which the source doesn't declare
+#340 dom shape default,strict,with-std,with-std-strict 1 XMLHttpRequestListenerKind: an enum nothing names, which the source doesn't declare
+#320,#325 dom rust default,mono 1 `AudioData.copyTo`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `AudioDecoderConfig.description` (Get): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 2 `AudioDecoderConfig.description` (Set): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `Document.createElementNS`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `Document.createEvent`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `Document.defaultView` (Get): the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `Element.closest`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `EncodedAudioChunk.copyTo`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `EncodedAudioChunkInit.data` (Get): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 2 `EncodedAudioChunkInit.data` (Set): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `EncodedVideoChunk.copyTo`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `EncodedVideoChunkInit.data` (Get): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 2 `EncodedVideoChunkInit.data` (Set): the IR doesn't state the parse's reading; skipped
+#325 dom rust default 1 `FontFace.FontFace`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `FormData.append`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `FormData.set`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `GPUQueue.writeBuffer`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `GPUQueue.writeTexture`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `HTMLCanvasElement.getContext`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `Highlight.Highlight`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `OffscreenCanvas.getContext`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `PaymentRequest.show`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `PaymentRequestUpdateEvent.updateWith`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `ReadableStream.getReader`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `ReadableStreamBYOBReader.read`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `ReadableStreamDefaultReader.read`: the IR doesn't state the parse's reading; skipped
+#300 dom rust default,mono 1 `StorageEvent.initStorageEvent`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `SubtleCrypto.exportKey`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `SubtleCrypto.generateKey`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `TextDecoder.decode`: the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 1 `Transformer.readableType` (Get): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 2 `Transformer.readableType` (Set): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 1 `Transformer.writableType` (Get): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 2 `Transformer.writableType` (Set): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `UnderlyingByteSource.pull` (Get): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 2 `UnderlyingByteSource.pull` (Set): the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `UnderlyingDefaultSource.pull` (Get): the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 2 `UnderlyingDefaultSource.pull` (Set): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 1 `UnderlyingDefaultSource.type` (Get): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 2 `UnderlyingDefaultSource.type` (Set): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 1 `UnderlyingSink.type` (Get): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 2 `UnderlyingSink.type` (Set): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `VideoDecoderConfig.description` (Get): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 2 `VideoDecoderConfig.description` (Set): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `VideoFrame.VideoFrame`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `VideoFrame.copyTo`: the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 1 `WebAssembly.ValueTypeMap.v128` (Get): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 2 `WebAssembly.ValueTypeMap.v128` (Set): the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `WebAssembly.compileStreaming`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 1 `WebAssembly.instantiateStreaming`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `WebGL2RenderingContextOverloads.bufferData`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `WebGL2RenderingContextOverloads.bufferSubData`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `WebGLRenderingContextOverloads.bufferData`: the IR doesn't state the parse's reading; skipped
+#320,#325 dom rust default,mono 1 `WebGLRenderingContextOverloads.bufferSubData`: the IR doesn't state the parse's reading; skipped
+#325 dom rust default,mono 2 `WriteParams.data` (Set): the IR doesn't state the parse's reading; skipped
+#333 dom rust default,mono 1 `name` (Variable): the IR doesn't state the parse's reading; skipped
