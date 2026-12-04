@@ -6,7 +6,7 @@
 //! types. Type paths are printed resolved, so a key never depends on where
 //! the member is written.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -21,6 +21,8 @@ pub struct Keys<'a> {
     pub symbols: Symbols<'a>,
     /// The aliases [`Keys::ty`] is spelling the expansion of.
     expanding: RefCell<Vec<Path>>,
+    /// Whether [`Keys::ty`] is spelling a [`Keys::name`].
+    naming: Cell<bool>,
 }
 
 /// Whether the language imports a member or exports it.
@@ -150,6 +152,7 @@ impl<'a> Keys<'a> {
             libs: libs.to_vec(),
             symbols: Symbols::with_libs(ir, libs),
             expanding: RefCell::new(Vec::new()),
+            naming: Cell::new(false),
         }
     }
 
@@ -321,6 +324,7 @@ impl<'a> Keys<'a> {
             Type::Lit(l) => spaceless(text::print_type(&Type::Lit(l.clone()))),
             Type::Index(m, k) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
             Type::Named(r) => {
+                let mut erased = None;
                 if let Some((alias, t)) = self.symbols.unfold(r, cx) {
                     if !self.expanding.borrow().contains(&alias) {
                         self.expanding.borrow_mut().push(alias);
@@ -328,7 +332,11 @@ impl<'a> Keys<'a> {
                         self.expanding.borrow_mut().pop();
                         return s;
                     }
+                    if self.naming.get() {
+                        erased = self.symbols.grown(r, cx);
+                    }
                 }
+                let r = erased.as_ref().unwrap_or(r);
                 let mut s = as_type(self.path(&r.path, cx));
                 if !r.args.is_empty() {
                     let _ = write!(s, "<{}>", self.list(&r.args, cx));
@@ -336,6 +344,16 @@ impl<'a> Keys<'a> {
                 s
             }
         }
+    }
+
+    /// A type as its operations name it (§13): [`Keys::ty`], but that the
+    /// back-edge of an alias whose recursion grows spells as its erased
+    /// reading, each type parameter `Any`. A key spells it as written.
+    pub fn name(&self, t: &Type, cx: &Context<'_>) -> String {
+        let was = self.naming.replace(true);
+        let s = self.ty(t, cx);
+        self.naming.set(was);
+        s
     }
 
     /// A member's key (§6). `owner` is the full path of the enclosing class,

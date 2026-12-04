@@ -907,14 +907,31 @@ impl<'a> Layouts<'a> {
     }
 
     fn lower(&self, t: &Type, cx: &Context<'_>, flow: Flow) -> Result<Repr> {
-        let ty = self.keys.ty(t, cx);
+        let kind = self.kind(t, cx, flow, false)?;
+        let (_, undefined, null) = self.empties(t, cx);
+        // A back-edge is named as what it stands for, under its empties:
+        // the erased reading, where the recursion grows (§13).
+        let stands = match &kind {
+            Kind::Rec { ty, .. } => {
+                let mut back = (**ty).clone();
+                if undefined {
+                    back = Type::optional(back, false);
+                }
+                if null {
+                    back = Type::optional(back, true);
+                }
+                Some(back)
+            }
+            _ => None,
+        };
+        let global = Context::default();
+        let (t, cx) = stands.as_ref().map_or((t, cx), |t| (t, &global));
+        let ty = self.keys.name(t, cx);
         // An alias can drop its argument, and a type parameter with it.
         let erased = self
             .erasure(t, cx)
-            .map(|t| self.keys.ty(&t, cx))
+            .map(|t| self.keys.name(&t, cx))
             .filter(|erased| *erased != ty);
-        let kind = self.kind(t, cx, flow, false)?;
-        let (_, undefined, null) = self.empties(t, cx);
         Ok(Repr {
             ty,
             erased,
@@ -1129,6 +1146,9 @@ impl<'a> Layouts<'a> {
                         .find(|(a, _)| *a == alias)
                         .map(|e| e.1);
                     if let Some(at) = at {
+                        // Where the recursion grows, the erased reading.
+                        let erased = self.keys.symbols.grown(r, cx).map(Type::Named);
+                        let t = erased.as_ref().unwrap_or(t);
                         return self.back_edge(t, cx, flow, nullable, at);
                     }
                     self.unfolding.borrow_mut().push((alias, self.fns.get()));
@@ -1352,7 +1372,7 @@ impl<'a> Layouts<'a> {
     /// that of the enum they make (§8).
     fn union_layout(&self, arms: &[Type], cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
         let symbols = &self.keys.symbols;
-        let path = self.keys.ty(&Type::Union(arms.to_vec()), cx);
+        let path = self.keys.name(&Type::Union(arms.to_vec()), cx);
         let failed = |e: String| Error::Invalid(format!("`{path}`: {e}"));
         let decl = crate::union::decl(arms).map_err(failed)?;
         let flat = enums::flatten_union(symbols, &decl, cx)

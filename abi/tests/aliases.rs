@@ -4,7 +4,7 @@
 
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::Keys;
-use ts_gen_abi::layout::{Flow, Kind, Layouts};
+use ts_gen_abi::layout::{Flow, Kind, Layouts, ValType};
 use ts_gen_abi::profile::Profile;
 use ts_gen_abi::resolve::{Context, Location};
 use ts_gen_abi::text;
@@ -113,6 +113,45 @@ fn a_back_edge_lays_out_afresh() {
     assert_eq!(l.wire(back).unwrap(), l.wire(&again).unwrap());
 }
 
+/// The function types the last member's first parameter reaches through
+/// its first parameter's back-edges. `"recs"` and the bridge list them
+/// all, so they have to end.
+fn reached(src: &str) -> Vec<String> {
+    let ir = parse(src);
+    assert_eq!(errors(src), Vec::<String>::new(), "{src}");
+    let p = Profile::parse("all-gc").unwrap();
+    let l = Layouts::new(&ir, &p);
+    let Some(Decl::Member(m)) = ir.items.last() else {
+        panic!("{src}")
+    };
+    let cx = Context::default();
+    let mut r = l.repr(&m.params[0].ty, &cx, Flow::ToLang).unwrap();
+    let mut seen = Vec::new();
+    while !seen.contains(&r.ty) {
+        assert!(seen.len() < 8, "{src}: no end to {seen:?}");
+        seen.push(r.ty.clone());
+        let Kind::Fn { sig, .. } = &r.kind else {
+            panic!("{r:?}")
+        };
+        r = l.rec(&sig.params[0]).unwrap();
+    }
+    seen
+}
+
+#[test]
+fn back_edges_reach_finitely_many_types() {
+    let next = reached("type Next<T> = fn(Next<T>, T);\nnext(n: Next<f64>);");
+    assert_eq!(next, ["fn(Next<f64>,f64)"]);
+    let flip = reached("type Flip<A, B> = fn(Flip<B, A>);\nflip(f: Flip<str, f64>);");
+    assert_eq!(flip, ["fn(Flip<f64,str>)", "fn(Flip<str,f64>)"]);
+    let grow = reached("type Grow<T> = fn(Grow<arr<T>>);\ngrow(g: Grow<str>);");
+    assert_eq!(grow, ["fn(Grow<Any>)"]);
+    let ab = reached("type A<T> = fn(B<arr<T>>);\ntype B<T> = fn(A<T>);\nab(a: A<str>);");
+    assert_eq!(ab, ["fn(fn(A<Any>))", "fn(fn(B<Any>))"]);
+    let feed = reached("type Feed<T> = fn(Feed<arr<T>>, T);\nfeed(f: Feed<str>);");
+    assert_eq!(feed, ["fn(Feed<Any>,str)", "fn(Feed<Any>,Any)"]);
+}
+
 /// The aliases whose recursion grows (§3).
 fn grows(src: &str) -> Vec<String> {
     let ir = parse(src);
@@ -178,6 +217,115 @@ fn a_recursion_cycles_or_grows() {
         grows("type Grow<T> = fn(Grow<arr<T>>);\ntype H<T> = fn(Grow<T>, H<T>);"),
         ["Grow"]
     );
+}
+
+/// A reference to a growing alias is its instantiation, and its
+/// back-edge the erased reading (§13): each type parameter `Any`, under a
+/// key that spells the reference.
+#[test]
+fn a_growing_back_edge_reads_erased() {
+    let src = "type Grow<T> = fn(Grow<arr<T>>);
+type Feed<T> = fn(T, Feed<arr<T>>?) -> T;
+type Next<T> = fn(Next<T>, T) -> T;
+type Held<T> = fn(Grow<T>, Held<T>);
+grow(g: Grow<f64>, again: Grow<arr<f64>>);
+feed(f: Feed<f64>): Feed<str>;
+next(n: Next<f64>);
+held(h: Held<f64>, a: arr<Grow<str>>);
+";
+    assert_eq!(errors(src), Vec::<String>::new());
+    assert_eq!(
+        keys(src),
+        [
+            "grow(fn(Grow<arr<f64>>),fn(Grow<arr<arr<f64>>>))",
+            "feed(fn(f64,Feed<arr<f64>>?)->f64)",
+            "next(fn(Next<f64>,f64)->f64)",
+            "held(fn(fn(Grow<arr<f64>>),Held<f64>),arr<fn(Grow<arr<str>>)>)",
+        ]
+    );
+    let ir = parse(src);
+    let p = Profile::parse("all-linear").unwrap();
+    let l = Layouts::new(&ir, &p);
+    let members = l.keys.members();
+    let names = |i: usize| {
+        let sig = l.member(&members[i], &[]).unwrap();
+        let all = sig.params.iter().chain(&sig.results);
+        all.map(|p| p.repr.name().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(names(0), ["fn(Grow<Any>)", "fn(Grow<Any>)"]);
+    assert_eq!(
+        names(1),
+        ["fn(f64,Feed<Any>?)->f64", "fn(str,Feed<Any>?)->str"]
+    );
+    assert_eq!(names(2), ["fn(Next<f64>,f64)->f64"]);
+    assert_eq!(
+        names(3),
+        ["fn(fn(Grow<Any>),Held<f64>)", "arr<fn(Grow<Any>)>"]
+    );
+    // The instantiation's own values are typed, and the back-edge's are
+    // boxes: it is the one function type, whose back-edge is itself.
+    let feed = &l.member(&members[1], &[]).unwrap().params[0].repr;
+    let Kind::Fn { sig, .. } = &feed.kind else {
+        panic!("{feed:?}")
+    };
+    let back = &sig.params[1];
+    assert_eq!(back.ty, "(fn(Any,Feed<Any>?)->Any)?");
+    assert_eq!(back.fn_name(), "fn(Any,Feed<Any>?)->Any");
+    let Kind::Fn { sig, .. } = l.rec(back).unwrap().kind else {
+        panic!("{back:?}")
+    };
+    assert_eq!(sig.params[1].ty, back.ty);
+    assert_eq!(l.wire(&sig.params[0]).unwrap(), [ValType::EXTERNREF]);
+    let core = |r| l.fn_op(r).unwrap().core().to_string();
+    assert_eq!(core(feed), "(i32, f64, externref) -> (f64)");
+    assert_eq!(core(back), "(externref, externref, i32) -> (externref)");
+    // An operation is laid out from its name: the erased one, and an
+    // instantiation spelled as a key spells it, a level further.
+    for (name, nested) in [
+        ("fn(Any,Feed<Any>?)->Any", "fn(Any,Feed<Any>?)->Any"),
+        ("fn(f64,Feed<Any>?)->f64", "fn(Any,Feed<Any>?)->Any"),
+        (
+            "fn(f64,Feed<arr<f64>>?)->f64",
+            "fn(arr<f64>,Feed<Any>?)->arr<f64>",
+        ),
+    ] {
+        let Type::Fn(f) = text::parse_type(name).unwrap() else {
+            panic!("{name}")
+        };
+        let sig = l.call_import(&f, &Context::default()).unwrap();
+        assert_eq!(sig.params[2].repr.fn_name(), nested, "{name}");
+    }
+}
+
+/// A union is laid out from its name too (§8), so its name spells a
+/// growing back-edge as its arm's does.
+#[test]
+fn a_union_names_a_growing_back_edge_erased() {
+    let src = "type Grow<T> = fn(Grow<arr<T>>);
+type Feed<T> = fn(Feed<arr<T>> | str);
+pick(x: str | Grow<f64>, f: Feed<f64>);
+";
+    assert_eq!(errors(src), Vec::<String>::new());
+    assert_eq!(
+        keys(src),
+        ["pick(str|fn(Grow<arr<f64>>),fn(Feed<arr<f64>>|str))"]
+    );
+    let ir = parse(src);
+    let p = Profile::parse("all-linear").unwrap();
+    let l = Layouts::new(&ir, &p);
+    let sig = l.member(&l.keys.members()[0], &[]).unwrap();
+    let named = |r: &ts_gen_abi::layout::Repr| {
+        let Kind::Enum { layout, .. } = &r.kind else {
+            panic!("{r:?}")
+        };
+        assert_eq!(layout.path, r.ty);
+        layout.path.clone()
+    };
+    assert_eq!(named(&sig.params[0].repr), "str|fn(Grow<Any>)");
+    let Kind::Fn { sig: feed, .. } = &sig.params[1].repr.kind else {
+        panic!("{sig:?}")
+    };
+    assert_eq!(named(&feed.params[0]), "fn(Feed<Any>|str)|str");
 }
 
 #[test]

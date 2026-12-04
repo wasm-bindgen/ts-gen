@@ -24,7 +24,8 @@
 //! `"recs"` by its `"ty"`, with `"name"` for a generator that declares it
 //! by name. A function type's `"fn"` is the type as its operations and its
 //! `"recs"` entry name it: its `"ty"` without the empties of where it
-//! stands.
+//! stands. Where the recursion grows (§13: the alias's `"grows"`), what
+//! recurs is the alias's erased reading, whatever the arguments written.
 //!
 //! A type parameter names nothing outside its member, so the protocol
 //! operations of a type that names one are its erasure's (§13): a box's
@@ -667,6 +668,7 @@ fn walk_decls<'a>(
                         .set("tparams", Json::Arr(tparams))
                         .set("type", Json::str(l.keys.ty(&this, &acx)))
                         .set("recursive", Json::Bool(l.keys.symbols.recursive(&at)))
+                        .set("grows", Json::Bool(l.keys.symbols.grows(&at)))
                         .set(
                             "repr",
                             match a.tparams.is_empty() {
