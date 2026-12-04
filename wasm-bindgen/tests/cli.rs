@@ -41,7 +41,20 @@ fn ir_options_do_not_apply() {
 }
 
 #[test]
-fn an_ir_input_is_rejected() {
-    let e = error(&["--input", "api.tw", "--output", "out.rs"]);
-    assert!(e.contains("reads .d.ts files, not the IR (api.tw)"), "{e}");
+fn an_ir_input_generates() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("generator-cli-ir");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("api.tw"), "ir 1;\n\nf() throws;\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_ts-gen-wasm-bindgen"))
+        .current_dir(&dir)
+        .args(["--input", "api.tw", "--output", "out.rs"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let rust = std::fs::read_to_string(dir.join("out.rs")).unwrap();
+    assert!(rust.contains("pub fn f()"), "{rust}");
 }

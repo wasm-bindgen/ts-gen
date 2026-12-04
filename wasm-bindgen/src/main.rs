@@ -224,15 +224,10 @@ impl From<PromiseReturns> for ts_gen_wasm_bindgen::PromiseReturns {
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    if let Some(ir) = cli
-        .input
-        .iter()
-        .find(|p| p.extension().is_some_and(|e| e == "tw"))
-    {
-        bail!(
-            "ts-gen-wasm-bindgen reads .d.ts files, not the IR ({})",
-            ir.display()
-        );
+    if let [path] = &cli.input[..] {
+        if path.extension().is_some_and(|e| e == "tw") {
+            return from_ir(&cli, path);
+        }
     }
 
     if let Some(flag) = cli.ir.given() {
@@ -321,6 +316,89 @@ fn main() -> Result<()> {
     eprintln!("[ts-gen] Wrote {}", output.display());
     eprintln!("[ts-gen] Done");
 
+    Ok(())
+}
+
+/// Generate from an IR alone: `path`, and beside it `<stem>.keyed.tw` with
+/// its keys as written, when there is one.
+fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
+    let dts_only = [
+        ("--annotate", !cli.annotate.is_empty()),
+        ("--attr", !cli.attr.is_empty()),
+        ("--strict-nullable", cli.strict_nullable),
+    ];
+    if let Some((flag, _)) = dts_only.iter().find(|(_, given)| *given) {
+        bail!("{flag} applies to .d.ts input, and the input is an IR");
+    }
+    let read = |path: &std::path::Path| -> Result<ts_gen_abi::ir::Ir> {
+        let src = std::fs::read_to_string(path)
+            .with_context(|| format!("Failed to read {}", path.display()))?;
+        ts_gen_abi::text::parse(&src).map_err(|e| anyhow!("{}: {e}", path.display()))
+    };
+    let ir = read(path)?;
+    let keyed = path.with_extension("keyed.tw");
+    let keyed = keyed.is_file().then(|| read(&keyed)).transpose()?;
+    let modules: Vec<&str> = ir
+        .items
+        .iter()
+        .filter_map(|d| match d {
+            ts_gen_abi::ir::Decl::Module(m) => Some(m.spec.as_str()),
+            _ => None,
+        })
+        .collect();
+    // The IR's globals are one root, which any file names.
+    let globals =
+        || ts_gen_wasm_bindgen::ExportSpec::File(ts_gen_wasm_bindgen::model::GLOBALS.into());
+    let mut exports = std::collections::HashSet::new();
+    for spec in &cli.export {
+        if PathBuf::from(spec).exists() {
+            exports.insert(globals());
+        } else if !modules.contains(&spec.as_str())
+            && cli.lib_name.as_deref() != Some(spec.as_str())
+            && is_declaration_name(spec)
+        {
+            exports.insert(ts_gen_wasm_bindgen::ExportSpec::Decl(spec.clone()));
+        } else {
+            exports.insert(ts_gen_wasm_bindgen::ExportSpec::Module(spec.clone()));
+        }
+    }
+    if cli.export.is_empty() {
+        exports.insert(globals());
+    }
+    let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
+        .errors_as_error(cli.errors_as_error)
+        .fallible(cli.fallible)
+        .promise_returns(cli.promise_returns.into())
+        .experimental_generic_mono(cli.experimental_generic_mono)
+        .exports(exports);
+    if let Some(path) = &cli.error_type {
+        options = options.error_type(path);
+    }
+    if let Some(name) = &cli.error_enum {
+        options = options.error_enum(name);
+    }
+    let (rust_source, diagnostics) = ts_gen_wasm_bindgen::generate_from_ir(
+        ir,
+        keyed,
+        cli.lib_name.as_deref(),
+        |externals| {
+            if cli.no_web_sys {
+                externals.clear_defaults();
+            }
+            for mapping in &cli.external {
+                externals.add_mappings(mapping);
+            }
+        },
+        &options,
+    )?;
+    diagnostics.emit();
+    if let Some(parent) = cli.output.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("Failed to create directory: {}", parent.display()))?;
+    }
+    std::fs::write(&cli.output, &rust_source)
+        .with_context(|| format!("Failed to write {}", cli.output.display()))?;
+    eprintln!("[ts-gen] Wrote {}", cli.output.display());
     Ok(())
 }
 

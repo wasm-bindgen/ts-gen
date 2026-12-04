@@ -1196,6 +1196,7 @@ dependencies = [
  "syn 2.0.117",
  "ts-gen",
  "ts-gen-abi",
+ "ts-gen-model",
 ]
 
 [[package]]

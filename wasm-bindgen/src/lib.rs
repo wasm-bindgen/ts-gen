@@ -16,6 +16,7 @@ pub(crate) mod inline_wrappers;
 mod ir_callables;
 mod ir_types;
 pub(crate) mod keyed;
+pub mod model;
 pub(crate) mod null_arms;
 pub mod signatures;
 pub mod subtyping;
@@ -421,8 +422,6 @@ fn generate_tokens(
     gctx: &ts_gen::context::GlobalContext,
     options: &GenerateOptions,
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
-    let surface = surface::Surface::build(module, gctx, options);
-    let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
     // The input's lib types resolve against std (`with std`).
     let opts = ts_gen::lower::Options {
         with: vec![std_ir().clone()],
@@ -431,6 +430,50 @@ fn generate_tokens(
         ..Default::default()
     };
     let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
+    let opts = ts_gen::lower::Options {
+        with: vec![std_ir().clone()],
+        strict_nullable: options.strict_nullable,
+        ..Default::default()
+    };
+    let keyed = ts_gen::lower::lower_with(module, gctx, &opts).ir;
+    tokens_from(module, gctx, lowered, keyed, options)
+}
+
+/// Generate Rust source from an IR alone: `ir` as an erasing reading has
+/// its keys, and `keyed` with them as written (`ir` itself when absent).
+/// `externals` sets up the external map.
+pub fn generate_from_ir(
+    ir: ts_gen_abi::ir::Ir,
+    keyed: Option<ts_gen_abi::ir::Ir>,
+    lib_name: Option<&str>,
+    externals: impl FnOnce(&mut ts_gen::external_map::ExternalMap),
+    options: &GenerateOptions,
+) -> anyhow::Result<(String, DiagnosticCollector)> {
+    let mut model = model::build(&ir, &[std_ir()], lib_name);
+    externals(&mut model.gctx.external_map);
+    let keyed = keyed.unwrap_or_else(|| ir.clone());
+    let lowered = ts_gen::lower::Lowered {
+        ir,
+        diagnostics: Vec::new(),
+        unlowered: Vec::new(),
+        ignored_tags: Vec::new(),
+        locations: model.locations,
+        alias_enums: HashSet::new(),
+        numbered: HashMap::new(),
+    };
+    let (tokens, diagnostics) = tokens_from(&model.module, &model.gctx, lowered, keyed, options)?;
+    Ok((format_tokens(tokens, options)?, diagnostics))
+}
+
+fn tokens_from(
+    module: &Module,
+    gctx: &ts_gen::context::GlobalContext,
+    lowered: ts_gen::lower::Lowered,
+    keyed: ts_gen_abi::ir::Ir,
+    options: &GenerateOptions,
+) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
+    let surface = surface::Surface::build(module, gctx, options);
+    let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
     for ignored in &lowered.ignored_tags {
         cgctx.warn(ignored.as_str());
     }
@@ -439,12 +482,6 @@ fn generate_tokens(
         ir.monomorphize();
     }
     cgctx.ir = Some(ir);
-    let opts = ts_gen::lower::Options {
-        with: vec![std_ir().clone()],
-        strict_nullable: options.strict_nullable,
-        ..Default::default()
-    };
-    let keyed = ts_gen::lower::lower_with(module, gctx, &opts).ir;
     cgctx.keyed = Some(keyed::Keyed::new(keyed, vec![std_ir()], surface.emitted()));
     let cgctx = cgctx;
 

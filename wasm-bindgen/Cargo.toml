@@ -30,6 +30,7 @@ quote = "1"
 syn = { version = "2", features = ["full", "extra-traits", "printing"] }
 ts-gen = { workspace = true }
 ts-gen-abi = { path = "../abi", version = "0.1.0" }
+ts-gen-model = { path = "../model", version = "0.1.0" }
 
 [dev-dependencies]
 similar = "2"
