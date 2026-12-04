@@ -322,11 +322,12 @@ a recursive alias, to an alias of the same recursion: itself, or one it
 reaches and is reached by. Expand the other aliases its arguments name.
 A type parameter `P` of the alias the reference is written in **feeds**
 the parameter `Q` of the alias it names when `P` appears in the argument
-given for `Q`. It feeds it **nested** when it appears there inside
-another type: an array, a tuple, a function type, a union or a type
-argument. An argument that is `P` itself, under any empties, isn't
-nested. The recursion grows when a chain of feeds leads from a parameter
-back to itself, and one of them is nested:
+given for `Q`, or in the default that stands for it. It feeds it
+**nested** when it appears there inside another type: an array, a tuple,
+a function type, a union or a type argument. An argument that is `P`
+itself, under any empties, isn't nested. The recursion, every alias of
+it, grows when a chain of feeds leads from a parameter back to itself,
+and one of them is nested:
 
 | aliases | feeds | |
 |---|---|---|
@@ -339,8 +340,9 @@ back to itself, and one of them is nested:
 A key is finite in both: it spells a back-edge by its path and arguments
 and stops there, so `grow(g: Grow<f64>)` is `grow(fn(Grow<arr<f64>>))`.
 What has no end is the function types a value of a growing alias
-reaches, each with operations of its own (§18). An erased consumer reads
-them as one function type, and a mono consumer can't bind them
+reaches, each with operations of its own (§18). Each is finite, so only
+listing them all is not: a layout stops at the back-edge, which stands
+for one function type whatever its arguments
 ([§13](#recursion-that-grows)).
 
 The producer declares every TypeScript alias where it's written, with its
@@ -2260,31 +2262,47 @@ enumerates them.
 
 ### Recursion that grows
 
-An alias whose recursion grows ([§3](#type-aliases)) is valid IR that
-only erasure binds: from `Grow<f64>`, with
-`type Grow<T> = fn(Grow<arr<T>>);`, the function types a value reaches
-have no end.
+From `Grow<f64>`, with `type Grow<T> = fn(Grow<arr<T>>);`, the function
+types a value reaches have no end ([§3](#type-aliases)). Each has a
+finite layout and operations of its own, so what has no end is only the
+list of them. Nothing makes that list: a layout stops at the back-edge.
 
-* **Erased**, the alias is one function type whatever its arguments.
-  Every reference to it, a back-edge too, reads with each of the alias's
-  type parameters `Any`: `Grow<f64>` and `Grow<arr<f64>>` are both
-  `Grow<Any>`, which is `fn(Grow<Any>)`. It has one set of operations
-  (§18), under that spelling: the trampoline `tw:call:fn(Grow<Any>)`,
-  and `("tw:call", "fn(Grow<Any>)")`. A value typed by one of its
-  parameters is a box there, as any erased `T` is:
-  `type Feed<T> = fn(T, Feed<arr<T>>);` is `fn(Any,Feed<Any>)`.
-* A member's key doesn't change. It spells the reference as written,
-  `grow(fn(Grow<arr<f64>>))`, and its wire is a function value's.
-* **Mono**, each instantiation would have operations of its own, and
-  they have no end. A mono consumer can't bind the alias, and reports it
-  where it would enumerate the instantiations: a generator at each
-  member that names it, which it leaves out, and the bridge at an import
-  of a per-instantiation operation (`("tw:call", "fn(Grow<arr<f64>>)")`).
-* The erased operations are the alias's whole ABI: the bridge provides
-  no others, and the lowered JSON lays the alias out once, erased.
-* Recursion that cycles is unaffected. Each of its instantiations has
-  its own operations in both readings
-  (`tw:call:fn(Next<f64>,f64)->f64`).
+```ts
+type Grow<T> = fn(Grow<arr<T>>);
+type Feed<T> = fn(T, Feed<arr<T>>);
+grow(g: Grow<f64>);
+feed(f: Feed<f64>);
+```
+
+* **A reference is its instantiation**, as any alias's is. `Feed<f64>`
+  takes an `f64`.
+* **Its back-edge is the alias's erased reading**: the alias with each of
+  its type parameters `Any`, whatever the back-edge's arguments. The
+  back-edge of `Feed<f64>`, written `Feed<arr<f64>>`, is `Feed<Any>`. A
+  value typed by a type parameter is a box there, as any erased `T` is,
+  and the erased reading's own back-edge is itself: one function type.
+* **A protocol name spells the back-edge so**, since an operation is
+  laid out from its name. `Feed<f64>` is `fn(f64,Feed<Any>)`, and
+  `Feed<Any>` is `fn(Any,Feed<Any>)`. `feed` above reaches those two,
+  with the trampolines `tw:call:fn(f64,Feed<Any>)` and
+  `tw:call:fn(Any,Feed<Any>)`, and `("tw:call", "fn(Any,Feed<Any>)")`
+  for the JS function either is given. `grow` reaches one,
+  `fn(Grow<Any>)`, which every instantiation of `Grow` is.
+* A member's key doesn't change. It spells the back-edge as written,
+  `feed(fn(f64,Feed<arr<f64>>))`, and its wire is a function value's.
+* **A deeper instantiation is the language's to name.** The bridge
+  provides each operation a language imports, as it does a mono variant
+  (above), and lays it out from its name:
+  `("tw:call", "fn(f64,Feed<arr<f64>>)")` calls a JS function with an
+  `f64` and a language function of `Feed<arr<f64>>`, whose trampoline is
+  `tw:call:fn(arr<f64>,Feed<Any>)`. So a language that monomorphises
+  reaches as deep as the types it writes, and no member needs it to: a
+  member's layout names nothing past a back-edge but the erased reading.
+* What lists the function types a value reaches ends there: the lowered
+  JSON lays out each erased reading once, and the bridge sorts it by
+  trust (§10) once.
+* Recursion that cycles is unaffected. Its back-edge is the reference
+  written (`tw:call:fn(Next<f64>,f64)->f64`).
 
 ### Bounds
 
@@ -3442,8 +3460,8 @@ Function types are first class and structural: `fn(Event)`,
   `("tw:unbox", T)`. A type parameter named like a declaration is erased
   all the same: under `interface ExportedHandler<Env>`,
   `fn(Request, Env)` is `fn(Request,Any)`, not the function type over a
-  declared `Env`. An alias whose recursion grows is called on its erasure
-  whatever its arguments
+  declared `Env`. The back-edge of an alias whose recursion grows is
+  called on the alias's erased reading, whatever its arguments
   ([§13](#recursion-that-grows)).
 * Pairing, finalizers, `destroy` and `@once` are as in [§14](#14-handles).
 
