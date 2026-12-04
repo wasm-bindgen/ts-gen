@@ -2192,14 +2192,19 @@ The externref table is split into ranges, wasm-bindgen heap style:
   slot at a time if need be. A single slot is O(1), and a run never scans
   live slots, so neither slows as live slots grow.
 * A language that can't `table.get` or `table.set` (`refs = index`, Go)
-  reaches its slots through two more imports: `("tw:table", "dup")(slot)
-  -> slot` copies a reference into a new slot it owns (0 for null), for a
-  value it holds twice, and `("tw:table", "is_null")(slot) -> i32` tests
-  one, for a null inside a reference run (an `arr<T>`'s elements, §11),
-  which isn't slot 0.
+  reaches its slots through three more imports:
+  * `("tw:table", "dup")(slot) -> slot` copies a reference into a new slot
+    it owns (0 for null), for a value it holds twice.
+  * `("tw:table", "is_null")(slot) -> i32` tests one, for a null inside a
+    reference run (an `arr<T>`'s elements, §11), which isn't slot 0.
+  * `("tw:table", "copy")(dst, src, n)` is `table.copy`, for the run of an
+    `arr<T>` it builds. `src` is any `n` slots it may read, which stay as
+    they were: its own, ones it was lent, the constants or slot 0 (null).
+    `dst` is `n` live slots it owns, whose references are overwritten,
+    not freed. Unless `validation = off` a `dst` that isn't traps.
 * The bridge module defines the allocator only when it's used: a
   conversion keeps references in the table, `refs = index`, or the
-  language imports `alloc`, `free`, `dup` or `is_null`. Its records share the bridge
+  language imports `alloc`, `free`, `dup`, `is_null` or `copy`. Its records share the bridge
   module's one memory, at the end, past the scratch stack. They grow in
   place as the allocator's slots double. When the scratch stack would
   reach them they move up, and the memory grows by what the stack needs;
@@ -3194,6 +3199,7 @@ Notation in the tables:
 | `tw:table` | `free` | `(i32 base, i32 n)` | §14; clears the slots |
 | `tw:table` | `dup` | `(i32 slot) -> i32` | §14; a new slot of the same reference, 0 for null |
 | `tw:table` | `is_null` | `(i32 slot) -> i32` | §14; 1 for a null slot |
+| `tw:table` | `copy` | `(i32 dst, i32 src, i32 n)` | §14; `table.copy` into `n` slots the language owns |
 
 ### Language exports
 

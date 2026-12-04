@@ -424,6 +424,7 @@ fn protocol_names() {
     assert_eq!(protocol::table_free(), i("tw:table", "free"));
     assert_eq!(protocol::table_dup(), i("tw:table", "dup"));
     assert_eq!(protocol::table_is_null(), i("tw:table", "is_null"));
+    assert_eq!(protocol::table_copy(), i("tw:table", "copy"));
     assert_eq!(protocol::is_nullish(), i("tw:is", "nullish"));
     assert_eq!(protocol::is_undefined(), i("tw:is", "undefined"));
     assert_eq!(protocol::constant(protocol::UNIT), i("tw:const", "unit"));

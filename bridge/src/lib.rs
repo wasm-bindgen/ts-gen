@@ -479,6 +479,7 @@ pub fn generate_opts(
                 protocol::TABLE_FREE,
                 protocol::TABLE_DUP,
                 protocol::TABLE_IS_NULL,
+                protocol::TABLE_COPY,
             ]
             .contains(&i.name.as_str())
     });
@@ -984,11 +985,12 @@ fn instantiate(
     );
     let alloc = if table_alloc {
         format!(
-            ", {}: $B.talloc, {}: $B.tfree, {}: $B.tdup, {}: $B.tisnull",
+            ", {}: $B.talloc, {}: $B.tfree, {}: $B.tdup, {}: $B.tisnull, {}: $B.tcopy",
             protocol::TABLE_ALLOC,
             protocol::TABLE_FREE,
             protocol::TABLE_DUP,
-            protocol::TABLE_IS_NULL
+            protocol::TABLE_IS_NULL,
+            protocol::TABLE_COPY
         )
     } else {
         String::new()

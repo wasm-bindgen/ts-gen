@@ -2029,7 +2029,13 @@ impl<'a, 'b> Wat<'a, 'b> {
         );
         if self.table_alloc {
             // Checked, a free traps on a slot that isn't live, and on a range
-            // running from below `heap_base` into it.
+            // running from below `heap_base` into it. A copy traps on a
+            // destination that isn't the language's live slots.
+            let copy = if checked {
+                "\n    (if (i32.or (i32.lt_u (local.get $d) (i32.const {HEAP})) (i32.gt_u (local.get $d) (global.get $tcap))) (then unreachable))\n    (if (i32.gt_u (local.get $n) (i32.sub (global.get $tcap) (local.get $d))) (then unreachable))\n    (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $d) (i32.const 12))))\n    (local.set $z (i32.add (local.get $a) (i32.mul (local.get $n) (i32.const 12))))\n    (block $ok (loop $c\n      (br_if $ok (i32.ge_u (local.get $a) (local.get $z)))\n      (if (i32.ne (i32.load (local.get $a)) (i32.const -1)) (then unreachable))\n      (local.set $a (i32.add (local.get $a) (i32.const 12)))\n      (br $c)))"
+            } else {
+                ""
+            };
             let (low, live, one) = if checked {
                 (
                     "\n        (if (i32.gt_u (local.get $n) (i32.sub (i32.const {HEAP}) (local.get $b))) (then unreachable))",
@@ -2047,6 +2053,7 @@ impl<'a, 'b> Wat<'a, 'b> {
                     .replace("{CHECK_LOW}", low)
                     .replace("{CHECK_LIVE}", live)
                     .replace("{CHECK_ONE}", one)
+                    .replace("{CHECK_COPY}", copy)
                     .replace("{HEAP}", &heap),
             );
         }
@@ -2530,6 +2537,13 @@ const ALLOC: &str = r#"  (global $rb (mut i32) (i32.const 65536))
     (call $tput (table.get $tw (local.get $b))))
   (func (export "tisnull") (param $b i32) (result i32)
     (ref.is_null (table.get $tw (local.get $b))))
+  ;; `copy`: `src`'s `n` references into `dst`'s, which are the language's.
+  (func (export "tcopy") (param $d i32) (param $s i32) (param $n i32)
+    (local $a i32) (local $z i32)
+    (if (i32.eqz (local.get $n)) (then (return))){CHECK_COPY}
+    (if (i32.eq (local.get $n) (i32.const 1))
+      (then (table.set $tw (local.get $d) (table.get $tw (local.get $s))))
+      (else (table.copy $tw $tw (local.get $d) (local.get $s) (local.get $n)))))
   ;; A slot's reference, freeing the slot.
   (func $ttake (export "ttake") (param $b i32) (result externref)
     (local $v externref) (local $a i32)
