@@ -1241,6 +1241,12 @@ impl Markup {
     pub fn accept_empty(&self) -> Result<(), JsValue> {
         self.__accept("")
     }
+    pub fn accept_star(&self) -> Result<(), JsValue> {
+        self.__accept("*")
+    }
+    pub fn accept_minus(&self) -> Result<(), JsValue> {
+        self.__accept("-")
+    }
     pub fn parse_text_plain_with_options(&self, options: &GetOptions) -> Result<String, JsValue> {
         let options: ::js_sys::Object = ::js_sys::Object::assign(
             &::js_sys::Object::new(),

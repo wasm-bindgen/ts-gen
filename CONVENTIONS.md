@@ -3865,8 +3865,9 @@ impl KVNamespace {
   explicitly; no arm takes the bare base name, which stays with the
   literal-free overload (`get(key)`) when there is one.
   A literal that isn't an identifier is named by its words
-  (`accept(type: "text/plain")` is `accept_text_plain()`), and one
-  without any is `empty`.
+  (`accept(type: "text/plain")` is `accept_text_plain()`). One without
+  any is its symbols spelled out (`accept(type: "*")` is `accept_star()`),
+  or `empty`.
 * Arms with the same return type share one extern binding; a
   different return type gets its own, since the extern return is what
   wasm-bindgen converts. A binding serving every arm of the cohort is

@@ -106,16 +106,17 @@ pub fn snake_ident(js_name: &str) -> String {
 
 /// The `snake_case` name part a string literal gives a binding: its words,
 /// which the characters an identifier can't hold separate (`text/plain` →
-/// `text_plain`), or `empty` for a literal without any.
+/// `text_plain`). A literal without any is its symbols spelled out (`*` →
+/// `star`), or `empty`.
 pub fn literal_snake(literal: &str) -> String {
     let words: Vec<&str> = literal
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
         .collect();
-    match to_snake_case(&words.join("_")) {
-        name if name.is_empty() => "empty".to_string(),
-        name => name,
+    if words.is_empty() {
+        return symbol_words(literal).map_or_else(|| "empty".to_string(), |w| w.join("_"));
     }
+    to_snake_case(&words.join("_"))
 }
 
 /// The characters of `name` a Rust identifier can hold.
@@ -431,7 +432,11 @@ mod tests {
         assert_eq!(literal_snake("image/*"), "image");
         assert_eq!(literal_snake("9lives"), "9_lives");
         assert_eq!(literal_snake(""), "empty");
-        assert_eq!(literal_snake(" / "), "empty");
+        assert_eq!(literal_snake(" "), "empty");
+        assert_eq!(literal_snake("*"), "star");
+        assert_eq!(literal_snake("-"), "minus");
+        assert_eq!(literal_snake(" / "), "slash");
+        assert_eq!(literal_snake("*"), to_snake_case("*"));
     }
 
     #[test]

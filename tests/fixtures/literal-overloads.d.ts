@@ -123,6 +123,8 @@ export interface Markup {
   accept(type: "text/plain"): void;
   accept(type: "a.b:c"): void;
   accept(type: ""): void;
+  accept(type: "*"): void;
+  accept(type: "-"): void;
   parse(options: GetOptions<"text/plain">): string;
   parse(options: GetOptions<"image/*">): number;
 }
