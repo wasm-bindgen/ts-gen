@@ -83,6 +83,18 @@ export extension class List on externref {
   }
 }
 
+export extension class Keyed on externref {
+  label: String {
+    get {
+      return __Keyed_label((this as externref));
+    }
+    set(value) {
+      __Keyed_label2((this as externref), value);
+    }
+  }
+  new() : super(__Keyed_new());
+}
+
 export extension class Record<V> on externref {
   at(key: String): Option<V> {
     return __Record_at<V>((this as externref), key);
@@ -139,6 +151,15 @@ declare function __List_setAt(p0: externref, p1: u32, p2: String): void;
 
 @external("tw:js/global", "List#get:length()", "tw")
 declare function __List_length(p0: externref): f64;
+
+@external("tw:js/global", "Keyed.new()", "tw")
+declare function __Keyed_new(): externref;
+
+@external("tw:js/global", "Keyed#get:label()", "tw")
+declare function __Keyed_label(p0: externref): String;
+
+@external("tw:js/global", "Keyed#set:label(str)", "tw")
+declare function __Keyed_label2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Record#at<{V}>(str)", "tw")
 declare function __Record_at<V>(p0: externref, p1: String): Option<V>;

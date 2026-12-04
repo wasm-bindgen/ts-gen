@@ -63,6 +63,18 @@ external fun List_setAt_u32_str(p0: JsAny?, p1: Int, p2: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun List_get_length(p0: JsAny?): Double
 
+/** tw:js/global Keyed.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Keyed_new(): JsAny?
+
+/** tw:js/global Keyed#set:label(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Keyed_set_label_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Keyed#get:label() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Keyed_get_label(p0: JsAny?): JsAny?
+
 /** tw:js/global Record#at(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Record_at_str(p0: JsAny?, p1: JsAny?): JsAny?

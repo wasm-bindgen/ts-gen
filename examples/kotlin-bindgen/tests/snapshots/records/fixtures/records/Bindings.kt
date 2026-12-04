@@ -65,6 +65,17 @@ val List_.length: Double
         return r0
     }
 
+external interface Keyed : JsAny
+
+var Keyed.label: String
+    get() {
+        val r0 = fixtures.records.flat.Keyed_get_label(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.records.flat.Keyed_set_label_str(this, value.toJsString())
+    }
+
 external interface Record<V : JsAny?> : JsAny
 
 fun <V : JsAny?> Record<V>.at(key: String): V? {
@@ -90,6 +101,11 @@ fun <V : JsAny?> NumberRecord<V>.setAt(i: UInt, value: V) {
 fun List_(): List_ {
     val r0 = fixtures.records.flat.List_new()
     return r0!!.unsafeCast<List_>()
+}
+
+fun Keyed(): Keyed {
+    val r0 = fixtures.records.flat.Keyed_new()
+    return r0!!.unsafeCast<Keyed>()
 }
 
 /** `EnvHeadersKind` as its box: its arm's JS value. */
