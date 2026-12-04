@@ -100,6 +100,39 @@ fun Universal.setCache(value: Boolean) {
     fixtures.union_params.flat.Universal_set_cache_bool(this, (if (value) 1 else 0))
 }
 
+external interface Filter : JsAny
+
+var Filter.eq: ExcludeScalarStringArray?
+    get() {
+        val r0 = fixtures.union_params.flat.Filter_get_eq(this)
+        val s1 = fixtures.union_params.flat.ret_externref()
+        val s2 = fixtures.union_params.flat.ret_f64()
+        val s3 = fixtures.union_params.flat.ret_i32()
+        return decodeExcludeScalarStringArray(r0, s1, s2, s3)
+    }
+    set(value) {
+        val w4 = encodeExcludeScalarStringArray(value)
+        fixtures.union_params.flat.Filter_set_eq_ExcludeScalarStringArray(this, w4.arm, w4.s0, w4.s1, w4.s2)
+    }
+
+val Filter.ne: ExcludeScalarStringArray?
+    get() {
+        val r0 = fixtures.union_params.flat.Filter_get_ne(this)
+        val s1 = fixtures.union_params.flat.ret_externref()
+        val s2 = fixtures.union_params.flat.ret_f64()
+        val s3 = fixtures.union_params.flat.ret_i32()
+        return decodeExcludeScalarStringArray(r0, s1, s2, s3)
+    }
+
+fun Filter.setNe(value: ExcludeScalarStringArray) {
+    val w0 = encodeExcludeScalarStringArray(value)
+    fixtures.union_params.flat.Filter_set_ne_ExcludeScalarStringArray(this, w0.arm, w0.s0, w0.s1, w0.s2)
+}
+
+fun Filter.setNe(value: String) = setNe(ExcludeScalarStringArray.Str(value))
+fun Filter.setNe(value: Double) = setNe(ExcludeScalarStringArray.F64(value))
+fun Filter.setNe(value: Boolean) = setNe(ExcludeScalarStringArray.Bool(value))
+
 external interface Box<T : JsAny?> : JsAny
 
 var <T : JsAny?> Box<T>.value: T
@@ -233,13 +266,13 @@ fun tagged(t: Tagged) {
 fun tagged(t: Blob) = tagged(Tagged.Blob(t))
 fun tagged(t: Stream) = tagged(Tagged.Stream(t))
 
-fun scalar(v: VKind?) {
-    val w0 = encodeVKind(v)
-    try { fixtures.union_params.flat.scalar_VKind(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun scalar(v: ExcludeValueStringArray?) {
+    val w0 = encodeExcludeValueStringArray(v)
+    try { fixtures.union_params.flat.scalar_ExcludeValueStringArray(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun scalar(v: String) = scalar(VKind.Str(v))
-fun scalar(v: Double) = scalar(VKind.F64(v))
+fun scalar(v: String) = scalar(ExcludeValueStringArray.Str(v))
+fun scalar(v: Double) = scalar(ExcludeValueStringArray.F64(v))
 
 fun Settings(): Settings {
     val r0 = fixtures.union_params.flat.Settings_new()
@@ -253,6 +286,20 @@ fun Universal(): Universal {
 
 fun configure(s: Universal) {
     try { fixtures.union_params.flat.configure_Universal(s) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun compare(operand: OperandKind) {
+    val w0 = encodeOperandKind(operand)
+    try { fixtures.union_params.flat.compare_OperandKind(w0.arm, w0.s0, w0.s1, w0.s2) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun compare(operand: String) = compare(OperandKind.Str(operand))
+fun compare(operand: Double) = compare(OperandKind.F64(operand))
+fun compare(operand: Boolean) = compare(OperandKind.Bool(operand))
+
+fun Filter(): Filter {
+    val r0 = fixtures.union_params.flat.Filter_new()
+    return r0!!.unsafeCast<Filter>()
 }
 
 fun digest(data: ByteArray): ArrayBuffer {
@@ -444,18 +491,48 @@ fun JsAny.toTagged(): Tagged {
     return decodeTagged(r1, s2)!!
 }
 
-/** `VKind` as its box: its arm's JS value. */
-fun VKind.toJs(): JsAny {
-    val w0 = encodeVKind(this)
-    return fixtures.union_params.flat.box_VKind(w0.arm, w0.s0, w0.s1)!!
+/** `ExcludeValueStringArray` as its box: its arm's JS value. */
+fun ExcludeValueStringArray.toJs(): JsAny {
+    val w0 = encodeExcludeValueStringArray(this)
+    return fixtures.union_params.flat.box_ExcludeValueStringArray(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `VKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toVKind(): VKind {
-    val r1 = fixtures.union_params.flat.unbox_VKind(this)
+/** The `ExcludeValueStringArray` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeValueStringArray(): ExcludeValueStringArray {
+    val r1 = fixtures.union_params.flat.unbox_ExcludeValueStringArray(this)
     val s2 = fixtures.union_params.flat.ret_externref()
     val s3 = fixtures.union_params.flat.ret_f64()
-    return decodeVKind(r1, s2, s3)!!
+    return decodeExcludeValueStringArray(r1, s2, s3)!!
+}
+
+/** `OperandKind` as its box: its arm's JS value. */
+fun OperandKind.toJs(): JsAny {
+    val w0 = encodeOperandKind(this)
+    return fixtures.union_params.flat.box_OperandKind(w0.arm, w0.s0, w0.s1, w0.s2)!!
+}
+
+/** The `OperandKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOperandKind(): OperandKind {
+    val r1 = fixtures.union_params.flat.unbox_OperandKind(this)
+    val s2 = fixtures.union_params.flat.ret_externref()
+    val s3 = fixtures.union_params.flat.ret_f64()
+    val s4 = fixtures.union_params.flat.ret_i32()
+    return decodeOperandKind(r1, s2, s3, s4)!!
+}
+
+/** `ExcludeScalarStringArray` as its box: its arm's JS value. */
+fun ExcludeScalarStringArray.toJs(): JsAny {
+    val w0 = encodeExcludeScalarStringArray(this)
+    return fixtures.union_params.flat.box_ExcludeScalarStringArray(w0.arm, w0.s0, w0.s1, w0.s2)!!
+}
+
+/** The `ExcludeScalarStringArray` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeScalarStringArray(): ExcludeScalarStringArray {
+    val r1 = fixtures.union_params.flat.unbox_ExcludeScalarStringArray(this)
+    val s2 = fixtures.union_params.flat.ret_externref()
+    val s3 = fixtures.union_params.flat.ret_f64()
+    val s4 = fixtures.union_params.flat.ret_i32()
+    return decodeExcludeScalarStringArray(r1, s2, s3, s4)!!
 }
 
 /** `ValueKind` as its box: its arm's JS value. */
@@ -633,24 +710,70 @@ fun decodeTagged(arm: Int, s0: JsAny?): Tagged? = when (arm) {
     else -> throw IllegalStateException("Tagged: arm $arm")
 }
 
-sealed interface VKind {
-    data class Str(val value: String) : VKind
-    data class F64(val value: Double) : VKind
+sealed interface ExcludeValueStringArray {
+    data class Str(val value: String) : ExcludeValueStringArray
+    data class F64(val value: Double) : ExcludeValueStringArray
 }
 
-class VKindWire(val arm: Int, val s0: JsAny?, val s1: Double)
+class ExcludeValueStringArrayWire(val arm: Int, val s0: JsAny?, val s1: Double)
 
-fun encodeVKind(v: VKind?): VKindWire = when (v) {
-    null -> VKindWire(0, null, 0.0)
-    is VKind.Str -> VKindWire(1, v.value.toJsString(), 0.0)
-    is VKind.F64 -> VKindWire(2, null, v.value)
+fun encodeExcludeValueStringArray(v: ExcludeValueStringArray?): ExcludeValueStringArrayWire = when (v) {
+    null -> ExcludeValueStringArrayWire(0, null, 0.0)
+    is ExcludeValueStringArray.Str -> ExcludeValueStringArrayWire(1, v.value.toJsString(), 0.0)
+    is ExcludeValueStringArray.F64 -> ExcludeValueStringArrayWire(2, null, v.value)
 }
 
-fun decodeVKind(arm: Int, s0: JsAny?, s1: Double): VKind? = when (arm) {
+fun decodeExcludeValueStringArray(arm: Int, s0: JsAny?, s1: Double): ExcludeValueStringArray? = when (arm) {
     0 -> null
-    1 -> VKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> VKind.F64(s1)
-    else -> throw IllegalStateException("VKind: arm $arm")
+    1 -> ExcludeValueStringArray.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> ExcludeValueStringArray.F64(s1)
+    else -> throw IllegalStateException("ExcludeValueStringArray: arm $arm")
+}
+
+sealed interface OperandKind {
+    data class Str(val value: String) : OperandKind
+    data class F64(val value: Double) : OperandKind
+    data class Bool(val value: Boolean) : OperandKind
+}
+
+class OperandKindWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
+
+fun encodeOperandKind(v: OperandKind?): OperandKindWire = when (v) {
+    null -> OperandKindWire(0, null, 0.0, 0)
+    is OperandKind.Str -> OperandKindWire(1, v.value.toJsString(), 0.0, 0)
+    is OperandKind.F64 -> OperandKindWire(2, null, v.value, 0)
+    is OperandKind.Bool -> OperandKindWire(3, null, 0.0, (if (v.value) 1 else 0))
+}
+
+fun decodeOperandKind(arm: Int, s0: JsAny?, s1: Double, s2: Int): OperandKind? = when (arm) {
+    0 -> null
+    1 -> OperandKind.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> OperandKind.F64(s1)
+    3 -> OperandKind.Bool((s2 != 0))
+    else -> throw IllegalStateException("OperandKind: arm $arm")
+}
+
+sealed interface ExcludeScalarStringArray {
+    data class Str(val value: String) : ExcludeScalarStringArray
+    data class F64(val value: Double) : ExcludeScalarStringArray
+    data class Bool(val value: Boolean) : ExcludeScalarStringArray
+}
+
+class ExcludeScalarStringArrayWire(val arm: Int, val s0: JsAny?, val s1: Double, val s2: Int)
+
+fun encodeExcludeScalarStringArray(v: ExcludeScalarStringArray?): ExcludeScalarStringArrayWire = when (v) {
+    null -> ExcludeScalarStringArrayWire(0, null, 0.0, 0)
+    is ExcludeScalarStringArray.Str -> ExcludeScalarStringArrayWire(1, v.value.toJsString(), 0.0, 0)
+    is ExcludeScalarStringArray.F64 -> ExcludeScalarStringArrayWire(2, null, v.value, 0)
+    is ExcludeScalarStringArray.Bool -> ExcludeScalarStringArrayWire(3, null, 0.0, (if (v.value) 1 else 0))
+}
+
+fun decodeExcludeScalarStringArray(arm: Int, s0: JsAny?, s1: Double, s2: Int): ExcludeScalarStringArray? = when (arm) {
+    0 -> null
+    1 -> ExcludeScalarStringArray.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> ExcludeScalarStringArray.F64(s1)
+    3 -> ExcludeScalarStringArray.Bool((s2 != 0))
+    else -> throw IllegalStateException("ExcludeScalarStringArray: arm $arm")
 }
 
 sealed interface ValueKind {

@@ -4385,7 +4385,10 @@ then the property or parameter.
   literals (`RoundingOptions<"year" | "month">` → `YearOrMonth`), as the
   instantiation it names is (`PluralYearOrMonth`), and a union of named
   literal enums by its members (`DateUnit | TimeUnit` →
-  `DateUnitOrTimeUnit`).
+  `DateUnitOrTimeUnit`). A property over named literal enums and literals
+  is written as that one enum, as it's read: `country?: Code | "T1"` has
+  the setter `set country(value: CodeOrT1)` in the IR, where a parameter
+  of that type takes `Code` and keeps `"T1"` as a constant.
 * Rust reads each as the IR names it: two properties of one interface
   holding the same literals are two enums (`Reasoning.summary` is
   `ReasoningSummary` beside `ReasoningGenerateSummary`), as are a
@@ -4416,6 +4419,13 @@ the same members in the same order share a single synthesised enum
 dispatch tries variants in source order. Literal discriminants don't
 dispatch by order, so where the IR gives two literal unions of the
 same values in different orders one enum, they share it too.
+
+A union named by a union utility keeps
+[the utility's spelling](#type-level-evaluation) where it's read and where
+it's written, so a property's setter takes the enum its getter returns:
+`eq?: Exclude<Value, string[]>` reads and writes
+`ExcludeValueStringArray`, whether or not an anonymous union of the same
+members has an enum of its own.
 
 #### When synthesis fires
 

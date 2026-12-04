@@ -655,6 +655,19 @@ impl Lowerer<'_> {
         }
     }
 
+    /// The name an application of a lib union utility reads as, which no
+    /// alias declares.
+    pub(crate) fn evaluated(&self, t: &TypeRef, cx: &Tcx) -> Option<Named> {
+        let TypeRef::Reference { segments, .. } = t else {
+            return None;
+        };
+        self.utility(segments).map(|_| Named {
+            name: Self::evaluated_name(t),
+            place: cx.place.clone(),
+            id: None,
+        })
+    }
+
     /// `t` as one type. A union alias read whole is its own enum, named
     /// after it.
     pub(crate) fn join_type(&mut self, t: &TypeRef, cx: &Tcx, read: Read) -> (abi::Type, bool) {
@@ -671,15 +684,10 @@ impl Lowerer<'_> {
             TypeRef::Reference {
                 segments,
                 generic_args,
-            } if self.utility(segments).is_some() => Some(Named {
-                name: Self::evaluated_name(t),
-                place: cx.place.clone(),
-                id: None,
-            }),
-            TypeRef::Reference {
-                segments,
-                generic_args,
-            } => self.union_alias_name(segments, generic_args, cx),
+            } => match self.evaluated(t, cx) {
+                Some(n) => Some(n),
+                None => self.union_alias_name(segments, generic_args, cx),
+            },
             TypeRef::Union(u) => self.nullable_alias_name(u.members(), cx),
             _ => None,
         };
@@ -722,13 +730,9 @@ impl Lowerer<'_> {
             .iter()
             .filter(|m| !matches!(m, TypeRef::Null | TypeRef::Undefined))
             .collect();
-        if let [t @ TypeRef::Reference { segments, .. }] = rest.as_slice() {
-            if self.utility(segments).is_some() {
-                return Some(Named {
-                    name: Self::evaluated_name(t),
-                    place: cx.place.clone(),
-                    id: None,
-                });
+        if let [t] = rest.as_slice() {
+            if let Some(n) = self.evaluated(t, cx) {
+                return Some(n);
             }
         }
         let mut named = rest.iter().filter_map(|m| match m {

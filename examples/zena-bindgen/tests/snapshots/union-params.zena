@@ -322,9 +322,21 @@ export sealed class Tagged {
   case TaggedStream(value: Stream)
 }
 
-export sealed class VKind {
-  case VKindStr(value: String)
-  case VKindF64(value: f64)
+export sealed class ExcludeValueStringArray {
+  case ExcludeValueStringArrayStr(value: String)
+  case ExcludeValueStringArrayF64(value: f64)
+}
+
+export sealed class OperandKind {
+  case OperandKindStr(value: String)
+  case OperandKindF64(value: f64)
+  case OperandKindBool(value: boolean)
+}
+
+export sealed class ExcludeScalarStringArray {
+  case ExcludeScalarStringArrayStr(value: String)
+  case ExcludeScalarStringArrayF64(value: f64)
+  case ExcludeScalarStringArrayBool(value: boolean)
 }
 
 export sealed class ValueKind {
@@ -461,6 +473,48 @@ export extension class Universal on externref {
   new() : super(__Universal_new());
 }
 
+export extension class Filter on externref {
+  eq: ExcludeScalarStringArray | null {
+    get {
+      let (r0, r1, r2, r3) = __Filter_eq((this as externref));
+      return __ExcludeScalarStringArray_decode(r0, r1, r2, r3);
+    }
+    set(value) {
+      let (t5, t6, t7, t8) = __ExcludeScalarStringArray_encode(value);
+      __Filter_eq2((this as externref), t5, t6, t7, t8);
+    }
+  }
+  setEq(value: String | null): void {
+    __Filter_eq3((this as externref), value);
+  }
+  setEq(value: Option<f64>): void {
+    __Filter_eq4((this as externref), (if (value is Some<f64>) 1 else 0), (if (value is Some<f64>) value.value else 0.0));
+  }
+  setEq(value: Option<boolean>): void {
+    __Filter_eq5((this as externref), (if (value is Some<boolean>) (if (value.value) 1 else 0) else (2)));
+  }
+  ne: ExcludeScalarStringArray | null {
+    get {
+      let (r0, r1, r2, r3) = __Filter_ne((this as externref));
+      return __ExcludeScalarStringArray_decode(r0, r1, r2, r3);
+    }
+  }
+  setNe(value: ExcludeScalarStringArray): void {
+    let (t9, t10, t11, t12) = __ExcludeScalarStringArray_encode(value);
+    __Filter_ne2((this as externref), t9, t10, t11, t12);
+  }
+  setNe(value: String): void {
+    __Filter_ne3((this as externref), value);
+  }
+  setNe(value: f64): void {
+    __Filter_ne4((this as externref), value);
+  }
+  setNe(value: boolean): void {
+    __Filter_ne5((this as externref), value);
+  }
+  new() : super(__Filter_new());
+}
+
 export extension class Box<T> on externref {
   value: T {
     get {
@@ -494,8 +548,8 @@ export extension class Frame on externref {
     }
   }
   setTag(value: BufferOrStr): void {
-    let (t5, t6, t7) = __BufferOrStr_encode(value);
-    __Frame_tag2((this as externref), t5, t6, t7);
+    let (t13, t14, t15) = __BufferOrStr_encode(value);
+    __Frame_tag2((this as externref), t13, t14, t15);
   }
   setTag(value: FixedArray<u8>): void {
     __Frame_tag3((this as externref), value);
@@ -599,6 +653,39 @@ declare function __Universal_cache(p0: externref): i32;
 @external("tw:js/global", "Universal#set:cache(bool)", "tw")
 declare function __Universal_cache2(p0: externref, p1: boolean): void;
 
+@external("tw:js/global", "Filter.new()", "tw")
+declare function __Filter_new(): externref;
+
+@external("tw:js/global", "Filter#get:eq()", "tw")
+declare function __Filter_eq(p0: externref): inline (i32, externref | null, f64, i32);
+
+@external("tw:js/global", "Filter#set:eq(ExcludeScalarStringArray!)", "tw")
+declare function __Filter_eq2(p0: externref, p1: i32, p2: externref | null, p3: f64, p4: i32): void;
+
+@external("tw:js/global", "Filter#set:eq(str!)", "tw")
+declare function __Filter_eq3(p0: externref, p1: String | null): void;
+
+@external("tw:js/global", "Filter#set:eq(f64!)", "tw")
+declare function __Filter_eq4(p0: externref, p1: i32, p2: f64): void;
+
+@external("tw:js/global", "Filter#set:eq(bool!)", "tw")
+declare function __Filter_eq5(p0: externref, p1: i32): void;
+
+@external("tw:js/global", "Filter#get:ne()", "tw")
+declare function __Filter_ne(p0: externref): inline (i32, externref | null, f64, i32);
+
+@external("tw:js/global", "Filter#set:ne(ExcludeScalarStringArray)", "tw")
+declare function __Filter_ne2(p0: externref, p1: i32, p2: externref | null, p3: f64, p4: i32): void;
+
+@external("tw:js/global", "Filter#set:ne(str)", "tw")
+declare function __Filter_ne3(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Filter#set:ne(f64)", "tw")
+declare function __Filter_ne4(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "Filter#set:ne(bool)", "tw")
+declare function __Filter_ne5(p0: externref, p1: boolean): void;
+
 @external("tw:js/global", "Box#get:value<{T}>()", "tw")
 declare function __Box_value<T>(p0: externref): T;
 
@@ -668,11 +755,14 @@ declare function __wrapBlob(p0: i32, p1: externref | null): void;
 @external("tw:js/global", "tagged(Tagged)", "tw, throws:err")
 declare function __tagged(p0: i32, p1: externref | null): void;
 
-@external("tw:js/global", "scalar(VKind!)", "tw, throws:err")
+@external("tw:js/global", "scalar(ExcludeValueStringArray!)", "tw, throws:err")
 declare function __scalar(p0: i32, p1: externref | null, p2: f64): void;
 
 @external("tw:js/global", "configure(Universal)", "tw, throws:err")
 declare function __configure(p0: Universal): void;
+
+@external("tw:js/global", "compare(OperandKind)", "tw, throws:err")
+declare function __compare(p0: i32, p1: externref | null, p2: f64, p3: i32): void;
 
 @external("tw:js/global", "digest(buffer)", "tw, throws:err")
 declare function __digest(p0: FixedArray<u8>): ArrayBuffer;
@@ -737,6 +827,21 @@ export function __Piece_encode(v: Piece | null): inline (i32, externref | null) 
   return (0, null);
 }
 
+export function __ExcludeScalarStringArray_decode(arm: i32, s0: externref | null, s1: f64, s2: i32): ExcludeScalarStringArray | null {
+  if (arm == 1) { return new ExcludeScalarStringArrayStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new ExcludeScalarStringArrayF64(s1); }
+  if (arm == 3) { return new ExcludeScalarStringArrayBool(s2 != 0); }
+  return null;
+}
+
+export function __ExcludeScalarStringArray_encode(v: ExcludeScalarStringArray | null): inline (i32, externref | null, f64, i32) {
+  if (v == null) { return (0, null, 0.0, 0); }
+  if (v is ExcludeScalarStringArrayStr) { return (1, (v as ExcludeScalarStringArrayStr).value.handle, 0.0, 0); }
+  if (v is ExcludeScalarStringArrayF64) { return (2, null, (v as ExcludeScalarStringArrayF64).value, 0); }
+  if (v is ExcludeScalarStringArrayBool) { return (3, null, 0.0, (if ((v as ExcludeScalarStringArrayBool).value) 1 else 0)); }
+  return (0, null, 0.0, 0);
+}
+
 export function __BufferOrStr_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): BufferOrStr | null {
   if (arm == 1) { return new BufferOrStrBuffer((s0 as FixedArray<u8>)); }
   if (arm == 2) { return new BufferOrStrStr(String.fromHandle(s1 as externref)); }
@@ -778,11 +883,19 @@ export function __Tagged_encode(v: Tagged | null): inline (i32, externref | null
   return (0, null);
 }
 
-export function __VKind_encode(v: VKind | null): inline (i32, externref | null, f64) {
+export function __ExcludeValueStringArray_encode(v: ExcludeValueStringArray | null): inline (i32, externref | null, f64) {
   if (v == null) { return (0, null, 0.0); }
-  if (v is VKindStr) { return (1, (v as VKindStr).value.handle, 0.0); }
-  if (v is VKindF64) { return (2, null, (v as VKindF64).value); }
+  if (v is ExcludeValueStringArrayStr) { return (1, (v as ExcludeValueStringArrayStr).value.handle, 0.0); }
+  if (v is ExcludeValueStringArrayF64) { return (2, null, (v as ExcludeValueStringArrayF64).value); }
   return (0, null, 0.0);
+}
+
+export function __OperandKind_encode(v: OperandKind | null): inline (i32, externref | null, f64, i32) {
+  if (v == null) { return (0, null, 0.0, 0); }
+  if (v is OperandKindStr) { return (1, (v as OperandKindStr).value.handle, 0.0, 0); }
+  if (v is OperandKindF64) { return (2, null, (v as OperandKindF64).value, 0); }
+  if (v is OperandKindBool) { return (3, null, 0.0, (if ((v as OperandKindBool).value) 1 else 0)); }
+  return (0, null, 0.0, 0);
 }
 
 export function __ValueKind_encode(v: ValueKind | null): inline (i32, externref | null, array<var u8> | null) {
@@ -814,8 +927,8 @@ export function __Body_decode(arm: i32, s0: externref | null): Body | null {
 }
 
 export function send(body: Body): void {
-  let (t8, t9) = __Body_encode(body);
-  __send(t8, t9);
+  let (t16, t17) = __Body_encode(body);
+  __send(t16, t17);
 }
 
 export function sendMaybe(): void {
@@ -823,52 +936,57 @@ export function sendMaybe(): void {
 }
 
 export function sendMaybeWithBody(body: Body): void {
-  let (t10, t11) = __Body_encode(body);
-  __sendMaybe2(t10, t11);
+  let (t18, t19) = __Body_encode(body);
+  __sendMaybe2(t18, t19);
 }
 
 export function sendAny(body: BodyKind): void {
-  let (t12, t13) = __BodyKind_encode(body);
-  __sendAny(t12, t13);
+  let (t20, t21) = __BodyKind_encode(body);
+  __sendAny(t20, t21);
 }
 
 export function sendPiece(piece: Piece): void {
-  let (t14, t15) = __Piece_encode(piece);
-  __sendPiece(t14, t15);
+  let (t22, t23) = __Piece_encode(piece);
+  __sendPiece(t22, t23);
 }
 
 export function sendPayload(body: Body): void {
-  let (t16, t17) = __Body_encode(body);
-  __sendPayload(t16, t17);
+  let (t24, t25) = __Body_encode(body);
+  __sendPayload(t24, t25);
 }
 
 export function sendLoose(body: Body): void {
-  let (t18, t19) = __Body_encode(body);
-  __sendLoose(t18, t19);
+  let (t26, t27) = __Body_encode(body);
+  __sendLoose(t26, t27);
 }
 
 export function wrapDefault(w: Wrapped): void {
-  let (t20, t21) = __Wrapped_encode(w);
-  __wrapDefault(t20, t21);
+  let (t28, t29) = __Wrapped_encode(w);
+  __wrapDefault(t28, t29);
 }
 
 export function wrapBlob(w: WrappedBlob): void {
-  let (t22, t23) = __WrappedBlob_encode(w);
-  __wrapBlob(t22, t23);
+  let (t30, t31) = __WrappedBlob_encode(w);
+  __wrapBlob(t30, t31);
 }
 
 export function tagged(t: Tagged): void {
-  let (t24, t25) = __Tagged_encode(t);
-  __tagged(t24, t25);
+  let (t32, t33) = __Tagged_encode(t);
+  __tagged(t32, t33);
 }
 
-export function scalar(v: VKind | null): void {
-  let (t26, t27, t28) = __VKind_encode(v);
-  __scalar(t26, t27, t28);
+export function scalar(v: ExcludeValueStringArray | null): void {
+  let (t34, t35, t36) = __ExcludeValueStringArray_encode(v);
+  __scalar(t34, t35, t36);
 }
 
 export function configure(s: Universal): void {
   __configure(s);
+}
+
+export function compare(operand: OperandKind): void {
+  let (t37, t38, t39, t40) = __OperandKind_encode(operand);
+  __compare(t37, t38, t39, t40);
 }
 
 export function digest(data: FixedArray<u8>): ArrayBuffer {
@@ -876,13 +994,13 @@ export function digest(data: FixedArray<u8>): ArrayBuffer {
 }
 
 export function store(key: String, value: ValueKind): void {
-  let (t29, t30, t31) = __ValueKind_encode(value);
-  __store(key, t29, t30, t31);
+  let (t41, t42, t43) = __ValueKind_encode(value);
+  __store(key, t41, t42, t43);
 }
 
 export function storeBlob(value: ValueKind2): void {
-  let (t32, t33, t34) = __ValueKind2_encode(value);
-  __storeBlob(t32, t33, t34);
+  let (t44, t45, t46) = __ValueKind2_encode(value);
+  __storeBlob(t44, t45, t46);
 }
 
 export function load(): FixedArray<u8> | null {

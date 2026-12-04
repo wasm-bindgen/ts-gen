@@ -40,6 +40,14 @@ declare function retry(c: 1 | 2 | 3): void;
 declare function ratio(): 0.5 | 1;
 declare function big(n: bigint): bigint;
 
+// A property over a literal union and another literal is written as the
+// one enum it reads as, which extends the union's. A parameter keeps the
+// literal as a constant.
+interface Region {
+  code?: Base | "z";
+}
+declare function region(code: Base | "z"): void;
+
 // An enum merged with a namespace takes its members as statics.
 declare enum Color {
   Red = 1,

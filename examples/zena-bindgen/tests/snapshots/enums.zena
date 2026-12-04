@@ -57,6 +57,12 @@ export enum RetryC {
   V3 = 3,
 }
 
+export enum BaseOrZ {
+  A = 1,
+  B = 2,
+  Z = 3,
+}
+
 export sealed class Mode {
   case ModeFast
   case ModeSlow
@@ -138,6 +144,19 @@ export enum Theme {
   Dark = 2,
 }
 
+export extension class Region on externref {
+  code: Option<BaseOrZ> {
+    get {
+      let r0 = __Region_code((this as externref));
+      return (if (r0 == 0) none else some<BaseOrZ>(r0 as BaseOrZ));
+    }
+  }
+  setCode(value: BaseOrZ): void {
+    __Region_code2((this as externref), value);
+  }
+  new() : super(__Region_new());
+}
+
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -216,6 +235,15 @@ export extension class ArrayBuffer on externref {
 export extension class ReadableStream on externref {
 }
 
+@external("tw:js/global", "Region.new()", "tw")
+declare function __Region_new(): externref;
+
+@external("tw:js/global", "Region#get:code()", "tw")
+declare function __Region_code(p0: externref): i32;
+
+@external("tw:js/global", "Region#set:code(BaseOrZ)", "tw")
+declare function __Region_code2(p0: externref, p1: BaseOrZ): void;
+
 @external("tw:js/global", "CompressionStream.new(CompressionStreamFormat)", "tw, throws:err")
 declare function __CompressionStream_new(p0: CompressionStreamFormat): externref;
 
@@ -290,6 +318,12 @@ declare function __retry(p0: RetryC): void;
 
 @external("tw:js/global", "ratio()", "tw, throws:err")
 declare function __ratio(): f64;
+
+@external("tw:js/global", "region(Base)", "tw, throws:err")
+declare function __region(p0: Base): void;
+
+@external("tw:js/global", "region()", "tw, throws:err")
+declare function __region2(): void;
 
 @external("tw:js/global", "Color.parse(str)", "tw, throws:err")
 declare function __parse(p0: String): Color;
@@ -418,6 +452,14 @@ export function ratio(): f64 {
 }
 
 // skipped big(bigint): `bigint`, which Zena has no type for
+export function region(code: Base): void {
+  __region(code);
+}
+
+export function region2(): void {
+  __region2();
+}
+
 export function parse(s: String): Color {
   return __parse(s);
 }

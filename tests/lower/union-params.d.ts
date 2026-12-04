@@ -42,6 +42,15 @@ interface Settings { id: string; cache?: boolean }
 type Universal = Exclude<Settings, "id"> & { extra?: string };
 declare function configure(s: Universal): void;
 
+// A property is written as the enum it reads as, the one named for the
+// `Exclude`, though an anonymous union of the same members came first.
+declare function compare(operand: string | number | boolean): void;
+type Scalar = string | number | boolean | string[];
+interface Filter {
+  eq?: Exclude<Scalar, string[]> | null;
+  ne?: Exclude<Scalar, string[]>;
+}
+
 // `ArrayBuffer` beside `ArrayBufferView` is a `buffer`, whatever else the
 // union holds and however it's named. As a type argument the two stay an
 // enum. `{@slice view}` writes it by arm, beside its view, the one a

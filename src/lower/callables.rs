@@ -16,7 +16,7 @@ use ts_gen_abi::text::print_type;
 
 use super::types::{
     boxed, int_carrier, int_literals, pair_typed_arrays, split_empties, with_empties, Leaf, Leaves,
-    Named, Read, Tcx,
+    Named, Read, Site, Tcx,
 };
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
@@ -946,7 +946,9 @@ impl Lowerer<'_> {
     /// tell the arms apart). A named union is an enum, an export's when
     /// told apart, since it comes from JS. An import's anonymous one is
     /// when told apart and its typed arrays don't pair with copies, but not
-    /// in a lib, whose enum names every input against it would lose.
+    /// in a lib, whose enum names every input against it would lose. An
+    /// evaluated one (`Exclude<...>`) is an enum where an anonymous one is,
+    /// under the name it reads as.
     fn union_enum(
         &mut self,
         l: &Leaves,
@@ -973,8 +975,7 @@ impl Lowerer<'_> {
             return None;
         }
         let union = !cx.export;
-        let named = named.filter(|n| n.id.is_some());
-        let fits = match named {
+        let fits = match named.filter(|n| n.id.is_some()) {
             Some(_) => !cx.export || self.discriminable(l, cx),
             None => {
                 union
@@ -1018,10 +1019,10 @@ impl Lowerer<'_> {
         if l.top {
             return (vec![Arm::Value(abi::Type::Any)], false);
         }
-        // `BodyInit | null` names its enum too.
+        // `BodyInit | null` names its enum too, and so does `Exclude<...>`.
         let alias = match ty {
             TypeRef::Union(u) => self.nullable_alias_name(u.members(), cx),
-            _ => named.clone(),
+            _ => self.evaluated(ty, cx).or_else(|| named.clone()),
         };
         if let Some((t, union)) = self.union_enum(&l, alias.as_ref(), cx) {
             return (
@@ -1045,6 +1046,17 @@ impl Lowerer<'_> {
             arms.push(Arm::Value(self.payload_enum(&strs, &[], true, cx, named)));
         }
         if let Some(t) = named.as_ref().and_then(|n| self.named_literal(n, &l, cx)) {
+            arms.push(Arm::Value(t));
+            l.values.clear();
+            l.strs.clear();
+        }
+        // A property over string enums and literals is written as the one
+        // enum it reads as.
+        let merged = match cx.site {
+            Site::Value if !l.open => self.merged_literal(&l, cx),
+            _ => None,
+        };
+        if let Some(t) = merged {
             arms.push(Arm::Value(t));
             l.values.clear();
             l.strs.clear();
