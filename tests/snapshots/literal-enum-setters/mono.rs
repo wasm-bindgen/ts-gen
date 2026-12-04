@@ -430,6 +430,79 @@ pub mod inner {
             Self::__set_last_with_null(&::wasm_bindgen::JsValue::NULL)
         }
     }
+    pub mod deep {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(private)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Code {
+            R = "r",
+            S = "s",
+        }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Nested;
+        #[wasm_bindgen(method, getter)]
+        pub fn code(this: &Nested) -> NestedCodeKind;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_code(this: &Nested, val: deep::Code);
+        #[wasm_bindgen(method, setter, js_name = "code")]
+        pub fn set_code_with_f64(this: &Nested, val: f64);
+    }
+    impl Nested {
+        #[doc = " Construct with `code: 1`."]
+        pub fn new_1() -> Nested {
+            Self::builder_1().build()
+        }
+        pub fn new(code: deep::Code) -> Nested {
+            Self::builder(code).build()
+        }
+        #[doc = " Start a builder with `code: 1`."]
+        pub fn builder_1() -> NestedBuilder {
+            let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code_with_f64(1.0);
+            NestedBuilder { inner }
+        }
+        pub fn builder(code: deep::Code) -> NestedBuilder {
+            let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code(code);
+            NestedBuilder { inner }
+        }
+    }
+    pub struct NestedBuilder {
+        inner: Nested,
+    }
+    impl NestedBuilder {
+        pub fn code(self, val: deep::Code) -> Self {
+            self.inner.set_code(val);
+            self
+        }
+        pub fn code_with_f64(self, val: f64) -> Self {
+            self.inner.set_code_with_f64(val);
+            self
+        }
+        pub fn build(self) -> Nested {
+            self.inner
+        }
+    }
+    impl From<Nested> for NestedBuilder {
+        fn from(inner: Nested) -> Self {
+            Self { inner }
+        }
+    }
+}
+pub mod deep {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Code {
+        P = "p",
+        Q = "q",
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -479,5 +552,11 @@ pub enum BoxedMoreKind {
 pub enum MoreKind {
     Code(inner::Code),
     Z = "z",
+    F64(f64),
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum NestedCodeKind {
+    Box(inner::deep::Code),
     F64(f64),
 }

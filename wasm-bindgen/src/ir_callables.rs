@@ -333,7 +333,7 @@ fn restated(
             let native = erase;
             state(cgctx, scope, &erase(&o.return_type, parsed), parsed)?;
             let returned = emit(cgctx, scope, &native(&o.return_type, parsed), parsed);
-            o.return_type = spelled(cgctx, scope, returned)?;
+            o.return_type = spelled(cgctx, scope, returned, parsed);
             for (j, p) in o.params.iter().enumerate() {
                 let declared = source.params.iter().find(|d| d.name == p.name);
                 if let Some(t) = declared.and_then(|d| literal_enum(&p.type_ref, &d.type_ref)) {
@@ -477,7 +477,7 @@ fn restated(
                                     }
                                     _ => emit(cgctx, scope, m, theirs),
                                 };
-                                arm_types.push((*j, spelled(cgctx, scope, t)?));
+                                arm_types.push((*j, spelled(cgctx, scope, t, theirs)));
                             }
                         }
                         // The array beside a typed array, which Rust reads
@@ -495,7 +495,8 @@ fn restated(
                                 scope,
                                 &native(&o.params[*j].type_ref, theirs),
                             );
-                            let t = spelled(cgctx, scope, emit(cgctx, scope, &ours, theirs))?;
+                            let t = emit(cgctx, scope, &ours, theirs);
+                            let t = spelled(cgctx, scope, t, theirs);
                             let at = [site.path, &[spec.js_name.to_string()]].concat().join(".");
                             let at = format!("`{at}` parameter `{}`", o.params[*j].name);
                             o.params[*j].type_ref = writes(cgctx, scope, &at, &t, theirs);
@@ -1013,7 +1014,7 @@ pub fn accessor(
     // The enums the zip names here are this accessor's.
     let outer = cgctx.ir_site.replace(Some(js_name.to_string()));
     let r = accessor_at(cgctx, &site, js_name, parsed, scope);
-    let r = r.and_then(|t| spelled(cgctx, scope, t));
+    let r = r.map(|t| spelled(cgctx, scope, t, parsed));
     cgctx.ir_site.replace(outer);
     let r = settled(cgctx, at, &site, js_name, r)?;
     Some(match site.form {
@@ -1205,22 +1206,33 @@ fn stated(
 }
 
 /// `t`, each arm of its union that still names a declaration by its id
-/// named by the declaration's own name: the parse spells none for it
-/// there, and Rust names a setter and a variant after each arm. `None`
-/// where a union in it keeps an arm that has no such name.
-fn spelled(cgctx: &CodegenContext<'_>, scope: ScopeId, t: TypeRef) -> Option<TypeRef> {
+/// named as the parse can name it: by the declaration's own name, else as
+/// `theirs` spells it anywhere, since Rust names a setter and a variant
+/// after each arm. An arm with neither keeps its id.
+fn spelled(cgctx: &CodegenContext<'_>, scope: ScopeId, t: TypeRef, theirs: &TypeRef) -> TypeRef {
     let by_id = |m: &TypeRef| super::ir_types::declared(m).is_some();
-    let arms = |u: &ts_gen::ir::Union| u.values().len() > 1 && u.values().iter().any(by_id);
-    let t = match &t {
-        TypeRef::Union(u) if arms(u) => TypeRef::union(
-            u.members()
-                .iter()
-                .map(|m| own_name(cgctx, scope, m).unwrap_or_else(|| m.clone())),
-        ),
-        _ => t,
+    let spelt = |m: &TypeRef| {
+        let found = std::cell::RefCell::new(None);
+        mentions(theirs, &|t| {
+            let TypeRef::Reference { segments, .. } = t else {
+                return false;
+            };
+            *found.borrow_mut() = names(cgctx, scope, segments, m);
+            found.borrow().is_some()
+        });
+        found.into_inner()
     };
-    let unnamed = |t: &TypeRef| matches!(t, TypeRef::Union(u) if arms(u));
-    (!mentions(&t, &unnamed)).then_some(t)
+    let named = |m: &TypeRef| {
+        own_name(cgctx, scope, m)
+            .or_else(|| spelt(m))
+            .unwrap_or_else(|| m.clone())
+    };
+    match &t {
+        TypeRef::Union(u) if u.values().len() > 1 && u.values().iter().any(by_id) => {
+            TypeRef::union(u.members().iter().map(named))
+        }
+        _ => t,
+    }
 }
 
 /// The Rust reading of the IR's `ours`, where the zip matched it to the

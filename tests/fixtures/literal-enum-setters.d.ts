@@ -57,3 +57,17 @@ declare namespace Inner {
     static last: Maybe<Code> | 2;
   }
 }
+
+// A nested namespace's enum, of a name a root namespace has too, is the
+// path the property spells.
+declare namespace Deep {
+  type Code = "p" | "q";
+}
+declare namespace Inner {
+  namespace Deep {
+    type Code = "r" | "s";
+  }
+  interface Nested {
+    code: Box<Deep.Code> | 1;
+  }
+}
