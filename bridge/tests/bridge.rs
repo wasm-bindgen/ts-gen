@@ -1451,6 +1451,52 @@ fn an_enum_of_a_module_resolves() {
     ts_gen_bridge::generate(&ir, &p, &lang).unwrap();
 }
 
+/// A type export has no JS value (§5): the bridge of a list that names the
+/// module's types is the bridge of the list without them, wherever they
+/// stand in it, and reads none of their names off the module.
+#[test]
+fn a_type_export_is_nothing_to_fetch() {
+    let p = Profile::all_host();
+    let bridge = |exports: &str| {
+        let src = format!(
+            r#"ir 1;
+module "m" {{
+  interface _Foo {{ get a(): f64; @js(object) new(); }}
+  interface Secret {{ touch(); }}
+  enum Mode {{ @js("a") A; @js("b") B; }}
+  type Alias = _Foo;
+  namespace Types {{ interface Inner {{ get b(): f64; }} }}
+  class K {{ new(); static make(): K; is(k: K): bool; }}
+  make(s: Secret, m: Mode, a: Alias, i: Types.Inner): _Foo;
+  export {{ {exports} }};
+}}
+"#
+        );
+        let ir = text::parse(&src).unwrap();
+        ts_gen_abi::validate::validate(&ir).unwrap_or_else(|e| panic!("{}", e[0]));
+        let lang = wat::parse_str(passthrough(&ir, &[], &p, "")).unwrap();
+        ts_gen_bridge::generate(&ir, &p, &lang).unwrap_or_else(|e| panic!("{e}"))
+    };
+    let values = bridge("K, make");
+    let types = "_Foo as Foo, _Foo as Bar, _Foo as default, Mode, Alias, Types";
+    for list in [format!("K, make, {types}"), format!("{types}, K, make")] {
+        let listed = bridge(&list);
+        assert_eq!(listed.js, values.js);
+        assert_eq!(listed.wat, values.wat);
+    }
+    // What the bridge reads off the module's namespace, `$m0`.
+    let read: Vec<&str> = values.js.split("$m0").skip(1).collect();
+    let reads = |name: &str| {
+        let names = [format!(".{name}"), format!("[\"{name}\"]")];
+        read.iter()
+            .any(|r| names.iter().any(|n| r.starts_with(n.as_str())))
+    };
+    assert!(reads("K") && reads("make"), "{}", values.js);
+    for name in ["Foo", "Bar", "default", "Mode", "Alias", "Types"] {
+        assert!(!reads(name), "{name}");
+    }
+}
+
 /// A lib's member is laid out against the lib's own declarations (§5):
 /// an IR that declares `class Kind` leaves std's `Date#kind()` its
 /// `enum Kind`, and the bridge it has without the class.
