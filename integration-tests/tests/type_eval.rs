@@ -3,9 +3,10 @@
 use js_sys::JsString;
 use ts_gen_integration_tests::type_eval::scoped::PartialSettings;
 use ts_gen_integration_tests::type_eval::{
-    mapped, patch, ExcludeUnitHour, FlagsAOrB, Holder, KeyOfExtended, LooseOptions, Mixed, Named,
-    NotMinute, OptionKey, PartialBox, PartialOptions, Patch, PatchOptions, PickOptionsNameOrSize,
-    Plural, PluralHourOrMinute, ReadonlyOptions, RequiredOptions, Rounding, Sized_, StrictOptions,
+    indexed, later_promise, listed, mapped, omitted, patch, ExcludeUnitHour, FlagsAOrB, Holder,
+    Indexed, KeyOfExtended, Leads, LooseOptions, Mixed, Named, NotMinute, OptionKey, PartialBox,
+    PartialOptions, Patch, PickOptionsNameOrSize, Plural, PluralHourOrMinute, ReadonlyOptions,
+    RequiredOptions, Rounding, Sized_, Supplier, Unit,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -21,12 +22,24 @@ fn evaluated_types_compile(
     loose: &LooseOptions,
     flags: &FlagsAOrB,
     open: &Patch,
-    strict: &StrictOptions,
+    leads: &Leads,
+    supplier: &Supplier,
+    held: &Indexed,
 ) {
-    // Each use of a mapped alias takes its instantiation; a use that
-    // can't evaluate still names the alias.
-    mapped(loose, strict, flags, &PatchOptions::new());
+    // Each use of a mapped alias takes its instantiation, which is the
+    // dictionary a utility with the same members already declared; a use
+    // that can't evaluate still names the alias.
+    mapped(loose, required, flags, &PartialOptions::new());
     patch(open);
+    // One evaluated shape is one type wherever it's written: a function
+    // type written out takes its alias, and an array or a promise of the
+    // shape holds the dictionary a parameter of it takes.
+    leads.lead(supplier);
+    leads.lead_s(supplier);
+    let partials: Vec<PartialOptions> = listed();
+    let _: js_sys::Promise<PartialOptions> = later_promise();
+    held.set_p(&partials);
+    let _: Unit = indexed();
     let _: f64 = required.size();
     let partial_box: PartialBox<JsString> = holder.partial();
     let _: Option<JsString> = partial_box.value();
@@ -37,6 +50,7 @@ fn evaluated_types_compile(
     let _: Option<String> = partial.name();
     let _: Option<bool> = partial.fixed();
     let picked = PickOptionsNameOrSize::builder("n").size(2.0).build();
+    omitted(&picked);
     let _: String = picked.name();
     let _: Option<f64> = Sized_::builder().size(3.0).build().size();
     let named = Named::new();

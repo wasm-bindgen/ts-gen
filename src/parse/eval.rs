@@ -116,6 +116,8 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
             utilities: HashMap::new(),
             needs: HashMap::new(),
             synths: Vec::new(),
+            named: HashSet::new(),
+            rewrites: &listed,
             enum_names: HashMap::new(),
             dict_names: HashMap::new(),
             done: HashMap::new(),
@@ -155,7 +157,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
         }
         (
             rewritten,
-            eval.synths,
+            eval.named_synths(),
             eval.diag,
             eval.projections,
             eval.utilities,
@@ -269,8 +271,16 @@ impl Utility {
     }
 }
 
-/// A dictionary's anchor, the name asked for and the name given.
-type DictName = (TypeId, String, String);
+/// The name a dictionary was given.
+struct DictName {
+    anchor: TypeId,
+    /// The name asked for, which a number may follow in `name`.
+    asked: String,
+    name: String,
+    /// Whether it names an evaluation, a utility's or a mapped type's
+    /// result, and not an inline object type as written.
+    evaluation: bool,
+}
 
 /// Where a synthesised declaration goes: beside the declaration being
 /// rewritten, in its scope, so the rewritten type resolves it.
@@ -357,11 +367,18 @@ struct Eval<'g> {
     /// Whether an alias's target needs evaluation; `None` while computing.
     needs: HashMap<TypeId, Option<bool>>,
     synths: Vec<Synth>,
+    /// The names the rewritten declarations refer to. A synthesised
+    /// declaration is declared for one of them, or for another that is.
+    named: HashSet<String>,
+    /// The declarations this pass rewrites.
+    rewrites: &'g HashSet<TypeId>,
     enum_names: HashMap<(ScopeId, Vec<String>), String>,
-    /// Each dictionary's names by scope and shape. One is reused by its
-    /// anchor's other uses, and by another anchor asking for the same
-    /// name: structurally equal dictionaries named for unrelated anchors
-    /// stay apart.
+    /// Each dictionary's names by scope and shape, in the order given. An
+    /// evaluation takes the first an evaluation was given, whichever
+    /// declaration wrote it. An inline object type is named for where it's
+    /// written, so its name is reused by its anchor's other uses and by
+    /// another anchor asking for the same name: `{ id: string }` under two
+    /// unrelated anchors is a dictionary for each.
     dict_names: HashMap<(ScopeId, DictKey), Vec<DictName>>,
     /// Non-generic aliases rewritten so far. One is evaluated when first
     /// used, so a utility over an alias reads its result, not its target.
@@ -563,7 +580,10 @@ impl<'g> Eval<'g> {
         }
         self.depth = 0;
         match self.eval_named(ty, scope, &Env::default(), scope, hint, place) {
-            Some(result) => *ty = result,
+            Some(result) => {
+                self.name(&result);
+                *ty = result;
+            }
             None => {
                 let approx = fallback(ty);
                 if let Some(why) = not_evaluated(ty, &approx) {
@@ -633,7 +653,13 @@ impl<'g> Eval<'g> {
             self.dict_names
                 .entry((place.scope, dict_key(&props)))
                 .or_default()
-                .push((place.anchor, alias.name.clone(), alias.name.clone()));
+                .push(DictName {
+                    anchor: place.anchor,
+                    asked: alias.name.clone(),
+                    name: alias.name.clone(),
+                    evaluation: true,
+                });
+            props.iter().for_each(|p| self.name(&p.type_ref));
             let members = props_to_members(&props, scope);
             return Some(TypeKind::Interface(InterfaceDecl {
                 classification: classify_interface(&members),
@@ -669,6 +695,7 @@ impl<'g> Eval<'g> {
         }
         if alias.type_params.is_empty() {
             alias.target = self.materialize(result, &alias.name.clone(), scope, place);
+            self.name(&alias.target);
         }
         None
     }
@@ -729,6 +756,7 @@ impl<'g> Eval<'g> {
         // Own members win, then the first parent to name a property:
         // `Pick<V, "id">` and `Omit<V, "values">` both carry `id`.
         flattened.retain(|p| seen.insert(p.js_name.clone()));
+        flattened.iter().for_each(|p| self.name(&p.type_ref));
         iface
             .members
             .extend(props_to_members(&flattened, body_scope));
@@ -1029,7 +1057,7 @@ impl<'g> Eval<'g> {
                 if let Some(source) = self.same_shaped_source(m, &props, scope, env, dest, place) {
                     return Some(source);
                 }
-                return self.synth_dict(props, hint, dest, place);
+                return self.synth_dict(props, hint, true, dest, place);
             }
             // The IR producer names an inline object type as a dictionary.
             TypeRef::ObjectLiteral(props) => {
@@ -1047,7 +1075,7 @@ impl<'g> Eval<'g> {
                         })
                     })
                     .collect::<Option<Vec<_>>>()?;
-                return self.synth_dict(props, hint, dest, place);
+                return self.synth_dict(props, hint, false, dest, place);
             }
             other => other.clone(),
         })
@@ -1128,6 +1156,24 @@ impl<'g> Eval<'g> {
                 })
             }
             None => match Utility::parse(name) {
+                // An object utility names its result wherever it's written,
+                // so `Partial<D>[]` holds the `PartialD` a `Partial<D>`
+                // alone is, and so does `Partial<T>[]` in an alias at `D`.
+                Some(utility) if utility.is_object() => {
+                    let written = TypeRef::Reference {
+                        segments: segments.to_vec(),
+                        generic_args: generic_args.to_vec(),
+                    };
+                    let hint = match env.0 {
+                        None => self.spell_at(&written, scope, env, dest),
+                        // What a parameter is bound to is written for `dest`.
+                        Some(_) => {
+                            let written = self.bound(&written, env);
+                            self.spell_at(&written, dest, &Env::default(), dest)
+                        }
+                    };
+                    self.eval_utility(utility, generic_args, scope, env, dest, &hint, place)
+                }
                 Some(utility) => {
                     self.eval_utility(utility, generic_args, scope, env, dest, hint, place)
                 }
@@ -1137,6 +1183,22 @@ impl<'g> Eval<'g> {
                 }),
             },
         }
+    }
+
+    /// `ty` with what each name `env` binds is bound to in its place, as
+    /// the instantiation it is part of spells it.
+    fn bound(&self, ty: &TypeRef, env: &Env) -> TypeRef {
+        let mut names = Vec::new();
+        idents(ty, &mut names);
+        let bound: HashMap<String, TypeRef> = names
+            .into_iter()
+            .filter_map(|name| {
+                let to = env.get(&name)?;
+                let ty = self.bound(&to.ty, &to.env);
+                Some((name, ty))
+            })
+            .collect();
+        ty.substitute(&bound)
     }
 
     /// `alias<args>` kept as written, when one argument is a literal-only
@@ -1278,7 +1340,7 @@ impl<'g> Eval<'g> {
             if props == source {
                 return self.eval(first, scope, env, dest, &spell(first), place);
             }
-            return self.synth_dict(props, hint, dest, place);
+            return self.synth_dict(props, hint, true, dest, place);
         }
         let subject = self.eval(first, scope, env, dest, hint, place)?;
         if utility == Utility::NonNullable {
@@ -1637,6 +1699,17 @@ impl<'g> Eval<'g> {
             TypeKind::TypeAlias(a) => a.name.clone(),
             _ => return None,
         };
+        // What its members declare is its own, as its own rewrite has it,
+        // so reading it from another declaration declares nothing twice.
+        let beside = self.gctx.get_type(id).scope_id;
+        let place =
+            match self.rewrites.contains(&id) && self.gctx.scopes.chain(dest).contains(&beside) {
+                true => Placement {
+                    anchor: id,
+                    scope: beside,
+                },
+                false => place,
+            };
         let outer = self.owner.replace(name);
         let props = self.decl_props(id, generic_args, scope, env, dest, place);
         self.owner = outer;
@@ -1908,6 +1981,39 @@ impl<'g> Eval<'g> {
             .find(|s| s.name == segments[0] && chain.contains(&s.place.scope))
     }
 
+    /// Notes what a type written into a declaration refers to.
+    fn name(&mut self, ty: &TypeRef) {
+        references(ty, &mut |segments, _| {
+            if let [name] = segments {
+                self.named.insert(name.clone());
+            }
+        });
+    }
+
+    /// The synthesised declarations that are named. Reading a type's
+    /// members evaluates each, and the one read may be the only one
+    /// written: `Box<string>["q"]` declares nothing for `p`.
+    fn named_synths(&mut self) -> Vec<Synth> {
+        let mut synths = std::mem::take(&mut self.synths);
+        let mut kept = vec![false; synths.len()];
+        let mut found = true;
+        while std::mem::take(&mut found) {
+            for (synth, kept) in synths.iter().zip(&mut kept) {
+                if *kept || !self.named.contains(&synth.name) {
+                    continue;
+                }
+                (*kept, found) = (true, true);
+                // A dictionary that stays names the types of its members.
+                if let SynthKind::Dict { props, .. } = &synth.kind {
+                    props.iter().for_each(|p| self.name(&p.type_ref));
+                }
+            }
+        }
+        let mut kept = kept.into_iter();
+        synths.retain(|_| kept.next().unwrap());
+        synths
+    }
+
     fn synth_literals(&self, scope: ScopeId, segments: &[String]) -> Option<Vec<String>> {
         match &self.synth(scope, segments)?.kind {
             SynthKind::Enum(literals) => Some(literals.clone()),
@@ -2037,10 +2143,14 @@ impl<'g> Eval<'g> {
         TypeRef::ident(name)
     }
 
+    /// The dictionary of `props`, declared under `hint` unless one of the
+    /// same members has a name this use takes: an evaluation's, where this
+    /// is one, or else its anchor's or the same name's.
     fn synth_dict(
         &mut self,
         props: Vec<Prop>,
         hint: &str,
+        evaluation: bool,
         dest: ScopeId,
         place: Placement,
     ) -> Option<TypeRef> {
@@ -2058,19 +2168,20 @@ impl<'g> Eval<'g> {
         };
         let key = (place.scope, dict_key(&props));
         let same = self.dict_names.get(&key).and_then(|named| {
-            named
-                .iter()
-                .find(|(anchor, asked, _)| *anchor == place.anchor || asked == hint)
+            named.iter().find(|n| {
+                n.anchor == place.anchor || n.asked == hint || (evaluation && n.evaluation)
+            })
         });
-        if let Some((_, _, name)) = same {
-            return Some(reference(name.clone()));
+        if let Some(same) = same {
+            return Some(reference(same.name.clone()));
         }
         let name = self.used.declare(hint, Suffix::Pascal);
-        self.dict_names.entry(key).or_default().push((
-            place.anchor,
-            hint.to_string(),
-            name.clone(),
-        ));
+        self.dict_names.entry(key).or_default().push(DictName {
+            anchor: place.anchor,
+            asked: hint.to_string(),
+            name: name.clone(),
+            evaluation,
+        });
         let type_params = captured
             .iter()
             .map(|name| TypeParam {
@@ -2152,32 +2263,40 @@ fn without_undefined(ty: &TypeRef) -> TypeRef {
 
 /// Every single-segment name `ty` mentions, type parameters included.
 fn idents(ty: &TypeRef, out: &mut Vec<String>) {
+    references(ty, &mut |segments, generic_args| {
+        if segments.len() == 1 && generic_args.is_empty() {
+            out.push(segments[0].clone());
+        }
+    });
+}
+
+/// Calls `f` with the path and arguments of each reference in `ty`, one
+/// in another's arguments after it.
+fn references(ty: &TypeRef, f: &mut impl FnMut(&[String], &[TypeRef])) {
     match ty {
         TypeRef::Reference {
             segments,
             generic_args,
         } => {
-            if segments.len() == 1 && generic_args.is_empty() {
-                out.push(segments[0].clone());
-            }
-            generic_args.iter().for_each(|a| idents(a, out));
+            f(segments, generic_args);
+            generic_args.iter().for_each(|a| references(a, f));
         }
-        TypeRef::Array(e) | TypeRef::KeyOf(e) => idents(e, out),
-        TypeRef::Union(u) => u.members().iter().for_each(|m| idents(m, out)),
-        TypeRef::Intersection(v) | TypeRef::Tuple(v) => v.iter().for_each(|m| idents(m, out)),
+        TypeRef::Array(e) | TypeRef::KeyOf(e) => references(e, f),
+        TypeRef::Union(u) => u.members().iter().for_each(|m| references(m, f)),
+        TypeRef::Intersection(v) | TypeRef::Tuple(v) => v.iter().for_each(|m| references(m, f)),
         TypeRef::Function(sig) => {
-            sig.params.iter().for_each(|p| idents(&p.type_ref, out));
-            idents(&sig.return_type, out);
+            sig.params.iter().for_each(|p| references(&p.type_ref, f));
+            references(&sig.return_type, f);
         }
         TypeRef::IndexedAccess(o, i) => {
-            idents(o, out);
-            idents(i, out);
+            references(o, f);
+            references(i, f);
         }
         TypeRef::Mapped(m) => {
-            idents(&m.keys, out);
-            m.value.iter().for_each(|v| idents(v, out));
+            references(&m.keys, f);
+            m.value.iter().for_each(|v| references(v, f));
         }
-        TypeRef::ObjectLiteral(props) => props.iter().for_each(|p| idents(&p.type_ref, out)),
+        TypeRef::ObjectLiteral(props) => props.iter().for_each(|p| references(&p.type_ref, f)),
         _ => {}
     }
 }
@@ -2811,10 +2930,10 @@ mod tests {
             getter("note"),
             Some((TypeRef::union([TypeRef::String, TypeRef::Undefined]), false))
         );
-        // `Strict` is unrelated to `f`, so its equal shape isn't shared.
+        // `Required` evaluates to the members `Strict` was promoted with.
         assert_eq!(
             param_type(&gctx, &module, "f", 2),
-            &TypeRef::ident("RequiredOptions")
+            &TypeRef::ident("Strict")
         );
     }
 
@@ -2958,11 +3077,14 @@ mod tests {
             props(kind(&gctx, &module, "PromiseValueStringMsNumber")),
             [("value", false, false), ("ms", true, false)]
         );
+        // A utility inside one is named by its own spelling.
         assert_eq!(
-            props(kind(&gctx, &module, "PromiseRestPartialDA")),
+            props(kind(&gctx, &module, "PartialD")),
             [("a", true, false), ("b", true, false)]
         );
-        assert!(names.iter().any(|n| n == "PromisePartialDString"));
+        assert!(!names
+            .iter()
+            .any(|n| n.starts_with("Promise") && n.contains("PartialD")));
     }
 
     #[test]
@@ -2989,5 +3111,187 @@ mod tests {
         for name in ["PromiseABString", "PromiseABString2", "PromiseANumber"] {
             assert!(names.iter().any(|n| n == name), "{name} of {names:?}");
         }
+    }
+
+    /// The names `src` declares, then those evaluation adds.
+    fn declares(src: &str) -> Vec<String> {
+        let (module, gctx) = parse(src);
+        let name = |&id| super::super::binding_name(&gctx.get_type(id).kind);
+        module.types.iter().filter_map(name).collect()
+    }
+
+    #[test]
+    fn an_evaluation_is_one_dictionary_whichever_declaration_writes_it() {
+        let src = "declare class A {}
+             interface D { a: A; b?: A }
+             declare function f(x: Partial<D>): void;
+             declare function g(): Partial<D>[];
+             declare function h(): Promise<Partial<D>>;
+             type S = () => Partial<D>;
+             declare class C { lead(x: () => Partial<D>): void; lead_s(x: S): void; }
+             interface I { p: Partial<D>[]; q: A; }
+             declare function k(): I[\"q\"];";
+        assert_eq!(
+            declares(src),
+            ["A", "D", "f", "g", "h", "S", "C", "I", "k", "PartialD"]
+        );
+        let (module, gctx) = parse(src);
+        let partial = TypeRef::ident("PartialD");
+        let TypeKind::Function(g) = kind(&gctx, &module, "g") else {
+            panic!()
+        };
+        assert_eq!(g.return_type, TypeRef::Array(Box::new(partial.clone())));
+        let TypeKind::TypeAlias(s) = kind(&gctx, &module, "S") else {
+            panic!()
+        };
+        let TypeKind::Class(c) = kind(&gctx, &module, "C") else {
+            panic!()
+        };
+        let Member::Method(lead) = &c.members[0] else {
+            panic!()
+        };
+        assert_eq!(lead.params[0].type_ref, s.target);
+        let TypeRef::Function(sig) = &s.target else {
+            panic!()
+        };
+        assert_eq!(*sig.return_type, partial);
+    }
+
+    #[test]
+    fn a_utility_in_an_alias_is_named_at_the_alias_arguments() {
+        let options = "interface Options { name: string; size?: number }
+             type Opt<T> = Partial<T>[];
+             interface Gen<T> { p: Partial<T>; q: string }";
+        let uses = [
+            "declare function f(x: Opt<Options>): void;",
+            "declare function g(x: Partial<Options>): void;",
+            "declare function h(x: Gen<Options>[\"p\"]): void;",
+        ];
+        for first in 0..uses.len() {
+            let mut uses = uses.to_vec();
+            uses.rotate_left(first);
+            let names = declares(&format!("{options}\n{}", uses.join("\n")));
+            assert_eq!(names.last().unwrap(), "PartialOptions");
+            assert_eq!(names.len(), 7, "{names:?}");
+        }
+        // A parameter of the use site the dictionary stays generic over is
+        // left out of its name there too.
+        let boxed = "interface Box<T> { value: T; label: string }
+             type Opt<U> = Partial<U>[];";
+        let uses = [
+            "interface Holder<T> { partial: Opt<Box<T>> }",
+            "interface Direct<T> { direct: Partial<Box<T>> }",
+        ];
+        for uses in [[uses[0], uses[1]], [uses[1], uses[0]]] {
+            let names = declares(&format!("{boxed}\n{}", uses.join("\n")));
+            assert_eq!(names[4..], ["PartialBox"], "{names:?}");
+        }
+    }
+
+    #[test]
+    fn evaluations_with_the_same_members_share_the_first_name_given() {
+        let options = "interface Options { name: string; size?: number; readonly fixed: boolean }";
+        let omit = "declare function a(x: Omit<Options, \"fixed\">): void;";
+        let pick = "declare function b(y: Pick<Options, \"name\" | \"size\">): void;";
+        assert_eq!(
+            declares(&format!("{options}\n{omit}\n{pick}")),
+            ["Options", "a", "b", "OmitOptionsFixed"]
+        );
+        assert_eq!(
+            declares(&format!("{options}\n{pick}\n{omit}")),
+            ["Options", "b", "a", "PickOptionsNameOrSize"]
+        );
+        // An alias is promoted first, wherever it's declared, and a mapped
+        // type is an evaluation as a utility is.
+        assert_eq!(
+            declares(&format!(
+                "{options}\n{omit}\n{pick}
+                 type Frozen<T> = {{ readonly [P in keyof T]: T[P] }};
+                 interface Point {{ x: number; y: number }}
+                 declare function c(z: Frozen<Point>[], w: () => Readonly<Point>): void;
+                 type Sized = Omit<Options, \"fixed\">;"
+            )),
+            [
+                "Options",
+                "a",
+                "b",
+                "Frozen",
+                "Point",
+                "c",
+                "Sized",
+                "FrozenPoint"
+            ]
+        );
+    }
+
+    #[test]
+    fn an_inline_object_type_is_its_own_declarations() {
+        // Named for where it's written, it isn't an unrelated
+        // declaration's type, nor an evaluation's.
+        assert_eq!(
+            declares(
+                "type Classified = { score?: number; label?: string }[];
+                 type Detected = { score?: number; label?: string }[];
+                 interface Result { score: number; label: string }
+                 declare function f(x: Partial<Result>): void;
+                 interface Both { one: { id: string }; other: { id: string } }"
+            ),
+            [
+                "Classified",
+                "Detected",
+                "Result",
+                "f",
+                "Both",
+                "ClassifiedItem",
+                "DetectedItem",
+                "PartialResult",
+                "BothOne"
+            ]
+        );
+    }
+
+    #[test]
+    fn reading_one_property_declares_nothing_for_the_others() {
+        let class = "declare class A {} interface D { a: A; b?: A }";
+        let holder = "interface I { p: Partial<D>[]; inline: { x: string }[]; q: A; }";
+        let reader = "declare function k(): I[\"q\"];";
+        assert_eq!(
+            declares(&format!("{class}\n{holder}\n{reader}")),
+            ["A", "D", "I", "k", "PartialD", "IInline"]
+        );
+        assert_eq!(
+            declares(&format!("{class}\n{reader}\n{holder}")),
+            ["A", "D", "k", "I", "PartialD", "IInline"]
+        );
+        // A property read at an argument is a type of the reader's, which
+        // only the property read declares.
+        let generic = "interface Box<T> { p: { v: T }[]; q: { w: T }; r: Partial<D> }";
+        assert_eq!(
+            declares(&format!(
+                "{class}\n{generic}\ndeclare function k(): Box<string>[\"q\"];"
+            )),
+            ["A", "D", "Box", "k", "BoxP", "BoxQ", "PartialD", "BoxQ2"]
+        );
+        // Nor do the keys of a type declare its properties' types.
+        assert_eq!(
+            declares(&format!(
+                "{class}\n{generic}
+                 declare function k(): keyof Box<string>;
+                 declare function o(): Omit<Box<string>, \"p\" | \"r\">;"
+            )),
+            [
+                "A",
+                "D",
+                "Box",
+                "k",
+                "o",
+                "BoxP",
+                "BoxQ",
+                "PartialD",
+                "BoxQ2",
+                "KeyOfBoxString",
+                "OmitBoxStringPOrR"
+            ]
+        );
     }
 }

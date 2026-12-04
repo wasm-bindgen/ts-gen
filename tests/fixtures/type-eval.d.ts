@@ -102,3 +102,24 @@ export declare class Widget {
 }
 export declare function widget(partial: Partial<Widget>): void;
 export declare function unbound<T>(keys: keyof T, partial: Partial<T>): void;
+
+// One evaluated shape is one type, whichever declaration writes it and
+// whatever holds it: a function type written out and its alias are the
+// same Rust type.
+export type Supplier = () => Partial<Options>;
+export declare class Leads {
+  lead(x: () => Partial<Options>): void;
+  lead_s(x: Supplier): void;
+}
+export declare function listed(): Partial<Options>[];
+export declare function later(): Promise<Partial<Options>>;
+export declare function omitted(o: Omit<Options, "fixed">): void;
+
+// Reading one property declares nothing for the others, which are the
+// interface's own.
+export interface Indexed {
+  p: Partial<Options>[];
+  inline: { x: string }[];
+  q: Unit;
+}
+export declare function indexed(): Indexed["q"];

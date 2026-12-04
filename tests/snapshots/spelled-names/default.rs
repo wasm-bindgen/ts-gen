@@ -89,14 +89,12 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn pair(a: &Promise<ArrayTuple<(PromisePartialDString, JsString)>>);
+    pub fn pair(a: &Promise<ArrayTuple<(PartialD, JsString)>>);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(
-        a: &Promise<ArrayTuple<(PromisePartialDString, JsString)>>,
-    ) -> Result<(), JsValue>;
+    pub fn try_pair(a: &Promise<ArrayTuple<(PartialD, JsString)>>) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -205,35 +203,35 @@ pub enum ExcludeBCOrDOrEE2 {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type PromiseRestPartialDA;
+    pub type PartialD;
     #[wasm_bindgen(method, getter)]
-    pub fn a(this: &PromiseRestPartialDA) -> Option<A>;
+    pub fn a(this: &PartialD) -> Option<A>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_a(this: &PromiseRestPartialDA, val: &A);
+    pub fn set_a(this: &PartialD, val: &A);
     #[wasm_bindgen(method, getter)]
-    pub fn b(this: &PromiseRestPartialDA) -> Option<A>;
+    pub fn b(this: &PartialD) -> Option<A>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_b(this: &PromiseRestPartialDA, val: &A);
+    pub fn set_b(this: &PartialD, val: &A);
 }
-impl PromiseRestPartialDA {
-    pub fn new() -> PromiseRestPartialDA {
+impl PartialD {
+    pub fn new() -> PartialD {
         Self::builder().build()
     }
-    pub fn builder() -> PromiseRestPartialDABuilder {
-        PromiseRestPartialDABuilder {
+    pub fn builder() -> PartialDBuilder {
+        PartialDBuilder {
             inner: JsCast::unchecked_into(js_sys::Object::new()),
         }
     }
 }
-impl Default for PromiseRestPartialDA {
+impl Default for PartialD {
     fn default() -> Self {
         Self::new()
     }
 }
-pub struct PromiseRestPartialDABuilder {
-    inner: PromiseRestPartialDA,
+pub struct PartialDBuilder {
+    inner: PartialD,
 }
-impl PromiseRestPartialDABuilder {
+impl PartialDBuilder {
     pub fn a(self, val: &A) -> Self {
         self.inner.set_a(val);
         self
@@ -242,62 +240,12 @@ impl PromiseRestPartialDABuilder {
         self.inner.set_b(val);
         self
     }
-    pub fn build(self) -> PromiseRestPartialDA {
+    pub fn build(self) -> PartialD {
         self.inner
     }
 }
-impl From<PromiseRestPartialDA> for PromiseRestPartialDABuilder {
-    fn from(inner: PromiseRestPartialDA) -> Self {
-        Self { inner }
-    }
-}
-#[wasm_bindgen]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type PromisePartialDString;
-    #[wasm_bindgen(method, getter)]
-    pub fn a(this: &PromisePartialDString) -> Option<A>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_a(this: &PromisePartialDString, val: &A);
-    #[wasm_bindgen(method, getter)]
-    pub fn b(this: &PromisePartialDString) -> Option<A>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_b(this: &PromisePartialDString, val: &A);
-}
-impl PromisePartialDString {
-    pub fn new() -> PromisePartialDString {
-        Self::builder().build()
-    }
-    pub fn builder() -> PromisePartialDStringBuilder {
-        PromisePartialDStringBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for PromisePartialDString {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct PromisePartialDStringBuilder {
-    inner: PromisePartialDString,
-}
-impl PromisePartialDStringBuilder {
-    pub fn a(self, val: &A) -> Self {
-        self.inner.set_a(val);
-        self
-    }
-    pub fn b(self, val: &A) -> Self {
-        self.inner.set_b(val);
-        self
-    }
-    pub fn build(self) -> PromisePartialDString {
-        self.inner
-    }
-}
-impl From<PromisePartialDString> for PromisePartialDStringBuilder {
-    fn from(inner: PromisePartialDString) -> Self {
+impl From<PartialD> for PartialDBuilder {
+    fn from(inner: PartialD) -> Self {
         Self { inner }
     }
 }

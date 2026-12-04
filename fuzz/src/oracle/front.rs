@@ -1097,7 +1097,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
             let declares = |kind: &str| !declaring(dts, &format!("{kind} {name}")).is_empty();
             declares("class") || declares("interface")
         };
-        if owner.is_some_and(|name| gaps::owner_unlooked(declared(name))) {
+        if owner.is_some_and(|name| gaps::owner_unlooked(name, declared(name))) {
             continue;
         }
         let form = match m.kind {

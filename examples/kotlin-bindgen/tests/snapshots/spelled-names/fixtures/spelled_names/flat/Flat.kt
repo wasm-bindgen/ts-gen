@@ -43,13 +43,13 @@ external fun dotted_ExcludeBCOrDOrEE(p0: Int)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun dashed_ExcludeBCOrDOrEE2(p0: Int)
 
-/** tw:future get<fn(...arr<PromiseRestPartialDA>)->A> */
+/** tw:future get<fn(...arr<PartialD>)->A> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun get_fn_arr_PromiseRestPartialDA_A(p0: JsAny?): Int
+external fun get_fn_arr_PartialD_A(p0: JsAny?): Int
 
-/** tw:call fn(...arr<PromiseRestPartialDA>)->A */
+/** tw:call fn(...arr<PartialD>)->A */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun call_fn_arr_PromiseRestPartialDA_A(p0: JsAny?, p1: JsAny?): JsAny?
+external fun call_fn_arr_PartialD_A(p0: JsAny?, p1: JsAny?): JsAny?
 
 /** tw:future error<err> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -63,21 +63,21 @@ external fun callback(): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun future_new(): JsAny?
 
-/** tw:future resolve<(PromisePartialDString,str)> */
+/** tw:future resolve<(PartialD,str)> */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun future_resolve_PromisePartialDString_str(p0: JsAny?, p1: JsAny?, p2: JsAny?)
+external fun future_resolve_PartialD_str(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
 /** tw:future reject<err> */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun reject_err(p0: JsAny?, p1: Int, p2: JsAny?)
 
-/** tw:future get<(PromisePartialDString,str)> */
+/** tw:future get<(PartialD,str)> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun get_PromisePartialDString_str(p0: JsAny?): Int
+external fun get_PartialD_str(p0: JsAny?): Int
 
-/** tw:js/global pair(future<(PromisePartialDString,str)>) */
+/** tw:js/global pair(future<(PartialD,str)>) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun pair_future_PromisePartialDString_str(p0: JsAny?)
+external fun pair_future_PartialD_str(p0: JsAny?)
 
 /** tw:future get<PromiseValueStringMsNumber> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -131,45 +131,25 @@ external fun N_PromiseValueStringAtNumber_get_at(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun N_PromiseValueStringAtNumber_set_at_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global PromiseRestPartialDA.new() */
+/** tw:js/global PartialD.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun PromiseRestPartialDA_new(): JsAny?
+external fun PartialD_new(): JsAny?
 
-/** tw:js/global PromiseRestPartialDA#get:a() */
+/** tw:js/global PartialD#get:a() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromiseRestPartialDA_get_a(p0: JsAny?): JsAny?
+external fun PartialD_get_a(p0: JsAny?): JsAny?
 
-/** tw:js/global PromiseRestPartialDA#set:a(A) */
+/** tw:js/global PartialD#set:a(A) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromiseRestPartialDA_set_a_A(p0: JsAny?, p1: JsAny?)
+external fun PartialD_set_a_A(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global PromiseRestPartialDA#get:b() */
+/** tw:js/global PartialD#get:b() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromiseRestPartialDA_get_b(p0: JsAny?): JsAny?
+external fun PartialD_get_b(p0: JsAny?): JsAny?
 
-/** tw:js/global PromiseRestPartialDA#set:b(A) */
+/** tw:js/global PartialD#set:b(A) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromiseRestPartialDA_set_b_A(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global PromisePartialDString.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun PromisePartialDString_new(): JsAny?
-
-/** tw:js/global PromisePartialDString#get:a() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromisePartialDString_get_a(p0: JsAny?): JsAny?
-
-/** tw:js/global PromisePartialDString#set:a(A) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromisePartialDString_set_a_A(p0: JsAny?, p1: JsAny?)
-
-/** tw:js/global PromisePartialDString#get:b() */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromisePartialDString_get_b(p0: JsAny?): JsAny?
-
-/** tw:js/global PromisePartialDString#set:b(A) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun PromisePartialDString_set_b_A(p0: JsAny?, p1: JsAny?)
+external fun PartialD_set_b_A(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global PromiseValueStringMsNumber.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")

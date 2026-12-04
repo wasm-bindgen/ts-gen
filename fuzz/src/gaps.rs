@@ -112,7 +112,7 @@ gaps! {
     RustLiteralAlias: [321], "Literals an alias has too, written out",
         ["rust-siblings"];
     RustUnchecked: [318], "What `rust-total` doesn't look for",
-        ["rust-total", "rust-siblings"];
+        ["rust-total"];
 }
 
 /// The gaps closed for this run, a bit for each by its place in `Gap`.
@@ -570,14 +570,10 @@ impl Siblings {
         // For Rust, no `_s` member and no `later`. #301: for a type with
         // both empties, whose alias is declared with one. #321: for a
         // union of literals, which is a constant per literal written out.
-        // #318: for a type that holds a `Partial`, a type of its own
-        // wherever it's written. #316, #317: for a promoted alias, which
-        // is declared unknown.
+        // #316, #317: for a promoted alias, which is declared unknown.
         let literals = matches!(t, Ty::Union(ts) if ts.iter().any(|t| matches!(t, Ty::Lit(_))));
-        let partial = |t: &Ty| matches!(t, Ty::Ref(name, _) if name == "Partial");
         let unread = g.any(t, &|t| has_both(g, t)) && open(Gap::RustAliasFromParse)
             || literals && open(Gap::RustLiteralAlias)
-            || g.any(t, &partial) && open(Gap::RustUnchecked)
             || promoted;
         let unread = rust(g) && unread;
 
@@ -758,11 +754,10 @@ pub fn not_for_rust() -> Vec<&'static str> {
     listed.map(|(_, shape)| *shape).collect()
 }
 
-/// #318: `rust-total` looks for no import of a member whose owner the
-/// text doesn't declare: a type the producer names for where it's
-/// written, which the generator names itself.
-pub(crate) fn owner_unlooked(declared: bool) -> bool {
-    !declared && open(Gap::RustUnchecked)
+/// #318: `rust-total` looks for no import of a member of the IR's
+/// `Record`, which Rust reads as `Object<V>` and declares no type for.
+pub(crate) fn owner_unlooked(owner: &str, declared: bool) -> bool {
+    !declared && matches!(owner, "Record" | "NumberRecord") && open(Gap::RustUnchecked)
 }
 
 /// #318: nor for a variable's setter. A variable is a `static`, which

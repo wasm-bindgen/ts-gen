@@ -67,48 +67,26 @@ fun PromiseValueStringAtNumber.setAt(value: Double) {
     fixtures.spelled_names.flat.N_PromiseValueStringAtNumber_set_at_f64(this, value)
 }
 
-external interface PromiseRestPartialDA : JsAny
+external interface PartialD : JsAny
 
-val PromiseRestPartialDA.a: A?
+val PartialD.a: A?
     get() {
-        val r0 = fixtures.spelled_names.flat.PromiseRestPartialDA_get_a(this)
+        val r0 = fixtures.spelled_names.flat.PartialD_get_a(this)
         return r0?.unsafeCast<A>()
     }
 
-fun PromiseRestPartialDA.setA(value: A) {
-    fixtures.spelled_names.flat.PromiseRestPartialDA_set_a_A(this, value)
+fun PartialD.setA(value: A) {
+    fixtures.spelled_names.flat.PartialD_set_a_A(this, value)
 }
 
-val PromiseRestPartialDA.b: A?
+val PartialD.b: A?
     get() {
-        val r0 = fixtures.spelled_names.flat.PromiseRestPartialDA_get_b(this)
+        val r0 = fixtures.spelled_names.flat.PartialD_get_b(this)
         return r0?.unsafeCast<A>()
     }
 
-fun PromiseRestPartialDA.setB(value: A) {
-    fixtures.spelled_names.flat.PromiseRestPartialDA_set_b_A(this, value)
-}
-
-external interface PromisePartialDString : JsAny
-
-val PromisePartialDString.a: A?
-    get() {
-        val r0 = fixtures.spelled_names.flat.PromisePartialDString_get_a(this)
-        return r0?.unsafeCast<A>()
-    }
-
-fun PromisePartialDString.setA(value: A) {
-    fixtures.spelled_names.flat.PromisePartialDString_set_a_A(this, value)
-}
-
-val PromisePartialDString.b: A?
-    get() {
-        val r0 = fixtures.spelled_names.flat.PromisePartialDString_get_b(this)
-        return r0?.unsafeCast<A>()
-    }
-
-fun PromisePartialDString.setB(value: A) {
-    fixtures.spelled_names.flat.PromisePartialDString_set_b_A(this, value)
+fun PartialD.setB(value: A) {
+    fixtures.spelled_names.flat.PartialD_set_b_A(this, value)
 }
 
 external interface PromiseValueStringMsNumber : JsAny
@@ -150,30 +128,25 @@ fun dashed(a: ExcludeBCOrDOrEE2) {
     try { fixtures.spelled_names.flat.dashed_ExcludeBCOrDOrEE2(a.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun callback(): tsgen.runtime.Future<(List<PromiseRestPartialDA>) -> A> {
+fun callback(): tsgen.runtime.Future<(List<PartialD>) -> A> {
     val r0 = fixtures.spelled_names.flat.callback()
-    return tsgen.runtime.Future<(List<PromiseRestPartialDA>) -> A>(r0!!, { f -> val r1 = try { fixtures.spelled_names.flat.get_fn_arr_PromiseRestPartialDA_A(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.spelled_names.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.let { f -> { a0: List<PromiseRestPartialDA> -> val r3 = fixtures.spelled_names.flat.call_fn_arr_PromiseRestPartialDA_A(f, a0.toJsArray()); r3!!.unsafeCast<A>() } }) }, { f -> futureErrorErr(f) })
+    return tsgen.runtime.Future<(List<PartialD>) -> A>(r0!!, { f -> val r1 = try { fixtures.spelled_names.flat.get_fn_arr_PartialD_A(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.spelled_names.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.let { f -> { a0: List<PartialD> -> val r3 = fixtures.spelled_names.flat.call_fn_arr_PartialD_A(f, a0.toJsArray()); r3!!.unsafeCast<A>() } }) }, { f -> futureErrorErr(f) })
 }
 
-fun pair(a: tsgen.runtime.Future<Pair<PromisePartialDString, String>>) {
-    try { fixtures.spelled_names.flat.pair_future_PromisePartialDString_str(a.raw) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun pair(a: tsgen.runtime.Future<Pair<PartialD, String>>) {
+    try { fixtures.spelled_names.flat.pair_future_PartialD_str(a.raw) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun pair(a: suspend () -> Pair<PromisePartialDString, String>) = pair(futureOf_PromisePartialDString_str(a))
+fun pair(a: suspend () -> Pair<PartialD, String>) = pair(futureOf_PartialD_str(a))
 
 fun PromiseValueStringAtNumber(): PromiseValueStringAtNumber {
     val r0 = fixtures.spelled_names.flat.N_PromiseValueStringAtNumber_new()
     return r0!!.unsafeCast<PromiseValueStringAtNumber>()
 }
 
-fun PromiseRestPartialDA(): PromiseRestPartialDA {
-    val r0 = fixtures.spelled_names.flat.PromiseRestPartialDA_new()
-    return r0!!.unsafeCast<PromiseRestPartialDA>()
-}
-
-fun PromisePartialDString(): PromisePartialDString {
-    val r0 = fixtures.spelled_names.flat.PromisePartialDString_new()
-    return r0!!.unsafeCast<PromisePartialDString>()
+fun PartialD(): PartialD {
+    val r0 = fixtures.spelled_names.flat.PartialD_new()
+    return r0!!.unsafeCast<PartialD>()
 }
 
 fun PromiseValueStringMsNumber(): PromiseValueStringMsNumber {
@@ -191,12 +164,12 @@ object N {
     }
 }
 
-/** A `future<(PromisePartialDString,str)>` that runs `block` as a task and settles with its outcome. */
-fun futureOf_PromisePartialDString_str(block: suspend () -> Pair<PromisePartialDString, String>): tsgen.runtime.Future<Pair<PromisePartialDString, String>> {
+/** A `future<(PartialD,str)>` that runs `block` as a task and settles with its outcome. */
+fun futureOf_PartialD_str(block: suspend () -> Pair<PartialD, String>): tsgen.runtime.Future<Pair<PartialD, String>> {
     val future = fixtures.spelled_names.flat.future_new()
     val resolver = fixtures.spelled_names.flat.ret_externref()
-    tsgen.runtime.Loop.main.launch({ block() }) { o -> o.fold({ r -> fixtures.spelled_names.flat.future_resolve_PromisePartialDString_str(resolver, r.first, r.second.toJsString()) }, { e -> rejectErr(resolver, e) }) }
-    return tsgen.runtime.Future<Pair<PromisePartialDString, String>>(future!!, { f -> val r0 = try { fixtures.spelled_names.flat.get_PromisePartialDString_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s1 = fixtures.spelled_names.flat.ret_externref(); val s2 = fixtures.spelled_names.flat.ret_externref(); if (r0 == 0) null else tsgen.runtime.Fulfilled(Pair(s1!!.unsafeCast<PromisePartialDString>(), s2!!.unsafeCast<JsString>().toString())) }, { f -> futureErrorErr(f) })
+    tsgen.runtime.Loop.main.launch({ block() }) { o -> o.fold({ r -> fixtures.spelled_names.flat.future_resolve_PartialD_str(resolver, r.first, r.second.toJsString()) }, { e -> rejectErr(resolver, e) }) }
+    return tsgen.runtime.Future<Pair<PartialD, String>>(future!!, { f -> val r0 = try { fixtures.spelled_names.flat.get_PartialD_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s1 = fixtures.spelled_names.flat.ret_externref(); val s2 = fixtures.spelled_names.flat.ret_externref(); if (r0 == 0) null else tsgen.runtime.Fulfilled(Pair(s1!!.unsafeCast<PartialD>(), s2!!.unsafeCast<JsString>().toString())) }, { f -> futureErrorErr(f) })
 }
 
 /** `NonNullableImagePngOrCDOrNull` as its box: its arm's JS value. */

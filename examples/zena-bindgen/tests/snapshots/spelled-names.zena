@@ -380,44 +380,24 @@ export extension class N_PromiseValueStringAtNumber on externref {
   new() : super(__PromiseValueStringAtNumber_new());
 }
 
-export extension class PromiseRestPartialDA on externref {
+export extension class PartialD on externref {
   a: A | null {
     get {
-      return __PromiseRestPartialDA_a((this as externref));
+      return __PartialD_a((this as externref));
     }
   }
   setA(value: A): void {
-    __PromiseRestPartialDA_a2((this as externref), value);
+    __PartialD_a2((this as externref), value);
   }
   b: A | null {
     get {
-      return __PromiseRestPartialDA_b((this as externref));
+      return __PartialD_b((this as externref));
     }
   }
   setB(value: A): void {
-    __PromiseRestPartialDA_b2((this as externref), value);
+    __PartialD_b2((this as externref), value);
   }
-  new() : super(__PromiseRestPartialDA_new());
-}
-
-export extension class PromisePartialDString on externref {
-  a: A | null {
-    get {
-      return __PromisePartialDString_a((this as externref));
-    }
-  }
-  setA(value: A): void {
-    __PromisePartialDString_a2((this as externref), value);
-  }
-  b: A | null {
-    get {
-      return __PromisePartialDString_b((this as externref));
-    }
-  }
-  setB(value: A): void {
-    __PromisePartialDString_b2((this as externref), value);
-  }
-  new() : super(__PromisePartialDString_new());
+  new() : super(__PartialD_new());
 }
 
 export extension class PromiseValueStringMsNumber on externref {
@@ -493,35 +473,20 @@ declare function __PromiseValueStringAtNumber_at(p0: externref): inline (i32, f6
 @external("tw:js/global", "N.PromiseValueStringAtNumber#set:at(f64)", "tw")
 declare function __PromiseValueStringAtNumber_at2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "PromiseRestPartialDA.new()", "tw")
-declare function __PromiseRestPartialDA_new(): externref;
+@external("tw:js/global", "PartialD.new()", "tw")
+declare function __PartialD_new(): externref;
 
-@external("tw:js/global", "PromiseRestPartialDA#get:a()", "tw")
-declare function __PromiseRestPartialDA_a(p0: externref): A | null;
+@external("tw:js/global", "PartialD#get:a()", "tw")
+declare function __PartialD_a(p0: externref): A | null;
 
-@external("tw:js/global", "PromiseRestPartialDA#set:a(A)", "tw")
-declare function __PromiseRestPartialDA_a2(p0: externref, p1: A): void;
+@external("tw:js/global", "PartialD#set:a(A)", "tw")
+declare function __PartialD_a2(p0: externref, p1: A): void;
 
-@external("tw:js/global", "PromiseRestPartialDA#get:b()", "tw")
-declare function __PromiseRestPartialDA_b(p0: externref): A | null;
+@external("tw:js/global", "PartialD#get:b()", "tw")
+declare function __PartialD_b(p0: externref): A | null;
 
-@external("tw:js/global", "PromiseRestPartialDA#set:b(A)", "tw")
-declare function __PromiseRestPartialDA_b2(p0: externref, p1: A): void;
-
-@external("tw:js/global", "PromisePartialDString.new()", "tw")
-declare function __PromisePartialDString_new(): externref;
-
-@external("tw:js/global", "PromisePartialDString#get:a()", "tw")
-declare function __PromisePartialDString_a(p0: externref): A | null;
-
-@external("tw:js/global", "PromisePartialDString#set:a(A)", "tw")
-declare function __PromisePartialDString_a2(p0: externref, p1: A): void;
-
-@external("tw:js/global", "PromisePartialDString#get:b()", "tw")
-declare function __PromisePartialDString_b(p0: externref): A | null;
-
-@external("tw:js/global", "PromisePartialDString#set:b(A)", "tw")
-declare function __PromisePartialDString_b2(p0: externref, p1: A): void;
+@external("tw:js/global", "PartialD#set:b(A)", "tw")
+declare function __PartialD_b2(p0: externref, p1: A): void;
 
 @external("tw:js/global", "PromiseValueStringMsNumber.new()", "tw")
 declare function __PromiseValueStringMsNumber_new(): externref;
@@ -565,8 +530,8 @@ export function dashed(a: ExcludeBCOrDOrEE2): void {
   __dashed(a);
 }
 
-// skipped callback(): a future of `fn(...arr<PromiseRestPartialDA>)->A`, which is converted
-// skipped pair(future<(PromisePartialDString,str)>): a future of `(PromisePartialDString,str)`, which is converted
+// skipped callback(): a future of `fn(...arr<PartialD>)->A`, which is converted
+// skipped pair(future<(PartialD,str)>): a future of `(PartialD,str)`, which is converted
 export function N_media(type_: N_NonNullableImagePngOrCDOrNull): void {
   __N_media(type_);
 }

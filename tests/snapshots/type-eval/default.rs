@@ -74,7 +74,7 @@ extern "C" {
         frozen: &ReadonlyOptions,
         picked: &PickOptionsNameOrSize,
         omitted: &PickOptionsNameOrSize,
-        unchanged: &PickOptionsSize,
+        unchanged: &Sized_,
     );
 }
 #[wasm_bindgen(module = "type-eval")]
@@ -86,7 +86,7 @@ extern "C" {
         frozen: &ReadonlyOptions,
         picked: &PickOptionsNameOrSize,
         omitted: &PickOptionsNameOrSize,
-        unchanged: &PickOptionsSize,
+        unchanged: &Sized_,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
@@ -151,12 +151,12 @@ pub enum NotMinute {
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
-    pub fn keyed(picked: &PickOptionsExcludeOptionKeyFixed);
+    pub fn keyed(picked: &PickOptionsNameOrSize);
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "keyed")]
-    pub fn try_keyed(picked: &PickOptionsExcludeOptionKeyFixed) -> Result<(), JsValue>;
+    pub fn try_keyed(picked: &PickOptionsNameOrSize) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -234,9 +234,9 @@ pub type Patch = JsValue;
 extern "C" {
     pub fn mapped(
         loose: &LooseOptions,
-        strict: &StrictOptions,
+        strict: &RequiredOptions,
         flags: &FlagsAOrB,
-        patch: &PatchOptions,
+        patch: &PartialOptions,
     );
 }
 #[wasm_bindgen(module = "type-eval")]
@@ -244,9 +244,9 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "mapped")]
     pub fn try_mapped(
         loose: &LooseOptions,
-        strict: &StrictOptions,
+        strict: &RequiredOptions,
         flags: &FlagsAOrB,
-        patch: &PatchOptions,
+        patch: &PartialOptions,
     ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
@@ -578,18 +578,85 @@ extern "C" {
         partial: &T,
     ) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeUnitHour {
-    Minute = "minute",
-    Second = "second",
+#[allow(dead_code)]
+pub type Supplier = Function<fn() -> PartialOptions>;
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Leads;
+    #[wasm_bindgen(method)]
+    pub fn lead(this: &Leads, x: &Function<fn() -> PartialOptions>);
+    #[wasm_bindgen(method, catch, js_name = "lead")]
+    pub fn try_lead(this: &Leads, x: &Function<fn() -> PartialOptions>) -> Result<(), JsValue>;
+    #[wasm_bindgen(method)]
+    pub fn lead_s(this: &Leads, x: &Function<fn() -> PartialOptions>);
+    #[wasm_bindgen(method, catch, js_name = "lead_s")]
+    pub fn try_lead_s(this: &Leads, x: &Function<fn() -> PartialOptions>) -> Result<(), JsValue>;
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExtractUnitOrDayUnit {
-    Hour = "hour",
-    Minute = "minute",
-    Second = "second",
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    pub fn listed() -> Vec<PartialOptions>;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "listed")]
+    pub fn try_listed() -> Result<Vec<PartialOptions>, JsValue>;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub async fn later() -> Result<PartialOptions, JsValue>;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    #[wasm_bindgen(js_name = "later")]
+    pub fn later_promise() -> Promise<PartialOptions>;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    pub fn omitted(o: &PickOptionsNameOrSize);
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "omitted")]
+    pub fn try_omitted(o: &PickOptionsNameOrSize) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Indexed;
+    #[wasm_bindgen(method, getter)]
+    pub fn p(this: &Indexed) -> Vec<PartialOptions>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_p(this: &Indexed, val: &[PartialOptions]);
+    #[wasm_bindgen(method, getter)]
+    pub fn inline(this: &Indexed) -> Vec<IndexedInline>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_inline(this: &Indexed, val: &[IndexedInline]);
+    #[wasm_bindgen(method, getter)]
+    pub fn q(this: &Indexed) -> Unit;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_q(this: &Indexed, val: Unit);
+}
+impl Indexed {
+    pub fn new(p: &[PartialOptions], inline: &[IndexedInline], q: Unit) -> Indexed {
+        let inner: Indexed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_p(p);
+        inner.set_inline(inline);
+        inner.set_q(q);
+        inner
+    }
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    pub fn indexed() -> Unit;
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "indexed")]
+    pub fn try_indexed() -> Result<Unit, JsValue>;
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -621,6 +688,19 @@ impl Default for PartialOptions {
     fn default() -> Self {
         Self::new()
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExcludeUnitHour {
+    Minute = "minute",
+    Second = "second",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExtractUnitOrDayUnit {
+    Hour = "hour",
+    Minute = "minute",
+    Second = "second",
 }
 #[wasm_bindgen(module = "type-eval")]
 extern "C" {
@@ -718,92 +798,6 @@ impl From<PickOptionsNameOrSize> for PickOptionsNameOrSizeBuilder {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type PickOptionsSize;
-    #[wasm_bindgen(method, getter)]
-    pub fn size(this: &PickOptionsSize) -> Option<f64>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_size(this: &PickOptionsSize, val: f64);
-}
-impl PickOptionsSize {
-    pub fn new() -> PickOptionsSize {
-        Self::builder().build()
-    }
-    pub fn builder() -> PickOptionsSizeBuilder {
-        PickOptionsSizeBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for PickOptionsSize {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct PickOptionsSizeBuilder {
-    inner: PickOptionsSize,
-}
-impl PickOptionsSizeBuilder {
-    pub fn size(self, val: f64) -> Self {
-        self.inner.set_size(val);
-        self
-    }
-    pub fn build(self) -> PickOptionsSize {
-        self.inner
-    }
-}
-impl From<PickOptionsSize> for PickOptionsSizeBuilder {
-    fn from(inner: PickOptionsSize) -> Self {
-        Self { inner }
-    }
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type PickOptionsExcludeOptionKeyFixed;
-    #[doc = " The name."]
-    #[wasm_bindgen(method, getter)]
-    pub fn name(this: &PickOptionsExcludeOptionKeyFixed) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_name(this: &PickOptionsExcludeOptionKeyFixed, val: &str);
-    #[wasm_bindgen(method, getter)]
-    pub fn size(this: &PickOptionsExcludeOptionKeyFixed) -> Option<f64>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_size(this: &PickOptionsExcludeOptionKeyFixed, val: f64);
-}
-impl PickOptionsExcludeOptionKeyFixed {
-    #[doc = " * `name` - The name."]
-    pub fn new(name: &str) -> PickOptionsExcludeOptionKeyFixed {
-        Self::builder(name).build()
-    }
-    #[doc = " * `name` - The name."]
-    pub fn builder(name: &str) -> PickOptionsExcludeOptionKeyFixedBuilder {
-        let inner: PickOptionsExcludeOptionKeyFixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_name(name);
-        PickOptionsExcludeOptionKeyFixedBuilder { inner }
-    }
-}
-pub struct PickOptionsExcludeOptionKeyFixedBuilder {
-    inner: PickOptionsExcludeOptionKeyFixed,
-}
-impl PickOptionsExcludeOptionKeyFixedBuilder {
-    pub fn size(self, val: f64) -> Self {
-        self.inner.set_size(val);
-        self
-    }
-    pub fn build(self) -> PickOptionsExcludeOptionKeyFixed {
-        self.inner
-    }
-}
-impl From<PickOptionsExcludeOptionKeyFixed> for PickOptionsExcludeOptionKeyFixedBuilder {
-    fn from(inner: PickOptionsExcludeOptionKeyFixed) -> Self {
-        Self { inner }
-    }
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
     pub type LooseOptions;
     #[doc = " The name."]
     #[wasm_bindgen(method, getter)]
@@ -835,32 +829,6 @@ impl Default for LooseOptions {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type StrictOptions;
-    #[doc = " The name."]
-    #[wasm_bindgen(method, getter)]
-    pub fn name(this: &StrictOptions) -> String;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_name(this: &StrictOptions, val: &str);
-    #[wasm_bindgen(method, getter)]
-    pub fn size(this: &StrictOptions) -> f64;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_size(this: &StrictOptions, val: f64);
-    #[wasm_bindgen(method, getter)]
-    pub fn fixed(this: &StrictOptions) -> bool;
-}
-impl StrictOptions {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> StrictOptions {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
-    }
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FlagsAOrB;
     #[wasm_bindgen(method, getter)]
     pub fn a(this: &FlagsAOrB) -> bool;
@@ -877,37 +845,6 @@ impl FlagsAOrB {
         inner.set_a(a);
         inner.set_b(b);
         inner
-    }
-}
-#[wasm_bindgen(module = "type-eval")]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type PatchOptions;
-    #[doc = " The name."]
-    #[wasm_bindgen(method, getter)]
-    pub fn name(this: &PatchOptions) -> Option<String>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_name(this: &PatchOptions, val: &str);
-    #[wasm_bindgen(method, getter)]
-    pub fn size(this: &PatchOptions) -> Option<f64>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_size(this: &PatchOptions, val: f64);
-    #[wasm_bindgen(method, getter)]
-    pub fn fixed(this: &PatchOptions) -> Option<bool>;
-}
-impl PatchOptions {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> PatchOptions {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
-    }
-}
-impl Default for PatchOptions {
-    fn default() -> Self {
-        Self::new()
     }
 }
 #[wasm_bindgen(private)]
@@ -1017,6 +954,23 @@ impl PartialExtended {
 impl Default for PartialExtended {
     fn default() -> Self {
         Self::new()
+    }
+}
+#[wasm_bindgen(module = "type-eval")]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type IndexedInline;
+    #[wasm_bindgen(method, getter)]
+    pub fn x(this: &IndexedInline) -> String;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_x(this: &IndexedInline, val: &str);
+}
+impl IndexedInline {
+    pub fn new(x: &str) -> IndexedInline {
+        let inner: IndexedInline = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_x(x);
+        inner
     }
 }
 #[wasm_bindgen(private)]

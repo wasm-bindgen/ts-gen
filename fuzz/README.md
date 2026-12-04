@@ -643,16 +643,10 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 
 * **What `rust-total` doesn't look for**
   ([#318](https://github.com/wasm-bindgen/ts-gen/issues/318)).
-  A variable's setter (`declare let v: string` is a `static`, and the IR
-  has `set v`), and the members of a type the producer names for where
-  it's written, which the generator names itself. A `Partial` is such a
-  type, declared once for each place that writes it, so for Rust
-  `siblings` writes no `_s` member for a type that holds one:
+  A variable's setter, and the members of the IR's `Record`, an
+  interface Rust declares no type for:
 
   ```ts
-  interface I { p: Partial<D>[]; q: A; }
-  declare function f(): I["q"];   // the IR declares `IPItem` too, which nothing names
-  type S = () => Partial<D>;
-  declare class C { lead(x: () => Partial<D>): void; lead_s(x: S): void; }
-  // `&Function<fn() -> CLeadX>` and `&Function<fn() -> S2>`
+  declare let v: string;                     // a `static`, and the IR has `set v`
+  declare function f(): Record<string, A>;   // `Object<A>`, and the IR's `Record` has `at` and `setAt`
   ```
