@@ -940,7 +940,9 @@ impl Lowerer<'_> {
     /// tell the arms apart). A named union is an enum, an export's when
     /// told apart, since it comes from JS. An import's anonymous one is
     /// when told apart and its typed arrays don't pair with copies, but not
-    /// in a lib, whose enum names every input against it would lose.
+    /// in a lib, whose enum names every input against it would lose. An
+    /// evaluated one (`Exclude<...>`) is an enum where an anonymous one is,
+    /// under the name it reads as.
     fn union_enum(
         &mut self,
         l: &Leaves,
@@ -967,8 +969,7 @@ impl Lowerer<'_> {
             return None;
         }
         let union = !cx.export;
-        let named = named.filter(|n| n.id.is_some());
-        let fits = match named {
+        let fits = match named.filter(|n| n.id.is_some()) {
             Some(_) => !cx.export || self.discriminable(l, cx),
             None => {
                 union
@@ -1012,10 +1013,10 @@ impl Lowerer<'_> {
         if l.top {
             return (vec![Arm::Value(abi::Type::Any)], false);
         }
-        // `BodyInit | null` names its enum too.
+        // `BodyInit | null` names its enum too, and so does `Exclude<...>`.
         let alias = match ty {
             TypeRef::Union(u) => self.nullable_alias_name(u.members(), cx),
-            _ => named.clone(),
+            _ => self.evaluated(ty, cx).or_else(|| named.clone()),
         };
         if let Some((t, union)) = self.union_enum(&l, alias.as_ref(), cx) {
             return (

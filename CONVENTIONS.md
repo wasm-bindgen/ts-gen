@@ -4412,6 +4412,13 @@ dispatch tries variants in source order. Literal discriminants don't
 dispatch by order, so where the IR gives two literal unions of the
 same values in different orders one enum, they share it too.
 
+A union named by a union utility keeps
+[the utility's spelling](#type-level-evaluation) where it's read and where
+it's written, so a property's setter takes the enum its getter returns:
+`eq?: Exclude<Value, string[]>` reads and writes
+`ExcludeValueStringArray`, whether or not an anonymous union of the same
+members has an enum of its own.
+
 #### When synthesis fires
 
 wasm-bindgen enum discriminants are either all strings (optionally
