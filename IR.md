@@ -756,14 +756,18 @@ shape** only. Value shapes are types, never attributes.
 | `"text"`, `1`, `true`, `null` | a constant |
 | `undefined` | padding |
 | `...rest` | spread a sequence parameter |
+| `<expr>` | any other expression (below) |
 | order | the order of the JS arguments (reordering is allowed) |
 
-The default is the parameters in order. Each parameter appears **at most
-once**, which makes every template invertible. A bare name is a parameter
-or a `let`; `...rest` is the last element and spreads a sequence
-(`arr<T>`, `T[]`). A view parameter (`*T[]`) is a typed array, so
-`@js(args)` passes it directly. A setter assigns one value, so its
-template is one element that isn't a spread.
+The default is the parameters in order. Each element is an expression
+(below), the one a fill's field and a `let` take, or `...rest`, which is
+the last element and spreads a sequence (`arr<T>`, `T[]`). A bare name is
+a parameter, a `let` or a declaration. Each parameter appears **at most
+once**, which makes every template invertible, and each is read: one that
+neither the template nor a `let` or `cancel` reads is a validation
+error. A view parameter (`*T[]`) is a typed array, so `@js(args)` passes
+it directly. A setter assigns one value, so its template is one element
+that isn't a spread.
 
 **One template serves both directions.** The direction comes from the
 declaration's role:
@@ -783,9 +787,9 @@ declaration's role:
 | order | permute | permute back |
 
 An incoming pattern is a parameter (which binds), a constant, or a constant
-path through IR members (which match). Calls, array literals and paths
-through parameters can't be inverted, so on an export they're validation
-errors, and so is a `let`.
+path through IR members (which match). Calls, array literals, new objects
+and paths through parameters can't be inverted, so on an export they're
+validation errors, and so is a `let`.
 
 **Incoming dispatch.** When several arms share one JS entry point, the
 bridge picks one at runtime. It tests, in order:
@@ -812,15 +816,20 @@ statically.
 | `this = p` | reserved: binding the JS receiver to a parameter is future work (§22), and validation rejects it |
 | `super = (...)` | the `super(...)` arguments of an exported class constructor (§17); the default passes the constructor's arguments through |
 | `let x = <expr>` | bind a value created by the bridge for this call |
-| `p? { field = <expr>, ... }` | in `args`: pass a nullable object argument with fields set. The fields are set on a shallow copy (`{...p}`, or `{}` when it's absent), so the caller's object is never changed. A field whose value is `undefined` isn't created, since a dictionary reads its own keys, so an absent optional parameter leaves its field absent. Outgoing, `p` may be a `let` instead: an object the bridge makes for the call, passed where the member has no parameter for it |
+| `{ field = <expr>, ... }` | a fill: a new object with the fields set, in the order written. A field whose value is `undefined` isn't created, since a dictionary reads its own keys, so an absent optional parameter leaves its field absent |
+| `p? { field = <expr>, ... }` | the fill over a nullable object `p`: its fields are set on a shallow copy (`{...p}`, or `{}` when it's absent), so the caller's object is never changed. Outgoing, `p` may be a `let` instead: an object the bridge makes for the call, passed where the member has no parameter for it |
 | `cancel = <path>` | the function to call when the language drops the returned future (§16) |
 | `$result` | predefined: the call's JS result, usable in `cancel` |
 
-Expressions are parameters, `let` bindings, paths through either or
-through IR members (`AbortController.new()`, `c.signal`, `c.abort`),
-constants, and array literals of expressions (`[a, b]`). A field fill can
-take a parameter, so a flattened overload builds its dictionary in one
-call: `args = (m? { from = from, text = text })`. They're type-checked
+**There is one expression.** An element of `args` or `super`, a fill's
+field, a `let` and a `cancel` each take it, with one meaning: a
+parameter, a `let` binding, a path through either or through IR members
+(`AbortController.new()`, `c.signal`, `c.abort`), a constant,
+`undefined`, an array literal of expressions (`[a, b]`), or a fill. So a
+fill nests, and is an argument on its own: `args = ({ id = id, at = {
+x = x } })` passes a new object. A field fill can take a parameter, so a
+flattened overload builds its dictionary in one call:
+`args = (m? { from = from, text = text })`. Expressions are type-checked
 against IR members, and no JS API gets special treatment.
 
 A dictionary field that can hold only one string literal is a constant
@@ -868,10 +877,10 @@ getReaderByob(): ReadableStreamBYOBReader;
 
 `@js(object = { ... }) new(...)` builds a plain object: the bridge makes
 `{}` and sets the fields, in the order written, instead of calling
-`new C()`. The value is a field fill, the one a modified argument takes
-(above), over an empty object, and its expressions are the call DSL's.
-`args` keeps meaning the arguments of a JS call, and an object
-constructor makes none.
+`new C()`. The value is an expression (above) that is a fill of a new
+object, `{ ... }`, the one an argument or a field's value writes; any
+other expression is a validation error. `args` keeps meaning the
+arguments of a JS call, and an object constructor makes none.
 
 ```ts
 interface Keep {
@@ -907,18 +916,20 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
   dictionary needs is what its constructors take.
 * `@js(object)` alone is `object = {}`: nothing is required, and `new()`
   is the empty object.
-* **Each field is a property of the interface**, by its JS name: a getter
-  of its own or of a parent ([§13](#keys)). A field is set once. Its
-  value is one of:
+* **Each field is a property of the interface**, as `keyof` has them
+  ([§13](#keys)): a getter of its own or of a parent, by its name. A
+  field is set once. Its value is one of:
   * a parameter, of a type the property holds: the property's type, that
     type less its empties, or one arm of its union;
   * a constant the property holds: `kind = "a"` under
     `get kind(): "a" | "b"`, `true` for a `bool`, `null` for a `T!`;
-  * any other expression of the DSL, a `let` or a path, checked as it is
-    in `args`.
-* **Each parameter appears at most once**, as in `args`, and one the
-  entry never uses is a validation error. A field whose value is
-  `undefined` isn't created, so an absent `b` leaves `Keep`'s `b` out.
+  * any other expression, a `let`, a path or a nested fill, checked as
+    it is in `args`.
+* **Each parameter appears at most once and is read**, by the rule
+  `args` has: one that neither the fill nor a `let` reads is a
+  validation error. A field whose value is `undefined` isn't created, so
+  an absent `b` leaves `Keep`'s `b` out, and an absent `T!` is the `null`
+  its field holds.
 * **A property that can hold only one literal is a constant**, not a
   parameter, as in an argument's fill. A discriminant is one.
 * **A required property that holds no value** (`never`) leaves the object
@@ -943,9 +954,13 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
 * `object` excludes `new = ...`, `args` and `super`, and may sit beside a
   `let`. It needs no JS value of the declaration, so it's valid on an
   interface, and on a declaration a `module` block doesn't export (§5).
-* **The fill is read outgoing only.** Read incoming, as the pattern an
-  object matches, it would tell a discriminated union's branches apart on
-  a read. That reading isn't part of this version (§22): a value read as
+* **An expression that calls one builds the same object**:
+  `let d = Disc."new:a"(id)` is the fill of `new a`, its parameters the
+  call's arguments.
+* **The fill is read outgoing only**, so it's a validation error on an
+  exported class's constructor. Read incoming, as the pattern an object
+  matches, it would tell a discriminated union's branches apart on a
+  read. That reading isn't part of this version (§22): a value read as
   the interface is read whole, each branch's properties optional on it.
 
 ### Other `@js` entries
@@ -3663,7 +3678,7 @@ path        = ("." | string ".")? name ("." name)*
 name        = ident | string
 jsentry     = string                                    // enum arm literal
             | classmatch                                // error arm
-            | "name" "=" string | "object" ("=" fill)? | "index"
+            | "name" "=" string | "object" ("=" expr)? | "index"
             | "symbol" "=" ident | "this" "=" ident
             | "new" "=" name ("." name)*
             | "args" "=" "(" tmpl? ")" | "super" "=" "(" tmpl? ")"
@@ -3671,11 +3686,9 @@ jsentry     = string                                    // enum arm literal
 classmatch  = classpred ("|" classpred)*
 classpred   = path ("[" ident "=" literal ("," ident "=" literal)* "]")?
 tmpl        = telem ("," telem)* ","?
-telem       = ident | literal | "undefined" | "..." ident
-            | ident "?" fill
-            | expr
-fill        = "{" (name "=" expr ("," name "=" expr)*)? ","? "}"
-expr        = literal | "[" (expr ("," expr)*)? "]"
+telem       = expr | "..." ident
+expr        = literal | "undefined" | "[" (expr ("," expr)*)? "]"
+            | (ident "?")? "{" (name "=" expr ("," name "=" expr)* ","?)? "}"
             | ("$result" | ident | path) ("." name)* ("(" (expr ("," expr)*)? ")")?
 literal     = string | int | "true" | "false" | "null"
 
