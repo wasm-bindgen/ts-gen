@@ -70,8 +70,34 @@ pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Stri
             flat.this
         ));
     }
-    let mut seen: Vec<(String, &str)> = Vec::new();
-    for a in &flat.arms {
+    // The first arm in index order to repeat a test, and the first with it.
+    let (test, first, second) = indistinct(symbols, &flat, false)
+        .into_iter()
+        .map(|(test, mut arms)| {
+            arms.sort_unstable();
+            (test, arms[0], arms[1])
+        })
+        .min_by_key(|&(_, _, second)| second)?;
+    Some(format!(
+        "`{}`'s arms `{}` and `{}` can't be told apart ({test})",
+        flat.this, flat.arms[first].arm.name, flat.arms[second].arm.name
+    ))
+}
+
+/// Each set of `flat`'s arms that run the same arm test (§8), with what
+/// the test takes, as indices into [`Flat::arms`] in discrimination
+/// order. The bridge can't tell them apart: reading, the first takes
+/// every value of the others. Fallbacks and nested enums aren't compared.
+/// A tuple's test is also its length, which `lengths` compares; without
+/// it a tuple is any array, which is how a `union`'s arms are compared.
+pub fn indistinct(
+    symbols: &Symbols<'_>,
+    flat: &Flat<'_>,
+    lengths: bool,
+) -> Vec<(String, Vec<usize>)> {
+    let mut sets: Vec<(String, Vec<usize>)> = Vec::new();
+    for &i in &flat.discrimination {
+        let a = &flat.arms[i];
         if a.arm.payload.is_empty() || a.is_fallback() {
             continue;
         }
@@ -82,25 +108,24 @@ pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Stri
             .map(|l| l.context())
             .unwrap_or_default();
         let test = match a.arm.payload.as_slice() {
-            [t] => test(symbols, t, &acx),
+            [t] => test(symbols, t, &acx, lengths),
+            ts if lengths => Some(format!("an array of {}", ts.len())),
             _ => Some("an array".into()),
         };
         let Some(test) = test else { continue };
-        if let Some((_, other)) = seen.iter().find(|(t, _)| *t == test) {
-            return Some(format!(
-                "`{}`'s arms `{other}` and `{}` can't be told apart ({test})",
-                flat.this, a.arm.name
-            ));
+        match sets.iter_mut().find(|(t, _)| *t == test) {
+            Some((_, arms)) => arms.push(i),
+            None => sets.push((test, vec![i])),
         }
-        seen.push((test, &a.arm.name));
     }
-    None
+    sets.retain(|(_, arms)| arms.len() > 1);
+    sets
 }
 
 /// The arm test a payload of type `t` runs (§8), where two equal tests
 /// can't tell their arms apart; `None` for a nested enum, which is
-/// discriminated by its own arms.
-fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
+/// discriminated by its own arms. `lengths`: a tuple's test has its length.
+fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>, lengths: bool) -> Option<String> {
     Some(match symbols.head(t, cx) {
         Type::Str | Type::StrBox => "`string`".into(),
         Type::Scalar(Scalar::Bool) | Type::ScalarBox(Scalar::Bool) => "`boolean`".into(),
@@ -109,6 +134,7 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
         | Type::BigInt
         | Type::BigIntBox => "`bigint`".into(),
         Type::Scalar(_) | Type::ScalarBox(_) => "`number`".into(),
+        Type::Tuple(ts) | Type::TupleBox(ts) if lengths => format!("an array of {}", ts.len()),
         Type::Array(_) | Type::ArrBox(_) | Type::Tuple(_) | Type::TupleBox(_) => "an array".into(),
         Type::Fn(_) => "a function".into(),
         Type::Future(..) => "a thenable".into(),

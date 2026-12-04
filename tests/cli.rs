@@ -82,6 +82,27 @@ fn ir() {
     assert!(e.contains("Missing"), "{e}");
 }
 
+/// What the lowering warns of goes to stderr, beside the IR.
+#[test]
+fn ir_warnings() {
+    let d = scratch("ir-warnings");
+    let dts = "interface Cat { name: string }\ninterface Dog { bark(): void }\ndeclare function pet(): Cat | Dog;\n";
+    std::fs::write(d.join("api.d.ts"), dts).unwrap();
+    let out = bin()
+        .args(["--ir", "-i"])
+        .arg(d.join("api.d.ts"))
+        .output()
+        .unwrap();
+    assert!(stdout(&out).contains("pet(): CatOrDog throws;"));
+    let warned = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        warned.contains(
+            "[ts-gen] ir: `pet()`: the result reads `CatOrDog`, whose arms `Cat` and `Dog` can't be told apart (an object): each reads as `Cat`"
+        ),
+        "{warned}"
+    );
+}
+
 #[test]
 fn json() {
     let d = scratch("json");

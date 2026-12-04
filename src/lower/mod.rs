@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use ts_gen_abi::ir as abi;
-use ts_gen_abi::resolve::Location;
+use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{Module, ModuleContext, TypeKind};
@@ -180,6 +180,118 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
         }
     });
     walk::retain_members(&mut ir.items, &mut |m| !derived.contains(&(m as *const _)));
+}
+
+/// A warning for each member that reads a payload enum with arms the
+/// bridge can't tell apart (IR.md §8). A JS value becomes the enum in an
+/// import's result and an export's parameter, and the other way round
+/// inside a function type: in the arguments of one JS calls, and the
+/// result of one JS provides.
+fn indistinct_reads(ir: &abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
+    let libs: Vec<&abi::Ir> = libs.iter().collect();
+    let keys = ts_gen_abi::key::Keys::with_libs(ir, &libs);
+    let mut out = Vec::new();
+    for k in keys.members() {
+        let export = k.role == ts_gen_abi::key::Role::Export;
+        let mut read = |t: &abi::Type, incoming: bool, what: &str| {
+            let mut reads = Reads {
+                symbols: &keys.symbols,
+                seen: HashSet::new(),
+                found: Vec::new(),
+            };
+            reads.ty(t, &k.cx, incoming);
+            for found in reads.found {
+                out.push(format!("`{}`: {what} reads {found}", k.key));
+            }
+        };
+        for p in &k.member.params {
+            read(&p.ty, export, &format!("parameter `{}`", p.name));
+        }
+        read(&k.member.result, !export, "the result");
+    }
+    out
+}
+
+/// The enums one type's values are read into whose arms can't be told
+/// apart.
+struct Reads<'a> {
+    symbols: &'a Symbols<'a>,
+    /// The enums and aliases walked, each by direction; an alias with
+    /// type parameters only while it's walked.
+    seen: HashSet<(Location, bool)>,
+    found: Vec<String>,
+}
+
+impl Reads<'_> {
+    /// `incoming`: a value of `t` comes from JS.
+    fn ty(&mut self, t: &abi::Type, cx: &Context<'_>, incoming: bool) {
+        use abi::Type as T;
+        match t {
+            T::Nullable(t, _) | T::Array(t) | T::ArrBox(t) | T::Future(t, _) => {
+                self.ty(t, cx, incoming)
+            }
+            T::Tuple(ts) | T::TupleBox(ts) => ts.iter().for_each(|t| self.ty(t, cx, incoming)),
+            T::Fn(f) => {
+                f.params.iter().for_each(|p| self.ty(p, cx, !incoming));
+                self.ty(&f.result, cx, incoming);
+            }
+            T::Named(r) => {
+                let Some((loc, decl)) = self.symbols.resolve_decl(&r.path, cx) else {
+                    return;
+                };
+                let at = (loc, incoming);
+                if matches!(decl, TypeDecl::Class(_)) || !self.seen.insert(at.clone()) {
+                    return;
+                }
+                match self.symbols.unfold(r, cx) {
+                    Some((_, t)) => {
+                        self.ty(&t, cx, incoming);
+                        // Its next use may read other arguments.
+                        if matches!(decl, TypeDecl::Alias(a) if !a.tparams.is_empty()) {
+                            self.seen.remove(&at);
+                        }
+                    }
+                    None => self.payload_enum(&r.path, cx, incoming),
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn payload_enum(&mut self, path: &abi::Path, cx: &Context<'_>, incoming: bool) {
+        use ts_gen_abi::{enums, union};
+        let flat = enums::resolve(self.symbols, path, cx)
+            .and_then(|e| enums::flatten(self.symbols, e).ok())
+            .filter(|flat| flat.shape == enums::Shape::Payload);
+        let Some(flat) = flat else { return };
+        if incoming {
+            for (test, arms) in union::indistinct(self.symbols, &flat, true) {
+                let names: Vec<String> = arms
+                    .iter()
+                    .map(|&i| format!("`{}`", flat.arms[i].arm.name))
+                    .collect();
+                let (last, rest) = names.split_last().unwrap();
+                self.found.push(format!(
+                    "`{}`, whose arms {} and {last} can't be told apart ({test}): each reads as {}",
+                    flat.this,
+                    rest.join(", "),
+                    names[0]
+                ));
+            }
+        }
+        // An arm's payload crosses with its enum.
+        for a in &flat.arms {
+            let acx = a
+                .owner
+                .loc
+                .as_ref()
+                .map(|l| l.context())
+                .unwrap_or_default();
+            for t in &a.arm.payload {
+                self.ty(t, &acx, incoming);
+            }
+        }
+    }
 }
 
 /// Each `with` lib type's lib, arity and whether it's an interface, by its
@@ -925,6 +1037,9 @@ impl<'a> Lowerer<'a> {
         };
         indices::number(&mut ir);
         settle_unions(&mut ir, &self.opts.with);
+        for warning in indistinct_reads(&ir, &self.opts.with) {
+            self.warn(warning);
+        }
         Lowered {
             ir,
             diagnostics: self.diagnostics,

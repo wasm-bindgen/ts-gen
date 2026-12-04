@@ -180,3 +180,83 @@ export declare class Slot<T, U extends Response = Response> {
 "
     );
 }
+
+/// What lowering `src` warns of, providing the interface `provides`.
+fn diagnostics(src: &str, provides: &str) -> Vec<String> {
+    let (module, mut gctx) = crate::parse_source(src, None).unwrap();
+    let opts = super::Options {
+        provides: crate::provides::resolve(provides, &module, &mut gctx).unwrap(),
+        ..Default::default()
+    };
+    super::lower_with(&module, &gctx, &opts).diagnostics
+}
+
+#[test]
+fn a_read_of_arms_the_bridge_cant_tell_apart_warns() {
+    let got = diagnostics(
+        r#"
+interface Cat { name: string; }
+interface Dog { bark(): void; }
+interface Fish { swim(): void; }
+declare class Bird {}
+type Pet = Cat | Dog;
+type Animal = Bird | Cat | Dog | Fish | string;
+type Seen<T> = (value: T) => void;
+declare class Zoo {
+  // Read: a result, through its `?`, `arr<T>` and `future<T>`, a getter,
+  // the arguments of a callback passed to JS and the result of one JS
+  // returns.
+  pet(): Pet;
+  find(name: string): Pet | undefined;
+  all(): Promise<Pet[]>;
+  readonly star: Pet | null;
+  watch(seen: (pet: Pet) => void): void;
+  keeper(): (pet: Pet) => Pet;
+  // Written: a parameter, a property's setter, beside the getter that
+  // reads it, and the result of a callback passed to JS.
+  feed(pet: Pet): void;
+  choose(pick: () => Pet): void;
+  favourite: Pet;
+  // Every arm sharing the test is named, and an enum's payloads are read
+  // with it.
+  animal(): Animal;
+  cage(): Pet[] | string;
+  // Each use of an alias reads its own arguments, here in a tuple.
+  compare(seen: [Seen<Pet>, Seen<Animal>]): void;
+  // Told apart: a tuple also by its length, so two of one length aren't.
+  guest(): Cat | string;
+  pair(): [Cat, Dog] | [Cat, Dog, Fish];
+  swap(): [Cat, string] | [string, Cat];
+}
+// An export's parameters are read and its result written. A callback
+// it's passed is JS's, so that callback's result is read. The interface
+// itself stays an import.
+interface Handler {
+  admit(pets: Pet[]): Pet;
+  release(done: (pet: Pet) => Pet): void;
+}
+"#,
+        "Handler",
+    );
+    let pet = "reads `Pet`, whose arms `Cat` and `Dog` can't be told apart (an object): each reads as `Cat`";
+    let animal = "reads `Animal`, whose arms `Cat`, `Dog` and `Fish` can't be told apart (an object): each reads as `Cat`";
+    let want = [
+        format!("`Zoo#pet()`: the result {pet}"),
+        format!("`Zoo#find(str)`: the result {pet}"),
+        format!("`Zoo#all()`: the result {pet}"),
+        format!("`Zoo#get:star()`: the result {pet}"),
+        format!("`Zoo#watch(fn(Pet))`: parameter `seen` {pet}"),
+        format!("`Zoo#keeper()`: the result {pet}"),
+        format!("`Zoo#get:favourite()`: the result {pet}"),
+        format!("`Zoo#animal()`: the result {animal}"),
+        format!("`Zoo#cage()`: the result {pet}"),
+        format!("`Zoo#compare((fn(Pet),fn(Animal)))`: parameter `seen` {pet}"),
+        format!("`Zoo#compare((fn(Pet),fn(Animal)))`: parameter `seen` {animal}"),
+        "`Zoo#swap()`: the result reads `ZooSwapKind`, whose arms `Tuple` and `Tuple2` can't be told apart (an array of 2): each reads as `Tuple`".to_string(),
+        format!("`Handler#admit(arr<Pet>)`: the result {pet}"),
+        format!("`Handler#release(fn(Pet)->Pet)`: parameter `done` {pet}"),
+        format!("`default.admit(arr<Pet>)`: parameter `pets` {pet}"),
+        format!("`default.release(fn(Pet)->Pet)`: parameter `done` {pet}"),
+    ];
+    assert_eq!(got, want);
+}

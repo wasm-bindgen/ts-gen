@@ -79,6 +79,11 @@ enum Tri {
   Name(str?!);
   Num(u32);
 }
+interface Named {}
+enum Either {
+  Init(Init);
+  Named(Named);
+}
 
 class Probe {
   method(v: Method): Method;
@@ -100,4 +105,5 @@ class Probe {
   pick(): Pick;
   wide(): Wide!;
   tri(): Tri;
+  either(): Either;
 }
