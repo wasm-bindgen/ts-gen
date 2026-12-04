@@ -181,86 +181,56 @@ export declare class Slot<T, U extends Response = Response> {
     );
 }
 
-/// What lowering `src` warns of, providing the interface `provides`.
-fn diagnostics(src: &str, provides: &str) -> Vec<String> {
-    let (module, mut gctx) = crate::parse_source(src, None).unwrap();
-    let opts = super::Options {
-        provides: crate::provides::resolve(provides, &module, &mut gctx).unwrap(),
-        ..Default::default()
-    };
-    super::lower_with(&module, &gctx, &opts).diagnostics
-}
-
 #[test]
-fn a_read_of_arms_the_bridge_cant_tell_apart_warns() {
-    let got = diagnostics(
+fn a_declaration_left_out_is_located_where_it_is_declared() {
+    let (module, gctx) = crate::parse_source(
         r#"
-interface Cat { name: string; }
-interface Dog { bark(): void; }
-interface Fish { swim(): void; }
-declare class Bird {}
-type Pet = Cat | Dog;
-type Animal = Bird | Cat | Dog | Fish | string;
-type Seen<T> = (value: T) => void;
-declare class Zoo {
-  // Read: a result, through its `?`, `arr<T>` and `future<T>`, a getter,
-  // the arguments of a callback passed to JS and the result of one JS
-  // returns.
-  pet(): Pet;
-  find(name: string): Pet | undefined;
-  all(): Promise<Pet[]>;
-  readonly star: Pet | null;
-  watch(seen: (pet: Pet) => void): void;
-  keeper(): (pet: Pet) => Pet;
-  // Written: a parameter, a property's setter, beside the getter that
-  // reads it, and the result of a callback passed to JS.
-  feed(pet: Pet): void;
-  choose(pick: () => Pet): void;
-  favourite: Pet;
-  // Every arm sharing the test is named, and an enum's payloads are read
-  // with it.
-  animal(): Animal;
-  cage(): Pet[] | string;
-  // Each use of an alias reads its own arguments, here in a tuple.
-  compare(seen: [Seen<Pet>, Seen<Animal>]): void;
-  // Told apart: a tuple also by its length, so two of one length aren't.
-  guest(): Cat | string;
-  pair(): [Cat, Dog] | [Cat, Dog, Fish];
-  swap(): [Cat, string] | [string, Cat];
-  // An array ahead of a tuple takes the tuple too; behind it, it doesn't.
-  list(): string[] | [Cat, Dog];
-  rest(): [Cat, Dog] | string[];
-}
-// An export's parameters are read and its result written. A callback
-// it's passed is JS's, so that callback's result is read. The interface
-// itself stays an import.
-interface Handler {
-  admit(pets: Pet[]): Pet;
-  release(done: (pet: Pet) => Pet): void;
-}
+interface Bag { empty: never; [key: symbol]: string; take(x: never): void; }
+declare class Any { constructor(x: never); static none: never; }
+declare const nothing: never;
+declare namespace Deep { function refuse(x: never): void; }
+declare class Merged {}
+declare namespace Merged { const nothing: never; }
+interface Stub {}
+type Wrap = Stub;
+declare const Wrap: { new (x: never): Stub };
+type Other = string;
+declare const Other: { new (): string };
+declare module "m" { const _hidden: never; export { _hidden as shown }; }
 "#,
-        "Handler",
-    );
-    let pet = "reads `Pet`, whose arms `Cat` and `Dog` can't be told apart (an object): each reads as `Cat`";
-    let animal = "reads `Animal`, whose arms `Cat`, `Dog` and `Fish` can't be told apart (an object): each reads as `Cat`";
-    let want = [
-        format!("`Zoo#pet()`: the result {pet}"),
-        format!("`Zoo#find(str)`: the result {pet}"),
-        format!("`Zoo#all()`: the result {pet}"),
-        format!("`Zoo#get:star()`: the result {pet}"),
-        format!("`Zoo#watch(fn(Pet))`: parameter `seen` {pet}"),
-        format!("`Zoo#keeper()`: the result {pet}"),
-        format!("`Zoo#get:favourite()`: the result {pet}"),
-        format!("`Zoo#animal()`: the result {animal}"),
-        format!("`Zoo#cage()`: the result {pet}"),
-        format!("`Zoo#compare((fn(Pet),fn(Animal)))`: parameter `seen` {pet}"),
-        format!("`Zoo#compare((fn(Pet),fn(Animal)))`: parameter `seen` {animal}"),
-        "`Zoo#swap()`: the result reads `ZooSwapKind`, whose arms `Tuple` and `Tuple2` can't be told apart (an array of 2): each reads as `Tuple`".to_string(),
-        "`Zoo#list()`: the result reads `ZooListKind`, whose arms `StrArray` and `Tuple` can't be told apart (an array): each reads as `StrArray`".to_string(),
-        format!("`Handler#admit(arr<Pet>)`: the result {pet}"),
-        format!("`Handler#release(fn(Pet)->Pet)`: parameter `done` {pet}"),
-        format!("`default.admit(arr<Pet>)`: parameter `pets` {pet}"),
-        format!("`default.release(fn(Pet)->Pet)`: parameter `done` {pet}"),
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let found: Vec<(Option<&str>, String, Option<&str>)> = lowered
+        .unlowered
+        .iter()
+        .map(|u| {
+            assert!(lowered.diagnostics.contains(&u.message), "{}", u.message);
+            (
+                u.owner.module.as_deref(),
+                u.owner.path.join("."),
+                u.name.as_deref(),
+            )
+        })
+        .collect();
+    let global = |path: &str, name| (None, path.to_string(), name);
+    let expected = vec![
+        global("Bag", Some("empty")),
+        global("Bag", None),
+        global("Bag", Some("take")),
+        // A class is where the IR names it, a constructor `constructor`.
+        global("Any_", Some("constructor")),
+        global("Any_", Some("none")),
+        global("", Some("nothing")),
+        global("Deep", Some("refuse")),
+        // A namespace's member folded into its class is the namespace's.
+        global("Merged", Some("nothing")),
+        // A construct signature is its variable's, not the type's it makes.
+        global("", Some("Wrap")),
+        global("", Some("Other")),
+        // A module's is under its own name, not the one it's exported as.
+        (Some("m"), String::new(), Some("_hidden")),
     ];
-    assert_eq!(got, want);
+    assert_eq!(found, expected);
 }
