@@ -519,12 +519,8 @@ fn js_member_entries() {
     ok("class A {\n  get s(): Str!;\n  f(): future<Str!>;\n}");
     ok("interface I { @js(object) new(); }");
     bad(
-        "interface I { @js(object) new(a: u8); }",
-        "a constructor with no parameters",
-    );
-    bad(
         "class A { @js(object) f(); }",
-        "a constructor with no parameters",
+        "`@js(object)` applies to an imported constructor, not `f`",
     );
     ok("class A { @js(index) at(i: u32): Str?; @js(index) setAt(i: u32, v: Str); }");
     bad(
@@ -707,6 +703,171 @@ fn fills_and_expressions() {
     bad(
         "export namespace u { @js(args = ([1])) f(); }",
         "`[1]` in `@js(args)` of export `f` can't be matched",
+    );
+}
+
+#[test]
+fn object_constructors() {
+    let kind = "enum Kind { @js(\"a\") A; @js(\"b\") B; }\n";
+    // IR.md §7's example, with a declared enum for its union.
+    ok(&format!(
+        "{kind}interface Keep {{
+  @js(object = {{ a = a, b = b }})
+  new(a: str, b: str?);
+  get a(): str;
+  set a(value: str);
+  get b(): str?;
+  set b(value: str);
+  get c(): f64?;
+  set c(value: f64);
+}}
+interface Disc {{
+  @js(object = {{ kind = \"a\", id = id }})
+  new a(id: str);
+  @js(object = {{ kind = \"b\" }})
+  new b();
+  get kind(): Kind;
+  get id(): str?;
+}}"
+    ));
+    // A parent's property, at the parent's type arguments; a property's
+    // type less its empties; one arm of its union; a constant it holds.
+    ok(&format!(
+        "{kind}enum Body {{ Text(str); Bytes(u8[]); }}
+type Name = str;
+interface Base<T> {{ get v(): T; get n(): arr<Name>?!; }}
+interface Kid<U> extends Base<arr<str>> {{
+  @js(object = {{ v = v, n = n, body = text, kind = k, on = true, off = null, at = 1, own = u, lit = \"x\" }})
+  new(v: arr<Name>, n: arr<str>!, text: str, k: Kind, u: U);
+  get body(): Body?;
+  get kind(): Kind;
+  get on(): bool;
+  get off(): Kid<U>!;
+  get at(): u8?;
+  get own(): U;
+  get lit(): \"x\";
+}}"
+    ));
+    // Any other expression is the call DSL's, and may read a `let`.
+    ok("class C { new(); get one(): C; }
+interface I {
+  @js(let c = C.new(), object = { a = c.one, b = [p.one, c], d = C.new() })
+  new(p: C);
+  get a(): C; get b(): arr<C>; get d(): C;
+}");
+    ok("interface R { @js(index) at(key: str): f64?; @js(object = { any = n }) new(n: f64); }");
+    ok("module \"m\" { interface H { @js(object = { a = a }) new(a: u8); get a(): u8; } }");
+
+    let i = |fill: &str, rest: &str| {
+        format!("interface I {{ @js({fill}) {rest} get a(): str; get b(): str?; }}")
+    };
+    bad(
+        "export class A { @js(object) new(); }",
+        "`@js(object)` applies to an imported constructor, not `new`",
+    );
+    bad(
+        &i("object, args = ()", "new();"),
+        "`new`: `@js(object)` builds the object, so it excludes `args`",
+    );
+    bad(
+        &i("object, new = W", "new();"),
+        "`@js(new = W)` applies to an imported constructor",
+    );
+    bad(
+        &i("object = { a = \"x\" }, object", "new();"),
+        "more than one `@js(object ...)`",
+    );
+    bad(
+        &i("object = { a = a, a = \"x\" }", "new(a: str);"),
+        "`@js(object)` sets `a` twice",
+    );
+    bad(
+        &i("object = { z = a }", "new(a: str);"),
+        "`@js(object)` sets `z`, which isn't a property of `I`",
+    );
+    bad(
+        &i("object = { a = a, b = a }", "new(a: str);"),
+        "`a` appears more than once in `@js(object)`",
+    );
+    bad(
+        &i("object = { a = a }", "new(a: str, b: str);"),
+        "`@js(object)` never uses the parameter `b` of `new`",
+    );
+    bad(
+        &i("object = { a = z }", "new();"),
+        "`z` isn't a parameter of `new` or a `let`",
+    );
+    for e in ["a", "p? { a = a }", "[{ a = a }]"] {
+        bad(
+            &i(&format!("object = {e}"), "new(a: str, p: I?);"),
+            &format!("`@js(object = {e})` on `new` isn't a fill"),
+        );
+    }
+    for (fill, rest, needle) in [
+        (
+            "a = a",
+            "new(a: u8);",
+            "`a` is `str`, which doesn't hold `a: u8`",
+        ),
+        (
+            "a = a",
+            "new(a: str?);",
+            "`a` is `str`, which doesn't hold `a: str?`",
+        ),
+        (
+            "b = b",
+            "new(b: str!);",
+            "`b` is `str?`, which doesn't hold `b: str!`",
+        ),
+        ("a = 1", "new();", "`a` is `str`, which doesn't hold `1`"),
+        (
+            "b = null",
+            "new();",
+            "`b` is `str?`, which doesn't hold `null`",
+        ),
+    ] {
+        bad(
+            &i(&format!("object = {{ {fill} }}"), rest),
+            &format!("`@js(object)`: the property {needle}"),
+        );
+    }
+    bad(
+        &format!(
+            "{kind}interface D {{ @js(object = {{ kind = \"c\" }}) new(); get kind(): Kind; }}"
+        ),
+        "the property `kind` is `Kind`, which doesn't hold `\"c\"`",
+    );
+    bad(
+        "enum Body { Text(str); Bytes(u8[]); }
+interface D { @js(object = { body = n }) new(n: f64); get body(): Body; }",
+        "the property `body` is `Body`, which doesn't hold `n: f64`",
+    );
+    // A union's arms are the property's, inline or through an alias, and
+    // a recursive alias is the type it spells.
+    ok("type Next = fn(Next);
+type Pick = \"a\" | \"b\";
+interface U {
+  @js(object = { kind = \"a\", pick = \"b\", from = text, to = n, on = next, all = whole })
+  new(text: str, n: Next, next: Next, whole: f64 | \"auto\");
+  get kind(): \"a\" | \"b\";
+  get pick(): Pick?;
+  get from(): (str | u8[])?;
+  get to(): Next | str;
+  get on(): Next;
+  get all(): f64 | \"auto\";
+}");
+    bad(
+        "interface D { @js(object = { kind = \"c\" }) new(); get kind(): \"a\" | \"b\"; }",
+        "the property `kind` is `\"a\"|\"b\"`, which doesn't hold `\"c\"`",
+    );
+    bad(
+        "interface D { @js(object = { v = n }) new(n: bool); get v(): str | f64; }",
+        "the property `v` is `str|f64`, which doesn't hold `n: bool`",
+    );
+    // A setter alone is no property (§13).
+    bad(
+        "interface D { @js(object = { a = a }) new(a: str); set a(v: str); }",
+        "sets `a`, which isn't a property of `D`",
     );
 }
 

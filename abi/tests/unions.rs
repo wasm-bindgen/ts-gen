@@ -192,6 +192,17 @@ fn invalid() {
         errors("enum Id { Name(str); Num(u32); }\nclass C {\n  f(x: union Id);\n  f(y: str);\n}"),
         Vec::<String>::new()
     );
+    // An object constructor's call is its fill, whatever its parameters'
+    // names.
+    let ctors = |real: &str| {
+        errors(&format!(
+            "enum Id {{ Name(str); Num(u32); }}\ninterface I {{\n  @js(object = {{ id = x }}) new(x: union Id);\n  @js(object = {{ {real} = y }}) new(y: str);\n  get id(): Id;\n  get was(): Id;\n}}"
+        ))
+    };
+    assert_eq!(ctors("id"), Vec::<String>::new());
+    let es = ctors("was");
+    let want = "`I.new(str)` is an arm variant of `I.new(Id)`'s `union`, but a different JS call";
+    assert!(es.iter().any(|e| e.contains(want)), "{es:?}");
 }
 
 #[test]
