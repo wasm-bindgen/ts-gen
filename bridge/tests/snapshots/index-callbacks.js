@@ -39,6 +39,11 @@ function $isInstance(v, C) {
   }
 }
 
+function $array(v, what) {
+  if (!Array.isArray(v)) $fail(what, v);
+  return v;
+}
+
 // A memory and its externref table, as the glue reads and writes them.
 // The language's space allocates memory through its exports and slots
 // through the bridge module, and registers each allocation on the call's
@@ -313,6 +318,15 @@ function $fn(v, what) {
   return v;
 }
 
+// The cleanup stack (IR.md §15): `kind, ptr, size, align` records of the
+// allocations conversions make, memory (0), table slots (1), or the `size`
+// strings of an `arr<str>` at `ptr` (2), below `n`.
+// Each conversion marks `n`, and resets it once the language owns what it
+// pushed. One shared stack saves growing an array per call, and nested
+// conversions only ever touch the records above their own mark. `n` is kept
+// apart because setting an array's `length` is slow.
+const $cx = { a: [], n: 0 };
+
 function $cxPush(cx, kind, p, size, align) {
   const a = cx.a;
   const n = cx.n;
@@ -321,6 +335,32 @@ function $cxPush(cx, kind, p, size, align) {
   a[n + 2] = size;
   a[n + 3] = align;
   cx.n = n + 4;
+}
+
+// Releases a failed conversion's allocations: the records above `m`.
+function $release(cx, m) {
+  const a = cx.a;
+  for (let i = cx.n - 4; i >= m; i -= 4) {
+    try {
+      if (a[i] === 0) $L.free(a[i + 1], a[i + 2], a[i + 3]);
+      else if (a[i] === 1) $L.tfree(a[i + 1], a[i + 2]);
+      else $freeStrs(a[i + 1], a[i + 2]);
+    } catch {}
+  }
+  cx.n = m;
+}
+
+// Frees the first `n` strings of the `(ptr, len)` descriptors at `p`.
+function $freeStrs(p, n) {
+  for (let i = 0; i < n; i++) {
+    const dv = $L.dv();
+    const len = dv.getUint32(p + i * 8 + 4, true);
+    if (len !== 0) {
+      try {
+        $L.free(dv.getUint32(p + i * 8, true), len, 1);
+      } catch {}
+    }
+  }
 }
 
 // Whether a call into the language was unwound by what Wasm can't catch,
@@ -407,6 +447,10 @@ function $drop(name, h) {
 }
 
 const $H0 = new $Handles("a `fn(Next<f64>,f64)->f64` function", true, "tw:drop:fn(Next<f64>,f64)->f64");
+const $H1 = new $Handles("a `fn(Grow<Any>)` function", true, "tw:drop:fn(Grow<Any>)");
+const $H2 = new $Handles("a `fn(f64,Feed<Any>)` function", true, "tw:drop:fn(f64,Feed<Any>)");
+const $H3 = new $Handles("a `fn(Any,Feed<Any>)` function", true, "tw:drop:fn(Any,Feed<Any>)");
+const $H4 = new $Handles("a `fn(arr<f64>,Feed<Any>)` function", true, "tw:drop:fn(arr<f64>,Feed<Any>)");
 
 function $h2(f, h, a0, a1) {
   const env = f[$flagged] === undefined ? h : $H0.call(f);
@@ -435,6 +479,122 @@ function $h1(env) {
   });
 }
 
+function $h4(f, h, a0) {
+  const env = f[$flagged] === undefined ? h : $H1.call(f);
+  $checkLive();
+  try {
+    const t1 = $fn(a0, "fn(Grow<Any>)");
+    try {
+      $E[1](env, t1);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
+  } catch (e) {
+    throw $outgoing(e);
+  }
+}
+
+function $h3(env) {
+  return $H1.wrap(env, () => {
+    const f = function (a0) { return $h4(f, env, a0); };
+    return f;
+  });
+}
+
+function $h6(f, h, a0, a1) {
+  const env = f[$flagged] === undefined ? h : $H2.call(f);
+  $checkLive();
+  try {
+    const t1 = $num(a0, "f64");
+    const t2 = $fn(a1, "fn(Any,Feed<Any>)");
+    try {
+      $E[2](env, t1, t2);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
+  } catch (e) {
+    throw $outgoing(e);
+  }
+}
+
+function $h5(env) {
+  return $H2.wrap(env, () => {
+    const f = function (a0, a1) { return $h6(f, env, a0, a1); };
+    return f;
+  });
+}
+
+function $h8(f, h, a0, a1) {
+  const env = f[$flagged] === undefined ? h : $H3.call(f);
+  $checkLive();
+  try {
+    const t1 = $fn(a1, "fn(Any,Feed<Any>)");
+    try {
+      $E[3](env, a0, t1);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
+  } catch (e) {
+    throw $outgoing(e);
+  }
+}
+
+function $h7(env) {
+  return $H3.wrap(env, () => {
+    const f = function (a0, a1) { return $h8(f, env, a0, a1); };
+    return f;
+  });
+}
+
+function $h11(v, cx) {
+  $array(v, "f64[]");
+  const n = v.length;
+  const p = n ? $L.alloc(n * 8, 8, cx) : 8;
+  for (let i = 0; i < n; i++) {
+    const e = v[i];
+    const t1 = $num(e, "f64");
+    const dv = $L.dv();
+    const o = p + i * 8;
+    dv.setFloat64(o + 0, t1, true);
+  }
+  return [p, n];
+}
+
+function $h10(f, h, a0, a1) {
+  const env = f[$flagged] === undefined ? h : $H4.call(f);
+  $checkLive();
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const t1 = $h11(a0, cx);
+    const t2 = $fn(a1, "fn(Any,Feed<Any>)");
+    cx.n = cxm;
+    try {
+      $E[4](env, t1[0], t1[1], t2);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      throw e;
+    }
+  } catch (e) {
+    $release(cx, cxm);
+    throw $outgoing(e);
+  }
+}
+
+function $h9(env) {
+  return $H4.wrap(env, () => {
+    const f = function (a0, a1) { return $h10(f, env, a0, a1); };
+    return f;
+  });
+}
+
 // ("tw:js/global", "Driver#run(fn(Next<f64>,f64)->f64,f64)")
 function $f0(w0_0, w1_0, w2_0) {
   const t1 = $h1(w1_0);
@@ -443,12 +603,48 @@ function $f0(w0_0, w1_0, w2_0) {
   return t2;
 }
 
+// ("tw:js/global", "Driver#grow(fn(Grow<arr<f64>>))")
+function $f1(w0_0, w1_0) {
+  const t1 = $h3(w1_0);
+  w0_0.grow(t1);
+}
+
+// ("tw:js/global", "Driver#feed(fn(f64,Feed<arr<f64>>),f64)")
+function $f2(w0_0, w1_0, w2_0) {
+  const t1 = $h5(w1_0);
+  w0_0.feed(t1, w2_0);
+}
+
 // ("tw:call", "fn(Next<f64>,f64)->f64")
-function $f1(w0_0, w1_0, w2_0) {
+function $f3(w0_0, w1_0, w2_0) {
   const t1 = $h1(w1_0);
   const r = w0_0(t1, w2_0);
   const t2 = $num(r, "f64");
   return t2;
+}
+
+// ("tw:call", "fn(Grow<Any>)")
+function $f4(w0_0, w1_0) {
+  const t1 = $h3(w1_0);
+  w0_0(t1);
+}
+
+// ("tw:call", "fn(Any,Feed<Any>)")
+function $f5(w0_0, w1_0, w2_0) {
+  const t1 = $h7(w2_0);
+  w0_0(w1_0, t1);
+}
+
+// ("tw:call", "fn(Grow<arr<f64>>)")
+function $f6(w0_0, w1_0) {
+  const t1 = $h3(w1_0);
+  w0_0(t1);
+}
+
+// ("tw:call", "fn(f64,Feed<arr<f64>>)")
+function $f7(w0_0, w1_0, w2_0) {
+  const t1 = $h9(w2_0);
+  w0_0(w1_0, t1);
 }
 
 function $outgoing(e) {
@@ -460,7 +656,7 @@ function $outgoing(e) {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { ig0: $f0, ig1: $f1, throw_value: $throwValue },
+    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, ig6: $f6, ig7: $f7, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -469,14 +665,28 @@ export function instantiate(language, bridge, imports = {}) {
     "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull, copy: $B.tcopy },
     "tw:js/global": {
       "Driver#run(fn(Next<f64>,f64)->f64,f64)": $B.ix0,
+      "Driver#grow(fn(Grow<arr<f64>>))": $B.ix1,
+      "Driver#feed(fn(f64,Feed<arr<f64>>),f64)": $B.ix2,
     },
     "tw:call": {
-      "fn(Next<f64>,f64)->f64": $B.ix1,
+      "fn(Next<f64>,f64)->f64": $B.ix3,
+      "fn(Grow<Any>)": $B.ix4,
+      "fn(Any,Feed<Any>)": $B.ix5,
+      "fn(Grow<arr<f64>>)": $B.ix6,
+      "fn(f64,Feed<arr<f64>>)": $B.ix7,
     },
   });
   $X = instance.exports;
   $B.entries.set(0, $X["tw:call:fn(Next<f64>,f64)->f64"]);
   $E[0] = $B.x0;
+  $B.entries.set(1, $X["tw:call:fn(Grow<Any>)"]);
+  $E[1] = $B.x1;
+  $B.entries.set(2, $X["tw:call:fn(f64,Feed<Any>)"]);
+  $E[2] = $B.x2;
+  $B.entries.set(3, $X["tw:call:fn(Any,Feed<Any>)"]);
+  $E[3] = $B.x3;
+  $B.entries.set(4, $X["tw:call:fn(arr<f64>,Feed<Any>)"]);
+  $E[4] = $B.x4;
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }
