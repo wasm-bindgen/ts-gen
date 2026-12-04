@@ -408,7 +408,10 @@ impl Run<'_> {
                 }
             }
         }
-        let unsound = each(self.jobs, &lowered, |l| front::unsound(&l.ir, &l.libs));
+        let unsound = each(self.jobs, &lowered, |l| {
+            caught(|| front::unsound(&l.ir, &l.libs))
+                .unwrap_or_else(|panic| vec![("the IR's checks panic", panic)])
+        });
         for (l, unsound) in lowered.iter().zip(unsound) {
             for (what, error) in unsound {
                 // A validation error is `line:col: message`, of the IR's text.

@@ -63,6 +63,16 @@ enum Fared {
     Fails(String, String),
 }
 
+/// A set being linked, until it drops: a worker that unwinds still
+/// lets the others finish.
+struct Busy<'a>(&'a AtomicUsize);
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
 struct Linker<'a, 'j> {
     ir: &'a Ir,
     libs: &'a [Ir],
@@ -173,7 +183,10 @@ impl<'a, 'j> Linker<'a, 'j> {
                     }
                 }
             };
-            let (result, about) = self.link(self.module(&set));
+            let _busy = Busy(&busy);
+            // A panic fails the set, which narrows to the node it's of.
+            let (result, about) = crate::caught(|| self.link(self.module(&set)))
+                .unwrap_or_else(|panic| (Fared::Fails("the bridge panics".into(), panic), None));
             match (result, set.as_slice()) {
                 (Fared::Links, _) => {
                     let mut fared = fared.lock().unwrap();
@@ -195,7 +208,6 @@ impl<'a, 'j> Linker<'a, 'j> {
                     todo.lock().unwrap().extend([a, b]);
                 }
             }
-            busy.fetch_sub(1, Ordering::SeqCst);
         };
         std::thread::scope(|s| {
             for _ in 0..jobs.max(1) {
