@@ -21,6 +21,11 @@ import tw:js/global Response#get:status(): (externref) -> (i32)
 import cloudflare:workers DurableObject.new(DurableObjectState,Env): (externref, externref) -> (externref)
 import cloudflare:workers DurableObject#get:ctx(): (externref) -> (externref)
 
+## 5. Modules and import modules
+import pc _Foo#get:a(): (externref) -> (f64)
+import pc Secret#get:a(): (externref) -> (f64)
+import pc make("pc".Secret): (externref) -> (externref)
+
 ## Lib IRs
 import tw:js/global Date#getTime(): (externref) -> (f64)
 

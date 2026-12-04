@@ -393,10 +393,10 @@ and leaves out, an alias:
   an alias that is left out;
 * whose name another declaration has.
 
-An alias is a type alone: a `module` block's export list names neither
-it nor a namespace of aliases alone. Where a declared alias shadows a
-name (§4), a path to the outer declaration is written qualified or
-rooted, as past any other declaration.
+An alias is a type alone: a `module` block's export list names it, and
+a namespace of aliases alone, as a type export (§5). Where a declared
+alias shadows a name (§4), a path to the outer declaration is written
+qualified or rooted, as past any other declaration.
 
 ## 4. Names and containers
 
@@ -508,18 +508,67 @@ module "cloudflare:workers" {
 ```
 
 * A `module` block describes a JS module. Its export list names which
-  declarations it exports, and under which names. A member is listed by
-  its JS name: a function renamed apart from its overloads
-  ([§6](#6-members-and-keys)), which that name names all of, or a value
-  renamed beside a type of its name (§4).
+  declarations it exports, and under which names: its types as well as
+  its values.
+* An entry names what the block declares at its top level under that
+  name, all of it:
+  * the class, interface, enum, alias or namespace of that IR name;
+  * the members of that JS name: a function, the functions renamed apart
+    from its overloads ([§6](#6-members-and-keys)), which that name names
+    all of, and a value renamed beside a type of its name (§4);
+  * the value a `@js(new = ...)` constructor runs (§6).
+
+  So a type and the value of its name are one entry, as one export name
+  is both in TypeScript: a class, a function merged with a namespace, or
+  `interface Cloudflare` with `@js(name = "Cloudflare") get cloudflare()`,
+  listed as `Cloudflare`. A declaration renamed (`@js(name = "H")
+  interface H2`) is listed by its IR name: `H2 as H`.
+* It's a validation error for an entry to name nothing, or for two
+  entries to give one export name.
 * Imports key on the **declaration**, never on an export name: an export
   name resolves to the declaration slot (ecma262 ResolveExport). The bridge
   reaches the slot through any export that names it.
-* A declaration the block doesn't export has no JS value, so it's
-  reachable only through its instance members (`#`). It's a validation
-  error for it to be a `class` (whose `("tw:instanceof", ...)` and result
-  checks need the value), to have statics or constructors (other than
-  `@js(object ...)` and `@js(new = ...)` ones), or to be a top-level member. The producer lowers
+* An entry exports the JS value of what it names, where that binds
+  through one: a class, a function, a getter or setter, a namespace with
+  such a member, and an interface or enum with a static or a constructor
+  (other than `@js(object ...)` and `@js(new = ...)` ones). Anything else
+  is a **type export**: an interface, an enum, an alias (a union alias
+  too), or a namespace of those alone. A type export has no JS value, so
+  it adds no key and no import, and the bridge never reads it. It says
+  only that the module exports the type, and under which name.
+
+  ```ts
+  module "pc" {
+    interface _Foo { get a(): f64; }
+    interface Secret { get a(): f64; }
+    type Either = _Foo | Secret;
+    make(s: Secret): _Foo;
+    export { _Foo as Foo, _Foo as Bar, Either, make };
+  }
+  ```
+
+  * Several entries may name one declaration: it's declared once, and
+    exported under each name. `default` is a name like another
+    (`export { _Foo as default }`).
+  * An interface whose constructor runs another value
+    (`@js(new = Make) new(...)`) is a type export under its own name, and
+    `Make` is the value's entry.
+  * A namespace's entry exports everything in it, under the namespace's
+    export name: `NS.Inner` is exported as a type by `NS`'s entry.
+  * An entry gives its name to all it names, and each of them is exported
+    as that name. A type exported under a name its value isn't exported
+    under has no spelling: the producer leaves that type's name out.
+* A declaration no entry names is **local** to the block (`Secret`). A
+  path names it as it names any declaration: by its name inside the
+  block, and `"pc".Secret` from outside, which the producer writes
+  wherever a signature outside the block reaches it. A generator binding
+  the module declares it without exporting it. A block without a list
+  exports nothing.
+* A local has no JS value, so it's reachable only through its instance
+  members (`#`). It's a validation error for it to be a `class` (whose
+  `("tw:instanceof", ...)` and result checks need the value), to have
+  statics or constructors (other than `@js(object ...)` and
+  `@js(new = ...)` ones), or to be a top-level member. The producer lowers
   such a type-only class as an `interface`.
 
 ### The import module field
@@ -3363,10 +3412,13 @@ export version(): str;
 A generator binds a **target**: a set of roots. A root is the IR (its
 top-level declarations and every `module` block, the default), its globals
 alone (`tw:js/global`), a `module` block by specifier, or a declaration by
-path. The target holds its roots and, as a type, each declaration their
+path. A `module` block by specifier is what its export list names (§5): a
+local is held only where an export's types name it, and with the whole
+IR. The target holds its roots and, as a type, each declaration their
 types name, and so on: a function or a global value is held only by a
 root. A declaration of a `with` lib (§5) is referenced, never held, so
-reach stops there.
+reach stops there. A held declaration of a block is exported under each
+name the list gives it, and under none when it's a local.
 
 ### `export class`
 
@@ -3786,6 +3838,8 @@ ctype       = the canonical spelling of a type (§3)
   result too: `fn(A) -> B | C` returns the union, and `(fn(A) -> B) | C`
   is a union with a function arm. In a canonical spelling, `|throws:` is
   the function type's `throws` (§3).
+* An `exportlist` entry names a type as it names a value (§5): what it
+  exports follows from the declaration it names, so it takes no marker.
 * In a `ctype`, a type declared in a `module` block is the path
   `"spec".Name` (§3); `name` already admits the quoted segment.
 * A `jsentry` that's a lone string is an arm's literal. A class match that
