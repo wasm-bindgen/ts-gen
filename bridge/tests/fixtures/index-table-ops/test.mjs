@@ -14,4 +14,6 @@ assert.equal(app.isNull(o), false);
 assert.equal(app.isNull(null), true);
 assert.equal(app.isNull(undefined), true);
 assert.equal(app.isNull(0), false);
+assert.equal(app.nullAt([{}, null], 0), false);
+assert.equal(app.nullAt([{}, null], 1), true);
 assert.deepEqual(L.live(), before);

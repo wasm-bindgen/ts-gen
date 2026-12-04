@@ -281,6 +281,8 @@ fn canonical_spelling() {
         ("Buffer[\"a\"][]", "Buffer[\"a\"][]"),
         ("ns.\"content-type\"", "ns.\"content-type\""),
         ("ns.\"a b\"", "ns.\"a\\u{20}b\""),
+        ("\"read write\"", "\"read\\u{20}write\""),
+        ("Buffer[\"a b\"]", "Buffer[\"a\\u{20}b\"]"),
         ("*mut ns.\"a b\"[]", "*mut:ns.\"a\\u{20}b\"[]"),
     ];
     for (src, want) in cases {

@@ -17,4 +17,11 @@
     (local $n i32)
     (local.set $n (call $is_null (local.get $v)))
     (call $tfree (local.get $v) (i32.const 1))
+    (local.get $n))
+
+  ;; A null element of a reference run is a null in its own slot, not slot 0.
+  (func (export "app.nullAt(arr<Any?>,u32)") (param $base i32) (param $len i32) (param $i i32) (result i32)
+    (local $n i32)
+    (local.set $n (call $is_null (i32.add (local.get $base) (local.get $i))))
+    (call $tfree (local.get $base) (local.get $len))
     (local.get $n)))

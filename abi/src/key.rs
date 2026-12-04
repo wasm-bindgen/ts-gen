@@ -255,7 +255,7 @@ impl<'a> Keys<'a> {
                 }
                 s
             }
-            Type::Lit(l) => crate::text::print_type(&Type::Lit(l.clone())),
+            Type::Lit(l) => spaceless(text::print_type(&Type::Lit(l.clone()))),
             Type::Index(m, k) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
             Type::Named(r) => {
                 if let Some((loc, t)) = self.symbols.unfold(r, cx) {
