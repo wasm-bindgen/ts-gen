@@ -14,10 +14,10 @@ use oxc_ast::ast;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 
-use crate::context::GlobalContext;
+use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    ClassDecl, Heritage, InterfaceDecl, Member, Module, ModuleContext, Param, TypeKind, TypeParam,
-    TypeRef,
+    ClassDecl, Heritage, InterfaceDecl, Member, Module, ModuleContext, Param, TypeAliasDecl,
+    TypeKind, TypeParam, TypeRef,
 };
 use crate::parse::ctx::ParseCtx;
 use crate::parse::docs::DocComments;
@@ -299,7 +299,7 @@ impl Members<'_> {
                         Some((inner, _)) if optional => inner,
                         _ => ty.clone(),
                     };
-                    match function_type(self.gctx, &ty, scope) {
+                    match function_type(self.gctx, &ty, scope, &mut Vec::new()) {
                         Some(sig) => sig,
                         None if selected => bail!(
                             "--provides: {} is not a function (`{}`)",
@@ -340,7 +340,7 @@ impl Members<'_> {
         own: &[Member],
         extends: &[Heritage],
         type_args: &[TypeRef],
-        seen: &mut Vec<crate::context::TypeId>,
+        seen: &mut Vec<TypeId>,
     ) -> Vec<Member> {
         let subst: HashMap<String, TypeRef> = type_params
             .iter()
@@ -415,22 +415,30 @@ impl Members<'_> {
 
 /// The signature a type denotes, through aliases including generic
 /// instantiations (`Handler<Env>` for `type Handler<E> = (..) => ..`).
+/// `seen` holds the aliases followed so far.
 fn function_type(
     gctx: &GlobalContext,
     ty: &TypeRef,
     scope: ScopeId,
+    seen: &mut Vec<TypeId>,
 ) -> Option<(Vec<Param>, TypeRef)> {
     if let TypeRef::Function(sig) = ty {
         return Some((sig.params.clone(), (*sig.return_type).clone()));
     }
-    let (target, scope) = alias_target(gctx, ty, scope)?;
-    function_type(gctx, &target, scope)
+    let (alias, target) = alias_target(gctx, ty, scope, seen)?;
+    function_type(gctx, &target, alias.body_scope, seen)
 }
 
-/// What a reference to a type alias stands for, at its type arguments
-/// (the given ones, else the declared default, else `unknown`), and the
-/// scope the alias is written in.
-fn alias_target(gctx: &GlobalContext, ty: &TypeRef, scope: ScopeId) -> Option<(TypeRef, ScopeId)> {
+/// The type alias a reference names, and what it stands for at its type
+/// arguments (the given ones, else the declared default, else `unknown`).
+/// `seen` are the aliases whose targets are being read: one met again
+/// there is circular, and stands for nothing.
+fn alias_target<'a>(
+    gctx: &'a GlobalContext,
+    ty: &TypeRef,
+    scope: ScopeId,
+    seen: &mut Vec<TypeId>,
+) -> Option<(&'a TypeAliasDecl, TypeRef)> {
     let TypeRef::Reference {
         segments,
         generic_args,
@@ -442,6 +450,15 @@ fn alias_target(gctx: &GlobalContext, ty: &TypeRef, scope: ScopeId) -> Option<(T
     let TypeKind::TypeAlias(alias) = &gctx.get_type(type_id).kind else {
         return None;
     };
+    // An alias that is its given argument leaves none of its own target
+    // to read, so it may be met again.
+    let own = own_param(gctx, type_id, &mut Vec::new());
+    if own.is_none_or(|i| i >= generic_args.len()) {
+        if seen.contains(&type_id) {
+            return None;
+        }
+        seen.push(type_id);
+    }
     let subst: HashMap<&str, TypeRef> = alias
         .type_params
         .iter()
@@ -455,25 +472,119 @@ fn alias_target(gctx: &GlobalContext, ty: &TypeRef, scope: ScopeId) -> Option<(T
             (p.name.as_str(), ty)
         })
         .collect();
-    Some((alias.target.substitute(&subst), alias.body_scope))
+    Some((alias, alias.target.substitute(&subst)))
+}
+
+/// The position of the type parameter of its own that alias `id` stands
+/// for, as `type Wrap<T> = T` does and an alias of `Wrap<T>` over its own
+/// `T`. `asked` are the aliases being asked, which a circular one meets
+/// again.
+fn own_param(gctx: &GlobalContext, id: TypeId, asked: &mut Vec<TypeId>) -> Option<usize> {
+    let TypeKind::TypeAlias(alias) = &gctx.get_type(id).kind else {
+        return None;
+    };
+    if asked.contains(&id) {
+        return None;
+    }
+    asked.push(id);
+    let mut ty = &alias.target;
+    let own = loop {
+        let TypeRef::Reference {
+            segments,
+            generic_args,
+        } = ty
+        else {
+            break None;
+        };
+        let path = segments.join(".");
+        if let Some(i) = alias.type_params.iter().position(|p| p.name == path) {
+            break Some(i);
+        }
+        let inner = gctx.resolve_path(alias.body_scope, &path);
+        let passed = inner.and_then(|inner| own_param(gctx, inner, asked));
+        match passed.and_then(|i| generic_args.get(i)) {
+            Some(arg) => ty = arg,
+            None => break None,
+        }
+    };
+    asked.pop();
+    own
+}
+
+/// Whether every type `ty` names is the same declaration from scope `a`
+/// as from `b`. `own` are the type parameters `ty` is written under,
+/// which name no declaration.
+fn named_alike(
+    gctx: &GlobalContext,
+    ty: &TypeRef,
+    a: ScopeId,
+    b: ScopeId,
+    own: &[TypeParam],
+) -> bool {
+    let alike = |t: &TypeRef| named_alike(gctx, t, a, b, own);
+    match ty {
+        TypeRef::Reference {
+            segments,
+            generic_args,
+        } => {
+            let same = match &segments[..] {
+                [name] if own.iter().any(|p| p.name == *name) => true,
+                [name] => {
+                    gctx.scopes.resolve_binding(a, name) == gctx.scopes.resolve_binding(b, name)
+                }
+                _ => {
+                    let path = segments.join(".");
+                    gctx.resolve_path(a, &path) == gctx.resolve_path(b, &path)
+                }
+            };
+            same && generic_args.iter().all(alike)
+        }
+        TypeRef::Array(t) => alike(t),
+        TypeRef::Union(u) => u.members().iter().all(alike),
+        TypeRef::Intersection(ts) | TypeRef::Tuple(ts) => ts.iter().all(alike),
+        TypeRef::Function(sig) => {
+            sig.params.iter().all(|p| alike(&p.type_ref)) && alike(&sig.return_type)
+        }
+        // What a type-level construct names isn't followed.
+        TypeRef::KeyOf(_)
+        | TypeRef::IndexedAccess(..)
+        | TypeRef::Mapped(_)
+        | TypeRef::Template { .. }
+        | TypeRef::ObjectLiteral(_)
+        | TypeRef::Unresolved(_) => false,
+        _ => true,
+    }
 }
 
 /// The result of a provided function or class method: one that may be a
 /// promise is provided as the promise, and any other as declared.
 fn normalise_result(gctx: &GlobalContext, ret: TypeRef, scope: ScopeId) -> TypeRef {
-    promised(gctx, &ret, scope).unwrap_or(ret)
+    promised(gctx, &ret, scope, &mut Vec::new()).unwrap_or(ret)
 }
 
 /// `Promise<P>` for a result declared as `P` or its promise: a union of
 /// one `Promise<P>` and the members that together are `P`
 /// (`T | Promise<T>`, `A | B | Promise<A | B>`, `T | null | Promise<T | null>`),
 /// written out or named by an alias. A union of other promises
-/// (`Promise<A> | Promise<B>`, `A | Promise<B>`) isn't one. An alias's
-/// promise is read in the result's scope, as a function alias's types are.
-fn promised(gctx: &GlobalContext, ret: &TypeRef, scope: ScopeId) -> Option<TypeRef> {
+/// (`Promise<A> | Promise<B>`, `A | Promise<B>`) isn't one. `seen` holds
+/// the aliases followed so far.
+fn promised(
+    gctx: &GlobalContext,
+    ret: &TypeRef,
+    scope: ScopeId,
+    seen: &mut Vec<TypeId>,
+) -> Option<TypeRef> {
     let TypeRef::Union(union) = ret else {
-        let (target, scope) = alias_target(gctx, ret, scope)?;
-        return promised(gctx, &target, scope);
+        let (alias, target) = alias_target(gctx, ret, scope, seen)?;
+        // The promise is lowered where the result is written, so it is the
+        // alias's only if the alias's names mean the same there: an alias
+        // over its namespace's or module's own types stays as declared.
+        let defaults = alias.type_params.iter().filter_map(|p| p.default.as_ref());
+        let mut written = std::iter::once(&alias.target).chain(defaults);
+        if !written.all(|t| named_alike(gctx, t, alias.body_scope, scope, &alias.type_params)) {
+            return None;
+        }
+        return promised(gctx, &target, scope, seen);
     };
     let (promises, rest): (Vec<&TypeRef>, Vec<&TypeRef>) = union
         .members()
@@ -735,7 +846,7 @@ impl Walker<'_, '_> {
                 Member::StaticMethod(m) => (&mut m.return_type, m.body_scope),
                 _ => continue,
             };
-            if let Some(promise) = promised(self.gctx, ret, scope) {
+            if let Some(promise) = promised(self.gctx, ret, scope, &mut Vec::new()) {
                 *ret = promise;
             }
         }
@@ -918,7 +1029,7 @@ impl Walker<'_, '_> {
         let mut diag = std::mem::take(&mut self.gctx.diagnostics);
         let ty = convert_ts_type_with_arena(ty, self.scope, &mut self.gctx.scopes, &mut diag);
         self.gctx.diagnostics = diag;
-        let Some((params, ret)) = function_type(self.gctx, &ty, self.scope) else {
+        let Some((params, ret)) = function_type(self.gctx, &ty, self.scope, &mut Vec::new()) else {
             bail!(
                 "--provides: `{}`: `{}` is neither an interface nor a function type",
                 path.join("."),
@@ -1279,6 +1390,60 @@ mod tests {
         );
         let expected = ["Promise<Response>", "Promise<void>", "Label"];
         assert_eq!(types, [expected, expected].concat());
+    }
+
+    /// How `ty` is provided as a value's type, and as a default export's
+    /// member's.
+    fn provided_as(aliases: &str, ty: &str) -> [Result<String>; 2] {
+        [
+            format!("export const h: {ty};"),
+            format!("declare const d: {{ fetch: {ty} }}; export default d;"),
+        ]
+        .map(|file| {
+            let (module, mut gctx) = crate::parse_source(aliases, None).unwrap();
+            let provides = resolve(&provides_file(&file), &module, &mut gctx)?;
+            Ok(provides.fns[0].return_type.format_ts())
+        })
+    }
+
+    #[test]
+    fn an_alias_of_its_argument_nests_in_itself() {
+        let aliases = "declare class Response {}
+            type Wrap<T> = T; type Pass<T> = Wrap<T>; type Twice<T> = Wrap<Wrap<T>>;";
+        for ty in [
+            "Wrap<Wrap<() => Response>>",
+            "Pass<Pass<() => Response>>",
+            "Twice<Twice<() => Response>>",
+        ] {
+            for result in provided_as(aliases, ty) {
+                assert_eq!(result.unwrap(), "Response", "{ty}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_circular_alias_is_not_a_function_type() {
+        let aliases = "type A = B; type B = A; type Self = Self;
+            type Grow<T> = Grow<T[]>; type GA<T> = GB<T[]>; type GB<T> = GA<T>;
+            type Wrap<T> = T; type W = Wrap<W>; type WG<T> = Wrap<WG<T[]>>;
+            type D<T = D> = T;";
+        for ty in [
+            "A",
+            "Self",
+            "Grow<string>",
+            "GA<string>",
+            "W",
+            "WG<string>",
+            "D",
+        ] {
+            for result in provided_as(aliases, ty) {
+                let err = result.unwrap_err().to_string();
+                assert!(
+                    err.contains("neither an interface nor a function type"),
+                    "{err}"
+                );
+            }
+        }
     }
 
     #[test]

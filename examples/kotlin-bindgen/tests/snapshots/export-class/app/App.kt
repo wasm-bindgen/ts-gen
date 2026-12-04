@@ -14,6 +14,8 @@ class Counter(ctx: DurableObjectState, env: Env) {
     var label: String? = TODO("label")
     suspend fun fetch(request: Request): Response = TODO("fetch")
     suspend fun alarm(): Unit = TODO("alarm")
+    suspend fun find(key: String): Response? = TODO("find")
+    suspend fun reset(): Double = TODO("reset")
     companion object {
         fun restore(id: String): fixtures.export_class.app.Counter = TODO("restore")
     }

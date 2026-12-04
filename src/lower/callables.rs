@@ -1307,22 +1307,29 @@ impl Lowerer<'_> {
             // A type parameter that types the rest parameter is the rest's
             // tuple, which the IR reads as its array bound.
             let rest = rest_tparam(tparams, sig.params);
-            let cx = match rest {
-                Some(p) => {
-                    let mut subst = (*cx.subst).clone();
+            // The callable's own type parameter hides an outer one of its
+            // name.
+            let hidden = tparams.iter().any(|p| cx.subst.contains_key(&p.name));
+            let cx = if rest.is_some() || hidden {
+                let mut subst = (*cx.subst).clone();
+                for p in tparams {
+                    subst.remove(&p.name);
+                }
+                if let Some(p) = rest {
                     let bound = p.constraint.as_ref().expect("an array bound");
                     let t = match self.ty(bound, cx) {
                         t @ abi::Type::Array(_) => t,
                         _ => abi::Type::Array(Box::new(abi::Type::Any)),
                     };
                     subst.insert(p.name.clone(), t);
-                    ctor_cx = Tcx {
-                        subst: std::rc::Rc::new(subst),
-                        ..cx.clone()
-                    };
-                    &ctor_cx
                 }
-                None => cx,
+                ctor_cx = Tcx {
+                    subst: std::rc::Rc::new(subst),
+                    ..cx.clone()
+                };
+                &ctor_cx
+            } else {
+                cx
             };
             let kept: Vec<TypeParam> = tparams
                 .iter()

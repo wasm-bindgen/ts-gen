@@ -1,4 +1,4 @@
-use super::{lower, lower_with, Lowered, Options};
+use super::{lower, lower_with, LibOptions, Lowered, Options};
 
 fn ir(src: &str) -> String {
     ir_with(src, &Options::default())
@@ -19,15 +19,31 @@ fn ir_with(src: &str, opts: &Options) -> String {
 
 /// The IR of `src` with the exports of a `--provides` file, `provides`.
 fn ir_providing(src: &str, provides: &str) -> String {
+    use std::hash::{Hash, Hasher};
     let (module, mut gctx) = crate::parse_source(src, None).unwrap();
-    let path = std::env::temp_dir().join(format!("ts-gen-lower-{}.d.ts", std::process::id()));
+    let mut hash = std::collections::hash_map::DefaultHasher::new();
+    (src, provides).hash(&mut hash);
+    let path = std::env::temp_dir().join(format!(
+        "ts-gen-lower-{}-{:x}.d.ts",
+        std::process::id(),
+        hash.finish()
+    ));
     std::fs::write(&path, provides).unwrap();
-    let provides = crate::provides::resolve(path.to_str().unwrap(), &module, &mut gctx).unwrap();
+    let resolved = crate::provides::resolve(path.to_str().unwrap(), &module, &mut gctx);
+    std::fs::remove_file(&path).unwrap();
     let opts = Options {
-        provides,
+        provides: resolved.unwrap(),
         ..Options::default()
     };
     printed(&lower_with(&module, &gctx, &opts))
+}
+
+/// Whether `text` has each of `lines` as a line.
+#[track_caller]
+fn assert_lines(text: &str, lines: &[&str]) {
+    for line in lines {
+        assert!(text.lines().any(|l| l == *line), "no `{line}` in\n{text}");
+    }
 }
 
 fn printed(lowered: &Lowered) -> String {
@@ -270,40 +286,48 @@ class ME<T = Any> extends Ev {
 
 #[test]
 fn a_provided_classes_type_parameters_are_any() {
-    let text = ir_providing(
-        "declare class Response {}",
-        r#"
-export declare class Slot<T, U extends Response = Response> {
+    // A method's own `T` hides the class's, and no member reads a `T`
+    // declared outside the class.
+    for outer in ["", "interface T { outer: string; }"] {
+        let text = ir_providing(
+            &format!(
+                "declare class Response {{}}
+declare class Base<X> {{ base(): X; }}
+{outer}"
+            ),
+            r#"
+export declare class Slot<T, U extends Response = Response> extends Base<T> {
   get(): T;
   later(): Promise<T>;
   either(): T | Promise<T>;
   set(value: T, other: U): void;
   list(): T[];
   readonly value: T;
-  static of(value: T): T;
-  static later(): Promise<T>;
-  static either(): T | Promise<T>;
+  map<T>(f: T): T;
+  static of<T>(value: T): Slot<T>;
+  static outer(): T;
   static wrap<V>(value: V): Slot<V>;
 }
 "#,
-    );
-    let class = &text[text.find("export class Slot").unwrap()..];
-    assert_eq!(
-        class,
-        "export class Slot {
+        );
+        let class = &text[text.find("export class Slot").unwrap()..];
+        assert_eq!(
+            class,
+            "export class Slot extends Base<Any> {
   get(): Any throws;
   later(): future<Any>;
   either(): future<Any>;
   set(value: Any, other: Any) throws;
   list(): arr<Any> throws;
   get value(): Any;
-  static of(value: Any): Any throws;
-  static later(): future<Any>;
-  static either(): future<Any>;
+  map<T>(f: T): T throws;
+  static of<T>(value: T): Slot throws;
+  static outer(): Any throws;
   static wrap<V>(value: V): Slot throws;
 }
 "
-    );
+        );
+    }
 }
 
 #[test]
@@ -490,5 +514,276 @@ declare function cover(a: Required, b: Optional): void;
 "#;
     for text in [ir(src), strict_ir(src)] {
         assert_eq!(text.matches("set src(value: str!);").count(), 2, "{text}");
+    }
+}
+
+#[test]
+fn a_methods_type_parameter_hides_a_lib_roots_defaulted_one() {
+    let (module, gctx) = crate::parse_source(
+        "interface Foo { f: number; }
+declare class Box<T = Foo> {
+  map<T>(f: T): T;
+  nested<T>(cb: (x: T) => T): T;
+  after(x: T): T;
+}
+interface IBox<T = Foo> { map<T>(f: T): T; after(x: T): T; }",
+        None,
+    )
+    .unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: ["Box", "IBox", "Foo"].map(String::from).to_vec(),
+        }),
+        ..Options::default()
+    };
+    let text = printed(&lower_with(&module, &gctx, &opts));
+    let roots = &text[text.find("class Box").unwrap()..];
+    assert_eq!(
+        roots,
+        "class Box {
+  map<T>(f: T): T throws;
+  nested<T>(cb: fn(T) -> T): T throws;
+  after(x: Foo): Foo throws;
+}
+
+interface IBox {
+  map<T>(f: T): T throws;
+  after(x: Foo): Foo throws;
+}
+"
+    );
+}
+
+#[test]
+fn a_provided_result_or_its_promise_is_a_future() {
+    let text = ir_providing(
+        "declare class Response {}
+type Awaitable<T> = T | Promise<T>;
+type Voidish = void | Promise<void>;",
+        r#"
+export function two(): Response | string | Promise<Response | string>;
+export function nullable(): Response | null | Promise<Response | null>;
+export function optional(): Response | undefined | Promise<Response | undefined>;
+export function aliased(): Awaitable<Response>;
+export function voidish(): Voidish;
+export declare class Counter {
+  two(): Response | string | Promise<Response | string>;
+  nullable(): Response | null | Promise<Response | null>;
+  static optional(): Response | undefined | Promise<Response | undefined>;
+  aliased(): Awaitable<Response>;
+  static voidish(): Voidish;
+}
+"#,
+    );
+    assert_lines(
+        &text,
+        &[
+            "export two(): future<ResponseOrStr>;",
+            "export nullable(): future<Response!>;",
+            "export optional(): future<Response?>;",
+            "export aliased(): future<Response>;",
+            "export voidish(): future<unit>;",
+            "  two(): future<ResponseOrStr>;",
+            "  nullable(): future<Response!>;",
+            "  static optional(): future<Response?>;",
+            "  aliased(): future<Response>;",
+            "  static voidish(): future<unit>;",
+        ],
+    );
+}
+
+#[test]
+fn an_aliased_result_is_read_where_its_alias_is_written() {
+    let text = ir_providing(
+        r#"
+interface Thing { top: string; }
+interface Other { other: string; }
+declare namespace NS {
+  interface Thing { x: number; }
+  namespace Deep { interface Leaf { d: number; } }
+  type Aw = Thing | Promise<Thing>;
+  type Inner = Aw;
+  type Mixed<T> = T | Promise<Thing>;
+  type Each<T> = T | Promise<T>;
+  type Default<T = Thing> = T | Promise<T>;
+  type Qualified = NS.Thing | Promise<NS.Thing>;
+  type Relative = Deep.Leaf | Promise<Deep.Leaf>;
+  type List = Thing[] | Promise<Thing[]>;
+  type Pair = [Thing, number] | Promise<[Thing, number]>;
+  type Both = (Thing & Other) | Promise<Thing & Other>;
+  type Thunk = (() => Thing) | Promise<() => Thing>;
+  type Taker = ((thing: Thing) => void) | Promise<(thing: Thing) => void>;
+  type Outside = [Other[], (other: Other) => Other] | Promise<[Other[], (other: Other) => Other]>;
+}
+declare module "mod" {
+  export interface Item { n: number; }
+  export type ItemAw = Item | Promise<Item>;
+}
+"#,
+        r#"
+import { ItemAw } from "mod";
+export function named(): NS.Aw;
+export function inner(): NS.Inner;
+export function mixed(): NS.Mixed<Thing>;
+export function each(): NS.Each<NS.Thing>;
+export function imported(): ItemAw;
+export function defaulted(): NS.Default;
+export function qualified(): NS.Qualified;
+export function relative(): NS.Relative;
+export function list(): NS.List;
+export function pair(): NS.Pair;
+export function both(): NS.Both;
+export function thunk(): NS.Thunk;
+export function taker(): NS.Taker;
+export function outside(): NS.Outside;
+export declare class C {
+  named(): NS.Aw;
+  inner(): NS.Inner;
+  static mixed(): NS.Mixed<Thing>;
+  static imported(): ItemAw;
+  each(): NS.Each<Thing>;
+}
+"#,
+    );
+    // `Thing`, `Deep` and `Item` are the alias's own where it's written,
+    // and not what the `--provides` file names so: the alias stays as
+    // declared.
+    assert_lines(
+        &text,
+        &[
+            "export named(): NS.Aw throws;",
+            "export inner(): NS.Aw throws;",
+            "export mixed(): NS.MixedThing throws;",
+            "export each(): future<NS.Thing>;",
+            "export imported(): \"mod\".ItemAw throws;",
+            "export defaulted(): NS.Default throws;",
+            "export qualified(): future<NS.Thing>;",
+            "export relative(): NS.Relative throws;",
+            "export list(): NS.List throws;",
+            "export pair(): NS.Pair throws;",
+            "export both(): NS.Both throws;",
+            "export thunk(): NS.Thunk throws;",
+            "export taker(): NS.Taker throws;",
+            "export outside(): future<(arr<Other>, fn(Other) -> Other)>;",
+            "  named(): NS.Aw throws;",
+            "  inner(): NS.Aw throws;",
+            "  static mixed(): NS.MixedThing throws;",
+            "  static imported(): \"mod\".ItemAw throws;",
+            "  each(): future<Thing>;",
+        ],
+    );
+}
+
+#[test]
+fn an_alias_over_a_type_level_construct_stays_as_declared() {
+    let text = ir_providing(
+        "declare class Response {}
+interface Thing { top: string; }
+interface M { a: string; b: number; }
+declare const thing: Thing;
+type Typed = typeof thing | Promise<typeof thing>;
+type Picked<T> = (T extends string ? Thing : T) | Promise<T extends string ? Thing : T>;
+type Keys<T> = keyof T | Promise<keyof T>;
+type Top<T> = T[\"top\"] | Promise<T[\"top\"]>;
+type Flags<T> = { [K in keyof T]: boolean } | Promise<{ [K in keyof T]: boolean }>;
+type KeyList<T> = (keyof T)[] | Promise<(keyof T)[]>;
+type Val<K extends keyof M> = M[K] | Promise<M[K]>;
+type Tpl<T extends string> = `a${T}` | Promise<`a${T}`>;
+type KeyDefault<T, K = keyof T> = T | Promise<T>;
+type TopDefault<T = Thing[\"top\"]> = T | Promise<T>;
+type TplDefault<T = `a${string}`> = T | Promise<T>;
+type FlagsDefault<T = { [K in keyof Thing]: boolean }> = T | Promise<T>;
+type ObjectDefault<T = { a: number }> = T | Promise<T>;
+type UnknownDefault<T = unknown> = T | Promise<T>;
+type EmptyDefault<T = {}> = T | Promise<T>;",
+        "export function typed(): Typed;
+export function picked(): Picked<string>;
+export function keys(): Keys<Thing>;
+export function top(): Top<Thing>;
+export function flags(): Flags<Thing>;
+export function keyList(): KeyList<Thing>;
+export function val(): Val<\"a\">;
+export function tpl(): Tpl<\"b\">;
+export function keyDefault(): KeyDefault<Response>;
+export function topDefault(): TopDefault<Response>;
+export function tplDefault(): TplDefault<Response>;
+export function flagsDefault(): FlagsDefault<Response>;
+export function objectDefault(): ObjectDefault<Response>;
+export function unknownDefault(): UnknownDefault<Response>;
+export function emptyDefault(): EmptyDefault<Response>;",
+    );
+    // A default is as written too, whether or not the argument is given.
+    assert_lines(
+        &text,
+        &[
+            "export typed(): Typed throws;",
+            "export picked(): Picked throws;",
+            "export keys(): Keys throws;",
+            "export top(): Top throws;",
+            "export flags(): Flags throws;",
+            "export keyList(): KeyList throws;",
+            "export val(): ValStr throws;",
+            "export tpl(): TplStr throws;",
+            "export keyDefault(): KeyDefaultResponse throws;",
+            "export topDefault(): TopDefaultResponse throws;",
+            "export tplDefault(): TplDefaultResponse throws;",
+            "export flagsDefault(): FlagsDefaultResponse throws;",
+            "export objectDefault(): ObjectDefaultResponse throws;",
+            "export unknownDefault(): future<Response>;",
+            "export emptyDefault(): future<Response>;",
+        ],
+    );
+}
+
+#[test]
+fn an_alias_of_its_argument_nests_in_itself_as_a_result() {
+    let aliases = "interface X { x: number; }
+type Awaitable<T> = T | Promise<T>;
+type Wrap<T> = T; type Pass<T> = Wrap<T>; type Twice<T> = Wrap<Wrap<T>>;";
+    for result in [
+        "Wrap<Wrap<Awaitable<X>>>",
+        "Pass<Pass<Awaitable<X>>>",
+        "Twice<Twice<Awaitable<X>>>",
+    ] {
+        let text = ir_providing(
+            aliases,
+            &format!(
+                "export function f(): {result};
+export declare class C {{ m(): {result}; static s(): {result}; }}"
+            ),
+        );
+        assert_lines(
+            &text,
+            &[
+                "export f(): future<X>;",
+                "  m(): future<X>;",
+                "  static s(): future<X>;",
+            ],
+        );
+    }
+}
+
+#[test]
+fn a_circular_alias_result_is_any() {
+    let aliases = "type A = B; type B = A; type Self = Self;
+type Grow<T> = Grow<T[]>; type GA<T> = GB<T[]>; type GB<T> = GA<T>;
+type Wrap<T> = T; type W = Wrap<W>; type WG<T> = Wrap<WG<T[]>>;";
+    for result in ["A", "Self", "Grow<string>", "GA<string>", "W", "WG<string>"] {
+        let text = ir_providing(
+            aliases,
+            &format!(
+                "export function f(): {result};
+export declare class C {{ m(): {result}; static s(): {result}; }}"
+            ),
+        );
+        assert_lines(
+            &text,
+            &[
+                "export f(): Any throws;",
+                "  m(): Any throws;",
+                "  static s(): Any throws;",
+            ],
+        );
     }
 }
