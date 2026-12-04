@@ -26,8 +26,8 @@
 //! complicate the algorithm without much benefit.
 
 use crate::typemap::CodegenContext;
-use ts_gen::ir::{TypeKind, TypeRef};
-use ts_gen::parse::scope::ScopeId;
+use ts_gen_model::ir::{TypeKind, TypeRef};
+use ts_gen_model::scope::ScopeId;
 
 /// Built-in JS/TS supertype chains, deepest immediate parent first, ending
 /// at `Object`. The chain implicitly extends to `Object` even when not
@@ -322,7 +322,7 @@ fn widen_literal_family(types: &[TypeRef]) -> Option<TypeRef> {
 mod tests {
     use super::*;
     use crate::typemap::CodegenContext;
-    use ts_gen::context::GlobalContext;
+    use ts_gen_model::context::GlobalContext;
 
     fn ctx() -> (GlobalContext, ScopeId) {
         let mut gctx = GlobalContext::new();

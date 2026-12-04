@@ -1,4 +1,4 @@
-//! Codegen for [`ts_gen::ir::DiscriminatedUnionDecl`].
+//! Codegen for [`ts_gen_model::ir::DiscriminatedUnionDecl`].
 //!
 //! A discriminated union is rendered as a dictionary interface is: a
 //! single `pub type Foo;` with getter/setter bindings for every property
@@ -10,8 +10,8 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use ts_gen::ir::{DiscriminatedUnionDecl, ModuleContext};
-use ts_gen::parse::scope::ScopeId;
+use ts_gen_model::ir::{DiscriminatedUnionDecl, ModuleContext};
+use ts_gen_model::scope::ScopeId;
 
 use super::classes::{generate_dictionary_factory, generate_extern_block, ClassConfig};
 use super::typemap::CodegenContext;

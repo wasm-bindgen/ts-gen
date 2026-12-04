@@ -11,9 +11,9 @@
 
 use std::collections::HashMap;
 
-use ts_gen::ir::{Param, TypeParam, TypeRef};
-use ts_gen::parse::scope::{Binding, ScopeId};
-use ts_gen::util::naming::LocalScope;
+use ts_gen_model::ir::{Param, TypeParam, TypeRef};
+use ts_gen_model::scope::{Binding, ScopeId};
+use ts_gen_model::util::naming::LocalScope;
 
 use super::ir_callables::{Callable, Site};
 use super::signatures::FunctionSignature;
@@ -139,7 +139,7 @@ fn bound(
     let id = cgctx.gctx.resolve_path(scope, &segments.join("."))?;
     let declared = matches!(
         cgctx.gctx.get_type(id).kind,
-        ts_gen::ir::TypeKind::Interface(_) | ts_gen::ir::TypeKind::Class(_)
+        ts_gen_model::ir::TypeKind::Interface(_) | ts_gen_model::ir::TypeKind::Class(_)
     );
     (declared && !mentions_any(c, own)).then(|| c.clone())
 }
@@ -161,8 +161,8 @@ fn owning_type_default(
                 let id = cgctx.gctx.resolve_path(scope, &segments.join("."))?;
                 let decl = cgctx.gctx.get_type(id);
                 let type_params = match &decl.kind {
-                    ts_gen::ir::TypeKind::Interface(i) => &i.type_params,
-                    ts_gen::ir::TypeKind::Class(c) => &c.type_params,
+                    ts_gen_model::ir::TypeKind::Interface(i) => &i.type_params,
+                    ts_gen_model::ir::TypeKind::Class(c) => &c.type_params,
                     _ => return None,
                 };
                 let default = type_params.get(pos)?.default.clone()?;

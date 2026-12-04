@@ -30,9 +30,9 @@ use std::path::PathBuf;
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use ts_gen::ir::{InterfaceClassification, Module, TypeDeclaration, TypeKind, TypeRef};
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::diagnostics::DiagnosticCollector;
+use ts_gen_model::ir::{InterfaceClassification, Module, TypeDeclaration, TypeKind, TypeRef};
+use ts_gen_model::scope::ScopeId;
+use ts_gen_model::util::diagnostics::DiagnosticCollector;
 
 use typemap::CodegenContext;
 
@@ -224,14 +224,17 @@ pub enum ExportSpec {
 /// Generate Rust source code from a parsed IR module + global context.
 ///
 /// Returns the formatted source as a string, ready to be written to a file.
-pub fn generate(module: &Module, gctx: &ts_gen::context::GlobalContext) -> anyhow::Result<String> {
+pub fn generate(
+    module: &Module,
+    gctx: &ts_gen_model::context::GlobalContext,
+) -> anyhow::Result<String> {
     generate_with_options(module, gctx, &GenerateOptions::default())
 }
 
 /// Generate Rust source code with explicit options.
 pub fn generate_with_options(
     module: &Module,
-    gctx: &ts_gen::context::GlobalContext,
+    gctx: &ts_gen_model::context::GlobalContext,
     options: &GenerateOptions,
 ) -> anyhow::Result<String> {
     let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
@@ -243,7 +246,7 @@ pub fn generate_with_options(
 /// printing them.
 pub fn generate_with_diagnostics(
     module: &Module,
-    gctx: &ts_gen::context::GlobalContext,
+    gctx: &ts_gen_model::context::GlobalContext,
     options: &GenerateOptions,
 ) -> anyhow::Result<(String, DiagnosticCollector)> {
     let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
@@ -411,47 +414,71 @@ fn std_ir() -> &'static ts_gen_abi::ir::Ir {
     STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen::STD_IR).expect("std/std.tw parses"))
 }
 
-/// Generate the token stream for a full module.
-///
-/// `Promise<T>` awaitability used to require an emitted `PromiseExt` trait
-/// (orphan rule prevented an `IntoFuture` impl from generated code), but
-/// upstream `js_sys` now implements `IntoFuture` for `Promise<T>` directly,
-/// so callers get `.await` for free without anything generated here.
+/// Generate the token stream for a parsed module: lower it to the IR, and
+/// generate from that alone.
 fn generate_tokens(
     module: &Module,
-    gctx: &ts_gen::context::GlobalContext,
+    gctx: &ts_gen_model::context::GlobalContext,
     options: &GenerateOptions,
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
     // The input's lib types resolve against std (`with std`).
-    let opts = ts_gen::lower::Options {
-        with: vec![std_ir().clone()],
-        strict_nullable: options.strict_nullable,
-        keyed: false,
-        ..Default::default()
+    let lower = |keyed: bool| {
+        let opts = ts_gen::lower::Options {
+            with: vec![std_ir().clone()],
+            strict_nullable: options.strict_nullable,
+            keyed,
+            ..Default::default()
+        };
+        ts_gen::lower::lower_with(module, gctx, &opts)
     };
-    let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
-    let opts = ts_gen::lower::Options {
-        with: vec![std_ir().clone()],
-        strict_nullable: options.strict_nullable,
-        ..Default::default()
+    let lowered = lower(false);
+    let keyed = lower(true).ir;
+    // The IR's globals are one root, which any input file names.
+    let mut options = options.clone();
+    let globals = |spec| match spec {
+        ExportSpec::File(_) => ExportSpec::File(model::GLOBALS.into()),
+        spec => spec,
     };
-    let keyed = ts_gen::lower::lower_with(module, gctx, &opts).ir;
-    tokens_from(module, gctx, lowered, keyed, options)
+    options.exports = options.exports.into_iter().map(globals).collect();
+    let externals =
+        |map: &mut ts_gen_model::external_map::ExternalMap| *map = gctx.external_map.clone();
+    let lib_name = module.lib_name.as_deref();
+    let (tokens, mut diagnostics) =
+        tokens_from_ir(lowered.ir, Some(keyed), lib_name, externals, &options)?;
+    for ignored in &lowered.ignored_tags {
+        diagnostics.warn(ignored.as_str());
+    }
+    Ok((tokens, diagnostics))
 }
 
 /// Generate Rust source from an IR alone: `ir` as an erasing reading has
-/// its keys, and `keyed` with them as written (`ir` itself when absent).
-/// `externals` sets up the external map.
+/// its keys, and `keyed` with them as written. With no `keyed`, `ir` has
+/// them as written, and is erased here. `externals` sets up the external
+/// map.
 pub fn generate_from_ir(
     ir: ts_gen_abi::ir::Ir,
     keyed: Option<ts_gen_abi::ir::Ir>,
     lib_name: Option<&str>,
-    externals: impl FnOnce(&mut ts_gen::external_map::ExternalMap),
+    externals: impl FnOnce(&mut ts_gen_model::external_map::ExternalMap),
     options: &GenerateOptions,
 ) -> anyhow::Result<(String, DiagnosticCollector)> {
+    let (tokens, diagnostics) = tokens_from_ir(ir, keyed, lib_name, externals, options)?;
+    Ok((format_tokens(tokens, options)?, diagnostics))
+}
+
+fn tokens_from_ir(
+    ir: ts_gen_abi::ir::Ir,
+    keyed: Option<ts_gen_abi::ir::Ir>,
+    lib_name: Option<&str>,
+    externals: impl FnOnce(&mut ts_gen_model::external_map::ExternalMap),
+    options: &GenerateOptions,
+) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
+    let (ir, keyed) = match keyed {
+        Some(keyed) => (ir, keyed),
+        None => (model::erased(&ir, &[std_ir()]), ir),
+    };
     let mut model = model::build(&ir, &[std_ir()], lib_name);
     externals(&mut model.gctx.external_map);
-    let keyed = keyed.unwrap_or_else(|| ir.clone());
     let lowered = ts_gen::lower::Lowered {
         ir,
         diagnostics: Vec::new(),
@@ -461,22 +488,18 @@ pub fn generate_from_ir(
         alias_enums: HashSet::new(),
         numbered: HashMap::new(),
     };
-    let (tokens, diagnostics) = tokens_from(&model.module, &model.gctx, lowered, keyed, options)?;
-    Ok((format_tokens(tokens, options)?, diagnostics))
+    tokens_from(&model.module, &model.gctx, lowered, keyed, options)
 }
 
 fn tokens_from(
     module: &Module,
-    gctx: &ts_gen::context::GlobalContext,
+    gctx: &ts_gen_model::context::GlobalContext,
     lowered: ts_gen::lower::Lowered,
     keyed: ts_gen_abi::ir::Ir,
     options: &GenerateOptions,
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
     let surface = surface::Surface::build(module, gctx, options);
     let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
-    for ignored in &lowered.ignored_tags {
-        cgctx.warn(ignored.as_str());
-    }
     let mut ir = from_ir::IrDecls::new(lowered, &|name| cgctx.declares(name));
     if options.experimental_generic_mono {
         ir.monomorphize();
@@ -499,11 +522,11 @@ fn tokens_from(
     // the partial mapping.
     let mut module_groups: std::collections::BTreeMap<
         std::rc::Rc<str>,
-        Vec<ts_gen::context::TypeId>,
+        Vec<ts_gen_model::context::TypeId>,
     > = std::collections::BTreeMap::new();
     for &type_id in &module.types {
         let decl = gctx.get_type(type_id);
-        if let ts_gen::ir::ModuleContext::Module(m) = &decl.module_context {
+        if let ts_gen_model::ir::ModuleContext::Module(m) = &decl.module_context {
             module_groups.entry(m.clone()).or_default().push(type_id);
         }
     }
@@ -566,7 +589,12 @@ fn tokens_from(
         .iter()
         .map(|(.., union)| {
             let name = typemap::make_ident(union.instance.as_deref().unwrap_or_default());
-            generate_union_alias_enum(&name, union, &cgctx, &ts_gen::ir::ModuleContext::Global)
+            generate_union_alias_enum(
+                &name,
+                union,
+                &cgctx,
+                &ts_gen_model::ir::ModuleContext::Global,
+            )
         })
         .collect();
 
@@ -592,7 +620,7 @@ fn tokens_from(
 /// type via the regular return-position path, resolved from the
 /// scope and module of the union's first use site.
 fn generate_dynamic_unions(cgctx: &CodegenContext) -> TokenStream {
-    use ts_gen::ir::TypeRef as T;
+    use ts_gen_model::ir::TypeRef as T;
     // Lowering a payload can register a further union (a list of a union as
     // an arm), so each entry is cloned out and the registry re-read by index.
     let entry = |i: usize| {
@@ -665,18 +693,18 @@ fn generate_dynamic_unions(cgctx: &CodegenContext) -> TokenStream {
 /// order. A name already taken in the enum (a `string` arm next to a
 /// `"String"` literal) is numbered, first-seen wins.
 pub(crate) fn dynamic_union_variant_names(
-    members: &[ts_gen::ir::TypeRef],
-    gctx: &ts_gen::context::GlobalContext,
+    members: &[ts_gen_model::ir::TypeRef],
+    gctx: &ts_gen_model::context::GlobalContext,
 ) -> Vec<String> {
-    use ts_gen::ir::TypeRef as T;
+    use ts_gen_model::ir::TypeRef as T;
     let mut used = std::collections::HashSet::new();
     members
         .iter()
         .map(|m| {
             let base = match m {
-                T::StringLiteral(s) => ts_gen::util::naming::to_pascal_case(s),
+                T::StringLiteral(s) => ts_gen_model::util::naming::to_pascal_case(s),
                 T::NumberLiteral(n) if n.fract() == 0.0 => {
-                    ts_gen::util::naming::number_literal_pascal(*n)
+                    ts_gen_model::util::naming::number_literal_pascal(*n)
                 }
                 _ => dynamic_union_variant_name(m, gctx),
             };
@@ -718,9 +746,9 @@ pub(crate) fn dynamic_union_variant_names(
 /// | `symbol`          | `Symbol`        | `Symbol`        |
 /// | `ArrayBufferView` | `Uint8Array`    | `Uint8Array`    |
 /// | `Foo` (named)     | `Foo`           | `Foo`           |
-fn dynamic_union_variant_name(ty: &TypeRef, gctx: &ts_gen::context::GlobalContext) -> String {
-    use ts_gen::ir::TypeRef as T;
-    use ts_gen::util::naming::to_pascal_case;
+fn dynamic_union_variant_name(ty: &TypeRef, gctx: &ts_gen_model::context::GlobalContext) -> String {
+    use ts_gen_model::ir::TypeRef as T;
+    use ts_gen_model::util::naming::to_pascal_case;
     match ty {
         T::Boolean | T::BooleanLiteral(_) => "Bool".to_string(),
         T::Number | T::NumberLiteral(_) => "F64".to_string(),
@@ -766,7 +794,7 @@ fn dynamic_union_variant_name(ty: &TypeRef, gctx: &ts_gen::context::GlobalContex
 /// The unit enum `id` from the IR, when there is one.
 fn ir_unit_enum(
     cgctx: &CodegenContext,
-    id: ts_gen::context::TypeId,
+    id: ts_gen_model::context::TypeId,
     name: &str,
     js_namespace: &[String],
 ) -> Option<TokenStream> {
@@ -775,7 +803,7 @@ fn ir_unit_enum(
 
 /// Generate tokens for a single declaration.
 fn generate_declaration(
-    id: ts_gen::context::TypeId,
+    id: ts_gen_model::context::TypeId,
     decl: &TypeDeclaration,
     cgctx: &CodegenContext,
     value_names: &mut functions::ValueNames,
@@ -854,10 +882,10 @@ fn generate_declaration(
 /// - Local alias: `pub type WritableStream = Writable;`
 /// - External re-export: `pub use external_crate::Foo;`
 fn generate_type_alias(
-    alias: &ts_gen::ir::TypeAliasDecl,
+    alias: &ts_gen_model::ir::TypeAliasDecl,
     cgctx: &CodegenContext,
     scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
 ) -> TokenStream {
     if let Some(ref module) = alias.from_module {
         // External re-export: resolve through external map. The
@@ -895,7 +923,7 @@ fn generate_type_alias(
                 .gctx
                 .scopes
                 .resolve_binding(alias.body_scope, target_name),
-            Some(ts_gen::parse::scope::Binding::TypeParam)
+            Some(ts_gen_model::scope::Binding::TypeParam)
         );
         let resolves_local = cgctx
             .gctx
@@ -904,7 +932,7 @@ fn generate_type_alias(
             .is_some_and(|id| cgctx.local_type_ids.contains(&id));
         if !is_type_param
             && !resolves_local
-            && !ts_gen::external_map::JS_SYS_RESERVED.contains(&target_name)
+            && !ts_gen_model::external_map::JS_SYS_RESERVED.contains(&target_name)
         {
             cgctx.warn(format!(
                 "Type alias `{}` targets unknown type `{target_name}`, skipping",
@@ -943,7 +971,7 @@ fn generate_type_alias(
     // unexported member), so those stay.
     let union_alias = cgctx
         .resolve_alias(&alias.name, scope)
-        .is_some_and(|(target, _)| matches!(target.as_ref(), ts_gen::ir::TypeRef::Union(_)));
+        .is_some_and(|(target, _)| matches!(target.as_ref(), ts_gen_model::ir::TypeRef::Union(_)));
     if union_alias
         && renamed.is_none()
         && alias.type_params.is_empty()
@@ -1009,9 +1037,9 @@ fn generate_union_alias_enum(
     name: &syn::Ident,
     union: &typemap::UnionAlias,
     cgctx: &CodegenContext,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
 ) -> TokenStream {
-    use ts_gen::ir::TypeRef;
+    use ts_gen_model::ir::TypeRef;
     let enum_name = union
         .kind
         .as_deref()
@@ -1032,7 +1060,7 @@ fn generate_union_alias_enum(
         // A view is written as the `Object` an argument takes, from any
         // typed array or `DataView`.
         let views = (arm == &TypeRef::ArrayBufferView).then(|| {
-            ts_gen::ir::TypedArrayElement::typed_arrays()
+            ts_gen_model::ir::TypedArrayElement::typed_arrays()
                 .chain(["DataView"])
                 .map(|n| {
                     let n = typemap::make_ident(n);
@@ -1199,7 +1227,11 @@ struct ModTree<'d> {
 
 enum ModEntry<'d> {
     /// A declaration and the JS path of the namespaces enclosing it.
-    Item(ts_gen::context::TypeId, &'d TypeDeclaration, Vec<String>),
+    Item(
+        ts_gen_model::context::TypeId,
+        &'d TypeDeclaration,
+        Vec<String>,
+    ),
     /// A child `pub mod`, at the position of its first declaration.
     Mod(String),
 }
@@ -1221,7 +1253,7 @@ impl<'d> ModTree<'d> {
     /// members that are in the surface, under the name it binds by in JS.
     fn insert(
         &mut self,
-        id: ts_gen::context::TypeId,
+        id: ts_gen_model::context::TypeId,
         decl: &'d TypeDeclaration,
         mut js_namespace: Vec<String>,
         surface: &'d surface::Surface<'d>,
@@ -1231,7 +1263,7 @@ impl<'d> ModTree<'d> {
                 let name = surface.mod_name(id, &ns.name);
                 let aliases = self.aliases.entry(name.clone()).or_default();
                 for public in surface.names(id).iter().filter(|&p| p != "default") {
-                    let alias = ts_gen::util::naming::to_snake_case(public);
+                    let alias = ts_gen_model::util::naming::to_snake_case(public);
                     if alias != name && !aliases.contains(&alias) {
                         aliases.push(alias);
                     }
@@ -1312,7 +1344,7 @@ impl<'d> ModTree<'d> {
 /// Adds `js_namespace` attribute to extern blocks so wasm_bindgen emits
 /// the correct JS access (e.g., `WebAssembly.Module`).
 fn generate_ns_declaration(
-    id: ts_gen::context::TypeId,
+    id: ts_gen_model::context::TypeId,
     decl: &TypeDeclaration,
     js_namespace: &[String],
     cgctx: &CodegenContext,

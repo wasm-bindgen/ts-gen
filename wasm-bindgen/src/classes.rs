@@ -33,13 +33,13 @@ use crate::signatures::{
     render_generic_bounds, ConcreteParam, DictionaryParams, FunctionSignature, SignatureKind,
 };
 use crate::typemap::{to_return_type, CodegenContext, TypePosition};
-use ts_gen::ir::{
+use ts_gen_model::ir::{
     ClassDecl, GetterMember, InterfaceClassification, InterfaceDecl, Member, MethodMember,
     ModuleContext, SetterMember, StaticGetterMember, StaticMethodMember, StaticSetterMember,
     TypeKind, TypeRef,
 };
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::naming::{naming_priority, to_snake_case, LocalScope, Suffix};
+use ts_gen_model::scope::ScopeId;
+use ts_gen_model::util::naming::{naming_priority, to_snake_case, LocalScope, Suffix};
 
 /// Configuration for generating a class-like extern block.
 pub(crate) struct ClassConfig<'a> {
@@ -69,7 +69,7 @@ pub(crate) struct ClassConfig<'a> {
     /// Rendered as `<T: JsGeneric, …>` on the `pub type` decl and
     /// propagated to every `this: &Type<T, …>` reference inside the
     /// extern block.
-    type_params: Vec<ts_gen::ir::TypeParam>,
+    type_params: Vec<ts_gen_model::ir::TypeParam>,
     /// Codegen context for type resolution.
     cgctx: Option<&'a CodegenContext<'a>>,
     /// Scope for type reference resolution. For class-like configs
@@ -321,7 +321,7 @@ fn iterator_members(
     else {
         return Vec::new();
     };
-    let mut found: Vec<(ScopeId, ts_gen::ir::MethodMember)> = scopes
+    let mut found: Vec<(ScopeId, ts_gen_model::ir::MethodMember)> = scopes
         .symbol_members(js_name)
         .filter(|(s, _)| c.gctx.resolve_path(*s, js_name) == Some(id))
         .filter_map(|(s, m)| match m {
@@ -437,7 +437,7 @@ impl<'a> ClassConfig<'a> {
     /// are the merged shape — used for the extern block (one getter /
     /// setter set covering every property across branches).
     pub(crate) fn from_discriminated_union(
-        decl: &ts_gen::ir::DiscriminatedUnionDecl,
+        decl: &ts_gen_model::ir::DiscriminatedUnionDecl,
         ctx: &ModuleContext,
         cgctx: Option<&'a CodegenContext>,
         _enclosing_scope: ScopeId,
@@ -800,7 +800,7 @@ impl<'a> ClassConfig<'a> {
 
     /// Lowering of a type parameter's default in generic-argument
     /// position; see [`super::typemap::type_param_default_tokens`].
-    fn type_param_default_tokens(&self, tp: &ts_gen::ir::TypeParam) -> TokenStream {
+    fn type_param_default_tokens(&self, tp: &ts_gen_model::ir::TypeParam) -> TokenStream {
         super::typemap::type_param_default_tokens(
             tp.default.as_ref(),
             self.cgctx,
@@ -814,7 +814,7 @@ impl<'a> ClassConfig<'a> {
     /// replaced by the arguments `chosen` for them.
     fn type_param_default_ref(
         &self,
-        tp: &ts_gen::ir::TypeParam,
+        tp: &ts_gen_model::ir::TypeParam,
         chosen: &HashMap<&str, TypeRef>,
     ) -> TypeRef {
         tp.default
@@ -1309,7 +1309,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
         let (literal_display, suffix) = match literal {
             TypeRef::NumberLiteral(n) => (
                 n.to_string(),
-                ts_gen::util::naming::number_literal_snake(*n),
+                ts_gen_model::util::naming::number_literal_snake(*n),
             ),
             TypeRef::BooleanLiteral(b) => (b.to_string(), b.to_string()),
             TypeRef::StringLiteral(s) => (format!("\"{s}\""), to_snake_case(s)),
@@ -1556,7 +1556,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
                         scope,
                         setter_ident,
                         ..
-                    } if matches!(param.type_ref, ts_gen::ir::TypeRef::Null) => {
+                    } if matches!(param.type_ref, ts_gen_model::ir::TypeRef::Null) => {
                         init_calls.push(quote! { inner.#setter_ident(); });
                         value_params.push(param.clone());
                         value_scopes.push(*scope);
@@ -1961,7 +1961,7 @@ fn unreserve_base(names: &mut LocalScope, base: &str) {
 /// guarantees uniqueness by appending numeric suffixes on collision.
 pub(crate) fn generate_extern_block(config: &ClassConfig) -> TokenStream {
     use std::collections::HashMap;
-    use ts_gen::ir::{ConstructorMember, MethodMember, StaticMethodMember};
+    use ts_gen_model::ir::{ConstructorMember, MethodMember, StaticMethodMember};
 
     let mut items = Vec::new();
     let mut names = config.reserved_names();
@@ -2600,7 +2600,7 @@ pub(super) fn widen_async_return_param(
     };
     if !matches!(
         cgctx.gctx.scopes.resolve_binding(sig.body_scope, name),
-        Some(ts_gen::parse::scope::Binding::TypeParam)
+        Some(ts_gen_model::scope::Binding::TypeParam)
     ) {
         return bounds;
     }
@@ -3320,7 +3320,8 @@ fn generate_static_setter(
 /// read admits `undefined` whatever its type says.
 fn read_type(ty: &TypeRef, optional: bool) -> TypeRef {
     if optional {
-        ty.clone().with_empties(ts_gen::ir::Nullability::Undefined)
+        ty.clone()
+            .with_empties(ts_gen_model::ir::Nullability::Undefined)
     } else {
         ty.clone()
     }
@@ -3341,7 +3342,7 @@ pub(crate) fn effective_classification(
     let inherited = inherited_members(&decl.extends, cgctx);
     let members = inherit_into(inherited.first_chain, &inherited.beyond_first);
     let members = inherit_into(members, &decl.members);
-    ts_gen::parse::classify::classify_interface(&members)
+    ts_gen_model::ir::classify_interface(&members)
 }
 
 /// Members a type inherits through `extends`, with the parents' type
@@ -3357,7 +3358,7 @@ struct Inherited {
 }
 
 fn inherited_members(
-    extends: &[ts_gen::ir::Heritage],
+    extends: &[ts_gen_model::ir::Heritage],
     cgctx: Option<&CodegenContext<'_>>,
 ) -> Inherited {
     let mut out = Inherited {
@@ -3401,11 +3402,11 @@ fn inherited_members(
 /// Append the members of `later` whose key no earlier sibling parent
 /// already provides: siblings in `extends` order, first wins.
 fn extend_missing(members: &mut Vec<Member>, later: Vec<Member>) {
-    let present: HashSet<_> = members.iter().map(ts_gen::parse::member_key).collect();
+    let present: HashSet<_> = members.iter().map(ts_gen_model::ir::member_key).collect();
     members.extend(
         later
             .into_iter()
-            .filter(|m| !present.contains(&ts_gen::parse::member_key(m))),
+            .filter(|m| !present.contains(&ts_gen_model::ir::member_key(m))),
     );
 }
 
@@ -3413,10 +3414,10 @@ fn extend_missing(members: &mut Vec<Member>, later: Vec<Member>) {
 /// redeclares. Overloads share a key, so `own` is appended whole rather
 /// than merged entry by entry.
 fn inherit_into(inherited: Vec<Member>, own: &[Member]) -> Vec<Member> {
-    let own_keys: HashSet<_> = own.iter().map(ts_gen::parse::member_key).collect();
+    let own_keys: HashSet<_> = own.iter().map(ts_gen_model::ir::member_key).collect();
     let mut members: Vec<Member> = inherited
         .into_iter()
-        .filter(|m| !own_keys.contains(&ts_gen::parse::member_key(m)))
+        .filter(|m| !own_keys.contains(&ts_gen_model::ir::member_key(m)))
         .collect();
     members.extend(own.iter().cloned());
     members
@@ -3427,7 +3428,7 @@ fn collect_parent_members(
     c: &CodegenContext<'_>,
     scope: ScopeId,
     out: &mut Vec<Member>,
-    visited: &mut HashSet<ts_gen::context::TypeId>,
+    visited: &mut HashSet<ts_gen_model::context::TypeId>,
 ) {
     let TypeRef::Reference {
         segments,
@@ -3541,11 +3542,11 @@ fn project_member(
         TypeRef::union(out)
     };
     match m {
-        Member::Getter(g) => Member::Getter(ts_gen::ir::GetterMember {
+        Member::Getter(g) => Member::Getter(ts_gen_model::ir::GetterMember {
             type_ref: project(&g.type_ref),
             ..g.clone()
         }),
-        Member::Setter(st) => Member::Setter(ts_gen::ir::SetterMember {
+        Member::Setter(st) => Member::Setter(ts_gen_model::ir::SetterMember {
             type_ref: project(&st.type_ref),
             ..st.clone()
         }),
@@ -3593,12 +3594,12 @@ fn string_literals(
 /// makes the `Deref` target. `Object` closes the list when nothing else
 /// does.
 fn extends_list(
-    parents: &[ts_gen::ir::Heritage],
+    parents: &[ts_gen_model::ir::Heritage],
     cgctx: Option<&CodegenContext<'_>>,
     from_module: &ModuleContext,
 ) -> Vec<TokenStream> {
     let mut out: Vec<TokenStream> = Vec::new();
-    for ts_gen::ir::Heritage {
+    for ts_gen_model::ir::Heritage {
         type_ref: parent,
         scope,
     } in parents

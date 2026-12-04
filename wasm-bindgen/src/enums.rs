@@ -48,7 +48,7 @@ use quote::quote;
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use ts_gen::ir::{NumericEnumDecl, StringEnumDecl};
+use ts_gen_model::ir::{NumericEnumDecl, StringEnumDecl};
 
 /// Split members into the variants (first member per value) and the aliases
 /// (later members, paired with the variant they repeat).

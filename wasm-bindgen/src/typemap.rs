@@ -20,12 +20,12 @@ use quote::quote;
 
 use crate::signatures::PromiseForm;
 use crate::GenerateOptions;
-use ts_gen::context::{GlobalContext, TypeId};
-use ts_gen::external_map::JS_SYS_RESERVED;
-use ts_gen::ir::{self, ModuleContext, Throws, TypeKind, TypeRef};
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::diagnostics::DiagnosticCollector;
-use ts_gen::util::naming::{LocalScope, Suffix};
+use ts_gen_model::context::{GlobalContext, TypeId};
+use ts_gen_model::external_map::JS_SYS_RESERVED;
+use ts_gen_model::ir::{self, ModuleContext, Throws, TypeKind, TypeRef};
+use ts_gen_model::scope::ScopeId;
+use ts_gen_model::util::diagnostics::DiagnosticCollector;
+use ts_gen_model::util::naming::{LocalScope, Suffix};
 
 /// Heads [`lower_reference`] maps to `js_sys` containers rather than to
 /// a declaration of the same name.
@@ -191,7 +191,7 @@ pub struct CodegenContext<'a> {
     /// The IR with its keys kept, for the twins of keyed members.
     pub keyed: Option<crate::keyed::Keyed>,
     /// The type declaration being emitted.
-    pub current_decl: std::cell::Cell<Option<ts_gen::context::TypeId>>,
+    pub current_decl: std::cell::Cell<Option<ts_gen_model::context::TypeId>>,
     /// The statics the module being emitted sees, which a parameter or
     /// local can't shadow (E0530).
     pub statics_in_scope: RefCell<HashSet<String>>,
@@ -498,7 +498,7 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
 /// What a name binds in a scope.
 #[derive(Clone, Copy, PartialEq)]
 enum Bound {
-    Type(ts_gen::context::TypeId),
+    Type(ts_gen_model::context::TypeId),
     Namespace(ScopeId),
 }
 
@@ -1480,7 +1480,7 @@ impl<'a> CodegenContext<'a> {
         &self,
         type_name: &str,
         from_module: &str,
-    ) -> Option<ts_gen::external_map::RustPath> {
+    ) -> Option<ts_gen_model::external_map::RustPath> {
         self.gctx.external_map.resolve(type_name, from_module)
     }
 
@@ -1600,7 +1600,7 @@ impl<'a> CodegenContext<'a> {
         if let [name] = segments.as_slice() {
             if matches!(
                 self.gctx.scopes.resolve_binding(scope, name),
-                Some(ts_gen::parse::scope::Binding::TypeParam)
+                Some(ts_gen_model::scope::Binding::TypeParam)
             ) {
                 return None;
             }
@@ -2139,7 +2139,7 @@ impl<'a> CodegenContext<'a> {
                 let mut path = mod_path.to_vec();
                 path.push(match surface {
                     Some(surface) => surface.mod_name(type_id, &ns.name),
-                    None => ts_gen::util::naming::to_snake_case(&ns.name),
+                    None => ts_gen_model::util::naming::to_snake_case(&ns.name),
                 });
                 for &member in &ns.declarations {
                     self.collect_declaration(member, &path, surface);
@@ -2168,7 +2168,7 @@ impl<'a> CodegenContext<'a> {
         if self.lib_name.as_deref() == Some(specifier) {
             return Vec::new();
         }
-        ts_gen::util::naming::module_path(specifier)
+        ts_gen_model::util::naming::module_path(specifier)
     }
 
     /// The path from the `pub mod` being emitted into to the one `target`
@@ -2217,7 +2217,7 @@ impl<'a> CodegenContext<'a> {
     pub(crate) fn external_module_unresolved(
         &self,
         spec: &str,
-        type_ids: &[ts_gen::context::TypeId],
+        type_ids: &[ts_gen_model::context::TypeId],
     ) -> Vec<String> {
         let mut unresolved = Vec::new();
         for &type_id in type_ids {
@@ -2617,7 +2617,7 @@ pub fn to_syn_type(
                 if c.experimental_generic_mono
                     && matches!(
                         c.gctx.scopes.resolve_binding(scope, param),
-                        Some(ts_gen::parse::scope::Binding::TypeParam),
+                        Some(ts_gen_model::scope::Binding::TypeParam),
                     )
                 {
                     let (param, assoc) = (make_ident(param), make_ident(assoc));
@@ -2629,7 +2629,7 @@ pub fn to_syn_type(
                     if c.experimental_generic_mono
                         && matches!(
                             c.gctx.scopes.resolve_binding(scope, &segments[0]),
-                            Some(ts_gen::parse::scope::Binding::TypeParam),
+                            Some(ts_gen_model::scope::Binding::TypeParam),
                         )
                     {
                         return lower_reference(
@@ -2748,7 +2748,7 @@ pub(crate) fn is_type_param(
     match (ty.as_ident(), ctx) {
         (Some(name), Some(c)) => matches!(
             c.gctx.scopes.resolve_binding(scope, name),
-            Some(ts_gen::parse::scope::Binding::TypeParam)
+            Some(ts_gen_model::scope::Binding::TypeParam)
         ),
         _ => false,
     }
@@ -3232,7 +3232,7 @@ fn lower_reference(
         if let Some(c) = ctx {
             if matches!(
                 c.gctx.scopes.resolve_binding(scope, head),
-                Some(ts_gen::parse::scope::Binding::TypeParam),
+                Some(ts_gen_model::scope::Binding::TypeParam),
             ) {
                 if let Some(arg) = c.param_arg(scope, head) {
                     return arg;
@@ -3328,7 +3328,7 @@ fn with_generic_args(
 /// (`Stepped<"hour">`), as their enum, named for them as the IR names it.
 fn family_literal_arg(
     c: &CodegenContext<'_>,
-    id: ts_gen::context::TypeId,
+    id: ts_gen_model::context::TypeId,
     index: usize,
     arg: &TypeRef,
     scope: ScopeId,
@@ -3356,7 +3356,7 @@ fn family_literal_arg(
         .collect::<Option<_>>()?;
     let name: String = literals
         .iter()
-        .map(|l| ts_gen::util::naming::to_pascal_case(l))
+        .map(|l| ts_gen_model::util::naming::to_pascal_case(l))
         .collect::<Vec<_>>()
         .join("Or");
     let name = c.synthesise_literal_enum(&name, members, false, scope, from_module)?;
@@ -3413,8 +3413,8 @@ pub(crate) fn make_ident(name: &str) -> syn::Ident {
     // Value names arrive snake-cased, already spelled out by `to_snake_case`,
     // so a name with nothing left here is a type declaration or reference.
     let sanitized = if !sanitized.chars().any(char::is_alphanumeric) {
-        match ts_gen::util::naming::symbol_words(name) {
-            Some(_) => ts_gen::util::naming::to_pascal_case(name),
+        match ts_gen_model::util::naming::symbol_words(name) {
+            Some(_) => ts_gen_model::util::naming::to_pascal_case(name),
             None => "__unknown__".to_string(),
         }
     } else if sanitized.starts_with(|c: char| c.is_ascii_digit()) {
@@ -4104,7 +4104,7 @@ impl<'a> ReturnAnchor<'a> {
                 .collect(),
             false => self.base.to_string(),
         };
-        let pc = ts_gen::util::naming::to_pascal_case(&base);
+        let pc = ts_gen_model::util::naming::to_pascal_case(&base);
         match self.kind {
             ReturnAnchorKind::Getter => pc,
             ReturnAnchorKind::Callable => format!("{pc}Return"),
@@ -4420,7 +4420,7 @@ pub enum SliceMode {
     /// greppable in generated code.
     View,
     /// [`Self::View`] of a typed array whose callee rejects a view of shared
-    /// memory ([`ts_gen::ir::SharedMemory::Rejected`]). Atomics builds use
+    /// memory ([`ts_gen_model::ir::SharedMemory::Rejected`]). Atomics builds use
     /// shared memory, so the function is emitted twice: a view without
     /// `target_feature = "atomics"` and a copy with it.
     UnsharedView,
@@ -4476,23 +4476,23 @@ pub fn param_slice_mode(
     match (p.slice_mode, inferred) {
         // `impl BufferSourceLike` takes a shared `&[u8]`, which a written
         // view would be written behind.
-        (Some(ts_gen::ir::SliceModeHint::View { mutable: true }), Some(_))
+        (Some(ts_gen_model::ir::SliceModeHint::View { mutable: true }), Some(_))
             if crate::signatures::is_buffer(ty) =>
         {
             Some(SliceMode::Copy)
         }
         (Some(hint), Some(_)) => Some(match hint {
-            ts_gen::ir::SliceModeHint::View { .. }
+            ts_gen_model::ir::SliceModeHint::View { .. }
                 if matches!(
                     ty,
-                    TypeRef::TypedSlice(_, ts_gen::ir::SharedMemory::Rejected)
+                    TypeRef::TypedSlice(_, ts_gen_model::ir::SharedMemory::Rejected)
                 ) =>
             {
                 SliceMode::UnsharedView
             }
-            ts_gen::ir::SliceModeHint::View { .. } => SliceMode::View,
-            ts_gen::ir::SliceModeHint::Array => SliceMode::Array,
-            ts_gen::ir::SliceModeHint::Copy => SliceMode::Copy,
+            ts_gen_model::ir::SliceModeHint::View { .. } => SliceMode::View,
+            ts_gen_model::ir::SliceModeHint::Array => SliceMode::Array,
+            ts_gen_model::ir::SliceModeHint::Copy => SliceMode::Copy,
         }),
         (_, inferred) => inferred,
     }
@@ -4514,7 +4514,7 @@ fn is_mono_type_param(ty: &TypeRef, ctx: Option<&CodegenContext<'_>>, scope: Sco
                 && generic_args.is_empty()
                 && matches!(
                     c.gctx.scopes.resolve_binding(scope, &segments[0]),
-                    Some(ts_gen::parse::scope::Binding::TypeParam),
+                    Some(ts_gen_model::scope::Binding::TypeParam),
                 )
     )
 }
@@ -4787,8 +4787,8 @@ fn is_enum_element(elem: &TypeRef, c: &CodegenContext<'_>, scope: ScopeId) -> bo
 mod tests {
     use super::*;
 
-    use ts_gen::ir::Nullability;
-    use ts_gen::parse::scope::ScopeId;
+    use ts_gen_model::ir::Nullability;
+    use ts_gen_model::scope::ScopeId;
 
     // Helper to run to_syn_type with ARGUMENT position
     fn arg_type(ty: &TypeRef) -> String {
@@ -5134,11 +5134,11 @@ mod tests {
 
     #[test]
     fn slice_mode_param_shapes() {
-        use ts_gen::ir::TypedArrayElement as E;
+        use ts_gen_model::ir::TypedArrayElement as E;
         with_mono_ctx(MONO_SRC, |ctx, scope| {
             let mode = |p: &crate::signatures::ConcreteParam| param_slice_mode(p, Some(ctx), scope);
             let numbers = || TypeRef::Array(Box::new(TypeRef::Number));
-            let typed = || TypeRef::TypedSlice(E::U8, ts_gen::ir::SharedMemory::Accepted);
+            let typed = || TypeRef::TypedSlice(E::U8, ts_gen_model::ir::SharedMemory::Accepted);
             assert_eq!(
                 mode(&cp("xs", numbers().with_empties(Nullability::Undefined))),
                 Some(SliceMode::Array)
@@ -5167,7 +5167,7 @@ mod tests {
 
             // A `{@slice mode}` hint overrides where the lowering is
             // slice-shaped, and is dropped by shape otherwise.
-            use ts_gen::ir::SliceModeHint as H;
+            use ts_gen_model::ir::SliceModeHint as H;
             let hinted = |ty: TypeRef, h: H| {
                 let mut p = cp("xs", ty);
                 p.slice_mode = Some(h);
@@ -5177,7 +5177,7 @@ mod tests {
                 mode(&hinted(typed(), H::View { mutable: false })),
                 Some(SliceMode::View)
             );
-            let unshared = TypeRef::TypedSlice(E::U8, ts_gen::ir::SharedMemory::Rejected);
+            let unshared = TypeRef::TypedSlice(E::U8, ts_gen_model::ir::SharedMemory::Rejected);
             assert_eq!(
                 mode(&hinted(unshared.clone(), H::View { mutable: false })),
                 Some(SliceMode::UnsharedView)
@@ -5426,15 +5426,15 @@ mod tests {
     fn test_union_alias_resolves_to_jsvalue() {
         // A type alias to a union resolves through the scope and erases to JsValue.
         let (mut gctx, scope) = test_gctx();
-        let alias_id = gctx.insert_type(ts_gen::ir::TypeDeclaration {
-            kind: ts_gen::ir::TypeKind::TypeAlias(ts_gen::ir::TypeAliasDecl {
+        let alias_id = gctx.insert_type(ts_gen_model::ir::TypeDeclaration {
+            kind: ts_gen_model::ir::TypeKind::TypeAlias(ts_gen_model::ir::TypeAliasDecl {
                 name: "BodyInit".to_string(),
                 type_params: vec![],
                 target: TypeRef::union([TypeRef::String, TypeRef::ident("ArrayBuffer")]),
                 from_module: None,
                 body_scope: scope,
             }),
-            module_context: ts_gen::ir::ModuleContext::Global,
+            module_context: ts_gen_model::ir::ModuleContext::Global,
             doc: None,
             scope_id: scope,
         });
@@ -5522,7 +5522,7 @@ mod tests {
         tag: &str,
         files: &[(&str, &str)],
         lib_name: Option<&str>,
-    ) -> (ts_gen::ir::Module, GlobalContext) {
+    ) -> (ts_gen_model::ir::Module, GlobalContext) {
         let dir = std::env::temp_dir().join(format!("ts-gen-{tag}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let paths: Vec<_> = files
@@ -6082,7 +6082,7 @@ mod tests {
                 scope
             ));
             assert!(is_mono_string_list_return(
-                &list(TypeRef::String).with_empties(ts_gen::ir::Nullability::Null),
+                &list(TypeRef::String).with_empties(ts_gen_model::ir::Nullability::Null),
                 ctx,
                 scope
             ));

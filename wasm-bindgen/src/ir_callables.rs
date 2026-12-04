@@ -12,9 +12,9 @@ use crate::signatures::{
 };
 use crate::type_params::Reading;
 use crate::typemap::CodegenContext;
-use ts_gen::ir::{ModuleContext, TypeParam, TypeRef};
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::naming::{literal_snake, to_snake_case, LocalScope};
+use ts_gen_model::ir::{ModuleContext, TypeParam, TypeRef};
+use ts_gen_model::scope::ScopeId;
+use ts_gen_model::util::naming::{literal_snake, to_snake_case, LocalScope};
 
 /// Which members of a container are the callable's overloads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -178,8 +178,8 @@ fn bind(
         for p in overloads.iter_mut().flat_map(|o| &mut o.params) {
             p.name = SETTER_PARAM.to_string();
             // A property retains its value, which a view wouldn't outlive.
-            if let Some(ts_gen::ir::SliceModeHint::View { .. }) = p.slice_mode {
-                p.slice_mode = Some(ts_gen::ir::SliceModeHint::Copy);
+            if let Some(ts_gen_model::ir::SliceModeHint::View { .. }) = p.slice_mode {
+                p.slice_mode = Some(ts_gen_model::ir::SliceModeHint::Copy);
             }
         }
     }
@@ -339,7 +339,7 @@ fn written(
 /// copy too (a typed array's, named beside the buffer), the buffer keeps
 /// it, and the view is named after it.
 fn fold_views(mono: bool, overloads: &mut Vec<super::ir_types::Overload>) {
-    use ts_gen::ir::{Param, SliceModeHint};
+    use ts_gen_model::ir::{Param, SliceModeHint};
     let view = |p: &Param| matches!(p.slice_mode, Some(SliceModeHint::View { .. }));
     let bytes = |t: &TypeRef| matches!(t.without_undefined(), TypeRef::TypedSlice(..));
     let mut folded = Vec::new();
@@ -393,7 +393,7 @@ fn binding_scope(
     scopes: &[ScopeId],
     o: &super::ir_types::Overload,
 ) -> ScopeId {
-    use ts_gen::parse::scope::Binding;
+    use ts_gen_model::scope::Binding;
     let binds = |scope: ScopeId, name: &String| {
         matches!(
             cgctx.gctx.scopes.resolve_binding(scope, name),
@@ -433,7 +433,7 @@ fn required(cgctx: &CodegenContext<'_>, scope: ScopeId, t: TypeRef) -> TypeRef {
     let mut found = Vec::new();
     crate::signatures::collect_type_params(&core, cgctx, scope, &mut found);
     match (found.is_empty(), n.admits_undefined(), n.admits_null()) {
-        (false, true, true) => core.with_empties(ts_gen::ir::Nullability::Null),
+        (false, true, true) => core.with_empties(ts_gen_model::ir::Nullability::Null),
         (false, true, false) => core,
         _ => t,
     }
@@ -592,11 +592,11 @@ fn inner(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef {
         TypeRef::Union(u) => TypeRef::union(u.members().iter().map(each)),
         TypeRef::Array(x) => TypeRef::Array(Box::new(each(x))),
         TypeRef::Tuple(ts) => TypeRef::Tuple(ts.iter().map(each).collect()),
-        TypeRef::Function(sig) => TypeRef::Function(ts_gen::ir::FunctionSig {
+        TypeRef::Function(sig) => TypeRef::Function(ts_gen_model::ir::FunctionSig {
             params: sig
                 .params
                 .iter()
-                .map(|p| ts_gen::ir::Param {
+                .map(|p| ts_gen_model::ir::Param {
                     type_ref: each(&p.type_ref),
                     ..p.clone()
                 })
@@ -672,7 +672,7 @@ impl Binding {
     /// [`Self::tag`] as the words of a name.
     fn tag_words(&self) -> Vec<String> {
         let constant = |(at, v): &(usize, String)| match self.params[*at].type_ref {
-            TypeRef::NumberLiteral(n) => ts_gen::util::naming::number_literal_snake(n),
+            TypeRef::NumberLiteral(n) => ts_gen_model::util::naming::number_literal_snake(n),
             _ => literal_snake(v),
         };
         let mut fills: Vec<String> = self.fills.iter().map(|f| literal_snake(&f.2)).collect();
@@ -1016,7 +1016,7 @@ pub fn unread(
 /// Whether the lowering reported leaving `js_name` out of the IR at
 /// `site`. Its warning is repeated, once, where the binding would be.
 pub(crate) fn reported(cgctx: &CodegenContext<'_>, site: &Site<'_>, js_name: &str) -> bool {
-    use ts_gen::ir::TypeKind;
+    use ts_gen_model::ir::TypeKind;
     // The lowering names a constructor so, and a function or variable by
     // its own name where the site has the one its module exports it as.
     let own = cgctx
@@ -1054,7 +1054,7 @@ fn left_out(
 
 /// Repeat the lowering's warnings for what it left out of the declaration
 /// `id`, being emitted, that no binding is named for.
-pub(crate) fn report_unnamed(cgctx: &CodegenContext<'_>, id: ts_gen::context::TypeId) {
+pub(crate) fn report_unnamed(cgctx: &CodegenContext<'_>, id: ts_gen_model::context::TypeId) {
     let found = cgctx.ir.as_ref().map(|ir| ir.unnamed_unlowered(id));
     for message in found.iter().flatten() {
         cgctx.warn(*message);

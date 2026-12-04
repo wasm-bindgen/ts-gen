@@ -84,6 +84,9 @@ struct Builder<'a> {
     reading: std::cell::RefCell<Vec<Location>>,
     /// The classes the producer declared for lib types the input names.
     stubs: HashSet<*const abi::Class>,
+    /// The classes named as the IR names them, their JS name being another
+    /// declaration's too.
+    renamed: HashSet<*const abi::Class>,
     /// The scope every `module` block's is a child of.
     file: ScopeId,
     /// Names bound in a module for declarations of another, as an import
@@ -117,6 +120,7 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         slots: Vec::new(),
         reading: Default::default(),
         stubs: stubs(&ir.items),
+        renamed: HashSet::new(),
         file,
         imports: Default::default(),
         unions: HashSet::new(),
@@ -261,7 +265,12 @@ fn index_only(c: &abi::Class) -> bool {
 }
 
 fn js_name_of<'a>(meta: &'a abi::Meta, name: &'a str) -> &'a str {
-    meta.attrs.js.rename().unwrap_or(name)
+    // A name escaped past a built-in IR name (`Str_`) is the TS name.
+    let unescaped = match name.strip_suffix('_') {
+        Some(js) if abi::is_builtin_name(js) => js,
+        _ => name,
+    };
+    meta.attrs.js.rename().unwrap_or(unescaped)
 }
 
 fn object_new(m: &abi::Member) -> bool {
@@ -312,17 +321,30 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn shape(&self, loc: &Location, decl: &'a abi::Enum) -> Option<Shape> {
-        let flat = enums::flatten(
-            &self.symbols,
-            EnumRef {
-                loc: Some(loc.clone()),
-                lib: None,
-                decl,
-            },
-        )
-        .ok()?;
-        Some(flat.shape)
+    /// Whether `decl` is an enum of unit arms Rust declares: of literals, or
+    /// of numbers that fit its 32-bit discriminant.
+    fn unit(&self, loc: &Location, decl: &'a abi::Enum) -> bool {
+        let this = EnumRef {
+            loc: Some(loc.clone()),
+            lib: None,
+            decl,
+        };
+        let Ok(flat) = enums::flatten(&self.symbols, this) else {
+            return false;
+        };
+        let fits = |a: &enums::FlatArm<'_>| {
+            i32::try_from(a.value).is_ok() || u32::try_from(a.value).is_ok()
+        };
+        match flat.shape {
+            Shape::Unit => true,
+            Shape::Carrier(_) => {
+                let negative = flat.arms.iter().any(|a| a.value < 0);
+                flat.arms
+                    .iter()
+                    .all(|a| fits(a) && !(negative && i32::try_from(a.value).is_err()))
+            }
+            _ => false,
+        }
     }
 
     /// Declare `items` in `place`, giving their ids in order.
@@ -348,7 +370,22 @@ impl<'a> Builder<'a> {
                     {
                         continue;
                     }
-                    let name = js_name_of(&c.meta, &c.name);
+                    let mut name = js_name_of(&c.meta, &c.name);
+                    // Two declarations the IR names apart and JS names alike,
+                    // a module's local type beside its exported one.
+                    let shared = name != c.name
+                        && items.iter().any(|other| match other {
+                            abi::Decl::Class(o) => {
+                                !std::ptr::eq(o, c) && js_name_of(&o.meta, &o.name) == name
+                            }
+                            abi::Decl::Enum(o) => js_name_of(&o.meta, &o.name) == name,
+                            abi::Decl::Alias(o) => js_name_of(&o.meta, &o.name) == name,
+                            _ => false,
+                        });
+                    if shared {
+                        self.renamed.insert(c as *const _);
+                        name = &c.name;
+                    }
                     let id = self.placeholder(name, place, &c.meta.doc);
                     let has_value = c.kind == abi::ClassKind::Class;
                     self.gctx.scopes.insert(place.scope, name.to_string(), id);
@@ -361,10 +398,12 @@ impl<'a> Builder<'a> {
                         let Some(path) = m.meta.attrs.js.new_value() else {
                             continue;
                         };
-                        let [value] = &path.segments[..] else {
+                        // The variable is this place's, by its name or its path.
+                        let Some((value, space)) = path.segments.split_last() else {
                             continue;
                         };
-                        if path.base != abi::Base::Lexical {
+                        let here = space.is_empty() || space == &place.ns[..];
+                        if path.base != abi::Base::Lexical || !here {
                             continue;
                         }
                         let key = format!("var {value}");
@@ -397,8 +436,16 @@ impl<'a> Builder<'a> {
                     out.push(id);
                 }
                 abi::Decl::Enum(e) => {
+                    let merged = items
+                        .iter()
+                        .any(|d| matches!(d, abi::Decl::Namespace(n) if n.name == e.name));
+                    if !e.members.is_empty() && !merged {
+                        let name = js_name_of(&e.meta, &e.name);
+                        let space = (name, e.name.as_str(), &None);
+                        out.extend(self.namespace(space, &[], &e.members, place, exports));
+                    }
                     let loc = place.loc(&e.name);
-                    let unit = matches!(self.shape(&loc, e), Some(Shape::Unit | Shape::Carrier(_)));
+                    let unit = self.unit(&loc, e);
                     if !unit && !self.unions.contains(&loc) {
                         continue;
                     }
@@ -413,76 +460,115 @@ impl<'a> Builder<'a> {
                     out.push(id);
                 }
                 abi::Decl::Namespace(n) => {
-                    let name = js_name_of(&n.meta, &n.name);
-                    let child = match self.gctx.scopes.get(place.scope).namespace(name) {
-                        Some(child) => child,
-                        None => self.gctx.create_child_scope(place.scope),
-                    };
-                    self.gctx
-                        .scopes
-                        .insert_namespace(place.scope, name.to_string(), child);
-                    let mut ns = place.ns.clone();
-                    ns.push(n.name.clone());
-                    let inner = Place {
-                        module: place.module.clone(),
-                        ns,
-                        scope: child,
-                        exports: child,
-                    };
-                    let declarations = self.declare(&n.items, &inner, None, &mut HashMap::new());
-                    let id = self.gctx.insert_type(TypeDeclaration {
-                        kind: TypeKind::Namespace(pm::NamespaceDecl {
-                            name: name.to_string(),
-                            declarations,
-                            child_scope: child,
-                        }),
-                        module_context: place.context(),
-                        doc: n.meta.doc.clone(),
-                        scope_id: place.scope,
+                    let statics = items.iter().find_map(|d| match d {
+                        abi::Decl::Enum(e) if e.name == n.name => Some(&e.members[..]),
+                        _ => None,
                     });
-                    self.gctx.declare(place.scope, name, id);
-                    self.export(place, name, exports, true);
-                    out.push(id);
+                    let name = js_name_of(&n.meta, &n.name);
+                    let space = (name, n.name.as_str(), &n.meta.doc);
+                    let statics = statics.unwrap_or_default();
+                    out.extend(self.namespace(space, &n.items, statics, place, exports));
                 }
                 abi::Decl::Member(m) if m.export => {}
-                abi::Decl::Member(m) => {
-                    let Some(name) = ir_types::js_name(m) else {
-                        continue;
-                    };
-                    let (key, pending) = match &m.kind {
-                        abi::MemberKind::Method(_) => (format!("fn {name}"), None),
-                        abi::MemberKind::Get(_) => (format!("var {name}"), Some(false)),
-                        abi::MemberKind::Set(_) => (format!("var {name}"), Some(true)),
-                        abi::MemberKind::New(_) => continue,
-                    };
-                    if let Some(&at) = values.get(&key) {
-                        match (&mut self.slots[at].pending, pending) {
-                            (Pending::Function(ms), None) => ms.push(m),
-                            (Pending::Variable(_, written), Some(true)) => *written = true,
-                            _ => {}
-                        }
-                        continue;
-                    }
-                    let id = self.placeholder(name, place, &m.meta.doc);
-                    self.gctx.declare(place.scope, name, id);
-                    self.export(place, name, exports, false);
-                    let body = self.gctx.create_child_scope(place.scope);
-                    values.insert(key, self.slots.len());
-                    let pending = match pending {
-                        None => Pending::Function(vec![m]),
-                        Some(written) => Pending::Variable(m, written),
-                    };
-                    self.slots.push(Slot {
-                        id,
-                        place: place.clone(),
-                        body,
-                        pending,
-                    });
-                    out.push(id);
-                }
+                abi::Decl::Member(m) => self.value(m, place, exports, values, &mut out),
             }
         }
         out
+    }
+
+    /// A namespace of `place`, with the functions `statics` states of it: an
+    /// enum's `static` members are its same-named namespace's, folded in.
+    fn namespace(
+        &mut self,
+        (name, ir_name, doc): (&str, &str, &Option<String>),
+        items: &'a [abi::Decl],
+        statics: &'a [abi::Member],
+        place: &Place,
+        exports: Option<&[abi::ExportName]>,
+    ) -> Option<TypeId> {
+        let child = match self.gctx.scopes.get(place.scope).namespace(name) {
+            Some(child) => child,
+            None => self.gctx.create_child_scope(place.scope),
+        };
+        self.gctx
+            .scopes
+            .insert_namespace(place.scope, name.to_string(), child);
+        let mut ns = place.ns.clone();
+        ns.push(ir_name.to_string());
+        let inner = Place {
+            module: place.module.clone(),
+            ns,
+            scope: child,
+            exports: child,
+        };
+        let mut values = HashMap::new();
+        let mut declarations = self.declare(items, &inner, None, &mut values);
+        for m in statics {
+            self.value(m, &inner, None, &mut values, &mut declarations);
+        }
+        // One holding nothing to declare: a lib's, for a union of its types.
+        if declarations.is_empty() {
+            return None;
+        }
+        let id = self.gctx.insert_type(TypeDeclaration {
+            kind: TypeKind::Namespace(pm::NamespaceDecl {
+                name: name.to_string(),
+                declarations,
+                child_scope: child,
+            }),
+            module_context: place.context(),
+            doc: doc.clone(),
+            scope_id: place.scope,
+        });
+        self.gctx.declare(place.scope, name, id);
+        // A module's export list names the namespaces it exports.
+        self.export(place, name, exports, false);
+        Some(id)
+    }
+
+    /// A function or variable of `place`, its overloads and its setter joining
+    /// the declaration that first named it.
+    fn value(
+        &mut self,
+        m: &'a abi::Member,
+        place: &Place,
+        exports: Option<&[abi::ExportName]>,
+        values: &mut HashMap<String, usize>,
+        out: &mut Vec<TypeId>,
+    ) {
+        let Some(name) = ir_types::js_name(m) else {
+            return;
+        };
+        let (key, pending) = match &m.kind {
+            abi::MemberKind::Method(_) => (format!("fn {name}"), None),
+            abi::MemberKind::Get(_) => (format!("var {name}"), Some(false)),
+            abi::MemberKind::Set(_) => (format!("var {name}"), Some(true)),
+            abi::MemberKind::New(_) => return,
+        };
+        if let Some(&at) = values.get(&key) {
+            match (&mut self.slots[at].pending, pending) {
+                (Pending::Function(ms), None) => ms.push(m),
+                (Pending::Variable(_, written), Some(true)) => *written = true,
+                _ => {}
+            }
+            return;
+        }
+        let id = self.placeholder(name, place, &m.meta.doc);
+        self.gctx.declare(place.scope, name, id);
+        self.export(place, name, exports, false);
+        let body = self.gctx.create_child_scope(place.scope);
+        values.insert(key, self.slots.len());
+        let pending = match pending {
+            None => Pending::Function(vec![m]),
+            Some(written) => Pending::Variable(m, written),
+        };
+        self.slots.push(Slot {
+            id,
+            place: place.clone(),
+            body,
+            pending,
+        });
+        out.push(id);
     }
 
     fn slot(&mut self, id: TypeId, place: &Place, ir_name: &str, body: ScopeId, p: Pending<'a>) {
@@ -850,7 +936,11 @@ impl<'a> Builder<'a> {
         body: ScopeId,
     ) -> TypeKind {
         let cx = cx.with_class(c);
-        let name = js_name_of(&c.meta, &c.name).to_string();
+        let js_name = js_name_of(&c.meta, &c.name).to_string();
+        let name = match self.renamed.contains(&(c as *const _)) {
+            true => c.name.clone(),
+            false => js_name.clone(),
+        };
         let type_params = self.kept_params(&c.tparams, &cx, body);
         let extends: Vec<pm::Heritage> = c
             .extends
@@ -899,7 +989,11 @@ impl<'a> Builder<'a> {
                             _ => None,
                         };
                         if let Some((name, js_name)) = names.filter(|_| !is_static) {
-                            symbols.push(pm::Member::Method(pm::MethodMember {
+                            // An `AsyncIterable` return's wrapper, whose protocol
+                            // method is the one thing it has to bind.
+                            let wrapper = symbol == "asyncIterator" && c.members.len() == 1;
+                            let into = if wrapper { &mut members } else { &mut symbols };
+                            into.push(pm::Member::Method(pm::MethodMember {
                                 name: name.into(),
                                 js_name: js_name.into(),
                                 type_params,
@@ -999,8 +1093,8 @@ impl<'a> Builder<'a> {
         let _ = place;
         match c.kind {
             abi::ClassKind::Class => TypeKind::Class(pm::ClassDecl {
-                name: name.clone(),
-                js_name: name,
+                name,
+                js_name,
                 type_params,
                 extends: extends.into_iter().next(),
                 implements: Vec::new(),
@@ -1010,16 +1104,17 @@ impl<'a> Builder<'a> {
                 body_scope: body,
             }),
             abi::ClassKind::Interface => {
-                let classification = if dictionary {
-                    pm::InterfaceClassification::Dictionary
-                } else if members.is_empty() {
+                // One with no member of its own is what its parents make it.
+                let classification = if members.is_empty() && !(dictionary && extends.is_empty()) {
                     pm::InterfaceClassification::Unclassified
+                } else if dictionary {
+                    pm::InterfaceClassification::Dictionary
                 } else {
                     pm::InterfaceClassification::ClassLike
                 };
                 TypeKind::Interface(pm::InterfaceDecl {
-                    name: name.clone(),
-                    js_name: name,
+                    name,
+                    js_name,
                     type_params,
                     extends,
                     members,
@@ -1317,5 +1412,231 @@ fn scalar(s: abi::Scalar) -> TypeRef {
         S::U53 => TypeRef::AbiScalar(A::U53),
         S::F16 => TypeRef::AbiScalar(A::F16),
         S::U64 => TypeRef::AbiScalar(A::U64),
+    }
+}
+
+/// `ir` as an erasing reading has it (IR.md §13): each keyed member with
+/// its key parameters dropped and its types erased.
+pub fn erased(ir: &abi::Ir, libs: &[&abi::Ir]) -> abi::Ir {
+    fn walk<'a>(items: &'a [abi::Decl], cx: &Context<'a>, symbols: &Symbols<'_>) -> Vec<abi::Decl> {
+        let member = |m: &'a abi::Member, cx: &Context<'a>| {
+            let cx = cx.with_tparams(&m.tparams);
+            ts_gen_abi::keyed::erased_member(symbols, m, &cx).unwrap_or_else(|| m.clone())
+        };
+        let each = |d: &'a abi::Decl| match d {
+            abi::Decl::Class(c) => {
+                let cx = cx.with_class(c);
+                abi::Decl::Class(abi::Class {
+                    members: c.members.iter().map(|m| member(m, &cx)).collect(),
+                    ..c.clone()
+                })
+            }
+            abi::Decl::Enum(e) => abi::Decl::Enum(abi::Enum {
+                members: e.members.iter().map(|m| member(m, cx)).collect(),
+                ..e.clone()
+            }),
+            abi::Decl::Member(m) => abi::Decl::Member(member(m, cx)),
+            abi::Decl::Namespace(n) => {
+                let mut inner = cx.clone();
+                inner.namespace.push(&n.name);
+                abi::Decl::Namespace(abi::Namespace {
+                    items: walk(&n.items, &inner, symbols),
+                    ..n.clone()
+                })
+            }
+            abi::Decl::Module(m) => {
+                let inner = Context {
+                    module: Some(&m.spec),
+                    ..Context::default()
+                };
+                abi::Decl::Module(abi::Module {
+                    items: walk(&m.items, &inner, symbols),
+                    ..m.clone()
+                })
+            }
+            d => d.clone(),
+        };
+        items.iter().map(each).collect()
+    }
+    let symbols = Symbols::with_libs(ir, libs);
+    abi::Ir {
+        items: walk(&ir.items, &Context::default(), &symbols),
+        ..ir.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn built(src: &str) -> Model {
+        build(
+            &ts_gen_abi::text::parse(src).expect("the IR parses"),
+            &[],
+            None,
+        )
+    }
+
+    fn kind<'a>(model: &'a Model, name: &str, f: impl Fn(&TypeKind) -> bool) -> &'a TypeKind {
+        let found = model.gctx.type_arena().iter().map(|d| &d.kind);
+        let mut found = found.filter(|k| k.name() == name && f(k));
+        found.next().unwrap_or_else(|| panic!("no `{name}`"))
+    }
+
+    #[test]
+    fn an_enums_statics_are_its_namespaces_functions() {
+        let model = built(
+            "ir 1;\nenum Level: i32 {\n  Low = 0;\n  High = 1;\n  static parse(s: str): Level throws;\n}\n",
+        );
+        let TypeKind::Namespace(space) =
+            kind(&model, "Level", |k| matches!(k, TypeKind::Namespace(_)))
+        else {
+            unreachable!()
+        };
+        let [parse] = &space.declarations[..] else {
+            panic!("one function, not {:?}", space.declarations)
+        };
+        let TypeKind::Function(parse) = &model.gctx.get_type(*parse).kind else {
+            panic!("`parse` is a function")
+        };
+        assert_eq!(parse.js_name, "parse");
+        assert_eq!(parse.params.len(), 1);
+        assert!(matches!(
+            kind(&model, "Level", |k| !matches!(k, TypeKind::Namespace(_))),
+            TypeKind::NumericEnum(_)
+        ));
+    }
+
+    #[test]
+    fn an_enums_statics_join_the_namespace_it_merges_with() {
+        let model = built(
+            "ir 1;\nenum Level: i32 {\n  Low = 0;\n  static parse(s: str): Level throws;\n}\n\nnamespace Level {\n  interface Options {\n    get strict(): bool;\n  }\n}\n",
+        );
+        let spaces = model
+            .gctx
+            .type_arena()
+            .iter()
+            .filter_map(|d| match &d.kind {
+                TypeKind::Namespace(n) if n.name == "Level" => Some(n),
+                _ => None,
+            });
+        let [space] = &spaces.collect::<Vec<_>>()[..] else {
+            panic!("one namespace `Level`")
+        };
+        let names = space.declarations.iter();
+        let names: Vec<&str> = names
+            .map(|id| model.gctx.get_type(*id).kind.name())
+            .collect();
+        assert_eq!(names, ["Options", "parse"]);
+    }
+
+    fn methods(model: &Model, name: &str) -> Vec<String> {
+        let TypeKind::Interface(i) = kind(model, name, |_| true) else {
+            panic!("`{name}` is an interface")
+        };
+        let methods = i.members.iter().filter_map(|m| match m {
+            pm::Member::Method(m) => Some(m.js_name.clone()),
+            _ => None,
+        });
+        methods.collect()
+    }
+
+    #[test]
+    fn an_async_iterables_wrapper_binds_its_protocol_method() {
+        let model = built(
+            "ir 1;\ninterface Pages<T> {\n  @js(symbol = asyncIterator)\n  asyncIterator(): AsyncIterator<T> throws;\n}\n\ninterface Stream<T> {\n  @js(symbol = asyncIterator)\n  asyncIterator(): AsyncIterator<T> throws;\n  cancel() throws;\n}\n",
+        );
+        assert_eq!(methods(&model, "Pages"), ["[Symbol.asyncIterator]"]);
+        assert_eq!(methods(&model, "Stream"), ["cancel"]);
+    }
+
+    #[test]
+    fn two_declarations_of_one_js_name_keep_the_irs_names() {
+        let model = built(
+            "ir 1;\nmodule \"lh\" {\n  interface H {\n    get x(): f64;\n  }\n\n  @js(name = \"H\")\n  interface H2 {\n    get y(): f64;\n  }\n\n  u(h: H) throws;\n  v(h: H2) throws;\n\n  export { u, v };\n}\n",
+        );
+        let arena = model.gctx.type_arena().iter();
+        let named = arena.filter_map(|d| match &d.kind {
+            TypeKind::Interface(i) if i.js_name == "H" => Some(i.name.as_str()),
+            _ => None,
+        });
+        assert_eq!(named.collect::<Vec<_>>(), ["H", "H2"]);
+    }
+
+    #[test]
+    fn a_modules_unlisted_namespace_is_not_exported() {
+        let model = built(
+            "ir 1;\nmodule \"col\" {\n  namespace N {\n    f() throws;\n  }\n\n  namespace M {\n    h() throws;\n  }\n\n  g() throws;\n\n  export { N as M, g };\n}\n",
+        );
+        let (_, root) = &model.module.module_roots[0];
+        assert_eq!(model.gctx.exports.local_name(root.exports, "M"), Some("N"));
+        assert_eq!(model.gctx.exports.local_name(root.exports, "N"), None);
+    }
+
+    #[test]
+    fn a_namespace_with_nothing_to_declare_is_not_declared() {
+        let model = built(
+            "ir 1;\nnamespace Intl {\n  enum LocalesArgument {\n    Str(str);\n    StrArray(arr<str>);\n  }\n}\n\nformat(locales: union Intl.LocalesArgument): str throws;\n",
+        );
+        let mut kinds = model.gctx.type_arena().iter().map(|d| &d.kind);
+        assert!(!kinds.any(|k| matches!(k, TypeKind::Namespace(n) if n.name == "Intl")));
+    }
+
+    #[test]
+    fn a_memberless_dictionary_is_what_its_parents_make_it() {
+        let model = built(
+            "ir 1;\ninterface Base {\n  @js(object)\n  new();\n  get a(): f64;\n  set a(value: f64);\n}\n\ninterface Options extends Base {\n  @js(object)\n  new();\n}\n\ninterface Empty {\n  @js(object)\n  new();\n}\n",
+        );
+        let classified = |name: &str| match kind(&model, name, |_| true) {
+            TypeKind::Interface(i) => i.classification.clone(),
+            _ => panic!("`{name}` is an interface"),
+        };
+        assert_eq!(classified("Base"), pm::InterfaceClassification::Dictionary);
+        assert_eq!(
+            classified("Options"),
+            pm::InterfaceClassification::Unclassified
+        );
+        assert_eq!(classified("Empty"), pm::InterfaceClassification::Dictionary);
+    }
+
+    #[test]
+    fn an_escaped_alias_takes_its_ts_name() {
+        let model = built("ir 1;\ntype Str_ = str;\n");
+        assert!(matches!(
+            kind(&model, "Str", |_| true),
+            TypeKind::TypeAlias(_)
+        ));
+    }
+
+    #[test]
+    fn an_enum_wider_than_a_discriminant_is_its_numbers() {
+        let model = built(
+            "ir 1;\nenum WideReturn: i64 {\n  V0 = 0;\n  V4294967296 = 4294967296;\n}\n\nenum Level: i32 {\n  V0 = 0;\n  V1 = 1;\n}\n\nwide(): WideReturn throws;\nlevel(): Level throws;\n",
+        );
+        let mut kinds = model.gctx.type_arena().iter().map(|d| &d.kind);
+        assert!(!kinds.any(|k| k.name() == "WideReturn"));
+        assert!(matches!(
+            kind(&model, "Level", |_| true),
+            TypeKind::NumericEnum(_)
+        ));
+        let TypeKind::Function(wide) = kind(&model, "wide", |_| true) else {
+            panic!("`wide` is a function")
+        };
+        assert!(matches!(wide.return_type, TypeRef::Union(_)));
+    }
+
+    #[test]
+    fn a_constructor_variable_named_by_path_is_its_namespaces() {
+        let model = built(
+            "ir 1;\nnamespace Polish {\n  interface Approximate {\n    @js(new = Polish.Maker)\n    new(options: f64) throws;\n    get value(): f64;\n  }\n}\n",
+        );
+        let TypeKind::Namespace(space) = kind(&model, "Polish", |_| true) else {
+            panic!("`Polish` is a namespace")
+        };
+        let names = space.declarations.iter();
+        let names: Vec<&str> = names
+            .map(|id| model.gctx.get_type(*id).kind.name())
+            .collect();
+        assert_eq!(names, ["Approximate", "maker"]);
     }
 }

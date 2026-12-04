@@ -24,8 +24,8 @@ use syn::{
     FnArg, ForeignItem, ForeignItemFn, GenericArgument, GenericParam, Generics, Ident, ImplItem,
     Item, ItemForeignMod, Pat, PathArguments, ReturnType, Signature, Type, WherePredicate,
 };
-use ts_gen::ir::TypeRef;
-use ts_gen::parse::scope::ScopeId;
+use ts_gen_model::ir::TypeRef;
+use ts_gen_model::scope::ScopeId;
 
 const LITERAL_ATTR: &str = "ts_gen_literal";
 const BUFFER_READ_ATTR: &str = "ts_gen_buffer_read";

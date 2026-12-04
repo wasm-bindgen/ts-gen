@@ -13,9 +13,9 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
-use ts_gen::context::{GlobalContext, TypeId};
-use ts_gen::ir::{Member, Module, ModuleContext, Root, TypeDeclaration, TypeKind, TypeRef};
-use ts_gen::parse::scope::{Binding, ScopeId};
+use ts_gen_model::context::{GlobalContext, TypeId};
+use ts_gen_model::ir::{Member, Module, ModuleContext, Root, TypeDeclaration, TypeKind, TypeRef};
+use ts_gen_model::scope::{Binding, ScopeId};
 
 use super::{ExportSpec, GenerateOptions};
 
@@ -321,14 +321,14 @@ impl<'d> Builder<'_, 'd> {
                 _ => false,
             });
             if taken {
-                ts_gen::util::naming::to_snake_case(public)
+                ts_gen_model::util::naming::to_snake_case(public)
             } else {
                 name
             }
         };
         let form = match &decl.kind {
             TypeKind::Function(f) if f.js_name != public => Cow::Owned(TypeDeclaration {
-                kind: TypeKind::Function(ts_gen::ir::FunctionDecl {
+                kind: TypeKind::Function(ts_gen_model::ir::FunctionDecl {
                     name: rust_name(&f.js_name),
                     js_name: public.to_string(),
                     ..f.clone()
@@ -336,7 +336,7 @@ impl<'d> Builder<'_, 'd> {
                 ..decl.clone()
             }),
             TypeKind::Variable(v) if v.js_name != public => Cow::Owned(TypeDeclaration {
-                kind: TypeKind::Variable(ts_gen::ir::VariableDecl {
+                kind: TypeKind::Variable(ts_gen_model::ir::VariableDecl {
                     name: rust_name(&v.js_name),
                     js_name: public.to_string(),
                     ..v.clone()
@@ -385,7 +385,7 @@ impl<'d> Builder<'_, 'd> {
             return;
         }
         forms.push(Cow::Owned(TypeDeclaration {
-            kind: TypeKind::TypeAlias(ts_gen::ir::TypeAliasDecl {
+            kind: TypeKind::TypeAlias(ts_gen_model::ir::TypeAliasDecl {
                 name: public.to_string(),
                 type_params: vec![],
                 target: TypeRef::ident(local.to_string()),
@@ -499,7 +499,7 @@ impl<'d> Builder<'_, 'd> {
         }
         let mut mod_names = HashMap::new();
         for (_, ids) in containers {
-            let mut taken = ts_gen::util::naming::LocalScope::default();
+            let mut taken = ts_gen_model::util::naming::LocalScope::default();
             let own = |id: TypeId| match &gctx.get_type(id).kind {
                 TypeKind::Namespace(ns) => ns.name.clone(),
                 _ => unreachable!(),
@@ -516,14 +516,14 @@ impl<'d> Builder<'_, 'd> {
                 let name = exported_mod_name(names, &own(id));
                 taken.claim(name.clone());
                 for public in names.iter().filter(|&p| p != "default") {
-                    taken.claim(ts_gen::util::naming::to_snake_case(public));
+                    taken.claim(ts_gen_model::util::naming::to_snake_case(public));
                 }
                 mod_names.insert(id, name);
             }
             for id in local {
                 let name = taken.declare(
-                    &ts_gen::util::naming::to_snake_case(&own(id)),
-                    ts_gen::util::naming::Suffix::Snake,
+                    &ts_gen_model::util::naming::to_snake_case(&own(id)),
+                    ts_gen_model::util::naming::Suffix::Snake,
                 );
                 mod_names.insert(id, name);
             }
@@ -559,7 +559,7 @@ impl<'d> Builder<'_, 'd> {
         let own = |id: TypeId| gctx.get_type(id).kind.name();
         let mut renamed = HashMap::new();
         for ids in containers.into_values() {
-            let mut taken = ts_gen::util::naming::LocalScope::default();
+            let mut taken = ts_gen_model::util::naming::LocalScope::default();
             let (exported, local): (Vec<_>, Vec<_>) = ids
                 .into_iter()
                 .partition(|id| self.names.get(id).is_some_and(|n| !n.is_empty()));
@@ -570,7 +570,7 @@ impl<'d> Builder<'_, 'd> {
                 }
             }
             for id in local {
-                let name = taken.declare(own(id), ts_gen::util::naming::Suffix::Pascal);
+                let name = taken.declare(own(id), ts_gen_model::util::naming::Suffix::Pascal);
                 if name != own(id) {
                     if let Some(form) = self.items.get_mut(&id).and_then(|f| f.first_mut()) {
                         rename_type(&mut form.to_mut().kind, &name);
@@ -618,12 +618,12 @@ fn exported_mod_name(names: &[String], own: &str) -> String {
         Some(first) if !names.iter().any(|n| n == own) => first,
         _ => own,
     };
-    ts_gen::util::naming::to_snake_case(name)
+    ts_gen_model::util::naming::to_snake_case(name)
 }
 
 /// The Rust name of a function or variable `local` exported as `public`.
 fn public_rust_name(local: &str, public: &str) -> String {
-    ts_gen::util::naming::to_snake_case(ts_gen::parse::first_pass::rust_name(local, public))
+    ts_gen_model::util::naming::to_snake_case(ts_gen_model::util::naming::rust_name(local, public))
 }
 
 /// Every type name `decl` refers to, with the scope it is resolved from.
@@ -696,7 +696,7 @@ fn declaration_refs(decl: &TypeDeclaration, out: &mut Vec<(String, ScopeId)>) {
     }
 }
 
-fn function(f: &ts_gen::ir::FunctionDecl, walk: &mut impl FnMut(&TypeRef, ScopeId)) {
+fn function(f: &ts_gen_model::ir::FunctionDecl, walk: &mut impl FnMut(&TypeRef, ScopeId)) {
     type_params(&f.type_params, f.body_scope, walk);
     for p in &f.params {
         walk(&p.type_ref, f.body_scope);
@@ -715,7 +715,7 @@ fn function(f: &ts_gen::ir::FunctionDecl, walk: &mut impl FnMut(&TypeRef, ScopeI
 }
 
 fn type_params(
-    params: &[ts_gen::ir::TypeParam],
+    params: &[ts_gen_model::ir::TypeParam],
     scope: ScopeId,
     walk: &mut impl FnMut(&TypeRef, ScopeId),
 ) {

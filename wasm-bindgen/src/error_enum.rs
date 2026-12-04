@@ -17,11 +17,13 @@ use quote::quote;
 use crate::subtyping::builtin_parents;
 use crate::surface::Surface;
 use crate::typemap::{self, CodegenContext, TypePosition};
-use ts_gen::context::TypeId;
-use ts_gen::external_map::JS_SYS_RESERVED;
-use ts_gen::ir::{Heritage, Member, ModuleContext, Throws, TypeDeclaration, TypeKind, TypeRef};
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::naming::to_pascal_case;
+use ts_gen_model::context::TypeId;
+use ts_gen_model::external_map::JS_SYS_RESERVED;
+use ts_gen_model::ir::{
+    Heritage, Member, ModuleContext, Throws, TypeDeclaration, TypeKind, TypeRef,
+};
+use ts_gen_model::scope::ScopeId;
+use ts_gen_model::util::naming::to_pascal_case;
 
 /// A `@throws` type name (`Fault`, `Ns.Fault`) and the scope of the declaration
 /// carrying it, which its names resolve from like any other reference.

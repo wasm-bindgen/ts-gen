@@ -414,18 +414,18 @@ fn is_declaration_name(spec: &str) -> bool {
 
 /// Pretty-print a declaration for debugging.
 fn print_declaration(
-    gctx: &ts_gen::context::GlobalContext,
-    decl: &ts_gen::ir::TypeDeclaration,
+    gctx: &ts_gen_model::context::GlobalContext,
+    decl: &ts_gen_model::ir::TypeDeclaration,
     indent: usize,
 ) {
     let prefix = "  ".repeat(indent);
     let ctx = match &decl.module_context {
-        ts_gen::ir::ModuleContext::Global => "global".to_string(),
-        ts_gen::ir::ModuleContext::Module(m) => format!("module={m}"),
+        ts_gen_model::ir::ModuleContext::Global => "global".to_string(),
+        ts_gen_model::ir::ModuleContext::Module(m) => format!("module={m}"),
     };
 
     match &decl.kind {
-        ts_gen::ir::TypeKind::Class(c) => {
+        ts_gen_model::ir::TypeKind::Class(c) => {
             let extends = c
                 .extends
                 .as_ref()
@@ -441,7 +441,7 @@ fn print_declaration(
                 print_member(member, indent + 1);
             }
         }
-        ts_gen::ir::TypeKind::Interface(i) => {
+        ts_gen_model::ir::TypeKind::Interface(i) => {
             eprintln!(
                 "{prefix}[{ctx}] interface {} ({} members, {:?})",
                 i.name,
@@ -452,7 +452,7 @@ fn print_declaration(
                 print_member(member, indent + 1);
             }
         }
-        ts_gen::ir::TypeKind::DiscriminatedUnion(d) => {
+        ts_gen_model::ir::TypeKind::DiscriminatedUnion(d) => {
             eprintln!(
                 "{prefix}[{ctx}] discriminated_union {} ({} branches, discriminators: {:?})",
                 d.name,
@@ -463,17 +463,17 @@ fn print_declaration(
                 print_member(member, indent + 1);
             }
         }
-        ts_gen::ir::TypeKind::TypeAlias(t) => {
+        ts_gen_model::ir::TypeKind::TypeAlias(t) => {
             eprintln!("{prefix}[{ctx}] type {} = {:?}", t.name, t.target);
         }
-        ts_gen::ir::TypeKind::StringEnum(e) => {
+        ts_gen_model::ir::TypeKind::StringEnum(e) => {
             let variants: Vec<_> = e.variants.iter().map(|v| &v.js_value).collect();
             eprintln!("{prefix}[{ctx}] string enum {} = {:?}", e.name, variants);
         }
-        ts_gen::ir::TypeKind::TsEnum(e) => {
+        ts_gen_model::ir::TypeKind::TsEnum(e) => {
             eprintln!("{prefix}[{ctx}] enum {} (unevaluated)", e.name);
         }
-        ts_gen::ir::TypeKind::NumericEnum(e) => {
+        ts_gen_model::ir::TypeKind::NumericEnum(e) => {
             let variants: Vec<_> = e
                 .variants
                 .iter()
@@ -485,18 +485,18 @@ fn print_declaration(
                 variants.join(", ")
             );
         }
-        ts_gen::ir::TypeKind::Function(f) => {
+        ts_gen_model::ir::TypeKind::Function(f) => {
             let params: Vec<_> = f.params.iter().map(|p| &p.name).collect();
             eprintln!(
                 "{prefix}[{ctx}] function {}({:?}) -> {:?}",
                 f.name, params, f.return_type
             );
         }
-        ts_gen::ir::TypeKind::Variable(v) => {
+        ts_gen_model::ir::TypeKind::Variable(v) => {
             let const_ = if v.is_const { "const" } else { "var" };
             eprintln!("{prefix}[{ctx}] {const_} {}: {:?}", v.name, v.type_ref);
         }
-        ts_gen::ir::TypeKind::Namespace(ns) => {
+        ts_gen_model::ir::TypeKind::Namespace(ns) => {
             eprintln!(
                 "{prefix}[{ctx}] namespace {} ({} declarations)",
                 ns.name,
@@ -510,17 +510,17 @@ fn print_declaration(
 }
 
 /// Pretty-print a member for debugging.
-fn print_member(member: &ts_gen::ir::Member, indent: usize) {
+fn print_member(member: &ts_gen_model::ir::Member, indent: usize) {
     let prefix = "  ".repeat(indent);
     match member {
-        ts_gen::ir::Member::Getter(g) => {
+        ts_gen_model::ir::Member::Getter(g) => {
             let optional = if g.optional { "?" } else { "" };
             eprintln!("{prefix}getter {}{optional}: {:?}", g.js_name, g.type_ref);
         }
-        ts_gen::ir::Member::Setter(s) => {
+        ts_gen_model::ir::Member::Setter(s) => {
             eprintln!("{prefix}setter {}: {:?}", s.js_name, s.type_ref);
         }
-        ts_gen::ir::Member::Method(m) => {
+        ts_gen_model::ir::Member::Method(m) => {
             let params: Vec<_> = m
                 .params
                 .iter()
@@ -533,7 +533,7 @@ fn print_member(member: &ts_gen::ir::Member, indent: usize) {
                 m.return_type
             );
         }
-        ts_gen::ir::Member::Constructor(c) => {
+        ts_gen_model::ir::Member::Constructor(c) => {
             let params: Vec<_> = c
                 .params
                 .iter()
@@ -541,16 +541,16 @@ fn print_member(member: &ts_gen::ir::Member, indent: usize) {
                 .collect();
             eprintln!("{prefix}constructor({})", params.join(", "));
         }
-        ts_gen::ir::Member::IndexSignature(i) => {
+        ts_gen_model::ir::Member::IndexSignature(i) => {
             eprintln!("{prefix}index [{:?}]: {:?}", i.key_type, i.value_type);
         }
-        ts_gen::ir::Member::StaticGetter(g) => {
+        ts_gen_model::ir::Member::StaticGetter(g) => {
             eprintln!("{prefix}static getter {}: {:?}", g.js_name, g.type_ref);
         }
-        ts_gen::ir::Member::StaticSetter(s) => {
+        ts_gen_model::ir::Member::StaticSetter(s) => {
             eprintln!("{prefix}static setter {}: {:?}", s.js_name, s.type_ref);
         }
-        ts_gen::ir::Member::StaticMethod(m) => {
+        ts_gen_model::ir::Member::StaticMethod(m) => {
             let params: Vec<_> = m
                 .params
                 .iter()
@@ -570,7 +570,10 @@ fn print_member(member: &ts_gen::ir::Member, indent: usize) {
 fn load(
     cli: &Cli,
     input_files: &[PathBuf],
-) -> Result<(ts_gen::ir::Module, ts_gen::context::GlobalContext)> {
+) -> Result<(
+    ts_gen_model::ir::Module,
+    ts_gen_model::context::GlobalContext,
+)> {
     let attrs = ts_gen::parse::attr::parse_all(&cli.attr).map_err(|e| anyhow!("--attr {e}"))?;
     if let Some(once) = ts_gen::parse::attr::once_paths(&attrs).first() {
         bail!(

@@ -9,11 +9,13 @@ use crate::signatures::{
 };
 use crate::typemap::{to_return_type, to_syn_type, CodegenContext, TypePosition};
 use std::collections::{HashMap, HashSet};
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::naming::{ident_chars, naming_priority, LocalScope, Suffix};
+use ts_gen_model::scope::ScopeId;
+use ts_gen_model::util::naming::{ident_chars, naming_priority, LocalScope, Suffix};
 
-use ts_gen::context::TypeId;
-use ts_gen::ir::{FunctionDecl, Member, ModuleContext, TypeDeclaration, TypeKind, VariableDecl};
+use ts_gen_model::context::TypeId;
+use ts_gen_model::ir::{
+    FunctionDecl, Member, ModuleContext, TypeDeclaration, TypeKind, VariableDecl,
+};
 
 /// Generate wasm_bindgen extern blocks for a free function.
 ///
@@ -206,7 +208,7 @@ fn generate_expanded_free_function(
 /// for a free function, or empty when no type parameters are
 /// referenced. Walks the params + return type and consults the
 /// signature's `body_scope` to pick out names that bind as
-/// [`ts_gen::parse::scope::Binding::TypeParam`].
+/// [`ts_gen_model::scope::Binding::TypeParam`].
 fn generic_bounds_for_function(
     sig: &FunctionSignature,
     cgctx: Option<&CodegenContext<'_>>,
@@ -421,7 +423,7 @@ fn construct_targets(
     let value = value.join(".");
     let mut targets = Vec::new();
     for construct in &decl.constructs {
-        let ts_gen::ir::TypeRef::Reference { segments, .. } = &construct.return_type else {
+        let ts_gen_model::ir::TypeRef::Reference { segments, .. } = &construct.return_type else {
             return None;
         };
         let id = cgctx
@@ -432,7 +434,7 @@ fn construct_targets(
             TypeKind::Class(c) => (&c.members, false),
             TypeKind::Interface(i) => (
                 &i.members,
-                i.classification == ts_gen::ir::InterfaceClassification::Dictionary,
+                i.classification == ts_gen_model::ir::InterfaceClassification::Dictionary,
             ),
             _ => return None,
         };
@@ -440,7 +442,7 @@ fn construct_targets(
         let name = match cgctx.ir.as_ref() {
             Some(ir) => match ir.value_constructor(id, &value)? {
                 Some(name) => name.to_string(),
-                None if new => ts_gen::util::naming::to_snake_case(&decl.js_name),
+                None if new => ts_gen_model::util::naming::to_snake_case(&decl.js_name),
                 None => "new".to_string(),
             },
             None if dictionary || new || cgctx.constructed.borrow().contains(&id) => return None,
@@ -467,7 +469,7 @@ fn member_is_new(member: &Member) -> bool {
         Member::StaticMethod(m) => &m.js_name,
         _ => return false,
     };
-    ts_gen::util::naming::to_snake_case(js_name) == "new"
+    ts_gen_model::util::naming::to_snake_case(js_name) == "new"
 }
 
 /// A constructor-shaped variable whose name a type alias takes as the type

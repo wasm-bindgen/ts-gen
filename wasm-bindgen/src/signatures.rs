@@ -13,9 +13,9 @@ use quote::quote;
 
 use crate::typemap::{self, CodegenContext, TypePosition};
 use crate::PromiseReturns;
-use ts_gen::ir::{ModuleContext, Param, Throws, TypeRef};
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::naming::{ident_chars, snake_ident, to_snake_case, LocalScope, Suffix};
+use ts_gen_model::ir::{ModuleContext, Param, Throws, TypeRef};
+use ts_gen_model::scope::ScopeId;
+use ts_gen_model::util::naming::{ident_chars, snake_ident, to_snake_case, LocalScope, Suffix};
 
 /// What kind of callable an emitter is producing — drives default-naming
 /// (`new`, `set_x`, snake-case, …) and which `wasm_bindgen` attributes to
@@ -153,10 +153,10 @@ pub struct ConcreteParam {
     pub type_ref: TypeRef,
     /// Whether this param is variadic (only the last param can be).
     pub variadic: bool,
-    /// `{@slice mode}` hint from the source [`ts_gen::ir::Param`], applied
+    /// `{@slice mode}` hint from the source [`ts_gen_model::ir::Param`], applied
     /// where this alternative's lowering is slice-shaped (see
     /// [`crate::typemap::param_slice_mode`]).
-    pub slice_mode: Option<ts_gen::ir::SliceModeHint>,
+    pub slice_mode: Option<ts_gen_model::ir::SliceModeHint>,
 }
 
 /// One binding of a callable's IR overloads: its parameter list, paired
@@ -346,7 +346,7 @@ impl FunctionSignature {
 /// from `ty`, in source-appearance order, deduped.
 ///
 /// A name in `ty` is treated as a type parameter when the scope chain
-/// resolves it to [`ts_gen::parse::scope::Binding::TypeParam`]. Used
+/// resolves it to [`ts_gen_model::scope::Binding::TypeParam`]. Used
 /// by `classes.rs` / `functions.rs` to compute the `<T: JsGeneric, …>`
 /// declaration for each emitted method or type.
 pub fn collect_type_params(
@@ -355,7 +355,7 @@ pub fn collect_type_params(
     scope: ScopeId,
     out: &mut Vec<String>,
 ) {
-    use ts_gen::parse::scope::Binding;
+    use ts_gen_model::scope::Binding;
     match ty {
         TypeRef::Reference {
             segments,
@@ -889,10 +889,10 @@ fn is_dictionary_type(ty: &TypeRef, cgctx: &CodegenContext<'_>, scope: ScopeId) 
         .scopes
         .resolve(scope, name)
         .is_some_and(|id| match &cgctx.gctx.get_type(id).kind {
-            ts_gen::ir::TypeKind::Interface(i) => {
-                i.classification == ts_gen::ir::InterfaceClassification::Dictionary
+            ts_gen_model::ir::TypeKind::Interface(i) => {
+                i.classification == ts_gen_model::ir::InterfaceClassification::Dictionary
             }
-            ts_gen::ir::TypeKind::DiscriminatedUnion(_) => true,
+            ts_gen_model::ir::TypeKind::DiscriminatedUnion(_) => true,
             _ => false,
         })
 }
@@ -1495,7 +1495,7 @@ pub fn generate_concrete_params(
     params: &[ConcreteParam],
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
 ) -> TokenStream {
     let items: Vec<_> = params
         .iter()
@@ -1582,7 +1582,7 @@ pub(crate) fn generate_callable_params(
     params: &[ConcreteParam],
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
     bounds: &mut Vec<TokenStream>,
 ) -> TokenStream {
     let Some(ctx) = cgctx else {
@@ -1596,7 +1596,7 @@ pub(crate) fn generate_callable_params(
         let shadows = typemap::is_prelude_reserved(&candidate)
             || matches!(
                 ctx.gctx.scopes.resolve_binding(scope, &candidate),
-                Some(ts_gen::parse::scope::Binding::Declared(_))
+                Some(ts_gen_model::scope::Binding::Declared(_))
             );
         if !shadows {
             return candidate;
@@ -1648,7 +1648,7 @@ pub(crate) fn render_param_type(
     param: &ConcreteParam,
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
 ) -> TokenStream {
     let ty = render_shared_param_type(param, cgctx, scope, from_module);
     mut_view(param, ty, cgctx, scope)
@@ -1662,7 +1662,7 @@ fn mut_view(
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
 ) -> TokenStream {
-    if param.slice_mode != Some(ts_gen::ir::SliceModeHint::View { mutable: true })
+    if param.slice_mode != Some(ts_gen_model::ir::SliceModeHint::View { mutable: true })
         || !matches!(
             typemap::param_slice_mode(param, cgctx, scope),
             Some(typemap::SliceMode::View | typemap::SliceMode::UnsharedView)
@@ -1706,7 +1706,7 @@ fn render_shared_param_type(
     param: &ConcreteParam,
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
 ) -> TokenStream {
     let mono = cgctx.filter(|ctx| ctx.experimental_generic_mono);
     if param.variadic && !typemap::variadic_spreads_list(&param.type_ref, cgctx, scope) {
@@ -1796,7 +1796,7 @@ pub fn generate_dictionary_params(
     params: &[ConcreteParam],
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
 ) -> DictionaryParams {
     generate_dictionary_params_in(
         params,
@@ -1815,7 +1815,7 @@ pub fn generate_dictionary_params_in(
     scopes: &[ScopeId],
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
+    from_module: &ts_gen_model::ir::ModuleContext,
 ) -> DictionaryParams {
     let mut generic_idents: Vec<syn::Ident> = Vec::new();
     let mut extern_items: Vec<TokenStream> = Vec::new();
@@ -2244,8 +2244,8 @@ pub fn is_void_return(ty: &TypeRef) -> bool {
 mod tests {
     use super::*;
     use crate::typemap::CodegenContext;
-    use ts_gen::context::GlobalContext;
-    use ts_gen::ir::{Nullability, TypeRef};
+    use ts_gen_model::context::GlobalContext;
+    use ts_gen_model::ir::{Nullability, TypeRef};
 
     fn no_used() -> LocalScope {
         LocalScope::default()
@@ -2685,7 +2685,7 @@ mod tests {
                 &params,
                 Some(cgctx),
                 scope,
-                &ts_gen::ir::ModuleContext::Global,
+                &ts_gen_model::ir::ModuleContext::Global,
                 &mut Vec::new(),
             )
             .to_string()
@@ -2714,7 +2714,7 @@ mod tests {
                 &params,
                 Some(cgctx),
                 scope,
-                &ts_gen::ir::ModuleContext::Global,
+                &ts_gen_model::ir::ModuleContext::Global,
             )
         };
 
@@ -2751,7 +2751,7 @@ mod tests {
             &params,
             Some(&cgctx),
             scope,
-            &ts_gen::ir::ModuleContext::Global,
+            &ts_gen_model::ir::ModuleContext::Global,
         );
         assert_eq!(rendered.params.to_string(), "a : & U , b : & W");
     }

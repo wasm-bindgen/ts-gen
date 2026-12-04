@@ -15,9 +15,9 @@ use ts_gen_abi::keyed::{self, Map};
 use ts_gen_abi::resolve::{Context, Symbols, Target, TypeDecl};
 
 use super::typemap::{to_syn_type, CodegenContext, TypePosition};
-use ts_gen::context::TypeId;
-use ts_gen::ir::{ModuleContext, TypeRef};
-use ts_gen::parse::scope::ScopeId;
+use ts_gen_model::context::TypeId;
+use ts_gen_model::ir::{ModuleContext, TypeRef};
+use ts_gen_model::scope::ScopeId;
 
 /// The IR with its keys kept, and the map modules its twins name.
 pub struct Keyed {
@@ -478,7 +478,8 @@ impl Keyed {
                     }
                 });
             }
-            let module = super::typemap::make_ident(&ts_gen::util::naming::to_snake_case(name));
+            let module =
+                super::typemap::make_ident(&ts_gen_model::util::naming::to_snake_case(name));
             let doc = format!("The keys of [`{name}`].");
             let tokens = quote! {
                 #[doc = #doc]
