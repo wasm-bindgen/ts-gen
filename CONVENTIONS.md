@@ -2074,8 +2074,8 @@ For every JS callable, `ts-gen`:
    A trailing parameter admitting `undefined` truncates like an
    optional one, and an omittable parameter followed by another argument
    takes `Option` on its first arm (see [writes](#writes)). A parameter
-   typed by a named union alias does not
-   expand: it takes the alias's enum, or its trait under
+   the IR takes whole, one typed by a named union alias of plain arms,
+   does not expand: it takes the alias's enum, or its trait under
    `--experimental-generic-mono` (see
    [named union aliases](#named-union-aliases)). The
    expansion is the same under
@@ -2304,6 +2304,64 @@ companions), each named for its two arm types, and
   string`, see [type aliases](#type-aliases-and-export--x-as-y-)), a
   union of string literals (an enum), or an alias with a literal, array
   or function arm.
+* **Whole or expanded is the IR's to say.** The producer (`src/lower`)
+  decides it once, for every generator, as the parameter's `union` flag
+  (IR.md §7). An import's parameter or setter typed by a payload enum
+  is `union`, one binding per arm, unless it is typed by a named alias
+  each of whose arms is a string, number, boolean, `symbol`, `object`,
+  the `buffer` of `ArrayBuffer | ArrayBufferView`, or a class or
+  interface without type parameters. That one takes the enum whole:
+
+  ```ts
+  type Whole = Blob | Fields | string;
+  type Generic = Stream<string> | string;
+  type Lists = string[] | number[];
+  type Nested = Whole | number;
+  declare function whole(x: Whole): void;
+  declare function generic(x: Generic): void;
+  declare function lists(x: Lists): void;
+  declare function nested(x: Nested): void;
+  declare function inline(x: Blob | Fields | string): void;
+  declare function beside(x: Generic | Blob): void;
+  ```
+
+  ```
+  whole(x: Whole) throws;
+  generic(x: union Generic) throws;
+  lists(x: union Lists) throws;
+  nested(x: union Nested) throws;
+  inline(x: union Whole) throws;
+  beside(x: union Generic) throws;
+  beside(x: Blob) throws;
+  ```
+
+  An alias with any other arm (a generic class, an array, a function, a
+  string literal, a `bigint`, another union alias) expands, and so does
+  a union written inline, though an alias of the same members lends it
+  its enum. A number or boolean literal arm reads as its primitive, and
+  an instance of a generic alias is tested by its own arms. An alias
+  beside other arms is taken as it is alone, whole or `union`, with an
+  overload per other arm it doesn't already hold. The flag doesn't ask
+  that the bridge can tell the arms apart, since a write names its arm.
+  An enum whose only payload is its `@fallback`'s (an open set of
+  literals) is whole, as its literals are.
+
+  Rust binds a callable's parameter by the flag: `impl Into<Alias>`
+  without it, and with it a binding per arm, wherever the alias stands
+  in the parameter's type (`f(x: Big | null)` with `type Big = bigint |
+  string` is `f`, `f_with_str` and `f_with_null`). It used to ask
+  whether the parse names an alias there. Its setters and dictionary
+  factories still take a named alias as the parse has it
+  (`set_big(impl Into<Big>)`), and so do three readings of a callable,
+  which `just zip-diffs` lists as `r12`:
+
+  * a recursive alias beside other arms or `null` is the one type Rust
+    declares for it, where alone it expands (`count(query?: IDBValidKey
+    | IDBKeyRange)` binds `count_with_idb_valid_key(&IDBValidKey)`);
+  * an alias the IR takes whole that Rust has no enum for binds per
+    arm: a generic alias used by its defaults, or one with an arm Rust
+    doesn't bind or reads otherwise (an intersection);
+  * a `buffer` binds each of its classes and a copy.
 * **Generic alias instances.** Where the IR takes an instance of a
   generic alias whole (`loose(x: Events.Loose<string>)` with `type
   Loose<T> = T | number`), the instance is an argument enum of its own,

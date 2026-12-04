@@ -1694,6 +1694,11 @@ impl<'a> Validator<'a> {
             let Role::Import(module) = &k.role else {
                 continue;
             };
+            for p in k.member.params.iter().filter(|p| p.union) {
+                if let Some(why) = crate::union::clash(&keys, &p.ty, &k.cx) {
+                    self.err(p.span, format!("`{}`: {why}", p.name));
+                }
+            }
             for (key, _) in crate::union::variants(&keys, k) {
                 if let Some(real) = imports.get(&(module.as_str(), key.as_str())) {
                     if !crate::union::same_call(k.member, real) {

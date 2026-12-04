@@ -408,15 +408,6 @@ export extension class Handler on externref {
     let (t1, t2) = __Body_encode(body);
     __Handler_receive((this as externref), t1, t2);
   }
-  receive(body: String): void {
-    __Handler_receive2((this as externref), body);
-  }
-  receive(body: Blob): void {
-    __Handler_receive3((this as externref), body);
-  }
-  receive(body: Stream): void {
-    __Handler_receive4((this as externref), body);
-  }
   take(piece: Piece): void {
     let (t3, t4) = __Piece_encode(piece);
     __Handler_take((this as externref), t3, t4);
@@ -604,15 +595,6 @@ declare function __Part_name2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Handler#receive(Body)", "tw, throws:err")
 declare function __Handler_receive(p0: externref, p1: i32, p2: externref | null): void;
-
-@external("tw:js/global", "Handler#receive(str)", "tw, throws:err")
-declare function __Handler_receive2(p0: externref, p1: String): void;
-
-@external("tw:js/global", "Handler#receive(Blob)", "tw, throws:err")
-declare function __Handler_receive3(p0: externref, p1: Blob): void;
-
-@external("tw:js/global", "Handler#receive(Stream)", "tw, throws:err")
-declare function __Handler_receive4(p0: externref, p1: Stream): void;
 
 @external("tw:js/global", "Handler#take(Piece)", "tw, throws:err")
 declare function __Handler_take(p0: externref, p1: i32, p2: externref | null): void;

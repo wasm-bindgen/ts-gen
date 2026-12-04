@@ -21,7 +21,7 @@ Rust externref work names it. Classes are newtypes over it.
 | Overloads and `@js(args = …)` (§7) | One `fn` per overload, with `js_name` and `_with_…` suffixes | One import per overload. The bridge does the call shape (`args`, constants, rest) | Suffix naming carries over unchanged |
 | `@js(name)`, `@js(object)`, `@js(this)` (§7) | `js_name`, dictionary `new()`, `this` receivers | The same as bridge facts. Rust sees plain functions | `@js(this = p)` is still reserved |
 | Unit enums (§8) | String enums (`#[wasm_bindgen]` enum) | `#[repr(u32)] enum`, sent as an index. The bridge maps it to and from the literal | — |
-| Payload enums (§8) | Expanded per arm, or taken whole as an enum with `Into` | A Rust `enum` whose arms carry their payloads, dispatched by the bridge's match | The whole-vs-expand choice is Rust ergonomics. Under reading 2 an enum is always whole |
+| Payload enums (§8) | Expanded per arm where the parameter is `union` (§7), or else taken whole as an enum with `Into` | A Rust `enum` whose arms carry their payloads, dispatched by the bridge's match | The whole-vs-expand choice is the producer's, as the `union` flag. Under reading 2 an enum is always whole |
 | Flattened enums, inheritance, `@fallback` (§8) | Flattened arm lists, a `JsValue` fallback | Flattened `enum`, with a fallback arm `Other(ExternRef)` | — |
 | Sequences `arr<T>`, `T[]`, tuples (§11) | `&[T]` / `Vec<T>`, typed-array copy overloads | `&[T]` / `Vec<T>` over the linear layout, tuples as Rust tuples | The copy overload (`u8[]`) next to a typed-array class is real in reading 2. Reading 1 drops it unless the parse paired it with an element array |
 | Typed arrays and `view` (§11) | `Uint8Array` classes | Classes over `ExternRef`, plus borrowed views (`&[u8]` into JS memory via `view` intrinsics where the profile allows) | — |
@@ -44,11 +44,6 @@ Rust externref work names it. Classes are newtypes over it.
 
 - Cancel plumbing is ignored (`let`/`cancel`/filled arguments).
 - `never` is read as `Result<(), E>`.
-- Payload enums are expanded per arm unless taken whole (whole iff two or
-  more payload arms, each a primitive or a non-generic bound class). Rust
-  follows the IR's choice for a named union, an instance of a generic alias
-  taken whole as an enum of its own (`LooseStr`); an anonymous union of
-  values (`string | number`, `PropertyKey`) is expanded.
 - Typed-array copy overloads are dropped unless an element array sits beside
   them.
 - Overloads the parse merged, because they bind alike in wasm-bindgen, are

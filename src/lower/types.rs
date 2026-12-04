@@ -1440,6 +1440,7 @@ impl Lowerer<'_> {
         // A use's enum that another already named takes its owner's name
         // before a number, as `<Owner><Anchor>Kind`.
         let alias = named.is_some();
+        let aliased = named.as_ref().is_some_and(|n| n.id.is_some());
         let (base, owned, place) = match named {
             Some(n) => (n.name, None, n.place),
             None => {
@@ -1488,6 +1489,12 @@ impl Lowerer<'_> {
         self.declared.insert((place.module.clone(), full.clone()));
         if arms.iter().any(|a| !a.payload.is_empty()) {
             self.payloads.insert((place.module.clone(), full.clone()));
+        }
+        if aliased {
+            self.alias_enums.insert(Location {
+                module: place.module.clone(),
+                path: full.clone(),
+            });
         }
         self.enums.insert((place.module.clone(), full));
         self.container(&place)

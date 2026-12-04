@@ -965,14 +965,14 @@ impl Lowerer<'_> {
     }
 
     /// The payload enum a union of values (not only literals) reads as,
-    /// when one can hold every member, and whether it's an import's
-    /// `union` parameter (`finish` drops the flag where the bridge can't
-    /// tell the arms apart). A named union is an enum, an export's when
-    /// told apart, since it comes from JS. An import's anonymous one is
-    /// when told apart and its typed arrays don't pair with copies, but not
-    /// in a lib, whose enum names every input against it would lose. An
-    /// evaluated one (`Exclude<...>`) is an enum where an anonymous one is,
-    /// under the name it reads as.
+    /// when one can hold every member, and whether an import writes the
+    /// union inline: a `union` parameter then, whatever its arms, where an
+    /// alias's waits on `expand_unions`. A named union is an enum, an
+    /// export's when told apart, since it comes from JS. An import's
+    /// anonymous one is when told apart and its typed arrays don't pair
+    /// with copies, but not in a lib, whose enum names every input against
+    /// it would lose. An evaluated one (`Exclude<...>`) is an enum where an
+    /// anonymous one is, under the name it reads as.
     fn union_enum(
         &mut self,
         l: &Leaves,
@@ -1017,12 +1017,13 @@ impl Lowerer<'_> {
             ..l.clone()
         };
         let (t, _) = self.join(whole, cx, Read::Inner, named.cloned());
-        self.is_enum(&t, &cx.place).then_some((t, union))
+        let inline = union && named.is_none_or(|n| n.id.is_none());
+        self.is_enum(&t, &cx.place).then_some((t, inline))
     }
 
     /// The arms of a written value: each value type, `null` as a constant,
     /// literals as constants or one enum, and whether its value arm is a
-    /// `union` parameter.
+    /// `union` parameter as written.
     fn arms(&mut self, ty: &TypeRef, cx: &Tcx) -> (Vec<Arm>, bool) {
         if let Some(t) = self.assoc_type(ty, cx) {
             let (null, undefined) = super::assoc::absent(ty);
@@ -1054,8 +1055,9 @@ impl Lowerer<'_> {
                 union,
             );
         }
-        // `Body | null` reads the alias's enum as its one leaf.
-        let union = alias.is_some()
+        // An evaluated union left with one alias (`Exclude<Like, number>`)
+        // reads that alias's enum as its one leaf.
+        let union = alias.is_some_and(|n| n.id.is_none())
             && !cx.export
             && l.strs.is_empty()
             && l.nums.is_empty()

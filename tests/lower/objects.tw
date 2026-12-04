@@ -38,7 +38,7 @@ enum CollectionOp {
 
 interface Canvas {
   filter(filter: Filter) throws;
-  draw(listing: arr<ListingItem>, shape: union Shape, border: Border) throws;
+  draw(listing: arr<ListingItem>, shape: Shape, border: Border) throws;
 }
 
 interface Search {

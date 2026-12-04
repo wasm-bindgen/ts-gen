@@ -52,8 +52,7 @@ pub fn payloads(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<Type> {
         .collect()
 }
 
-/// Why `E`, a `union` parameter's enum, can't be one: not a payload
-/// enum, or two of its arms the bridge can't tell apart (§8).
+/// Why `E`, a `union` parameter's enum, can't be one: not a payload enum.
 pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
     let Some(path) = enum_path(t) else {
         return Some("`union` takes a payload enum".into());
@@ -64,24 +63,36 @@ pub fn invalid(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<Stri
     let Ok(flat) = enums::flatten(symbols, e) else {
         return None;
     };
-    if flat.shape != Shape::Payload {
-        return Some(format!(
+    (flat.shape != Shape::Payload).then(|| {
+        format!(
             "`{}` has no payload arm; a literal-only enum is passed as a value",
             flat.this
-        ));
+        )
+    })
+}
+
+/// The first two arms of a `union` parameter of type `t` to derive the
+/// same variant, as its key spells it: an alias as its type, the
+/// parameter's `?` once, a `buffer` also as each class it's one of.
+pub fn clash(keys: &Keys<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
+    let e = enums::resolve(&keys.symbols, enum_path(t)?, cx)?;
+    let flat = enums::flatten(&keys.symbols, e).ok()?;
+    let arms = flat.arms.iter().filter(|a| !a.arm.payload.is_empty());
+    let mut seen: Vec<(String, &str)> = Vec::new();
+    for (a, payload) in arms.zip(payloads(&keys.symbols, &flat)) {
+        let derived: Vec<String> = with_handles(substitute(t, &payload))
+            .iter()
+            .map(|v| keys.ty(v, cx))
+            .collect();
+        if let Some((spelled, other)) = seen.iter().find(|(s, _)| derived.contains(s)) {
+            return Some(format!(
+                "`{}`'s arms `{other}` and `{}` both derive `{spelled}`",
+                flat.this, a.arm.name
+            ));
+        }
+        seen.extend(derived.into_iter().map(|s| (s, &*a.arm.name)));
     }
-    // The first arm in index order to repeat a test, and the first with it.
-    let (test, first, second) = indistinct(symbols, &flat, false)
-        .into_iter()
-        .map(|(test, mut arms)| {
-            arms.sort_unstable();
-            (test, arms[0], arms[1])
-        })
-        .min_by_key(|&(_, _, second)| second)?;
-    Some(format!(
-        "`{}`'s arms `{}` and `{}` can't be told apart ({test})",
-        flat.this, flat.arms[first].arm.name, flat.arms[second].arm.name
-    ))
+    None
 }
 
 const ARRAY: &str = "an array";
@@ -91,14 +102,9 @@ const TUPLE: &str = "an array of ";
 /// the test takes, as indices into [`Flat::arms`] in discrimination
 /// order. The bridge can't tell them apart: reading, the first takes
 /// every value of the others. Fallbacks and nested enums aren't compared.
-/// A tuple's test is also its length, which `lengths` compares; without
-/// it a tuple is any array, which is how a `union`'s arms are compared.
-/// With it, a tuple tested after an array is also in the array's set.
-pub fn indistinct(
-    symbols: &Symbols<'_>,
-    flat: &Flat<'_>,
-    lengths: bool,
-) -> Vec<(String, Vec<usize>)> {
+/// A tuple's test is also its length, and a tuple tested after an array
+/// is also in the array's set.
+pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<usize>)> {
     let mut sets: Vec<(String, Vec<usize>)> = Vec::new();
     for &i in &flat.discrimination {
         let a = &flat.arms[i];
@@ -112,9 +118,8 @@ pub fn indistinct(
             .map(|l| l.context())
             .unwrap_or_default();
         let test = match a.arm.payload.as_slice() {
-            [t] => test(symbols, t, &acx, lengths),
-            ts if lengths => Some(format!("{TUPLE}{}", ts.len())),
-            _ => Some(ARRAY.into()),
+            [t] => test(symbols, t, &acx),
+            ts => Some(format!("{TUPLE}{}", ts.len())),
         };
         let Some(test) = test else { continue };
         // An array's test passes a tuple of any length.
@@ -134,8 +139,8 @@ pub fn indistinct(
 
 /// The arm test a payload of type `t` runs (§8), where two equal tests
 /// can't tell their arms apart; `None` for a nested enum, which is
-/// discriminated by its own arms. `lengths`: a tuple's test has its length.
-fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>, lengths: bool) -> Option<String> {
+/// discriminated by its own arms.
+fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
     Some(match symbols.head(t, cx) {
         Type::Str | Type::StrBox => "`string`".into(),
         Type::Scalar(Scalar::Bool) | Type::ScalarBox(Scalar::Bool) => "`boolean`".into(),
@@ -144,8 +149,8 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>, lengths: bool) -> Opt
         | Type::BigInt
         | Type::BigIntBox => "`bigint`".into(),
         Type::Scalar(_) | Type::ScalarBox(_) => "`number`".into(),
-        Type::Tuple(ts) | Type::TupleBox(ts) if lengths => format!("{TUPLE}{}", ts.len()),
-        Type::Array(_) | Type::ArrBox(_) | Type::Tuple(_) | Type::TupleBox(_) => ARRAY.into(),
+        Type::Tuple(ts) | Type::TupleBox(ts) => format!("{TUPLE}{}", ts.len()),
+        Type::Array(_) | Type::ArrBox(_) => ARRAY.into(),
         Type::Fn(_) => "a function".into(),
         Type::Future(..) => "a thenable".into(),
         Type::Vec(e) | Type::VecBox(e) => format!("a `{e:?}[]`"),

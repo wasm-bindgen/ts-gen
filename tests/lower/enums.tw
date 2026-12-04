@@ -21,7 +21,7 @@ enum Unit_ {
 
 namespace Time {
   add(amount: f64, unit: Unit_) throws;
-  send(body: union Body) throws;
+  send(body: Body) throws;
   round<U in (Unit_)>(unit: U): U throws;
 
   enum Body {

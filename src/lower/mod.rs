@@ -147,8 +147,64 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
     l.finish()
 }
 
-/// A `union` whose arms the bridge can't tell apart passes its enum as a
-/// value. Otherwise an overload that is one of its arm variants, the same
+/// Makes `union` each import's parameter typed by a payload enum, for a
+/// generator to expand into an overload per arm. One a union alias names,
+/// of arms [`passed_whole`], is left without the flag: it is one type in
+/// a language without overloads too.
+fn expand_unions(ir: &mut abi::Ir, libs: &[abi::Ir], aliases: &HashSet<Location>) {
+    use ts_gen_abi::{enums, key, union};
+    let libs: Vec<&abi::Ir> = libs.iter().collect();
+    let keys = key::Keys::with_libs(ir, &libs);
+    let mut expand: HashSet<*const abi::Param> = HashSet::new();
+    for k in &keys.members() {
+        if k.role == key::Role::Export {
+            continue;
+        }
+        for p in k.member.params.iter().filter(|p| !p.union) {
+            let flat = union::enum_path(&p.ty)
+                .and_then(|path| enums::resolve(&keys.symbols, path, &k.cx))
+                .and_then(|e| enums::flatten(&keys.symbols, e).ok());
+            let Some(flat) = flat else { continue };
+            // An open set of literals, whose one payload is its
+            // fallback's, is passed as its literals are.
+            let payload = |a: &enums::FlatArm<'_>| !a.arm.payload.is_empty() && !a.is_fallback();
+            if !flat.arms.iter().any(payload) {
+                continue;
+            }
+            let alias = flat.this.loc.as_ref().is_some_and(|l| aliases.contains(l));
+            if !(alias && passed_whole(&keys.symbols, &flat)) {
+                expand.insert(p);
+            }
+        }
+    }
+    walk::members(&mut ir.items, &mut |m| {
+        for p in &mut m.params {
+            if expand.contains(&(p as *const abi::Param)) {
+                p.union = true;
+            }
+        }
+    });
+}
+
+/// Whether the enum's arms are two or more, each a string, number,
+/// boolean, `buffer`, or class or interface without type parameters. A
+/// `bigint` arm is none of these: Rust binds it an overload of its own.
+fn passed_whole(symbols: &Symbols<'_>, flat: &ts_gen_abi::enums::Flat<'_>) -> bool {
+    use abi::Type as T;
+    let plain = |a: &ts_gen_abi::enums::FlatArm<'_>| match a.arm.payload.as_slice() {
+        [T::Str | T::StrBox | T::Scalar(_) | T::ScalarBox(_) | T::Buffer] => true,
+        [T::Named(r)] => {
+            let cx = a.owner.loc.as_ref().map(Location::context);
+            let decl = symbols.resolve_decl(&r.path, &cx.unwrap_or_default());
+            r.args.is_empty()
+                && matches!(decl, Some((_, TypeDecl::Class(c))) if c.tparams.is_empty())
+        }
+        _ => false,
+    };
+    flat.arms.len() >= 2 && flat.arms.iter().all(|a| !a.is_fallback() && plain(a))
+}
+
+/// An overload that is one of a `union` parameter's arm variants, the same
 /// call with the same result, is left to derive (`new RegExp(string)`
 /// beside `new RegExp(RegExp | string)`).
 fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
@@ -156,14 +212,6 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
     let libs: Vec<&abi::Ir> = libs.iter().collect();
     let keys = ts_gen_abi::key::Keys::with_libs(ir, &libs);
     let all = keys.members();
-    let mut plain: HashSet<*const abi::Param> = HashSet::new();
-    for k in &all {
-        for p in &k.member.params {
-            if p.union && union::invalid(&keys.symbols, &p.ty, &k.cx).is_some() {
-                plain.insert(p);
-            }
-        }
-    }
     let module = |k: &ts_gen_abi::key::Keyed<'_>| match &k.role {
         ts_gen_abi::key::Role::Import(m) => Some(m.clone()),
         ts_gen_abi::key::Role::Export => None,
@@ -175,11 +223,7 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
     let mut derived: HashSet<*const abi::Member> = HashSet::new();
     for k in &all {
         let m = k.member;
-        if !m
-            .params
-            .iter()
-            .any(|p| p.union && !plain.contains(&(p as *const _)))
-        {
+        if !m.params.iter().any(|p| p.union) {
             continue;
         }
         for (key, _) in union::variants(&keys, k) {
@@ -194,13 +238,6 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
             }
         }
     }
-    walk::members(&mut ir.items, &mut |m| {
-        for p in &mut m.params {
-            if plain.contains(&(p as *const abi::Param)) {
-                p.union = false;
-            }
-        }
-    });
     walk::retain_members(&mut ir.items, &mut |m| !derived.contains(&(m as *const _)));
 }
 
@@ -287,7 +324,7 @@ impl Reads<'_> {
             .filter(|flat| flat.shape == enums::Shape::Payload);
         let Some(flat) = flat else { return };
         if incoming {
-            for (test, arms) in union::indistinct(self.symbols, &flat, true) {
+            for (test, arms) in union::indistinct(self.symbols, &flat) {
                 let names: Vec<String> = arms
                     .iter()
                     .map(|&i| format!("`{}`", flat.arms[i].arm.name))
@@ -497,6 +534,8 @@ pub(crate) struct Lowerer<'a> {
     enums: HashSet<(Option<String>, Vec<String>)>,
     /// The synthesized enums with a payload arm, by full path.
     payloads: HashSet<(Option<String>, Vec<String>)>,
+    /// The synthesized enums a union alias names.
+    alias_enums: HashSet<Location>,
     /// In lib mode, the enums outside the roots that the output references,
     /// by full path, emitted at their own place after the roots.
     pulled: indexmap::IndexSet<(Option<String>, Vec<String>)>,
@@ -582,6 +621,7 @@ impl<'a> Lowerer<'a> {
             synth: HashMap::new(),
             enums: HashSet::new(),
             payloads: HashSet::new(),
+            alias_enums: HashSet::new(),
             pulled: indexmap::IndexSet::new(),
             literals: HashMap::new(),
             anonymous: HashSet::new(),
@@ -1087,6 +1127,7 @@ impl<'a> Lowerer<'a> {
             items,
         };
         indices::number(&mut ir);
+        expand_unions(&mut ir, &self.opts.with, &self.alias_enums);
         settle_unions(&mut ir, &self.opts.with);
         for warning in indistinct_reads(&ir, &self.opts.with) {
             self.warn(warning);

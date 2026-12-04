@@ -395,25 +395,53 @@ fn restated(
                             super::ir_types::declared(t).is_some()
                                 || super::ir_types::synthesised(t).is_some()
                         };
-                        // An anonymous union of values is expanded
-                        // (`PropertyKey` too), as only a named one is one
-                        // Rust type.
+                        // An anonymous union of literals or of a buffer's
+                        // classes is expanded, as only a named one is one
+                        // Rust type. A payload enum is as the IR says.
                         let anonymous = declared.is_some_and(|d| {
                             !matches!(core(&d.type_ref), TypeRef::Reference { .. })
                         });
-                        let whole = o.whole[*j] && !anonymous;
+                        let whole = o.whole[*j] && (o.flagged[*j] || !anonymous);
                         // The parse's type undivided, not an arm it narrowed to.
                         let undivided = declared.is_some_and(|d| d.type_ref == *theirs);
+                        // The enum's own alias, where the parse narrowed to it.
+                        let named = o.flagged[*j] && core(&stated[i][*j]) == core(theirs);
+                        // One the parse binds as its enum splits wherever it
+                        // stands, into the arms as empty as `theirs`.
+                        let alias = named && cgctx.union_alias(&core(theirs), scope).is_some();
+                        let arms: Vec<TypeRef> = members
+                            .iter()
+                            .filter(|m| !alias || m.admits_undefined() == theirs.admits_undefined())
+                            .cloned()
+                            .collect();
                         let split = !whole
                             && !expands
                             && arm.is_none()
-                            && undivided
-                            && members
-                                .iter()
-                                .all(|m| !m.admits_undefined() && !mentions(m, &sentinel));
+                            && (undivided || alias)
+                            && !arms.is_empty()
+                            && arms.iter().all(|m| {
+                                (alias || !m.admits_undefined()) && !mentions(m, &sentinel)
+                            });
+                        // An arm of an enum the IR takes whole, which the
+                        // parse also binds whole beside it.
+                        let held = whole
+                            && expands
+                            && arm.is_none()
+                            && o.flagged[*j]
+                            && declared.is_some_and(|d| match core(&d.type_ref) {
+                                TypeRef::Union(u) => u.members().iter().any(|m| {
+                                    core(m) == core(&stated[i][*j])
+                                        && cgctx.union_alias(&core(m), scope).is_some()
+                                }),
+                                _ => false,
+                            });
+                        if held {
+                            collapsed = true;
+                            continue 'legacy;
+                        }
                         if split {
-                            splits.push((*k, members.clone()));
-                        } else if whole == expands && (expands || undivided) {
+                            splits.push((*k, arms));
+                        } else if whole == expands && (expands || undivided || named) {
                             let (r12, parse) = match expands {
                                 true => ("whole", "expand"),
                                 false => ("expand", "whole"),
@@ -2407,6 +2435,106 @@ mod tests {
         assert_eq!(
             warnings(src, &[]),
             [format!("`Sink.drain` (Set): {UNSTATED}")]
+        );
+    }
+
+    /// The bindings of `src`, and the readings `--zip-diffs` lists for it.
+    fn bound(src: &str) -> (String, Vec<String>) {
+        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
+        let options = GenerateOptions::new().zip_diffs(true);
+        let (code, diagnostics) = generate_with_diagnostics(&module, &gctx, &options).unwrap();
+        let listed = |d: ts_gen::util::diagnostics::Diagnostic| {
+            d.message.strip_prefix("zip: ").map(str::to_string)
+        };
+        let zips = diagnostics.diagnostics.into_iter().filter_map(listed);
+        (code, zips.collect())
+    }
+
+    /// The public bindings of the callable `name`, but its `try_` forms.
+    fn bindings<'a>(code: &'a str, name: &str) -> Vec<&'a str> {
+        code.lines()
+            .filter_map(|l| l.trim().strip_prefix("pub fn "))
+            .filter_map(|l| l.split_once('(').map(|(f, _)| f))
+            .filter(|f| *f == name || f.starts_with(&format!("{name}_with_")))
+            .collect()
+    }
+
+    #[test]
+    fn a_payload_enum_parameter_binds_as_the_ir_flags_it() {
+        // `Big` and `Nested` are `union` in the IR, by their `bigint` and
+        // alias arms, though the parse takes each as one enum.
+        let src = r#"
+            declare class Blob {}
+            interface Fields { a?: number }
+            type Whole = Blob | Fields | string;
+            type Big = bigint | string;
+            type Nested = Whole | number;
+            declare function whole(x: Whole): void;
+            declare function held(x: Whole | Blob): void;
+            declare function big(x: Big): void;
+            declare function beside(x: Big | Blob): void;
+            declare function nullable(x: Big | null): void;
+            declare function later(x: Big | undefined, y: string): void;
+            declare function nested(x: Nested | null): void;
+        "#;
+        let (code, zips) = bound(src);
+        assert_eq!(zips, [] as [&str; 0]);
+        assert_eq!(bindings(&code, "whole"), ["whole"]);
+        // An arm the alias holds is no binding of its own.
+        assert_eq!(bindings(&code, "held"), ["held"]);
+        for whole in ["whole", "held"] {
+            let taken = format!("pub fn {whole}(x: impl ::core::convert::Into<Whole>)");
+            assert!(code.contains(&taken), "{code}");
+        }
+        assert_eq!(bindings(&code, "big"), ["big", "big_with_str"]);
+        assert_eq!(
+            bindings(&code, "beside"),
+            ["beside", "beside_with_str", "beside_with_blob"]
+        );
+        assert_eq!(
+            bindings(&code, "nullable"),
+            ["nullable", "nullable_with_str", "nullable_with_null"]
+        );
+        assert_eq!(bindings(&code, "later"), ["later", "later_with_str"]);
+        assert!(
+            code.contains("pub fn later(x: Option<&BigInt>, y: &str)"),
+            "{code}"
+        );
+        // An arm that is an alias's enum takes it whole.
+        assert_eq!(
+            bindings(&code, "nested"),
+            ["nested", "nested_with_f64", "nested_with_null"]
+        );
+        assert!(
+            code.contains("pub fn nested(x: impl ::core::convert::Into<Whole>)"),
+            "{code}"
+        );
+        assert!(!code.contains("Into<Big>") && !code.contains("Into<Nested>"));
+    }
+
+    #[test]
+    fn a_parameter_bound_against_its_flag_is_listed() {
+        // A recursive alias beside another arm is one Rust type, and a
+        // generic alias by its defaults has no enum of its own.
+        let src = r#"
+            declare class Blob {}
+            interface Fields { a?: number }
+            interface More { b?: number }
+            type Rec = string | Rec[];
+            type Wrapped<T = Fields> = T | More;
+            declare function rec(x: Rec | Blob): void;
+            declare function wrapped(x: Wrapped): void;
+        "#;
+        let (code, zips) = bound(src);
+        assert_eq!(bindings(&code, "rec"), ["rec", "rec_with_blob"]);
+        assert_eq!(bindings(&code, "wrapped"), ["wrapped", "wrapped_with_more"]);
+        assert_eq!(
+            zips,
+            [
+                ".rec (Function) r12: `x` expand, parse whole: Rec",
+                ".wrapped (Function) r12: `x` whole, parse expand: Fields",
+                ".wrapped (Function) r12: `x` whole, parse expand: More",
+            ]
         );
     }
 }

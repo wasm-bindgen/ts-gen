@@ -112,14 +112,6 @@ export extension class Canvas on externref {
     let (t5, t6, t7) = __Border_encode(border);
     __Canvas_draw((this as externref), listing, t3, t4, t5, t6, t7);
   }
-  draw(listing: FixedArray<ListingItem>, shape: String, border: Border): void {
-    let (t8, t9, t10) = __Border_encode(border);
-    __Canvas_draw2((this as externref), listing, shape, t8, t9, t10);
-  }
-  draw(listing: FixedArray<ListingItem>, shape: ShapeObject, border: Border): void {
-    let (t11, t12, t13) = __Border_encode(border);
-    __Canvas_draw3((this as externref), listing, shape, t11, t12, t13);
-  }
 }
 
 export extension class Search on externref {
@@ -516,12 +508,6 @@ declare function __Canvas_filter(p0: externref, p1: i32, p2: externref | null): 
 
 @external("tw:js/global", "Canvas#draw(arr<ListingItem>,Shape,Border)", "tw, throws:err")
 declare function __Canvas_draw(p0: externref, p1: FixedArray<ListingItem>, p2: i32, p3: externref | null, p4: i32, p5: f64, p6: externref | null): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,str,Border)", "tw, throws:err")
-declare function __Canvas_draw2(p0: externref, p1: FixedArray<ListingItem>, p2: String, p3: i32, p4: f64, p5: externref | null): void;
-
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,ShapeObject,Border)", "tw, throws:err")
-declare function __Canvas_draw3(p0: externref, p1: FixedArray<ListingItem>, p2: ShapeObject, p3: i32, p4: f64, p5: externref | null): void;
 
 @external("tw:js/global", "Search.new()", "tw")
 declare function __Search_new(): externref;

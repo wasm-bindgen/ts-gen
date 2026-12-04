@@ -32,9 +32,12 @@ pub struct Overload {
     /// overload per arm takes for it.
     pub members: Vec<Option<Vec<TypeRef>>>,
     /// Whether Rust takes each parameter's enum whole: one of only
-    /// literals, or of two or more payload arms, each a primitive or a
-    /// non-generic class. Otherwise it expands an overload per arm.
+    /// literals, or a payload enum the IR doesn't expand (`union`).
+    /// Otherwise it expands an overload per arm.
     pub whole: Vec<bool>,
+    /// Whether each parameter's enum is a payload enum, whose
+    /// [`Self::whole`] is the IR's to say, whatever the parse wrote.
+    pub flagged: Vec<bool>,
     /// The literals the call fills dictionary parameters with:
     /// `(parameter, field, literal)`.
     pub fills: Vec<(usize, String, String)>,
@@ -337,6 +340,12 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
         (None, None) if !settles && return_type.as_promise_inner().is_some() => Throws::None,
         (None, None) => Throws::Never,
     };
+    let flagged: Vec<bool> = m
+        .params
+        .iter()
+        .map(|p| payload_enum(cx, &p.ty))
+        .chain(made.iter().map(|_| false))
+        .collect();
     Some(Overload {
         params,
         args,
@@ -362,9 +371,14 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
         whole: m
             .params
             .iter()
-            .map(|p| whole(cx, &p.ty))
+            .zip(&flagged)
+            .map(|(p, flagged)| match flagged {
+                true => !p.union,
+                false => whole(cx, &p.ty),
+            })
             .chain(made.iter().map(|_| false))
             .collect(),
+        flagged,
         made: (0..made.len()).map(|at| m.params.len() + at).collect(),
         made_suffix: match (made.is_empty(), m.kind.name(), js_name(m)) {
             (false, Some(ours), Some(js)) => ours.strip_prefix(js).unwrap_or_default().to_string(),
@@ -392,56 +406,42 @@ fn bound(cx: &Cx<'_>, p: &abi::TypeParam, own: &[abi::TypeParam]) -> Option<Type
     ty(cx, t)
 }
 
+/// The arms of the enum at `path`, its bases' first.
+fn enum_arms<'a>(cx: &Cx<'a>, path: &abi::Path) -> Option<Vec<&'a abi::Arm>> {
+    let (loc, TypeDecl::Enum(decl)) = cx.symbols.resolve_decl(path, &cx.context())? else {
+        return None;
+    };
+    let this = ts_gen_abi::enums::EnumRef {
+        loc: Some(loc),
+        decl,
+    };
+    let flat = ts_gen_abi::enums::flatten(cx.symbols, this).ok()?;
+    Some(flat.arms.iter().map(|a| a.arm).collect())
+}
+
+/// Whether `t` names, through its `?`s, an enum with a payload arm other
+/// than a fallback, which the IR expands or not by its `union` flag. An
+/// open set of literals isn't one.
+fn payload_enum(cx: &Cx<'_>, t: &abi::Type) -> bool {
+    let payload = |a: &&abi::Arm| !a.payload.is_empty() && !a.meta.attrs.fallback;
+    ts_gen_abi::union::enum_path(t)
+        .and_then(|path| enum_arms(cx, path))
+        .is_some_and(|arms| arms.iter().any(payload))
+}
+
+/// Whether `t` is a `buffer`, or an enum of only literals.
 fn whole(cx: &Cx<'_>, t: &abi::Type) -> bool {
     let t = match t {
         abi::Type::Nullable(t, _) => t,
         t => t,
     };
-    if *t == abi::Type::Buffer {
-        return true;
+    match t {
+        abi::Type::Buffer => true,
+        abi::Type::Named(r) => {
+            enum_arms(cx, &r.path).is_some_and(|arms| arms.iter().all(|a| a.payload.is_empty()))
+        }
+        _ => false,
     }
-    let abi::Type::Named(r) = t else {
-        return false;
-    };
-    let Some((loc, TypeDecl::Enum(decl))) = cx.symbols.resolve_decl(&r.path, &cx.context()) else {
-        return false;
-    };
-    let Ok(flat) = ts_gen_abi::enums::flatten(
-        cx.symbols,
-        ts_gen_abi::enums::EnumRef {
-            loc: Some(loc.clone()),
-            decl,
-        },
-    ) else {
-        return false;
-    };
-    let payloads: Vec<&abi::Type> = flat
-        .arms
-        .iter()
-        .filter_map(|a| match &a.arm.payload[..] {
-            [] => None,
-            [p] => Some(p),
-            // Several payloads are no one primitive or class.
-            _ => Some(t),
-        })
-        .collect();
-    payloads.is_empty()
-        || payloads.len() >= 2
-            && payloads.iter().all(|p| match p {
-                abi::Type::Scalar(_)
-                | abi::Type::ScalarBox(_)
-                | abi::Type::Str
-                | abi::Type::Buffer
-                | abi::Type::StrBox => true,
-                abi::Type::Named(r) => {
-                    r.args.is_empty()
-                        && matches!(
-                            cx.symbols.resolve_decl(&r.path, &cx.context()),
-                            Some((_, TypeDecl::Class(c))) if c.tparams.is_empty()
-                        )
-                }
-                _ => false,
-            })
 }
 
 /// The arms of the enum `t` names, as the type each stands for: its
