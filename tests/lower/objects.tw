@@ -1,6 +1,8 @@
 // `Streaming.Stream`: the literal type `true` widens to `bool`
 // `Board.None`: `Outline & Label` reads as `Outline` alone
 // `Board.Label`: `Label & Circle` reads as `Label` alone
+// `Headers2#get:"x-custom-cost"()`: the result reads `XCustomCostKind`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
+// `PartialHeaders2#get:"x-custom-cost"()`: the result reads `XCustomCostKind`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
 ir 1;
 
 interface Upload {

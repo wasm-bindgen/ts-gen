@@ -5908,3 +5908,18 @@ lists them for workers-types. The kinds are:
 * **Renamed**
   * Overloads whose keys collide, and a parameter repeating an earlier
     one's name.
+* **Read as another arm**
+  * A payload enum with arms the bridge tests the same way, such as two
+    interfaces (any object), two numbers, two arrays or two tuples of one
+    length: reading one, the first of them in discrimination order takes
+    every value of the others (IR.md §8). An array ahead of a tuple is
+    reported with it, as it takes the tuple too. The warning is located
+    at each member that reads the enum, by its key
+    (`` `RequestInit#get:body()` ``), and names the result or the
+    parameter, the enum, the arms and the test they share. A JS value is
+    read into an import's result, a getter's included, an export's
+    parameter, the arguments of a callback JS calls and the result of one
+    JS provides, also through `T?`, `arr<T>`, a tuple, `future<T>` and
+    the payloads of an enum read there. A parameter or setter that only
+    writes the enum isn't reported. Nor, yet, is an enum read as the type
+    argument of a class or interface (`Map<Str, E>`).

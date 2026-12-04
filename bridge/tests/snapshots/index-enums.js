@@ -895,6 +895,18 @@ function $h26(v, cx) {
   $fail("Tri", v);
 }
 
+function $h28(v, cx) {
+  if ($isObject(v)) {
+    const t1 = $some(v, "Init");
+    return [1, t1];
+  }
+  if ($isObject(v)) {
+    const t2 = $some(v, "Named");
+    return [2, t2];
+  }
+  $fail("Either", v);
+}
+
 // ("tw:js/global", "Init#get:url()")
 function $f0(w0_0) {
   const cx = $cx;
@@ -1238,12 +1250,23 @@ function $f19(w0_0) {
   }
 }
 
+// ("tw:js/global", "Probe#either()")
+function $f20(w0_0) {
+  const r = w0_0.either();
+  const t1 = $h28(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const ra = $ret();
+  ra.i32[0] = t2;
+  return t3;
+}
+
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.ReadableStream);
   $cls1 = $class(globalThis.Request);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, r5: $f5, ig6: $f6, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, ig13: $f13, ig14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19 },
+    "tw:glue": { r0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, r5: $f5, ig6: $f6, r7: $f7, r8: $f8, r9: $f9, r10: $f10, r11: $f11, r12: $f12, ig13: $f13, ig14: $f14, r15: $f15, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20 },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -1271,6 +1294,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#pick()": $B.ix17,
       "Probe#wide()": $B.ix18,
       "Probe#tri()": $B.ix19,
+      "Probe#either()": $B.ix20,
     },
   });
   $X = instance.exports;

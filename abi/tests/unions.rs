@@ -99,6 +99,11 @@ fn invalid() {
             "enum O { A(Ia); B(Ib); }\ninterface Ia {}\ninterface Ib {}\nclass C { f(x: union O); }",
             "can't be told apart (an object)",
         ),
+        // The first pair in index order, though a child's arms are tested first.
+        (
+            "enum Base { Old(Ia); Num(f64); }\nenum Child extends Base { New(Ib); Wide(u8); }\ninterface Ia {}\ninterface Ib {}\nclass C { f(x: union Child); }",
+            "`Child`'s arms `Old` and `New` can't be told apart (an object)",
+        ),
         (
             "enum Id { Name(str); Num(u32); }\nexport class C { f(x: union Id); }",
             "`union` applies to an import's parameter; `x` comes from JS",
@@ -121,6 +126,56 @@ fn invalid() {
     assert_eq!(
         errors(&format!("{ENUMS}enum W {{ Id(Id); Flag(bool); @fallback Other(Any); }}\nclass C {{ f(x: union W); }}")),
         Vec::<String>::new()
+    );
+}
+
+#[test]
+fn indistinct() {
+    use ts_gen_abi::enums;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let ir = parse(&format!(
+        "{ENUMS}interface Ia {{}}\ninterface Ib {{}}\ninterface Ic {{}}
+enum Apart {{ Text(str); Obj(Ia); Stream(Stream); Many(arr<Ia>); }}
+enum Three {{ A(Ia); Text(str); B(Ib); Name(Str); C(Ic); }}
+enum Base {{ Old(Ia); Num(f64); }}
+enum Child extends Base {{ New(Ib); }}
+enum Loose {{ Id(Id); Flag(bool); @fallback Other(bool); }}
+enum Tuples {{ Pair((str, f64)); Triple((str, f64, bool)); Swap((f64, str)); Many(arr<str>); Fields(str, bool); }}
+enum Hidden {{ Many(arr<str>); Pair((str, f64)); }}
+enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
+"
+    ));
+    let symbols = Symbols::new(&ir);
+    let sets_by = |name: &str, lengths: bool| {
+        let e = enums::resolve(&symbols, &Path::new([name]), &Context::default()).unwrap();
+        let flat = enums::flatten(&symbols, e).unwrap();
+        union::indistinct(&symbols, &flat, lengths)
+            .into_iter()
+            .map(|(test, arms)| {
+                let names: Vec<&str> = arms.iter().map(|&i| &*flat.arms[i].arm.name).collect();
+                format!("{test}: {}", names.join(" "))
+            })
+            .collect::<Vec<_>>()
+    };
+    let sets = |name: &str| sets_by(name, true);
+    assert_eq!(sets("Apart"), Vec::<String>::new());
+    // Every arm with a test, in the order the bridge runs them.
+    assert_eq!(sets("Three"), ["an object: A B C", "`string`: Text Name"]);
+    // A child's arms are tested before its bases'.
+    assert_eq!(sets("Child"), ["an object: New Old"]);
+    // Fallbacks and nested enums aren't compared.
+    assert_eq!(sets("Loose"), Vec::<String>::new());
+    // A tuple's test is also its length, which a `union` doesn't compare.
+    assert_eq!(
+        sets("Tuples"),
+        ["an array of 2: Pair Swap Fields", "an array: Many Fields"]
+    );
+    // An array's test passes every tuple, so one tested first hides them.
+    assert_eq!(sets("Hidden"), ["an array: Many Pair"]);
+    assert_eq!(sets("Shown"), Vec::<String>::new());
+    assert_eq!(
+        sets_by("Tuples", false),
+        ["an array: Pair Triple Swap Many Fields"]
     );
 }
 

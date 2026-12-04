@@ -8,7 +8,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "arg", "unit", "time", "gapped"]) {
+for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "either", "arg", "unit", "time", "gapped"]) {
   Probe.prototype[m] = function (v) {
     this.seen.push(v);
     return this.next;
@@ -211,5 +211,11 @@ assert.deepEqual(call("Probe#tri()", null), [1, 1, 0, 0]);
 assert.deepEqual(call("Probe#tri()", undefined), [1, 2, 0, -1]);
 assert.deepEqual(call("Probe#tri()", 5), [2, 5, 0, 0]);
 L.throwsType(() => call("Probe#tri()", true), /Tri/);
+
+// Two interfaces run the same test, a non-null object, so the first arm
+// takes every object and the second is never read.
+const named = { name: "n" };
+assert.deepEqual(call("Probe#either()", named), [1, named]);
+L.throwsType(() => call("Probe#either()", "n"), /Either/);
 
 console.log("ok");
