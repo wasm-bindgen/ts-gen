@@ -3360,6 +3360,14 @@ export version(): str;
 * An export is untrusted: under `validation = untrusted` its arguments are
   validated (§10).
 
+A generator binds a **target**: a set of roots. A root is the IR (its
+top-level declarations and every `module` block, the default), its globals
+alone (`tw:js/global`), a `module` block by specifier, or a declaration by
+path. The target holds its roots and, as a type, each declaration their
+types name, and so on: a function or a global value is held only by a
+root. A declaration of a `with` lib (§5) is referenced, never held, so
+reach stops there.
+
 ### `export class`
 
 ```ts
