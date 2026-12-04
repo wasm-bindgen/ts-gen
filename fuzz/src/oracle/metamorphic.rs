@@ -266,7 +266,7 @@ fn aliased<'a>(
 
 /// IR.md §9's table: `t` under a `?`, or under a `!` when `null`. A `?`
 /// replaces the empties under it, and a `!` over a `?` is `?!`.
-fn under(t: Type, null: bool) -> Type {
+pub(crate) fn under(t: Type, null: bool) -> Type {
     let (t, undefined) = match t {
         Type::Nullable(t, true) => match *t {
             Type::Nullable(t, false) => (*t, true),
@@ -285,7 +285,7 @@ fn under(t: Type, null: bool) -> Type {
 
 /// `t` with each alias reference written out, an empty applying to what
 /// is under it.
-fn written_out(t: &Type, aliases: &BTreeMap<String, Alias>, scope: &[String]) -> Type {
+pub(crate) fn written_out(t: &Type, aliases: &BTreeMap<String, Alias>, scope: &[String]) -> Type {
     t.map(&|t| {
         let r = match t {
             Type::Nullable(t, null) => return Some(under(written_out(t, aliases, scope), *null)),

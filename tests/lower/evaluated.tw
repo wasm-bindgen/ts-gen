@@ -1,0 +1,183 @@
+ir 1;
+
+class A {}
+
+interface D {
+  @js(object)
+  new();
+  get a(): A;
+  set a(value: A);
+  get b(): A?;
+  set b(value: A);
+}
+
+f(x: PartialD) throws;
+g(): arr<PartialD> throws;
+h(): future<PartialD>;
+
+class C {
+  lead(x: fn() -> PartialD) throws;
+  lead_s(x: S) throws;
+}
+
+interface Options {
+  @js(object)
+  new();
+  get name(): str;
+  set name(value: str);
+  get size(): f64?;
+  set size(value: f64);
+  get fixed(): bool;
+}
+
+omit(x: OmitOptionsFixed) throws;
+pick(y: OmitOptionsFixed, z: Strict) throws;
+
+interface Strict {
+  @js(object)
+  new();
+  get name(): str;
+  set name(value: str);
+  get size(): f64;
+  set size(value: f64);
+  get fixed(): bool;
+}
+
+interface I {
+  @js(object)
+  new();
+  get p(): arr<PartialD>;
+  set p(value: arr<PartialD>);
+  get inline(): arr<IInline>;
+  set inline(value: arr<IInline>);
+  get q(): A;
+  set q(value: A);
+}
+
+k(): A throws;
+early(): A throws;
+
+interface Late {
+  @js(object)
+  new();
+  get p(): arr<PartialD>;
+  set p(value: arr<PartialD>);
+  get inline(): arr<LateInline>;
+  set inline(value: arr<LateInline>);
+  get q(): A;
+  set q(value: A);
+}
+
+interface Box<T> {
+  @js(object)
+  new();
+  get p(): arr<BoxP<T>>;
+  set p(value: arr<BoxP<T>>);
+  get q(): BoxQ<T>;
+  set q(value: BoxQ<T>);
+}
+
+unbox(): BoxQ2 throws;
+keys(): KeyOfBoxString throws;
+
+interface Scored {
+  @js(object)
+  new();
+  get score(): f64;
+  set score(value: f64);
+  get label(): str;
+  set label(value: str);
+}
+
+scored(s: PartialScored) throws;
+
+interface PartialD {
+  @js(object)
+  new();
+  get a(): A?;
+  set a(value: A);
+  get b(): A?;
+  set b(value: A);
+}
+
+interface AiImageClassificationOutputItem {
+  @js(object)
+  new();
+  get score(): f64?;
+  set score(value: f64);
+  get label(): str?;
+  set label(value: str);
+}
+
+interface AiObjectDetectionOutputItem {
+  @js(object)
+  new();
+  get score(): f64?;
+  set score(value: f64);
+  get label(): str?;
+  set label(value: str);
+}
+
+interface OmitOptionsFixed {
+  @js(object)
+  new();
+  get name(): str;
+  set name(value: str);
+  get size(): f64?;
+  set size(value: f64);
+}
+
+interface IInline {
+  @js(object)
+  new();
+  get x(): str;
+  set x(value: str);
+}
+
+interface LateInline {
+  @js(object)
+  new();
+  get x(): str;
+  set x(value: str);
+}
+
+interface BoxP<T> {
+  @js(object)
+  new();
+  get v(): T;
+  set v(value: T);
+}
+
+interface BoxQ<T> {
+  @js(object)
+  new();
+  get w(): T;
+  set w(value: T);
+}
+
+interface BoxQ2 {
+  @js(object)
+  new();
+  get w(): str;
+  set w(value: str);
+}
+
+enum KeyOfBoxString {
+  @js("p") P;
+  @js("q") Q;
+}
+
+interface PartialScored {
+  @js(object)
+  new();
+  get score(): f64?;
+  set score(value: f64);
+  get label(): str?;
+  set label(value: str);
+}
+
+type S = fn() -> PartialD;
+
+type AiImageClassificationOutput = arr<AiImageClassificationOutputItem>;
+
+type AiObjectDetectionOutput = arr<AiObjectDetectionOutputItem>;

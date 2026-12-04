@@ -5808,6 +5808,13 @@ pub type Sized_;           // size? (`Sized` is in the prelude)
   way (`PartialOptions`). An inline union that evaluates to literals stays
   inline, so a `"auto" | Plural<U>` field still gets its own
   [`<Field>Kind`](#erased-return-position-unions-become-dynamic-union-enums).
+  An object utility names its dictionary wherever it is written, not only
+  where it is the whole type: `Partial<Options>[]`,
+  `Promise<Partial<Options>>` and `() => Partial<Options>` hold the
+  `PartialOptions` a `Partial<Options>` parameter takes, so a function type
+  written out and an alias of it are one type. Inside a generic alias it
+  is named at the alias's arguments: `type Opt<T> = Partial<T>[]` at
+  `Opt<Options>` is an array of `PartialOptions` too.
 * **A spelling names by its words.** The characters an identifier can't
   hold separate the words of a literal, so `NonNullable<"text/plain" |
   "a.b" | null>` is `NonNullableTextPlainOrABOrNull`. A literal without a
@@ -5834,13 +5841,35 @@ pub type Sized_;           // size? (`Sized` is in the prelude)
   every use, so `PartialTemporalLike<DateLikeObject>` is the one
   `PartialDateLikeObject` in both `PlainDate#with` and `PlainMonthDay#with`.
 * **One shape is one type.** Two evaluations with the same members in the
-  same scope share a declaration, under the first name given: `Omit<Options,
-  "fixed">` and `Pick<Options, "name" | "size">` are the same dictionary. A
+  same scope share a declaration, under the first name given, whichever
+  declarations write them: `Omit<Options, "fixed">` in one function and
+  `Pick<Options, "name" | "size">` in another are the same dictionary. An
+  evaluation is a utility's or a mapped type's result. The first name is
+  the first in the order the declarations are evaluated: the aliases, in
+  the order declared, then the rest in theirs, each member in turn. So a
+  promoted alias's name comes before a use's, `type Sized = Pick<Options,
+  "size">` making every `Pick<Options, "size">` a `Sized_`, and otherwise
+  the name depends on which use is declared first. A
   utility that changes nothing keeps the type it was given: `Partial<T>`
   over an all-optional `T` is `T`. So does a mapped type over `keyof T`
   whose result has exactly `T`'s members:
   `PartialTemporalLike<TimeLikeObject>`, which only makes optional what
   already is, is `TimeLikeObject`.
+* **An inline object type is its declaration's own.** It isn't an
+  evaluation: it is named for where it is written, `<Owner><Member>`, and
+  shares a dictionary with the same members only under the same
+  declaration or the same name. `type AiImageClassificationOutput = {
+  score?: number; label?: string }[]` and an `AiObjectDetectionOutput`
+  written the same way are an `AiImageClassificationOutputItem` and an
+  `AiObjectDetectionOutputItem`, and neither is a `Partial<Scored>` with
+  those members.
+* **Reading a type's members declares nothing of its own.** `I["q"]`,
+  `keyof I` and `Pick<I, "q">` evaluate every member of `I`. The
+  dictionaries its members name are `I`'s, the ones its own declaration
+  has, whichever of the two is declared first. Where the reader's are
+  types of its own, the members of `Box<T>` at `Box<string>`, only those
+  the result names are declared: `Box<string>["q"]` declares a dictionary
+  for `q` and none for `p`.
 * **An alias to an evaluated type is promoted.** `type Sized = Pick<…>`
   is the dictionary `Sized_`; `type OptionKey = keyof Options` is the enum
   `OptionKey`. A utility over such an alias reads it evaluated, so

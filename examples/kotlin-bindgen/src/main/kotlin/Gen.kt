@@ -46,8 +46,20 @@ class Gen(
     private val libNames = HashMap<String, String>()
     private val enums = LinkedHashMap<String, EnumL>()
     private val enumDecls = HashMap<String, DeclL>()
+
+    /** The libs' enums, as their bindings declare them. */
+    private val libEnums = HashMap<String, EnumL>()
     /** An enum with no declaration, a `T?!`, as it is first passed to JS. */
     private val enumsToJs = HashMap<String, EnumL>()
+
+    /** The same as JS first gives it. */
+    private val enumsFromJs = HashMap<String, EnumL>()
+
+    /** Why a `T?!`'s value doesn't convert, to JS or from it: null where it does. */
+    private val nestedChecks = HashMap<Pair<String, Boolean>, String?>()
+
+    /** The `T?!` encoders (`true`) and decoders written. */
+    private val nestedWritten = HashSet<Pair<String, Boolean>>()
     private val flatNames = HashSet<String>()
     private val trampolines = LinkedHashMap<String, Repr>()
     /** The `fun interface`s of recursive function types used, by spelling. */
@@ -76,6 +88,7 @@ class Gen(
             val lp = libPkgs.getValue(lib.name)
             for ((path, n) in declNames(lib.decls)) if (path !in names) libNames.putIfAbsent(path, "$lp.$n")
             for (d in lib.decls) if (d.kind == "class" || d.kind == "interface") classes.putIfAbsent(d.path, d)
+            for (d in lib.decls) if (d.kind == "enum" && d.enum != null) libEnums.putIfAbsent(d.enum.path, d.enum)
         }
         for (d in low.decls) if (d.kind == "enum" && d.enum != null) {
             enums[d.enum.path] = d.enum
@@ -268,12 +281,51 @@ class Gen(
         for (a in l.arms) for (p in a.payload) if (p.kind == "enum") noteToJs(p.enum)
     }
 
+    private fun noteFromJs(l: EnumL) {
+        if (l.path in enumDecls || enumsFromJs.putIfAbsent(l.path, l) != null) return
+        for (a in l.arms) for (p in a.payload) if (p.kind == "enum") noteFromJs(p.enum)
+    }
+
     /**
      * An enum's layout as Kotlin passes it to JS, where a function arm is
      * one Kotlin provides: its declaration's `boxed`, whichever way the
      * enum is first met.
      */
     private fun toJs(l: EnumL): EnumL = enumDecls[l.path]?.let { EnumL.from(it.boxed) } ?: enumsToJs[l.path] ?: l
+
+    /** An enum's layout as JS gives it, whichever way the enum is first met. */
+    private fun fromJs(l: EnumL): EnumL = (if (l.path in enumDecls) null else enumsFromJs[l.path]) ?: l
+
+    /**
+     * A `T?!` has an encoder where it is passed to JS and a decoder where
+     * JS gives it, each from that way's layout ([enumText]). The member
+     * that names one whose value doesn't convert is skipped here, with the
+     * reason.
+     */
+    private fun checkNested(l: EnumL, to: Boolean) {
+        val key = l.path to to
+        if (key !in nestedChecks) {
+            // Null while it is checked, for a value that names its own enum.
+            nestedChecks[key] = null
+            val outer = eraseToAny
+            val n = tmp
+            eraseToAny = true
+            nestedChecks[key] = try {
+                val v = nestedValue(if (to) toJs(l) else fromJs(l))
+                if (to) toWire(v, "v") else fromWire(v, v.wire.indices.map { "s$it" })
+                null
+            } catch (e: Unsupported) {
+                e.message
+            } finally {
+                eraseToAny = outer
+                tmp = n
+            }
+        }
+        nestedChecks[key]?.let { unsupported(it) }
+    }
+
+    /** Whether a member names a `T?!`'s encoder (`to`) or decoder, which its value converts for. */
+    private fun nestedNamed(l: EnumL, to: Boolean) = (l.path to to).let { it in nestedChecks && nestedChecks[it] == null }
 
     /**
      * Notes the functions Kotlin provides in what a box holds. A box is
@@ -424,11 +476,42 @@ class Gen(
      * A function type. One the language provides that returns a future is
      * a `suspend` function, run as a task that settles the future.
      */
-    private fun fnKt(r: Repr): String = projected(false) {
-        val ps = r.fnParams.joinToString { kt(it) }
-        val res = r.fnResult
-        if (r.provided != null && isFuture(res)) "suspend ($ps) -> ${kt(res.value)}" else "($ps) -> ${kt(res)}"
+    private fun fnKt(r: Repr): String =
+        if (r.provided != null && isFuture(r.fnResult)) suspendKt(r)
+        else projected(false) { "(${r.fnParams.joinToString { kt(it) }}) -> ${kt(r.fnResult)}" }
+
+    /** A function that returns a future as a `suspend` function of the future's value. */
+    private fun suspendKt(r: Repr): String = projected(false) {
+        "suspend (${r.fnParams.joinToString { kt(it) }}) -> ${kt(r.fnResult.value)}"
     }
+
+    /**
+     * Whether an enum's arm holds a function from JS (`held`) as the
+     * `suspend` function Kotlin provides for it (`to`), so the arm has one
+     * type both ways. The one from JS is adapted ([suspending]): it awaits
+     * the future JS returns. Where JS may return none, the value has to
+     * have a none of its own, `Unit` or null.
+     */
+    private fun suspends(held: Repr, to: Repr): Boolean {
+        if (held.kind != "fn" || to.kind != "fn" || held.nullable || held.provided != null || to.provided == null) return false
+        val res = held.fnResult
+        if (recOf(held) != null || !isFuture(res)) return false
+        if (res.nullable && res.value.kind != "unit" && !kt(res.value).endsWith("?")) return false
+        return suspendKt(held) == kt(to)
+    }
+
+    /** `g`, a function from JS that returns a future, as a `suspend` lambda. */
+    private fun suspending(held: Repr, g: String): String {
+        val ps = held.fnParams.indices.map { "a$it" }
+        return "{ ${ps.joinToString()} -> $g(${ps.joinToString()})${if (held.fnResult.nullable) "?" else ""}.await() }"
+    }
+
+    /** Whether an arm that holds `held` takes what Kotlin gives for it, `to`. */
+    private fun passes(held: Repr, to: Repr) = suspends(held, to) || kt(held) == kt(to)
+
+    /** An arm's payloads as its enum's declaration lays them out, as JS gives them. */
+    private fun heldArm(l: EnumL, a: ArmL): ArmL? =
+        (enumDecls[l.path]?.enum ?: libEnums[l.path])?.arms?.firstOrNull { it.index == a.index }
 
     private val futureFactories = HashMap<String, String>()
     private val futureOut = StringBuilder()
@@ -496,6 +579,7 @@ class Gen(
                 val l = r.enum
                 enumKt(l)
                 noteToJs(l)
+                if (l.origin == "nested") checkNested(l, true)
                 when {
                     l.origin == "nested" || l.shape == "payload" -> {
                         val t = fresh("w")
@@ -575,6 +659,8 @@ class Gen(
             "enum" -> {
                 val l = r.enum
                 val name = enumKt(l)
+                noteFromJs(l)
+                if (l.origin == "nested") checkNested(l, false)
                 when {
                     l.origin == "nested" -> "${decoder(l)}(${ws.joinToString()})"
                     l.shape == "payload" -> "${decoder(l)}(${ws.joinToString()})" + if (n) "" else "!!"
@@ -945,7 +1031,8 @@ class Gen(
                 if (r.kind != "enum" || r.enum.shape != "payload" || r.enum.origin != "decl") return@forEachIndexed
                 for (a in r.enum.arms) {
                     val p = a.payload.singleOrNull()?.takeIf { it.kind != "erased" } ?: continue
-                    val t = try { projected { kt(p) } } catch (e: Unsupported) { continue }
+                    val held = heldArm(r.enum, a)?.payload?.singleOrNull() ?: p
+                    val t = try { projected { kt(p).takeIf { passes(held, p) } } } catch (e: Unsupported) { null } ?: continue
                     val ts = types.toMutableList().also { it[i] = t }
                     if (t == "JsAny?" || !declared.add(sigKey(name, ts))) continue
                     val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
@@ -1304,7 +1391,8 @@ class Gen(
     }
 
     private fun enumText(l: EnumL): String {
-        val name = enumKt(l)
+        // Lazy, as a `T?!` is named each way by that way's layout.
+        val name by lazy { enumKt(l) }
         val out = StringBuilder()
         val slots = l.slots
         val wireClass = "${sanitize(enumIdent(l))}Wire"
@@ -1329,15 +1417,22 @@ class Gen(
                 fromWire(p, ws)
             }
         }
+        // What Kotlin gives for each of an arm's payloads; none where the enum isn't passed to JS.
+        fun givenArm(a: ArmL): List<Repr>? = try { given.arms.first { it.index == a.index }.payload } catch (e: Unsupported) { null }
         when {
             l.origin == "nested" -> {
-                val v = l.arms.first { it.name == "Value" }
-                val n = l.arms.first { it.name == "Null" }
-                // Kotlin's one null is written as the value's none, `undefined`, as a `T?` writes it.
-                val w = armWire(v, listOf("v")).let { if (it.startsWith("{")) "run $it" else it }
-                out.append("class $wireClass(${wireDecls()})\n\n")
-                out.append("fun ${encoder(l)}(v: $name): $wireClass =\n    $w\n\n")
-                out.append("fun ${decoder(l)}(${wireDecls().replace("val ", "")}): $name = when (arm) {\n    ${n.index} -> null\n    else -> ${armRead(v)[0]}\n}\n\n")
+                fun value(e: EnumL) = e.arms.first { it.name == "Value" }
+                if (nestedNamed(l, true) && nestedWritten.add(l.path to true)) {
+                    // Kotlin's one null is written as the value's none, `undefined`, as a `T?` writes it.
+                    val w = armWire(value(given), listOf("v")).let { if (it.startsWith("{")) "run $it" else it }
+                    out.append("class $wireClass(${wireDecls()})\n\n")
+                    out.append("fun ${encoder(l)}(v: ${enumKt(given)}): $wireClass =\n    $w\n\n")
+                }
+                if (nestedNamed(l, false) && nestedWritten.add(l.path to false)) {
+                    val from = fromJs(l)
+                    val n = from.arms.first { it.name == "Null" }
+                    out.append("fun ${decoder(l)}(${wireDecls().replace("val ", "")}): ${enumKt(from)} = when (arm) {\n    ${n.index} -> null\n    else -> ${armRead(value(from))[0]}\n}\n\n")
+                }
             }
             l.shape == "index" -> {
                 out.append("enum class $name(val index: Int) {\n")
@@ -1357,9 +1452,15 @@ class Gen(
                     if (a.payload.isEmpty()) out.append("    data object $an : $name\n")
                     else {
                         qual = "$pkg."
+                        val to = givenArm(a)
                         val fields = try {
                             // An arm is passed to JS, and made from what JS returns.
-                            projected { a.payload.mapIndexed { i, p -> "val ${if (a.payload.size == 1) "value" else "v$i"}: ${kt(p)}" } }
+                            projected {
+                                a.payload.mapIndexed { i, p ->
+                                    val t = if (to != null && suspends(p, to[i])) kt(to[i]) else kt(p)
+                                    "val ${if (a.payload.size == 1) "value" else "v$i"}: $t"
+                                }
+                            }
                         } finally {
                             qual = ""
                         }
@@ -1376,7 +1477,7 @@ class Gen(
                     val w = try {
                         // The arm holds its values as JS gives them, so one Kotlin gives as another type can't be passed.
                         for ((held, to) in a.payload.zip(given.arms.first { it.index == a.index }.payload)) {
-                            if (kt(held) != kt(to)) unsupported("`${held.ty}` is `${kt(held)}` from JS, and `${kt(to)}` from Kotlin")
+                            if (!passes(held, to)) unsupported("`${held.ty}` is `${kt(held)}` from JS, and `${kt(to)}` from Kotlin")
                         }
                         armWire(a, vs)
                     } catch (e: Unsupported) {
@@ -1388,8 +1489,14 @@ class Gen(
                 out.append("fun ${decoder(l)}(${wireDecls().replace("val ", "")}): $name? = when (arm) {\n    0 -> null\n")
                 for (a in l.arms) {
                     val an = "$name.${q(sanitize(a.name))}"
-                    val read = if (a.payload.isEmpty()) an else "$an(${armRead(a).joinToString()})"
-                    out.append("    ${a.index} -> $read\n")
+                    val to = givenArm(a)
+                    val pre = mutableListOf<String>()
+                    val reads = armRead(a).mapIndexed { i, e ->
+                        if (to == null || !suspends(a.payload[i], to[i])) e
+                        else fresh("g").let { g -> pre += "val $g = $e"; suspending(a.payload[i], g) }
+                    }
+                    val read = if (a.payload.isEmpty()) an else "$an(${reads.joinToString()})"
+                    out.append("    ${a.index} -> ${if (pre.isEmpty()) read else "{ ${pre.joinToString("; ")}; $read }"}\n")
                 }
                 out.append("    else -> throw IllegalStateException(\"${name}: arm \$arm\")\n}\n\n")
             }
@@ -1513,24 +1620,29 @@ class Gen(
         val boxes = StringBuilder()
         var i = 0
         var j = 0
-        while (i < trampolines.size || j < enums.size) {
-            while (i < trampolines.size) {
-                val (ty, r) = trampolines.entries.elementAt(i++)
-                guard(r.trampoline) { tramp.append(trampoline(ty, r)) }
-                guard("box ${ty}") { boxes.append(callbackBox(r)) }
-            }
-            while (j < enums.size) {
-                val l = enums.values.elementAt(j++)
-                guard("enum ${l.path}") {
-                    eraseToAny = true
-                    try {
-                        enumOut.append(enumText(l))
-                    } finally {
-                        eraseToAny = false
-                    }
-                }
+        fun enum(l: EnumL) = guard("enum ${l.path}") {
+            eraseToAny = true
+            try {
+                enumOut.append(enumText(l))
+            } finally {
+                eraseToAny = false
             }
         }
+        do {
+            while (i < trampolines.size || j < enums.size) {
+                while (i < trampolines.size) {
+                    val (ty, r) = trampolines.entries.elementAt(i++)
+                    guard(r.trampoline) { tramp.append(trampoline(ty, r)) }
+                    guard("box ${ty}") { boxes.append(callbackBox(r)) }
+                }
+                while (j < enums.size) enum(enums.values.elementAt(j++))
+            }
+            // What was written since a `T?!`'s turn may be the first to pass it to JS, or to read it.
+            val late = enums.values.filter { l ->
+                l.origin == "nested" && listOf(true, false).any { nestedNamed(l, it) && (l.path to it) !in nestedWritten }
+            }
+            late.forEach { enum(it) }
+        } while (late.isNotEmpty() || i < trampolines.size || j < enums.size)
         tramp.append(boxes)
         val pdir = pkg.replace('.', '/')
         val files = LinkedHashMap<String, String>()

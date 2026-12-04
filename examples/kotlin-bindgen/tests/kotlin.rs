@@ -742,10 +742,11 @@ fn tour(mode: &str, recorded: &str) {
 /// arm is a Kotlin lambda, a future of a type parameter settles, host
 /// type arguments stay typed, a fulfilled future whose value is no `T`
 /// throws from `await` as its rejection enum, a cancelled future
-/// rejects as its call does, and a Kotlin lambda is given where no
-/// parameter takes it: as an arm of an enum's box (`WebAssembly`'s
-/// `ImportValue`), in a callback's result, in an `Arr`, and as the value
-/// an export's future resolves with.
+/// rejects as its call does, an enum's function arm that returns a future
+/// is a suspend lambda each way, a function JS gives under a `?!` is
+/// called, and a Kotlin lambda is given where no parameter takes it: as an
+/// arm of an enum's box (`WebAssembly`'s `ImportValue`), in a callback's
+/// result, in an `Arr`, and as the value an export's future resolves with.
 #[test]
 fn kotlin_runtime() {
     if skipped(true) {
@@ -764,7 +765,7 @@ fn kotlin_runtime() {
          bytes: 256\nhinted: 28\nwords: AB\njoin: a-b3\ncallback: soon\nlisten: a!nb\nattempt: attempted\n\
          generic: word 42 1\nmistaken: a TypeError, a TypeError\n\
          cancelled: rejected (stopped)\nimports: 42\nreply: 21 text\n\
-         boxed callbacks: ab,Ba\nresolved callback: n4\nspill empty: true\n"
+         boxed callbacks: ab,Ba\nresolved callback: n4\ntail: true a bc\ntouch: a! none none\nspill empty: true\n"
     );
 }
 
@@ -792,8 +793,8 @@ fn without_given(j: &mut Json, error: &str) {
 }
 
 /// What the generator writes for `lowered` under `target/kotlin-test/<name>`:
-/// the members it leaves out, and the typed bindings.
-fn generated(name: &str, lowered: &Json) -> (BTreeSet<String>, String) {
+/// the members it leaves out, the typed bindings and the exports.
+fn generated(name: &str, lowered: &Json) -> (BTreeSet<String>, String, String) {
     let generator = generator();
     let dir = work().join(name);
     let _ = std::fs::remove_dir_all(&dir);
@@ -815,6 +816,7 @@ fn generated(name: &str, lowered: &Json) -> (BTreeSet<String>, String) {
     (
         read("skipped.txt").lines().map(Into::into).collect(),
         read("given/Bindings.kt"),
+        read("given/Exports.kt"),
     )
 }
 
@@ -837,7 +839,7 @@ fn kotlin_given_error() {
          listeners(p: Arr<fn()>);\n\nexport tail(): future<fn()>;\n",
     );
     without_given(&mut lowered, "no layout here");
-    let (skipped, bindings) = generated("given-error", &lowered);
+    let (skipped, bindings, _) = generated("given-error", &lowered);
     let want: BTreeSet<String> = ["listeners(Arr<fn()>)", "tail()", "box TimerHandler"]
         .iter()
         .map(|k| format!("{k}: no layout here"))
@@ -853,29 +855,86 @@ fn kotlin_given_error() {
     assert!(!bindings.contains("TimerHandler.toJs()"), "{bindings}");
 }
 
-/// An arm holds its value as JS gives it. A function that returns a
-/// future is a `suspend` function where Kotlin provides it, another type,
-/// so that arm isn't passed to JS: workers-types' `TailEventHandlerType`.
-/// The enum's other arms are.
+/// An arm has one Kotlin type both ways. A function that returns a future
+/// is a `suspend` function where Kotlin provides it, so the arm holds
+/// that, and one from JS is adapted to it: workers-types'
+/// `TailEventHandlerType`, whose arm is then passed to JS through its
+/// trampoline, alone too. Where JS may return no future and the value has
+/// no none, the arm stays as JS gives it, and isn't passed.
 #[test]
-fn kotlin_arm_held_as_js_gives() {
+fn kotlin_arm_holds_suspend_function() {
     if skipped(false) {
         return;
     }
     let lowered = lowered(
         "ir 1;\n\nnamespace TailStream {\n  interface TailEvent {}\n\n  interface TailEventHandlerObject {}\n\n  \
          enum TailEventHandlerType {\n    TailEventHandler(fn(TailEvent) -> future<unit>?);\n    \
-         TailEventHandlerObject(TailEventHandlerObject);\n  }\n}\n",
+         TailEventHandlerObject(TailEventHandlerObject);\n  }\n}\n\n\
+         enum Loader {\n  Load(fn() -> future<str>?);\n  Name(str);\n}\n\n\
+         tail(handler: TailStream.TailEventHandlerType);\n\nload(loader: Loader);\n",
     );
-    let (skipped, bindings) = generated("arm-held", &lowered);
+    let (skipped, bindings, exports) = generated("arm-held", &lowered);
     assert_eq!(skipped, BTreeSet::new());
-    for arm in [
-        "is TailEventHandlerType.TailEventHandler -> throw UnsupportedOperationException(\
-         \"`fn(TailStream.TailEvent)->future<unit>?` is `(TailEvent) -> tsgen.runtime.Future<Unit>?` from JS, \
-         and `suspend (TailEvent) -> Unit` from Kotlin\")",
+    for line in [
+        "data class TailEventHandler(val value: suspend (given.TailEvent) -> Unit) : TailEventHandlerType",
+        "is TailEventHandlerType.TailEventHandler -> TailEventHandlerTypeWire(1, v.value.toJsReference())",
+        "TailEventHandlerType.TailEventHandler({ a0 -> g",
         "is TailEventHandlerType.TailEventHandlerObject -> TailEventHandlerTypeWire(2, v.value)",
+        "fun tail(handler: suspend (TailEvent) -> Unit) = tail(TailEventHandlerType.TailEventHandler(handler))",
+        "data class Load(val value: () -> tsgen.runtime.Future<String>?) : Loader",
+        "is Loader.Load -> throw UnsupportedOperationException(\
+         \"`fn()->future<str>?` is `() -> tsgen.runtime.Future<String>?` from JS, \
+         and `suspend () -> String` from Kotlin\")",
+        "fun load(loader: String) = load(Loader.Name(loader))",
     ] {
-        assert!(bindings.contains(arm), "{bindings}");
+        assert!(bindings.contains(line), "no `{line}` in:\n{bindings}");
+    }
+    assert!(!bindings.contains("fun load(loader: suspend"), "{bindings}");
+    let trampoline = "@JsName(\"tw:call:fn(TailStream.TailEvent)->future<unit>?\")";
+    assert!(
+        exports.contains(trampoline),
+        "no `{trampoline}` in:\n{exports}"
+    );
+}
+
+/// A `T?!` has no declaration, so its encoder and its decoder are each
+/// written from what its members name: lib.dom's `ontouchstart` under
+/// `--strict-nullable`, a getter of a function from JS, which is decoded
+/// though nothing can encode it. Met both ways it is each way's: the
+/// function Kotlin gives is encoded, whichever its members meet first.
+#[test]
+fn kotlin_nested_callback_each_way() {
+    if skipped(false) {
+        return;
+    }
+    let decls = "ir 1;\n\nclass TouchEvent {}\n\ninterface GlobalEventHandlers {\n";
+    let get = "  get ontouchstart(): (fn(TouchEvent) -> Any)?!;\n";
+    let take = "  listen(listener: (fn(TouchEvent) -> Any)?!);\n";
+    let decoder =
+        "fun decodeNested__fn_TouchEvent_Any(arm: Int, s0: JsAny?): ((TouchEvent) -> JsAny?)? =";
+    let encoder = "fun encodeNested__fn_TouchEvent_Any(v: ((TouchEvent) -> JsAny?)?): Nested__fn_TouchEvent_AnyWire =";
+    for (name, members, written) in [
+        ("nested-get", [get, ""], vec![decoder]),
+        ("nested-take", [take, ""], vec![encoder]),
+        ("nested-get-take", [get, take], vec![decoder, encoder]),
+        ("nested-take-get", [take, get], vec![decoder, encoder]),
+    ] {
+        let lowered = lowered(&format!("{decls}{}{}}}\n", members[0], members[1]));
+        let (skipped, bindings, exports) = generated(name, &lowered);
+        assert_eq!(skipped, BTreeSet::new(), "{name}");
+        for f in [decoder, encoder] {
+            assert_eq!(
+                bindings.contains(f),
+                written.contains(&f),
+                "{name}: `{f}` in:\n{bindings}"
+            );
+        }
+        let trampoline = "@JsName(\"tw:call:fn(TouchEvent)->Any\")";
+        assert_eq!(
+            exports.contains(trampoline),
+            written.contains(&encoder),
+            "{name}: {exports}"
+        );
     }
 }
 

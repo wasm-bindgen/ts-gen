@@ -290,11 +290,6 @@ fun futureOfStr(block: suspend () -> String?): tsgen.runtime.Future<String?> {
     return tsgen.runtime.Future<String?>(future!!, { f -> val r5 = try { fixtures.nullability_strict.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s6 = fixtures.nullability_strict.flat.ret_externref(); if (r5 == 0) null else tsgen.runtime.Fulfilled(s6?.unsafeCast<JsString>()?.toString()) }, { f -> futureErrorErr(f) })
 }
 
-class Nested_SignalWire(val arm: Int, val s0: JsAny?)
-
-fun encodeNested_Signal(v: Signal?): Nested_SignalWire =
-    Nested_SignalWire(2, v)
-
 fun decodeNested_Signal(arm: Int, s0: JsAny?): Signal? = when (arm) {
     1 -> null
     else -> s0?.unsafeCast<Signal>()

@@ -3,7 +3,7 @@
 
 import { Future } from 'zena:async';
 import { __tw_promise } from "./null-args.zena";
-import { nullArgument, nullValues, nullWritten, optionalArgument, undefinedValue } from "./app.zena";
+import { nullArgument, nullValues, nullWritten, optionalArgument, optionalValues, undefinedValue } from "./app.zena";
 
 @export("nullArgument()", "tw")
 export function __export_nullArgument(): String {
@@ -33,4 +33,10 @@ export function __export_nullValues(): externref {
 export function __export_undefinedValue(): externref {
   let result: Future<String> = undefinedValue();
   return __tw_promise<String>(result);
+}
+
+@export("optionalValues()", "tw")
+export function __export_optionalValues(): String {
+  let result: String = optionalValues();
+  return result;
 }

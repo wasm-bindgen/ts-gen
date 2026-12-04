@@ -360,6 +360,41 @@ export extension class KVNamespace on externref {
   }
 }
 
+/** The type argument `Str?`, whose `String | null` alone an `Option` lays out as a struct. */
+@spelling("str?")
+export extension class StrOpt on (externref | null) {
+  new(value: String | null) : super((if (value == null) null else value.handle));
+  value: String | null {
+    get {
+      return (if (this == null) null else String.fromHandle(this as externref));
+    }
+  }
+}
+
+/**
+ * lib.dom's `URLPatternComponentResult`, less `input`: its `groups` is a
+ * `Record<string, string | undefined>`.
+ */
+export extension class URLPatternComponentResult on externref {
+  groups: Record<StrOpt> {
+    get {
+      return __URLPatternComponentResult_groups((this as externref));
+    }
+  }
+}
+
+/**
+ * `Record<string, V>`: `at` reads its `V` under a `?` of its own.
+ */
+export extension class Record<V> on externref {
+  at(key: String): Option<V> {
+    return __Record_at<V>((this as externref), key);
+  }
+  setAt(key: String, value: V): void {
+    __Record_setAt<V>((this as externref), key, value);
+  }
+}
+
 /**
  * The standard library's `Map`, less all but these.
  */
@@ -449,6 +484,15 @@ declare function __Holder_holds<T>(p0: externref): String;
 @external("tw:js/global", "KVNamespace#getText(arr<str>)", "tw")
 declare function __KVNamespace_getText(p0: externref, p1: array<var externref | null>): externref;
 
+@external("tw:js/global", "URLPatternComponentResult#get:groups()", "tw")
+declare function __URLPatternComponentResult_groups(p0: externref): Record<StrOpt>;
+
+@external("tw:js/global", "Record#at<{V}>(str)", "tw")
+declare function __Record_at<V>(p0: externref, p1: String): Option<V>;
+
+@external("tw:js/global", "Record#setAt<{V}>(str,V)", "tw")
+declare function __Record_setAt<V>(p0: externref, p1: String, p2: V): void;
+
 @external("tw:js/global", "Map#forEach<{K},{V}>(fn(V,K,Map<K,V>))", "tw, throws:err")
 declare function __Map_forEach<K, V>(p0: externref, p1: anyref): void;
 
@@ -484,6 +528,12 @@ declare function __heldLater(): Holder<FutureBox<ANull>>;
 
 @external("tw:js/global", "heldHolder()", "tw")
 declare function __heldHolder(): Holder<HolderANullNull>;
+
+@external("tw:js/global", "get:matched()", "tw")
+declare function __matched(): URLPatternComponentResult;
+
+@external("tw:js/global", "groupAt(Record<Str?>,str)", "tw")
+declare function __groupAt(p0: Record<StrOpt>, p1: String): String;
 
 export function __str_array_out(a: FixedArray<String>): array<var externref | null> {
   let out = new FixedArray<externref | null>(a.length, null);
@@ -553,6 +603,21 @@ export function heldHolder(): Holder<HolderANullNull> {
   return __heldHolder();
 }
 
+/**
+ * lib.dom's `URLPatternComponentResult`, whose groups hold `undefined` at
+ * `unmatched` and else the key.
+ */
+export function matched(): URLPatternComponentResult {
+  return __matched();
+}
+
+/**
+ * Names `groups`' value at `key`: `undefined`, or the string.
+ */
+export function groupAt(groups: Record<StrOpt>, key: String): String {
+  return __groupAt(groups, key);
+}
+
 // skipped heldNumber(): a scalar's `T!` as a type argument, which no Zena type lays out
 // skipped heldOf(): a `T!` over a type parameter as a type argument, which Zena spells `T?`
 // export nullArgument(): the entry module's __export_nullArgument, over the app's nullArgument
@@ -560,3 +625,4 @@ export function heldHolder(): Holder<HolderANullNull> {
 // export nullWritten(): the entry module's __export_nullWritten, over the app's nullWritten
 // export nullValues(): the entry module's __export_nullValues, over the app's nullValues
 // export undefinedValue(): the entry module's __export_undefinedValue, over the app's undefinedValue
+// export optionalValues(): the entry module's __export_optionalValues, over the app's optionalValues

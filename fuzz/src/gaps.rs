@@ -65,6 +65,8 @@ gaps! {
         ["alias-transparent", "layout-total"];
     UnitBoxBoth: [271], "`Unit?!`",
         ["layout-total", "validate-accepts"];
+    UnitVariant: [356], "A `unit` arm's variant under an empty",
+        ["layout-total", "bridge-total"];
     ThrowsAfterAlias: [278], "`throws` after an alias of a function type",
         ["names-link", "spelling-reads-back", "bridge-total"];
     I64ArmNumber: [280], "An `i64` arm takes a number",
@@ -91,6 +93,8 @@ gaps! {
         ["layout-total", "alias-transparent"];
     RecursiveName: [282], "A recursive alias's name, read back",
         ["names-link", "spelling-reads-back"];
+    Unkeyed: [358], "A member that validates, with no key",
+        ["validate-rejects"];
     GenericArgNoValue: [312], "A generic alias's argument that isn't a value",
         ["lower-total", "lower-siblings"];
     OverloadName: [313, 314], "An overload's name, taken already",
@@ -112,7 +116,7 @@ gaps! {
     RustLiteralAlias: [321], "Literals an alias has too, written out",
         ["rust-siblings"];
     RustUnchecked: [318], "What `rust-total` doesn't look for",
-        ["rust-total", "rust-siblings"];
+        ["rust-total"];
 }
 
 /// The gaps closed for this run, a bit for each by its place in `Gap`.
@@ -220,6 +224,23 @@ pub(crate) fn no_literal(at: Within) -> bool {
 /// #271: no `Unit?!`, whose unboxed `unit?` is invalid.
 pub(crate) fn no_both_empties(inner: &Type) -> bool {
     *inner == Type::UnitBox && open(Gap::UnitBoxBoth)
+}
+
+/// Whether a `union` parameter takes no enum an arm of which derives a
+/// variant that takes `derived`.
+///
+/// #356: `unit` under an empty, the parameter's over a `unit` arm, which
+/// validates and has no layout. #271: `Unit?!`.
+pub(crate) fn no_variant(derived: &Type) -> bool {
+    let (mut inner, mut empties) = (derived, 0);
+    while let Type::Nullable(t, _) = inner {
+        (inner, empties) = (t, empties + 1);
+    }
+    match inner {
+        Type::Unit => empties > 0 && open(Gap::UnitVariant),
+        Type::UnitBox => empties == 2 && open(Gap::UnitBoxBoth),
+        _ => false,
+    }
 }
 
 /// The imports the layout `j` of the lowered JSON gives that `names-link`
@@ -410,6 +431,14 @@ pub(crate) fn respelled(keys: &Keys<'_>, cx: &Context<'_>, t: &Type) -> bool {
     found
 }
 
+/// #358: whether `validate-rejects` breaks a `union` parameter's rule
+/// only on a member that has a key. One that validates with none, a
+/// static of an enum its module doesn't export, isn't held to the rules
+/// read off the keys.
+pub(crate) fn keyed_alone() -> bool {
+    open(Gap::Unkeyed)
+}
+
 fn rust(g: &Dts) -> bool {
     g.target == For::Rust
 }
@@ -570,14 +599,10 @@ impl Siblings {
         // For Rust, no `_s` member and no `later`. #301: for a type with
         // both empties, whose alias is declared with one. #321: for a
         // union of literals, which is a constant per literal written out.
-        // #318: for a type that holds a `Partial`, a type of its own
-        // wherever it's written. #316, #317: for a promoted alias, which
-        // is declared unknown.
+        // #316, #317: for a promoted alias, which is declared unknown.
         let literals = matches!(t, Ty::Union(ts) if ts.iter().any(|t| matches!(t, Ty::Lit(_))));
-        let partial = |t: &Ty| matches!(t, Ty::Ref(name, _) if name == "Partial");
         let unread = g.any(t, &|t| has_both(g, t)) && open(Gap::RustAliasFromParse)
             || literals && open(Gap::RustLiteralAlias)
-            || g.any(t, &partial) && open(Gap::RustUnchecked)
             || promoted;
         let unread = rust(g) && unread;
 
@@ -758,11 +783,10 @@ pub fn not_for_rust() -> Vec<&'static str> {
     listed.map(|(_, shape)| *shape).collect()
 }
 
-/// #318: `rust-total` looks for no import of a member whose owner the
-/// text doesn't declare: a type the producer names for where it's
-/// written, which the generator names itself.
-pub(crate) fn owner_unlooked(declared: bool) -> bool {
-    !declared && open(Gap::RustUnchecked)
+/// #318: `rust-total` looks for no import of a member of the IR's
+/// `Record`, which Rust reads as `Object<V>` and declares no type for.
+pub(crate) fn owner_unlooked(owner: &str, declared: bool) -> bool {
+    !declared && matches!(owner, "Record" | "NumberRecord") && open(Gap::RustUnchecked)
 }
 
 /// #318: nor for a variable's setter. A variable is a `static`, which

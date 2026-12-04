@@ -3,7 +3,7 @@
 import { Future } from 'zena:async';
 import { Option, Some, None } from 'zena:core';
 import {
-  A, ANull, StrNull, Map, KV, heldA, heldOpt, valueAt,
+  A, ANull, StrNull, StrOpt, Map, KV, heldA, heldOpt, valueAt, matched, groupAt,
   ErrException, ErrArm,
 } from './null-args.zena';
 
@@ -79,4 +79,26 @@ export async function undefinedValue(): Future<String> {
     }
     return "another error";
   }
+}
+
+// The groups' values are `str?`, which `at` reads under a `?` of its own:
+// an unmatched group reads as a missing one does, and a none is stored as
+// `undefined`.
+export function optionalValues(): String {
+  let groups = matched().groups;
+  let name = match (groups.at("name")) {
+    case Some {value}: text(value.value)
+    case None: "no value"
+  };
+  let unmatched = match (groups.at("unmatched")) {
+    case Some {value}: text(value.value)
+    case None: "no value"
+  };
+  let missing = match (groups.at("missing")) {
+    case Some {value}: text(value.value)
+    case None: "no value"
+  };
+  groups.setAt("added", new StrOpt("text"));
+  groups.setAt("cleared", new StrOpt(null));
+  return `${name}, ${unmatched}, ${missing}; ${groupAt(groups, "added")}, ${groupAt(groups, "cleared")}`;
 }

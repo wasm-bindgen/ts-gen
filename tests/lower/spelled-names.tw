@@ -14,8 +14,8 @@ interface D {
 media(type: NonNullableTextPlainOrABOrNull) throws;
 dotted(a: ExcludeBCOrDOrEE) throws;
 dashed(a: ExcludeBCOrDOrEE2) throws;
-callback(): future<fn(...arr<PromiseRestPartialDA>) -> A>;
-pair(a: future<(PromisePartialDString, str)>) throws;
+callback(): future<fn(...arr<PartialD>) -> A>;
+pair(a: future<(PartialD, str)>) throws;
 
 interface HelloWorldBinding {
   get(): future<PromiseValueStringMsNumber>;
@@ -59,16 +59,7 @@ enum ExcludeBCOrDOrEE2 {
   @js("d") D;
 }
 
-interface PromiseRestPartialDA {
-  @js(object)
-  new();
-  get a(): A?;
-  set a(value: A);
-  get b(): A?;
-  set b(value: A);
-}
-
-interface PromisePartialDString {
+interface PartialD {
   @js(object)
   new();
   get a(): A?;

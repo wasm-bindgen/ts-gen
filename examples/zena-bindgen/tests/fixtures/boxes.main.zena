@@ -4,7 +4,7 @@ export function run(t: Table): f64 {
   let (name, n) = t.entry().value.unbox();
   let (label, shape) = t.shape().value.unbox();
   let key: String = t.key().value;
-  let maybe: String | null = t.maybeKey().value;
+  let maybe: String | null = t.maybeKey().value.value;
   let flag: boolean = t.flag().value;
   let count: u32 = t.count().value;
   let names: FixedArray<String> = t.names().value.unbox();

@@ -204,8 +204,11 @@ fn values_echo() {
 mod reach {
     use std::collections::BTreeSet;
 
+    use ts_gen_abi::ir::Type;
     use ts_gen_abi::key::{Keys, Role};
     use ts_gen_abi::layout::{EnumLayout, Host, Kind, Layouts, Pos, Repr};
+    use ts_gen_abi::resolve::TypeDecl;
+    use ts_gen_abi::{enums, union};
     use ts_gen_fuzz::gen::{profile, valid};
     use ts_gen_fuzz::{gaps, lang, seed_bytes, Source};
 
@@ -406,6 +409,107 @@ mod reach {
             .filter(|c| reached.contains(c))
             .collect();
         assert_eq!(stood, [&("", ""); 0]);
+    }
+
+    /// How an import's parameter takes a payload enum (§7): whole or
+    /// expanded as `union`, an enum whose arms the bridge tells apart
+    /// (§8) or one with two arms of one test, under each empty.
+    const TAKEN: [&str; 16] = [
+        "whole, apart",
+        "whole, apart?",
+        "whole, apart!",
+        "whole, apart?!",
+        "whole, of one test",
+        "whole, of one test?",
+        "whole, of one test!",
+        "whole, of one test?!",
+        "union, apart",
+        "union, apart?",
+        "union, apart!",
+        "union, apart?!",
+        "union, of one test",
+        "union, of one test?",
+        "union, of one test!",
+        "union, of one test?!",
+    ];
+
+    /// What an arm of a `union` parameter's enum is, each of which
+    /// derives a variant key (§7).
+    const ARMS: [&str; 7] = [
+        "a base's",
+        "a `@fallback`",
+        "of several payloads",
+        "of an alias",
+        "of a nested enum",
+        "of a class",
+        "of an empty",
+    ];
+
+    fn enum_parameters() -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        for seed in 0..2000 {
+            let bytes = seed_bytes(seed);
+            let ir = valid::ir(&mut Source::new(&bytes));
+            let keys = Keys::new(&ir);
+            let symbols = &keys.symbols;
+            for k in keys.members() {
+                let params = k.member.params.iter();
+                for p in params.filter(|_| matches!(k.role, Role::Import(_))) {
+                    let path = union::enum_path(&p.ty);
+                    let Some(e) = path.and_then(|path| enums::resolve(symbols, path, &k.cx)) else {
+                        continue;
+                    };
+                    let flat = enums::flatten(symbols, e).expect("a valid enum");
+                    if flat.shape != enums::Shape::Payload {
+                        continue;
+                    }
+                    let reading = if p.union { "union" } else { "whole" };
+                    let told = match union::indistinct(symbols, &flat).is_empty() {
+                        true => "apart",
+                        false => "of one test",
+                    };
+                    let empties = match &p.ty {
+                        Type::Nullable(t, true) if matches!(**t, Type::Nullable(..)) => "?!",
+                        Type::Nullable(_, true) => "!",
+                        Type::Nullable(..) => "?",
+                        _ => "",
+                    };
+                    out.insert(format!("{reading}, {told}{empties}"));
+                    for a in flat.arms.iter().filter(|_| p.union) {
+                        let cx = a.owner.loc.as_ref().map(|l| l.context());
+                        let cx = cx.unwrap_or_default();
+                        let what = match a.arm.payload.as_slice() {
+                            [] => continue,
+                            _ if a.is_fallback() => "a `@fallback`",
+                            [Type::Nullable(..)] => "of an empty",
+                            [Type::Named(r)] => match symbols.resolve_decl(&r.path, &cx) {
+                                Some((_, TypeDecl::Alias(_))) => "of an alias",
+                                Some((_, TypeDecl::Enum(_))) => "of a nested enum",
+                                _ => "of a class",
+                            },
+                            [_] => continue,
+                            _ => "of several payloads",
+                        };
+                        out.insert(what.to_string());
+                        if a.owner.decl.name != flat.this.decl.name {
+                            out.insert("a base's".to_string());
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The generator's imports take a payload enum each way §7 has one
+    /// taken, so a stage past validation meets an expanded enum the
+    /// bridge can't tell the arms of, and a whole one it can.
+    #[test]
+    fn enum_parameters_reach_each_reading() {
+        let reached = enum_parameters();
+        let wanted = TAKEN.iter().chain(&ARMS);
+        let missing: Vec<&&str> = wanted.filter(|w| !reached.contains(**w)).collect();
+        assert_eq!(missing, [&""; 0]);
     }
 }
 

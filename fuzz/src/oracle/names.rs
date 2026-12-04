@@ -18,7 +18,9 @@
 //! spells them, since the JSON gives their parts: `("tw:new", key)` for a
 //! `construct`, and `tw:drop:` of a provided function type's `fn` or of an
 //! exported class's `path`. Those two are renamed as the profile has them
-//! (§12), and every other name is the JSON's own.
+//! (§12), and every other name is the JSON's own. A member with a `union`
+//! parameter is imported whole: the JSON says which parameters are `union`
+//! and names no variant of one (§7).
 
 use std::fmt::Write;
 use std::iter::Peekable;

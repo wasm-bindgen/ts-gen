@@ -2090,9 +2090,9 @@ declare module "m" {
         &text,
         &[
             "g(a: NonNullableAOrBCOrNull) throws;",
-            "f(a: future<fn(...arr<PromiseRestPartialDA>) -> A>) throws;",
+            "f(a: future<fn(...arr<PartialD>) -> A>) throws;",
             "enum NonNullableAOrBCOrNull {",
-            "interface PromiseRestPartialDA {",
+            "interface PartialD {",
             "  g(a: NonNullableXOrYZOrNull) throws;",
             "    get(): future<PromiseValueStringMsNumber>;",
             "  enum NonNullableXOrYZOrNull {",
@@ -2100,5 +2100,80 @@ declare module "m" {
             "  g(a: NonNullablePOrQROrNull) throws;",
             "  enum NonNullablePOrQROrNull {",
         ],
+    );
+}
+
+/// The interfaces `text` declares.
+fn interfaces(text: &str) -> Vec<&str> {
+    text.lines()
+        .filter_map(|l| l.strip_prefix("interface "))
+        .filter_map(|l| l.split(' ').next())
+        .collect()
+}
+
+#[test]
+fn an_evaluated_shape_is_declared_once_for_every_declaration_that_writes_it() {
+    let src = "declare class A {}
+interface D { a: A; b?: A }
+declare function f(x: Partial<D>): void;
+declare function g(): Partial<D>[];
+declare function h(): Promise<Partial<D>>;
+type S = () => Partial<D>;
+declare class C {
+  lead(x: () => Partial<D>): void;
+  lead_s(x: S): void;
+}
+interface I { p: Partial<D>[]; q: A; }
+declare function k(): I[\"q\"];";
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &[
+            "f(x: PartialD) throws;",
+            "g(): arr<PartialD> throws;",
+            "h(): future<PartialD>;",
+            "  lead(x: fn() -> PartialD) throws;",
+            "  lead_s(x: S) throws;",
+            "  get p(): arr<PartialD>;",
+            "k(): A throws;",
+            "type S = fn() -> PartialD;",
+        ],
+    );
+    assert_eq!(interfaces(&text), ["D", "I", "PartialD"], "{text}");
+}
+
+#[test]
+fn a_property_read_by_index_leaves_no_type_of_the_others() {
+    let types = "declare class A {}
+interface D { a: A; b?: A }";
+    let holder = "interface I { p: Partial<D>[]; inline: { x: string }[]; q: A; }";
+    let reader = "declare function k(): I[\"q\"];";
+    for src in [
+        format!("{types}\n{holder}\n{reader}"),
+        format!("{types}\n{reader}\n{holder}"),
+    ] {
+        let text = ir(&src);
+        assert_lines(
+            &text,
+            &[
+                "  get p(): arr<PartialD>;",
+                "  get inline(): arr<IInline>;",
+                "k(): A throws;",
+            ],
+        );
+        assert_eq!(unnamed(&text, &src), [""; 0], "{text}");
+    }
+    // The reader's own instantiation of the other properties.
+    let src = format!(
+        "{types}
+interface Box<T> {{ p: {{ v: T }}[]; q: {{ w: T }}; }}
+declare function k(): Box<string>[\"q\"];"
+    );
+    let text = ir(&src);
+    assert_lines(&text, &["k(): BoxQ2 throws;"]);
+    assert_eq!(
+        interfaces(&text),
+        ["D", "Box<T>", "BoxP<T>", "BoxQ<T>", "BoxQ2"],
+        "{text}"
     );
 }
