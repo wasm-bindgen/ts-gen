@@ -177,3 +177,7 @@ interface PartialScored {
 }
 
 type S = fn() -> PartialD;
+
+type AiImageClassificationOutput = arr<AiImageClassificationOutputItem>;
+
+type AiObjectDetectionOutput = arr<AiObjectDetectionOutputItem>;

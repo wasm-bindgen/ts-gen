@@ -5,6 +5,10 @@ package fixtures.evaluated
 
 typealias S = () -> PartialD
 
+typealias AiImageClassificationOutput = List<AiImageClassificationOutputItem>
+
+typealias AiObjectDetectionOutput = List<AiObjectDetectionOutputItem>
+
 external interface A : JsAny
 
 external interface D : JsAny
