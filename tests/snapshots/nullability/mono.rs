@@ -107,22 +107,16 @@ extern "C" {
     pub fn both_js_string(this: &Settings) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_both(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
-    #[wasm_bindgen(method, setter, js_name = "both")]
-    fn __set_both_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn aliased(this: &Settings) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "aliased")]
     pub fn aliased_js_string(this: &Settings) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_aliased(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
-    #[wasm_bindgen(method, setter, js_name = "aliased")]
-    fn __set_aliased_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn mode(this: &Settings) -> Option<Mode>;
     #[wasm_bindgen(method, setter)]
     pub fn set_mode(this: &Settings, val: Mode);
-    #[wasm_bindgen(method, setter, js_name = "mode")]
-    fn __set_mode_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn empties(this: &Settings) -> JsValue;
     #[wasm_bindgen(method, setter, js_name = "empties")]
@@ -131,56 +125,33 @@ extern "C" {
     pub fn limit(this: &Settings) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_limit(this: &Settings, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "limit")]
-    fn __set_limit_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn owner(this: &Settings) -> Option<Registry>;
     #[wasm_bindgen(method, setter)]
     pub fn set_owner(this: &Settings, val: &Registry);
-    #[wasm_bindgen(method, setter, js_name = "owner")]
-    fn __set_owner_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn values(this: &Settings) -> Option<Vec<f64>>;
     #[wasm_bindgen(method, setter)]
     pub fn set_values(this: &Settings, #[wasm_bindgen(slice = "array")] val: &[f64]);
-    #[wasm_bindgen(method, setter, js_name = "values")]
-    fn __set_values_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn key(this: &Settings) -> Option<StrOrF64>;
     #[wasm_bindgen(method, setter)]
     pub fn set_key(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "key")]
     pub fn set_key_with_f64(this: &Settings, val: f64);
-    #[wasm_bindgen(method, setter, js_name = "key")]
-    fn __set_key_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(method, getter, js_name = "requiredBoth")]
+    pub fn required_both(this: &Settings) -> Option<String>;
+    #[wasm_bindgen(method, getter, js_name = "requiredBoth")]
+    pub fn required_both_js_string(this: &Settings) -> Option<JsString>;
+    #[wasm_bindgen(method, setter, js_name = "requiredBoth")]
+    pub fn set_required_both(this: &Settings, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Settings {
     pub fn set_nullable_with_null(&self) {
         self.__set_nullable_with_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn set_both_with_null(&self) {
-        self.__set_both_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn set_aliased_with_null(&self) {
-        self.__set_aliased_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn set_mode_with_null(&self) {
-        self.__set_mode_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
     pub fn set_empties_with_null(&self) {
         self.__set_empties_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn set_limit_with_null(&self) {
-        self.__set_limit_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn set_owner_with_null(&self) {
-        self.__set_owner_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn set_values_with_null(&self) {
-        self.__set_values_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn set_key_with_null(&self) {
-        self.__set_key_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 impl Settings {
@@ -188,16 +159,22 @@ impl Settings {
         required: Option<&str>,
         nullable: impl ::wasm_bindgen::JsStringLike,
         empties: Option<&Null>,
+        required_both: Option<&str>,
     ) -> Settings {
-        Self::builder(required, nullable, empties).build()
+        Self::builder(required, nullable, empties, required_both).build()
     }
-    pub fn new_with_null(required: Option<&str>, empties: Option<&Null>) -> Settings {
-        Self::builder_with_null(required, empties).build()
+    pub fn new_with_null(
+        required: Option<&str>,
+        empties: Option<&Null>,
+        required_both: Option<&str>,
+    ) -> Settings {
+        Self::builder_with_null(required, empties, required_both).build()
     }
     pub fn builder(
         required: Option<&str>,
         nullable: impl ::wasm_bindgen::JsStringLike,
         empties: Option<&Null>,
+        required_both: Option<&str>,
     ) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         if let Some(val) = required {
@@ -207,9 +184,16 @@ impl Settings {
         if empties.is_some() {
             inner.set_empties_with_null();
         }
+        if let Some(val) = required_both {
+            inner.set_required_both(val);
+        }
         SettingsBuilder { inner }
     }
-    pub fn builder_with_null(required: Option<&str>, empties: Option<&Null>) -> SettingsBuilder {
+    pub fn builder_with_null(
+        required: Option<&str>,
+        empties: Option<&Null>,
+        required_both: Option<&str>,
+    ) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         if let Some(val) = required {
             inner.set_required(val);
@@ -217,6 +201,9 @@ impl Settings {
         inner.set_nullable_with_null();
         if empties.is_some() {
             inner.set_empties_with_null();
+        }
+        if let Some(val) = required_both {
+            inner.set_required_both(val);
         }
         SettingsBuilder { inner }
     }
@@ -237,48 +224,24 @@ impl SettingsBuilder {
         self.inner.set_both(val);
         self
     }
-    pub fn both_with_null(self) -> Self {
-        self.inner.set_both_with_null();
-        self
-    }
     pub fn aliased(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_aliased(val);
-        self
-    }
-    pub fn aliased_with_null(self) -> Self {
-        self.inner.set_aliased_with_null();
         self
     }
     pub fn mode(self, val: Mode) -> Self {
         self.inner.set_mode(val);
         self
     }
-    pub fn mode_with_null(self) -> Self {
-        self.inner.set_mode_with_null();
-        self
-    }
     pub fn limit(self, val: f64) -> Self {
         self.inner.set_limit(val);
-        self
-    }
-    pub fn limit_with_null(self) -> Self {
-        self.inner.set_limit_with_null();
         self
     }
     pub fn owner(self, val: &Registry) -> Self {
         self.inner.set_owner(val);
         self
     }
-    pub fn owner_with_null(self) -> Self {
-        self.inner.set_owner_with_null();
-        self
-    }
     pub fn values(self, val: &[f64]) -> Self {
         self.inner.set_values(val);
-        self
-    }
-    pub fn values_with_null(self) -> Self {
-        self.inner.set_values_with_null();
         self
     }
     pub fn key(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -287,10 +250,6 @@ impl SettingsBuilder {
     }
     pub fn key_with_f64(self, val: f64) -> Self {
         self.inner.set_key_with_f64(val);
-        self
-    }
-    pub fn key_with_null(self) -> Self {
-        self.inner.set_key_with_null();
         self
     }
     pub fn build(self) -> Settings {
@@ -321,8 +280,6 @@ extern "C" {
     pub fn last() -> Option<Registry>;
     # [wasm_bindgen (static_method_of = Registry , setter)]
     pub fn set_last(val: &Registry);
-    # [wasm_bindgen (static_method_of = Registry , setter , js_name = "last")]
-    fn __set_last_with_null(val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn pending(this: &Registry) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, getter)]
@@ -331,9 +288,6 @@ extern "C" {
 impl Registry {
     pub fn set_fallback_with_null() {
         Self::__set_fallback_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
-    pub fn set_last_with_null() {
-        Self::__set_last_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]

@@ -126,6 +126,12 @@ extern "C" {
     pub fn set_key_with_f64(this: &Settings, val: f64);
     #[wasm_bindgen(method, setter, js_name = "key")]
     fn __set_key_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
+    #[wasm_bindgen(method, getter, js_name = "requiredBoth")]
+    pub fn required_both(this: &Settings) -> Option<Nullable<String>>;
+    #[wasm_bindgen(method, setter, js_name = "requiredBoth")]
+    pub fn set_required_both(this: &Settings, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "requiredBoth")]
+    fn __set_required_both_with_null(this: &Settings, val: &::wasm_bindgen::JsValue);
 }
 impl Settings {
     pub fn set_nullable_with_null(&self) {
@@ -155,15 +161,59 @@ impl Settings {
     pub fn set_key_with_null(&self) {
         self.__set_key_with_null(&::wasm_bindgen::JsValue::NULL)
     }
+    pub fn set_required_both_with_null(&self) {
+        self.__set_required_both_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
 }
 impl Settings {
-    pub fn new(required: Option<&str>, nullable: &str, empties: Option<&Null>) -> Settings {
-        Self::builder(required, nullable, empties).build()
+    pub fn new(
+        required: Option<&str>,
+        nullable: &str,
+        empties: Option<&Null>,
+        required_both: Option<&str>,
+    ) -> Settings {
+        Self::builder(required, nullable, empties, required_both).build()
     }
-    pub fn new_with_null(required: Option<&str>, empties: Option<&Null>) -> Settings {
-        Self::builder_with_null(required, empties).build()
+    pub fn new_with_required_both_null(
+        required: Option<&str>,
+        nullable: &str,
+        empties: Option<&Null>,
+    ) -> Settings {
+        Self::builder_with_required_both_null(required, nullable, empties).build()
+    }
+    pub fn new_with_nullable_null(
+        required: Option<&str>,
+        empties: Option<&Null>,
+        required_both: Option<&str>,
+    ) -> Settings {
+        Self::builder_with_nullable_null(required, empties, required_both).build()
+    }
+    pub fn new_with_nullable_null_and_required_both_null(
+        required: Option<&str>,
+        empties: Option<&Null>,
+    ) -> Settings {
+        Self::builder_with_nullable_null_and_required_both_null(required, empties).build()
     }
     pub fn builder(
+        required: Option<&str>,
+        nullable: &str,
+        empties: Option<&Null>,
+        required_both: Option<&str>,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        if let Some(val) = required {
+            inner.set_required(val);
+        }
+        inner.set_nullable(nullable);
+        if empties.is_some() {
+            inner.set_empties_with_null();
+        }
+        if let Some(val) = required_both {
+            inner.set_required_both(val);
+        }
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_required_both_null(
         required: Option<&str>,
         nullable: &str,
         empties: Option<&Null>,
@@ -176,9 +226,14 @@ impl Settings {
         if empties.is_some() {
             inner.set_empties_with_null();
         }
+        inner.set_required_both_with_null();
         SettingsBuilder { inner }
     }
-    pub fn builder_with_null(required: Option<&str>, empties: Option<&Null>) -> SettingsBuilder {
+    pub fn builder_with_nullable_null(
+        required: Option<&str>,
+        empties: Option<&Null>,
+        required_both: Option<&str>,
+    ) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
         if let Some(val) = required {
             inner.set_required(val);
@@ -187,6 +242,24 @@ impl Settings {
         if empties.is_some() {
             inner.set_empties_with_null();
         }
+        if let Some(val) = required_both {
+            inner.set_required_both(val);
+        }
+        SettingsBuilder { inner }
+    }
+    pub fn builder_with_nullable_null_and_required_both_null(
+        required: Option<&str>,
+        empties: Option<&Null>,
+    ) -> SettingsBuilder {
+        let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
+        if let Some(val) = required {
+            inner.set_required(val);
+        }
+        inner.set_nullable_with_null();
+        if empties.is_some() {
+            inner.set_empties_with_null();
+        }
+        inner.set_required_both_with_null();
         SettingsBuilder { inner }
     }
 }

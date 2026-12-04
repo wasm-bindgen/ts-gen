@@ -975,6 +975,7 @@ fn convert_property_signature_named(
             scope: parent_scope,
             js_name,
             type_ref,
+            optional: prop.optional,
             doc: None,
             slice_mode,
         }));
@@ -1083,6 +1084,7 @@ fn method_signature(
                 scope: parent_scope,
                 js_name,
                 type_ref,
+                optional: method.optional,
                 doc,
                 slice_mode,
             })]
@@ -1261,6 +1263,7 @@ fn class_method(
                     scope: parent_scope,
                     js_name,
                     type_ref,
+                    optional: false,
                     doc,
                 })]
             } else {
@@ -1268,6 +1271,7 @@ fn class_method(
                     scope: parent_scope,
                     js_name,
                     type_ref,
+                    optional: method.optional,
                     doc,
                     slice_mode,
                 })]
@@ -1363,6 +1367,7 @@ fn convert_class_property_named(
                 scope: parent_scope,
                 js_name,
                 type_ref,
+                optional: prop.optional,
                 doc: None,
             }));
         }
@@ -1381,6 +1386,7 @@ fn convert_class_property_named(
                 scope: parent_scope,
                 js_name,
                 type_ref,
+                optional: prop.optional,
                 doc: None,
                 slice_mode,
             }));
@@ -1437,6 +1443,7 @@ fn convert_accessor_property_named(
                 scope: parent_scope,
                 js_name,
                 type_ref,
+                optional: false,
                 doc: None,
             }),
         ]
@@ -1454,6 +1461,7 @@ fn convert_accessor_property_named(
                 scope: parent_scope,
                 js_name,
                 type_ref,
+                optional: false,
                 doc: None,
                 slice_mode: None,
             }),

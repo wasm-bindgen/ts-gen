@@ -47,13 +47,13 @@ external fun Counter_get_missing(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Counter_set_missing_str(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global Counter#set:either(str?) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Counter_set_either_str(p0: JsAny?, p1: JsAny?)
-
 /** tw:js/global Counter#get:either() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Counter_get_either(p0: JsAny?): JsAny?
+
+/** tw:js/global Counter#set:either(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Counter_set_either_str(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global Counter#set:handler(Any) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -119,13 +119,13 @@ external fun Options_get_retries(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Options_set_retries_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global Options#set:signal(AbortSignal!) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Options_set_signal_AbortSignal(p0: JsAny?, p1: JsAny?)
-
 /** tw:js/global Options#get:signal() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Options_get_signal(p0: JsAny?): JsAny?
+
+/** tw:js/global Options#set:signal(AbortSignal) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Options_set_signal_AbortSignal(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global Bag#at(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

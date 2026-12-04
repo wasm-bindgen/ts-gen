@@ -20,17 +20,17 @@ fn nullability_mono_signatures_compile(
     let _: Option<JsString> = settings.both_js_string();
     settings.set_both("x");
     settings.set_both(js_string);
-    settings.set_both_with_null();
+    settings.set_required_both(js_string);
+    settings.set_nullable("x");
+    settings.set_nullable_with_null();
     settings.set_explicit(String::from("x"));
     settings.set_required(js_string);
     settings.set_empties_with_null();
     settings.set_key("k");
     settings.set_key_with_f64(1.0);
-    settings.set_key_with_null();
-    let _: Settings = Settings::new(Some("r"), "x", None);
-    let _: Settings = Settings::builder(None, js_string, None)
+    let _: Settings = Settings::new(Some("r"), "x", None, None);
+    let _: Settings = Settings::builder(None, js_string, None, Some("b"))
         .key_with_f64(2.0)
-        .key_with_null()
         .build();
 
     optional_with_x("x");

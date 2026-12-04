@@ -114,7 +114,7 @@ class Counter(private val ctx: DurableObjectState<JsAny?>, private val env: Env)
         ctx.acceptWebSocket(pair._1, listOf("tour"))
         return Response(null, ResponseInit().apply {
             setStatus(101u)
-            webSocket = pair._0
+            setWebSocket(pair._0)
         })
     }
 
@@ -142,6 +142,6 @@ fun webSocket(): Response {
     }
     return Response(null, ResponseInit().apply {
         setStatus(101u)
-        webSocket = pair._0
+        setWebSocket(pair._0)
     })
 }

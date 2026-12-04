@@ -710,9 +710,9 @@ export extension class RoundingOptionsDateUnitOrTimeUnit extends RoundingOptions
       let r0 = __RoundingOptions_unit((this as externref));
       return (if (r0 == 0) none else some<Pluralize>(r0 as Pluralize));
     }
-    set(value) {
-      __RoundingOptions_unit2((this as externref), (if (value is Some<Pluralize>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: Pluralize): void {
+    __RoundingOptions_unit2((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new());
 }
@@ -760,9 +760,9 @@ export extension class RoundingOptionsExcludeTimeUnitHour extends RoundingOption
       let r0 = __RoundingOptions_unit3((this as externref));
       return (if (r0 == 0) none else some<PluralizeExcludeTimeUnitHour>(r0 as PluralizeExcludeTimeUnitHour));
     }
-    set(value) {
-      __RoundingOptions_unit4((this as externref), (if (value is Some<PluralizeExcludeTimeUnitHour>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeExcludeTimeUnitHour): void {
+    __RoundingOptions_unit4((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new2());
 }
@@ -809,9 +809,9 @@ export extension class RoundingOptionsDateUnit extends RoundingOptions<DateUnit>
       let r0 = __RoundingOptions_unit5((this as externref));
       return (if (r0 == 0) none else some<PluralizeDateUnit>(r0 as PluralizeDateUnit));
     }
-    set(value) {
-      __RoundingOptions_unit6((this as externref), (if (value is Some<PluralizeDateUnit>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeDateUnit): void {
+    __RoundingOptions_unit6((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new3());
 }
@@ -858,9 +858,9 @@ export extension class RoundingOptionsTimeUnit extends RoundingOptions<TimeUnit>
       let r0 = __RoundingOptions_unit7((this as externref));
       return (if (r0 == 0) none else some<PluralizeTimeUnit>(r0 as PluralizeTimeUnit));
     }
-    set(value) {
-      __RoundingOptions_unit8((this as externref), (if (value is Some<PluralizeTimeUnit>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeTimeUnit): void {
+    __RoundingOptions_unit8((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new4());
 }
@@ -907,9 +907,9 @@ export extension class RoundingOptionsYearOrMonth extends RoundingOptions<YearOr
       let r0 = __RoundingOptions_unit9((this as externref));
       return (if (r0 == 0) none else some<PluralizeYearOrMonth>(r0 as PluralizeYearOrMonth));
     }
-    set(value) {
-      __RoundingOptions_unit10((this as externref), (if (value is Some<PluralizeYearOrMonth>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeYearOrMonth): void {
+    __RoundingOptions_unit10((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new5());
 }
@@ -956,9 +956,9 @@ export extension class RoundingOptionsHour extends RoundingOptions<Hour> {
       let r0 = __RoundingOptions_unit11((this as externref));
       return (if (r0 == 0) none else some<PluralizeHour>(r0 as PluralizeHour));
     }
-    set(value) {
-      __RoundingOptions_unit12((this as externref), (if (value is Some<PluralizeHour>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeHour): void {
+    __RoundingOptions_unit12((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new6());
 }
@@ -1005,9 +1005,9 @@ export extension class RoundingOptionsDayOrTimeUnit extends RoundingOptions<DayO
       let r0 = __RoundingOptions_unit13((this as externref));
       return (if (r0 == 0) none else some<PluralizeDayOrTimeUnit>(r0 as PluralizeDayOrTimeUnit));
     }
-    set(value) {
-      __RoundingOptions_unit14((this as externref), (if (value is Some<PluralizeDayOrTimeUnit>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeDayOrTimeUnit): void {
+    __RoundingOptions_unit14((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new7());
 }
@@ -1054,9 +1054,9 @@ export extension class RoundingOptionsMonthOrDay extends RoundingOptions<MonthOr
       let r0 = __RoundingOptions_unit15((this as externref));
       return (if (r0 == 0) none else some<PluralizeMonthOrDay>(r0 as PluralizeMonthOrDay));
     }
-    set(value) {
-      __RoundingOptions_unit16((this as externref), (if (value is Some<PluralizeMonthOrDay>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeMonthOrDay): void {
+    __RoundingOptions_unit16((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new8());
 }
@@ -1103,9 +1103,9 @@ export extension class RoundingOptionsHourOrMinute extends RoundingOptions<HourO
       let r0 = __RoundingOptions_unit17((this as externref));
       return (if (r0 == 0) none else some<PluralizeHourOrMinute>(r0 as PluralizeHourOrMinute));
     }
-    set(value) {
-      __RoundingOptions_unit18((this as externref), (if (value is Some<PluralizeHourOrMinute>) (value.value as i32) else 0));
-    }
+  }
+  setUnit(value: PluralizeHourOrMinute): void {
+    __RoundingOptions_unit18((this as externref), value);
   }
   new() : super.__wrap(__RoundingOptions_new9());
 }
@@ -1579,8 +1579,8 @@ declare function __RoundingOptions_plural2(p0: externref, p1: Plural): void;
 @external("tw:js/global", "RoundingOptions#get:unit<DateUnitOrTimeUnit>()", "tw")
 declare function __RoundingOptions_unit(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DateUnitOrTimeUnit>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit2(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<DateUnitOrTimeUnit>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit2(p0: externref, p1: Pluralize): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<DateUnitOrTimeUnit>()", "tw")
 declare function __RoundingOptions_largestUnit(p0: externref): i32;
@@ -1612,8 +1612,8 @@ declare function __RoundingOptions_plural4(p0: externref, p1: PluralExcludeTimeU
 @external("tw:js/global", "RoundingOptions#get:unit<ExcludeTimeUnitHour>()", "tw")
 declare function __RoundingOptions_unit3(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<ExcludeTimeUnitHour>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit4(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<ExcludeTimeUnitHour>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit4(p0: externref, p1: PluralizeExcludeTimeUnitHour): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<ExcludeTimeUnitHour>()", "tw")
 declare function __RoundingOptions_largestUnit3(p0: externref): i32;
@@ -1645,8 +1645,8 @@ declare function __RoundingOptions_plural6(p0: externref, p1: PluralDateUnit): v
 @external("tw:js/global", "RoundingOptions#get:unit<DateUnit>()", "tw")
 declare function __RoundingOptions_unit5(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DateUnit>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit6(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<DateUnit>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit6(p0: externref, p1: PluralizeDateUnit): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<DateUnit>()", "tw")
 declare function __RoundingOptions_largestUnit5(p0: externref): i32;
@@ -1678,8 +1678,8 @@ declare function __RoundingOptions_plural8(p0: externref, p1: PluralTimeUnit): v
 @external("tw:js/global", "RoundingOptions#get:unit<TimeUnit>()", "tw")
 declare function __RoundingOptions_unit7(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<TimeUnit>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit8(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<TimeUnit>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit8(p0: externref, p1: PluralizeTimeUnit): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<TimeUnit>()", "tw")
 declare function __RoundingOptions_largestUnit7(p0: externref): i32;
@@ -1711,8 +1711,8 @@ declare function __RoundingOptions_plural10(p0: externref, p1: PluralYearOrMonth
 @external("tw:js/global", "RoundingOptions#get:unit<YearOrMonth>()", "tw")
 declare function __RoundingOptions_unit9(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<YearOrMonth>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit10(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<YearOrMonth>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit10(p0: externref, p1: PluralizeYearOrMonth): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<YearOrMonth>()", "tw")
 declare function __RoundingOptions_largestUnit9(p0: externref): i32;
@@ -1744,8 +1744,8 @@ declare function __RoundingOptions_plural12(p0: externref, p1: PluralHour): void
 @external("tw:js/global", "RoundingOptions#get:unit<Hour>()", "tw")
 declare function __RoundingOptions_unit11(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<Hour>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit12(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<Hour>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit12(p0: externref, p1: PluralizeHour): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<Hour>()", "tw")
 declare function __RoundingOptions_largestUnit11(p0: externref): i32;
@@ -1777,8 +1777,8 @@ declare function __RoundingOptions_plural14(p0: externref, p1: PluralDayOrTimeUn
 @external("tw:js/global", "RoundingOptions#get:unit<DayOrTimeUnit>()", "tw")
 declare function __RoundingOptions_unit13(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DayOrTimeUnit>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit14(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<DayOrTimeUnit>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit14(p0: externref, p1: PluralizeDayOrTimeUnit): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<DayOrTimeUnit>()", "tw")
 declare function __RoundingOptions_largestUnit13(p0: externref): i32;
@@ -1810,8 +1810,8 @@ declare function __RoundingOptions_plural16(p0: externref, p1: PluralMonthOrDay)
 @external("tw:js/global", "RoundingOptions#get:unit<MonthOrDay>()", "tw")
 declare function __RoundingOptions_unit15(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<MonthOrDay>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit16(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<MonthOrDay>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit16(p0: externref, p1: PluralizeMonthOrDay): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<MonthOrDay>()", "tw")
 declare function __RoundingOptions_largestUnit15(p0: externref): i32;
@@ -1843,8 +1843,8 @@ declare function __RoundingOptions_plural18(p0: externref, p1: PluralHourOrMinut
 @external("tw:js/global", "RoundingOptions#get:unit<HourOrMinute>()", "tw")
 declare function __RoundingOptions_unit17(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<HourOrMinute>(PluralizeUnits!)", "tw")
-declare function __RoundingOptions_unit18(p0: externref, p1: i32): void;
+@external("tw:js/global", "RoundingOptions#set:unit<HourOrMinute>(PluralizeUnits)", "tw")
+declare function __RoundingOptions_unit18(p0: externref, p1: PluralizeHourOrMinute): void;
 
 @external("tw:js/global", "RoundingOptions#get:largestUnit<HourOrMinute>()", "tw")
 declare function __RoundingOptions_largestUnit17(p0: externref): i32;

@@ -59,14 +59,15 @@ fun <Units : JsAny?> RoundingOptions<Units>.setPlural(value: Plural) {
     fixtures.generics.flat.RoundingOptions_set_plural_PluralUnits(this, value.index)
 }
 
-var <Units : JsAny?> RoundingOptions<Units>.unit: Pluralize?
+val <Units : JsAny?> RoundingOptions<Units>.unit: Pluralize?
     get() {
         val r0 = fixtures.generics.flat.RoundingOptions_get_unit(this)
         return (if (r0 == 0) null else Pluralize.fromIndex(r0))
     }
-    set(value) {
-        fixtures.generics.flat.RoundingOptions_set_unit_PluralizeUnits(this, (value?.index ?: 0))
-    }
+
+fun <Units : JsAny?> RoundingOptions<Units>.setUnit(value: Pluralize) {
+    fixtures.generics.flat.RoundingOptions_set_unit_PluralizeUnits(this, value.index)
+}
 
 val <Units : JsAny?> RoundingOptions<Units>.largestUnit: LargestUnitDateUnitOrTimeUnit?
     get() {

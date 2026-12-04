@@ -171,13 +171,13 @@ external fun RequestInit_get_method(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun RequestInit_set_method_str(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global RequestInit#set:signal(AbortSignal!) */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun RequestInit_set_signal_AbortSignal(p0: JsAny?, p1: JsAny?)
-
 /** tw:js/global RequestInit#get:signal() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun RequestInit_get_signal(p0: JsAny?): JsAny?
+
+/** tw:js/global RequestInit#set:signal(AbortSignal) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun RequestInit_set_signal_AbortSignal(p0: JsAny?, p1: JsAny?)
 
 /** tw:future get<str> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

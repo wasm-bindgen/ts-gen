@@ -182,6 +182,7 @@ pub(crate) fn optional_methods_as_properties(gctx: &mut GlobalContext) {
                 scope,
                 js_name: m.js_name.clone(),
                 type_ref,
+                optional: true,
                 doc: None,
                 slice_mode: None,
             }));

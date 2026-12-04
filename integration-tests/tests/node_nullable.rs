@@ -3,10 +3,11 @@
 // `null` and `undefined` reach a Node-style module as distinct values: a
 // default initializer fires on `undefined`, `=== null` is checked. Writes
 // send `null` through their own `_with_null` variant, and omission sends no
-// argument. Reads, an awaited value included, are `Option<T>`: a received
-// `null` is `None` like a received `undefined`. `T | null | undefined` is
-// the IR's `T?`, writing `undefined`; `node_nullable_strict` keeps its
-// three states.
+// argument, as not calling an optional property's setter sets nothing: it
+// has no `null` arm. Reads, an awaited value included, are `Option<T>`: a
+// received `null` is `None` like a received `undefined`. `T | null |
+// undefined` is the IR's `T?`, writing `undefined`; `node_nullable_strict`
+// keeps its three states.
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::node_nullable::*;
@@ -70,17 +71,14 @@ fn optional_nullable_field_reads_either_empty_as_none() {
 }
 
 #[wasm_bindgen_test]
-fn optional_nullable_field_setter_assigns_null_or_a_value() {
+fn optional_nullable_field_setter_assigns_a_value_or_is_not_called() {
     assert_eq!(configure(&Options::new()), "no label key");
-    assert_eq!(
-        configure(&Options::builder().label_with_null().build()),
-        "unlabelled"
-    );
     assert_eq!(configure(&Options::builder().label("x").build()), "label:x");
     let options = Options::new();
-    options.set_label_with_null();
-    assert_eq!(configure(&options), "unlabelled");
     assert_eq!(options.label(), None);
+    options.set_label("x");
+    assert_eq!(configure(&options), "label:x");
+    assert_eq!(options.label(), Some("x".to_string()));
 }
 
 #[wasm_bindgen_test]

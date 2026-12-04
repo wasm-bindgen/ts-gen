@@ -63,7 +63,7 @@ interface Filter {
   @js(object)
   new();
   get eq(): ExcludeScalarStringArray?;
-  set eq(value: union ExcludeScalarStringArray!);
+  set eq(value: union ExcludeScalarStringArray);
   get ne(): ExcludeScalarStringArray?;
   set ne(value: union ExcludeScalarStringArray);
 }

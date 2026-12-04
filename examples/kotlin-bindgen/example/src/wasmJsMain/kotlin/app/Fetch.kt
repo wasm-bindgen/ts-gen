@@ -13,14 +13,14 @@ suspend fun subrequests(env: Env): Response {
     val init = RequestInit<RequestInitCfProperties>().apply {
         setMethod("POST")
         setHeaders(Headers().apply { set("content-type", "text/plain") })
-        body = BodyInit.Str("ping")
+        setBody(BodyInit.Str("ping"))
         setCache(NoStoreOrNoCache.NoStore)
     }
     val posted = fetch("http://backend/post", init).await()
 
     // A caller's own signal is kept: the bridge joins it with the one it
     // aborts on a cancel, so the timeout still rejects the future.
-    val timed = RequestInit<RequestInitCfProperties>().apply { signal = AbortSignalStatic.timeout(50.0) }
+    val timed = RequestInit<RequestInitCfProperties>().apply { setSignal(AbortSignalStatic.timeout(50.0)) }
     val timeout = try {
         fetch("http://backend/slow", timed).await()
         "nothing"

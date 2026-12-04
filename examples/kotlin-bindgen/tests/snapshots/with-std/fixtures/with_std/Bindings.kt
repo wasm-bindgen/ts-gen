@@ -75,16 +75,20 @@ fun FormatSettings.setRequired(value: LocalesArgument) {
 fun FormatSettings.setRequired(value: String) = setRequired(LocalesArgument.Str(value))
 fun FormatSettings.setRequired(value: List<String>) = setRequired(LocalesArgument.StrArray(value))
 
-var FormatSettings.nullable: LocalesArgument?
+val FormatSettings.nullable: LocalesArgument?
     get() {
         val r0 = fixtures.with_std.flat.FormatSettings_get_nullable(this)
         val s1 = fixtures.with_std.flat.ret_externref()
         return decodeLocalesArgument(r0, s1)
     }
-    set(value) {
-        val w2 = encodeLocalesArgument(value)
-        fixtures.with_std.flat.FormatSettings_set_nullable_Intl_LocalesArgument(this, w2.arm, w2.s0)
-    }
+
+fun FormatSettings.setNullable(value: LocalesArgument) {
+    val w0 = encodeLocalesArgument(value)
+    fixtures.with_std.flat.FormatSettings_set_nullable_Intl_LocalesArgument(this, w0.arm, w0.s0)
+}
+
+fun FormatSettings.setNullable(value: String) = setNullable(LocalesArgument.Str(value))
+fun FormatSettings.setNullable(value: List<String>) = setNullable(LocalesArgument.StrArray(value))
 
 external interface Store<Env : JsAny?> : JsAny
 

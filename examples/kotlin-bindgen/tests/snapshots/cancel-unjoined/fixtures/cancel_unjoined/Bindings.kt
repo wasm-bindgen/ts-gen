@@ -39,14 +39,15 @@ fun RequestInit.setMethod(value: String) {
     fixtures.cancel_unjoined.flat.RequestInit_set_method_str(this, value.toJsString())
 }
 
-var RequestInit.signal: AbortSignal?
+val RequestInit.signal: AbortSignal?
     get() {
         val r0 = fixtures.cancel_unjoined.flat.RequestInit_get_signal(this)
         return r0?.unsafeCast<AbortSignal>()
     }
-    set(value) {
-        fixtures.cancel_unjoined.flat.RequestInit_set_signal_AbortSignal(this, value)
-    }
+
+fun RequestInit.setSignal(value: AbortSignal) {
+    fixtures.cancel_unjoined.flat.RequestInit_set_signal_AbortSignal(this, value)
+}
 
 fun AbortController(): AbortController {
     val r2 = try { fixtures.cancel_unjoined.flat.AbortController_new() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }

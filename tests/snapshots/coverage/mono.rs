@@ -598,8 +598,6 @@ extern "C" {
     pub fn set_body(this: &FetchOptions, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "body")]
     pub fn set_body_with_array_buffer(this: &FetchOptions, val: &ArrayBuffer);
-    #[wasm_bindgen(method, setter, js_name = "body")]
-    fn __set_body_with_null(this: &FetchOptions, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
     pub fn redirect(this: &FetchOptions) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "redirect")]
@@ -610,11 +608,6 @@ extern "C" {
     pub fn signal(this: &FetchOptions) -> Option<AbortSignal>;
     #[wasm_bindgen(method, setter)]
     pub fn set_signal(this: &FetchOptions, val: &AbortSignal);
-}
-impl FetchOptions {
-    pub fn set_body_with_null(&self) {
-        self.__set_body_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
 }
 impl FetchOptions {
     pub fn new() -> FetchOptions {
@@ -653,10 +646,6 @@ impl FetchOptionsBuilder {
     }
     pub fn body_with_array_buffer(self, val: &ArrayBuffer) -> Self {
         self.inner.set_body_with_array_buffer(val);
-        self
-    }
-    pub fn body_with_null(self) -> Self {
-        self.inner.set_body_with_null();
         self
     }
     pub fn redirect(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {

@@ -553,6 +553,7 @@ impl Lowerer<'_> {
             Member::Setter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
+                s.optional,
                 names::doc(&s.doc),
                 false,
                 &cx.at(s.scope),
@@ -560,6 +561,7 @@ impl Lowerer<'_> {
             Member::StaticSetter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
+                s.optional,
                 names::doc(&s.doc),
                 true,
                 &cx.at(s.scope),
@@ -718,13 +720,14 @@ impl Lowerer<'_> {
         })
     }
 
-    /// A setter per value arm. `undefined` alone is expressed by not
-    /// setting. An export receives either absence from JS, so its value
-    /// arms are plain `T?`.
+    /// A setter per value arm. `undefined` is expressed by not setting,
+    /// as an omittable parameter's is by leaving it out. An export
+    /// receives either absence from JS, so its value arms are plain `T?`.
     fn setter(
         &mut self,
         js: &str,
         ty: &TypeRef,
+        optional: bool,
         doc: Option<String>,
         is_static: bool,
         cx: &Tcx,
@@ -733,6 +736,8 @@ impl Lowerer<'_> {
         let (mut arms, union) = self.arms(ty, &cx);
         if cx.export {
             arms = fold_absent(arms, true);
+        } else if optional || arms.iter().any(|a| matches!(a, Arm::Undefined)) {
+            omit_undefined(&mut arms, self.opts.strict_nullable);
         }
         let mut out = Vec::new();
         for arm in arms {
@@ -855,7 +860,7 @@ impl Lowerer<'_> {
             .into_iter()
             .collect();
         if !v.is_const {
-            out.extend(self.setter(&v.js_name, &v.type_ref, None, is_static, &cx));
+            out.extend(self.setter(&v.js_name, &v.type_ref, false, None, is_static, &cx));
         }
         out
     }
@@ -1807,18 +1812,7 @@ impl Lowerer<'_> {
                         _ => a.push(Arm::Undefined),
                     }
                 } else if absent && omittable[i] && !cx.export {
-                    // Omitting the argument is its `undefined`, so a value
-                    // arm keeps only the `null` that's left: none by
-                    // default, as for `T | undefined`, and `T!` under
-                    // `--strict-nullable`.
-                    if let Some(Arm::Value(t)) = a.iter_mut().find(|a| matches!(a, Arm::Value(_))) {
-                        let (v, undefined, null) =
-                            split_empties(std::mem::replace(t, abi::Type::Unit));
-                        *t = match (undefined || null) && self.opts.strict_nullable {
-                            true => abi::Type::optional(v, true),
-                            false => v,
-                        };
-                    }
+                    omit_undefined(&mut a, self.opts.strict_nullable);
                 }
                 if a.is_empty() {
                     a.push(Arm::Undefined);
@@ -2010,6 +2004,20 @@ fn absent_arms(mut arms: Vec<Arm>, null: bool, undefined: bool, strict: bool) ->
         arms.push(Arm::Undefined);
     }
     arms
+}
+
+/// The arms of a write that says `undefined` by not being made: an
+/// omitted argument, a setter not called. The value arm carrying the
+/// empties keeps only the `null` that's left: none by default, as for
+/// `T | undefined`, and `T!` under `--strict-nullable`.
+fn omit_undefined(arms: &mut [Arm], strict: bool) {
+    if let Some(Arm::Value(t)) = arms.iter_mut().find(|a| matches!(a, Arm::Value(_))) {
+        let (v, undefined, null) = split_empties(std::mem::replace(t, abi::Type::Unit));
+        *t = match (undefined || null) && strict {
+            true => abi::Type::optional(v, true),
+            false => v,
+        };
+    }
 }
 
 /// Members keyed by a well-known symbol (`[Symbol.iterator]`) take its

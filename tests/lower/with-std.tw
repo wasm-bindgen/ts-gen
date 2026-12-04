@@ -34,7 +34,7 @@ interface FormatSettings {
   get required(): Intl.LocalesArgument?;
   set required(value: union Intl.LocalesArgument);
   get nullable(): Intl.LocalesArgument?;
-  set nullable(value: union Intl.LocalesArgument?);
+  set nullable(value: union Intl.LocalesArgument);
 }
 
 display(style: Intl.NumberFormatOptionsCompactDisplay) throws;

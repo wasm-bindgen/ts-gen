@@ -2393,6 +2393,7 @@ fn props_to_members(props: &[Prop], scope: ScopeId) -> Vec<Member> {
                 scope,
                 js_name: p.js_name.clone(),
                 type_ref: p.type_ref.clone(),
+                optional: p.optional,
                 doc: None,
                 slice_mode: None,
             }));

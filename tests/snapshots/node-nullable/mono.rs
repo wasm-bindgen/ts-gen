@@ -17,13 +17,6 @@ extern "C" {
     pub fn label_js_string(this: &Options) -> Option<JsString>;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Options, val: impl ::wasm_bindgen::JsStringLike);
-    #[wasm_bindgen(method, setter, js_name = "label")]
-    fn __set_label_with_null(this: &Options, val: &::wasm_bindgen::JsValue);
-}
-impl Options {
-    pub fn set_label_with_null(&self) {
-        self.__set_label_with_null(&::wasm_bindgen::JsValue::NULL)
-    }
 }
 impl Options {
     pub fn new() -> Options {
@@ -46,10 +39,6 @@ pub struct OptionsBuilder {
 impl OptionsBuilder {
     pub fn label(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_label(val);
-        self
-    }
-    pub fn label_with_null(self) -> Self {
-        self.inner.set_label_with_null();
         self
     }
     pub fn build(self) -> Options {

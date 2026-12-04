@@ -50,6 +50,29 @@ leadAny(a: Any) throws;
 leadAny(a: Any?, b: f64) throws;
 listen(cb: fn(str?!, Any?)) throws;
 
+interface Props {
+  @js(object)
+  new();
+  get opt(): Signal?;
+  set opt(value: Signal);
+  get optNull(): Signal?!;
+  set optNull(value: Signal!);
+  get optUndef(): Signal?;
+  set optUndef(value: Signal);
+  get optBoth(): Signal?!;
+  set optBoth(value: Signal!);
+  get reqNull(): Signal!;
+  set reqNull(value: Signal!);
+  get reqUndef(): Signal?;
+  set reqUndef(value: Signal);
+  get reqBoth(): Signal?!;
+  set reqBoth(value: Signal!);
+  get aliased(): Signal?!;
+  set aliased(value: Signal!);
+  get generic(): Signal?!;
+  set generic(value: Signal!);
+}
+
 interface Record<V> {
   @js(index)
   at(key: str): V?;

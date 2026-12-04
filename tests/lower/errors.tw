@@ -66,7 +66,7 @@ interface RequestInit {
   get method(): str?;
   set method(value: str);
   get signal(): AbortSignal?;
-  set signal(value: AbortSignal!);
+  set signal(value: AbortSignal);
 }
 
 @js(args = (input, init? { signal = ctl.signal }), let init = RequestInit.new(), let ctl = AbortController.new(), cancel = ctl.abort)

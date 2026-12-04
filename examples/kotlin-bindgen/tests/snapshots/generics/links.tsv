@@ -15,7 +15,7 @@ js_code	fixtures.generics.flat.RoundingOptions_set_smallestUnit_Units	tw:js/glob
 js_code	fixtures.generics.flat.RoundingOptions_get_plural	tw:js/global	RoundingOptions#get:plural()
 js_code	fixtures.generics.flat.RoundingOptions_set_plural_PluralUnits	tw:js/global	RoundingOptions#set:plural(PluralUnits)
 js_code	fixtures.generics.flat.RoundingOptions_get_unit	tw:js/global	RoundingOptions#get:unit()
-js_code	fixtures.generics.flat.RoundingOptions_set_unit_PluralizeUnits	tw:js/global	RoundingOptions#set:unit(PluralizeUnits!)
+js_code	fixtures.generics.flat.RoundingOptions_set_unit_PluralizeUnits	tw:js/global	RoundingOptions#set:unit(PluralizeUnits)
 js_code	fixtures.generics.flat.RoundingOptions_get_largestUnit	tw:js/global	RoundingOptions#get:largestUnit()
 js_code	fixtures.generics.flat.RoundingOptions_set_largestUnit_LargestUnit	tw:js/global	RoundingOptions#set:largestUnit(LargestUnit)
 js_code	fixtures.generics.flat.TimeOptions_new	tw:js/global	TimeOptions.new()

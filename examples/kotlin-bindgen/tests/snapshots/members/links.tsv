@@ -10,7 +10,7 @@ js_code	fixtures.members.flat.Counter_set_maybe_str	tw:js/global	Counter#set:may
 js_code	fixtures.members.flat.Counter_get_missing	tw:js/global	Counter#get:missing()
 js_code	fixtures.members.flat.Counter_set_missing_str	tw:js/global	Counter#set:missing(str)
 js_code	fixtures.members.flat.Counter_get_either	tw:js/global	Counter#get:either()
-js_code	fixtures.members.flat.Counter_set_either_str	tw:js/global	Counter#set:either(str?)
+js_code	fixtures.members.flat.Counter_set_either_str	tw:js/global	Counter#set:either(str)
 js_code	fixtures.members.flat.Counter_get_handler	tw:js/global	Counter#get:handler()
 js_code	fixtures.members.flat.Counter_set_handler_Any	tw:js/global	Counter#set:handler(Any)
 js_code	fixtures.members.flat.Counter_get_zero	tw:js/global	Counter.get:zero()
@@ -28,7 +28,7 @@ js_code	fixtures.members.flat.Options_get_retries	tw:js/global	Options#get:retri
 js_code	fixtures.members.flat.ret_f64	tw:ret	f64
 js_code	fixtures.members.flat.Options_set_retries_f64	tw:js/global	Options#set:retries(f64)
 js_code	fixtures.members.flat.Options_get_signal	tw:js/global	Options#get:signal()
-js_code	fixtures.members.flat.Options_set_signal_AbortSignal	tw:js/global	Options#set:signal(AbortSignal!)
+js_code	fixtures.members.flat.Options_set_signal_AbortSignal	tw:js/global	Options#set:signal(AbortSignal)
 js_code	fixtures.members.flat.Bag_at_str	tw:js/global	Bag#at(str)
 js_code	fixtures.members.flat.Bag_setAt_str_f64	tw:js/global	Bag#setAt(str,f64)
 js_code	fixtures.members.flat.configure_Options	tw:js/global	configure(Options)

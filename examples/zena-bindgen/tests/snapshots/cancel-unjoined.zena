@@ -340,9 +340,9 @@ export extension class RequestInit on externref {
     get {
       return __RequestInit_signal((this as externref));
     }
-    set(value) {
-      __RequestInit_signal2((this as externref), value);
-    }
+  }
+  setSignal(value: AbortSignal): void {
+    __RequestInit_signal2((this as externref), value);
   }
   new() : super(__RequestInit_new());
 }
@@ -374,8 +374,8 @@ declare function __RequestInit_method2(p0: externref, p1: String): void;
 @external("tw:js/global", "RequestInit#get:signal()", "tw")
 declare function __RequestInit_signal(p0: externref): AbortSignal | null;
 
-@external("tw:js/global", "RequestInit#set:signal(AbortSignal!)", "tw")
-declare function __RequestInit_signal2(p0: externref, p1: AbortSignal | null): void;
+@external("tw:js/global", "RequestInit#set:signal(AbortSignal)", "tw")
+declare function __RequestInit_signal2(p0: externref, p1: AbortSignal): void;
 
 @external("tw:js/global", "fetch(str)", "tw")
 declare function __fetch(p0: String): externref;

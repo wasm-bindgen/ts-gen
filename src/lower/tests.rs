@@ -1,8 +1,20 @@
-use super::{lower, lower_with, Lowered, Options};
+use super::{lower_with, Lowered, Options};
 
 fn ir(src: &str) -> String {
+    ir_with(src, &Options::default())
+}
+
+fn strict_ir(src: &str) -> String {
+    let opts = Options {
+        strict_nullable: true,
+        ..Default::default()
+    };
+    ir_with(src, &opts)
+}
+
+fn ir_with(src: &str, opts: &Options) -> String {
     let (module, gctx) = crate::parse_source(src, None).unwrap();
-    printed(&lower(&module, &gctx))
+    printed(&lower_with(&module, &gctx, opts))
 }
 
 /// The IR of `src` with the exports of a `--provides` file, `provides`.
@@ -346,4 +358,156 @@ declare module "m" { const _hidden: never; export { _hidden as shown }; }
         (Some("m"), String::new(), Some("_hidden")),
     ];
     assert_eq!(found, expected);
+}
+
+/// The member lines of `text` naming `name`, as `get …; set …;`.
+fn accessors(text: &str, name: &str) -> String {
+    let lines: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| {
+            l.starts_with(&format!("get {name}(")) || l.starts_with(&format!("set {name}("))
+        })
+        .collect();
+    lines.join(" ")
+}
+
+const PROPERTY_EMPTIES: &str = r#"
+declare class A {}
+interface P {
+  opt?: A;
+  optNull?: A | null;
+  optUndef?: A | undefined;
+  optBoth?: A | null | undefined;
+  reqNull: A | null;
+  reqUndef: A | undefined;
+  reqBoth: A | null | undefined;
+}
+"#;
+
+#[test]
+fn a_setter_is_not_called_for_undefined() {
+    let text = ir(PROPERTY_EMPTIES);
+    for (name, get, set) in [
+        ("opt", "A?", "A"),
+        ("optNull", "A?", "A"),
+        ("optUndef", "A?", "A"),
+        ("optBoth", "A?", "A"),
+        ("reqNull", "A!", "A!"),
+        ("reqUndef", "A?", "A"),
+        ("reqBoth", "A?", "A"),
+    ] {
+        assert_eq!(
+            accessors(&text, name),
+            format!("get {name}(): {get}; set {name}(value: {set});"),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn a_strict_setter_keeps_null() {
+    let text = strict_ir(PROPERTY_EMPTIES);
+    for (name, get, set) in [
+        ("opt", "A?", "A"),
+        ("optNull", "A?!", "A!"),
+        ("optUndef", "A?", "A"),
+        ("optBoth", "A?!", "A!"),
+        ("reqNull", "A!", "A!"),
+        ("reqUndef", "A?", "A"),
+        ("reqBoth", "A?!", "A!"),
+    ] {
+        assert_eq!(
+            accessors(&text, name),
+            format!("get {name}(): {get}; set {name}(value: {set});"),
+            "{text}"
+        );
+    }
+}
+
+/// A property is set as a trailing parameter of its type is passed.
+#[test]
+fn a_setter_takes_what_an_omittable_parameter_does() {
+    let src = r#"
+declare class WebSocket {}
+declare class CSSNumericValue {}
+type CSSNumberish = number | CSSNumericValue;
+type Nullable<T> = T | null;
+type MaybeSocket = WebSocket | null;
+interface ResponseInit {
+  webSocket?: WebSocket | null;
+  aliased?: MaybeSocket;
+  generic?: Nullable<WebSocket>;
+  both: MaybeSocket | undefined;
+  static?: null;
+}
+interface AnimationPlaybackEventInit {
+  currentTime?: CSSNumberish | null;
+}
+declare class Holder {
+  static shared?: WebSocket | null;
+}
+declare function webSocket(value?: WebSocket | null): void;
+declare function aliased(value?: MaybeSocket): void;
+declare function generic(value?: Nullable<WebSocket>): void;
+declare function both(value: MaybeSocket | undefined): void;
+declare function currentTime(value?: CSSNumberish | null): void;
+"#;
+    for (strict, socket, numberish) in [
+        (false, "WebSocket", "union CSSNumberish"),
+        (true, "WebSocket!", "union CSSNumberish!"),
+    ] {
+        let text = match strict {
+            true => strict_ir(src),
+            false => ir(src),
+        };
+        for name in ["webSocket", "aliased", "generic", "both"] {
+            assert!(
+                text.contains(&format!("set {name}(value: {socket});")),
+                "{name}\n{text}"
+            );
+            assert!(
+                text.contains(&format!("\n{name}(value: {socket}) throws;")),
+                "{name}\n{text}"
+            );
+        }
+        assert!(
+            text.contains(&format!("static set shared(value: {socket});")),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("set currentTime(value: {numberish});")),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("\ncurrentTime(value: {numberish}) throws;")),
+            "{text}"
+        );
+        // `null` alone is still its own arm.
+        assert!(
+            text.contains("@js(args = (null))\n  set static();"),
+            "{text}"
+        );
+    }
+}
+
+/// A union's branch requiring `null` is written it, where every branch
+/// leaving the property out lets not setting it stand for the empty.
+#[test]
+fn a_branch_requiring_null_keeps_its_setter() {
+    let src = r#"
+type Required = { kind: "image"; src?: string } | { kind: "blank"; src: null };
+type Optional = { kind: "image"; src?: string } | { kind: "blank"; src?: null };
+declare function cover(a: Required, b: Optional): void;
+"#;
+    for text in [ir(src), strict_ir(src)] {
+        let required = text.split("interface Optional").next().unwrap();
+        assert!(required.contains("set src(value: str!);"), "{text}");
+    }
+    let optional = |text: &str| text.split("interface Optional").nth(1).unwrap().to_string();
+    assert!(optional(&ir(src)).contains("set src(value: str);"), "{src}");
+    assert!(
+        optional(&strict_ir(src)).contains("set src(value: str!);"),
+        "{src}"
+    );
 }

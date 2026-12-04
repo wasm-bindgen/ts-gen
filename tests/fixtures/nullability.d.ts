@@ -5,8 +5,10 @@
 // `strict` snapshot's `T?!` (`Option<Nullable<T>>`); writes take
 // `null` as an arm of its own (`f(x)` and `f_with_null()`), and `undefined`
 // in an omittable parameter as omission (`f()`), or as `None` on its first
-// arm when a later argument follows it. The mono fixture shares this file,
-// so the names match across modes.
+// arm when a later argument follows it. A setter isn't called for
+// `undefined`, so an optional property's has a `null` arm only in the
+// `strict` snapshot. The mono fixture shares this file, so the names match
+// across modes.
 
 type MaybeStr = string | null;
 type OptStr = string | undefined;
@@ -26,6 +28,7 @@ export interface Settings {
   owner?: Registry | null;
   values?: number[] | null;
   key?: string | number | null;
+  requiredBoth: string | null | undefined;
 }
 
 export declare class Registry {

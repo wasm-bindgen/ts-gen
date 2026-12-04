@@ -7,7 +7,8 @@ use ts_gen_integration_tests::nullability::*;
 
 // This fixture has no backing JavaScript module, so it provides compile-only
 // coverage of each read carrier (`Option<T>` whichever empties a read admits)
-// and each write expansion, which keeps `null` as an arm of its own.
+// and each write expansion, which keeps `null` as an arm of its own. An
+// optional property's setter has none: not setting it is either empty.
 #[allow(dead_code)]
 fn nullability_signatures_compile(
     settings: &Settings,
@@ -22,27 +23,25 @@ fn nullability_signatures_compile(
     let _: Option<f64> = settings.limit();
     let _: Option<Vec<f64>> = settings.values();
     settings.set_both("x");
-    settings.set_both_with_null();
+    settings.set_aliased("x");
+    settings.set_required_both("x");
     settings.set_mode(Mode::Fast);
-    settings.set_mode_with_null();
     settings.set_limit(1.0);
-    settings.set_limit_with_null();
     settings.set_owner(registry_value);
-    settings.set_owner_with_null();
     settings.set_values(&[1.0]);
-    settings.set_values_with_null();
     settings.set_key("k");
     settings.set_key_with_f64(1.0);
-    settings.set_key_with_null();
+    settings.set_nullable("x");
+    settings.set_nullable_with_null();
     settings.set_explicit("x");
     settings.set_required("x");
     settings.set_empties_with_null();
     let _: Option<String> = settings.required();
-    let _: Settings = Settings::new_with_null(None, None);
-    let _: Settings = Settings::builder(Some("r"), "x", None)
+    let _: Settings = Settings::new_with_null(None, None, None);
+    let _: Settings = Settings::builder(Some("r"), "x", None, Some("b"))
         .explicit("e")
         .limit(1.0)
-        .owner_with_null()
+        .owner(registry_value)
         .key_with_f64(2.0)
         .build();
 
