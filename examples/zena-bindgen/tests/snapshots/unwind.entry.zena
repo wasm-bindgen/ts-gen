@@ -2,8 +2,8 @@
 // The IR's exports, under their keys, over the app's functions.
 
 import { Future } from 'zena:async';
-import { __tw_any_out, __tw_promise } from "./unwind.zena";
-import { after, anyNull, anyValue, before, mistypedValue, mistypedValueAs, nullValue, nullValueOf, optionalValue, optionalValueAs, optionalValueOf, sync, threeStates, typedAfter } from "./app.zena";
+import { ArrayBuffer, __tw_any_out, __tw_promise, __tw_promise_null } from "./unwind.zena";
+import { after, anyNull, anyValue, before, mistypedValue, mistypedValueAs, noAny, noNumber, noReference, nullAny, nullReference, nullReferenceAs, nullSettles, nullValue, nullValueOf, optionalValue, optionalValueAs, optionalValueOf, sync, threeStates, typedAfter } from "./app.zena";
 
 @export("sync()", "tw")
 export function __export_sync(): String {
@@ -68,6 +68,48 @@ export function __export_nullValue(): externref {
 @export("nullValueOf()", "tw")
 export function __export_nullValueOf(): externref {
   let result: Future<String> = nullValueOf();
+  return __tw_promise<String>(result);
+}
+
+@export("nullReference()", "tw")
+export function __export_nullReference(): externref {
+  let result: Future<String> = nullReference();
+  return __tw_promise<String>(result);
+}
+
+@export("nullReferenceAs()", "tw")
+export function __export_nullReferenceAs(): externref {
+  let result: Future<String> = nullReferenceAs();
+  return __tw_promise<String>(result);
+}
+
+@export("nullAny()", "tw")
+export function __export_nullAny(): externref {
+  let result: Future<String> = nullAny();
+  return __tw_promise<String>(result);
+}
+
+@export("noReference()", "tw")
+export function __export_noReference(): externref {
+  let result: Future<ArrayBuffer | null> = noReference();
+  return __tw_promise_null<ArrayBuffer | null, ArrayBuffer>(result);
+}
+
+@export("noNumber()", "tw")
+export function __export_noNumber(): externref {
+  let result: Future<Option<f64>> = noNumber();
+  return __tw_promise_null<Option<f64>, f64>(result);
+}
+
+@export("noAny()", "tw")
+export function __export_noAny(): externref {
+  let result: Future<externref | null> = noAny();
+  return __tw_promise_null<externref | null, externref>(result);
+}
+
+@export("nullSettles()", "tw")
+export function __export_nullSettles(): externref {
+  let result: Future<String> = nullSettles();
   return __tw_promise<String>(result);
 }
 

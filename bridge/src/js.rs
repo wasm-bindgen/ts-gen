@@ -247,6 +247,36 @@ fn typed_array(s: Scalar) -> &'static str {
     }
 }
 
+/// `v` as what a `T[]` copies from: its typed array, tested as one when
+/// checked, the bytes of a `buffer`, or the bigint itself.
+fn typed_check(r: &Repr, v: &str, m: Mode) -> String {
+    let what = js_str(&r.ty);
+    match &r.kind {
+        Kind::Vec { bigint: true, .. } if m.checked => format!("$bigint({v}, {what})"),
+        Kind::Vec { buffer: true, .. } => bytes_of(v, m.checked),
+        Kind::Vec {
+            elem,
+            bigint: false,
+            ..
+        } if m.checked => format!("$typed({v}, {}, {what})", typed_array(*elem)),
+        _ => v.to_string(),
+    }
+}
+
+/// `v` as the JS value of a `T[]`: a fresh typed array, so neither side
+/// sees the other's later writes (§12), or the bigint, a primitive.
+fn host_vec(r: &Repr, v: &str, m: Mode) -> String {
+    let check = typed_check(r, v, m);
+    match &r.kind {
+        Kind::Vec {
+            elem,
+            bigint: false,
+            ..
+        } => format!("{}.from({check})", typed_array(*elem)),
+        _ => check,
+    }
+}
+
 fn lift_scalar(s: Scalar, w: &str) -> String {
     match s {
         Scalar::Bool => format!("({w} !== 0)"),
@@ -1186,51 +1216,30 @@ impl<'a, 'b> Glue<'a, 'b> {
                 self.seq_lower(b, *nullable, s, v, e)
             }
             Kind::Vec {
+                carrier: Carrier::Host,
+                nullable,
+                ..
+            } => {
+                let e = host_vec(r, v, m);
+                vec![b.bind(if *nullable {
+                    format!("({v} == null ? null : {e})")
+                } else {
+                    e
+                })]
+            }
+            Kind::Vec {
                 carrier,
                 nullable,
                 bigint: true,
                 ..
             } => {
-                let check = if m.checked {
-                    format!("$bigint({v}, {what})")
-                } else {
-                    v.to_string()
-                };
-                if *carrier == Carrier::Host {
-                    return Ok(vec![b.bind(if *nullable {
-                        format!("({v} == null ? null : {check})")
-                    } else {
-                        check
-                    })]);
-                }
+                let check = typed_check(r, v, m);
                 let s = Space::of(*carrier);
                 let e = format!(
                     "$lowerVec({}, $bigLimbs({check}), BigUint64Array, {cx})",
                     s.js()
                 );
                 self.seq_lower(b, *nullable, s, v, e)
-            }
-            Kind::Vec {
-                elem,
-                carrier: Carrier::Host,
-                nullable,
-                buffer,
-                ..
-            } => {
-                let ta = typed_array(*elem);
-                let check = if *buffer {
-                    bytes_of(v, m.checked)
-                } else if m.checked {
-                    format!("$typed({v}, {ta}, {what})")
-                } else {
-                    v.to_string()
-                };
-                let e = format!("{ta}.from({check})");
-                vec![b.bind(if *nullable {
-                    format!("({v} == null ? null : {e})")
-                } else {
-                    e
-                })]
             }
             Kind::Array {
                 elem,
@@ -1248,18 +1257,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                 elem,
                 carrier,
                 nullable,
-                buffer,
                 ..
             } => {
                 let s = Space::of(*carrier);
                 let ta = typed_array(*elem);
-                let check = if *buffer {
-                    bytes_of(v, m.checked)
-                } else if m.checked {
-                    format!("$typed({v}, {ta}, {what})")
-                } else {
-                    v.to_string()
-                };
+                let check = typed_check(r, v, m);
                 let e = format!("$lowerVec({}, {check}, {ta}, {cx})", s.js());
                 self.seq_lower(b, *nullable, s, v, e)
             }
@@ -1468,46 +1470,165 @@ impl<'a, 'b> Glue<'a, 'b> {
         format!("({v} == null ? {null} : {e})")
     }
 
-    /// A JS array as a host `T[]`: a fresh array of its elements, each
-    /// tested against `T` when checked.
+    /// A JS array as a host `arr<T>`: a fresh array of the JS values of
+    /// `T` (§12).
     fn host_array(&mut self, elem: &Repr, m: Mode) -> Result<String> {
         let key = format!("ahost {} {:?}", m.key(), elem);
         let elem = elem.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
-            if !m.checked {
+            // Trusted, an element is the value it is, unless it holds an
+            // array of its own to copy.
+            if !m.checked && !holds_array(&elem) {
                 b.line("return v.slice();");
                 return Ok(b.finish(&format!("function {name}(v)")));
             }
-            let what = js_str(&format!("{}[]", elem.ty));
-            b.line(format!("$array(v, {what});"));
-            b.line("const out = new Array(v.length);");
-            b.open("for (let i = 0; i < v.length; i++) {");
-            b.line("const e = v[i];");
-            // Scalars and strings normalize as they validate.
-            let norm = |s: Scalar| lift_scalar(s, &lower_scalar(s, "e", m));
-            let none = if elem.js_null && m.checked {
-                "e === null"
+            let from = if m.checked {
+                let what = js_str(&format!("{}[]", elem.ty));
+                b.line(format!("$array(v, {what});"));
+                b.line("const out = new Array(v.length);");
+                "v"
             } else {
-                "e == null"
+                b.line("const out = v.slice();");
+                "out"
             };
-            match &elem.kind {
-                Kind::Scalar(s) => b.line(format!("out[i] = {};", norm(*s))),
-                Kind::NullScalar(s, _) => b.line(format!("out[i] = {none} ? e : {};", norm(*s))),
-                Kind::Str { nullable: true, .. } => {
-                    b.line(format!("out[i] = {none} ? e : $str(e);"))
-                }
-                Kind::Str { .. } => b.line("out[i] = $str(e);"),
-                _ => {
-                    let t = g.value_test(&elem, "e")?;
-                    if t != "true" {
-                        b.line(format!("if (!({t})) $fail({}, e);", js_str(&elem.ty)));
-                    }
-                    b.line("out[i] = e;");
-                }
-            }
+            b.open(format!("for (let i = 0; i < {from}.length; i++) {{"));
+            b.line(format!("const e = {from}[i];"));
+            let e = g.host_value(&mut b, &elem, "e", m)?;
+            b.line(format!("out[i] = {e};"));
             b.close("}");
             b.line("return out;");
+            Ok(b.finish(&format!("function {name}(v)")))
+        })
+    }
+
+    /// `v` (a plain name) as the JS value of `r` that a host array holds,
+    /// at any depth: tested against `r` when checked, with each array in
+    /// it a fresh copy, so the receiver owns the whole value (§12). An
+    /// empty stays the one it is.
+    fn host_value(&mut self, b: &mut Body, r: &Repr, v: &str, m: Mode) -> Result<String> {
+        if let Kind::Rec { .. } = r.kind {
+            return self.host_value(b, &self.l.rec(r)?, v, m);
+        }
+        let none = if r.js_null && m.checked {
+            format!("{v} === null")
+        } else {
+            format!("{v} == null")
+        };
+        let opt = |nullable: bool, e: String| match nullable {
+            true => format!("{none} ? {v} : {e}"),
+            false => e,
+        };
+        // Scalars and strings normalize as they validate.
+        let norm = |s: Scalar| lift_scalar(s, &lower_scalar(s, v, m));
+        Ok(match &r.kind {
+            Kind::Lit(l) => {
+                if m.checked || !m.trusted {
+                    let what = js_str(&r.ty);
+                    b.line(format!("if ({v} !== {}) $fail({what}, {v});", literal(l)));
+                }
+                v.to_string()
+            }
+            Kind::Scalar(s) if m.checked => norm(*s),
+            Kind::NullScalar(s, _) if m.checked => opt(true, norm(*s)),
+            Kind::Str { nullable, .. } if m.checked => opt(*nullable, format!("$str({v})")),
+            Kind::Vec {
+                nullable,
+                bigint: false,
+                ..
+            } => opt(*nullable, host_vec(r, v, m)),
+            Kind::Array { elem, nullable, .. } => {
+                let h = self.host_array(elem, m)?;
+                opt(*nullable, format!("{h}({v})"))
+            }
+            Kind::Tuple { nullable, .. } => {
+                let h = self.host_tuple(r, m)?;
+                opt(*nullable, format!("{h}({v})"))
+            }
+            Kind::Enum { layout, nullable } => match &layout.shape {
+                // A carrier enum is its carrier.
+                Shape::Carrier(c) if m.checked => opt(*nullable, norm(*c)),
+                // Trusted, an enum is dispatched only for an array to copy.
+                Shape::Payload { .. } if m.checked || holds_array(r) => {
+                    let h = self.enum_host(layout, m)?;
+                    if *nullable {
+                        let none = self.enum_none(r, layout, v, m)?;
+                        format!("{none} ? {v} : {h}({v})")
+                    } else {
+                        format!("{h}({v})")
+                    }
+                }
+                _ => self.host_tested(b, r, v, m)?,
+            },
+            _ => self.host_tested(b, r, v, m)?,
+        })
+    }
+
+    /// `v` itself, a value with nothing in it to convert, tested as `r`
+    /// when checked.
+    fn host_tested(&mut self, b: &mut Body, r: &Repr, v: &str, m: Mode) -> Result<String> {
+        if m.checked {
+            let t = self.value_test(r, v)?;
+            if t != "true" {
+                b.line(format!("if (!({t})) $fail({}, {v});", js_str(&r.ty)));
+            }
+        }
+        Ok(v.to_string())
+    }
+
+    /// A JS array as a tuple a host array holds: a fresh array of its
+    /// fields' JS values.
+    fn host_tuple(&mut self, r: &Repr, m: Mode) -> Result<String> {
+        let key = format!("thost {} {:?}", m.key(), r);
+        let r = r.clone();
+        self.helper(key, move |g, name| {
+            let Kind::Tuple { elems, .. } = &r.kind else {
+                unreachable!("a tuple");
+            };
+            let mut b = Body::default();
+            let v = g.host_fields(&mut b, elems, "v", &js_str(&r.ty), m)?;
+            b.line(format!("return {v};"));
+            Ok(b.finish(&format!("function {name}(v)")))
+        })
+    }
+
+    /// The fields of a tuple, or of an arm with several payloads, as a
+    /// fresh array of their JS values.
+    fn host_fields(
+        &mut self,
+        b: &mut Body,
+        fields: &[Repr],
+        v: &str,
+        what: &str,
+        m: Mode,
+    ) -> Result<String> {
+        if m.checked {
+            b.line(format!("$tuple({v}, {}, {what});", fields.len()));
+        }
+        let mut out = Vec::new();
+        for (i, f) in fields.iter().enumerate() {
+            let x = b.bind(format!("{v}[{i}]"));
+            out.push(self.host_value(b, f, &x, m)?);
+        }
+        Ok(format!("[{}]", out.join(", ")))
+    }
+
+    /// A payload enum's JS value in a host array: its arm's payload,
+    /// dispatched as `enum_lower` dispatches it. An arm a `@js` entry or
+    /// the `@fallback` takes is the value itself (§13).
+    fn enum_host(&mut self, e: &Rc<EnumLayout>, m: Mode) -> Result<String> {
+        let key = format!("ehost {} {}", m.key(), e.path);
+        let e = e.clone();
+        self.helper(key, move |g, name| {
+            let b = g.enum_dispatch(&e, |g, b, route| {
+                let a = Self::leaf(&e, route).1;
+                match a.payload.as_slice() {
+                    _ if a.fallback || !a.js.is_empty() => Ok("v".into()),
+                    [] => Ok("v".into()),
+                    [p] => g.host_value(b, p, "v", m),
+                    ps => g.host_fields(b, ps, "v", &js_str(&a.name), m),
+                }
+            })?;
             Ok(b.finish(&format!("function {name}(v)")))
         })
     }
@@ -1992,6 +2113,56 @@ impl<'a, 'b> Glue<'a, 'b> {
         Ok(format!("({})", alts.join(" || ")))
     }
 
+    /// The enum and arm a leaf's route ends at.
+    fn leaf<'e>(e: &'e EnumLayout, route: &[usize]) -> (&'e EnumLayout, &'e ArmLayout) {
+        let (last, nested) = route.split_last().expect("a route");
+        let mut x = e;
+        for &i in nested {
+            x = Self::nested(&x.arms[i]).expect("a nested arm");
+        }
+        (x, &x.arms[*last])
+    }
+
+    /// The body of a helper dispatching `v` to its arm of `e` (§8):
+    /// literals are tested before any other arm, and the `@fallback`
+    /// takes what's left. `arm` writes the conversion of the arm a route
+    /// ends at, and gives what the helper returns for it.
+    fn enum_dispatch(
+        &mut self,
+        e: &EnumLayout,
+        mut arm: impl FnMut(&mut Self, &mut Body, &[usize]) -> Result<String>,
+    ) -> Result<Body> {
+        let mut b = Body::default();
+        let leaves = self.leaves(e, &mut Vec::new())?;
+        let (lits, rest): (Vec<&Leaf>, Vec<&Leaf>) = leaves.iter().partition(|l| {
+            let a = Self::leaf(e, &l.route).1;
+            a.js.iter().any(|j| matches!(j, JsEntry::Literal(_)))
+        });
+        for l in lits.into_iter().chain(rest) {
+            let (x, a) = Self::leaf(e, &l.route);
+            let test = if a.fallback {
+                None
+            } else {
+                match self.arm_test(x, a, "v")? {
+                    t if t == "false" => continue,
+                    t => Some(t),
+                }
+            };
+            b.open(match &test {
+                Some(t) => format!("if ({t}) {{"),
+                None => "{".into(),
+            });
+            let r = arm(self, &mut b, &l.route)?;
+            b.line(format!("return {r};"));
+            b.close("}");
+            if test.is_none() {
+                return Ok(b);
+            }
+        }
+        b.line(format!("$fail({}, v);", js_str(&e.path)));
+        Ok(b)
+    }
+
     /// Discriminates `v` into its arm and fills that arm's slots (§8): the
     /// helper returns the index, or `[arm, slots...]` for a payload enum.
     /// A nested enum's arms are tested among the containing enum's.
@@ -1999,51 +2170,16 @@ impl<'a, 'b> Glue<'a, 'b> {
         let key = format!("elower {} {}", m.key(), e.path);
         let e = e.clone();
         self.helper(key, move |g, name| {
-            let mut b = Body::default();
-            let leaves = g.leaves(&e, &mut Vec::new())?;
-            let leaf = |l: &Leaf| {
-                let mut x: &EnumLayout = &e;
-                for &i in &l.route[..l.route.len() - 1] {
-                    x = Self::nested(&x.arms[i]).expect("a nested arm");
-                }
-                (x, &x.arms[l.route[l.route.len() - 1]])
-            };
-            // Literals are tested before any other arm.
-            let (lits, rest): (Vec<&Leaf>, Vec<&Leaf>) = leaves.iter().partition(|l| {
-                leaf(l)
-                    .1
-                    .js
-                    .iter()
-                    .any(|j| matches!(j, JsEntry::Literal(_)))
-            });
             let payload = matches!(e.shape, Shape::Payload { .. });
-            for l in lits.into_iter().chain(rest) {
-                let (x, a) = leaf(l);
-                let test = if a.fallback {
-                    None
+            let b = g.enum_dispatch(&e, |g, b, route| {
+                let vals = g.route_lower(b, &e, route, "v", m)?;
+                let w = g.arm_wire_values(&e, route[0], &vals)?;
+                Ok(if payload {
+                    format!("[{}]", w.join(", "))
                 } else {
-                    match g.arm_test(x, a, "v")? {
-                        t if t == "false" => continue,
-                        t => Some(t),
-                    }
-                };
-                b.open(match &test {
-                    Some(t) => format!("if ({t}) {{"),
-                    None => "{".into(),
-                });
-                let vals = g.route_lower(&mut b, &e, &l.route, "v", m)?;
-                let w = g.arm_wire_values(&e, l.route[0], &vals)?;
-                if payload {
-                    b.line(format!("return [{}];", w.join(", ")));
-                } else {
-                    b.line(format!("return {};", w[0]));
-                }
-                b.close("}");
-                if test.is_none() {
-                    return Ok(b.finish(&format!("function {name}(v, cx)")));
-                }
-            }
-            b.line(format!("$fail({}, v);", js_str(&e.path)));
+                    w[0].clone()
+                })
+            })?;
             Ok(b.finish(&format!("function {name}(v, cx)")))
         })
     }
@@ -2921,6 +3057,21 @@ fn holds_undefined(r: &Repr) -> bool {
             of: Host::Box(inner),
             ..
         } => holds_undefined(inner),
+        _ => false,
+    }
+}
+
+/// Whether a JS value of `r` holds an array a crossing copies: an
+/// `arr<T>`, a tuple or a `T[]`, itself or as an enum arm's payload.
+fn holds_array(r: &Repr) -> bool {
+    match &r.kind {
+        Kind::Array { .. } | Kind::Tuple { .. } => true,
+        Kind::Vec { bigint, .. } => !bigint,
+        Kind::Enum { layout, .. } => layout.arms.iter().any(|a| {
+            !a.fallback
+                && a.js.is_empty()
+                && (a.payload.len() > 1 || a.payload.iter().any(holds_array))
+        }),
         _ => false,
     }
 }

@@ -17,6 +17,9 @@ declare function __tw_future_get_any(future: externref): inline (i32, externref 
 @external("tw:future", "get<Any!>", "tw, throws:err")
 declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<{T}!>", "tw, throws:err")
+declare function __tw_future_get_null_ref<V, T>(future: externref): inline (i32, V);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -34,6 +37,9 @@ declare function __tw_future_new(): inline (externref, externref);
 
 @external("tw:future", "resolve<{T}>", "tw")
 declare function __tw_future_resolve<T>(resolver: externref, value: T): void;
+
+@external("tw:future", "resolve<{T}!>", "tw")
+declare function __tw_future_resolve_null<V, T>(resolver: externref, value: V): void;
 
 @external("tw:future", "reject<err>", "tw")
 declare function __tw_future_reject(resolver: externref, arm: i32, message: String): void;
@@ -153,6 +159,16 @@ function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>
   return true;
 }
 
+// A reference's `T!` is laid out in `get`'s result as its Zena type `V`.
+function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>): boolean {
+  let (present, value) = __tw_future_get_null_ref<V, T>(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete(value);
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -176,6 +192,15 @@ export function __tw_await_option<T>(future: externref): Future<Option<T>> {
 export function __tw_await_null<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await` for a `future<T!>` of a reference, a `V` to Zena. `V`
+ * spells `T?`, as every Zena type with a none does, so the operation is
+ * named at `T`, with its `!` written out. */
+export function __tw_await_null_ref<V, T>(future: externref): Future<V> {
+  return __tw_await_with<V>(
+      future, (f: externref, c: Completer<V>): boolean => __tw_err_get_null_ref<V, T>(f, c),
       __tw_err_fail);
 }
 
@@ -211,6 +236,30 @@ export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
 }
 
+async function __tw_settle_null<V, T>(
+    resolver: externref, future: Future<V>,
+    reject: (resolver: externref, e: Error) => void): Future<void> {
+  try {
+    __tw_future_resolve_null<V, T>(resolver, await future);
+  } catch (e) {
+    reject(resolver, e);
+  }
+}
+
+/** `__tw_promise_with` for a `future<T!>`, a `Future<V>` to Zena: its none
+ * resolves the JS future with `null`. */
+export function __tw_promise_null_with<V, T>(
+    future: Future<V>, reject: (resolver: externref, e: Error) => void): externref {
+  let (promise, resolver) = __tw_future_new();
+  __tw_settle_null<V, T>(resolver, future, reject);
+  __tw_work_available(1);
+  return promise;
+}
+
+export function __tw_promise_null<V, T>(future: Future<V>): externref {
+  return __tw_promise_null_with<V, T>(future, __tw_err_reject);
+}
+
 // A `future<Any>` crosses at `externref`, which spells `Any`, and its
 // value is an `externref | null` to Zena: `Any` holds `null`.
 export async function __tw_any_in(future: Future<externref>): Future<externref | null> {
@@ -242,9 +291,31 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
+function __tw_entered(): void {
+  __tw_work_available(1);
+}
+
 export sealed class TypeErr {
   case TypeErrTypeError(value: externref)
   case TypeErrError(value: externref)
+}
+
+export extension class ArrayBuffer on externref {
+}
+
+/**
+ * workers-types' `KVNamespace`, less all but one overload of `get`.
+ */
+export extension class KVNamespace on externref {
+  /**
+   * `get(key: Key, type: "arrayBuffer"): Promise<ArrayBuffer | null>`.
+   * Fulfils with `undefined` for `missing`, `null` for `absent`, and else
+   * a buffer.
+   */
+  getArrayBuffer(key: String): Future<ArrayBuffer | null> {
+    let r0 = __KVNamespace_getArrayBuffer((this as externref), key);
+    return __tw_await_null_ref<ArrayBuffer | null, ArrayBuffer>(r0 as externref);
+  }
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -272,6 +343,9 @@ export class TypeErrException extends Error {
   arm: TypeErrArm;
   new(arm: TypeErrArm, message: String) : arm = arm, super(message) {}
 }
+
+@external("tw:js/global", "KVNamespace#getArrayBuffer(str)", "tw")
+declare function __KVNamespace_getArrayBuffer(p0: externref, p1: String): externref;
 
 @external("tw:js/global", "boom()", "tw")
 declare function __boom(): void;
@@ -302,6 +376,30 @@ declare function __orNull(p0: f64): externref;
 
 @external("tw:js/global", "orNullOf<{T}>(f64)", "tw")
 declare function __orNullOf<T>(p0: f64): externref;
+
+@external("tw:js/global", "get:KV()", "tw")
+declare function __KV(): KVNamespace;
+
+@external("tw:js/global", "bufferAs(str)", "tw")
+declare function __bufferAs(p0: String): externref;
+
+@external("tw:js/global", "anyOrNull(f64)", "tw")
+declare function __anyOrNull(p0: f64): externref;
+
+@external("tw:js/global", "settled(future<ArrayBuffer!>)", "tw")
+declare function __settled(p0: externref): externref;
+
+@external("tw:js/global", "settledOf<{T}>(future<T!>)", "tw")
+declare function __settledOf<T>(p0: externref): externref;
+
+@external("tw:js/global", "settledAs(future<ArrayBuffer!,TypeErr>)", "tw")
+declare function __settledAs(p0: externref): externref;
+
+@external("tw:js/global", "settledBy(fn()->future<ArrayBuffer!>)", "tw")
+declare function __settledBy(p0: anyref): externref;
+
+@external("tw:js/global", "settledByOf<{T}>(fn()->future<T!>)", "tw")
+declare function __settledByOf<T>(p0: anyref): externref;
 
 @external("tw:js/global", "anyOf(f64)", "tw")
 declare function __anyOf(p0: f64): externref;
@@ -372,6 +470,44 @@ function __tw_TypeErr_get_option<T>(future: externref, completer: Completer<Opti
 export function __tw_await_TypeErr_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_TypeErr_get_option<T>(f, c), __tw_TypeErr_fail);
+}
+
+@external("tw:future", "get<{T}!,TypeErr>", "tw, throws:TypeErr")
+declare function __tw_future_get_null_ref_TypeErr<V, T>(future: externref): inline (i32, V);
+
+function __tw_TypeErr_get_null_ref<V, T>(future: externref, completer: Completer<V>): boolean {
+  let (present, value) = __tw_future_get_null_ref_TypeErr<V, T>(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete(value);
+  return true;
+}
+
+export function __tw_await_TypeErr_null_ref<V, T>(future: externref): Future<V> {
+  return __tw_await_with<V>(
+      future, (f: externref, c: Completer<V>): boolean => __tw_TypeErr_get_null_ref<V, T>(f, c), __tw_TypeErr_fail);
+}
+
+export function __tw_promise_TypeErr_null<V, T>(future: Future<V>): externref {
+  return __tw_promise_null_with<V, T>(future, __tw_TypeErr_reject);
+}
+
+@export("tw:call:fn()->future<ArrayBuffer!>", "tw")
+export function __tw_trampoline(env: anyref): externref {
+  let f = env as () => Future<ArrayBuffer | null>;
+  let result: Future<ArrayBuffer | null> = f();
+  __tw_entered();
+  return __tw_promise_null<ArrayBuffer | null, ArrayBuffer>(result);
+}
+
+@export("tw:call:fn()->future<{T}!>", "tw")
+export function __tw_trampoline2<T>(env: anyref): externref {
+  let f = env as () => Future<Option<T>>;
+  let result: Future<Option<T>> = f();
+  let promise = __tw_promise_null<Option<T>, T>(result);
+  __tw_entered();
+  return promise;
 }
 
 export function __nested_str_opt_null_decode(arm: i32, s0: externref | null): Option<String | null> {
@@ -449,6 +585,59 @@ export function orNullOf<T>(n: f64): Future<Option<T>> {
   return __tw_await_null<T>(r0);
 }
 
+export function KV(): KVNamespace {
+  return __KV();
+}
+
+/**
+ * `KV`'s `get`, rejecting as a `TypeErr`.
+ */
+export function bufferAs(key: String): Future<ArrayBuffer | null> {
+  let r0 = __bufferAs(key);
+  return __tw_await_TypeErr_null_ref<ArrayBuffer | null, ArrayBuffer>(r0 as externref);
+}
+
+/**
+ * Fulfils with `undefined` for a negative `n`, `null` for 0, and else a
+ * string.
+ */
+export function anyOrNull(n: f64): Future<externref | null> {
+  let r0 = __anyOrNull(n);
+  return __tw_await_null_ref<externref | null, externref>(r0 as externref);
+}
+
+/**
+ * Names what `f` fulfils with: `undefined`, `null`, or `a value`.
+ */
+export function settled(f: Future<ArrayBuffer | null>): Future<String> {
+  let r0 = __settled(__tw_promise_null<ArrayBuffer | null, ArrayBuffer>(f));
+  return __tw_await<String>(r0 as externref);
+}
+
+export function settledOf<T>(f: Future<Option<T>>): Future<String> {
+  let r0 = __settledOf<T>(__tw_promise_null<Option<T>, T>(f));
+  return __tw_await<String>(r0 as externref);
+}
+
+export function settledAs(f: Future<ArrayBuffer | null>): Future<String> {
+  let r0 = __settledAs(__tw_promise_TypeErr_null<ArrayBuffer | null, ArrayBuffer>(f));
+  return __tw_await<String>(r0 as externref);
+}
+
+/**
+ * Names what the future `f` returns fulfils with.
+ */
+export function settledBy(f: () => Future<ArrayBuffer | null>): Future<String> {
+  let r0 = __settledBy((f as anyref));
+  return __tw_await<String>(r0 as externref);
+}
+
+export function settledByOf<T>(f: () => Future<Option<T>>): Future<String> {
+  if (false) { let keep = (env: anyref): externref => __tw_trampoline2<T>(env); }
+  let r0 = __settledByOf<T>((f as anyref));
+  return __tw_await<String>(r0 as externref);
+}
+
 /**
  * Fulfils with `undefined` for a negative `n`, `null` for 0, and else a
  * string.
@@ -482,6 +671,13 @@ export function which(x: Option<String | null>): String {
 // export optionalValueOf(): the entry module's __export_optionalValueOf, over the app's optionalValueOf
 // export nullValue(): the entry module's __export_nullValue, over the app's nullValue
 // export nullValueOf(): the entry module's __export_nullValueOf, over the app's nullValueOf
+// export nullReference(): the entry module's __export_nullReference, over the app's nullReference
+// export nullReferenceAs(): the entry module's __export_nullReferenceAs, over the app's nullReferenceAs
+// export nullAny(): the entry module's __export_nullAny, over the app's nullAny
+// export noReference(): the entry module's __export_noReference, over the app's noReference
+// export noNumber(): the entry module's __export_noNumber, over the app's noNumber
+// export noAny(): the entry module's __export_noAny, over the app's noAny
+// export nullSettles(): the entry module's __export_nullSettles, over the app's nullSettles
 // export anyValue(): the entry module's __export_anyValue, over the app's anyValue
 // export anyNull(): the entry module's __export_anyNull, over the app's anyNull
 // export threeStates(): the entry module's __export_threeStates, over the app's threeStates

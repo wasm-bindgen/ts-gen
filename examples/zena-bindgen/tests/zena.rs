@@ -958,6 +958,116 @@ fn null_value_awaits() {
     );
 }
 
+/// A reference's `future<T!>` awaits as a scalar's does, and a
+/// `future<Any!>`'s `undefined` is a value. The reference is workers-types'
+/// `KVNamespace#get(key, "arrayBuffer")`, a `Promise<ArrayBuffer | null>`.
+#[test]
+fn null_reference_awaits() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(
+            &zena,
+            "unwind",
+            &["nullReference", "nullReferenceAs", "nullAny"]
+        ),
+        "nullReference: none, a buffer, err's TypeError\n\
+         nullReferenceAs: none, a buffer, TypeErr's TypeError\n\
+         nullAny: a value, null, text\n"
+    );
+}
+
+/// A Zena future's none resolves a `future<T!>` with `null`: one an export
+/// returns, one JS is passed, and one a callback returns.
+#[test]
+fn null_value_resolves() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(
+            &zena,
+            "unwind",
+            &["noReference", "noNumber", "noAny", "nullSettles"]
+        ),
+        "noReference: null\n\
+         noNumber: null\n\
+         noAny: null\n\
+         nullSettles: null, null, null, null, null\n"
+    );
+}
+
+/// The type arguments `__tw_await` and `__tw_promise` are instantiated at
+/// in `zena`, which name `get<T>` and `resolve<T>`.
+fn future_instantiations(zena: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    for f in ["__tw_await<", "__tw_promise<"] {
+        for (at, _) in zena.match_indices(f) {
+            let args = &zena[at + f.len()..];
+            let mut depth = 1;
+            let end = args
+                .find(|c| {
+                    match c {
+                        '<' => depth += 1,
+                        '>' => depth -= 1,
+                        _ => {}
+                    }
+                    depth == 0
+                })
+                .unwrap();
+            if args[end..].starts_with(">(") {
+                out.push(&args[..end]);
+            }
+        }
+    }
+    out
+}
+
+/// Zena spells `T | null` and `Option<T>` as `T?`, so no operation of a
+/// `future<T!>` is named by either, in any position: only the `future<T?>`
+/// is. As a type argument a `future<T!>` has no spelling, and is skipped.
+#[test]
+fn null_future_is_not_spelled_optional() {
+    let ir: Ir = ts_gen_abi::text::parse(
+        "ir 1;\n\
+         class ArrayBuffer {}\n\
+         class Holder<T> {\n  get(): T;\n}\n\
+         interface KVNamespace {\n  getArrayBuffer(key: str): future<ArrayBuffer!>;\n  \
+         getText(key: str): future<str!>;\n  getJson<T>(key: str): future<Holder<T>!>;\n}\n\
+         orUndefined(): future<ArrayBuffer?>;\n\
+         anyOrNull(): future<Any!>;\n\
+         maybe(): future<ArrayBuffer!>?;\n\
+         settled(f: future<ArrayBuffer!>, g: future<f64!>);\n\
+         settledOf<T>(f: future<T!>);\n\
+         called(f: fn(future<ArrayBuffer!>) -> future<ArrayBuffer!>);\n\
+         calledOf<T>(f: fn() -> future<T!>);\n\
+         calling(): fn() -> future<ArrayBuffer!>;\n\
+         held(): Holder<future<ArrayBuffer!>>;\n\
+         export resolved(): future<ArrayBuffer!>;\n\
+         export resolvedNumber(): future<f64!>;\n\
+         export resolvedAny(f: future<Any!>): future<Any!>;\n",
+    )
+    .unwrap();
+    let opts = zena_bindgen::Options {
+        entry: Some(zena_bindgen::Entry {
+            bindings: "./bindings.zena".into(),
+            app: "./app.zena".into(),
+        }),
+        ..Default::default()
+    };
+    let out = generate(&ir, &[], &opts);
+    let entry = out.entry.unwrap();
+    let at: Vec<&str> = [out.zena.as_str(), entry.as_str()]
+        .into_iter()
+        .flat_map(future_instantiations)
+        .filter(|t| t.ends_with(" | null") || t.starts_with("Option<"))
+        .collect();
+    assert_eq!(at, ["ArrayBuffer | null"], "a `T!` is spelled `T?`");
+    let skipped: Vec<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
+    assert_eq!(skipped, ["held()"]);
+}
+
 /// A `future<Any>` awaits to `null` or its value, `undefined` among them,
 /// and a Zena one resolves with `null`.
 #[test]

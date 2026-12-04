@@ -79,8 +79,6 @@ gaps! {
         ["names-link", "spelling-reads-back", "bridge-total"];
     I64ArmNumber: [280], "An `i64` arm takes a number",
         ["runtime-echo"];
-    HostArrayDepth: [279], "A host array is converted one level deep",
-        ["runtime-echo"];
     JsonRenames: [322], "The lowered JSON under `rename.*`",
         ["names-link"];
     FutureGetQuoted: [284], "A future's `get` over a quoted name",
@@ -336,14 +334,8 @@ pub(crate) fn i64_arm_takes_number() -> bool {
 /// The steps of `js/runner.mjs`, as the JSON it reads them from.
 ///
 /// #280: an enum's `@fallback` is sent no number an `i64` arm takes.
-/// #279: the wrong value is no deeper than a host array's own element,
-/// which is as far as one is validated.
 pub(crate) fn runner() -> String {
-    format!(
-        "{{\"i64ArmTakesNumber\":{},\"hostArrayOneDeep\":{}}}",
-        open(Gap::I64ArmNumber),
-        open(Gap::HostArrayDepth)
-    )
+    format!("{{\"i64ArmTakesNumber\":{}}}", open(Gap::I64ArmNumber))
 }
 
 /// #322: `name` of the lowered JSON as the profile renames it. The JSON

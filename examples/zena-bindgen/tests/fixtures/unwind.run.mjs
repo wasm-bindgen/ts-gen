@@ -18,7 +18,20 @@ globalThis.maybe = globalThis.maybeAs = globalThis.maybeOf = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? 'text' : n));
 globalThis.orNull = globalThis.orNullOf = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? null : n));
-globalThis.anyOf = (n) =>
+const buffer = (key) =>
+  new Promise((resolve) =>
+    setTimeout(
+      resolve,
+      1,
+      key === 'missing' ? undefined : key === 'absent' ? null : new ArrayBuffer(2),
+    ),
+  );
+globalThis.KV = { get: (key, type) => (type === 'arrayBuffer' ? buffer(key) : 'text') };
+globalThis.bufferAs = buffer;
+const named = (x) => (x === undefined ? 'undefined' : x === null ? 'null' : 'a value');
+globalThis.settled = globalThis.settledOf = globalThis.settledAs = async (f) => named(await f);
+globalThis.settledBy = globalThis.settledByOf = async (f) => named(await f());
+globalThis.anyOf = globalThis.anyOrNull = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? null : 'text'));
 globalThis.pick = (n) => (n < 0 ? undefined : n === 0 ? null : 'text');
 globalThis.which = (x) => (x === undefined ? 'undefined' : x === null ? 'null' : x);
@@ -36,8 +49,8 @@ bridge.instantiate(
   },
 );
 
-const pending = new Promise((resolve) => setTimeout(resolve, 200, 'pending'));
 for (const name of process.argv.slice(2)) {
+  const pending = new Promise((resolve) => setTimeout(resolve, 200, 'pending'));
   let end;
   try {
     end = await Promise.race([bridge[name](), pending]);

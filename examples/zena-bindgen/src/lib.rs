@@ -35,6 +35,11 @@
 //! spells `Any?`), and a `future<Any>` is a `Future<externref | null>`
 //! read and resolved at `externref`.
 //!
+//! A `T!` has no Zena spelling: its Zena type, `T | null` or `Option<T>`,
+//! spells `T?`. So a `future<T!>` is read and resolved at the `T` under
+//! it, through operations whose templates write the `!` (`get<{T}!>`,
+//! `resolve<{T}!>`), and as a type argument it is skipped.
+//!
 //! The standard library's `Iterator<T>` gains `step()`, which reads one
 //! `next()` result through `IteratorYieldResult<T>` as `(true, value)` or
 //! `(false, _)`, the form a `while (let (true, x) = it.step())` loop takes.
@@ -119,6 +124,9 @@ declare function __tw_future_get_any(future: externref): inline (i32, externref 
 @external("tw:future", "get<Any!>", "tw, throws:err")
 declare function __tw_future_get_null(future: externref): inline (i32, externref | null);
 
+@external("tw:future", "get<{T}!>", "tw, throws:err")
+declare function __tw_future_get_null_ref<V, T>(future: externref): inline (i32, V);
+
 @external("tw:future", "error<err>", "tw")
 declare function __tw_future_error(future: externref): inline (i32, String);
 
@@ -136,6 +144,9 @@ declare function __tw_future_new(): inline (externref, externref);
 
 @external("tw:future", "resolve<{T}>", "tw")
 declare function __tw_future_resolve<T>(resolver: externref, value: T): void;
+
+@external("tw:future", "resolve<{T}!>", "tw")
+declare function __tw_future_resolve_null<V, T>(resolver: externref, value: V): void;
 
 @external("tw:future", "reject<err>", "tw")
 declare function __tw_future_reject(resolver: externref, arm: i32, message: String): void;
@@ -255,6 +266,16 @@ function __tw_err_get_null<T>(future: externref, completer: Completer<Option<T>>
   return true;
 }
 
+// A reference's `T!` is laid out in `get`'s result as its Zena type `V`.
+function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>): boolean {
+  let (present, value) = __tw_future_get_null_ref<V, T>(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete(value);
+  return true;
+}
+
 function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
@@ -278,6 +299,15 @@ export function __tw_await_option<T>(future: externref): Future<Option<T>> {
 export function __tw_await_null<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_err_get_null<T>(f, c),
+      __tw_err_fail);
+}
+
+/** `__tw_await` for a `future<T!>` of a reference, a `V` to Zena. `V`
+ * spells `T?`, as every Zena type with a none does, so the operation is
+ * named at `T`, with its `!` written out. */
+export function __tw_await_null_ref<V, T>(future: externref): Future<V> {
+  return __tw_await_with<V>(
+      future, (f: externref, c: Completer<V>): boolean => __tw_err_get_null_ref<V, T>(f, c),
       __tw_err_fail);
 }
 
@@ -311,6 +341,30 @@ export function __tw_promise_with<T>(
 
 export function __tw_promise<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_err_reject);
+}
+
+async function __tw_settle_null<V, T>(
+    resolver: externref, future: Future<V>,
+    reject: (resolver: externref, e: Error) => void): Future<void> {
+  try {
+    __tw_future_resolve_null<V, T>(resolver, await future);
+  } catch (e) {
+    reject(resolver, e);
+  }
+}
+
+/** `__tw_promise_with` for a `future<T!>`, a `Future<V>` to Zena: its none
+ * resolves the JS future with `null`. */
+export function __tw_promise_null_with<V, T>(
+    future: Future<V>, reject: (resolver: externref, e: Error) => void): externref {
+  let (promise, resolver) = __tw_future_new();
+  __tw_settle_null<V, T>(resolver, future, reject);
+  __tw_work_available(1);
+  return promise;
+}
+
+export function __tw_promise_null<V, T>(future: Future<V>): externref {
+  return __tw_promise_null_with<V, T>(future, __tw_err_reject);
 }
 
 // A `future<Any>` crosses at `externref`, which spells `Any`, and its
@@ -354,9 +408,12 @@ const RUNTIME: &[&str] = &[
     "__tw_await",
     "__tw_await_option",
     "__tw_await_null",
+    "__tw_await_null_ref",
     "__tw_await_with",
     "__tw_promise",
+    "__tw_promise_null",
     "__tw_promise_with",
+    "__tw_promise_null_with",
     "__tw_any_in",
     "__tw_any_out",
     "__tw_entered",
@@ -2384,9 +2441,10 @@ impl<'a> Gen<'a> {
             } else if let (Type::Future(v, e), true) = (&p.ty, mentions_tparam(&p.ty, &k.cx)) {
                 let t = self.generic_surface(&p.ty, &k.cx)?;
                 let inner = self.generic_surface(v, &k.cx)?;
-                let (_, promise) = self.future_fns_of(e, &k.cx, Flow::ToJs)?;
+                let error = self.error_of(e, &k.cx, Flow::ToJs)?;
+                let null = self.null_only(v, &k.cx, Flow::ToJs)?;
                 call.raw_params.push("externref".into());
-                call.args.push(format!("{promise}<{inner}>({pname})"));
+                call.args.push(self.promised(&error, &inner, null, &pname)?);
                 call.params.push((pname, t));
             } else if mentions_tparam(&p.ty, &k.cx) {
                 let t = self.generic_surface(&p.ty, &k.cx)?;
@@ -2445,12 +2503,9 @@ impl<'a> Gen<'a> {
         } else if let (Type::Future(v, e), true) = (&m.result, mentions_tparam(&m.result, &k.cx)) {
             call.result = self.generic_surface(&m.result, &k.cx)?;
             let inner = self.generic_surface(v, &k.cx)?;
-            let error = self
-                .layouts
-                .enum_of(e, &k.cx, Flow::ToLang)
-                .or_else(|e| skip(e.to_string()))?;
+            let error = self.error_of(e, &k.cx, Flow::ToLang)?;
             call.raw_results = vec!["externref".into()];
-            let null = matches!(**v, Type::Nullable(_, true));
+            let null = self.null_only(v, &k.cx, Flow::ToLang)?;
             call.decode = self.awaited(&error, &inner, null, "r0")?;
         } else if mentions_tparam(&m.result, &k.cx) {
             let t = self.generic_surface(&m.result, &k.cx)?;
@@ -2687,6 +2742,10 @@ impl<'a> Gen<'a> {
                 // `unbox` awaits at the class's `T`, which reads no none.
                 if option_arg(&value).is_some() {
                     return skip("a future of an optional as a type argument");
+                }
+                // Nor does it spell a `T!`, and so neither does the class.
+                if self.null_only(v, cx, Flow::ToLang)? {
+                    return skip("a future of a `T!` as a type argument");
                 }
                 Ok(format!("{}<{value}>", self.future_box()))
             }
@@ -3254,7 +3313,9 @@ impl<'a> Gen<'a> {
             "__tw_await",
             "__tw_await_option",
             "__tw_await_null",
+            "__tw_await_null_ref",
             "__tw_promise",
+            "__tw_promise_null",
             "__tw_any_in",
             "__tw_any_out",
         ] {
@@ -3310,34 +3371,54 @@ impl<'a> Gen<'a> {
     /// The JS future over a Zena future `v`.
     fn future_out(&mut self, value: &Repr, error: &EnumLayout, v: &str) -> R<String> {
         let t = self.future_arg(value)?;
-        let (_, promise) = self.future_fns(error)?;
-        Ok(if bare_any(value) {
-            format!("{promise}<{t}>(__tw_any_out({v}))")
+        let v = if bare_any(value) {
+            format!("__tw_any_out({v})")
         } else {
-            format!("{promise}<{t}>({v})")
-        })
+            v.to_string()
+        };
+        self.promised(error, &t, value.js_null, &v)
+    }
+
+    /// Whether `t` is a `T!`, as its [`Repr`] says.
+    fn null_only(&self, t: &Type, cx: &Context<'_>, flow: Flow) -> R<bool> {
+        Ok(self.repr(t, cx, flow)?.js_null)
     }
 
     /// The Zena future of a `t` over the JS future `x`. `null` is whether
-    /// the none of an `Option` is a `T!`'s.
+    /// the value is a `T!` ([`Repr::js_null`]): `t` spells `T?` all the
+    /// same, so the future is read at the `T` under it.
     fn awaited(&mut self, error: &EnumLayout, t: &str, null: bool, x: &str) -> R<String> {
-        Ok(match option_arg(t) {
-            Some(inner) => format!("{}<{inner}>({x})", self.future_option_fn(error, null)?),
-            None => format!("{}<{t}>({x})", self.future_fns(error)?.0),
+        Ok(match (option_arg(t), null) {
+            (Some(inner), _) => format!("{}<{inner}>({x})", self.future_option_fn(error, null)?),
+            (None, true) => {
+                let inner = null_arg(t)?;
+                format!("{}<{t}, {inner}>({x})", self.future_null_fns(error)?.0)
+            }
+            (None, false) => format!("{}<{t}>({x})", self.future_fns(error)?.0),
         })
     }
 
-    fn future_fns_of(
-        &mut self,
+    /// The JS future over the Zena future `v` of a `t`, with `null` as
+    /// [`Self::awaited`] takes it: a `T!`'s none resolves it with `null`.
+    fn promised(&mut self, error: &EnumLayout, t: &str, null: bool, v: &str) -> R<String> {
+        Ok(if null {
+            let inner = null_arg(t)?;
+            format!("{}<{t}, {inner}>({v})", self.future_null_fns(error)?.1)
+        } else {
+            format!("{}<{t}>({v})", self.future_fns(error)?.1)
+        })
+    }
+
+    /// The layout of a future's rejection enum.
+    fn error_of(
+        &self,
         error: &ts_gen_abi::ir::Path,
         cx: &Context<'_>,
         flow: Flow,
-    ) -> R<(String, String)> {
-        let layout = self
-            .layouts
+    ) -> R<std::rc::Rc<EnumLayout>> {
+        self.layouts
             .enum_of(error, cx, flow)
-            .or_else(|e| skip(e.to_string()))?;
-        self.future_fns(&layout)
+            .or_else(|e| skip(e.to_string()))
     }
 
     /// The functions over a future rejecting with `error`: the Zena future
@@ -3392,7 +3473,42 @@ impl<'a> Gen<'a> {
              export function {promise}<T>(future: Future<T>): externref {{\n  return __tw_promise_with<T>(future, {reject});\n}}\n"
         );
         self.names
-            .insert(key, format!("{wait} {promise} {get_fn} {fail}"));
+            .insert(key, format!("{wait} {promise} {get_fn} {fail} {reject}"));
+        Ok((wait, promise))
+    }
+
+    /// The functions over a `future<T!, E>` whose operations name the `T!`
+    /// (the runtime's `__tw_await_null_ref` and `__tw_promise_null`): the
+    /// Zena future over a JS one of a reference, and the JS future over a
+    /// Zena one.
+    fn future_null_fns(&mut self, error: &EnumLayout) -> R<(String, String)> {
+        let (wait, promise) = self.future_fns(error)?;
+        if let Origin::Err = error.origin {
+            return Ok(("__tw_await_null_ref".into(), "__tw_promise_null".into()));
+        }
+        let key = format!("futurenull {}", error.path);
+        if let Some(n) = self.names.get(&key) {
+            let mut n = n.split(' ');
+            return Ok((n.next().unwrap().into(), n.next().unwrap().into()));
+        }
+        let fns = self.names[&format!("futurefns {}", error.path)].clone();
+        let mut fns = fns.split(' ').skip(3);
+        let (fail, reject) = (fns.next().unwrap(), fns.next().unwrap());
+        let id = type_ident(&error.path);
+        let get_fn = unique(&mut self.used, format!("__tw_future_get_null_ref_{id}"));
+        let get = unique(&mut self.used, format!("__tw_{id}_get_null_ref"));
+        let wait = unique(&mut self.used, format!("{wait}_null_ref"));
+        let promise = unique(&mut self.used, format!("{promise}_null"));
+        let g = zena_string(&format!("get<{{T}}!,{}>", error.path));
+        let throws = zena_string(&format!("tw, throws:{}", error.path));
+        let _ = writeln!(
+            self.helpers,
+            "@external(\"tw:future\", {g}, {throws})\ndeclare function {get_fn}<V, T>(future: externref): inline (i32, V);\n\n\
+             function {get}<V, T>(future: externref, completer: Completer<V>): boolean {{\n  let (present, value) = {get_fn}<V, T>(future);\n  if (present == 0) {{\n    return false;\n  }}\n  completer.complete(value);\n  return true;\n}}\n\n\
+             export function {wait}<V, T>(future: externref): Future<V> {{\n  return __tw_await_with<V>(\n      future, (f: externref, c: Completer<V>): boolean => {get}<V, T>(f, c), {fail});\n}}\n\n\
+             export function {promise}<V, T>(future: Future<V>): externref {{\n  return __tw_promise_null_with<V, T>(future, {reject});\n}}\n"
+        );
+        self.names.insert(key, format!("{wait} {promise}"));
         Ok((wait, promise))
     }
 
@@ -3547,10 +3663,12 @@ impl<'a> Gen<'a> {
                 return skip("a future inside a generic callback's result");
             }
             let t = self.generic_surface(&fun.result, cx)?;
-            let (_, promise) = self.future_fns_of(e, cx, Flow::ToJs)?;
+            let error = self.error_of(e, cx, Flow::ToJs)?;
+            let null = self.null_only(v, cx, Flow::ToJs)?;
+            let promise = self.promised(&error, &inner, null, "result")?;
             let _ = writeln!(
                 body,
-                "  let result: {t} = {call};\n  let promise = {promise}<{inner}>(result);\n  __tw_entered();\n  return promise;"
+                "  let result: {t} = {call};\n  let promise = {promise};\n  __tw_entered();\n  return promise;"
             );
             ("externref".to_string(), t)
         } else if mentions_tparam(&fun.result, cx) {
@@ -4552,6 +4670,16 @@ fn tparam_list(ps: &[TypeParam]) -> String {
 /// The `T` of the surface type `Option<T>`.
 fn option_arg(t: &str) -> Option<&str> {
     t.strip_prefix("Option<")?.strip_suffix('>')
+}
+
+/// The `T` of the surface type of a `T!`, `Option<T>` or `T | null`.
+fn null_arg(t: &str) -> R<&str> {
+    match option_arg(t).or_else(|| t.strip_suffix(" | null")) {
+        Some(inner) => Ok(inner),
+        None => skip(format!(
+            "a future of a `T!` that is a `{t}`, which has no none"
+        )),
+    }
 }
 
 /// A tuple type or value of `parts`. Zena has no 1-tuples, and the IR's
