@@ -11,13 +11,6 @@
 //! `--close` closes the gaps of an issue (`gaps.rs`), so that their steps
 //! aren't taken and the run shows whether the defect is still there, and
 //! `--stale` does so for each gap in turn, for `--secs` each.
-//!
-//! `ts-gen-fuzz corpus [CORPUS...] [--stage STAGE[,STAGE...]] [--jobs N]
-//! [--alone] [--close ISSUE[,ISSUE...]] [--list]`
-//!
-//! Takes each real corpus (all of them by default) through each stage of
-//! the pipeline, and holds what the stages find wrong to the ledger of
-//! `fuzz/corpus/ledger.txt`, which `BLESS=1` rewrites.
 
 use std::collections::BTreeSet;
 use std::process::ExitCode;
@@ -25,7 +18,7 @@ use std::time::{Duration, Instant};
 
 use ts_gen_abi::text;
 use ts_gen_fuzz::gen::{syntax, valid};
-use ts_gen_fuzz::{corpus, gaps, oracle, run_seed, seed_bytes, Oracle, Source, ORACLES};
+use ts_gen_fuzz::{gaps, oracle, run_seed, seed_bytes, Oracle, Source, ORACLES};
 
 fn usage() -> ExitCode {
     eprintln!(
@@ -40,10 +33,7 @@ fn main() -> ExitCode {
     let mut secs = None;
     let (mut keep_going, mut shrink, mut ranged, mut stale) = (false, true, false, false);
     let mut print = None;
-    let mut args = std::env::args().skip(1).peekable();
-    if args.next_if(|arg| arg == "corpus").is_some() {
-        return corpus::main(args);
-    }
+    let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut value = || args.next().and_then(|v| v.parse::<u64>().ok());
         match arg.as_str() {

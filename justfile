@@ -27,10 +27,6 @@ test *ARGS="":
 fuzz *ARGS="":
     cargo +stable run -q --profile fuzz -p ts-gen-fuzz -- {{ARGS}}
 
-# Take the real corpora through every stage, and hold what fails to fuzz/corpus/ledger.txt (--list, a corpus, --stage S; BLESS=1 rewrites the ledger)
-corpus *ARGS="":
-    cargo +stable run -q --profile fuzz -p ts-gen-fuzz -- corpus {{ARGS}}
-
 # Run the bridge microbenchmarks (Node 26; BENCH=<dir> filters) and print a ns/op table
 bench:
     rm -f target/tmp/bench/results.jsonl

@@ -69,7 +69,7 @@ fn wire(j: &Json, key: &str) -> Option<Vec<String>> {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Sig {
+struct Sig {
     params: Vec<String>,
     results: Vec<String>,
 }
@@ -132,8 +132,6 @@ pub(crate) struct Named {
     /// The module is its imports alone: the bridge has taken them all once
     /// it asks for an export.
     pub(crate) imports_only: bool,
-    /// How many times the bridge was asked for.
-    pub(crate) rounds: usize,
 }
 
 /// Whether `j`, or a layout in it, is one `test` takes.
@@ -222,7 +220,7 @@ impl Named {
         }
     }
 
-    pub(crate) fn walk(&mut self, j: &Json, at: &str) {
+    fn walk(&mut self, j: &Json, at: &str) {
         match j {
             Json::Arr(xs) => {
                 for (i, x) in xs.iter().enumerate() {
@@ -540,23 +538,17 @@ fn links(ir: &Ir, profile: &Profile, input: &str) -> Result<Outcome, Failure> {
 }
 
 /// Why a module doesn't link.
-pub(crate) struct Unlinked {
+struct Unlinked {
     /// What is wrong, as an oracle reports it.
-    pub(crate) message: String,
-    /// What it's about, without the names in it.
-    pub(crate) about: String,
-    /// Where the JSON gives the import the bridge's error names.
-    pub(crate) at: Option<String>,
+    message: String,
     /// The module, or the glue, that shows it.
     text: String,
 }
 
 impl Unlinked {
-    fn new(message: String, about: impl Into<String>) -> Unlinked {
+    fn new(message: String) -> Unlinked {
         Unlinked {
             message,
-            about: about.into(),
-            at: None,
             text: String::new(),
         }
     }
@@ -570,7 +562,7 @@ impl Unlinked {
 }
 
 /// `m` with `…` for each name in backticks.
-pub(crate) fn elided(m: &str) -> String {
+fn elided(m: &str) -> String {
     let mut out = String::new();
     for (i, part) in m.split('`').enumerate() {
         out.push_str(if i % 2 == 0 { part } else { "`…`" });
@@ -580,7 +572,7 @@ pub(crate) fn elided(m: &str) -> String {
 
 impl Named {
     /// The module of no name yet, for `profile`.
-    pub(crate) fn of(profile: &Profile) -> Named {
+    fn of(profile: &Profile) -> Named {
         Named {
             single: profile.results == Results::Single,
             ..Named::default()
@@ -588,7 +580,7 @@ impl Named {
     }
 
     /// Each protocol name as the profile has it.
-    pub(crate) fn rename(&mut self, profile: &Profile) {
+    fn rename(&mut self, profile: &Profile) {
         for i in &mut self.imports {
             i.module = gaps::renamed(profile, &i.module);
         }
@@ -607,33 +599,6 @@ impl Named {
         self.import("the member", (module, name), true, sig);
     }
 
-    /// The names the JSON has the language export.
-    pub(crate) fn exported(&self) -> Vec<&str> {
-        self.exports.iter().map(|x| x.name.as_str()).collect()
-    }
-
-    /// A name typed two ways since the last one taken.
-    pub(crate) fn take_clash(&mut self) -> Option<String> {
-        self.clash.take()
-    }
-
-    /// The imports the JSON only names, each with the type it has now:
-    /// the bridge's, once the module links.
-    pub(crate) fn named_only(&self) -> impl Iterator<Item = (&str, &str, &Sig)> {
-        let untyped = self.imports.iter().filter(|i| !i.typed);
-        untyped.map(|i| (i.module.as_str(), i.name.as_str(), &i.sig))
-    }
-
-    /// Gives each import the JSON only names the type `known` has for it,
-    /// which the bridge reported of another module.
-    pub(crate) fn retype(&mut self, known: impl Fn(&str, &str) -> Option<Sig>) {
-        for i in self.imports.iter_mut().filter(|i| !i.typed) {
-            if let Some(sig) = known(&i.module, &i.name) {
-                i.sig = sig;
-            }
-        }
-    }
-
     /// The bridge of the module, `what` it is: a failure unless the bridge
     /// takes every name with its type, or stops at what it doesn't
     /// support or the profile doesn't carry.
@@ -644,44 +609,37 @@ impl Named {
         input: &str,
         what: &str,
     ) -> Result<Outcome, Failure> {
-        self.link(ir, &[], profile, what)
+        self.link(ir, profile, what)
             .map_err(|unlinked| unlinked.failure(input))
     }
 
-    /// [`Named::bridge`], against the lib IRs `ir` is with, and with what
-    /// didn't link apart from the input that shows it.
-    pub(crate) fn link(
-        &mut self,
-        ir: &Ir,
-        libs: &[Ir],
-        profile: &Profile,
-        what: &str,
-    ) -> Result<Outcome, Unlinked> {
+    /// [`Named::bridge`], with what didn't link apart from the input that
+    /// shows it.
+    fn link(&mut self, ir: &Ir, profile: &Profile, what: &str) -> Result<Outcome, Unlinked> {
         if let Some(clash) = &self.clash {
             let head = "the lowered JSON types a name two ways";
-            return Err(Unlinked::new(format!("{head}\n\n{clash}"), head));
+            return Err(Unlinked::new(format!("{head}\n\n{clash}")));
         }
         // Each round but the last takes half the type of an import that
         // is only named.
         for _ in 0..=4 * self.imports.len() {
             let text = self.module(profile).map_err(|e| {
                 let head = format!("a language module {what} can't be");
-                Unlinked::new(format!("{head}\n{e}"), format!("{head}: {}", elided(&e)))
+                Unlinked::new(format!("{head}\n{e}"))
             })?;
             let language = wat::parse_str(&text).map_err(|e| {
                 let head = format!("a language module {what} doesn't assemble");
-                let mut unlinked = Unlinked::new(format!("{head}\n{e}"), head);
+                let mut unlinked = Unlinked::new(format!("{head}\n{e}"));
                 unlinked.text = text.clone();
                 unlinked
             })?;
-            self.rounds += 1;
-            let e = match ts_gen_bridge::generate_with(ir, libs, profile, &language) {
+            let e = match ts_gen_bridge::generate(ir, profile, &language) {
                 Ok(bridge) => {
                     return match parses(&bridge.js) {
                         Ok(()) => Ok(Outcome::Generated),
                         Err(e) => {
                             let head = "the glue doesn't parse";
-                            let mut unlinked = Unlinked::new(format!("{head}\n{e}"), head);
+                            let mut unlinked = Unlinked::new(format!("{head}\n{e}"));
                             unlinked.text = bridge.js;
                             Err(unlinked)
                         }
@@ -690,10 +648,7 @@ impl Named {
                 Err(Error::Unsupported(m)) => {
                     return match unlisted(&m) {
                         None => Ok(Outcome::Unsupported(m)),
-                        Some(wrong) => {
-                            let about = format!("unsupported: {}", elided(&m));
-                            Err(Unlinked::new(wrong, about))
-                        }
+                        Some(wrong) => Err(Unlinked::new(wrong)),
                     }
                 }
                 Err(e) if limit(profile, &e.to_string()) => return Ok(Outcome::Limit),
@@ -712,13 +667,11 @@ impl Named {
                 };
                 let about = about(&e);
                 let head = format!("the bridge refuses a language module {what}");
-                let mut unlinked = Unlinked::new(format!("{head}\n{about}\n\n{m}{at}"), about);
-                unlinked.at = found.map(|i| i.at.clone());
-                return Err(unlinked);
+                return Err(Unlinked::new(format!("{head}\n{about}\n\n{m}{at}")));
             }
         }
         let head = "the bridge's type of an import doesn't settle";
-        Err(Unlinked::new(head.into(), head))
+        Err(Unlinked::new(head.into()))
     }
 }
 
