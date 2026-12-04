@@ -93,7 +93,7 @@ gaps! {
         ["layout-total", "alias-transparent"];
     RecursiveName: [282], "A recursive alias's name, read back",
         ["names-link", "spelling-reads-back"];
-    Unkeyed: [357, 358], "A member that validates, with no key",
+    Unkeyed: [358], "A member that validates, with no key",
         ["validate-rejects"];
     GenericArgNoValue: [312], "A generic alias's argument that isn't a value",
         ["lower-total", "lower-siblings"];
@@ -431,10 +431,10 @@ pub(crate) fn respelled(keys: &Keys<'_>, cx: &Context<'_>, t: &Type) -> bool {
     found
 }
 
-/// #357, #358: whether `validate-rejects` breaks a `union` parameter's
-/// rule only on a member that has a key. One that validates with none, a
-/// module's renamed function and a static of an enum its module doesn't
-/// export, isn't held to the rules read off the keys.
+/// #358: whether `validate-rejects` breaks a `union` parameter's rule
+/// only on a member that has a key. One that validates with none, a
+/// static of an enum its module doesn't export, isn't held to the rules
+/// read off the keys.
 pub(crate) fn keyed_alone() -> bool {
     open(Gap::Unkeyed)
 }

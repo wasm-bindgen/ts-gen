@@ -488,20 +488,16 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   ```
 
 * **A member that validates, with no key**
-  ([#357](https://github.com/wasm-bindgen/ts-gen/issues/357), [#358](https://github.com/wasm-bindgen/ts-gen/issues/358)).
+  ([#358](https://github.com/wasm-bindgen/ts-gen/issues/358)).
   `validate-rejects` breaks a `union` parameter's rule only on a member
-  that has a key. A module's function renamed apart is exported by its
-  JS name, and a declaration its block doesn't export has no static
-  (§5), but the function has no key, and an enum's static validates and
-  has none. Neither is an import, so neither is held to the rules read
-  off the keys:
+  that has a key. A declaration its block doesn't export has no static
+  (§5), but an enum's static validates there and has no key. It's no
+  import, so it isn't held to the rules read off the keys:
 
   ```ts
   enum P { A(str); B(str); }
   module "m" {
-    @js(name = "g") f(x: union P);   // validates, with no key
     enum Shade { @js("dark") Dark; static mix(x: union P); }  // validates, with no key
-    export { g };
   }
   h(x: union P);             // "`P`'s arms `A` and `B` both derive `str`"
   ```
