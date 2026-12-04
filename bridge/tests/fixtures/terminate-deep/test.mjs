@@ -98,30 +98,35 @@ for (const trap of traps) {
     for (const i of made) i.h.calling = true;
     const thrown = new Array(COPIES).fill(null);
     let k = 0;
+    let ranOn = 0;
     near(pad, () => {
       if (k === COPIES) return;
       const i = made[k];
       // An entry refused is of an instance already terminated: the stack
       // ran out under its export, before the callback.
       let used = false;
+      let returned = false;
       try {
         trap(i);
+        returned = true;
       } catch (e) {
         thrown[k] = e;
         used = e.message === "Module terminated";
       }
+      let ran = false;
       try {
-        used ||= i.entered() !== 0;
+        ran = i.entered() !== 0;
       } catch {}
-      if (used) k++;
+      if (ran && returned) ranOn++;
+      if (used || ran) k++;
     });
     assert.equal(k, COPIES);
+    // A call the language ran in never returns: it trapped.
+    assert.equal(ranOn, 0);
     // The last had the stack for all of it.
     assert.ok(thrown[COPIES - 1] instanceof WebAssembly.RuntimeError);
     for (const i of made) {
       assert.throws(() => i.app.ping(), terminated);
-      // The flag is set by the first entry refused, if it couldn't be
-      // before.
       assert.equal(i.state(), flag ? 1 : 0);
     }
   }

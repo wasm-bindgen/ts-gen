@@ -146,6 +146,15 @@ assert.equal(app.run(h, 2), 1);
 assert.equal(after, 1);
 terminated();
 
+// An entry refused writes the flag again: the bridge's own state stands
+// where that write was lost.
+if (flag) {
+  const g = L.ex["tw:terminated"];
+  if (g.value === 8) L.u8()[8] = 0;
+  else g.value = 0;
+  terminated();
+}
+
 // Mapping an error reads it under guards of its own, which swallow what a
 // read throws. A read that calls the language back, which traps, terminates
 // the instance, so the import throws what its call threw, unmapped.

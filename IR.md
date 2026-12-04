@@ -2482,9 +2482,11 @@ every profile.
   and the allocator (`tw:realloc`, `tw:free`). It throws what it caught
   again under a handler in the bridge module: if that unwinds with the
   same value, no handler catches it, and the instance has terminated.
-  Either way the glue then rethrows it as it was. An entry catches around
-  the Wasm call alone: lowering its arguments and lifting its results run
-  user JS, whose own stack overflow unwinds nothing of the language.
+  Either way the glue then rethrows it as it was, except where there was
+  no stack to judge on: what's thrown there may be the stack overflow in
+  its place. An entry catches around the Wasm call alone: lowering its
+  arguments and lifting its results run user JS, whose own stack overflow
+  unwinds nothing of the language.
 * **A value is judged where there's stack.** What unwound a call is
   recorded where it's caught, which can't fail, and judged at once if it
   can be. With too little stack left the judgment itself fails, and the
@@ -2502,8 +2504,12 @@ every profile.
 * **A stack overflow on the way through an entry terminates the
   instance**, since it unwinds the language's frames: in the language, or
   in the wrapper of an import it calls. So does one at the entry's own
-  call, before any of the language has run, which the bridge can't tell
-  from one inside it.
+  call, which needs nothing unusual of the language. Any entry called with
+  too little stack for the call itself, from a `catch` or `finally` that
+  runs while a host stack overflow unwinds for instance, is unwound by an
+  overflow the bridge can't tell from one inside the language. So the
+  instance is terminated though none of the language ran, more readily the
+  larger the called function's frame.
 * **Once terminated**, no entry is entered: each throws
   `"Module terminated"`, a finalizer skips its drop, and a tick and a wake
   do nothing. And what an import's JS call throws is no longer an error
@@ -2679,6 +2685,10 @@ interleaving of macrotasks.
   path.
 * Multiple bridges and loops coexist in one JS event loop: all state is per
   instance, with no globals.
+* While what unwound a call into the language can't be judged
+  ([§15](#termination)), a wake, a tick and a finalizer's drop are refused
+  as an entry is, and aren't delivered again. Nor is a settlement's resume
+  under JSPI.
 
 ### JSPI (`jspi = on`)
 
