@@ -19,6 +19,7 @@ js_code	fixtures.union_params.flat.tagged_Tagged	tw:js/global	tagged(Tagged)
 js_code	fixtures.union_params.flat.Handler_receive_Body	tw:js/global	Handler#receive(Body)
 js_code	fixtures.union_params.flat.Handler_take_Piece	tw:js/global	Handler#take(Piece)
 js_code	fixtures.union_params.flat.scalar_ExcludeValueStringArray	tw:js/global	scalar(ExcludeValueStringArray!)
+js_code	fixtures.union_params.flat.sendRest_Body	tw:js/global	sendRest(Body)
 js_code	fixtures.union_params.flat.Settings_new	tw:js/global	Settings.new()
 js_code	fixtures.union_params.flat.Settings_get_id	tw:js/global	Settings#get:id()
 js_code	fixtures.union_params.flat.Settings_set_id_str	tw:js/global	Settings#set:id(str)
@@ -40,6 +41,10 @@ js_code	fixtures.union_params.flat.ret_i32	tw:ret	i32
 js_code	fixtures.union_params.flat.Filter_set_eq_ExcludeScalarStringArray	tw:js/global	Filter#set:eq(ExcludeScalarStringArray!)
 js_code	fixtures.union_params.flat.Filter_get_ne	tw:js/global	Filter#get:ne()
 js_code	fixtures.union_params.flat.Filter_set_ne_ExcludeScalarStringArray	tw:js/global	Filter#set:ne(ExcludeScalarStringArray)
+js_code	fixtures.union_params.flat.Flagged_new	tw:js/global	Flagged.new()
+js_code	fixtures.union_params.flat.Flagged_get_flag	tw:js/global	Flagged#get:flag()
+js_code	fixtures.union_params.flat.Flagged_set_flag_ExcludeValueStringArray2	tw:js/global	Flagged#set:flag(ExcludeValueStringArray2)
+js_code	fixtures.union_params.flat.flagged_ExcludeValueStringArray2	tw:js/global	flagged(ExcludeValueStringArray2)
 js_code	fixtures.union_params.flat.Box_get_value	tw:js/global	Box#get:value()
 js_code	fixtures.union_params.flat.Box_set_value_T	tw:js/global	Box#set:value(T)
 js_code	fixtures.union_params.flat.digest_buffer	tw:js/global	digest(buffer)
@@ -84,6 +89,8 @@ js_code	fixtures.union_params.flat.unbox_OperandKind	tw:unbox	OperandKind
 js_code	fixtures.union_params.flat.box_OperandKind	tw:box	OperandKind
 js_code	fixtures.union_params.flat.unbox_ExcludeScalarStringArray	tw:unbox	ExcludeScalarStringArray
 js_code	fixtures.union_params.flat.box_ExcludeScalarStringArray	tw:box	ExcludeScalarStringArray
+js_code	fixtures.union_params.flat.unbox_ExcludeValueStringArray2	tw:unbox	ExcludeValueStringArray2
+js_code	fixtures.union_params.flat.box_ExcludeValueStringArray2	tw:box	ExcludeValueStringArray2
 js_code	fixtures.union_params.flat.unbox_ValueKind	tw:unbox	ValueKind
 js_code	fixtures.union_params.flat.box_ValueKind	tw:box	ValueKind
 js_code	fixtures.union_params.flat.unbox_ValueKind2	tw:unbox	ValueKind2

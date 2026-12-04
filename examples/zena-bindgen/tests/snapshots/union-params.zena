@@ -339,6 +339,11 @@ export sealed class ExcludeScalarStringArray {
   case ExcludeScalarStringArrayBool(value: boolean)
 }
 
+export sealed class ExcludeValueStringArray2 {
+  case ExcludeValueStringArray2Str(value: String)
+  case ExcludeValueStringArray2Bool(value: boolean)
+}
+
 export sealed class ValueKind {
   case ValueKindStr(value: String)
   case ValueKindBuffer(value: FixedArray<u8>)
@@ -506,6 +511,26 @@ export extension class Filter on externref {
   new() : super(__Filter_new());
 }
 
+export extension class Flagged on externref {
+  flag: ExcludeValueStringArray2 | null {
+    get {
+      let (r0, r1, r2) = __Flagged_flag((this as externref));
+      return __ExcludeValueStringArray2_decode(r0, r1, r2);
+    }
+  }
+  setFlag(value: ExcludeValueStringArray2): void {
+    let (t13, t14, t15) = __ExcludeValueStringArray2_encode(value);
+    __Flagged_flag2((this as externref), t13, t14, t15);
+  }
+  setFlag(value: String): void {
+    __Flagged_flag3((this as externref), value);
+  }
+  setFlag(value: boolean): void {
+    __Flagged_flag4((this as externref), value);
+  }
+  new() : super(__Flagged_new());
+}
+
 export extension class Box<T> on externref {
   value: T {
     get {
@@ -539,8 +564,8 @@ export extension class Frame on externref {
     }
   }
   setTag(value: BufferOrStr): void {
-    let (t13, t14, t15) = __BufferOrStr_encode(value);
-    __Frame_tag2((this as externref), t13, t14, t15);
+    let (t16, t17, t18) = __BufferOrStr_encode(value);
+    __Frame_tag2((this as externref), t16, t17, t18);
   }
   setTag(value: FixedArray<u8>): void {
     __Frame_tag3((this as externref), value);
@@ -668,6 +693,21 @@ declare function __Filter_ne4(p0: externref, p1: f64): void;
 @external("tw:js/global", "Filter#set:ne(bool)", "tw")
 declare function __Filter_ne5(p0: externref, p1: boolean): void;
 
+@external("tw:js/global", "Flagged.new()", "tw")
+declare function __Flagged_new(): externref;
+
+@external("tw:js/global", "Flagged#get:flag()", "tw")
+declare function __Flagged_flag(p0: externref): inline (i32, externref | null, i32);
+
+@external("tw:js/global", "Flagged#set:flag(ExcludeValueStringArray2)", "tw")
+declare function __Flagged_flag2(p0: externref, p1: i32, p2: externref | null, p3: i32): void;
+
+@external("tw:js/global", "Flagged#set:flag(str)", "tw")
+declare function __Flagged_flag3(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Flagged#set:flag(bool)", "tw")
+declare function __Flagged_flag4(p0: externref, p1: boolean): void;
+
 @external("tw:js/global", "Box#get:value<{T}>()", "tw")
 declare function __Box_value<T>(p0: externref): T;
 
@@ -740,11 +780,17 @@ declare function __tagged(p0: i32, p1: externref | null): void;
 @external("tw:js/global", "scalar(ExcludeValueStringArray!)", "tw, throws:err")
 declare function __scalar(p0: i32, p1: externref | null, p2: f64): void;
 
+@external("tw:js/global", "sendRest(Body)", "tw, throws:err")
+declare function __sendRest(p0: i32, p1: externref | null): void;
+
 @external("tw:js/global", "configure(Universal)", "tw, throws:err")
 declare function __configure(p0: Universal): void;
 
 @external("tw:js/global", "compare(OperandKind)", "tw, throws:err")
 declare function __compare(p0: i32, p1: externref | null, p2: f64, p3: i32): void;
+
+@external("tw:js/global", "flagged(ExcludeValueStringArray2)", "tw, throws:err")
+declare function __flagged(p0: i32, p1: externref | null, p2: i32): void;
 
 @external("tw:js/global", "digest(buffer)", "tw, throws:err")
 declare function __digest(p0: FixedArray<u8>): ArrayBuffer;
@@ -822,6 +868,19 @@ export function __ExcludeScalarStringArray_encode(v: ExcludeScalarStringArray | 
   if (v is ExcludeScalarStringArrayF64) { return (2, null, (v as ExcludeScalarStringArrayF64).value, 0); }
   if (v is ExcludeScalarStringArrayBool) { return (3, null, 0.0, (if ((v as ExcludeScalarStringArrayBool).value) 1 else 0)); }
   return (0, null, 0.0, 0);
+}
+
+export function __ExcludeValueStringArray2_decode(arm: i32, s0: externref | null, s1: i32): ExcludeValueStringArray2 | null {
+  if (arm == 1) { return new ExcludeValueStringArray2Str(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new ExcludeValueStringArray2Bool(s1 != 0); }
+  return null;
+}
+
+export function __ExcludeValueStringArray2_encode(v: ExcludeValueStringArray2 | null): inline (i32, externref | null, i32) {
+  if (v == null) { return (0, null, 0); }
+  if (v is ExcludeValueStringArray2Str) { return (1, (v as ExcludeValueStringArray2Str).value.handle, 0); }
+  if (v is ExcludeValueStringArray2Bool) { return (2, null, (if ((v as ExcludeValueStringArray2Bool).value) 1 else 0)); }
+  return (0, null, 0);
 }
 
 export function __BufferOrStr_decode(arm: i32, s0: array<var u8> | null, s1: externref | null): BufferOrStr | null {
@@ -909,8 +968,8 @@ export function __Body_decode(arm: i32, s0: externref | null): Body | null {
 }
 
 export function send(body: Body): void {
-  let (t16, t17) = __Body_encode(body);
-  __send(t16, t17);
+  let (t19, t20) = __Body_encode(body);
+  __send(t19, t20);
 }
 
 export function sendMaybe(): void {
@@ -918,48 +977,53 @@ export function sendMaybe(): void {
 }
 
 export function sendMaybeWithBody(body: Body): void {
-  let (t18, t19) = __Body_encode(body);
-  __sendMaybe2(t18, t19);
+  let (t21, t22) = __Body_encode(body);
+  __sendMaybe2(t21, t22);
 }
 
 export function sendAny(body: BodyKind): void {
-  let (t20, t21) = __BodyKind_encode(body);
-  __sendAny(t20, t21);
+  let (t23, t24) = __BodyKind_encode(body);
+  __sendAny(t23, t24);
 }
 
 export function sendPiece(piece: Piece): void {
-  let (t22, t23) = __Piece_encode(piece);
-  __sendPiece(t22, t23);
+  let (t25, t26) = __Piece_encode(piece);
+  __sendPiece(t25, t26);
 }
 
 export function sendPayload(body: Body): void {
-  let (t24, t25) = __Body_encode(body);
-  __sendPayload(t24, t25);
+  let (t27, t28) = __Body_encode(body);
+  __sendPayload(t27, t28);
 }
 
 export function sendLoose(body: Body): void {
-  let (t26, t27) = __Body_encode(body);
-  __sendLoose(t26, t27);
+  let (t29, t30) = __Body_encode(body);
+  __sendLoose(t29, t30);
 }
 
 export function wrapDefault(w: Wrapped): void {
-  let (t28, t29) = __Wrapped_encode(w);
-  __wrapDefault(t28, t29);
+  let (t31, t32) = __Wrapped_encode(w);
+  __wrapDefault(t31, t32);
 }
 
 export function wrapBlob(w: WrappedBlob): void {
-  let (t30, t31) = __WrappedBlob_encode(w);
-  __wrapBlob(t30, t31);
+  let (t33, t34) = __WrappedBlob_encode(w);
+  __wrapBlob(t33, t34);
 }
 
 export function tagged(t: Tagged): void {
-  let (t32, t33) = __Tagged_encode(t);
-  __tagged(t32, t33);
+  let (t35, t36) = __Tagged_encode(t);
+  __tagged(t35, t36);
 }
 
 export function scalar(v: ExcludeValueStringArray | null): void {
-  let (t34, t35, t36) = __ExcludeValueStringArray_encode(v);
-  __scalar(t34, t35, t36);
+  let (t37, t38, t39) = __ExcludeValueStringArray_encode(v);
+  __scalar(t37, t38, t39);
+}
+
+export function sendRest(body: Body): void {
+  let (t40, t41) = __Body_encode(body);
+  __sendRest(t40, t41);
 }
 
 export function configure(s: Universal): void {
@@ -967,8 +1031,13 @@ export function configure(s: Universal): void {
 }
 
 export function compare(operand: OperandKind): void {
-  let (t37, t38, t39, t40) = __OperandKind_encode(operand);
-  __compare(t37, t38, t39, t40);
+  let (t42, t43, t44, t45) = __OperandKind_encode(operand);
+  __compare(t42, t43, t44, t45);
+}
+
+export function flagged(flag: ExcludeValueStringArray2): void {
+  let (t46, t47, t48) = __ExcludeValueStringArray2_encode(flag);
+  __flagged(t46, t47, t48);
 }
 
 export function digest(data: FixedArray<u8>): ArrayBuffer {
@@ -976,13 +1045,13 @@ export function digest(data: FixedArray<u8>): ArrayBuffer {
 }
 
 export function store(key: String, value: ValueKind): void {
-  let (t41, t42, t43) = __ValueKind_encode(value);
-  __store(key, t41, t42, t43);
+  let (t49, t50, t51) = __ValueKind_encode(value);
+  __store(key, t49, t50, t51);
 }
 
 export function storeBlob(value: ValueKind2): void {
-  let (t44, t45, t46) = __ValueKind2_encode(value);
-  __storeBlob(t44, t45, t46);
+  let (t52, t53, t54) = __ValueKind2_encode(value);
+  __storeBlob(t52, t53, t54);
 }
 
 export function load(): FixedArray<u8> | null {

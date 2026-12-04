@@ -1319,6 +1319,54 @@ impl<'a> CodegenContext<'a> {
         chosen
     }
 
+    /// Whether a type of this unit has `name` already.
+    pub(crate) fn declares(&self, name: &str) -> bool {
+        self.names.borrow().contains(name)
+    }
+
+    /// Whether the IR's enum `name` is another union's than `union`, read
+    /// from `scope`: it holds another declaration of a member's name. The
+    /// IR names a union by its members' names, and has one enum of a name
+    /// in a place.
+    pub(crate) fn other_union(&self, name: &str, union: &TypeRef, scope: ScopeId) -> bool {
+        let ir = self.ir.as_ref();
+        let held = ir.map_or(&[][..], |ir| ir.enum_payloads(name));
+        let read = resolve_union_aliases(union, Some(self), scope);
+        let TypeRef::Union(u) = &read else {
+            return false;
+        };
+        let named = |id: TypeId| self.gctx.get_type(id).kind.name();
+        u.members().iter().any(|m| {
+            let TypeRef::Reference { segments, .. } = m else {
+                return false;
+            };
+            let id = self.gctx.resolve_path(scope, &segments.join("."));
+            let id = id.map(|id| self.aliased(id));
+            id.is_some_and(|id| !held.contains(&id) && held.iter().any(|h| named(*h) == named(id)))
+        })
+    }
+
+    /// The declaration `id` is: an alias of a declaration is that
+    /// declaration, through any aliases between.
+    pub(crate) fn aliased(&self, id: TypeId) -> TypeId {
+        let mut seen = HashSet::new();
+        let mut at = id;
+        while seen.insert(at) {
+            let TypeKind::TypeAlias(alias) = &self.gctx.get_type(at).kind else {
+                break;
+            };
+            let TypeRef::Reference { segments, .. } = &alias.target else {
+                break;
+            };
+            let path = segments.join(".");
+            match self.gctx.resolve_path(alias.body_scope, &path) {
+                Some(next) => at = next,
+                None => break,
+            }
+        }
+        at
+    }
+
     /// Name the enum synthesised for `union`, as read from `scope`, `name`,
     /// unless it already has one.
     pub(crate) fn name_synthesised_union(&self, union: &TypeRef, scope: ScopeId, name: &str) {
@@ -1924,7 +1972,7 @@ impl<'a> CodegenContext<'a> {
         }
         // A utility the parse keeps for the IR producer to name reads as
         // the union it keeps.
-        if let Some(kept) = self.gctx.utilities.get(&ty.format_ts()) {
+        if let Some(kept) = self.gctx.utility(ty, scope) {
             return Some(kept.clone());
         }
         let type_id = self.gctx.scopes.resolve(scope, &segments[0])?;

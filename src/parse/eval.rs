@@ -167,7 +167,9 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
     }
     gctx.diagnostics = diag;
     gctx.projections.extend(projections);
-    gctx.utilities.extend(utilities);
+    for (spelling, written) in utilities {
+        gctx.utilities.entry(spelling).or_default().extend(written);
+    }
     gctx.type_level_only.extend(type_level_only);
 
     for (id, kind) in rewritten {
@@ -351,7 +353,7 @@ struct Eval<'g> {
     /// parameters' projections are kept.
     holders: HashMap<ScopeId, TypeId>,
     projections: HashMap<(ScopeId, String), crate::context::Projection>,
-    utilities: HashMap<String, TypeRef>,
+    utilities: HashMap<String, Vec<(ScopeId, TypeRef)>>,
     /// Whether an alias's target needs evaluation; `None` while computing.
     needs: HashMap<TypeId, Option<bool>>,
     synths: Vec<Synth>,
@@ -1335,8 +1337,12 @@ impl<'g> Eval<'g> {
                 return Some(subject);
             }
             if kept.len() > 1 && !kept.iter().all(|k| matches!(k, TypeRef::StringLiteral(_))) {
-                self.utilities
-                    .insert(written.format_ts(), TypeRef::union(kept));
+                let kept = TypeRef::union(kept);
+                let written_in = self.utilities.entry(written.format_ts()).or_default();
+                match written_in.iter_mut().find(|(s, _)| *s == scope) {
+                    Some((_, k)) => *k = kept,
+                    None => written_in.push((scope, kept)),
+                }
                 return Some(written);
             }
         }
@@ -2512,13 +2518,40 @@ mod tests {
         );
         let kept = param_type(&gctx, &module, "f", 0);
         assert_eq!(
-            gctx.utilities.get(&kept.format_ts()),
+            gctx.utility(kept, module.file_scopes[0]),
             Some(&TypeRef::union([
                 TypeRef::String,
                 TypeRef::Number,
                 TypeRef::Boolean
             ]))
         );
+    }
+
+    #[test]
+    fn a_kept_utility_is_the_union_its_own_scope_keeps() {
+        let (module, gctx) = parse(
+            "declare namespace A {
+               type V = string | number | string[];
+               function f(a: Exclude<V, string[]>): void;
+             }
+             declare namespace B {
+               type V = string | boolean | string[];
+               function f(a: Exclude<V, string[]>): void;
+             }",
+        );
+        let kept = |namespace: &str| {
+            let TypeKind::Namespace(n) = kind(&gctx, &module, namespace) else {
+                panic!("{namespace} is no namespace");
+            };
+            let f = gctx.scopes.resolve(n.child_scope, "f").unwrap();
+            let TypeKind::Function(f) = &gctx.get_type(f).kind else {
+                panic!("f is no function");
+            };
+            gctx.utility(&f.params[0].type_ref, f.body_scope).cloned()
+        };
+        let union = |other| Some(TypeRef::union([TypeRef::String, other]));
+        assert_eq!(kept("A"), union(TypeRef::Number));
+        assert_eq!(kept("B"), union(TypeRef::Boolean));
     }
 
     #[test]

@@ -1,5 +1,16 @@
 // `Ratio`: the literal type `0.5 | 1` widens to `f64`
+// `Mix.Tone`: the literal type `true` widens to `bool`
+// `Ranked`: the literal type `1 | 2` widens to `f64`
+// `Ranked`: the literal type `true` widens to `bool`
+// `Tinted`: the literal type `true` widens to `bool`
 // `To`: the literal type `2 | 4` widens to `f64`
+// `type Grade`: `0 | 1 | 2 | "auto"` takes the enum `Grade`, which no use declares, so the alias is not lowered
+// `type Span`: `"hour" | "minute" | string` takes the enum `Span`, which no use declares, so the alias is not lowered
+// `type Tone`: `"soft" | "loud" | true | "off"` takes the enum `Tone`, which no use declares, so the alias is not lowered
+// `type Rank`: `1 | 2 | true | "off"` takes the enum `Rank`, which no use declares, so the alias is not lowered
+// `type Tint`: `"warm" | "cool" | string | true | 0` takes the enum `Tint`, which no use declares, so the alias is not lowered
+// `type Grade`: `0 | 5 | 10 | "auto"` takes the enum `Grade`, which no use declares, so the alias is not lowered
+// `type Span`: `"hour" | "week" | string` takes the enum `Span`, which no use declares, so the alias is not lowered
 ir 1;
 
 enum Level: i32 {
@@ -48,16 +59,90 @@ retry(c: RetryC) throws;
 ratio(): f64 throws;
 big(n: bigint): bigint throws;
 
+enum Tail {
+  @js("y") Y = 3;
+  @js("z") Z;
+}
+
+enum Last {
+  @js("y") Y;
+  @js("z") Z;
+}
+
 interface Region {
   @js(object)
   new();
   get code(): BaseOrZ?;
   set code(value: BaseOrZ);
+  get pair(): BaseOrTail?;
+  set pair(value: BaseOrTail);
+  get wide(): More?;
+  set wide(value: More);
+  get same(): Base?;
+  set same(value: Base);
+  @js(name = "same", args = ("a"))
+  set sameA();
+  get twin(): Last?;
+  set twin(value: Tail);
+  @js(name = "twin", args = ("y"))
+  set twinY();
 }
 
 region(code: Base) throws;
 @js(args = ("z"))
 region() throws;
+get zone(): BaseOrZ;
+set zone(value: BaseOrZ);
+
+class Zones {
+  static get zone(): BaseOrZ;
+  static set zone(value: BaseOrZ);
+}
+
+interface Scale {
+  @js(object)
+  new();
+  get grade(): ExcludeGradeAuto;
+  set grade(value: ExcludeGradeAuto);
+  get maybe(): ExcludeGradeAuto?;
+  set maybe(value: ExcludeGradeAuto!);
+}
+
+class Timer {
+  set span(value: ExcludeSpanHour);
+}
+
+grade(g: ExcludeGradeAuto): ExcludeGradeAuto throws;
+spanned(s: ExcludeSpanHour): ExcludeSpanHour throws;
+
+interface Mix {
+  @js(object)
+  new();
+  get tone(): ExcludeToneOff;
+  set tone(value: MixTone);
+  @js(name = "tone", args = (true))
+  set toneTrue();
+}
+
+rank(r: RankR) throws;
+@js(args = (true))
+rank() throws;
+ranked(): ExcludeRankOff throws;
+tint(t: TintT) throws;
+@js(args = (true))
+tint() throws;
+tinted(): ExcludeTintV0 throws;
+
+interface Marks {
+  @js(object)
+  new();
+  get grade(): ExcludeGradeAuto2;
+  set grade(value: ExcludeGradeAuto2);
+  get span(): ExcludeSpanHour2;
+  set span(value: ExcludeSpanHour2);
+}
+
+marks(g: ExcludeGradeAuto2, s: ExcludeSpanHour2) throws;
 
 enum Color: i32 {
   Red = 1;
@@ -135,6 +220,64 @@ enum RetryC: i32 {
 
 enum BaseOrZ extends Base {
   @js("z") Z;
+}
+
+enum BaseOrTail extends Base, Tail {}
+
+enum ExcludeGradeAuto: i32 {
+  V0 = 0;
+  V1 = 1;
+  V2 = 2;
+}
+
+enum ExcludeSpanHour {
+  @js("minute") Minute;
+  @fallback Other(Str);
+}
+
+enum ExcludeToneOff {
+  @js("soft") Soft;
+  @js("loud") Loud;
+  Bool(bool);
+}
+
+enum MixTone {
+  @js("soft") Soft;
+  @js("loud") Loud;
+}
+
+enum RankR: i32 {
+  V1 = 1;
+  V2 = 2;
+}
+
+enum ExcludeRankOff {
+  F64(f64);
+  Bool(bool);
+}
+
+enum TintT {
+  @js("warm") Warm;
+  @js("cool") Cool;
+  @fallback Other(Str);
+}
+
+enum ExcludeTintV0 {
+  @js("warm") Warm;
+  @js("cool") Cool;
+  Bool(bool);
+  @fallback Other(Str);
+}
+
+enum ExcludeGradeAuto2: i32 {
+  V0 = 0;
+  V5 = 5;
+  V10 = 10;
+}
+
+enum ExcludeSpanHour2 {
+  @js("week") Week;
+  @fallback Other(Str);
 }
 
 enum Mode {

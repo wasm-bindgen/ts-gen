@@ -63,8 +63,9 @@ pub struct GlobalContext {
     /// the declaration's body scope and the reference's TS spelling.
     pub projections: std::collections::HashMap<(ScopeId, String), Projection>,
     /// An `Exclude` or `Extract` over an alias's values, kept for the IR
-    /// producer to name, by its TS spelling: the union it keeps.
-    pub utilities: std::collections::HashMap<String, crate::ir::TypeRef>,
+    /// producer to name, by its TS spelling: the union it keeps in each
+    /// scope that writes it, as the alias is what that scope names.
+    pub utilities: std::collections::HashMap<String, Vec<(ScopeId, crate::ir::TypeRef)>>,
     pub external_map: ExternalMap,
     /// Pending imports that need to be resolved during import resolution.
     pub pending_imports: Vec<PendingImport>,
@@ -214,6 +215,17 @@ impl ModuleExports {
 }
 
 impl GlobalContext {
+    /// The union the utility `ty` keeps where `scope` reads it: the one
+    /// its nearest scope writes, else the last written.
+    pub fn utility(&self, ty: &crate::ir::TypeRef, scope: ScopeId) -> Option<&crate::ir::TypeRef> {
+        let written = self.utilities.get(&ty.format_ts())?;
+        let chain = self.scopes.chain(scope);
+        let near = chain
+            .iter()
+            .find_map(|s| written.iter().find(|(w, _)| w == s));
+        near.or(written.last()).map(|(_, kept)| kept)
+    }
+
     pub fn new() -> Self {
         Self {
             scopes: ScopeArena::new(),

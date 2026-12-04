@@ -40,6 +40,9 @@ interface Handler {
 // `Exclude` filters a union alias's values, and passes an object whole.
 type Value = string | number | string[];
 declare function scalar(v: Exclude<Value, string[]> | null): void;
+// What it leaves of `Body | number` is `Body`'s enum, as a union
+// parameter.
+declare function sendRest(body: Exclude<Body | number, number>): void;
 interface Settings { id: string; cache?: boolean }
 type Universal = Exclude<Settings, "id"> & { extra?: string };
 declare function configure(s: Universal): void;
@@ -52,6 +55,15 @@ interface Filter {
   eq?: Exclude<Scalar, string[]> | null;
   ne?: Exclude<Scalar, string[]>;
 }
+
+// An `Exclude` spelled as another, over other members, is its own enum.
+declare namespace Flag {
+  type Value = string | boolean | string[];
+}
+interface Flagged {
+  flag?: Exclude<Flag.Value, string[]>;
+}
+declare function flagged(flag: Exclude<Flag.Value, string[]>): void;
 
 // `ArrayBuffer` beside `ArrayBufferView` is a `buffer`, whatever else the
 // union holds and however it's named. As a type argument the two stay an

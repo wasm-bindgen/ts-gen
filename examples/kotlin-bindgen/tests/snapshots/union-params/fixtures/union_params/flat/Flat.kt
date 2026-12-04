@@ -87,6 +87,10 @@ external fun Handler_take_Piece(p0: JsAny?, p1: Int, p2: JsAny?)
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun scalar_ExcludeValueStringArray(p0: Int, p1: JsAny?, p2: Double)
 
+/** tw:js/global sendRest(Body) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun sendRest_Body(p0: Int, p1: JsAny?)
+
 /** tw:js/global Settings.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Settings_new(): JsAny?
@@ -170,6 +174,22 @@ external fun Filter_get_ne(p0: JsAny?): Int
 /** tw:js/global Filter#set:ne(ExcludeScalarStringArray) */
 @JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
 external fun Filter_set_ne_ExcludeScalarStringArray(p0: JsAny?, p1: Int, p2: JsAny?, p3: Double, p4: Int)
+
+/** tw:js/global Flagged.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Flagged_new(): JsAny?
+
+/** tw:js/global Flagged#get:flag() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Flagged_get_flag(p0: JsAny?): Int
+
+/** tw:js/global Flagged#set:flag(ExcludeValueStringArray2) */
+@JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
+external fun Flagged_set_flag_ExcludeValueStringArray2(p0: JsAny?, p1: Int, p2: JsAny?, p3: Int)
+
+/** tw:js/global flagged(ExcludeValueStringArray2) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun flagged_ExcludeValueStringArray2(p0: Int, p1: JsAny?, p2: Int)
 
 /** tw:js/global Box#set:value(T) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -373,6 +393,14 @@ external fun unbox_ExcludeScalarStringArray(p0: JsAny?): Int
 /** tw:box ExcludeScalarStringArray */
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_ExcludeScalarStringArray(p0: Int, p1: JsAny?, p2: Double, p3: Int): JsAny?
+
+/** tw:unbox ExcludeValueStringArray2 */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_ExcludeValueStringArray2(p0: JsAny?): Int
+
+/** tw:box ExcludeValueStringArray2 */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ExcludeValueStringArray2(p0: Int, p1: JsAny?, p2: Int): JsAny?
 
 /** tw:unbox ValueKind */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

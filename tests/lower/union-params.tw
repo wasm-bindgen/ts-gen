@@ -1,6 +1,7 @@
 // `type Wrapped`: `T | Part` is an enum for each use's type arguments, so the alias is not lowered
 // `type Value`: `string | number | string[]` takes the enum `Value`, which no use declares, so the alias is not lowered
 // `type Scalar`: `string | number | boolean | string[]` takes the enum `Scalar`, which no use declares, so the alias is not lowered
+// `type Value`: `string | boolean | string[]` takes the enum `Value`, which no use declares, so the alias is not lowered
 ir 1;
 
 class Blob {}
@@ -38,6 +39,7 @@ interface Handler {
 }
 
 scalar(v: union ExcludeValueStringArray!) throws;
+sendRest(body: union Body) throws;
 
 interface Settings {
   @js(object)
@@ -70,6 +72,15 @@ interface Filter {
   get ne(): ExcludeScalarStringArray?;
   set ne(value: union ExcludeScalarStringArray);
 }
+
+interface Flagged {
+  @js(object)
+  new();
+  get flag(): ExcludeValueStringArray2?;
+  set flag(value: union ExcludeValueStringArray2);
+}
+
+flagged(flag: union ExcludeValueStringArray2) throws;
 
 class Box<T> {
   get value(): T;
@@ -156,6 +167,11 @@ enum OperandKind {
 enum ExcludeScalarStringArray {
   Str(str);
   F64(f64);
+  Bool(bool);
+}
+
+enum ExcludeValueStringArray2 {
+  Str(str);
   Bool(bool);
 }
 

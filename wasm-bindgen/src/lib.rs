@@ -454,7 +454,7 @@ fn generate_tokens(
         for ignored in &lowered.ignored_tags {
             cgctx.warn(ignored.as_str());
         }
-        let mut ir = from_ir::IrDecls::new(lowered);
+        let mut ir = from_ir::IrDecls::new(lowered, &|name| cgctx.declares(name));
         if options.experimental_generic_mono {
             ir.monomorphize();
         }

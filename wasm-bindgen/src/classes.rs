@@ -1395,16 +1395,21 @@ pub(crate) fn generate_dictionary_factory_with_passes(
             .get(g.js_name.as_str())
             .map_or_else(|| g.type_ref.clone(), |t| (*t).clone())
     };
-    let resolve_setter_sigs = |g: &ts_gen::ir::GetterMember| -> Vec<FunctionSignature> {
-        let slice_mode = slice_mode_of(&g.js_name);
-        let Some(ty) = setter_type(
+    // What the emitted setter writes, which the IR may read apart from
+    // the parse: an alias of an enum as the enum.
+    let written = |g: &ts_gen::ir::GetterMember| {
+        setter_type(
             config,
             &g.js_name,
             &assigned_type(g),
-            slice_mode,
+            slice_mode_of(&g.js_name),
             g.scope,
             super::ir_callables::Form::Set,
-        ) else {
+        )
+    };
+    let resolve_setter_sigs = |g: &ts_gen::ir::GetterMember| -> Vec<FunctionSignature> {
+        let slice_mode = slice_mode_of(&g.js_name);
+        let Some(ty) = written(g) else {
             return Vec::new();
         };
         let setter_param = config.setter_param(&g.js_name, &ty, slice_mode, g.scope);
@@ -1542,8 +1547,9 @@ pub(crate) fn generate_dictionary_factory_with_passes(
             };
             let setter_enum = named_enum
                 .is_none()
-                .then(|| config.setter_enum(&g.js_name, &assigned_type(g), g.scope))
-                .flatten();
+                .then(|| written(g))
+                .flatten()
+                .and_then(|ty| config.setter_enum(&g.js_name, &ty, g.scope));
             let any_literal = members.iter().any(|m| {
                 matches!(
                     m,
