@@ -37,7 +37,7 @@ use crate::util::diagnostics::FileId;
 
 /// Index into a `ScopeArena`. Lightweight, Copy, and well-typed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct ScopeId(pub(crate) u32);
+pub struct ScopeId(pub u32);
 
 impl ScopeId {
     /// Placeholder scope id for IR nodes constructed in unit tests

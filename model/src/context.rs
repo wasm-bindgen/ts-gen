@@ -6,7 +6,7 @@
 
 use crate::external_map::ExternalMap;
 use crate::ir::TypeDeclaration;
-use crate::parse::scope::{PendingImport, ScopeArena, ScopeId};
+use crate::scope::{PendingImport, ScopeArena, ScopeId};
 use crate::util::diagnostics::DiagnosticCollector;
 
 /// The segment that names a declaration by its id, `#decl.<id>`, where
@@ -56,7 +56,7 @@ pub struct GlobalContext {
     pub diagnostics: DiagnosticCollector,
     /// The dictionary fields a call fills with the string literal its
     /// parameter passes as a type argument, by declaration and JS name;
-    /// see [`crate::parse::classify::literal_fields_optional`].
+    /// see `ts_gen::parse::classify::literal_fields_optional`.
     pub literal_fills: std::collections::HashSet<(TypeId, String)>,
     /// Projections of a class's or interface's literal-only type parameter
     /// (`PluralizeUnit<Units>`), kept unevaluated for the IR producer, by
@@ -89,11 +89,11 @@ pub struct GlobalContext {
     /// TypeScript, an ambient module is one global symbol: what each of its
     /// `declare module "x"` blocks exports, in any file and in a module
     /// augmentation, merges here, while each block keeps its own locals.
-    pub(crate) ambient_modules: std::collections::HashMap<String, ScopeId>,
+    pub ambient_modules: std::collections::HashMap<String, ScopeId>,
     /// The names each `declare module` block or namespace declaration, by
     /// its scope, exports into the exports its module's or namespace's
     /// blocks share (see `block_module_exports`).
-    pub(crate) block_exports: std::collections::HashMap<ScopeId, std::collections::HashSet<String>>,
+    pub block_exports: std::collections::HashMap<ScopeId, std::collections::HashSet<String>>,
     /// Member scope of each global namespace a module assigns with
     /// `export =`, → the module's specifier. A file reopening the namespace
     /// populates it into the module too.
@@ -105,26 +105,26 @@ pub struct GlobalContext {
     /// global, with the declarations of all files merged.
     declarations: std::collections::HashMap<ScopeId, indexmap::IndexMap<String, Vec<TypeId>>>,
     /// The static side of a constructor-shaped `var` (see
-    /// [`crate::parse::first_pass::StaticSides`]), by the id of the var or
+    /// `ts_gen::parse::first_pass::StaticSides`), by the id of the var or
     /// its class, for an instance interface another file declares.
-    pub(crate) static_sides: std::collections::HashMap<TypeId, TypeDeclaration>,
+    pub static_sides: std::collections::HashMap<TypeId, TypeDeclaration>,
     /// Each `var` typed by a named type, with the scope it is declared in,
     /// whose type `bind_constructor_vars` resolves once every file is
     /// inserted.
-    pub(crate) ctor_vars: Vec<(TypeId, ScopeId)>,
+    pub ctor_vars: Vec<(TypeId, ScopeId)>,
     /// The kinds of type declaration each name has, by the scope its
     /// declarations merge in, over every file collected so far: what a
     /// later declaration of the name may merge with.
-    pub(crate) declared: std::collections::HashMap<(ScopeId, String), crate::ir::DeclFlags>,
+    pub declared: std::collections::HashMap<(ScopeId, String), crate::ir::DeclFlags>,
     /// The class of each constructor-shaped `var` nothing else describes
     /// the instance of, whose construct signature's return type
     /// `bind_constructor_vars` may find to be a global instance interface.
-    pub(crate) constructor_classes: Vec<TypeId>,
+    pub constructor_classes: Vec<TypeId>,
     /// Generic aliases type-level evaluation instantiates at every use
     /// (`PartialLike<T> = { [P in keyof T]?: T[P] }`), so a use names the
     /// instantiation rather than the alias. The output surface emits one
     /// only when a signature still reaches it.
-    pub(crate) type_level_only: std::collections::HashSet<TypeId>,
+    pub type_level_only: std::collections::HashSet<TypeId>,
     types: Vec<TypeDeclaration>,
     modules: Vec<ParsedModule>,
     /// Map from module specifier to ModuleId for fast lookup.
@@ -324,7 +324,7 @@ impl GlobalContext {
     }
 
     /// The declarations every module and namespace lists.
-    pub(crate) fn listed_types(&self) -> impl Iterator<Item = TypeId> + '_ {
+    pub fn listed_types(&self) -> impl Iterator<Item = TypeId> + '_ {
         let modules = self.modules.iter().flat_map(|m| m.types.iter().copied());
         let namespaces = self.types.iter().flat_map(|decl| match &decl.kind {
             crate::ir::TypeKind::Namespace(ns) => ns.declarations.as_slice(),
@@ -334,7 +334,7 @@ impl GlobalContext {
     }
 
     /// List `new` in the module that lists `beside`, if one does.
-    pub(crate) fn list_in_module_of(&mut self, beside: TypeId, new: TypeId) -> bool {
+    pub fn list_in_module_of(&mut self, beside: TypeId, new: TypeId) -> bool {
         match self.modules.iter_mut().find(|m| m.types.contains(&beside)) {
             Some(module) => {
                 module.types.push(new);
@@ -346,7 +346,7 @@ impl GlobalContext {
 
     /// Remove `dropped` from every module's, namespace's and block's
     /// declarations.
-    pub(crate) fn drop_types(&mut self, dropped: &std::collections::HashSet<TypeId>) {
+    pub fn drop_types(&mut self, dropped: &std::collections::HashSet<TypeId>) {
         for module in &mut self.modules {
             module.types.retain(|id| !dropped.contains(id));
         }
@@ -409,7 +409,7 @@ impl GlobalContext {
     /// others of its module or namespace, where it exports the name, as
     /// TypeScript's binder puts it there rather than in the block's locals;
     /// else `scope`.
-    pub(crate) fn binding_scope(&self, scope: ScopeId, name: &str) -> ScopeId {
+    pub fn binding_scope(&self, scope: ScopeId, name: &str) -> ScopeId {
         let exported = self
             .block_exports
             .get(&scope)

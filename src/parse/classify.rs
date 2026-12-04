@@ -5,47 +5,7 @@ use std::collections::HashSet;
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::*;
 
-/// Classify an interface based on its members.
-///
-/// - **Dictionary**: Only has properties (getters/setters), no methods — gets
-///   builder pattern and property accessors. Includes interfaces with required
-///   properties (the builder validates them at runtime).
-/// - **ClassLike**: Has methods, constructors, or static members
-/// - **Unclassified**: Empty or unclear
-pub fn classify_interface(members: &[Member]) -> InterfaceClassification {
-    if members.is_empty() {
-        return InterfaceClassification::Unclassified;
-    }
-
-    let mut has_methods = false;
-    let mut has_properties = false;
-
-    for member in members {
-        match member {
-            Member::Method(_) | Member::StaticMethod(_) => {
-                has_methods = true;
-            }
-            Member::Constructor(_) => {
-                has_methods = true;
-            }
-            Member::Getter(_) | Member::Setter(_) => {
-                has_properties = true;
-            }
-            Member::StaticGetter(_) | Member::StaticSetter(_) => {
-                has_methods = true;
-            }
-            Member::IndexSignature(_) => {}
-        }
-    }
-
-    if has_methods {
-        InterfaceClassification::ClassLike
-    } else if has_properties {
-        InterfaceClassification::Dictionary
-    } else {
-        InterfaceClassification::Unclassified
-    }
-}
+pub use ts_gen_model::ir::classify_interface;
 
 /// Makes optional the required dictionary fields a parameter fixes to one
 /// string literal through a type argument (`options: GetOptions<"text">`

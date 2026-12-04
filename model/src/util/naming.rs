@@ -203,7 +203,7 @@ pub fn to_enum_variant(s: &str) -> String {
 /// characters an identifier can't hold separate (`text/plain` →
 /// `TextPlain`, `{ ms?: number }` → `MsNumber`). A spelling without any is
 /// its symbols spelled out (`*` → `Star`), or `Empty`.
-pub(crate) fn spelling_pascal(spelling: &str) -> String {
+pub fn spelling_pascal(spelling: &str) -> String {
     if let Some(words) = symbol_words(spelling) {
         return words.join("_").to_case(Case::Pascal);
     }
@@ -342,6 +342,16 @@ impl LocalScope {
             }
         }
         unreachable!("every scope has a free numbered name")
+    }
+}
+
+/// The Rust name of the binding `local` exported as `public`. A default
+/// export has no name of its own, so it keeps the local one.
+pub fn rust_name<'n>(local: &'n str, public: &'n str) -> &'n str {
+    if public == "default" {
+        local
+    } else {
+        public
     }
 }
 

@@ -1117,7 +1117,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
- "convert_case",
  "indexmap",
  "oxc_allocator",
  "oxc_ast",
@@ -1127,6 +1126,7 @@ dependencies = [
  "similar",
  "ts-gen-abi",
  "ts-gen-bridge",
+ "ts-gen-model",
  "walkdir",
  "wasmparser",
  "wat",
@@ -1172,6 +1172,14 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
+]
+
+[[package]]
+name = "ts-gen-model"
+version = "0.1.0"
+dependencies = [
+ "convert_case",
+ "indexmap",
 ]
 
 [[package]]

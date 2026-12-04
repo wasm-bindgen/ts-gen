@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 
 use crate::context::TypeId;
-use crate::parse::scope::ScopeId;
+use crate::scope::ScopeId;
 use crate::util::diagnostics::Span;
 
 // ─── Module Context ──────────────────────────────────────────────────
@@ -1035,8 +1035,8 @@ impl TypeParam {
     /// union of literals of one primitive) can only be instantiated with
     /// subtypes that share the primitive's ABI, so it has no useful Rust
     /// generic form and reads as the primitive itself.
-    pub fn erasure(&self) -> Option<crate::parse::scope::Erasure> {
-        use crate::parse::scope::Erasure;
+    pub fn erasure(&self) -> Option<crate::scope::Erasure> {
+        use crate::scope::Erasure;
         fn of(ty: &TypeRef) -> Option<Erasure> {
             match ty {
                 TypeRef::String | TypeRef::StringLiteral(_) => Some(Erasure::String),
@@ -1115,7 +1115,7 @@ pub struct TypeDeclaration {
     pub module_context: ModuleContext,
     pub doc: Option<String>,
     /// The scope this declaration was defined in (for type reference resolution).
-    pub scope_id: crate::parse::scope::ScopeId,
+    pub scope_id: crate::scope::ScopeId,
 }
 
 #[derive(Clone, Debug)]
@@ -1162,7 +1162,7 @@ impl TypeKind {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Heritage {
     pub type_ref: TypeRef,
-    pub scope: crate::parse::scope::ScopeId,
+    pub scope: crate::scope::ScopeId,
 }
 
 #[derive(Clone, Debug)]
@@ -1183,7 +1183,7 @@ pub struct ClassDecl {
     /// holding [`Binding::TypeParam`] entries for the class's own
     /// `<T, ...>`. Methods chain off this scope; codegen resolves
     /// names against it.
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
 }
 
 // ─── Interface ───────────────────────────────────────────────────────
@@ -1204,7 +1204,7 @@ pub struct InterfaceDecl {
     pub classification: InterfaceClassification,
     /// Scope inside this interface's body — see
     /// [`ClassDecl::body_scope`] for the contract.
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1216,6 +1216,48 @@ pub enum InterfaceClassification {
     Dictionary,
     /// Mixed or unclear — treat as class-like.
     Unclassified,
+}
+
+/// Classify an interface based on its members.
+///
+/// - **Dictionary**: Only has properties (getters/setters), no methods — gets
+///   builder pattern and property accessors. Includes interfaces with required
+///   properties (the builder validates them at runtime).
+/// - **ClassLike**: Has methods, constructors, or static members
+/// - **Unclassified**: Empty or unclear
+pub fn classify_interface(members: &[Member]) -> InterfaceClassification {
+    if members.is_empty() {
+        return InterfaceClassification::Unclassified;
+    }
+
+    let mut has_methods = false;
+    let mut has_properties = false;
+
+    for member in members {
+        match member {
+            Member::Method(_) | Member::StaticMethod(_) => {
+                has_methods = true;
+            }
+            Member::Constructor(_) => {
+                has_methods = true;
+            }
+            Member::Getter(_) | Member::Setter(_) => {
+                has_properties = true;
+            }
+            Member::StaticGetter(_) | Member::StaticSetter(_) => {
+                has_methods = true;
+            }
+            Member::IndexSignature(_) => {}
+        }
+    }
+
+    if has_methods {
+        InterfaceClassification::ClassLike
+    } else if has_properties {
+        InterfaceClassification::Dictionary
+    } else {
+        InterfaceClassification::Unclassified
+    }
 }
 
 // ─── Discriminated Union ─────────────────────────────────────────────
@@ -1258,7 +1300,7 @@ pub struct DiscriminatedUnionDecl {
     pub discriminators: Vec<String>,
     /// Scope inside this declaration's body — see
     /// [`ClassDecl::body_scope`] for the contract.
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
 }
 
 // ─── Type Alias ──────────────────────────────────────────────────────
@@ -1273,7 +1315,7 @@ pub struct TypeAliasDecl {
     /// Used by codegen to emit `pub use <external>::Foo;` instead of `pub type`.
     pub from_module: Option<String>,
     /// Scope inside this alias's body — see [`ClassDecl::body_scope`].
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
 }
 
 // ─── String Enum ─────────────────────────────────────────────────────
@@ -1424,7 +1466,7 @@ pub struct FunctionDecl {
     /// Declared `async`, so calling it never throws synchronously.
     pub async_modifier: bool,
     /// Scope inside this function's body — see [`ClassDecl::body_scope`].
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
 }
 
 #[derive(Clone, Debug)]
@@ -1435,7 +1477,7 @@ pub struct FunctionOverload {
     pub return_type: TypeRef,
     /// Scope inside this overload's declaration, holding its own type
     /// parameters.
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
     pub throws: Throws,
     /// See [`FunctionDecl::rejects`].
     pub rejects: Throws,
@@ -1475,7 +1517,7 @@ pub struct NamespaceDecl {
     /// reaches the same declaration that is emitted.
     pub declarations: Vec<crate::context::TypeId>,
     /// The child scope containing this namespace's member types.
-    pub child_scope: crate::parse::scope::ScopeId,
+    pub child_scope: crate::scope::ScopeId,
 }
 
 // ─── Members ─────────────────────────────────────────────────────────
@@ -1546,6 +1588,35 @@ impl Member {
     }
 }
 
+/// A lightweight key for member deduplication.
+///
+/// Getters and setters for the same JS property name get distinct keys,
+/// since they are independent bindings that should not overwrite each other.
+#[derive(Debug, PartialEq, Eq, Hash)]
+pub enum MemberKey {
+    Constructor,
+    StaticMethod(String),
+    StaticGetter(String),
+    StaticSetter(String),
+    Proto(String),
+    ProtoGetter(String),
+    ProtoSetter(String),
+}
+
+/// The key `member` is deduplicated under.
+pub fn member_key(member: &Member) -> MemberKey {
+    match member {
+        Member::Constructor(_) => MemberKey::Constructor,
+        Member::StaticMethod(m) => MemberKey::StaticMethod(m.name.clone()),
+        Member::StaticGetter(g) => MemberKey::StaticGetter(g.js_name.clone()),
+        Member::StaticSetter(s) => MemberKey::StaticSetter(s.js_name.clone()),
+        Member::Method(m) => MemberKey::Proto(m.name.clone()),
+        Member::Getter(g) => MemberKey::ProtoGetter(g.js_name.clone()),
+        Member::Setter(s) => MemberKey::ProtoSetter(s.js_name.clone()),
+        Member::IndexSignature(_) => MemberKey::Proto("[index]".to_string()),
+    }
+}
+
 /// Instance property getter binding.
 ///
 /// Emits: `fn <name>(this: &T) -> R;` with `#[wasm_bindgen(method, getter)]`.
@@ -1555,7 +1626,7 @@ pub struct GetterMember {
     /// The scope its types resolve in: the body scope of the declaration it
     /// is written in, which a merged declaration's other members needn't
     /// share.
-    pub scope: crate::parse::scope::ScopeId,
+    pub scope: crate::scope::ScopeId,
     /// Original JS property name (source of truth for naming).
     pub js_name: String,
     /// The property's declared type.
@@ -1578,7 +1649,7 @@ pub struct SetterMember {
     /// The scope its types resolve in: the body scope of the declaration it
     /// is written in, which a merged declaration's other members needn't
     /// share.
-    pub scope: crate::parse::scope::ScopeId,
+    pub scope: crate::scope::ScopeId,
     /// Original JS property name (source of truth for naming).
     pub js_name: String,
     /// Parameter type of the setter.
@@ -1608,7 +1679,7 @@ pub struct MethodMember {
     /// Scope inside this method's body — child of the enclosing
     /// type's body scope, holding [`Binding::TypeParam`] entries for
     /// the method's own `<T, ...>`. See [`ClassDecl::body_scope`].
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
 }
 
 #[derive(Clone, Debug)]
@@ -1617,7 +1688,7 @@ pub struct ConstructorMember {
     /// The scope its types resolve in: the body scope of the declaration it
     /// is written in, which a merged declaration's other members needn't
     /// share, or a construct signature's own scope holding `type_params`.
-    pub scope: crate::parse::scope::ScopeId,
+    pub scope: crate::scope::ScopeId,
     /// Own type parameters of a construct signature (`new <T>(…)`),
     /// as in the `declare var Foo: { new <T>(…): Foo<T> }` pattern.
     /// Class `constructor(…)` members have none.
@@ -1640,7 +1711,7 @@ pub struct IndexSigMember {
     /// The scope its types resolve in: the body scope of the declaration it
     /// is written in, which a merged declaration's other members needn't
     /// share.
-    pub scope: crate::parse::scope::ScopeId,
+    pub scope: crate::scope::ScopeId,
     pub key_type: TypeRef,
     pub value_type: TypeRef,
     pub readonly: bool,
@@ -1655,7 +1726,7 @@ pub struct StaticGetterMember {
     /// The scope its types resolve in: the body scope of the declaration it
     /// is written in, which a merged declaration's other members needn't
     /// share.
-    pub scope: crate::parse::scope::ScopeId,
+    pub scope: crate::scope::ScopeId,
     /// Original JS property name (source of truth for naming).
     pub js_name: String,
     pub type_ref: TypeRef,
@@ -1675,7 +1746,7 @@ pub struct StaticSetterMember {
     /// The scope its types resolve in: the body scope of the declaration it
     /// is written in, which a merged declaration's other members needn't
     /// share.
-    pub scope: crate::parse::scope::ScopeId,
+    pub scope: crate::scope::ScopeId,
     /// Original JS property name (source of truth for naming).
     pub js_name: String,
     pub type_ref: TypeRef,
@@ -1699,7 +1770,7 @@ pub struct StaticMethodMember {
     pub async_modifier: bool,
     /// Scope inside this static method's body — see
     /// [`MethodMember::body_scope`].
-    pub body_scope: crate::parse::scope::ScopeId,
+    pub body_scope: crate::scope::ScopeId,
 }
 
 // ─── Type Registry (First Pass) ──────────────────────────────────────
@@ -1712,27 +1783,27 @@ pub struct TypeRegistry {
     /// Each declared name by the scope declaring it. Names in different
     /// scopes are different declarations, so a module's `interface C`
     /// doesn't change a global `interface C` + `var C` class merge.
-    pub types: HashMap<(crate::parse::scope::ScopeId, String), TypeInfo>,
+    pub types: HashMap<(crate::scope::ScopeId, String), TypeInfo>,
     /// The exports scope of each module the file has a `declare module "x"`
     /// block of, shared with every other file's blocks of it.
-    pub module_scopes: HashMap<String, crate::parse::scope::ScopeId>,
+    pub module_scopes: HashMap<String, crate::scope::ScopeId>,
     /// Each `declare module "x"` block's own scope, holding its imports and
     /// locals, with its specifier, by the block's span start.
-    pub module_blocks: HashMap<u32, (String, crate::parse::scope::ScopeId)>,
+    pub module_blocks: HashMap<u32, (String, crate::scope::ScopeId)>,
     /// Each namespace declaration's own scope, by the declaration's span
     /// start. Its `exports` is the namespace's member scope.
-    pub namespace_blocks: HashMap<u32, crate::parse::scope::ScopeId>,
+    pub namespace_blocks: HashMap<u32, crate::scope::ScopeId>,
     /// Member scope of each namespace declared outside the `declare module
     /// "x"` that assigns it with `export =`, → `"x"`. Such a namespace is
     /// the module, so it is populated into the module rather than as a
     /// global.
-    pub assigned_namespaces: HashMap<crate::parse::scope::ScopeId, String>,
+    pub assigned_namespaces: HashMap<crate::scope::ScopeId, String>,
     /// Constructor-shaped variables whose name a type alias in the same
     /// scope takes as the type. The alias keeps the binding.
-    pub alias_constructors: std::collections::HashSet<(crate::parse::scope::ScopeId, String)>,
+    pub alias_constructors: std::collections::HashSet<(crate::scope::ScopeId, String)>,
     /// Key of the export map listing the globals the file declares, if it
     /// declares any (see [`Module::file_roots`]).
-    pub globals: Option<crate::parse::scope::ScopeId>,
+    pub globals: Option<crate::scope::ScopeId>,
     /// Type declarations TypeScript rejects as duplicates of an earlier
     /// declaration of their name, by the span start of the name. Phase 2
     /// doesn't populate them.
@@ -1741,7 +1812,7 @@ pub struct TypeRegistry {
 
 impl TypeRegistry {
     /// The kind registered for `name` declared directly in `scope`.
-    pub fn kind(&self, scope: crate::parse::scope::ScopeId, name: &str) -> Option<&RegisteredKind> {
+    pub fn kind(&self, scope: crate::scope::ScopeId, name: &str) -> Option<&RegisteredKind> {
         self.types
             .get(&(scope, name.to_string()))
             .map(|info| &info.kind)
@@ -1749,7 +1820,7 @@ impl TypeRegistry {
 
     pub fn kind_mut(
         &mut self,
-        scope: crate::parse::scope::ScopeId,
+        scope: crate::scope::ScopeId,
         name: &str,
     ) -> Option<&mut RegisteredKind> {
         self.types

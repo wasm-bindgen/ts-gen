@@ -4,6 +4,10 @@
 //! model ([`ir`]) and its lowering to the IR ([`lower`]). A language
 //! generator builds on it; `ts-gen-wasm-bindgen` is the one for Rust.
 //!
+//! The model's types live in `ts-gen-model`, which has no parser, and are
+//! re-exported here under the paths they had: [`ir`], [`context`],
+//! [`external_map`], [`util`] and [`parse::scope`].
+//!
 //! # Pipeline
 //!
 //! ```text
@@ -15,14 +19,12 @@
 //!   → Lowering: the ts-gen IR (`IR.md`), or a language generator
 //! ```
 
-pub mod context;
-pub mod external_map;
 pub mod input;
-pub mod ir;
 pub mod lower;
 pub mod parse;
 pub mod provides;
-pub mod util;
+
+pub use ts_gen_model::{context, external_map, ir, util};
 
 use std::path::Path;
 

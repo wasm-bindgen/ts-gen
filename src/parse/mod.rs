@@ -13,8 +13,10 @@ pub mod literal_union;
 pub mod members;
 pub mod merge;
 pub mod resolve;
-pub mod scope;
 pub mod types;
+
+pub use ts_gen_model::ir::{member_key, MemberKey};
+pub use ts_gen_model::scope;
 
 use std::path::{Path, PathBuf};
 
@@ -100,7 +102,13 @@ pub fn parse_single_source(
     Ok((module, gctx))
 }
 
-impl Module {
+/// The parser's side of [`Module`], whose data the model crate defines.
+trait ModuleParse {
+    fn new(gctx: &mut GlobalContext, lib_name: Option<&str>) -> Self;
+    fn add_file(&mut self, path: PathBuf, file_scope: ScopeId, parsed: ParsedFile);
+}
+
+impl ModuleParse for Module {
     fn new(gctx: &mut GlobalContext, lib_name: Option<&str>) -> Self {
         // The global scope holds the built-in types (js_sys globals, web
         // platform types) and every input's globals.
@@ -1385,35 +1393,6 @@ fn is_overload(member: &crate::ir::Member) -> bool {
             | crate::ir::Member::StaticMethod(_)
             | crate::ir::Member::Constructor(_)
     )
-}
-
-/// A lightweight key for member deduplication.
-///
-/// Getters and setters for the same JS property name get distinct keys,
-/// since they are independent bindings that should not overwrite each other.
-#[derive(Debug, PartialEq, Eq, Hash)]
-pub enum MemberKey {
-    Constructor,
-    StaticMethod(String),
-    StaticGetter(String),
-    StaticSetter(String),
-    Proto(String),
-    ProtoGetter(String),
-    ProtoSetter(String),
-}
-
-/// The key `member` is deduplicated under.
-pub fn member_key(member: &crate::ir::Member) -> MemberKey {
-    match member {
-        crate::ir::Member::Constructor(_) => MemberKey::Constructor,
-        crate::ir::Member::StaticMethod(m) => MemberKey::StaticMethod(m.name.clone()),
-        crate::ir::Member::StaticGetter(g) => MemberKey::StaticGetter(g.js_name.clone()),
-        crate::ir::Member::StaticSetter(s) => MemberKey::StaticSetter(s.js_name.clone()),
-        crate::ir::Member::Method(m) => MemberKey::Proto(m.name.clone()),
-        crate::ir::Member::Getter(g) => MemberKey::ProtoGetter(g.js_name.clone()),
-        crate::ir::Member::Setter(s) => MemberKey::ProtoSetter(s.js_name.clone()),
-        crate::ir::Member::IndexSignature(_) => MemberKey::Proto("[index]".to_string()),
-    }
 }
 
 /// Merge declarations with the same name AND the same module context:

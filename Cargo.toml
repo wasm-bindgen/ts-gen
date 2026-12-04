@@ -5,6 +5,7 @@ members = [
     "examples/zena-bindgen",
     "fuzz",
     "integration-tests",
+    "model",
     "wasm-bindgen",
 ]
 exclude = [
@@ -63,8 +64,8 @@ path = "src/lib.rs"
 anyhow = "1"
 ts-gen-abi = { path = "abi", version = "0.1.0" }
 ts-gen-bridge = { path = "bridge", version = "0.1.0", optional = true }
+ts-gen-model = { path = "model", version = "0.1.0" }
 clap = { version = "4", features = ["derive"], optional = true }
-convert_case = "0.6"
 indexmap = "2"
 oxc_allocator = "0.154"
 oxc_ast = "0.154"

@@ -19,9 +19,6 @@ src/
 ├── main.rs                    # the `ts-gen` CLI: --lang / --ir / --json / --bridge
 ├── generator.rs               # `--lang <L>`: find, install and run `ts-gen-<L>`
 ├── input.rs                   # input file resolution, parse + `--annotate`
-├── ir.rs                      # IR types (TypeRef, ClassDecl, …)
-├── context.rs                 # GlobalContext (scopes, registry, externals)
-├── external_map.rs            # `--external Foo=::path::Bar` resolution
 ├── parse/                     # .d.ts → IR
 │   ├── annotate.rs            # `--annotate` side files: layer @tw-abi/@throws/@tw-rejects by name
 │   ├── docs.rs                # JSDoc extraction (incl. @throws, @tw-rejects, @tw-abi)
@@ -29,13 +26,20 @@ src/
 │   ├── merge.rs               # var + interface merging
 │   ├── classify.rs            # interface classification (class-like vs dictionary)
 │   ├── types.rs               # TS type → IR TypeRef
-│   ├── scope.rs               # scope / TypeId arena
 │   ├── eval.rs                # post-pass: keyof / mapped / utility type evaluation
 │   ├── first_pass/            # two-phase population
 │   │   ├── collect.rs         # phase 1: name registry
 │   │   └── populate.rs        # phase 2: full IR
 │   └── mod.rs                 # post-passes (merge_class_pairs, …)
-└── util/                      # naming, diagnostics, dedup helpers
+└── lower/                     # parse model → the ts-gen IR
+
+model/                         # the `ts-gen-model` crate: the parse model, with no parser;
+└── src/                       # `ts-gen` re-exports it as `ts_gen::{ir, context, util, …}`
+    ├── ir.rs                  # IR types (TypeRef, ClassDecl, …)
+    ├── context.rs             # GlobalContext (scopes, registry, externals)
+    ├── scope.rs               # scope / TypeId arena (`ts_gen::parse::scope`)
+    ├── external_map.rs        # `--external Foo=::path::Bar` resolution
+    └── util/                  # naming, diagnostics, dedup helpers
 
 wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source
 ├── src/
@@ -117,7 +121,7 @@ older toolchain via `rust-toolchain.toml`. CI uses the same.
 
 Three layers:
 
-1. **Unit tests** (`cargo test --lib -p ts-gen -p ts-gen-wasm-bindgen`) —
+1. **Unit tests** (`cargo test --lib -p ts-gen -p ts-gen-model -p ts-gen-wasm-bindgen`) —
    focused, white-box checks of
    internal helpers (parse logic, naming, subtyping LUB, signature
    expansion). New behaviour should ship with unit tests in the

@@ -16,6 +16,7 @@ mod populate;
 // Re-export public entry points.
 pub use collect::collect_type_names;
 pub use populate::{populate_declarations, NamespaceMembers, Populated, StaticSides};
+pub use ts_gen_model::util::naming::rust_name;
 
 // ─── Script vs Module Detection ─────────────────────────────────────
 
@@ -60,16 +61,6 @@ pub fn file_context(program: &ast::Program<'_>, lib_name: Option<&str>) -> ir::M
 }
 
 // ─── Shared Helpers ─────────────────────────────────────────────────
-
-/// The Rust name of the binding `local` exported as `public`. A default
-/// export has no name of its own, so it keeps the local one.
-pub fn rust_name<'n>(local: &'n str, public: &'n str) -> &'n str {
-    if public == "default" {
-        local
-    } else {
-        public
-    }
-}
 
 /// Whether a declaration block decides its exports explicitly. TypeScript
 /// exports every declaration of a `.d.ts` file, `declare module` body or
