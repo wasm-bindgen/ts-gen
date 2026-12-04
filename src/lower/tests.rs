@@ -1798,8 +1798,10 @@ declare namespace Scoped {
     assert!(text.contains("\n  type Registry = str;\n"), "{text}");
 }
 
+/// An alias, and a namespace of aliases alone, are type exports: the
+/// function of the alias's name that isn't lowered exports no value.
 #[test]
-fn an_alias_is_nothing_to_export() {
+fn an_alias_is_exported_as_a_type() {
     let text = ir(r#"
 declare module "m" {
   export namespace Types { type Id = string; }
@@ -1810,7 +1812,7 @@ declare module "m" {
 "#);
     assert!(text.contains("\n    type Id = str;\n"), "{text}");
     assert!(text.contains("\n  type Dropped = f64;\n"), "{text}");
-    assert!(text.contains("export { kept };"), "{text}");
+    assert!(text.contains("export { kept, Types, Dropped };"), "{text}");
 }
 
 #[test]
@@ -2730,4 +2732,172 @@ declare function load(init?: Init): Promise<void>;"
         assert!(!text.contains("Init.new"), "{text}");
         assert_eq!(text.matches("cancel = ctl.abort").count(), 1, "{text}");
     }
+}
+
+/// A module's export list names the types it exports as it names its
+/// values (IR.md §5), each under every name it's exported as. A local
+/// stays out.
+#[test]
+fn a_module_lists_the_types_it_exports() {
+    let text = ir(r#"
+declare module "m" {
+  interface _Foo { a: number }
+  interface Secret { a: number }
+  type T = _Foo;
+  type U = "a" | "b";
+  type Hidden = Secret;
+  class K { static make(): K }
+  function f(s: Secret, u: U, t: T, h: Hidden): _Foo;
+  namespace Types { type Id = _Foo; }
+  export { _Foo as Foo, _Foo as Bar, _Foo as default, T, U, K, f, Types };
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  interface Secret {",
+            "  type Hidden = Secret;",
+            "  export { K, f, _Foo as Foo, _Foo as Bar, _Foo as default, T, U, Types };",
+        ],
+    );
+}
+
+/// A block that decides its exports and exports no declaration has no
+/// list, and one that doesn't decide them exports each.
+#[test]
+fn a_modules_locals_are_not_listed() {
+    let (module, gctx) =
+        crate::parse_source("interface Secret { a: number }\nexport {};\n", Some("m")).unwrap();
+    let text = printed(&lower(&module, &gctx));
+    assert!(text.contains("interface Secret {"), "{text}");
+    assert!(!text.contains("export {"), "{text}");
+
+    let text = ir(r#"
+declare module "m" {
+  interface I { a: number }
+  enum Mode { A = "a", B = "b" }
+  function f(): I;
+}
+"#);
+    assert_lines(&text, &["  export { f, I, Mode };"]);
+}
+
+/// A type the producer names apart from a local of its name is listed
+/// by its IR name, under the name the module exports.
+#[test]
+fn a_type_named_apart_is_exported_under_its_own_name() {
+    let text = ir(r#"
+declare module "lh" {
+  interface H { x: number }
+  export function u(h: H): void;
+  export {};
+}
+declare module "lh" {
+  export interface H { y: number }
+  export function v(h: H): void;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  interface H {",
+            "  @js(name = \"H\")",
+            "  interface H2 {",
+            "  export { u, v, H2 as H };",
+        ],
+    );
+}
+
+/// One entry is the type and the value of its name, and an interface is
+/// a type under each name the module exports it as.
+#[test]
+fn a_type_and_the_value_of_its_name_are_one_entry() {
+    let text = ir(r#"
+declare module "m" {
+  interface Item { id: number }
+  const Item: Item;
+  interface Ctor { y: number }
+  var Ctor: { new(): Ctor; prototype: Ctor };
+  interface Plain { p: number }
+  export { Item, Ctor, Ctor as Make, Plain as default };
+}
+"#);
+    assert_lines(
+        &text,
+        &["  export { Item, Ctor, Ctor as Make, Plain as default };"],
+    );
+}
+
+/// A type another module declares, exported again, is not the block's:
+/// the list names declarations of the block.
+#[test]
+fn a_reexported_type_is_not_listed() {
+    let text = ir(r#"
+declare module "a" {
+  export interface T { a: number }
+}
+declare module "b" {
+  import { T } from "a";
+  export { T };
+  export { T as Again } from "a";
+  export function g(t: T): void;
+}
+interface G { g: number }
+declare module "c" {
+  export { G };
+  export function h(g: G): void;
+}
+"#);
+    assert_lines(
+        &text,
+        &["  export { T };", "  export { g };", "  export { h };"],
+    );
+}
+
+/// An entry is the type and the value of its name together, so the type
+/// name of a declaration whose value has another export name is left out.
+#[test]
+fn a_type_name_its_value_is_not_exported_under_is_left_out() {
+    let text = ir(r#"
+declare module "y" {
+  interface Item { id: number }
+  export { Item };
+}
+declare module "y" {
+  const Item: Item;
+  export { Item as Thing };
+}
+"#);
+    assert_lines(
+        &text,
+        &["  interface Item {", "  export { Item as Thing };"],
+    );
+}
+
+/// A union alias is declared as the alias it is (IR.md §3), so it's
+/// listed as any alias: one of string literals too, where a lone
+/// literal's alias is an enum.
+#[test]
+fn a_union_alias_is_listed_as_an_alias() {
+    let text = ir(r#"
+declare module "m" {
+  export interface A { a: number }
+  export type Either<T = A> = T | string;
+  export type Mode = "a" | "b";
+  export type Lone = "only";
+  type Local = A | number;
+  export function f(e: Either, m: Mode, l: Lone, x: Local): void;
+  export {};
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  type Either<T = A> = T | str;",
+            "  type Mode = \"a\" | \"b\";",
+            "  enum Lone {",
+            "  type Local = A | f64;",
+            "  export { f, A, Either, Mode, Lone };",
+        ],
+    );
 }

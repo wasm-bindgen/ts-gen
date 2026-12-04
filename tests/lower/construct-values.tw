@@ -54,7 +54,7 @@ module "remote" {
 
   type Counter = Count;
 
-  export { Remote, Counter };
+  export { Remote, Counter, Count };
 }
 
 interface Object {}

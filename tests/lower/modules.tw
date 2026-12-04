@@ -20,7 +20,7 @@ module "store" {
 
   open(name: str): Store throws;
 
-  export { Store, open, Store as default };
+  export { Store, open, Store as default, Entry };
 }
 
 module "client" {
@@ -35,7 +35,7 @@ module "client" {
 
   local(): Local throws;
 
-  export { connect, local };
+  export { connect, local, Local };
 }
 
 module "steps" {
@@ -59,7 +59,7 @@ module "steps" {
     set limit(value: f64);
   }
 
-  export { step, Runner };
+  export { step, Runner, StepConfig };
 }
 
 module "sink" {

@@ -1,7 +1,7 @@
 //! @ts-gen --lib-name modules
 
 // Modules: each ambient module is a block whose export list names
-// its value declarations; types reach across blocks by their spec; a
+// what it exports, types and values; types reach across blocks by their spec; a
 // block's local declaration beside another's export keeps its own name.
 // An inline union is written in each block that uses it.
 

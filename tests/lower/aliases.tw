@@ -129,6 +129,8 @@ module "shapes" {
   }
 
   type Size = f64;
+
+  export { Size, Square };
 }
 
 interface Record<V> {

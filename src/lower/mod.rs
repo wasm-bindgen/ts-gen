@@ -1352,6 +1352,7 @@ impl<'a> Lowerer<'a> {
         unnamed::sweep(&mut ir, &self.opts.with, &made_up);
         expand_unions(&mut ir, &self.opts.with);
         settle_unions(&mut ir, &self.opts.with);
+        self.type_exports(&mut ir);
         for warning in indistinct_reads(&ir, &self.opts.with) {
             self.warn(warning);
         }
@@ -1434,9 +1435,9 @@ impl<'a> Lowerer<'a> {
         out.extend(synth);
     }
 
-    /// A module block's export list (IR.md §5): each export names the
-    /// declaration slot it resolves to. Only declarations with a runtime
-    /// value are listed; types alone have nothing to import.
+    /// The values of a module block's export list (IR.md §5): each export
+    /// names the declaration slot it resolves to. [`Self::type_exports`]
+    /// adds the types.
     fn exports(&self, spec: &str) -> Option<Vec<abi::ExportName>> {
         // Each input file of a module is a root of its own.
         let roots = self.module.module_roots.iter().filter(|(s, _)| s == spec);
@@ -1457,6 +1458,82 @@ impl<'a> Lowerer<'a> {
             }
         }
         (!out.is_empty()).then_some(out)
+    }
+
+    /// Adds to each block's export list the types its module exports
+    /// (IR.md §5), under each of their names, once the block is as the
+    /// IR has it. An entry is the type and the value of its name
+    /// together, so one that would name a value its name doesn't export
+    /// is left out.
+    fn type_exports(&self, ir: &mut abi::Ir) {
+        for d in &mut ir.items {
+            let abi::Decl::Module(m) = d else { continue };
+            let roots = self
+                .module
+                .module_roots
+                .iter()
+                .filter(|(s, _)| *s == m.spec);
+            let mut list = m.exports.take().unwrap_or_default();
+            for (_, root) in roots {
+                for (public, local, scope) in self.gctx.exports.bindings(root.exports) {
+                    for &id in self.gctx.declarations(scope, local) {
+                        let Some(name) = self.exported_type(id, m) else {
+                            continue;
+                        };
+                        let export = abi::ExportName {
+                            alias: (public != name).then(|| public.to_string()),
+                            name,
+                        };
+                        let taken = list.iter().any(|e| e.public() == public);
+                        let value = m.items.iter().any(|d| export.names(d) && binds_value(d));
+                        if !taken && !value {
+                            list.push(export);
+                        }
+                    }
+                }
+            }
+            m.exports = (!list.is_empty()).then_some(list);
+        }
+    }
+
+    /// The IR name of the type or namespace `id` is at the top level of
+    /// the block `m`, where the block declares it.
+    fn exported_type(&self, id: TypeId, m: &abi::Module) -> Option<String> {
+        let top = |place: &Place| place.module.as_ref() == Some(&m.spec) && place.ns.is_empty();
+        let decl = self.gctx.get_type(id);
+        let name = match &decl.kind {
+            TypeKind::Function(_) | TypeKind::Variable(_) => return None,
+            TypeKind::Namespace(n) => {
+                top(&Place::of(&decl.module_context)).then(|| names::escape_type(&n.name))?
+            }
+            TypeKind::TypeAlias(_) if self.written_alias(id) => {
+                let (module, mut path) = self.alias_key(id);
+                let name = path.pop()?;
+                let place = Place { module, ns: path };
+                top(&place).then(|| self.kept.get(&id).cloned().unwrap_or(name))?
+            }
+            TypeKind::TypeAlias(_) => return None,
+            _ => {
+                let info = self.info.get(&id)?;
+                top(&info.place).then(|| info.name.clone())?
+            }
+        };
+        let alias = match &decl.kind {
+            TypeKind::TypeAlias(_) => true,
+            // An alias of string literals is declared as their union's.
+            TypeKind::StringEnum(e) => literal_alias(e).is_some(),
+            _ => false,
+        };
+        let declared = m.items.iter().any(|d| match d {
+            abi::Decl::Namespace(n) => {
+                matches!(decl.kind, TypeKind::Namespace(_)) && n.name == name
+            }
+            abi::Decl::Alias(a) => alias && a.name == name,
+            abi::Decl::Class(c) => !alias && c.name == name,
+            abi::Decl::Enum(e) => !alias && e.name == name,
+            abi::Decl::Member(_) | abi::Decl::Module(_) => false,
+        });
+        declared.then_some(name)
     }
 
     fn value_name(&self, id: TypeId) -> Option<String> {
@@ -1535,6 +1612,26 @@ fn has_value(d: &abi::Decl) -> bool {
         abi::Decl::Alias(_) => false,
         abi::Decl::Namespace(n) => n.items.iter().any(has_value),
         _ => true,
+    }
+}
+
+/// Whether something of `d` binds through a JS value of its module
+/// (IR.md §5), which an export entry naming `d` then exports.
+fn binds_value(d: &abi::Decl) -> bool {
+    let through_value = |m: &abi::Member| {
+        let js = &m.meta.attrs.js[..];
+        let needs_none =
+            abi::JsEntries::object(js).is_some() || abi::JsEntries::new_value(js).is_some();
+        m.is_static || matches!(m.kind, abi::MemberKind::New(_)) && !needs_none
+    };
+    match d {
+        abi::Decl::Member(_) => true,
+        abi::Decl::Class(c) => {
+            c.kind == abi::ClassKind::Class || c.members.iter().any(through_value)
+        }
+        abi::Decl::Enum(e) => !e.members.is_empty(),
+        abi::Decl::Namespace(n) => n.items.iter().any(binds_value),
+        abi::Decl::Alias(_) | abi::Decl::Module(_) => false,
     }
 }
 
