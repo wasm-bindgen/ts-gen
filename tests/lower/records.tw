@@ -1,3 +1,4 @@
+// `Keyed[symbol]`: an index signature keyed by neither string nor number is not lowered
 ir 1;
 
 interface Env {
@@ -28,6 +29,13 @@ interface List {
   @js(index)
   setAt(i: u32, value: str);
   get length(): f64;
+}
+
+interface Keyed {
+  @js(object)
+  new();
+  get label(): str;
+  set label(value: str);
 }
 
 enum EnvHeadersKind {
