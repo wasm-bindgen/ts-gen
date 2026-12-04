@@ -58,6 +58,119 @@ declare function f(a?: string, b?: number | null, c?: boolean): void;
 }
 
 #[test]
+fn a_promise_rejects_with_tw_rejects_and_throws_with_throws_beside_it() {
+    let lowered = |tags: &str| {
+        let doc = match tags {
+            "" => String::new(),
+            tags => format!("/** {} */", tags.replace("; ", "\n * ")),
+        };
+        let text = ir(&format!("{doc}\ndeclare function a(): Promise<boolean>;"));
+        let member = text.lines().find(|l| l.starts_with("a(")).unwrap();
+        member.to_string()
+    };
+    for (tags, member) in [
+        ("", "a(): future<bool>;"),
+        ("@throws {never}", "a(): future<bool, never>;"),
+        ("@throws {TypeError}", "a(): future<bool, TypeErr>;"),
+        ("@tw-rejects {never}", "a(): future<bool, never>;"),
+        ("@tw-rejects {TypeError}", "a(): future<bool, TypeErr>;"),
+        (
+            "@throws {RangeError}; @tw-rejects {TypeError}",
+            "a(): future<bool, TypeErr> throws RangeErr;",
+        ),
+        (
+            "@tw-rejects {TypeError}; @throws {RangeError}",
+            "a(): future<bool, TypeErr> throws RangeErr;",
+        ),
+        (
+            "@throws {never}; @tw-rejects {TypeError}",
+            "a(): future<bool, TypeErr>;",
+        ),
+        (
+            "@throws {RangeError}; @tw-rejects {never}",
+            "a(): future<bool, never> throws RangeErr;",
+        ),
+        (
+            "@throws {never}; @tw-rejects {never}",
+            "a(): future<bool, never>;",
+        ),
+        // Prose alone names no type.
+        (
+            "@throws when it fails; @tw-rejects later",
+            "a(): future<bool>;",
+        ),
+    ] {
+        assert_eq!(lowered(tags), member, "{tags}");
+    }
+}
+
+#[test]
+fn tw_rejects_reads_the_promise_the_ir_does() {
+    let text = ir(r#"
+type Later<T> = Promise<T[]>;
+declare class Kv<T> {
+  /** @tw-rejects {never} */
+  like(): PromiseLike<string>;
+  /** @tw-rejects {never} */
+  aliased(): Later<T>;
+  /** @tw-rejects {RangeError} */
+  each<U>(f: (value: T) => U, limit?: number): Promise<U>;
+  /** @tw-rejects {never} */
+  maybe(): Promise<string> | undefined;
+  /** @tw-rejects {never} */
+  on: () => Promise<void>;
+}
+"#);
+    for member in [
+        "like(): future<str, never>;",
+        "aliased(): future<arr<T>, never>;",
+        "each<U>(f: fn(T) -> U): future<U, RangeErr>;",
+        "each<U>(f: fn(T) -> U, limit: f64): future<U, RangeErr>;",
+        "maybe(): future<str>? throws;",
+        "get on(): fn() -> future<unit>;",
+    ] {
+        assert!(text.contains(member), "{member}\n{text}");
+    }
+}
+
+#[test]
+fn tw_rejects_is_ignored_where_no_promise_is_returned() {
+    let src = r#"
+interface Kv {
+  /** @tw-rejects {TypeError} */
+  size(): number;
+  /** @tw-rejects {never} */
+  readonly ready: Promise<void>;
+}
+/** @tw-rejects {never} */
+declare const later: () => Promise<void>;
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = ts_gen_abi::text::print(&lowered.ir);
+    assert!(text.contains("size(): f64 throws;"), "{text}");
+    assert!(text.contains("get ready(): future<unit>;"), "{text}");
+    assert!(text.contains("later(): future<unit>;"), "{text}");
+    let ignored = ["`Kv.Size`: `@tw-rejects` is ignored, as it doesn't return a `Promise`"];
+    assert_eq!(lowered.diagnostics, ignored);
+    assert_eq!(lowered.ignored_tags, ignored);
+    let parsed: Vec<&str> = gctx
+        .diagnostics
+        .diagnostics
+        .iter()
+        .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Warning)
+        .map(|d| d.message.as_str())
+        .collect();
+    assert_eq!(
+        parsed,
+        [
+            "`@tw-rejects` on `ready` is ignored: only a function or a method takes it",
+            "`@tw-rejects` on `later` is ignored: only a function or a method takes it",
+        ]
+    );
+}
+
+#[test]
 fn unexported_module_class_is_an_interface() {
     let text = ir(r#"
 declare module "m" {

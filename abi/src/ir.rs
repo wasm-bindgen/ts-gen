@@ -49,6 +49,9 @@ pub fn is_builtin_name(s: &str) -> bool {
 /// The built-in error enum (§15).
 pub const ERR: &str = "err";
 
+/// A future's `E` when it never rejects (§16).
+pub const NEVER: &str = "never";
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ir {
     /// `lib name;`: this IR is a lib other IRs resolve against (§5).
@@ -419,6 +422,14 @@ impl Path {
     pub fn is_err(&self) -> bool {
         self.base == Base::Lexical && self.segments.len() == 1 && self.segments[0] == ERR
     }
+
+    pub fn never() -> Path {
+        Path::new([NEVER])
+    }
+
+    pub fn is_never(&self) -> bool {
+        self.base == Base::Lexical && self.segments.len() == 1 && self.segments[0] == NEVER
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -555,7 +566,8 @@ pub enum Type {
     /// `(A, B)`; never empty.
     Tuple(Vec<Type>),
     TupleBox(Vec<Type>),
-    /// `future<T, E>`; `E` is [`Path::err`] for `future<T>`.
+    /// `future<T, E>`; `E` is [`Path::err`] for `future<T>`, and
+    /// [`Path::never`] for one that never rejects.
     Future(Box<Type>, Path),
     Fn(Box<FnType>),
     /// `*T[]` / `*mut T[]`: the language's storage lent to the callee for

@@ -163,6 +163,30 @@ fn never_is_only_a_result() {
 }
 
 #[test]
+fn never_is_a_futures_error() {
+    ok("f(): future<bool, never>;\ng(cb: fn() -> future<unit, never>): arr<future<str, never>>;");
+    ok("f(): future<never, never>;");
+    ok("enum E extends err {}\nf(): future<bool, never> throws E;");
+    bad("f() throws never;", "`never` is only a `future`'s error");
+    bad(
+        "f(cb: fn() throws never);",
+        "`never` is only a `future`'s error",
+    );
+    bad(
+        "enum E extends never {}",
+        "extends `never`, which isn't declared",
+    );
+    bad("f(): future<bool, .never>;", "`.never` isn't declared");
+    // An unresolved name is a lib's to declare, which `never` never is.
+    let ir = text::parse("ir 1;\nf() throws never;").unwrap();
+    let opts = Options {
+        allow_unresolved: true,
+        ..Default::default()
+    };
+    assert!(validate::validate_with(&ir, opts).is_err());
+}
+
+#[test]
 fn nullable_once() {
     ok("f(x: str?);");
     ok("f(x: str!);");

@@ -62,7 +62,7 @@ implement the same imports.
 
 * **TypeScript → IR:** tags in `.d.ts` comments, or producer configuration,
   steer the producer. For example, `@tw-abi u16` on a `number`, `nullish`,
-  `@throws`. They never appear in the IR.
+  `@throws`, `@tw-rejects`. They never appear in the IR.
 * **The IR** has types and `@js(...)` only. There are no ABI attributes:
   `u16` is just a type.
 
@@ -135,7 +135,7 @@ an opaque value the bridge hasn't converted
 | type | box | JS value | notes |
 |---|---|---|---|
 | `unit` | `Unit` | `undefined` | no wire values; a result's "no result" |
-| `never` | — | — | results only: the call never returns normally, or the future never resolves |
+| `never` | — | — | results only: the call never returns normally, or the future never resolves; as a future's `E`, the future never rejects |
 | `bool` | `Bool` | boolean | |
 | `i8` `u8` `i16` `u16` `i32` `u32` | `I8` … `U32` | number | |
 | `i53` `u53` | `I53` `U53` | number (safe integer) | |
@@ -151,7 +151,7 @@ an opaque value the bridge hasn't converted
 | class or interface path | itself | the object | always a reference |
 | `Any` | — | any JS value, `null` and `undefined` included ([§9](#9-nullability)) | |
 | std `Symbol` | itself | symbol | a class the bridge tests with `typeof === "symbol"`, not `instanceof` |
-| `future<T>`, `future<T, E>` | — | Promise | [§16](#16-async) |
+| `future<T>`, `future<T, E>`, `future<T, never>` | — | Promise | [§16](#16-async) |
 | `fn(A, …) -> R throws E`, `fn(A, ...arr<T>)` | — | function | [§18](#18-callbacks) |
 | `*T[]`, `*mut T[]`, `*buffer` | — | typed array | the language's storage lent for the call, to read or to write; import parameters only ([§11](#11-sequences-and-memory)) |
 | type parameter `T` | — | per instantiation | [§13](#13-boxes-reference-wire-types-and-generics) |
@@ -174,6 +174,13 @@ an opaque value the bridge hasn't converted
   member reads as its enum's arm (§15). If a `future<never>` resolves, the
   bridge rejects it with a `TypeError` instead. Generators map it to their bottom type (Rust `!`, Kotlin
   `Nothing`), or to `unit` with the bridge's check standing in for it.
+* `never` is also a `future`'s `E`, and no other error: `future<T, never>`
+  never rejects, and `throws never` is a validation error. The bridge has
+  no check for it, as a rejection is already an error to read: the future
+  is a `future<T>` to the bridge ([§16](#16-async)), and one that rejects
+  anyway is rejected, with `err` reading what it rejected with. A
+  generator gives the language no error for it (Rust's `async fn f() -> T`,
+  which panics if it rejects), or `err`'s, as for `future<T>`.
 * Box names avoid the JS lib classes, so the lib's `String`, `Array`,
   `Number` and `Boolean` stay ordinary classes, with identity and methods.
 
@@ -215,7 +222,8 @@ Keys (§6) and protocol names (§19) print types in canonical form:
   ([§9](#9-nullability)): `M!` over `type M = Foo?` is `Foo?!`.
 
 * the built-in error enum is explicit after `throws` (`throws err`), and
-  implicit in `future` (`future<T, err>` is `future<T>`);
+  implicit in `future` (`future<T, err>` is `future<T>`), where `never`
+  is written (`future<T,never>`);
 * a rest parameter is written `...arr<T>`, with no space after `...`
   (`fn(str,...arr<f64>)`);
 * a function type omits a `unit` result unless it has `throws`
@@ -2400,12 +2408,18 @@ class Kv {
 * `future<T, E>` replaces `Promise<T>`: `T` is the result, `E` the
   rejection enum. `future<T>` is `future<T, err>`. `future<never>` only
   rejects (§3).
+* `future<T, never>` never rejects (§3), so `future<never, never>` never
+  settles. It says so to the language, and nothing to the bridge, where
+  it's a `future<T>`: its operations are `future<T>`'s, under their names
+  (`get<T>`, `error<err>`), and its rejection enum in the lowered JSON is
+  `err`.
 * A future is an `externref` (a JS Promise).
 * There's no async syntax. Languages treat functions that return a
   `future` as async on their own, or block on futures under JSPI (below).
 * **Folding:** without `throws`, every synchronous exception (validation or
   host) becomes the future's rejection (WebIDL's rule). With `throws`,
-  synchronous throws go to the tag.
+  synchronous throws go to the tag. So `f(): future<T, never>` neither
+  throws nor rejects, and `f(): future<T, never> throws E` only throws.
 
 * An export that returns a `future` folds its own argument validation
   failures into the returned Promise's rejection too, instead of throwing
@@ -2566,14 +2580,16 @@ into the language only where it's read.
   the future type's trust (§10).
 * `E` is the future's rejection enum, and `get<T>` is `get<T, err>`, as
   `future<T>` is `future<T, err>`. In a name the two are written with no
-  space (`get<Response,FetchError>`).
+  space (`get<Response,FetchError>`). A `future<T, never>` is read through
+  `get<T>` too.
 * Reading consumes nothing. `get` lowers the value afresh each time it's
   called, and `error` leaves the rejection in place. The future holds its
   settlement for as long as the language holds the future.
 * `error` on a future that isn't rejected is a `TypeError`, the language's
   own misuse.
 * A `future<never>` that fulfils is rejected instead, with a `TypeError`
-  (§3): it has no value to read.
+  (§3): it has no value to read. A `future<T, never>` that rejects is
+  rejected as any other is, and read through `error<err>`.
 
 ### Several futures together
 
@@ -3025,7 +3041,7 @@ postfix     = "?" | "!" | "[" "]" | "[" type "]"      // `M[K]` (§13)
 prefix      = "*" "mut"? primary "[" "]" | "*" "buffer" | fntype | primary
 fntype      = "fn" "(" ((type ",")* "..."? type)? ")" ("->" type)? throws?
 primary     = scalar | "bigint" | "str" | "buffer" | "unit" | "never" | "Any" | box
-            | "arr" "<" type ">" | "future" "<" type ("," path)? ">"
+            | "arr" "<" type ">" | "future" "<" type ("," (path | "never"))? ">"
             | "(" type ")" | "(" type "," ")" | "(" type ("," type)+ ")"
             | string | int | "true" | "false"         // a literal type (§13)
             | typeref

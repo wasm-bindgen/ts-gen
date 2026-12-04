@@ -315,20 +315,27 @@ pub fn overload(cx: &Cx<'_>, m: &abi::Member) -> Option<Overload> {
     let return_type = ty(cx, &m.result)?;
     // A named throws enum is typed, by the classes it declares; `err` is
     // untyped.
-    // A future rejects with its own error.
-    let rejects = match &m.result {
-        abi::Type::Future(_, p) => Some(p),
+    let failure = |p: &abi::Path| match p {
+        p if p.is_err() => Some(Throws::None),
+        p if throws_enum(cx, p) => Some(throws_classes(cx, p).map_or(Throws::None, Throws::Type)),
         _ => None,
     };
-    let throws = match m.throws.as_ref().or(rejects) {
-        Some(p) if p.is_err() => Throws::None,
-        Some(p) if throws_enum(cx, p) => match throws_classes(cx, p) {
-            Some(t) => Throws::Type(t),
-            None => Throws::None,
+    // A future rejects with its own error, unless it never rejects.
+    let (rejects, settles) = match &m.result {
+        abi::Type::Future(_, p) if p.is_never() => (None, true),
+        abi::Type::Future(_, p) => (Some(p), false),
+        _ => (None, false),
+    };
+    let throws = match (m.throws.as_ref(), rejects) {
+        // Rust has one error for what the call throws and what its future
+        // rejects with: both enums' classes.
+        (Some(t), Some(r)) => match (failure(t)?, failure(r)?) {
+            (Throws::Type(a), Throws::Type(b)) => Throws::Type(TypeRef::union([a, b])),
+            _ => Throws::None,
         },
-        Some(_) => return None,
-        None if return_type.as_promise_inner().is_some() => Throws::None,
-        None => Throws::Never,
+        (Some(p), None) | (None, Some(p)) => failure(p)?,
+        (None, None) if !settles && return_type.as_promise_inner().is_some() => Throws::None,
+        (None, None) => Throws::Never,
     };
     Some(Overload {
         params,
@@ -647,10 +654,12 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
             TypeRef::union([ty(cx, inner)?, absent])
         }
         // The classes a throws enum adds to `err` are the parse's `@throws`.
-        T::Future(inner, err) if err.is_err() || throws_enum(cx, err) => TypeRef::Reference {
-            segments: vec!["Promise".into()],
-            generic_args: vec![ty(cx, inner)?],
-        },
+        T::Future(inner, err) if err.is_err() || err.is_never() || throws_enum(cx, err) => {
+            TypeRef::Reference {
+                segments: vec!["Promise".into()],
+                generic_args: vec![ty(cx, inner)?],
+            }
+        }
         // Boxes are how a generic argument holds a value type.
         T::StrBox => TypeRef::String,
         T::BigInt | T::BigIntBox => TypeRef::BigInt,

@@ -291,6 +291,36 @@ fn erased_future_ops() {
     assert!(gc.contains("\"anyref\""), "{gc}");
 }
 
+/// A future that never rejects is a `future<T>` to the bridge (§16): the
+/// same operations, under the same names, and `err` for its rejection,
+/// however the profile reports what an import throws.
+#[test]
+fn a_future_that_never_rejects_is_a_plain_future() {
+    for profile in [
+        "all-linear",
+        "all-linear\nthrows = js",
+        "all-host\nthrows = status",
+    ] {
+        let lowered = |src: &str| {
+            let ir = text::parse(src).unwrap();
+            validate::validate(&ir).unwrap();
+            let out = json::lower(&ir, &Profile::parse(profile).unwrap()).pretty();
+            check(&out);
+            out
+        };
+        let never = lowered("ir 1;\n\nready(): future<bool, never>;\n");
+        let plain = lowered("ir 1;\n\nready(): future<bool>;\n");
+        assert!(never.contains("\"ty\": \"future<bool,never>\""), "{never}");
+        assert_eq!(never.replace("future<bool,never>", "future<bool>"), plain);
+        for name in ["get<bool>", "error<err>", "reject<err>"] {
+            assert!(
+                never.contains(&format!("\"name\": \"{name}\"")),
+                "{name}:\n{never}"
+            );
+        }
+    }
+}
+
 /// A namespace keeps its JS name, as members do.
 #[test]
 fn namespace_js_name() {

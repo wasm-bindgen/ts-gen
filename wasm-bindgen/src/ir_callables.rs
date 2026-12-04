@@ -10,7 +10,7 @@ use crate::signatures::{
     FunctionSignature, LiteralArm, Overload,
 };
 use crate::typemap::CodegenContext;
-use ts_gen::ir::{Throws, TypeRef};
+use ts_gen::ir::TypeRef;
 use ts_gen::parse::scope::ScopeId;
 use ts_gen::util::naming::LocalScope;
 
@@ -180,8 +180,8 @@ type Restated = (
 /// The Rust forms (the `_with_` names, literal-keyed cohorts, `null` arms,
 /// slice hints) are still the parse's expansions; each of their calls
 /// must be exactly one IR overload, whose types it takes, and what it
-/// throws: a named throws enum is typed, `err` untyped. `@throws {never}`
-/// is the parse's.
+/// throws: a named throws enum is typed, `err` untyped, and neither
+/// `throws` nor a future that rejects is `@throws {never}`.
 fn overloads(
     cgctx: &CodegenContext<'_>,
     spec: &CallableSpec<'_>,
@@ -297,9 +297,6 @@ fn restated(
             covered.extend(merged);
             scopes[i] = (scope, source.async_modifier);
             let o = &mut overloads[i];
-            if source.throws.is_never() && matches!(o.throws, Throws::None) {
-                o.throws = Throws::Never;
-            }
             // Rust erases a type parameter no argument infers, to its default.
             let mut erased: Vec<(String, TypeRef)> = Vec::new();
             if !o.tparams.is_empty() {

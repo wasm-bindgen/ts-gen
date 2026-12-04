@@ -116,10 +116,12 @@ impl Pass<'_> {
         self.params(&mut f.params, f.body_scope);
         f.return_type = self.ty(&f.return_type, f.body_scope);
         self.throws(&mut f.throws, f.body_scope);
+        self.throws(&mut f.rejects, f.body_scope);
         for o in &mut f.overloads {
             self.params(&mut o.params, o.body_scope);
             o.return_type = self.ty(&o.return_type, o.body_scope);
             self.throws(&mut o.throws, o.body_scope);
+            self.throws(&mut o.rejects, o.body_scope);
         }
     }
 
@@ -163,12 +165,14 @@ impl Pass<'_> {
                     self.params(&mut m.params, m.body_scope);
                     m.return_type = self.ty(&m.return_type, m.body_scope);
                     self.throws(&mut m.throws, m.body_scope);
+                    self.throws(&mut m.rejects, m.body_scope);
                 }
                 Member::StaticMethod(m) => {
                     self.type_params(&mut m.type_params, m.body_scope);
                     self.params(&mut m.params, m.body_scope);
                     m.return_type = self.ty(&m.return_type, m.body_scope);
                     self.throws(&mut m.throws, m.body_scope);
+                    self.throws(&mut m.rejects, m.body_scope);
                 }
             }
         }

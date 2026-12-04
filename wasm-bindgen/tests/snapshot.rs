@@ -526,6 +526,28 @@ fn a_member_the_lowering_did_not_report_is_warned() {
     assert!(!stderr.contains("is not lowered"), "{stderr}");
 }
 
+/// A `@tw-rejects` the IR ignores is warned of here too, once, and where
+/// `--export` leaves its class out.
+#[test]
+fn an_ignored_tw_rejects_is_warned_of() {
+    let fixture = crate_root().join("tests/fixtures/tw-rejects.d.ts");
+    for export in [None, Some("Failure")] {
+        let out_dir = TempDir::new("tw-rejects");
+        let mut command = Command::new(ts_gen_bin());
+        command.arg("--input").arg(&fixture);
+        command.arg("--output").arg(out_dir.0.join("bindings.rs"));
+        if let Some(name) = export {
+            command.arg("--export").arg(name);
+        }
+        let output = command.output().expect("Failed to execute ts-gen binary");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{stderr}");
+        let warning = "`Loader.Size`: `@tw-rejects` is ignored, as it doesn't return a `Promise`";
+        assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
+        assert_eq!(stderr.matches("@tw-rejects").count(), 1, "{stderr}");
+    }
+}
+
 /// Diagnostics aren't part of a snapshot, so the absence of the dropped
 /// generic argument warning is checked separately.
 #[test]

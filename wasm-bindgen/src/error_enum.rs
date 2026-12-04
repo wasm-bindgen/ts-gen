@@ -32,7 +32,8 @@ pub struct ThrowsName {
 }
 
 /// Collect the type names mentioned by `@throws` on every callable and
-/// getter of `ids` in the forms the output surface emits them in
+/// getter of `ids`, and by `@tw-rejects` on every callable, in the forms
+/// the output surface emits them in
 /// (recursing into namespaces), in first-seen order.
 /// Union members are flattened; `never` has already been dropped by the
 /// parser.
@@ -103,8 +104,10 @@ fn collect_decl(decl: &TypeDeclaration, surface: &Surface<'_>, names: &mut Vec<T
         TypeKind::Interface(i) => collect_members(&i.members, names),
         TypeKind::Function(f) => {
             collect_throws(&f.throws, f.body_scope, names);
+            collect_throws(&f.rejects, f.body_scope, names);
             for o in &f.overloads {
                 collect_throws(&o.throws, o.body_scope, names);
+                collect_throws(&o.rejects, o.body_scope, names);
             }
         }
         TypeKind::Namespace(ns) => collect_ids(&ns.declarations, surface, names),
@@ -121,15 +124,17 @@ fn collect_decl(decl: &TypeDeclaration, surface: &Surface<'_>, names: &mut Vec<T
 /// differs between the declarations of a merged type.
 fn collect_members(members: &[Member], names: &mut Vec<ThrowsName>) {
     for member in members {
-        let (throws, scope) = match member {
-            Member::Method(m) => (&m.throws, m.body_scope),
-            Member::StaticMethod(m) => (&m.throws, m.body_scope),
-            Member::Constructor(c) => (&c.throws, c.scope),
-            Member::Getter(g) => (&g.throws, g.scope),
-            Member::StaticGetter(g) => (&g.throws, g.scope),
+        let none = &Throws::None;
+        let (throws, rejects, scope) = match member {
+            Member::Method(m) => (&m.throws, &m.rejects, m.body_scope),
+            Member::StaticMethod(m) => (&m.throws, &m.rejects, m.body_scope),
+            Member::Constructor(c) => (&c.throws, none, c.scope),
+            Member::Getter(g) => (&g.throws, none, g.scope),
+            Member::StaticGetter(g) => (&g.throws, none, g.scope),
             Member::Setter(_) | Member::StaticSetter(_) | Member::IndexSignature(_) => continue,
         };
         collect_throws(throws, scope, names);
+        collect_throws(rejects, scope, names);
     }
 }
 
@@ -725,6 +730,31 @@ mod tests {
         );
         // One no `@throws` names is an `Error`.
         assert_eq!(throws("TypeError"), ["TypeError", "Error", "Other"]);
+    }
+
+    #[test]
+    fn a_rejection_has_its_variant() {
+        // `@tw-rejects` names a class as `@throws` does, alone or beside
+        // it, each its own throws enum: `Fault`'s extends `err`.
+        assert_eq!(
+            emitted_variants(
+                "/** @tw-rejects {RangeError} */ declare function f(): Promise<void>;"
+            ),
+            ["RangeError", "Error", "Other"]
+        );
+        assert_eq!(
+            emitted_variants(
+                "declare class Fault extends Error {}
+                 declare class A {
+                   /**
+                    * @throws {RangeError}
+                    * @tw-rejects {Fault}
+                    */
+                   f(): Promise<void>;
+                 }"
+            ),
+            ["RangeError", "TypeError", "Fault", "Error", "Other"]
+        );
     }
 
     #[test]

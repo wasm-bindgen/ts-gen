@@ -1,0 +1,8 @@
+tw:tag err
+tw:future state
+tw:future get<u32>
+tw:future error<err>
+tw:future new
+tw:future resolve<u32>
+export tw:call:fn()->future<u32,never>
+export tw:drop:fn()->future<u32,never>
