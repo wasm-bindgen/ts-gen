@@ -1042,8 +1042,13 @@ impl Lowerer<'_> {
             return (vec![Arm::Value(abi::Type::Any)], false);
         }
         // Only a reference to a union alias is written out.
-        let alias = matches!(ty, TypeRef::Reference { .. })
-            && named.as_ref().is_some_and(|n| n.id.is_some());
+        let alias = match ty {
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } => self.union_alias_name(segments, generic_args, cx).is_some(),
+            _ => false,
+        };
         if alias && cx.written_out() && pairs_beside_array(&l.values) {
             self.name_written_out(ty, cx);
         }
