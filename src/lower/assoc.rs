@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use ts_gen_abi::ir as abi;
 
-use super::types::{Named, Tcx};
+use super::types::Tcx;
 use super::{names, Lowerer, Place};
 use crate::context::{Projection, TypeId};
 use crate::ir::{TypeKind, TypeRef};
@@ -20,8 +20,6 @@ pub(crate) struct Pending {
     /// The parameter's index among those the IR keeps.
     index: usize,
     param: String,
-    /// The alias a lone projection goes through, which names the rows.
-    alias: Option<String>,
     /// Literals beside the projection.
     statics: Vec<String>,
     literals: Vec<(String, Vec<String>)>,
@@ -110,7 +108,6 @@ impl Lowerer<'_> {
             name: name.clone(),
             index,
             param: p.param.clone(),
-            alias: lone.then(|| p.alias.clone()),
             statics,
             literals: p.literals.clone(),
         });
@@ -170,8 +167,8 @@ impl Lowerer<'_> {
     }
 
     /// Give each associated type its rows, one per element of its
-    /// parameter's final bound: a literal enum of what the element's
-    /// literals map to.
+    /// parameter's final bound: the union of what the element's literals
+    /// map to.
     pub(crate) fn finish_assoc(&mut self) {
         // A parameter passed on instantiates the declaration it's passed to
         // at each of its own arguments.
@@ -222,42 +219,12 @@ impl Lowerer<'_> {
                             }
                         }
                     }
-                    // An element is its declaration, as spelled here
-                    // (`Steps.Unit`), not its name.
-                    let elem_name = match &elem {
-                        abi::Type::Named(r) => r
-                            .path
-                            .segments
-                            .iter()
-                            .map(|s| names::unescape_type(s))
-                            .collect(),
-                        _ => String::new(),
+                    let lit = |s: &String| abi::Type::Lit(abi::Literal::Str(s.clone()));
+                    let t = match strs.as_slice() {
+                        [] => abi::Type::Any,
+                        [s] => self.lone_literal(s, &cx),
+                        strs => abi::Type::Union(strs.iter().map(lit).collect()),
                     };
-                    let row = match &a.alias {
-                        Some(alias) => {
-                            crate::parse::eval::instance_spelling(alias, &[elem_name], None)
-                        }
-                        None => format!("{}{elem_name}", a.name),
-                    };
-                    let mut named = Named {
-                        name: row,
-                        place: info.place.clone(),
-                        id: None,
-                        utility: false,
-                    };
-                    // Another family's row of the same name maps the
-                    // element otherwise, so this one is named for its family.
-                    if let Some(t) = self.synth_ref(&named.key(), &info.place) {
-                        let mut have = self.literal_set(&t, &info.place).unwrap_or_default();
-                        let mut want = strs.clone();
-                        have.sort();
-                        want.sort();
-                        if have != want {
-                            let base = format!("{}{}", info.name, named.name);
-                            named.name = names::unique(&base, |n| self.taken.contains(n));
-                        }
-                    }
-                    let t = self.literal_enum(&strs, &cx, Some(named));
                     rows.push((elem, t));
                 }
                 out.push(abi::Assoc {

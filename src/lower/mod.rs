@@ -3,13 +3,12 @@
 //! The parse is the front end: it resolves names, merges declarations and
 //! evaluates type-level constructs. Lowering makes the TypeScript-level
 //! decisions the IR leaves out: unions in parameters expand into overloads,
-//! constants move into `@js(args = (...))`, other unions become enums, and
-//! `null`/`undefined` become `T?`, `T!` or `T?!`. The result
+//! constants move into `@js(args = (...))`, and `null`/`undefined` become
+//! `T?`, `T!` or `T?!`. The result
 //! is one canonical IR per input, independent of any language generator.
 
 mod assoc;
 mod callables;
-mod indices;
 mod names;
 mod pad;
 mod types;
@@ -23,7 +22,9 @@ use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::{Context, Location, Symbols, TypeDecl};
 
 use crate::context::{GlobalContext, TypeId};
-use crate::ir::{Module, ModuleContext, NamespaceDecl, TypeKind, TypeRef, VariableDecl};
+use crate::ir::{
+    EnumSource, Module, ModuleContext, NamespaceDecl, TypeKind, TypeRef, VariableDecl,
+};
 use crate::parse::scope::ScopeId;
 use crate::provides::Provides;
 
@@ -41,8 +42,7 @@ pub struct Lowered {
     /// Where each parsed type declaration is in the IR, for generators
     /// that still read the parse alongside it.
     pub locations: HashMap<TypeId, Location>,
-    /// The enums a declared union alias names, which such a generator
-    /// binds as the alias.
+    /// Empty: a union alias is declared as the alias it is.
     pub alias_enums: HashSet<Location>,
     /// The name each enum numbered past another of its name in its place
     /// had before the number.
@@ -157,58 +157,60 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
         }
         l.emit_pulled();
         l.provide();
-        let (renames, shadowing) = l.state_aliases();
+        let shadowing = l.state_aliases();
         if shadowing.is_empty() {
-            return l.finish(renames);
+            return l.finish();
         }
         left_out.extend(shadowing);
     }
 }
 
-/// Makes `union` each import's parameter typed by a payload enum, for a
-/// generator to expand into an overload per arm. One a union alias names,
-/// of arms [`passed_whole`], is left without the flag: it is one type in
-/// a language without overloads too. A `with` lib's enum is taken as an
-/// alias's, since the input reaches it only by its name.
-fn expand_unions(ir: &mut abi::Ir, libs: &[abi::Ir], aliases: &HashSet<Location>) {
+/// Makes `union` each import's parameter typed by a union with a value
+/// arm, for a generator to expand into an overload per arm. One a union
+/// alias names, of arms [`passed_whole`], is left without the flag: it is
+/// one type in a language without overloads too, as a `with` lib's enum
+/// is. Nor is one whose arms would derive the same variant (IR.md §7).
+fn expand_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
     use ts_gen_abi::{enums, key, union};
     let libs: Vec<&abi::Ir> = libs.iter().collect();
     let keys = key::Keys::with_libs(ir, &libs);
-    let own = Symbols::new(ir);
-    let in_lib = |l: &Location| own.resolve(&l.absolute(), &Context::default()).is_none();
+    let symbols = &keys.symbols;
     let mut expand: HashSet<*const abi::Param> = HashSet::new();
+    let mut whole: HashSet<*const abi::Param> = HashSet::new();
     for k in &keys.members() {
         if k.role == key::Role::Export {
             continue;
         }
-        for p in k.member.params.iter().filter(|p| !p.union) {
-            let flat = union::enum_path(&p.ty)
-                .and_then(|path| enums::resolve(&keys.symbols, path, &k.cx))
-                .and_then(|e| enums::flatten(&keys.symbols, e).ok());
-            let Some(flat) = flat else { continue };
-            // An open set of literals, whose one payload is its
-            // fallback's, is passed as its literals are.
-            let payload = |a: &enums::FlatArm<'_>| !a.arm.payload.is_empty() && !a.is_fallback();
-            if !flat.arms.iter().any(payload) {
+        for p in &k.member.params {
+            if p.union {
+                if union::clash(&keys, &p.ty, &k.cx).is_some() {
+                    whole.insert(p);
+                }
                 continue;
             }
-            let alias = |l| aliases.contains(l) || in_lib(l);
-            let alias = flat.this.loc.as_ref().is_some_and(alias);
-            if !(alias && passed_whole(&keys.symbols, &flat)) {
+            let (named, ..) = types::split_empties(p.ty.clone());
+            let named = matches!(named, abi::Type::Named(_));
+            let expands = union::with_flat(symbols, &p.ty, &k.cx, |flat| {
+                // An open set of literals, whose one payload is its
+                // fallback's, is passed as its literals are.
+                let payload =
+                    |a: &enums::FlatArm<'_>| !a.arm.payload.is_empty() && !a.is_fallback();
+                flat.arms.iter().any(payload) && !(named && passed_whole(symbols, flat))
+            });
+            if expands.flatten() == Some(true) && union::clash(&keys, &p.ty, &k.cx).is_none() {
                 expand.insert(p);
             }
         }
     }
     walk::members(&mut ir.items, &mut |m| {
         for p in &mut m.params {
-            if expand.contains(&(p as *const abi::Param)) {
-                p.union = true;
-            }
+            let at = p as *const abi::Param;
+            p.union = (p.union || expand.contains(&at)) && !whole.contains(&at);
         }
     });
 }
 
-/// Whether the enum's arms are two or more, each a string, number,
+/// Whether the union's arms are two or more, each a string, number,
 /// boolean, `buffer`, or class or interface without type parameters. A
 /// `bigint` arm is none of these: Rust binds it an overload of its own.
 fn passed_whole(symbols: &Symbols<'_>, flat: &ts_gen_abi::enums::Flat<'_>) -> bool {
@@ -216,8 +218,7 @@ fn passed_whole(symbols: &Symbols<'_>, flat: &ts_gen_abi::enums::Flat<'_>) -> bo
     let plain = |a: &ts_gen_abi::enums::FlatArm<'_>| match a.arm.payload.as_slice() {
         [T::Str | T::StrBox | T::Scalar(_) | T::ScalarBox(_) | T::Buffer] => true,
         [T::Named(r)] => {
-            let cx = a.owner.loc.as_ref().map(Location::context);
-            let decl = symbols.resolve_decl(&r.path, &cx.unwrap_or_default());
+            let decl = symbols.resolve_decl(&r.path, &a.context());
             r.args.is_empty()
                 && matches!(decl, Some((_, TypeDecl::Class(c))) if c.tparams.is_empty())
         }
@@ -263,8 +264,8 @@ fn settle_unions(ir: &mut abi::Ir, libs: &[abi::Ir]) {
     walk::retain_members(&mut ir.items, &mut |m| !derived.contains(&(m as *const _)));
 }
 
-/// A warning for each member that reads a payload enum with arms the
-/// bridge can't tell apart (IR.md §8). A JS value becomes the enum in an
+/// A warning for each member that reads a union with arms the bridge
+/// can't tell apart (IR.md §8). A JS value becomes the union in an
 /// import's result and an export's parameter, and the other way round
 /// inside a function type: in the arguments of one JS calls, and the
 /// result of one JS provides.
@@ -293,7 +294,7 @@ fn indistinct_reads(ir: &abi::Ir, libs: &[abi::Ir]) -> Vec<String> {
     out
 }
 
-/// The enums one type's values are read into whose arms can't be told
+/// The unions one type's values are read into whose arms can't be told
 /// apart.
 struct Reads<'a> {
     symbols: &'a Symbols<'a>,
@@ -324,53 +325,61 @@ impl Reads<'_> {
                 if matches!(decl, TypeDecl::Class(_)) || !self.seen.insert(at.clone()) {
                     return;
                 }
+                let this = ts_gen_abi::text::print_type(t);
                 match self.symbols.unfold(r, cx) {
-                    Some((_, t)) => {
-                        self.ty(&t, cx, incoming);
-                        // Its next use may read other arguments.
-                        if matches!(decl, TypeDecl::Alias(a) if !a.tparams.is_empty()) {
-                            self.seen.remove(&at);
-                        }
-                    }
-                    None => self.payload_enum(&r.path, cx, incoming),
+                    Some((_, u @ T::Union(_))) => self.union(&u, cx, incoming, this),
+                    Some((_, u)) => self.ty(&u, cx, incoming),
+                    None => self.union(t, cx, incoming, this),
+                }
+                // Its next use may read other arguments.
+                if matches!(decl, TypeDecl::Alias(a) if !a.tparams.is_empty()) {
+                    self.seen.remove(&at);
                 }
             }
+            T::Union(_) => self.union(t, cx, incoming, ts_gen_abi::text::print_type(t)),
             _ => {}
         }
     }
 
-    fn payload_enum(&mut self, path: &abi::Path, cx: &Context<'_>, incoming: bool) {
+    /// `t` is a union, or names an enum, written as `this`.
+    fn union(&mut self, t: &abi::Type, cx: &Context<'_>, incoming: bool, this: String) {
         use ts_gen_abi::{enums, union};
-        let flat = enums::resolve(self.symbols, path, cx)
-            .and_then(|e| enums::flatten(self.symbols, e).ok())
-            .filter(|flat| flat.shape == enums::Shape::Payload);
-        let Some(flat) = flat else { return };
-        if incoming {
-            for (test, arms) in union::indistinct(self.symbols, &flat) {
-                let names: Vec<String> = arms
-                    .iter()
-                    .map(|&i| format!("`{}`", flat.arms[i].arm.name))
-                    .collect();
-                let (last, rest) = names.split_last().unwrap();
-                self.found.push(format!(
-                    "`{}`, whose arms {} and {last} can't be told apart ({test}): each reads as {}",
-                    flat.this,
-                    rest.join(", "),
-                    names[0]
-                ));
+        let symbols = self.symbols;
+        let read = union::with_flat(symbols, t, cx, |flat| {
+            let mut found = Vec::new();
+            if incoming && flat.shape == enums::Shape::Payload {
+                for (test, arms) in union::indistinct(symbols, flat) {
+                    let names: Vec<String> = arms
+                        .iter()
+                        .map(|&i| format!("`{}`", flat.arms[i].arm.name))
+                        .collect();
+                    let (last, rest) = names.split_last().unwrap();
+                    found.push(format!(
+                        "`{this}`, whose arms {} and {last} can't be told apart ({test}): each reads as {}",
+                        rest.join(", "),
+                        names[0]
+                    ));
+                }
             }
-        }
-        // An arm's payload crosses with its enum.
-        for a in &flat.arms {
-            let acx = a.owner.context();
-            for t in &a.arm.payload {
-                self.ty(t, &acx, incoming);
-            }
+            // An arm's payload crosses with its union.
+            let payloads: Vec<abi::Type> = match flat.shape {
+                enums::Shape::Payload => union::payloads(symbols, flat),
+                _ => Vec::new(),
+            };
+            (found, payloads)
+        });
+        let Some((found, payloads)) = read.flatten() else {
+            return;
+        };
+        self.found.extend(found);
+        for t in &payloads {
+            self.ty(t, &Context::default(), incoming);
         }
     }
 }
 
-/// A `with` lib type's lib, arity and kind, an enum's `None`.
+/// A `with` lib type's lib, arity and kind, an enum's and a union alias's
+/// `None`.
 type LibType = (String, usize, Option<abi::ClassKind>);
 
 /// Each `with` lib type, by its dotted path through the lib's namespaces
@@ -381,6 +390,9 @@ fn lib_types(libs: &[abi::Ir]) -> HashMap<String, LibType> {
             let (ty, arity, kind) = match d {
                 abi::Decl::Class(c) => (&c.name, c.tparams.len(), Some(c.kind)),
                 abi::Decl::Enum(e) => (&e.name, 0, None),
+                abi::Decl::Alias(a) if matches!(a.ty, abi::Type::Union(_)) => {
+                    (&a.name, a.tparams.len(), None)
+                }
                 abi::Decl::Namespace(n) => {
                     walk(lib, &format!("{prefix}{}.", n.name), &n.items, out);
                     continue;
@@ -400,48 +412,42 @@ fn lib_types(libs: &[abi::Ir]) -> HashMap<String, LibType> {
     out
 }
 
-/// The leaves, their paths rooted, of each `with` lib enum whose alias its
-/// lib wrote out ([`types::pairs_beside_array`]), by the enum's dotted
-/// path. An enum nested as an arm gives its own where it is written out
-/// too.
+/// The leaves, their paths rooted, of each `with` lib union alias or enum
+/// that its lib wrote out ([`types::pairs_beside_array`]), by its dotted
+/// path. One nested as an arm gives its own where it is written out too.
 fn lib_written(
     libs: &[abi::Ir],
     types: &HashMap<String, LibType>,
 ) -> HashMap<String, Vec<types::Leaf>> {
-    use ts_gen_abi::enums;
+    use ts_gen_abi::union;
     use types::Leaf;
-    fn leaves(
-        symbols: &Symbols<'_>,
-        path: &abi::Path,
-        cx: &Context<'_>,
-        within: &mut Vec<Location>,
-    ) -> Option<Vec<Leaf>> {
-        let e = enums::resolve(symbols, path, cx)?;
-        let loc = e.loc.clone().filter(|l| !within.contains(l))?;
-        let flat = enums::flatten(symbols, e).ok()?;
-        let mut out = Vec::new();
-        for a in &flat.arms {
-            let at = a.owner.loc.as_ref()?.context();
+    fn leaves(symbols: &Symbols<'_>, t: &abi::Type, depth: usize) -> Option<Vec<Leaf>> {
+        let cx = Context::default();
+        let arms = union::with_flat(symbols, t, &cx, |flat| {
             // An arm is a leaf of the alias as written when it is one
             // value or a string literal.
-            let t = match (a.arm.payload.as_slice(), &a.arm.meta.attrs.js[..]) {
-                _ if a.is_fallback() => return None,
-                ([], [abi::JsEntry::Literal(s)]) => {
-                    out.push(Leaf::Str(s.clone()));
-                    continue;
-                }
-                ([t], _) => t,
-                _ => return None,
-            };
-            within.push(loc.clone());
-            let nested = match t {
-                abi::Type::Named(r) if r.args.is_empty() => leaves(symbols, &r.path, &at, within),
+            let arm = |a: &ts_gen_abi::enums::FlatArm<'_>| match (
+                a.arm.payload.as_slice(),
+                &a.arm.meta.attrs.js[..],
+            ) {
+                _ if a.is_fallback() => None,
+                ([], [abi::JsEntry::Literal(s)]) => Some(Leaf::Str(s.clone())),
+                ([t], _) => Some(Leaf::Ty(symbols.absolute(t, &a.context(), &HashMap::new()))),
                 _ => None,
             };
-            within.pop();
+            flat.arms.iter().map(arm).collect::<Option<Vec<Leaf>>>()
+        });
+        let mut out = Vec::new();
+        for leaf in arms??? {
+            let nested = match &leaf {
+                Leaf::Ty(t @ (abi::Type::Named(_) | abi::Type::Union(_))) if depth < 8 => {
+                    leaves(symbols, t, depth + 1)
+                }
+                _ => None,
+            };
             match nested {
                 Some(ls) => out.extend(ls),
-                None => out.push(Leaf::Ty(symbols.absolute(t, &at, &HashMap::new()))),
+                None => out.push(leaf),
             }
         }
         let values: Vec<abi::Type> = out
@@ -465,63 +471,18 @@ fn lib_written(
     };
     let symbols = Symbols::with_libs(first, rest);
     let mut out = HashMap::new();
-    for (name, (_, _, kind)) in types {
-        if kind.is_some() {
+    for (name, (_, arity, kind)) in types {
+        if kind.is_some() || *arity > 0 {
             continue;
         }
-        let path = abi::Path::rooted(name.split('.'));
-        if let Some(leaves) = leaves(&symbols, &path, &Context::default(), &mut Vec::new()) {
+        let t = abi::Type::Named(abi::TypeRef {
+            path: abi::Path::rooted(name.split('.')),
+            args: Vec::new(),
+        });
+        if let Some(leaves) = leaves(&symbols, &t, 0) {
             out.insert(name.clone(), leaves);
         }
     }
-    out
-}
-
-/// The string enums of the `with` libs a literal set can be: closed,
-/// with no bases, and one literal per arm.
-fn lib_literals(libs: &[abi::Ir]) -> Vec<(String, String, Vec<String>)> {
-    fn walk(
-        lib: &str,
-        prefix: &str,
-        items: &[abi::Decl],
-        out: &mut Vec<(String, String, Vec<String>)>,
-    ) {
-        for d in items {
-            match d {
-                abi::Decl::Namespace(n) => {
-                    walk(lib, &format!("{prefix}{}.", n.name), &n.items, out)
-                }
-                abi::Decl::Enum(e) if e.carrier.is_none() && e.extends.is_empty() => {
-                    let lits: Option<Vec<String>> = e
-                        .arms
-                        .iter()
-                        .map(|a| {
-                            match (
-                                a.payload.is_empty(),
-                                a.meta.attrs.fallback,
-                                &a.meta.attrs.js[..],
-                            ) {
-                                (true, false, [abi::JsEntry::Literal(s)]) => Some(s.clone()),
-                                _ => None,
-                            }
-                        })
-                        .collect();
-                    if let Some(mut lits) = lits {
-                        lits.sort();
-                        out.push((lib.to_string(), format!("{prefix}{}", e.name), lits));
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-    let mut out = Vec::new();
-    for lib in libs {
-        if let Some(name) = &lib.lib {
-            walk(name, "", &lib.items, &mut out);
-        }
-    }
-    out.sort_by(|a, b| a.1.cmp(&b.1));
     out
 }
 
@@ -548,6 +509,15 @@ impl Place {
     }
 }
 
+/// The union an alias of string literals is: of two or more, since a
+/// union has no fewer arms, and a lone literal's alias stays an enum.
+fn literal_alias(e: &crate::ir::StringEnumDecl) -> Option<abi::Type> {
+    let set = types::literals(e);
+    let lit = |s: &String| abi::Type::Lit(abi::Literal::Str(s.clone()));
+    (e.source == EnumSource::Alias && set.len() > 1)
+        .then(|| abi::Type::Union(set.iter().map(lit).collect()))
+}
+
 /// A type declaration's IR identity.
 #[derive(Clone, Debug)]
 pub(crate) struct DeclInfo {
@@ -560,7 +530,8 @@ pub(crate) struct DeclInfo {
 struct Container {
     entries: Vec<Entry>,
     namespaces: IndexMap<String, Container>,
-    /// Enums synthesized for uses here, emitted after the declarations.
+    /// What a use declares here, emitted after the declarations: an alias,
+    /// an error enum.
     synth: Vec<abi::Decl>,
 }
 
@@ -592,12 +563,18 @@ pub(crate) struct Lowerer<'a> {
     info: HashMap<TypeId, DeclInfo>,
     /// The full path of every type declaration, by module block.
     declared: HashSet<(Option<String>, Vec<String>)>,
-    /// Where each alias is declared: a union alias's enum goes there.
+    /// Where each alias is declared.
     alias_places: HashMap<TypeId, Place>,
-    /// The aliases a use names, each with its IR name, and their full
-    /// paths: each is a function type.
+    /// The aliases a use names, each with its IR name: a function type, or
+    /// a union.
     kept: HashMap<TypeId, String>,
+    /// The full paths of those that are function types.
     fn_aliases: HashSet<(Option<String>, Vec<String>)>,
+    /// The union each union alias read declares, at its place with its
+    /// parameters open: `None` where the IR has no such declaration.
+    unions: HashMap<TypeId, Option<abi::Type>>,
+    /// The union of each declared alias of one, by full path.
+    union_aliases: HashMap<(Option<String>, Vec<String>), abi::Type>,
     /// The input's aliases, in order, each declared once every use is
     /// lowered (IR.md §3).
     aliases: Vec<TypeId>,
@@ -628,46 +605,30 @@ pub(crate) struct Lowerer<'a> {
     keyed: Vec<String>,
     /// Each `with` lib type, by its dotted path.
     lib_types: HashMap<String, LibType>,
-    /// Each `with` lib enum an import writes out, by its dotted path, with
-    /// the leaves it is written as.
+    /// Each `with` lib union an import writes out, by its dotted path,
+    /// with the leaves it is written as.
     lib_written: HashMap<String, Vec<types::Leaf>>,
-    /// Each `with` lib string enum: its lib, dotted path and sorted literals.
-    lib_literals: Vec<(String, String, Vec<String>)>,
     /// The `with` libs referenced.
     with_used: HashSet<String>,
-    /// Synthesized enums by structural key.
+    /// The enums lowering declares, by what each is of: an error enum's
+    /// classes, a lone literal.
     synth: HashMap<String, (Place, String)>,
+    /// The full path of every enum a type names: a TypeScript `enum`, and
+    /// a lone literal's.
     enums: HashSet<(Option<String>, Vec<String>)>,
-    /// The synthesized enums with a payload arm, by full path.
-    payloads: HashSet<(Option<String>, Vec<String>)>,
-    /// The synthesized enums a union alias names.
-    alias_enums: HashSet<Location>,
-    /// The synthesized enums no alias of the input names, by full path.
-    /// With the stubs and the `Record` interfaces they are the
-    /// declarations lowering makes up, which stay only where the IR names
-    /// them.
+    /// The enums lowering declares, by full path. With the stubs and the
+    /// `Record` interfaces they are the declarations it makes up, which
+    /// stay only where the IR names them.
     made_up: HashSet<(Option<String>, Vec<String>)>,
     /// See [`Lowered::numbered`].
     numbered: HashMap<Location, String>,
-    /// In lib mode, the enums outside the roots that the output references,
-    /// by full path, emitted at their own place after the roots.
+    /// In lib mode, the enums and sets of literals outside the roots that
+    /// the output references, by full path, emitted at their own place
+    /// after the roots.
     pulled: indexmap::IndexSet<(Option<String>, Vec<String>)>,
-    /// The literals of every string enum, by full path.
+    /// The literals of every declared set of string literals, an `enum` or
+    /// an alias, by full path.
     literals: HashMap<(Option<String>, Vec<String>), Vec<String>>,
-    /// The enums named for a use, by full path, which another use doesn't
-    /// take for holding the same literals.
-    anonymous: HashSet<(Option<String>, Vec<String>)>,
-    /// The synth key of the first named enum of each open literal set, by
-    /// its sorted literals, which unnamed uses of the set take.
-    open_sets: HashMap<Vec<String>, String>,
-    /// The anchors using each inline payload enum named by its first, the
-    /// name its arms spell, and its synth key: one more than one anchor
-    /// shares takes the spelled name once lowering is done.
-    anchors: Vec<Shared>,
-    made: HashMap<String, usize>,
-    /// Each `<Owner><Anchor>Kind` and the `<Anchor>Kind` another enum held
-    /// when it was named.
-    qualified: Vec<(String, String)>,
     /// The `--bound` keys a type parameter took.
     bounds_used: HashSet<String>,
     pending_assoc: HashMap<TypeId, Vec<assoc::Pending>>,
@@ -697,15 +658,6 @@ pub(crate) struct Lowerer<'a> {
     ignored_tags: Vec<String>,
 }
 
-/// An inline payload enum named by its first anchor.
-pub(crate) struct Shared {
-    /// Every `(owner, anchor)` using it.
-    pub anchors: HashSet<(Option<String>, String)>,
-    /// The name its arms spell, if short enough.
-    pub spelled: String,
-    pub key: String,
-}
-
 /// A type parameter by declaration and index.
 pub(crate) type LitParam = (Place, String, usize);
 
@@ -714,11 +666,11 @@ pub(crate) type LitParam = (Place, String, usize);
 /// the uses already declare.
 #[derive(Default)]
 pub(crate) struct Stating {
-    /// What the type would add: an enum, a lib type's stub.
+    /// What the type would add: a lib type's stub, an error enum.
     pub lacks: Option<String>,
     /// The warnings of its lowering, reported once the alias is declared.
     pub warnings: Vec<String>,
-    /// The function aliases it's the first to name, declared with it.
+    /// The aliases it's the first to name, declared with it.
     pub named: Vec<(TypeId, abi::Alias)>,
 }
 
@@ -740,6 +692,8 @@ impl<'a> Lowerer<'a> {
             alias_places: HashMap::new(),
             kept: HashMap::new(),
             fn_aliases: HashSet::new(),
+            unions: HashMap::new(),
+            union_aliases: HashMap::new(),
             aliases: Vec::new(),
             aliased: HashSet::new(),
             left_out,
@@ -760,21 +714,13 @@ impl<'a> Lowerer<'a> {
             keyed: Vec::new(),
             lib_written: lib_written(&opts.with, &lib_types),
             lib_types,
-            lib_literals: lib_literals(&opts.with),
             with_used: HashSet::new(),
             synth: HashMap::new(),
             enums: HashSet::new(),
-            payloads: HashSet::new(),
-            alias_enums: HashSet::new(),
             made_up: HashSet::new(),
             numbered: HashMap::new(),
             pulled: indexmap::IndexSet::new(),
             literals: HashMap::new(),
-            anonymous: HashSet::new(),
-            open_sets: HashMap::new(),
-            anchors: Vec::new(),
-            made: HashMap::new(),
-            qualified: Vec::new(),
             bounds_used: HashSet::new(),
             pending_assoc: HashMap::new(),
             assoc_names: HashMap::new(),
@@ -945,6 +891,13 @@ impl<'a> Lowerer<'a> {
         if self.info.contains_key(&id) {
             return;
         }
+        // A set of literals an evaluated type left is written where it's
+        // used, and declares nothing.
+        if matches!(&decl.kind, TypeKind::StringEnum(e)
+            if e.source == EnumSource::Evaluated && types::literals(e).len() > 1)
+        {
+            return;
+        }
         // Module blocks keep their own locals, so two declarations of one
         // name can share a module.
         let name = names::unique(&names::escape_type(js_name), |n| {
@@ -959,10 +912,12 @@ impl<'a> Lowerer<'a> {
                 self.classes.insert((place.module.clone(), path.clone()));
             }
             TypeKind::StringEnum(e) => {
-                self.enums.insert((place.module.clone(), path.clone()));
-                let strs = e.variants.iter().map(|v| v.js_value.clone()).collect();
-                self.literals
-                    .insert((place.module.clone(), path.clone()), strs);
+                let key = (place.module.clone(), path.clone());
+                match literal_alias(e) {
+                    Some(union) => self.union_aliases.insert(key.clone(), union),
+                    None => self.enums.insert(key.clone()).then_some(abi::Type::Unit),
+                };
+                self.literals.insert(key, types::literals(e));
             }
             TypeKind::NumericEnum(_) | TypeKind::TsEnum(_) => {
                 self.enums.insert((place.module.clone(), path.clone()));
@@ -1043,10 +998,25 @@ impl<'a> Lowerer<'a> {
                 let class = self.discriminated_union(id, d, doc);
                 self.push(place, abi::Decl::Class(class));
             }
-            TypeKind::StringEnum(e) => {
-                let e = self.string_enum(id, e, doc);
-                self.push(place, abi::Decl::Enum(e));
-            }
+            TypeKind::StringEnum(e) => match (literal_alias(e), self.info.get(&id)) {
+                (_, None) => {}
+                (Some(ty), Some(info)) => {
+                    let alias = abi::Alias {
+                        meta: abi::Meta {
+                            doc,
+                            ..abi::Meta::default()
+                        },
+                        name: info.name.clone(),
+                        tparams: Vec::new(),
+                        ty,
+                    };
+                    self.push(place, abi::Decl::Alias(alias));
+                }
+                (None, Some(_)) => {
+                    let e = self.string_enum(id, e, doc);
+                    self.push(place, abi::Decl::Enum(e));
+                }
+            },
             TypeKind::NumericEnum(e) => {
                 let e = self.numeric_enum(id, e, doc);
                 self.push(place, abi::Decl::Enum(e));
@@ -1069,13 +1039,13 @@ impl<'a> Lowerer<'a> {
                     self.push(place, abi::Decl::Member(o.member));
                 }
             }
-            // Uses read through an alias, and a union alias becomes an enum
-            // where it's used, so its declaration waits for them.
+            // Uses read through an alias, or declare it at the first that
+            // names it, so its declaration waits for them.
             TypeKind::TypeAlias(_) => self.aliases.push(id),
         }
     }
 
-    /// Whether `place` declares a class or enum named `name`, whose
+    /// Whether `place` declares a class or `enum` named `name`, whose
     /// same-named namespace folds into its statics.
     fn folds_into_class(&self, place: &Place, name: &str) -> bool {
         let mut path = place.ns.clone();
@@ -1174,11 +1144,10 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Declare the aliases, now that every use is lowered and every other
-    /// name is settled. Returns the enums' renames, and each alias left
-    /// out that a path was written around, with its warning.
-    fn state_aliases(&mut self) -> (HashMap<String, String>, HashMap<TypeId, String>) {
+    /// name is settled. Returns each alias left out that a path was
+    /// written around, with its warning.
+    fn state_aliases(&mut self) -> HashMap<TypeId, String> {
         self.finish_assoc();
-        let renames = self.shared_renames();
         let mut left = HashMap::new();
         for id in std::mem::take(&mut self.aliases) {
             if let Some(warning) = self.declare_alias(id) {
@@ -1193,7 +1162,7 @@ impl<'a> Lowerer<'a> {
         for (id, place) in std::mem::take(&mut self.class_values) {
             self.class_value(id, &place);
         }
-        (renames, left)
+        left
     }
 
     /// Whether `v` is `typeof C` beside `type <v> = C` in its scope, `C` a
@@ -1265,7 +1234,7 @@ impl<'a> Lowerer<'a> {
         })
     }
 
-    fn finish(mut self, renames: HashMap<String, String>) -> Lowered {
+    fn finish(mut self) -> Lowered {
         for (key, _) in &self.opts.bounds {
             if !self.bounds_used.contains(key) {
                 self.diagnostics.push(format!(
@@ -1344,57 +1313,16 @@ impl<'a> Lowerer<'a> {
             .map(|name| (None, vec![name.to_string()]))
             .chain(std::mem::take(&mut self.made_up))
             .map(|(module, mut path)| {
-                let (name, ns) = path.split_last_mut().unwrap();
+                let (_, ns) = path.split_last_mut().unwrap();
                 ns.iter_mut().for_each(|s| *s = names::escape_type(s));
-                if let Some(new) = renames.get(name.as_str()) {
-                    *name = new.clone();
-                }
                 Location { module, path }
             })
             .collect();
         walk::decls(&mut items, &mut |r| {
-            if let [.., last] = r.path.segments.as_mut_slice() {
-                if let Some(new) = renames.get(last.as_str()) {
-                    *last = new.clone();
-                }
-            }
             pad::type_ref(r, &arities);
             // Bare, a lone name the text quotes is a literal type (§3).
             if matches!(&r.path.segments[..], [s] if !ts_gen_abi::text::is_ident(s)) {
                 r.path.base = abi::Base::Root;
-            }
-        });
-        // An overload named for a renamed enum (`modeWithXOrY`) follows it.
-        walk::members(&mut items, &mut |m| {
-            let name = match &mut m.kind {
-                abi::MemberKind::Method(n) | abi::MemberKind::Get(n) | abi::MemberKind::Set(n) => n,
-                abi::MemberKind::New(Some(n)) => n,
-                abi::MemberKind::New(None) => return,
-            };
-            if let Some((at, old)) = renames
-                .keys()
-                .filter_map(|old| name.rfind(&format!("With{old}")).map(|at| (at, old)))
-                .find(|(at, old)| {
-                    name[at + 4 + old.len()..]
-                        .chars()
-                        .next()
-                        .is_none_or(|c| c.is_uppercase())
-                })
-            {
-                name.replace_range(at + 4..at + 4 + old.len(), &renames[old]);
-            }
-        });
-        walk::enums(&mut items, &mut |e| {
-            if let Some(new) = renames.get(e.name.as_str()) {
-                e.name = new.clone();
-            }
-            for a in &mut e.arms {
-                if let Some(new) = renames.get(a.name.as_str()) {
-                    if matches!(a.payload.as_slice(), [abi::Type::Named(r)] if r.path.segments.last() == Some(new))
-                    {
-                        a.name = new.clone();
-                    }
-                }
             }
         });
         for (name, (kind, arity)) in stubs {
@@ -1434,12 +1362,10 @@ impl<'a> Lowerer<'a> {
                 .collect(),
             items,
         };
-        // Before the enums are numbered, which is for the ones that stay.
         // An overload `settle_unions` leaves to derive names nothing the
         // `union` it derives from doesn't.
         unnamed::sweep(&mut ir, &self.opts.with, &made_up);
-        indices::number(&mut ir);
-        expand_unions(&mut ir, &self.opts.with, &self.alias_enums);
+        expand_unions(&mut ir, &self.opts.with);
         settle_unions(&mut ir, &self.opts.with);
         for warning in indistinct_reads(&ir, &self.opts.with) {
             self.warn(warning);
@@ -1453,42 +1379,9 @@ impl<'a> Lowerer<'a> {
                 .collect(),
             ignored_tags: self.ignored_tags,
             locations,
-            alias_enums: self.alias_enums,
+            alias_enums: HashSet::new(),
             numbered: self.numbered,
         }
-    }
-
-    /// An enum named by its first anchor's name is unique in the whole
-    /// output, so its references rename by their last segment.
-    fn shared_renames(&mut self) -> HashMap<String, String> {
-        let mut out = HashMap::new();
-        for shared in std::mem::take(&mut self.anchors) {
-            if shared.anchors.len() < 2 || shared.spelled.is_empty() {
-                continue;
-            }
-            let Some((_, old)) = self.synth.get(&shared.key) else {
-                continue;
-            };
-            let new = names::unique(&shared.spelled, |n| self.taken.contains(n));
-            self.taken.insert(new.clone());
-            out.insert(old.clone(), new);
-        }
-        // A name a renamed enum gives up goes to the first enum that wanted
-        // it, as if it had been free then.
-        let mut freed: HashSet<String> = out.keys().cloned().collect();
-        for (base, name) in std::mem::take(&mut self.qualified) {
-            if freed.remove(&base) {
-                out.insert(name, base);
-            }
-        }
-        for (place, old) in self.synth.values() {
-            if let Some(new) = out.get(old) {
-                let mut path = place.ns.clone();
-                path.push(new.clone());
-                self.declared.insert((place.module.clone(), path));
-            }
-        }
-        out
     }
 
     fn assemble(&mut self, c: Container, place: &Place, out: &mut Vec<abi::Decl>) {

@@ -674,12 +674,12 @@ export declare class Counter {
     assert_lines(
         &text,
         &[
-            "export two(): future<ResponseOrStr>;",
+            "export two(): future<Response | str>;",
             "export nullable(): future<Response!>;",
             "export optional(): future<Response?>;",
             "export aliased(): future<Response>;",
             "export voidish(): future<unit>;",
-            "  two(): future<ResponseOrStr>;",
+            "  two(): future<Response | str>;",
             "  nullable(): future<Response!>;",
             "  static optional(): future<Response?>;",
             "  aliased(): future<Response>;",
@@ -749,7 +749,7 @@ export declare class C {
         &[
             "export named(): NS.Aw throws;",
             "export inner(): NS.Aw throws;",
-            "export mixed(): NS.MixedThing throws;",
+            "export mixed(): NS.Mixed<Thing> throws;",
             "export each(): future<NS.Thing>;",
             "export imported(): \"mod\".ItemAw throws;",
             "export defaulted(): NS.Default throws;",
@@ -763,7 +763,7 @@ export declare class C {
             "export outside(): future<(arr<Other>, fn(Other) -> Other)>;",
             "  named(): NS.Aw throws;",
             "  inner(): NS.Aw throws;",
-            "  static mixed(): NS.MixedThing throws;",
+            "  static mixed(): NS.Mixed<Thing> throws;",
             "  static imported(): \"mod\".ItemAw throws;",
             "  each(): future<Thing>;",
         ],
@@ -813,18 +813,20 @@ export function emptyDefault(): EmptyDefault<Response>;",
         &text,
         &[
             "export typed(): Typed throws;",
-            "export picked(): Picked throws;",
-            "export keys(): Keys throws;",
-            "export top(): Top throws;",
-            "export flags(): Flags throws;",
-            "export keyList(): KeyList throws;",
-            "export val(): ValStr throws;",
-            "export tpl(): TplStr throws;",
-            "export keyDefault(): KeyDefaultResponse throws;",
-            "export topDefault(): TopDefaultResponse throws;",
-            "export tplDefault(): TplDefaultResponse throws;",
-            "export flagsDefault(): FlagsDefaultResponse throws;",
-            "export objectDefault(): ObjectDefaultResponse throws;",
+            "export picked(): Picked<str> throws;",
+            "export keys(): Keys<Thing> throws;",
+            "export top(): Top<Thing> throws;",
+            "export flags(): Flags<Thing> throws;",
+            "export keyList(): KeyList<Thing> throws;",
+            "export val(): Val<str> throws;",
+            "export tpl(): Tpl<str> throws;",
+            "export keyDefault(): KeyDefault<Response> throws;",
+            "export topDefault(): TopDefault<Response> throws;",
+            "export tplDefault(): TplDefault<Response> throws;",
+            "export flagsDefault(): FlagsDefault<Response> throws;",
+            "export objectDefault(): ObjectDefault<Response> throws;",
+            "type Picked<T> = Any | future<Any>;",
+            "type KeyDefault<T, K = Any> = T | future<T>;",
             "export unknownDefault(): future<Response>;",
             "export emptyDefault(): future<Response>;",
         ],
@@ -908,14 +910,17 @@ declare function named(x: Pair): void;
 declare function spelled(x: Blob | string): void;
 "#,
     );
-    assert!(text.contains("\ninline(x: union XKind) throws;"), "{text}");
-    assert!(
-        text.contains("\nnullable(x: union XKind) throws;"),
-        "{text}"
+    assert_lines(
+        &text,
+        &[
+            "inline(x: union Blob | f64) throws;",
+            "nullable(x: union Blob | f64) throws;",
+            "named(x: Pair) throws;",
+            // Written out, an alias's union is the union, not the alias.
+            "spelled(x: union Blob | str) throws;",
+            "type Pair = Blob | str;",
+        ],
     );
-    // Written out, an alias's union is its enum, still expanded.
-    assert!(text.contains("\nnamed(x: Pair) throws;"), "{text}");
-    assert!(text.contains("\nspelled(x: union Pair) throws;"), "{text}");
 }
 
 #[test]
@@ -936,7 +941,34 @@ declare function bytes(x: Bytes): void;
     assert!(text.contains("\nnullable(x: Whole!) throws;"), "{text}");
     assert!(text.contains("\nshapes(x: Shapes) throws;"), "{text}");
     assert!(text.contains("\nbytes(x: Bytes) throws;"), "{text}");
-    assert!(text.contains("Buffer(buffer);"), "{text}");
+    assert!(text.contains("\ntype Bytes = buffer | str;"), "{text}");
+}
+
+#[test]
+fn a_default_states_a_union_alias_over_the_parameters_before_it() {
+    let text = ir(r#"
+interface Incoming<H = unknown> { host?: H; }
+interface Init { cache?: string; }
+type CfProperties<H = unknown> = Incoming<H> | Init;
+type OneOf<T> = T | number[];
+declare class Request<Meta = unknown, Cf = CfProperties<Meta>> { cf?: Cf; }
+type RequestInfo<Meta = unknown, Cf = CfProperties<Meta>> = Request<Meta, Cf> | string;
+declare function fetch(input: RequestInfo, other: Request<string>): Request;
+declare function one(of: OneOf<string>): OneOf<Init>;
+"#);
+    assert_lines(
+        &text,
+        &[
+            "type CfProperties<H = Any> = Incoming<H> | Init;",
+            "type OneOf<T> = T | arr<f64>;",
+            "class Request<Meta = Any, Cf = CfProperties<Meta>> {",
+            "type RequestInfo<Meta = Any, Cf = CfProperties<Meta>> = Request<Meta, Cf> | str;",
+            // A use that leaves a default out writes it with the arguments
+            // before it in place.
+            "fetch(input: union RequestInfo, other: Request<Str, CfProperties<Str>>): Request<Any, CfProperties<Any>> throws;",
+            "one(of: union OneOf<str>): OneOf<Init> throws;",
+        ],
+    );
 }
 
 #[test]
@@ -1003,7 +1035,7 @@ interface Table { [key: string]: string | number; }
         "{text}"
     );
     assert!(
-        text.contains("setAt(key: str, value: union TableAtKind);"),
+        text.contains("setAt(key: str, value: union str | f64);"),
         "{text}"
     );
 }
@@ -1022,7 +1054,7 @@ interface Bag { whole: Whole; generic?: Generic | null; lists: Lists; inline: Bl
     );
     assert!(text.contains("set lists(value: union Lists);"), "{text}");
     assert!(
-        text.contains("set inline(value: union BagInlineKind);"),
+        text.contains("set inline(value: union Blob | f64);"),
         "{text}"
     );
 }
@@ -1063,47 +1095,66 @@ fn a_typed_array_alias_is_written_as_its_union_written_out() {
         "BigInt64Array | bigint[]",
         "Uint8ClampedArray | number[]",
     );
-    assert_eq!(alias, inline);
+    // A write is the same pairs either way, and a read names the alias
+    // only where the source does.
+    for text in [&alias, &inline] {
+        assert_lines(text, WRITTEN_OUT);
+    }
     assert_lines(
         &alias,
         &[
             "read(): Float32List throws;",
-            "plain(v: Float32Array) throws;",
-            "plain(v: f32[]) throws;",
-            "nullable(v: Float32Array!) throws;",
-            "nullable(v: f32[]) throws;",
-            "optional() throws;",
-            "optional(v: Float32Array) throws;",
-            "optional(v: f32[]) throws;",
-            "beside(v: Float32Array) throws;",
-            "beside(v: f32[]) throws;",
-            "beside(v: str) throws;",
-            "excluded(v: Float32Array) throws;",
-            "excluded(v: f32[]) throws;",
-            "both(a: f32[], b: f32[]) throws;",
-            "big(v: BigInt64Array) throws;",
-            "big(v: i64[]) throws;",
             "clamped(v: union ClampedList) throws;",
             "nested(v: arr<Float32List>, f: fn(Float32List)) throws;",
-            // An alias of classes alone is still passed whole.
-            "views(v: Views) throws;",
-            // Rust has no `f16` slice to bind a copy by.
-            "half(v: union Float16List) throws;",
             "  get field(): Float32List;",
-            "  set field(value: Float32Array);",
-            "  set field(value: f32[]);",
-            "  set maybe(value: Float32Array!);",
-            "  set maybe(value: f32[]);",
-            "  set only(value: Float32Array);",
-            "  set only(value: f32[]);",
+            "  get maybe(): Float32List?;",
+        ],
+    );
+    assert_lines(
+        &inline,
+        &[
+            "read(): Float32List throws;",
+            "clamped(v: union Uint8ClampedArray | arr<f64>) throws;",
+            "nested(v: arr<Float32Array | arr<f64>>, f: fn(Float32Array | arr<f64>)) throws;",
+            "  get field(): Float32Array | arr<f64>;",
+            "  get maybe(): (Float32Array | arr<f64>)?;",
         ],
     );
 }
 
-/// An alias only written out still declares its enum, which a read of
-/// the same union names.
+/// The lines [`typed_array_ir`] writes however its unions are spelled.
+const WRITTEN_OUT: &[&str] = &[
+    "plain(v: Float32Array) throws;",
+    "plain(v: f32[]) throws;",
+    "nullable(v: Float32Array!) throws;",
+    "nullable(v: f32[]) throws;",
+    "optional() throws;",
+    "optional(v: Float32Array) throws;",
+    "optional(v: f32[]) throws;",
+    "beside(v: Float32Array) throws;",
+    "beside(v: f32[]) throws;",
+    "beside(v: str) throws;",
+    "excluded(v: Float32Array) throws;",
+    "excluded(v: f32[]) throws;",
+    "both(a: f32[], b: f32[]) throws;",
+    "big(v: BigInt64Array) throws;",
+    "big(v: i64[]) throws;",
+    // An alias of classes alone is still passed whole.
+    "views(v: Views) throws;",
+    // Rust has no `f16` slice to bind a copy by.
+    "half(v: union Float16List) throws;",
+    "  set field(value: Float32Array);",
+    "  set field(value: f32[]);",
+    "  set maybe(value: Float32Array!);",
+    "  set maybe(value: f32[]);",
+    "  set only(value: Float32Array);",
+    "  set only(value: f32[]);",
+];
+
+/// An alias only written out is still declared, and a read of the same
+/// union written in place doesn't name it.
 #[test]
-fn a_typed_array_alias_only_written_out_declares_its_enum() {
+fn a_typed_array_alias_only_written_out_is_declared() {
     let text = ir("type Float32List = Float32Array | number[];
 declare function plain(v: Float32List): void;
 declare function read(): Float32Array | number[];
@@ -1113,15 +1164,15 @@ declare function read(): Float32Array | number[];
         &[
             "plain(v: Float32Array) throws;",
             "plain(v: f32[]) throws;",
-            "read(): Float32List throws;",
-            "enum Float32List {",
+            "read(): Float32Array | arr<f64> throws;",
+            "type Float32List = Float32Array | arr<f64>;",
         ],
     );
 }
 
-/// So does one a namespace names as a lib utility, and the alias it holds.
+/// So is one a namespace names as a lib utility, and the alias it holds.
 #[test]
-fn a_typed_array_alias_named_as_a_utility_declares_its_enum() {
+fn a_typed_array_alias_named_as_a_utility_is_declared() {
     let text = ir("type Float32List = Float32Array | number[];
 declare namespace N {
   type Exclude<T, U> = T | U | number[];
@@ -1134,15 +1185,15 @@ declare namespace N {
         &[
             "  plain(v: Float32Array) throws;",
             "  plain(v: f32[]) throws;",
-            "  read(): ExcludeFloat32ListString throws;",
-            "  enum ExcludeFloat32ListString {",
-            "enum Float32List {",
+            "  read(): Float32Array | arr<f64> throws;",
+            "  type Exclude<T, U> = T | U | arr<f64>;",
+            "type Float32List = Float32Array | arr<f64>;",
         ],
     );
 }
 
 #[test]
-fn an_enum_of_literals_is_never_union() {
+fn a_union_of_literals_is_never_union() {
     let text = union_ir(
         r#"
 type Method = "GET" | "POST";
@@ -1153,23 +1204,18 @@ declare function open(x: Open): void;
     );
     assert!(text.contains("\nmethod(x: Method) throws;"), "{text}");
     assert!(text.contains("\nopen(x: Open) throws;"), "{text}");
-    assert!(text.contains("@fallback Other(Str);"), "{text}");
-}
-
-/// The arms of the enum `name` in `text`, as written in it.
-#[track_caller]
-fn enum_arms(text: &str, name: &str) -> Vec<String> {
-    let head = format!("enum {name} ");
-    let mut lines = text.lines().skip_while(|l| !l.starts_with(&head));
-    assert!(lines.next().is_some(), "no `enum {name}` in\n{text}");
-    lines
-        .take_while(|l| *l != "}")
-        .map(|l| l.trim().to_string())
-        .collect()
+    assert!(
+        text.contains("\ntype Method = \"GET\" | \"POST\";"),
+        "{text}"
+    );
+    assert!(
+        text.contains("\ntype Open = \"a\" | \"b\" | Str;"),
+        "{text}"
+    );
 }
 
 #[test]
-fn an_enum_lists_its_arms_as_the_union_is_written() {
+fn a_union_lists_its_arms_as_it_is_written() {
     let text = union_ir(
         r#"
 type Sized = number | "auto" | Blob;
@@ -1182,30 +1228,17 @@ declare function b(x: 1 | string): void;
 declare function sized(x: Sized): void;
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElHiddenKind"),
-        ["Bool(bool);", r#"@js("until-found") UntilFound;"#]
-    );
-    assert_eq!(
-        enum_arms(&text, "ElMixedKind"),
-        [
-            "Blob(Blob);",
-            r#"@js("x") X;"#,
-            "F64(f64);",
-            r#"@js("y") Y;"#
-        ]
-    );
-    // Both boolean literals are one `bool`, where the first is written.
-    assert_eq!(
-        enum_arms(&text, "ElFlagKind"),
-        [r#"@js("on") On;"#, "Bool(bool);", "StrArray(arr<str>);"]
-    );
-    // A widened literal is its primitive's arm, where it's written.
-    assert_eq!(enum_arms(&text, "XKind"), ["F64(f64);", "Str(str);"]);
-    assert_lines(&text, &["b(x: union XKind) throws;"]);
-    assert_eq!(
-        enum_arms(&text, "Sized"),
-        ["F64(f64);", r#"@js("auto") Auto;"#, "Blob(Blob);"]
+    assert_lines(
+        &text,
+        &[
+            "  get hidden(): bool | \"until-found\";",
+            "  get mixed(): Blob | \"x\" | f64 | \"y\";",
+            // Both boolean literals are one `bool`, where the first is written.
+            "  get flag(): \"on\" | bool | arr<str>;",
+            // A widened literal is its primitive's arm, where it's written.
+            "b(x: union f64 | str) throws;",
+            "type Sized = f64 | \"auto\" | Blob;",
+        ],
     );
 }
 
@@ -1222,8 +1255,10 @@ declare function last(): Tagged["n"] | 1;
     .unwrap();
     let lowered = lower(&module, &gctx);
     let text = printed(&lowered);
-    assert_eq!(enum_arms(&text, "FirstKind"), ["F64(f64);", "U32(u32);"]);
-    assert_eq!(enum_arms(&text, "LastKind"), ["U32(u32);", "F64(f64);"]);
+    assert_lines(
+        &text,
+        &["first(): f64 | u32 throws;", "last(): u32 | f64 throws;"],
+    );
     // The bridge tests both as numbers, so this is the one read the
     // place of a widened literal decides.
     for (member, arm) in [("first", "F64"), ("last", "U32")] {
@@ -1254,37 +1289,31 @@ interface El {
     );
     // The arm is the primitive's, where the primitive is written, so the
     // union isn't `Count`, which lists `number` first.
-    assert_eq!(enum_arms(&text, "Count"), ["F64(f64);", "Blob(Blob);"]);
-    assert_eq!(enum_arms(&text, "ElNKind"), ["Blob(Blob);", "F64(f64);"]);
-    assert_eq!(enum_arms(&text, "ElBKind"), ["Blob(Blob);", "Bool(bool);"]);
+    assert_lines(
+        &text,
+        &[
+            "type Count = f64 | Blob;",
+            "  get count(): Count;",
+            "  get n(): Blob | f64;",
+            "  get b(): Blob | bool;",
+        ],
+    );
 }
 
 #[test]
-fn a_union_written_in_another_order_is_another_enum() {
+fn a_union_written_in_another_order_is_another_type() {
     let text = union_ir(
         r#"
-interface El { p: "auto" | Blob; q: Blob | "auto"; r: Blob | "auto"; }
+interface El { p: "auto" | Blob; q: Blob | "auto"; }
 "#,
     );
     assert_eq!(
         accessors(&text, "p"),
-        "get p(): ElPKind; set p(value: union ElPKind);"
+        r#"get p(): "auto" | Blob; set p(value: union "auto" | Blob);"#
     );
     assert_eq!(
         accessors(&text, "q"),
-        "get q(): BlobOrAuto; set q(value: union BlobOrAuto);"
-    );
-    assert_eq!(
-        accessors(&text, "r"),
-        "get r(): BlobOrAuto; set r(value: union BlobOrAuto);"
-    );
-    assert_eq!(
-        enum_arms(&text, "ElPKind"),
-        [r#"@js("auto") Auto;"#, "Blob(Blob);"]
-    );
-    assert_eq!(
-        enum_arms(&text, "BlobOrAuto"),
-        ["Blob(Blob);", r#"@js("auto") Auto;"#]
+        r#"get q(): Blob | "auto"; set q(value: union Blob | "auto");"#
     );
 }
 
@@ -1300,39 +1329,25 @@ interface El {
 }
 "#,
     );
-    // A literal alias is one arm, and a literal it already holds is still
-    // the union's own, where it's written.
-    assert_eq!(
-        enum_arms(&text, "ElLevelKind"),
-        [
-            "Blob(Blob);",
-            "Level(Level);",
-            r#"@js("off") Off;"#,
-            r#"@js("low") Low;"#
-        ]
-    );
-    assert_eq!(
-        enum_arms(&text, "ElNestedKind"),
-        ["F64(f64);", "Inner(Inner);", "Bool(bool);"]
+    // A literal alias is one arm, and a literal it already holds isn't
+    // written again.
+    assert_lines(
+        &text,
+        &[
+            "  get level(): Blob | Level | \"off\";",
+            "  get nested(): f64 | Inner | bool;",
+        ],
     );
 }
 
 #[test]
-fn an_open_sets_fallback_is_its_last_arm() {
+fn an_open_sets_str_is_its_last_arm() {
     let text = union_ir(
         r#"
 interface El { open: string | "a" | Blob | "b"; }
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElOpenKind"),
-        [
-            r#"@js("a") A;"#,
-            "Blob(Blob);",
-            r#"@js("b") B;"#,
-            "@fallback Other(Str);"
-        ]
-    );
+    assert_lines(&text, &["  get open(): \"a\" | Blob | \"b\" | Str;"]);
 }
 
 #[test]
@@ -1344,20 +1359,12 @@ interface El { tag: "none" | ArrayBufferView | string[] | ArrayBuffer; }
 declare function boxed(): Box<ArrayBufferView | ArrayBuffer>;
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElTagKind"),
-        [
-            r#"@js("none") None;"#,
-            "Buffer(buffer);",
-            "StrArray(arr<str>);"
-        ]
-    );
-    assert_eq!(
-        enum_arms(&text, "ArrayBufferOrArrayBufferView"),
-        [
-            "ArrayBuffer(ArrayBuffer);",
-            "ArrayBufferView(ArrayBufferView);"
-        ]
+    assert_lines(
+        &text,
+        &[
+            "  get tag(): \"none\" | buffer | arr<str>;",
+            "boxed(): Box<ArrayBuffer | ArrayBufferView> throws;",
+        ],
     );
 }
 
@@ -1370,11 +1377,22 @@ interface El { data: Bytes | ArrayBufferView | string | ArrayBuffer; }
 declare function whole(): ArrayBuffer | Bytes | ArrayBufferView;
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElDataKind"),
-        ["Buffer(buffer);", "Str(str);"]
+    assert_lines(
+        &text,
+        &["  get data(): buffer | str;", "whole(): buffer throws;"],
     );
-    assert_lines(&text, &["whole(): buffer throws;"]);
+}
+
+/// The arms of the enum `name` in `text`, as written in it.
+#[track_caller]
+fn enum_arms(text: &str, name: &str) -> Vec<String> {
+    let head = format!("enum {name} ");
+    let mut lines = text.lines().skip_while(|l| !l.starts_with(&head));
+    assert!(lines.next().is_some(), "no `enum {name}` in\n{text}");
+    lines
+        .take_while(|l| *l != "}")
+        .map(|l| l.trim().to_string())
+        .collect()
 }
 
 #[test]
@@ -1431,7 +1449,13 @@ interface Bag { whole: Whole; generic: Generic; }
         ..Options::default()
     };
     let lib = lower_with(&module, &gctx, &opts);
-    assert_lines(&printed(&lib), &["enum Whole {", "enum Generic {"]);
+    assert_lines(
+        &printed(&lib),
+        &[
+            "type Whole = Blob | str;",
+            "type Generic = Stream<Str> | str;",
+        ],
+    );
     let (module, gctx) = crate::parse_source(uses, None).unwrap();
     let opts = Options {
         with: vec![lib.ir],
@@ -1498,7 +1522,13 @@ declare class Sink {{ {sink} }}
             ..Options::default()
         };
         let lib = lower_with(&module, &gctx, &opts);
-        assert_lines(&printed(&lib), &["enum Float32List {", "enum Outer {"]);
+        assert_lines(
+            &printed(&lib),
+            &[
+                "type Float32List = Float32Array | arr<f64>;",
+                "type Outer = Float32List | str;",
+            ],
+        );
         let (module, gctx) = crate::parse_source(uses, None).unwrap();
         let opts = Options {
             with: vec![lib.ir],
@@ -1552,7 +1582,7 @@ declare function walk(filter: Filter): void;
             "get url(): URL;",
             "@js(name = \"Make\")",
             "make(n: f64): Make throws;",
-            "enum Filter {",
+            "type Filter = (fn(f64) -> f64) | Object;",
             "@js(name = \"Filter\")",
             "get filter(): Filter2;",
             "@js(name = \"Filter\")",
@@ -1710,7 +1740,7 @@ type Extent = Size;
 type Paint = Color;
 declare namespace Geo {
   type Point = [number, number];
-  // Neither is declared, so neither shadows the class.
+  // It isn't declared, so it doesn't shadow the class.
   type Size<T> = T extends string ? number : boolean;
   type Color = string | number;
   function origin(): Origin;
@@ -1721,7 +1751,8 @@ declare namespace Geo {
     assert!(text.contains("\n  type Point = (f64, f64);\n"), "{text}");
     assert!(text.contains("origin(): .Point throws;"), "{text}");
     assert!(text.contains("extent(): Size throws;"), "{text}");
-    assert!(text.contains("paint(): Color throws;"), "{text}");
+    assert!(text.contains("\n  type Color = str | f64;\n"), "{text}");
+    assert!(text.contains("paint(): .Color throws;"), "{text}");
 }
 
 #[test]
@@ -1953,24 +1984,8 @@ fn enums(text: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Each keyed member of `src` as an erasing reading has it (IR.md §13):
-/// its key, then the types of its parameters and its result.
-fn erased(src: &str) -> Vec<String> {
-    let (module, gctx) = crate::parse_source(src, None).unwrap();
-    let ir = lower(&module, &gctx).ir;
-    let keys = ts_gen_abi::key::Keys::with_libs(&ir, &[]);
-    let members = keys.members();
-    let members = members.iter().filter_map(|k| {
-        let m = ts_gen_abi::keyed::erased_member(&keys.symbols, k.member, &k.cx)?;
-        let types = m.params.iter().map(|p| &p.ty).chain([&m.result]);
-        let types: Vec<String> = types.map(|t| keys.ty(t, &k.cx)).collect();
-        Some(format!("{}: {}", k.key, types.join(", ")))
-    });
-    members.collect()
-}
-
 #[test]
-fn a_lookup_keeps_the_enum_it_reads_as_erased() {
+fn a_lookup_declares_no_enum() {
     let src = "declare class HTMLElement {}
 declare class HTMLAnchorElement extends HTMLElement {}
 declare class HTMLDivElement extends HTMLElement {}
@@ -1993,19 +2008,8 @@ interface WebSocket {
             "  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any) throws;",
         ],
     );
-    // No member writes either enum, and each is what its lookup reads as.
-    assert_eq!(
-        enums(&text),
-        ["CreateElementKind", "WebSocketListenerKind"],
-        "{text}"
-    );
-    assert_eq!(
-        erased(src),
-        [
-            "Document#createElement(K): str, CreateElementKind",
-            "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any): str, fn(WebSocketListenerKind)->Any, unit",
-        ]
-    );
+    // What a lookup reads as erased is its map's to say (IR.md §13).
+    assert_eq!(enums(&text), [""; 0], "{text}");
 }
 
 #[test]
@@ -2030,20 +2034,12 @@ declare function addEventListener<Type extends keyof WorkerGlobalScopeEventMap>(
         &[
             "addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type]>) throws;",
             "addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type]>) throws;",
-            // The source's alias is declared where it's named.
+            // The source's aliases are declared where they're written.
             "type EventListener<EventType = Event> = fn(EventType);",
+            "type EventListenerOrEventListenerObject<EventType = Event> = EventListener<EventType> | EventListenerObject<EventType>;",
         ],
     );
-    // The lookup's values are an enum, which each overload reads as. The
-    // union of the two overloads, at that enum, is one no reading names.
-    assert_eq!(enums(&text), ["HandlerKind"], "{text}");
-    assert_eq!(
-        erased(src),
-        [
-            "addEventListener(Type,fn(WorkerGlobalScopeEventMap[Type])): str, fn(HandlerKind), unit",
-            "addEventListener(Type,EventListenerObject<WorkerGlobalScopeEventMap[Type]>): str, EventListenerObject<HandlerKind>, unit",
-        ]
-    );
+    assert_eq!(enums(&text), [""; 0], "{text}");
 }
 
 #[test]
@@ -2082,7 +2078,7 @@ declare abstract class AutoRAG {
         &["  aiSearch(params: AutoRagAiSearchRequest): future<AutoRagAiSearchResponse>;"],
     );
     assert_eq!(enums(&text), [""; 0], "{text}");
-    // An enum that only such an enum names goes with it.
+    // So has a union that only such a union names.
     let nested = "declare class A {} declare class B {} declare class D {}
 declare class C { s(p: string): Promise<A>; s(p: string): Promise<(A | B)[] | D>; }";
     let text = ir(nested);
@@ -2091,10 +2087,10 @@ declare class C { s(p: string): Promise<A>; s(p: string): Promise<(A | B)[] | D>
     let text = ir(&format!(
         "{src}\ndeclare function either(): AutoRagAiSearchResponse | Response;"
     ));
-    let [union] = enums(&text)[..] else {
-        panic!("{text}");
-    };
-    assert_lines(&text, &[&format!("either(): {union} throws;")]);
+    assert_lines(
+        &text,
+        &["either(): AutoRagAiSearchResponse | Response throws;"],
+    );
 }
 
 #[test]
@@ -2130,9 +2126,8 @@ declare class C { s(p: string): Promise<void>; s(p: string): Promise<Mode>; }";
             "interface Options {",
             "f<T>(x: T): T throws;",
             "  s(p: str): future<unit>;",
-            // A union alias is declared as its enum once it's used.
-            "enum Either {",
-            "enum Mode {",
+            "type Either = Unused | Options;",
+            "type Mode = \"a\" | \"b\";",
         ],
     );
 }
@@ -2187,16 +2182,14 @@ declare module "m" {
     assert_lines(
         &text,
         &[
-            "g(a: NonNullableAOrBCOrNull) throws;",
+            // An evaluated union is written where it's used, with no name.
+            "g(a: \"a\" | \"b.c\") throws;",
             "f(a: future<fn(...arr<PartialD>) -> A>) throws;",
-            "enum NonNullableAOrBCOrNull {",
             "interface PartialD {",
-            "  g(a: NonNullableXOrYZOrNull) throws;",
+            "  g(a: \"x\" | \"y/z\") throws;",
             "    get(): future<PromiseValueStringMsNumber>;",
-            "  enum NonNullableXOrYZOrNull {",
             "  interface PromiseValueStringMsNumber {",
-            "  g(a: NonNullablePOrQROrNull) throws;",
-            "  enum NonNullablePOrQROrNull {",
+            "  g(a: \"p\" | \"q:r\") throws;",
         ],
     );
 }
