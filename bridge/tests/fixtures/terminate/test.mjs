@@ -1,4 +1,4 @@
-import { assert, lang, bridge, another, trap } from "./harness.mjs";
+import { assert, lang, bridge, another, collect, trap } from "./harness.mjs";
 import { env } from "./env.mjs";
 
 // Each import does what the host's `act` says: call the language back, or
@@ -16,10 +16,11 @@ const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 let L;
 let callback = () => {};
+let dropping = () => {};
 let after = 0;
 const impl = {
   "tw:call:fn(u32)": () => callback(),
-  "tw:drop:fn(u32)": () => {},
+  "tw:drop:fn(u32)": () => dropping(),
   "tw:call:fn(u32)->future<u32>": () => callback(),
   "tw:drop:fn(u32)->future<u32>": () => {},
   // Calls the import `how` names, and counts running on past it.
@@ -29,6 +30,8 @@ const impl = {
     return 1;
   },
   "app.ping()": () => 7,
+  "app.all(arr<str>)": () => 0,
+  "app.both(str,u32)": () => 0,
 };
 // A language instance over a bridge of its own.
 const start = async (m) => {
@@ -169,12 +172,53 @@ app = await start(await another());
 h.act = () => "v";
 const before = L.live().allocations;
 const lowered = L.call(KEYS[3], h);
+const trapped = (e) => e instanceof WebAssembly.RuntimeError && e.message === "unreachable";
 if (L.live().allocations > before) {
   assert.equal(L.takeStr(...lowered.slice(-2)), "v");
   L.ex["test:failing"].value = 1;
-  assert.throws(() => app.run(h, 3), (e) => e instanceof WebAssembly.RuntimeError && e.message === "unreachable");
+  assert.throws(() => app.run(h, 3), trapped);
   assert.equal(after, 0);
   terminated();
+
+  // And in the one the bridge module calls for a list's strings, the
+  // second allocation here.
+  app = await start(await another());
+  assert.equal(app.all(["a", "b"]), 0);
+  L.ex["test:failing"].value = 2;
+  assert.throws(() => app.all(["a", "b"]), trapped);
+  terminated();
+
+  // A trap in `tw:free` is swallowed where a failed conversion's
+  // allocations are released: the instance is terminated all the same.
+  app = await start(await another());
+  L.ex["test:failing:free"].value = 1;
+  assert.throws(() => app.both("abc", "x"), TypeError);
+  terminated();
+}
+
+// And a trap in a finalizer's drop.
+if (L.ex["tw:drop:fn(u32)"]) {
+  await collect();
+  app = await start(await another());
+  h.act = () => {};
+  L.call(KEYS[0], h, env);
+  let uncaught;
+  process.once("uncaughtException", (e) => (uncaught = e));
+  dropping = trap;
+  await collect();
+  dropping = () => {};
+  assert.ok(trapped(uncaught));
+  terminated();
+}
+
+// An export called before its bridge is instantiated unwinds nothing of
+// the language's.
+{
+  const m = await another();
+  assert.throws(() => m.app.ping(), TypeError);
+  app = await start(m);
+  assert.equal(app.ping(), 7);
+  assert.equal(flag ? state() : 0, 0);
 }
 
 console.log("ok");

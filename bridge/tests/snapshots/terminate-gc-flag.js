@@ -68,6 +68,11 @@ function $isObject(v) {
   return (typeof v === "object" && v !== null) || typeof v === "function";
 }
 
+function $array(v, what) {
+  if (!Array.isArray(v)) $fail(what, v);
+  return v;
+}
+
 // The error message of a caught value (IR.md §15): `String(err)` runs
 // user code, so it's guarded.
 function $message(e) {
@@ -374,10 +379,56 @@ function $rejected(e) {
 // which terminates the instance (§15).
 let $aborted = false;
 
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
 // What the bridge module's `rethrow_uncatchable` throws under its handler
 // (§15): it returns only if Wasm can catch `e`.
 function $throwValue(e) {
   throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
 }
 
 function $promise(v) {
@@ -395,21 +446,17 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
-let $checkLive = () => {};
-let $dead = () => 0;
-let $setDead = () => {};
-// What unwound a call into the language (§15): if no Wasm handler catches
-// `e`, a trap or an exception the engine makes uncatchable, the instance
-// has terminated. The bridge module throws `e` again under a handler, and
-// unwinds in turn only with what that can't catch.
-function $abortIfUncatchable(e) {
-  if ($aborted) return;
-  try {
-    $B.rethrow_uncatchable(e);
-  } catch {
-    $aborted = true;
-    $setDead();
+let $flag = () => false;
+function $checkLive() {
+  if ($aborted || ($unwound && $settle())) {
+    try {
+      $setDead();
+    } catch {}
+  } else if (!$flag()) {
+    return;
   }
+  const e = new Error("Module terminated");
+  throw e;
 }
 
 const $H0 = new $Handles("a `fn(u32)` function", false, null);
@@ -426,7 +473,8 @@ function $h2(f, h, a0) {
     try {
       $E[0](env, t1);
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   } catch (e) {
@@ -456,7 +504,8 @@ function $h5(f, h, a0) {
       try {
         r = $E[1](env, t1);
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return $promise(r);
@@ -475,7 +524,20 @@ function $h4(env) {
   });
 }
 
-function $h6(arm, m) {
+function $h6(v, cx) {
+  $array(v, "str[]");
+  const n = v.length;
+  const x0 = n ? $S.talloc(n * 1, cx) : 0;
+  for (let i = 0; i < n; i++) {
+    const e = v[i];
+    const t1 = $str(e);
+    const x = x0 + i * 1;
+    $S.table.set(x + 0, t1);
+  }
+  return [x0, n];
+}
+
+function $h7(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
     case 1: return $construct(globalThis.TypeError, msg, {  });
@@ -491,7 +553,7 @@ function $f0(w0_0, w1_0) {
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h3(e);
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
@@ -504,7 +566,7 @@ function $f1(w0_0, w1_0) {
     const t2 = $future(r);
     return t2;
   } catch (e) {
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     return $rejected(e);
   }
 }
@@ -517,7 +579,7 @@ function $f2(w0_0, w1_0) {
     const t2 = $future(r);
     return t2;
   } catch (e) {
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     return $rejected(e);
   }
 }
@@ -531,7 +593,7 @@ function $f3(w0_0) {
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h3(e);
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
@@ -543,7 +605,7 @@ function $f4(f) {
 
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
-    if (e.is($tag0)) return $h6(e.getArg($tag0, 0), e.getArg($tag0, 1));
+    if (e.is($tag0)) return $h7(e.getArg($tag0, 0), e.getArg($tag0, 1));
   }
   return e;
 }
@@ -560,7 +622,8 @@ const $N0 = {
         try {
           r = $E[2](t2, t4);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -577,13 +640,61 @@ const $N0 = {
       try {
         r = $E[3]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
     }
+  },
+  all(...a) {
+    if (a.length >= 1) {
+      $checkLive();
+      const m = $S.mark();
+      try {
+        const t1 = a[0];
+        const t2 = $h6(t1, null);
+        let r;
+        try {
+          r = $E[4](t2[0], t2[1]);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      } finally {
+        $S.reset(m);
+      }
+    }
+    throw new TypeError("`all` doesn't match its arguments");
+  },
+  both(...a) {
+    if (a.length >= 2) {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $str(t1);
+        const t3 = a[1];
+        const t4 = $int(t3, 0, 4294967295, "u32");
+        let r;
+        try {
+          r = $E[5](t2, t4);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`both` doesn't match its arguments");
   },
 };
 
@@ -620,15 +731,12 @@ export function instantiate(language, bridge, imports = {}) {
   $E[1] = $B.e1;
   $E[2] = $X["app.run(Host,u32)"];
   $E[3] = $X["app.ping()"];
-  $dead = () => ($aborted || instance.exports["tw:terminated"].value !== 0 ? 1 : 0);
+  $B.entries.set(2, $X["app.all(arr<str>)"]);
+  $E[4] = $B.e2;
+  $E[5] = $X["app.both(str,u32)"];
+  $flag = () => instance.exports["tw:terminated"].value !== 0;
   $setDead = () => {
     instance.exports["tw:terminated"].value = 1;
-  };
-  $checkLive = () => {
-    if ($dead()) {
-      const e = new Error("Module terminated");
-      throw e;
-    }
   };
   return instance;
 }

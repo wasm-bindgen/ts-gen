@@ -146,7 +146,8 @@ impl<'a, 'b> Glue<'a, 'b> {
             // What unwinds it is its promise's rejection (§16).
             b.line(format!("const {r}{call};"));
         } else {
-            // Only the call: lowering and lifting run user code (§15).
+            // Only the call: lowering and lifting run user code. What
+            // unwinds it is recorded first, which needs no stack (§15).
             if !r.is_empty() {
                 b.line("let r;");
             }
@@ -154,7 +155,8 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line(format!("{r}{call};"));
             b.close("} catch (e) {");
             b.depth += 1;
-            b.line("$abortIfUncatchable(e);");
+            b.line("$unwound = [e, $unwound];");
+            b.line("$dead();");
             b.line("throw e;");
             b.close("}");
         }

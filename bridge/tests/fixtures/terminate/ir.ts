@@ -13,4 +13,6 @@ class Host {
 export namespace app {
   run(h: Host, how: u32): u32;
   ping(): u32;
+  all(xs: arr<str>): u32;
+  both(s: str, n: u32): u32;
 }

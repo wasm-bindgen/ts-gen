@@ -2376,11 +2376,10 @@ tags with the language, and `("tw:tag", E)` imports are an error. It needs
     call, and faults.
   * An import that throws once the instance has terminated
     ([Termination](#termination)) traps (`unreachable`) rather than
-    report, with the termination flag or without. The bridge module asks
+    report, with the termination flag or without. So does one that throws
+    while that can't be told, which terminates it. The bridge module asks
     the JS glue through an import there, since it's instantiated before
-    the language's memory exists; only a throw, the cold path, asks. A
-    throw folded into a future's rejection ([§16](#16-async)) never
-    reaches the status: the JS glue rethrows it.
+    the language's memory exists; only a throw, the cold path, asks.
 * **Exports, exported-class methods and trampolines:** the language never
   throws. It sets an error with `("tw:err", "set:E")(arm, slots…)`, as
   under `throws = js`, or rethrows an exception with
@@ -2481,17 +2480,30 @@ every profile.
   the language: entries (exports, exported-class methods, trampolines),
   finalizers, `tw:loop/tick` and `tw:loop/next_sleep`, `tw:future/wake`,
   and the allocator (`tw:realloc`, `tw:free`). It throws what it caught
-  again under a handler in the bridge module: if that handler doesn't
-  catch it, the instance has terminated. Either way the glue then rethrows
-  it as it was. An entry catches around the Wasm call alone: lowering its
-  arguments and lifting its results run user JS, whose own stack overflow
-  unwinds nothing of the language.
+  again under a handler in the bridge module: if that unwinds with the
+  same value, no handler catches it, and the instance has terminated.
+  Either way the glue then rethrows it as it was. An entry catches around
+  the Wasm call alone: lowering its arguments and lifting its results run
+  user JS, whose own stack overflow unwinds nothing of the language.
+* **A value is judged where there's stack.** What unwound a call is
+  recorded where it's caught, which can't fail, and judged at once if it
+  can be. With too little stack left the judgment itself fails, and the
+  value waits: for the next entry at the latest, which is refused with
+  what the judgment threw until it can be made. An import that throws
+  meanwhile rethrows what its call threw, unmapped and unfolded, for that
+  call alone, and under `throws = status` it traps. What unwound a call
+  before the bridge was instantiated unwound nothing of the language's.
 * **The test is the engine's**, not the value's class. A JS error, a
   `WebAssembly.Exception`, and a `WebAssembly.RuntimeError` the host makes
   unwind a call without terminating anything. And what unwound the
   language needn't be its own trap: a stack overflow in host JS, or the
   trap of another module the host runs, that reaches the language's frames
   skips their handlers just the same.
+* **A stack overflow on the way through an entry terminates the
+  instance**, since it unwinds the language's frames: in the language, or
+  in the wrapper of an import it calls. So does one at the entry's own
+  call, before any of the language has run, which the bridge can't tell
+  from one inside it.
 * **Once terminated**, no entry is entered: each throws
   `"Module terminated"`, a finalizer skips its drop, and a tick and a wake
   do nothing. And what an import's JS call throws is no longer an error
@@ -2533,7 +2545,8 @@ every profile.
 
 * The language exports `tw:terminated` (0 live, 1 terminated), and the
   language or JS sets it (a panic under `panic=abort`). So does the
-  bridge, when it terminates the instance.
+  bridge, when it terminates the instance, and again with each entry it
+  refuses for that.
 * The bridge reads it, beside its own state, on every call into the
   language (entries, finalizers, `tw:loop/tick` and `tw:future/wake`) and
   where an import throws under `throws = status`. An import's mapping to a
@@ -2625,9 +2638,9 @@ class Kv {
   host) becomes the future's rejection (WebIDL's rule). With `throws`,
   synchronous throws go to the tag. So `f(): future<T, never>` neither
   throws nor rejects, and `f(): future<T, never> throws E` only throws.
-  Once the instance has terminated an import folds nothing, whatever the
-  future's `E`: it rethrows what its call throws
-  ([§15](#termination)).
+  Once the instance has terminated, or while that can't be told, an
+  import folds nothing, whatever the future's `E`: it rethrows what its
+  call throws ([§15](#termination)).
 
 * An export or a callback that returns a `future` doesn't throw
   synchronously either: its own argument validation failures (WebIDL's

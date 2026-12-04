@@ -110,7 +110,8 @@ class $Lang extends $Space {
     try {
       return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -125,7 +126,8 @@ class $Lang extends $Space {
     try {
       this.free_(this.p(p), this.p(size), this.p(align));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -496,10 +498,56 @@ function $liftUtf8(s, p, len) {
 // which terminates the instance (§15).
 let $aborted = false;
 
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
 // What the bridge module's `rethrow_uncatchable` throws under its handler
 // (§15): it returns only if Wasm can catch `e`.
 function $throwValue(e) {
   throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
 }
 
 
@@ -509,21 +557,9 @@ let $B = null;
 let $X = null;
 const $E = [];
 function $checkLive() {
-  if ($aborted) {
+  if ($aborted || ($unwound && $settle())) {
     const e = new Error("Module terminated");
     throw e;
-  }
-}
-// What unwound a call into the language (§15): if no Wasm handler catches
-// `e`, a trap or an exception the engine makes uncatchable, the instance
-// has terminated. The bridge module throws `e` again under a handler, and
-// unwinds in turn only with what that can't catch.
-function $abortIfUncatchable(e) {
-  if ($aborted) return;
-  try {
-    $B.rethrow_uncatchable(e);
-  } catch {
-    $aborted = true;
   }
 }
 function $drop(name, h) {
@@ -535,7 +571,8 @@ function $drop(name, h) {
   try {
     $X[name](h);
   } catch (e) {
-    $abortIfUncatchable(e);
+    $unwound = [e, $unwound];
+    $dead();
     throw e;
   }
 }
@@ -554,7 +591,8 @@ function $h2(f, h, a0) {
     try {
       $E[0](env, t1);
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   } catch (e) {
@@ -590,7 +628,8 @@ function $h5(f, h, a0) {
     try {
       r = $E[1](env, t1);
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
     const t2 = r[0];
@@ -921,7 +960,8 @@ class $C0 {
         try {
           r = $E[2](this, t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Counter");
@@ -941,7 +981,8 @@ class $C0 {
       try {
         r = $E[3](this, t1);
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
@@ -960,7 +1001,8 @@ class $C0 {
         try {
           $E[4](this, t1, t3);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
       } catch (e) {
@@ -981,7 +1023,8 @@ class $C0 {
         try {
           r = $E[5](this, t1, t3);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1007,7 +1050,8 @@ class $C0 {
         try {
           r = $E[6](this, t1, t4, t5);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         const t6 = r[0];
@@ -1035,7 +1079,8 @@ class $C0 {
         try {
           r = $E[7](this, t1, t3);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r !== 0);
@@ -1056,7 +1101,8 @@ class $C0 {
         try {
           r = $E[8](this, t1, t3);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         const t4 = r[0];
@@ -1085,7 +1131,8 @@ class $C0 {
         try {
           r = $E[9](this, t6, t9, t10);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         const t11 = r[0];
@@ -1109,7 +1156,8 @@ class $C0 {
       try {
         $E[10](this, t1);
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
     } catch (e) {
@@ -1124,7 +1172,8 @@ class $C0 {
       try {
         r = $E[11]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter");
@@ -1147,7 +1196,8 @@ class $C1 extends globalThis.Base {
         try {
           r = $E[12](this, t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Sub");
@@ -1166,7 +1216,8 @@ class $C1 extends globalThis.Base {
       try {
         r = $E[13](this, t1);
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
@@ -1181,7 +1232,8 @@ class $C1 extends globalThis.Base {
       try {
         r = $E[14]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return $HC.paired(r, "`Sub`");
@@ -1196,7 +1248,8 @@ class $C1 extends globalThis.Base {
       try {
         r = $E[15]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return $HC.paired(r, "`Sub`");
@@ -1219,7 +1272,8 @@ class $C2 extends globalThis.Needy {
         try {
           r = $E[16](this, t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Orphan");
@@ -1237,7 +1291,8 @@ class $C2 extends globalThis.Needy {
       try {
         r = $E[17]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return $HC.paired(r, "`Orphan`");
@@ -1260,7 +1315,8 @@ class $C3 extends globalThis.Plain {
         try {
           r = $E[18](this, t1);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Dual");
@@ -1284,7 +1340,8 @@ class $C3 extends globalThis.Plain {
         try {
           r = $E[19](this, t4, t5);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Dual");
@@ -1310,7 +1367,8 @@ class $C4 extends globalThis.Plain {
         try {
           r = $E[20](this);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Rest");
@@ -1331,7 +1389,8 @@ class $C4 extends globalThis.Plain {
         try {
           r = $E[21](this, t2, t4);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Rest");
@@ -1351,7 +1410,8 @@ const $X0 = function version(...a) {
     try {
       r = $E[36]();
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
     const t1 = r[0];
@@ -1377,7 +1437,8 @@ const $N1 = {
         try {
           r = $E[22](t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1397,7 +1458,8 @@ const $N1 = {
         try {
           r = $E[23](t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter");
@@ -1414,7 +1476,8 @@ const $N1 = {
       try {
         r = $E[24]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter");
@@ -1434,7 +1497,8 @@ const $N1 = {
         try {
           r = $E[25](t2, t4);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1454,7 +1518,8 @@ const $N1 = {
         try {
           r = $E[26](t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r === 0 ? undefined : $HC.wrap(r, () => Object.create($C0.prototype), "tw:drop:Counter"));
@@ -1471,7 +1536,8 @@ const $N1 = {
       try {
         r = $E[27]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       const t1 = r[0];
@@ -1497,7 +1563,8 @@ const $N1 = {
         try {
           r = $E[28](t2, t4);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1521,7 +1588,8 @@ const $N1 = {
         try {
           r = $E[29](t2, t4, t6);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1540,7 +1608,8 @@ const $N1 = {
         try {
           r = $E[30](t8, t10);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1558,7 +1627,8 @@ const $N1 = {
         try {
           r = $E[31]();
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1576,7 +1646,8 @@ const $N1 = {
         try {
           r = $E[32]();
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1595,7 +1666,8 @@ const $N1 = {
         try {
           r = $E[33](t2, t4);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1615,7 +1687,8 @@ const $N1 = {
         try {
           r = $E[34](t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1632,7 +1705,8 @@ const $N1 = {
         try {
           r = $E[35](t4);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);

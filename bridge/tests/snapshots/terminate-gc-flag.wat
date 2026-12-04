@@ -1,10 +1,12 @@
 (module
+  (type $d0 (array (mut externref)))
   (import "tw:glue" "g0" (func $g0 (param externref externref)))
   (import "tw:glue" "g1" (func $g1 (param externref externref) (result externref)))
   (import "tw:glue" "g2" (func $g2 (param externref externref) (result externref)))
   (import "tw:glue" "throw_value" (func $throw_value (param externref)))
   (type $ft0 (func (param anyref i32)))
   (type $ft1 (func (param anyref i32) (result externref)))
+  (type $ft2 (func (param (ref $d0)) (result i32)))
   (memory $m (export "memory") 1)
   (table $st (export "table") 0 externref)
   (global (export "hdr") i32 (i32.const 0))
@@ -305,7 +307,7 @@
     (local.get $v))
   (func (export "rethrow_uncatchable") (param $e externref)
     (block $caught (try_table (catch_all $caught) (call $throw_value (local.get $e)))))
-  (table $entries (export "entries") 2 funcref)
+  (table $entries (export "entries") 3 funcref)
   (func $h1 (param $p0 anyref) (result externref)
     (extern.convert_any (local.get $p0))
   )
@@ -408,5 +410,40 @@
     (call_indirect $entries (type $ft1) (i32.const 1))
     local.set $l2
     local.get $l2
+  )
+  (func $h5 (param $p0 i32) (param $p1 i32) (result (ref null $d0))
+    (local $l1 (ref null $d0))
+    (local $l2 i32)
+    (local $l3 i32)
+    (local $l4 i32)
+    (local $l5 externref)
+    (local $l6 externref)
+    (if (i32.eq (local.get $p1) (i32.const -1)) (then (return (ref.null $d0))))
+    (if (i32.eqz (local.get $p1)) (then (return (array.new_fixed $d0 0))))
+    (block $b (loop $l
+    (br_if $b (i32.ge_u (local.get $l2) (local.get $p1)))
+    (local.set $l3 (i32.add (i32.const 0) (i32.mul (local.get $l2) (i32.const 0))))
+    (local.set $l4 (i32.add (local.get $p0) (i32.mul (local.get $l2) (i32.const 1))))
+    (local.set $l5 (table.get $st (i32.add (local.get $l4) (i32.const 0))))
+    local.get $l5
+    local.set $l6
+    (if (i32.eqz (local.get $l2)) (then (local.set $l1 (array.new $d0 (local.get $l6) (local.get $p1)))) (else (array.set $d0 (local.get $l1) (local.get $l2) (local.get $l6))))
+    (local.set $l2 (i32.add (local.get $l2) (i32.const 1)))
+    (br $l)))
+    local.get $l1
+  )
+  (func $e2 (export "e2") (param $p0 i32) (param $p1 i32) (result i32)
+    (local $l1 (ref null $d0))
+    (local $l2 (ref $d0))
+    (local $l3 i32)
+    local.get $p0
+    local.get $p1
+    call $h5
+    local.set $l1
+    (local.set $l2 (ref.as_non_null (local.get $l1)))
+    (local.get $l2)
+    (call_indirect $entries (type $ft2) (i32.const 2))
+    local.set $l3
+    local.get $l3
   )
 )

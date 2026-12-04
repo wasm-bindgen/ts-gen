@@ -958,6 +958,8 @@ fixtures! {
     terminate_js => "terminate-js",
     terminate_status => "terminate-status",
     terminate_status_flag => "terminate-status-flag",
+    terminate_deep => "terminate-deep",
+    terminate_deep_flag => "terminate-deep-flag",
 }
 
 /// A global import's glue tests its result against the type only when

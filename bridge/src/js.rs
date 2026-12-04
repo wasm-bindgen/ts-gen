@@ -27,6 +27,11 @@ use crate::form::{scalar_jv, Forms, Jv, Num, Space, Store};
 use crate::plan::{Func, Op};
 use crate::{unsupported, Error, Result};
 
+/// Whether the instance has terminated, where an import throws (§15): what
+/// unwound a call into the language and isn't judged yet is judged here,
+/// and counts as terminated where it can't be.
+pub(crate) const TERMINATED: &str = "$aborted || ($unwound && $dead())";
+
 /// A JS string literal.
 pub fn js_str(s: &str) -> String {
     let mut out = String::from("\"");
@@ -2723,7 +2728,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         if fold {
             b.close("} catch (e) {");
             b.depth += 1;
-            b.line("if ($aborted) throw e;");
+            b.line(format!("if ({TERMINATED}) throw e;"));
             b.line("return $rejected(e);");
             b.close("}");
         }
@@ -2847,7 +2852,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     // Once the instance has terminated, nothing is thrown
                     // into it (§15). Mapping runs user code, which may be
                     // what terminated it, so the test follows it.
-                    b.line("if ($aborted) throw e;");
+                    b.line(format!("if ({TERMINATED}) throw e;"));
                     if self.l.profile.refs == Refs::Index {
                         // The message in a slot the language owns (§13).
                         b.line("t[1] = $B.tput(t[1]);");

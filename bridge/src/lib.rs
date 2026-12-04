@@ -437,12 +437,15 @@ pub fn generate_opts(
     }
     if profile.throws == Throws::Status {
         glue_imports.push("jstag: WebAssembly.JSTag".into());
-        let dead = if profile.termination_flag {
-            "$dead()"
+        let flag = if profile.termination_flag {
+            " || $flag()"
         } else {
-            "($aborted ? 1 : 0)"
+            ""
         };
-        glue_imports.push(format!("terminated: () => {dead}"));
+        glue_imports.push(format!(
+            "terminated: () => ({}{flag} ? 1 : 0)",
+            js::TERMINATED
+        ));
     }
     if entries.iter().any(|e| e.root.is_some())
         || plan
@@ -520,38 +523,42 @@ pub fn generate_opts(
         js,
         "let $L = null;\nlet $S = null;\nlet $B = null;\nlet $X = null;\nconst $E = [];"
     );
-    // Every call into the language checks that it hasn't terminated (§15).
-    // The language's own flag arrives with its exports.
+    // Every call into the language checks that it hasn't terminated (§15):
+    // by what unwound a call into it, judged here at the latest, or by the
+    // language's own flag, which arrives with its exports. A check that
+    // can't judge throws, which refuses the call.
     if profile.termination_flag {
-        let _ = writeln!(js, "let $checkLive = () => {{}};");
-        let _ = writeln!(js, "let $dead = () => 0;");
-        let _ = writeln!(js, "let $setDead = () => {{}};");
-    } else if enters || profile.jspi {
+        let _ = writeln!(js, "let $flag = () => false;");
+    }
+    if !g.entries.is_empty() || listens || g.loops || profile.jspi || !g.drops.is_empty() {
+        let seen = "$aborted || ($unwound && $settle())";
         // Under JSPI the calls in flight reject where it's first seen,
         // their stacks left parked (§16).
-        let terminate = if profile.jspi {
-            "\n    $terminate(e);"
-        } else {
-            ""
+        let terminate = |indent: &str| {
+            if profile.jspi {
+                format!("\n{indent}$terminate(e);")
+            } else {
+                String::new()
+            }
         };
-        let _ = writeln!(
-            js,
-            "function $checkLive() {{\n  if ($aborted) {{\n    const e = new Error(\"Module terminated\");{terminate}\n    throw e;\n  }}\n}}"
-        );
-    }
-    if enters {
-        let set = if profile.termination_flag {
-            "\n    $setDead();"
+        let _ = if profile.termination_flag {
+            // The flag is set again: its write may have failed.
+            writeln!(
+                js,
+                "function $checkLive() {{\n  if ({seen}) {{\n    try {{\n      $setDead();\n    }} catch {{}}\n  }} else if (!$flag()) {{\n    return;\n  }}\n  const e = new Error(\"Module terminated\");{}\n  throw e;\n}}",
+                terminate("  ")
+            )
         } else {
-            ""
+            writeln!(
+                js,
+                "function $checkLive() {{\n  if ({seen}) {{\n    const e = new Error(\"Module terminated\");{}\n    throw e;\n  }}\n}}",
+                terminate("    ")
+            )
         };
-        let _ = writeln!(
-            js,
-            "// What unwound a call into the language (§15): if no Wasm handler catches\n// `e`, a trap or an exception the engine makes uncatchable, the instance\n// has terminated. The bridge module throws `e` again under a handler, and\n// unwinds in turn only with what that can't catch.\nfunction $abortIfUncatchable(e) {{\n  if ($aborted) return;\n  try {{\n    $B.rethrow_uncatchable(e);\n  }} catch {{\n    $aborted = true;{set}\n  }}\n}}"
-        );
     }
+    // What unwinds the call is recorded first, which needs no stack (§15).
     let entered = |call: String| {
-        format!("  try {{\n    {call};\n  }} catch (e) {{\n    $abortIfUncatchable(e);\n    throw e;\n  }}")
+        format!("  try {{\n    {call};\n  }} catch (e) {{\n    $unwound = [e, $unwound];\n    $dead();\n    throw e;\n  }}")
     };
     if listens || g.loops || profile.jspi {
         let _ = writeln!(
@@ -1037,26 +1044,12 @@ fn instantiate(
         } else {
             format!("{g}.value")
         };
-        // Under JSPI the calls in flight reject where it's first seen,
-        // their stacks left parked (§16).
-        let terminate = if p.jspi { "$terminate(e);\n      " } else { "" };
-        // The language's flag, or the bridge's own (§15).
-        let _ = writeln!(
-            s,
-            "  $dead = () => ($aborted || {state} !== {} ? 1 : 0);",
-            protocol::LIVE
-        );
+        let _ = writeln!(s, "  $flag = () => {state} !== {};", protocol::LIVE);
         let _ = writeln!(
             s,
             "  $setDead = () => {{\n    {state} = {};\n  }};",
             protocol::TERMINATED_STATE
         );
-        let _ = writeln!(s, "  $checkLive = () => {{");
-        let _ = writeln!(s, "    if ($dead()) {{");
-        let _ = writeln!(s, "      const e = new Error(\"Module terminated\");");
-        let _ = writeln!(s, "      {terminate}throw e;");
-        let _ = writeln!(s, "    }}");
-        let _ = writeln!(s, "  }};");
     }
     let _ = writeln!(s, "  return instance;");
     s.push_str("}\n\n");

@@ -69,6 +69,11 @@ function $isObject(v) {
   return (typeof v === "object" && v !== null) || typeof v === "function";
 }
 
+function $array(v, what) {
+  if (!Array.isArray(v)) $fail(what, v);
+  return v;
+}
+
 // The error message of a caught value (IR.md §15): `String(err)` runs
 // user code, so it's guarded.
 function $message(e) {
@@ -138,7 +143,8 @@ class $Lang extends $Space {
     try {
       return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -153,7 +159,8 @@ class $Lang extends $Space {
     try {
       this.free_(this.p(p), this.p(size), this.p(align));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -497,6 +504,86 @@ function $freeStrs(p, n) {
   }
 }
 
+// `arr<str>` elements into the language's memory as `(ptr, len)` pairs at
+// `p` (IR.md §11). A call from JS into Wasm costs more than a small
+// allocation, so the bridge's `allocn` makes every element's buffer in one
+// call, through `tw:realloc` in its `rtab` table.
+function $lowerStrs(v, n, p, cx, check) {
+  const strs = new Array(n);
+  for (let i = 0; i < n; i++) strs[i] = check(v[i]);
+  if ($B.rtab.get(0) === null) $B.rtab.set(0, $L.realloc_);
+  const m = $S.mark();
+  try {
+    const q = $S.alloc(n * 8, 4);
+    const hp = $S.hp();
+    const sz = q >> 2;
+    const at = sz + n;
+    for (let i = 0; i < n; i++) {
+      hp[sz + i] = strs[i].length;
+      hp[at + i] = 0;
+    }
+    try {
+      $B.allocn(q, n);
+    } catch (e) {
+      $unwound = [e, $unwound];
+      $dead();
+      for (let i = 0; i < n; i++) {
+        if (hp[at + i] > 1) {
+          try {
+            $L.free(hp[at + i] >>> 0, hp[sz + i], 1);
+          } catch {}
+        }
+      }
+      throw e;
+    }
+    let i = 0;
+    try {
+      for (; i < n; i++) {
+        const v = strs[i];
+        const k = v.length;
+        let ptr = 1;
+        let len = 0;
+        if (k !== 0) {
+          ptr = hp[at + i] >>> 0;
+          len = k;
+          let j = 0;
+          if (k < 24) {
+            const u8 = $L.u8();
+            for (; j < k; j++) {
+              const c = v.charCodeAt(j);
+              if (c > 0x7f) break;
+              u8[ptr + j] = c;
+            }
+          }
+          if (j !== k) {
+            len = $fillUtf8(v, ptr, k);
+            ptr = $filled;
+          }
+        }
+        const dv = $L.dv();
+        dv.setInt32(p + i * 8, ptr, true);
+        dv.setInt32(p + i * 8 + 4, len, true);
+      }
+    } catch (e) {
+      // The filled buffers below the failed one, which freed itself, and
+      // the unfilled ones past it.
+      $freeStrs(p, i);
+      for (let j = i + 1; j < n; j++) {
+        if (hp[at + j] > 1) {
+          try {
+            $L.free(hp[at + j] >>> 0, hp[sz + j], 1);
+          } catch {}
+        }
+      }
+      throw e;
+    }
+    // One record releases every element, from the descriptors at `p`.
+    if (cx) $cxPush(cx, 2, p, n, 0);
+  } finally {
+    $S.reset(m);
+  }
+}
+
 // A future the language holds (IR.md §16): a promise, with its state and
 // raw settlement kept for the language's synchronous reads. `check` is a
 // `future<never>`'s rule, which rejects a resolution.
@@ -559,10 +646,56 @@ function $rejected(e) {
 // which terminates the instance (§15).
 let $aborted = false;
 
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
 // What the bridge module's `rethrow_uncatchable` throws under its handler
 // (§15): it returns only if Wasm can catch `e`.
 function $throwValue(e) {
   throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
 }
 
 function $promise(v) {
@@ -581,21 +714,9 @@ let $B = null;
 let $X = null;
 const $E = [];
 function $checkLive() {
-  if ($aborted) {
+  if ($aborted || ($unwound && $settle())) {
     const e = new Error("Module terminated");
     throw e;
-  }
-}
-// What unwound a call into the language (§15): if no Wasm handler catches
-// `e`, a trap or an exception the engine makes uncatchable, the instance
-// has terminated. The bridge module throws `e` again under a handler, and
-// unwinds in turn only with what that can't catch.
-function $abortIfUncatchable(e) {
-  if ($aborted) return;
-  try {
-    $B.rethrow_uncatchable(e);
-  } catch {
-    $aborted = true;
   }
 }
 function $drop(name, h) {
@@ -607,7 +728,8 @@ function $drop(name, h) {
   try {
     $X[name](h);
   } catch (e) {
-    $abortIfUncatchable(e);
+    $unwound = [e, $unwound];
+    $dead();
     throw e;
   }
 }
@@ -626,7 +748,8 @@ function $h2(f, h, a0) {
     try {
       $E[0](env, t1);
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   } catch (e) {
@@ -656,7 +779,8 @@ function $h5(f, h, a0) {
       try {
         r = $E[1](env, t1);
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return $promise(r);
@@ -675,7 +799,15 @@ function $h4(env) {
   });
 }
 
-function $h6(arm, m) {
+function $h6(v, cx) {
+  $array(v, "str[]");
+  const n = v.length;
+  const p = n ? $L.alloc(n * 8, 4, cx) : 4;
+  if (n) $lowerStrs(v, n, p, cx, $str);
+  return [p, n];
+}
+
+function $h7(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
     case 1: return $construct(globalThis.TypeError, msg, {  });
@@ -691,7 +823,7 @@ function $f0(w0_0, w1_0) {
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h3(e);
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
@@ -704,7 +836,7 @@ function $f1(w0_0, w1_0) {
     const t2 = $future(r);
     return t2;
   } catch (e) {
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     return $rejected(e);
   }
 }
@@ -717,7 +849,7 @@ function $f2(w0_0, w1_0) {
     const t2 = $future(r);
     return t2;
   } catch (e) {
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     return $rejected(e);
   }
 }
@@ -738,7 +870,7 @@ function $f3(w0_0) {
     $release(cx, cxm);
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h3(e);
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   } finally {
     cx.n = cxm;
@@ -752,7 +884,7 @@ function $f4(f) {
 
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
-    if (e.is($tag0)) return $h6(e.getArg($tag0, 0), e.getArg($tag0, 1));
+    if (e.is($tag0)) return $h7(e.getArg($tag0, 0), e.getArg($tag0, 1));
   }
   return e;
 }
@@ -769,7 +901,8 @@ const $N0 = {
         try {
           r = $E[2](t2, t4);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -786,13 +919,68 @@ const $N0 = {
       try {
         r = $E[3]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
     } catch (e) {
       throw $outgoing(e);
     }
+  },
+  all(...a) {
+    if (a.length >= 1) {
+      $checkLive();
+      const cx = $cx;
+      const cxm = cx.n;
+      try {
+        const t1 = a[0];
+        const t2 = $h6(t1, cx);
+        cx.n = cxm;
+        let r;
+        try {
+          r = $E[4](t2[0], t2[1]);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        $release(cx, cxm);
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`all` doesn't match its arguments");
+  },
+  both(...a) {
+    if (a.length >= 2) {
+      $checkLive();
+      const cx = $cx;
+      const cxm = cx.n;
+      try {
+        const t1 = a[0];
+        const t2 = $lowerUtf8($L, $str(t1), cx);
+        const t3 = t2[0];
+        const t4 = t2[1];
+        const t5 = a[1];
+        const t6 = $int(t5, 0, 4294967295, "u32");
+        cx.n = cxm;
+        let r;
+        try {
+          r = $E[5](t3, t4, t6);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return (r >>> 0);
+      } catch (e) {
+        $release(cx, cxm);
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`both` doesn't match its arguments");
   },
 };
 
@@ -827,6 +1015,8 @@ export function instantiate(language, bridge, imports = {}) {
   $E[1] = $X["tw:call:fn(u32)->future<u32>"];
   $E[2] = $X["app.run(Host,u32)"];
   $E[3] = $X["app.ping()"];
+  $E[4] = $X["app.all(arr<str>)"];
+  $E[5] = $X["app.both(str,u32)"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

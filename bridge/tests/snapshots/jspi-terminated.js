@@ -143,7 +143,8 @@ class $Lang extends $Space {
     try {
       return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -158,7 +159,8 @@ class $Lang extends $Space {
     try {
       this.free_(this.p(p), this.p(size), this.p(align));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -453,10 +455,56 @@ function $rejected(e) {
 // which terminates the instance (§15).
 let $aborted = false;
 
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
 // What the bridge module's `rethrow_uncatchable` throws under its handler
 // (§15): it returns only if Wasm can catch `e`.
 function $throwValue(e) {
   throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
 }
 
 // The promise the next JSPI suspension waits on (§16): a `tw:future`
@@ -564,7 +612,8 @@ function $promising(f) {
           // resumed call's that trapped.
           if ($B.depth?.()) $B.unwound(0);
           // What unwound the call's stack surfaces here, and no sooner.
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           reject($outgoing(e));
         },
       );
@@ -609,21 +658,18 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
-let $checkLive = () => {};
-let $dead = () => 0;
-let $setDead = () => {};
-// What unwound a call into the language (§15): if no Wasm handler catches
-// `e`, a trap or an exception the engine makes uncatchable, the instance
-// has terminated. The bridge module throws `e` again under a handler, and
-// unwinds in turn only with what that can't catch.
-function $abortIfUncatchable(e) {
-  if ($aborted) return;
-  try {
-    $B.rethrow_uncatchable(e);
-  } catch {
-    $aborted = true;
-    $setDead();
+let $flag = () => false;
+function $checkLive() {
+  if ($aborted || ($unwound && $settle())) {
+    try {
+      $setDead();
+    } catch {}
+  } else if (!$flag()) {
+    return;
   }
+  const e = new Error("Module terminated");
+  $terminate(e);
+  throw e;
 }
 function $live() {
   try {
@@ -662,7 +708,7 @@ function $f0(w0_0) {
     const t1 = $future(r);
     return t1;
   } catch (e) {
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     return $rejected(e);
   }
 }
@@ -691,7 +737,7 @@ function $f2(w0_0) {
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h1(e);
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
@@ -808,16 +854,9 @@ export function instantiate(language, bridge, imports = {}) {
   $B.entries.set(2, $X["app.doom(Api)"]);
   $E[2] = $promising($B.p2);
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
-  $dead = () => ($aborted || $L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0 ? 1 : 0);
+  $flag = () => $L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0;
   $setDead = () => {
     $L.u8()[Number(instance.exports["tw:terminated"].value)] = 1;
-  };
-  $checkLive = () => {
-    if ($dead()) {
-      const e = new Error("Module terminated");
-      $terminate(e);
-      throw e;
-    }
   };
   return instance;
 }

@@ -143,7 +143,8 @@ class $Lang extends $Space {
     try {
       return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -158,7 +159,8 @@ class $Lang extends $Space {
     try {
       this.free_(this.p(p), this.p(size), this.p(align));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -567,10 +569,56 @@ function $rejected(e) {
 // which terminates the instance (§15).
 let $aborted = false;
 
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
 // What the bridge module's `rethrow_uncatchable` throws under its handler
 // (§15): it returns only if Wasm can catch `e`.
 function $throwValue(e) {
   throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
 }
 
 // The promise the next JSPI suspension waits on (§16): a `tw:future`
@@ -690,7 +738,8 @@ function $promising(f) {
           // resumed call's that trapped.
           if ($B.depth?.()) $B.unwound(0);
           // What unwound the call's stack surfaces here, and no sooner.
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           reject($outgoing(e));
         },
       );
@@ -758,22 +807,10 @@ let $B = null;
 let $X = null;
 const $E = [];
 function $checkLive() {
-  if ($aborted) {
+  if ($aborted || ($unwound && $settle())) {
     const e = new Error("Module terminated");
     $terminate(e);
     throw e;
-  }
-}
-// What unwound a call into the language (§15): if no Wasm handler catches
-// `e`, a trap or an exception the engine makes uncatchable, the instance
-// has terminated. The bridge module throws `e` again under a handler, and
-// unwinds in turn only with what that can't catch.
-function $abortIfUncatchable(e) {
-  if ($aborted) return;
-  try {
-    $B.rethrow_uncatchable(e);
-  } catch {
-    $aborted = true;
   }
 }
 function $live() {
@@ -789,7 +826,8 @@ function $wake(w) {
   try {
     $X["tw:future/wake"](w);
   } catch (e) {
-    $abortIfUncatchable(e);
+    $unwound = [e, $unwound];
+    $dead();
     throw e;
   }
 }
@@ -806,7 +844,8 @@ function $drop(name, h) {
   try {
     $X[name](h);
   } catch (e) {
-    $abortIfUncatchable(e);
+    $unwound = [e, $unwound];
+    $dead();
     throw e;
   }
 }
@@ -871,7 +910,7 @@ function $f0(w0_0) {
     const t1 = $future(r);
     return t1;
   } catch (e) {
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     return $rejected(e);
   }
 }
@@ -891,7 +930,7 @@ function $f2(w0_0) {
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h1(e);
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
@@ -930,7 +969,7 @@ function $f6(w0_0) {
   } catch (e) {
     if (e instanceof WebAssembly.Exception) throw e;
     const t = $h1(e);
-    if ($aborted) throw e;
+    if ($aborted || ($unwound && $dead())) throw e;
     throw new WebAssembly.Exception($tag0, t);
   }
 }
@@ -962,7 +1001,8 @@ class $C0 {
         try {
           r = $E[0](this, t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Task");
@@ -1002,7 +1042,8 @@ class $C1 extends globalThis.Base {
         try {
           r = $E[2](this, t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Job");
@@ -1084,7 +1125,8 @@ const $N0 = {
         try {
           r = $E[6](t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return (r >>> 0);
@@ -1116,7 +1158,8 @@ const $N0 = {
         try {
           $E[8](t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
       } catch (e) {
@@ -1133,7 +1176,8 @@ const $N0 = {
       try {
         r = $E[9]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
@@ -1200,7 +1244,8 @@ const $N0 = {
         try {
           r = $E[13](t2);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         return $h3(r);

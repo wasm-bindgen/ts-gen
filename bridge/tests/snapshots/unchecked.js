@@ -103,7 +103,8 @@ class $Lang extends $Space {
     try {
       return Number(this.realloc_(this.p(old), this.p(oldSize), this.p(align), this.p(size)));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -118,7 +119,8 @@ class $Lang extends $Space {
     try {
       this.free_(this.p(p), this.p(size), this.p(align));
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       throw e;
     }
   }
@@ -474,7 +476,8 @@ function $lowerStrs(v, n, p, cx, check) {
     try {
       $B.allocn(q, n);
     } catch (e) {
-      $abortIfUncatchable(e);
+      $unwound = [e, $unwound];
+      $dead();
       for (let i = 0; i < n; i++) {
         if (hp[at + i] > 1) {
           try {
@@ -565,10 +568,56 @@ function $lowerVec(s, v, C, cx) {
 // which terminates the instance (§15).
 let $aborted = false;
 
+// What unwound a call into the language and isn't judged yet, newest
+// first: `[e, rest]`. Recording a value can't fail, where judging it can
+// (§15).
+let $unwound = null;
+
+// Sets the language's termination flag, where it has one (§15).
+let $setDead = () => {};
+
 // What the bridge module's `rethrow_uncatchable` throws under its handler
 // (§15): it returns only if Wasm can catch `e`.
 function $throwValue(e) {
   throw e;
+}
+
+// Judges what unwound a call into the language (§15). The bridge module
+// throws each value again under a handler: it unwinds with that value only
+// if Wasm can't catch it, a trap or an exception the engine makes
+// uncatchable, which terminates the instance. Unwinding with another, it
+// had no stack to tell: that's thrown, and the value stays.
+function $settle() {
+  // Before instantiation nothing of the language's was unwound.
+  if ($aborted || !$B) {
+    $unwound = null;
+    return $aborted;
+  }
+  for (; $unwound; $unwound = $unwound[1]) {
+    const e = $unwound[0];
+    try {
+      $B.rethrow_uncatchable(e);
+    } catch (x) {
+      if (x !== e) throw x;
+      $aborted = true;
+      $unwound = null;
+      try {
+        $setDead();
+      } catch {}
+      break;
+    }
+  }
+  return $aborted;
+}
+
+// Whether the instance has terminated, for one decision: where that can't
+// be told it has, and nothing is marked.
+function $dead() {
+  try {
+    return $settle();
+  } catch {
+    return true;
+  }
 }
 
 
@@ -578,21 +627,9 @@ let $B = null;
 let $X = null;
 const $E = [];
 function $checkLive() {
-  if ($aborted) {
+  if ($aborted || ($unwound && $settle())) {
     const e = new Error("Module terminated");
     throw e;
-  }
-}
-// What unwound a call into the language (§15): if no Wasm handler catches
-// `e`, a trap or an exception the engine makes uncatchable, the instance
-// has terminated. The bridge module throws `e` again under a handler, and
-// unwinds in turn only with what that can't catch.
-function $abortIfUncatchable(e) {
-  if ($aborted) return;
-  try {
-    $B.rethrow_uncatchable(e);
-  } catch {
-    $aborted = true;
   }
 }
 function $drop(name, h) {
@@ -604,7 +641,8 @@ function $drop(name, h) {
   try {
     $X[name](h);
   } catch (e) {
-    $abortIfUncatchable(e);
+    $unwound = [e, $unwound];
+    $dead();
     throw e;
   }
 }
@@ -1043,7 +1081,8 @@ class $C0 {
         try {
           r = $E[0](this, t1);
         } catch (e) {
-          $abortIfUncatchable(e);
+          $unwound = [e, $unwound];
+          $dead();
           throw e;
         }
         $HC.pair(this, r, "tw:drop:Counter");
@@ -1063,7 +1102,8 @@ class $C0 {
       try {
         r = $E[1](this, t1);
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
@@ -1088,7 +1128,8 @@ const $X0 = function len(...a) {
       try {
         r = $E[2](t3, t4);
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
@@ -1110,7 +1151,8 @@ const $X1 = function pick(...a) {
       try {
         r = $E[3]();
       } catch (e) {
-        $abortIfUncatchable(e);
+        $unwound = [e, $unwound];
+        $dead();
         throw e;
       }
       return (r >>> 0);
