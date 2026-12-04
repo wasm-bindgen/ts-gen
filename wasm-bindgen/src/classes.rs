@@ -3358,7 +3358,7 @@ fn generate_getter(
         .or_else(|| config.inherited_assoc(&getter.js_name, form, getter.scope, true))
     {
         Some(t) => t,
-        None if super::ir_callables::unread(config.cgctx, site, &getter.js_name) => {
+        None if super::ir_callables::unread(config.cgctx, site, &getter.js_name, getter.scope) => {
             return TokenStream::new();
         }
         None => lowered_ty,
@@ -3501,7 +3501,7 @@ fn setter_type(
         if let Some(t) = config.inherited_assoc(js_name, form, scope, true) {
             return Some(t);
         }
-        if super::ir_callables::unread(config.cgctx, site, js_name) {
+        if super::ir_callables::unread(config.cgctx, site, js_name, scope) {
             return None;
         }
     }
@@ -3648,7 +3648,7 @@ fn generate_static_getter(
         .or_else(|| config.inherited_assoc(&getter.js_name, form, getter.scope, true))
     {
         Some(t) => t,
-        None if super::ir_callables::unread(config.cgctx, site, &getter.js_name) => {
+        None if super::ir_callables::unread(config.cgctx, site, &getter.js_name, getter.scope) => {
             return TokenStream::new();
         }
         None => lowered_ty,

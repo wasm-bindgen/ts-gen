@@ -127,7 +127,8 @@ pub(crate) fn build_postfixed(
         }
     };
     let Some((ir, scopes, expansions)) = overloads(cgctx, spec, &site) else {
-        if postfix.is_empty() {
+        let scope = spec.overloads.first().map(|o| o.body_scope);
+        if postfix.is_empty() && !left_out(cgctx, &site, spec.js_name, scope) {
             let at = [site.path, &[spec.js_name.to_string()]].concat().join(".");
             let module = site.module.map(|m| format!("{m}:")).unwrap_or_default();
             cgctx.warn(format!(
@@ -903,17 +904,72 @@ fn matching(
 /// Whether the IR, declaring `site`, leaves the accessor `js_name` unread
 /// (an accessor it drops, or doesn't state as the parse reads it), so the
 /// binding is skipped.
-pub fn unread(cgctx: Option<&CodegenContext<'_>>, site: Option<Site<'_>>, js_name: &str) -> bool {
+pub fn unread(
+    cgctx: Option<&CodegenContext<'_>>,
+    site: Option<Site<'_>>,
+    js_name: &str,
+    scope: ScopeId,
+) -> bool {
     let (Some(c), Some(site)) = (cgctx.filter(|c| c.ir.is_some()), site) else {
         return false;
     };
-    let at = [site.path, &[js_name.to_string()]].concat().join(".");
-    let module = site.module.map(|m| format!("{m}:")).unwrap_or_default();
-    c.warn(format!(
-        "`{module}{at}` ({:?}): the IR doesn't state the parse's reading; skipped",
-        site.form
-    ));
+    if !left_out(c, &site, js_name, Some(scope)) {
+        let at = [site.path, &[js_name.to_string()]].concat().join(".");
+        let module = site.module.map(|m| format!("{m}:")).unwrap_or_default();
+        c.warn(format!(
+            "`{module}{at}` ({:?}): the IR doesn't state the parse's reading; skipped",
+            site.form
+        ));
+    }
     true
+}
+
+/// Whether the lowering reported leaving `js_name` out of the IR at
+/// `site`. Its warning is repeated, once, where the binding would be.
+pub(crate) fn reported(cgctx: &CodegenContext<'_>, site: &Site<'_>, js_name: &str) -> bool {
+    use ts_gen::ir::TypeKind;
+    // The lowering names a constructor so, and a function or variable by
+    // its own name where the site has the one its module exports it as.
+    let own = cgctx
+        .current_decl
+        .get()
+        .map(|id| &cgctx.gctx.get_type(id).kind);
+    let name = match (site.form, own) {
+        (Form::Constructor, _) => "constructor",
+        (Form::Function, Some(TypeKind::Function(f))) => &f.js_name,
+        (Form::Variable, Some(TypeKind::Variable(v))) => &v.js_name,
+        _ => js_name,
+    };
+    let found = cgctx.ir.as_ref().and_then(|ir| ir.unlowered(site, name));
+    for message in found.iter().flatten() {
+        cgctx.warn(*message);
+    }
+    found.is_some()
+}
+
+/// Whether the lowering's warning stands for the generator's at `site`: it
+/// reported leaving `js_name` out, and the IR declares nothing of it
+/// there. Overloads left out in part are skipped whole, beyond its report.
+fn left_out(
+    cgctx: &CodegenContext<'_>,
+    site: &Site<'_>,
+    js_name: &str,
+    scope: Option<ScopeId>,
+) -> bool {
+    let reported = reported(cgctx, site, js_name);
+    let ir = cgctx.ir.as_ref();
+    let declared =
+        scope.is_none_or(|s| ir.is_some_and(|ir| ir.declares(cgctx.gctx, site, js_name, s)));
+    reported && !declared
+}
+
+/// Repeat the lowering's warnings for what it left out of the declaration
+/// `id`, being emitted, that no binding is named for.
+pub(crate) fn report_unnamed(cgctx: &CodegenContext<'_>, id: ts_gen::context::TypeId) {
+    let found = cgctx.ir.as_ref().map(|ir| ir.unnamed_unlowered(id));
+    for message in found.iter().flatten() {
+        cgctx.warn(*message);
+    }
 }
 
 /// The type of the accessor at `site`, when the IR states the parse's
@@ -2231,5 +2287,129 @@ fn lossy_at(t: &TypeRef, cgctx: &CodegenContext<'_>, scope: ScopeId, top: bool) 
         TypeRef::Array(t) => lossy(t),
         TypeRef::Tuple(ts) => ts.iter().any(lossy),
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{generate_with_diagnostics, ExportSpec, GenerateOptions};
+
+    const NEVER: &str = "is `never`, so the overload is uncallable and isn't lowered";
+    const UNSTATED: &str = "the IR doesn't state the parse's reading; skipped";
+
+    /// The generator's warnings for `src`, under `exports` when any.
+    fn warnings(src: &str, exports: &[ExportSpec]) -> Vec<String> {
+        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
+        let options = GenerateOptions::new().exports(exports.iter().cloned().collect());
+        let (_, diagnostics) = generate_with_diagnostics(&module, &gctx, &options).unwrap();
+        let messages = diagnostics.diagnostics.into_iter().map(|d| d.message);
+        messages.collect()
+    }
+
+    #[test]
+    fn a_member_left_out_is_reported_once_where_it_is_bound() {
+        let src = r#"
+            interface Named { name: string }
+            interface Tagged { tag?: never; mark(x: never): void }
+            interface Both extends Named, Tagged { id: number }
+            declare class Holder { constructor(x: never); static none: never }
+            declare const nothing: never;
+            declare namespace Deep { function refuse(x: never): void }
+            declare class Merged {}
+            declare namespace Merged { const blank: never }
+        "#;
+        // `Both` declares the members of `Tagged`, which is where they
+        // were left out.
+        let all = warnings(src, &[]);
+        assert_eq!(
+            all,
+            [
+                "`Tagged.tag: never` holds no value, so it is not lowered".to_string(),
+                format!("`Tagged.Mark`: parameter `x` {NEVER}"),
+                format!("`Holder.New`: parameter `x` {NEVER}"),
+                "`Holder.none: never` holds no value, so it is not lowered".to_string(),
+                "`nothing: never` holds no value, so it is not lowered".to_string(),
+                format!("`Refuse`: parameter `x` {NEVER}"),
+                "`blank: never` holds no value, so it is not lowered".to_string(),
+            ]
+        );
+        let only = |name: &str| warnings(src, &[ExportSpec::Decl(name.to_string())]);
+        assert_eq!(only("Named"), [] as [&str; 0]);
+        assert_eq!(only("Both"), all[..2]);
+        assert_eq!(
+            only("Deep.refuse"),
+            [format!("`Refuse`: parameter `x` {NEVER}")]
+        );
+    }
+
+    #[test]
+    fn a_module_member_left_out_is_found_under_its_own_name() {
+        let src = r#"
+            declare module "m" {
+                const _hidden: never;
+                function _refuse(x: never): void;
+                class _Holder { static none: never }
+                export { _hidden as shown, _refuse as refuse, _refuse as deny, _Holder as Holder };
+            }
+        "#;
+        assert_eq!(
+            warnings(src, &[ExportSpec::Module("m".to_string())]),
+            [
+                "`_hidden: never` holds no value, so it is not lowered".to_string(),
+                format!("`Refuse`: parameter `x` {NEVER}"),
+                "`_Holder.none: never` holds no value, so it is not lowered".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn overloads_left_out_in_part_are_skipped_with_both_warnings() {
+        let src = r#"
+            interface Picker { pick(x: never): void; pick(x: string): void }
+        "#;
+        assert_eq!(
+            warnings(src, &[]),
+            [
+                format!("`Picker.Pick`: parameter `x` {NEVER}"),
+                format!("`Picker.pick`: {UNSTATED}"),
+            ]
+        );
+    }
+
+    #[test]
+    fn what_no_binding_names_is_reported_with_its_declaration() {
+        let src = r#"
+            interface Keyed { [key: symbol]: string; label: string }
+            interface Stub { get(): string }
+            type Wrap = Stub;
+            declare const Wrap: { new (x: never): Stub };
+            type Other = string;
+            declare const Other: { new (): string };
+            interface Unrelated { x: string }
+        "#;
+        let only = |name: &str| warnings(src, &[ExportSpec::Decl(name.to_string())]);
+        assert_eq!(
+            only("Keyed"),
+            ["`Keyed[symbol]`: an index signature keyed by neither string nor number is not lowered"]
+        );
+        assert_eq!(only("Wrap"), [format!("`Stub.New`: parameter `x` {NEVER}")]);
+        assert_eq!(
+            only("Other"),
+            ["`Other`: construct signatures returning other than a class or interface are not lowered"]
+        );
+        assert_eq!(only("Unrelated"), [] as [&str; 0]);
+        assert_eq!(only("Stub"), [] as [&str; 0]);
+    }
+
+    #[test]
+    fn a_member_the_lowering_did_not_report_is_skipped_with_a_warning() {
+        // A setter of no value has no arm to lower, which isn't reported.
+        let src = r#"
+            interface Sink { set drain(value: never); label: string }
+        "#;
+        assert_eq!(
+            warnings(src, &[]),
+            [format!("`Sink.drain` (Set): {UNSTATED}")]
+        );
     }
 }

@@ -17,7 +17,7 @@ mod walk;
 
 use std::collections::{HashMap, HashSet};
 
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::Location;
 
@@ -29,9 +29,27 @@ use crate::provides::Provides;
 pub struct Lowered {
     pub ir: abi::Ir,
     pub diagnostics: Vec<String>,
+    /// The declarations left out of the IR, which a generator has nothing
+    /// to bind.
+    pub unlowered: Vec<Unlowered>,
     /// Where each parsed type declaration is in the IR, for generators
     /// that still read the parse alongside it.
     pub locations: HashMap<TypeId, Location>,
+}
+
+/// A declaration left out of the IR.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Unlowered {
+    /// The class or interface declaring it, where [`Lowered::locations`]
+    /// places it, or the module and namespaces declaring a function or
+    /// variable.
+    pub owner: Location,
+    /// Its JS name there: a member's, `constructor`, or the function's or
+    /// variable's own, which a construct signature takes too. An index
+    /// signature has none.
+    pub name: Option<String>,
+    /// Its warning, among [`Lowered::diagnostics`].
+    pub message: String,
 }
 
 /// Producer configuration: what the `.d.ts` can't say.
@@ -401,6 +419,7 @@ pub(crate) struct Lowerer<'a> {
     /// constructor runs, which the module keeps exporting.
     new_values: HashSet<(String, String)>,
     diagnostics: Vec<String>,
+    unlowered: Vec<Unlowered>,
 }
 
 /// An inline payload enum named by its first anchor.
@@ -462,6 +481,7 @@ impl<'a> Lowerer<'a> {
             folded: HashMap::new(),
             new_values: HashSet::new(),
             diagnostics: Vec::new(),
+            unlowered: Vec::new(),
         }
     }
 
@@ -523,6 +543,17 @@ impl<'a> Lowerer<'a> {
         if !self.diagnostics.contains(&message) {
             self.diagnostics.push(message);
         }
+    }
+
+    /// [`Self::warn`], of a declaration left out of the IR: `name` of the
+    /// class or interface `cx` is in, or at its place.
+    pub(crate) fn unlowered(&mut self, cx: &types::Tcx, name: Option<&str>, message: String) {
+        self.unlowered.push(Unlowered {
+            owner: cx.declared(),
+            name: name.map(Into::into),
+            message: message.clone(),
+        });
+        self.warn(message);
     }
 
     /// Record every type declaration's IR name and place before lowering,
@@ -694,11 +725,16 @@ impl<'a> Lowerer<'a> {
     fn fold(&mut self, id: TypeId, place: &Place, class: &str) -> bool {
         let decl = self.gctx.get_type(id);
         let doc = names::doc(&decl.doc);
+        let said = self.unlowered.len();
         let members = match &decl.kind {
             TypeKind::Function(f) => self.function(f, place, doc),
             TypeKind::Variable(v) => self.variable(v, decl.scope_id, place, doc, true),
             _ => return false,
         };
+        // The namespace declares it, though it lowers beside the class.
+        for u in &mut self.unlowered[said..] {
+            u.owner.path.push(class.to_string());
+        }
         let members = members
             .into_iter()
             .map(|mut o| {
@@ -928,6 +964,10 @@ impl<'a> Lowerer<'a> {
         Lowered {
             ir,
             diagnostics: self.diagnostics,
+            // A redeclared `var` is left out again.
+            unlowered: IndexSet::<Unlowered>::from_iter(self.unlowered)
+                .into_iter()
+                .collect(),
             locations,
         }
     }

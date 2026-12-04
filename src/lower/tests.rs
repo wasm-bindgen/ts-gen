@@ -180,3 +180,57 @@ export declare class Slot<T, U extends Response = Response> {
 "
     );
 }
+
+#[test]
+fn a_declaration_left_out_is_located_where_it_is_declared() {
+    let (module, gctx) = crate::parse_source(
+        r#"
+interface Bag { empty: never; [key: symbol]: string; take(x: never): void; }
+declare class Any { constructor(x: never); static none: never; }
+declare const nothing: never;
+declare namespace Deep { function refuse(x: never): void; }
+declare class Merged {}
+declare namespace Merged { const nothing: never; }
+interface Stub {}
+type Wrap = Stub;
+declare const Wrap: { new (x: never): Stub };
+type Other = string;
+declare const Other: { new (): string };
+declare module "m" { const _hidden: never; export { _hidden as shown }; }
+"#,
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let found: Vec<(Option<&str>, String, Option<&str>)> = lowered
+        .unlowered
+        .iter()
+        .map(|u| {
+            assert!(lowered.diagnostics.contains(&u.message), "{}", u.message);
+            (
+                u.owner.module.as_deref(),
+                u.owner.path.join("."),
+                u.name.as_deref(),
+            )
+        })
+        .collect();
+    let global = |path: &str, name| (None, path.to_string(), name);
+    let expected = vec![
+        global("Bag", Some("empty")),
+        global("Bag", None),
+        global("Bag", Some("take")),
+        // A class is where the IR names it, a constructor `constructor`.
+        global("Any_", Some("constructor")),
+        global("Any_", Some("none")),
+        global("", Some("nothing")),
+        global("Deep", Some("refuse")),
+        // A namespace's member folded into its class is the namespace's.
+        global("Merged", Some("nothing")),
+        // A construct signature is its variable's, not the type's it makes.
+        global("", Some("Wrap")),
+        global("", Some("Other")),
+        // A module's is under its own name, not the one it's exported as.
+        (Some("m"), String::new(), Some("_hidden")),
+    ];
+    assert_eq!(found, expected);
+}
