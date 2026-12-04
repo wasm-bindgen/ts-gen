@@ -650,6 +650,36 @@ fn a_union_lays_out_as_the_declared_enum() {
     }
 }
 
+/// A literal type alone reads as its base type where it's erased (§13);
+/// a union's literal arm is an arm.
+#[test]
+fn a_member_takes_a_union_as_the_declared_enum() {
+    let ir = parse(&format!(
+        "{SHAPES}
+f(a: declared.AlignWhere, b: declared.Mode?, c: declared.Code, d: arr<declared.ExcludeToneOff>): declared.TierKind;
+g(a: \"start\" | \"end\", b: (\"fast\" | \"slow\" | Str)?, c: 200 | 404 | -1, d: arr<\"soft\" | \"loud\" | bool>): \"lo\" | \"hi\" | f64 | Str;
+"
+    ));
+    for p in PROFILES {
+        let profile = Profile::parse(p).unwrap();
+        let l = Layouts::new(&ir, &profile);
+        let keys = l.keys.members();
+        let core = |name: &str| {
+            let k = keys.iter().find(|k| k.key.starts_with(name)).unwrap();
+            l.member(k, &[]).unwrap().core().to_string()
+        };
+        assert_eq!(core("f("), core("g("), "under {p:?}");
+    }
+    let symbols = Symbols::new(&ir);
+    let cx = Context::default();
+    let keyed = |src: &str| ts_gen_abi::keyed::is_keyed(&symbols, &ty(src), &cx);
+    assert!(keyed("\"start\""));
+    assert!(keyed("arr<\"start\">"));
+    assert!(!keyed("\"start\" | \"end\""));
+    assert!(!keyed("(\"start\" | \"end\") | f64"));
+    assert!(keyed("arr<\"start\"> | f64"));
+}
+
 #[test]
 fn a_union_tests_its_arms_as_the_declared_enum() {
     let ir = parse(SHAPES);

@@ -161,10 +161,18 @@ fn readings(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>, out: &mut Vec<Type>) 
 
 /// `t` as an erasing reading has it (§13): a literal type and a key
 /// parameter as the base type, `M[K]` as the one type every key gives,
-/// else the declared enum of those types, else `Any`.
+/// else the declared enum of those types, else `Any`. A union's literal
+/// arm is an arm, and stays (§8).
 pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
     t.map(&|t| match t {
         Type::Lit(l) => Some(base(l)),
+        Type::Union(arms) => {
+            let arm = |a: &Type| match a {
+                Type::Lit(_) => a.clone(),
+                a => erased(sym, a, cx),
+            };
+            Some(Type::Union(arms.iter().map(arm).collect()))
+        }
         Type::Named(r) if r.args.is_empty() && is_key(sym, t, cx) => Some(Type::Str),
         Type::Index(..) => {
             let mut ts = Vec::new();
@@ -188,13 +196,10 @@ pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
     })
 }
 
-/// Whether `t` mentions a literal type, a key parameter or an index.
+/// Whether `t` mentions a literal type, a key parameter or an index:
+/// what an erasing reading has another type for.
 pub fn is_keyed(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool {
-    let mut found = false;
-    t.walk(&mut |t| {
-        found |= matches!(t, Type::Lit(_) | Type::Index(..)) || is_key(sym, t, cx);
-    });
-    found
+    erased(sym, t, cx) != *t
 }
 
 /// `m` as an erasing reading has it (§13), when it is keyed: its key
