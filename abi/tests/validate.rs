@@ -926,6 +926,25 @@ fn modules() {
         "module \"m\" { class A {} export { A, A }; }",
         "exports `A` twice",
     );
+    // A type is exported as a value is, under as many names.
+    ok("module \"m\" { interface A {} type B = A; enum E { @js(\"a\") X; } namespace n { interface I {} } export { A, A as Other, A as default, B, E, n }; }");
+    ok("module \"m\" { interface A {} @js(name = \"A\") get a(): A; export { A }; }");
+    bad(
+        "module \"m\" { interface A {} export { B }; }",
+        "exports `B`, which it doesn't declare",
+    );
+    bad(
+        "module \"m\" { interface A {} type B = A; export { A as X, B as X }; }",
+        "exports `X` twice",
+    );
+    // A renamed type is listed by its IR name, which paths name.
+    ok("module \"m\" { @js(name = \"H\") interface H2 {} export { H2 as H }; }");
+    bad(
+        "module \"m\" { @js(name = \"H\") interface H2 {} export { H }; }",
+        "exports `H`, which it doesn't declare",
+    );
+    // A local is named by a path, from outside the block too.
+    ok("module \"m\" { interface Local {} interface A { get l(): Local; } export { A }; }\nf(l: \"m\".Local);");
     bad("module \"m\" { export f(); }", "can't export");
     bad("module \"m\" { export class C {} }", "can't export");
     bad("module \"m\" { export namespace n {} }", "can't export");

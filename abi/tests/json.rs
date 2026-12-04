@@ -391,6 +391,51 @@ fn namespace_js_name() {
     assert_eq!(js_name("plain"), Some(Json::Null));
 }
 
+/// An export entry names the type and the namespace it exports by their
+/// paths, and a type export has no member.
+#[test]
+fn an_export_names_its_type() {
+    let src = r#"ir 1;
+module "m" {
+  interface _Foo {}
+  interface Item {}
+  @js(name = "Item") get item(): Item;
+  namespace Types { interface Inner {} }
+  class K {}
+  export { _Foo as Foo, _Foo as default, Item, Types, K };
+}
+"#;
+    let ir = text::parse(src).unwrap();
+    validate::validate(&ir).unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let entry = |i: usize, name: &str, alias: Option<&str>, ty: Option<&str>, ns: Option<&str>| {
+        let e = at(&out, &format!("decls[0].exports[{i}]"));
+        let opt = |s: Option<&str>| s.map_or(Json::Null, |s| Json::Str(s.into()));
+        let want = Json::Obj(vec![
+            ("name".into(), Json::Str(name.into())),
+            ("alias".into(), opt(alias)),
+            ("type".into(), opt(ty)),
+            ("namespace".into(), opt(ns)),
+        ]);
+        assert_eq!(*e, want);
+    };
+    entry(0, "_Foo", Some("Foo"), Some("\"m\"._Foo"), None);
+    entry(1, "_Foo", Some("default"), Some("\"m\"._Foo"), None);
+    entry(2, "Item", None, Some("\"m\".Item"), None);
+    entry(3, "Types", None, None, Some("\"m\".Types"));
+    entry(4, "K", None, Some("\"m\".K"), None);
+    assert_eq!(
+        *at(decl(&out, "\"m\"._Foo"), "kind"),
+        Json::Str("interface".into())
+    );
+    let Json::Arr(members) = at(&out, "members") else {
+        panic!("no members")
+    };
+    let keys = Vec::from_iter(members.iter().map(|m| at(m, "key").clone()));
+    assert_eq!(keys, [Json::Str("get:item()".into())]);
+}
+
 /// A function type's operations are named for the type, without the
 /// empties of where it stands, and with a result's own kept.
 #[test]

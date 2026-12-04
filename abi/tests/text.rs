@@ -832,3 +832,72 @@ fn a_union_parameter_isnt_the_flag() {
     assert_eq!(m.params[1].ty, named);
     assert_eq!(text::print(&ir), src);
 }
+
+/// An export list names a type as it names a value (§5), a quoted name
+/// and a second name for one declaration among them.
+#[test]
+fn an_export_list_names_types() {
+    let src = r#"ir 1;
+
+module "pc" {
+  interface _Foo {}
+
+  interface Secret {}
+
+  enum Mode {
+    @js("a") A;
+  }
+
+  type Either = _Foo | Secret;
+
+  namespace Types {
+    interface Inner {}
+  }
+
+  @js(name = "str")
+  interface str_ {}
+
+  make(s: Secret): _Foo;
+
+  export { _Foo as Foo, _Foo as Bar, _Foo as default, Mode, Either, Types, str_ as str, _Foo as "a-b", make };
+}
+"#;
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let Decl::Module(m) = &ir.items[0] else {
+        panic!("no module")
+    };
+    let exported = |name: &str| {
+        let d = m.items.iter().find(|d| d.name() == Some(name)).unwrap();
+        m.exported_as(d).collect::<Vec<_>>()
+    };
+    assert_eq!(exported("_Foo"), ["Foo", "Bar", "default", "a-b"]);
+    assert_eq!(exported("Either"), ["Either"]);
+    assert_eq!(exported("str_"), ["str"]);
+    assert_eq!(exported("make"), ["make"]);
+    assert_eq!(exported("Secret"), [""; 0]);
+}
+
+/// An entry names the type of its IR name and the members of its JS name
+/// together, and a renamed type only by its IR name.
+#[test]
+fn an_export_entry_names_a_type_and_the_value_of_its_name() {
+    let src = r#"ir 1;
+module "m" {
+  interface Item {}
+  @js(name = "Item") get item(): Item;
+  @js(name = "make", args = ("a")) makeA();
+  @js(name = "make", args = ("b")) makeB();
+  interface H {}
+  @js(name = "H") interface H2 {}
+  export { Item, make, H2 as H };
+}
+"#;
+    let ir = parse(src);
+    let Decl::Module(m) = &ir.items[0] else {
+        panic!("no module")
+    };
+    let names: Vec<Vec<&str>> = m.items.iter().map(|d| m.exported_as(d).collect()).collect();
+    let expected: [&[&str]; 6] = [&["Item"], &["Item"], &["make"], &["make"], &[], &["H"]];
+    assert_eq!(names, expected);
+}

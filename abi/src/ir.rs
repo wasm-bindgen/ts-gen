@@ -322,10 +322,39 @@ pub struct Module {
     pub exports: Option<Vec<ExportName>>,
 }
 
+impl Module {
+    /// The names the export list gives the top-level declaration `d` of
+    /// the block, in the list's order (§5): none where it is a local.
+    pub fn exported_as<'a>(&'a self, d: &'a Decl) -> impl Iterator<Item = &'a str> + 'a {
+        let entries = self.exports.iter().flatten();
+        entries.filter(|e| e.names(d)).map(ExportName::public)
+    }
+}
+
+/// An entry of an export list: `name`, or `name as alias`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExportName {
     pub name: String,
     pub alias: Option<String>,
+}
+
+impl ExportName {
+    /// The name the module exports under.
+    pub fn public(&self) -> &str {
+        self.alias.as_deref().unwrap_or(&self.name)
+    }
+
+    /// Whether the entry names `d`, a top-level declaration of its block
+    /// (§5): a type or a namespace by its IR name, a member by its JS
+    /// name.
+    pub fn names(&self, d: &Decl) -> bool {
+        let name = match d {
+            Decl::Module(_) => None,
+            Decl::Member(m) => m.meta.attrs.js.rename().or(m.kind.name()),
+            d => d.name(),
+        };
+        name == Some(self.name.as_str())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

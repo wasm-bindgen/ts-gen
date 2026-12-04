@@ -630,6 +630,37 @@ module "m" {
     assert_eq!(keys, ["get:item()", "makeA()", "makeB()"]);
 }
 
+/// A type export has no JS value: the list with it has the keys of the
+/// list without.
+#[test]
+fn a_type_export_adds_no_key() {
+    let block = |exports: &str| {
+        let src = format!(
+            r#"ir 1;
+module "m" {{
+  interface _Foo {{ get a(): f64; @js(object) new(); }}
+  interface Secret {{ touch(); }}
+  enum Mode {{ @js("a") A; }}
+  type Either = _Foo | Secret;
+  namespace Types {{ interface Inner {{ get b(): f64; }} }}
+  class K {{ new(); static make(): K; }}
+  make(s: Secret): _Foo;
+  export {{ {exports} }};
+}}
+"#
+        );
+        let ir = text::parse(&src).unwrap();
+        ts_gen_abi::validate::validate(&ir).unwrap_or_else(|e| panic!("{}", e[0]));
+        let keys = Keys::new(&ir).members();
+        Vec::from_iter(keys.into_iter().map(|k| (k.key, k.role)))
+    };
+    let values = block("K, make");
+    let types = "_Foo as Foo, _Foo as Bar, _Foo as default, Mode, Either, Types";
+    assert_eq!(block(&format!("{types}, K, make")), values);
+    assert_eq!(block(&format!("K, make, {types}")), values);
+    assert_eq!(values.len(), 7);
+}
+
 #[test]
 fn paths_resolve_lexically_and_from_the_root() {
     let src = r#"ir 1;

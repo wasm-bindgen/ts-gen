@@ -289,19 +289,6 @@ impl<'a> Validator<'a> {
         if cx.module.is_some() || !cx.namespace.is_empty() {
             self.err(m.meta.span, "a `module` block must be at the top level");
         }
-        // A member renamed apart from its overloads is exported under its
-        // JS name.
-        let mut declared: HashSet<&str> = m
-            .items
-            .iter()
-            .flat_map(|d| {
-                let js = d.meta().attrs.js.iter().find_map(|e| match e {
-                    JsEntry::Name(n) => Some(n.as_str()),
-                    _ => None,
-                });
-                d.name().into_iter().chain(js)
-            })
-            .collect();
         // The value a `@js(new = ...)` constructor runs is exported too.
         let mut news = Vec::new();
         new_values(&self.ir.items, None, &mut news);
@@ -310,10 +297,9 @@ impl<'a> Validator<'a> {
             .filter(|(spec, _)| *spec == Some(m.spec.as_str()))
             .map(|(_, head)| head)
             .collect();
-        declared.extend(news.iter().copied());
         let mut names = HashSet::new();
         for e in m.exports.iter().flatten() {
-            if !declared.contains(e.name.as_str()) {
+            if !m.items.iter().any(|d| e.names(d)) && !news.contains(&e.name.as_str()) {
                 self.err(
                     m.meta.span,
                     format!(
@@ -322,11 +308,10 @@ impl<'a> Validator<'a> {
                     ),
                 );
             }
-            let as_name = e.alias.as_deref().unwrap_or(&e.name);
-            if !names.insert(as_name) {
+            if !names.insert(e.public()) {
                 self.err(
                     m.meta.span,
-                    format!("`{}` exports `{as_name}` twice", m.spec),
+                    format!("`{}` exports `{}` twice", m.spec, e.public()),
                 );
             }
         }
@@ -348,11 +333,7 @@ impl<'a> Validator<'a> {
             }
         }
         for d in &m.items {
-            let js = d.meta().attrs.js.iter().find_map(|e| match e {
-                JsEntry::Name(n) => Some(n.as_str()),
-                _ => None,
-            });
-            if !d.name().into_iter().chain(js).any(|n| exported.contains(n)) {
+            if m.exported_as(d).next().is_none() {
                 self.unexported(d, &m.spec, &mut Vec::new());
             }
         }
@@ -363,9 +344,9 @@ impl<'a> Validator<'a> {
         self.items(&m.items, &inner, false);
     }
 
-    /// A module declaration its export list doesn't reach has no JS value
-    /// (§5): only its instance members are usable, so a class (whose
-    /// `instanceof` needs the value) and anything static are errors.
+    /// A module declaration its export list doesn't name is a local, with
+    /// no JS value (§5): only its instance members are usable, so a class
+    /// (whose `instanceof` needs the value) and anything static are errors.
     fn unexported(&self, d: &'a Decl, spec: &str, at: &mut Vec<&'a str>) {
         let label = |at: &[&str], n: &str| {
             let mut segs = at.to_vec();

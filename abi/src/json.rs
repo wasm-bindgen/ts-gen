@@ -10,6 +10,13 @@
 //!   "decls": [..], "members": [..] }
 //! ```
 //!
+//! A module's `"exports"` are its export list's entries (§5): `"name"`
+//! and `"alias"` as written, and what the entry names of the block's
+//! declarations, by `"path"`: its `"type"` (a class, interface, enum or
+//! alias) and its `"namespace"`, each null where it names none. A type
+//! export has no member: no member's `"scope"` and JS name are the
+//! module's and the entry's.
+//!
 //! A member whose layout can't be computed under the profile carries
 //! `"error"` in place of `"sig"`, and its approximations under `"warnings"`.
 //! A member's `"scope"` is its module block and `"namespace"` its enclosing
@@ -536,9 +543,26 @@ fn walk_decls<'a>(
                     Json::Arr(
                         es.iter()
                             .map(|e| {
+                                let at = |d: &Decl| {
+                                    key::location(&Location {
+                                        module: Some(m.spec.clone()),
+                                        path: d.name().into_iter().map(Into::into).collect(),
+                                    })
+                                };
+                                let named = |ns: bool| {
+                                    let kind = |d: &&Decl| match d {
+                                        Decl::Namespace(_) => ns,
+                                        Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => !ns,
+                                        Decl::Module(_) | Decl::Member(_) => false,
+                                    };
+                                    let named = m.items.iter().filter(kind).find(|d| e.names(d));
+                                    Json::opt_str(named.map(at))
+                                };
                                 Json::obj()
                                     .set("name", Json::str(&e.name))
                                     .set("alias", Json::opt_str(e.alias.clone()))
+                                    .set("type", named(false))
+                                    .set("namespace", named(true))
                                     .done()
                             })
                             .collect(),
