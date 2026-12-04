@@ -41,7 +41,8 @@
 //! with each function the language's, and the `"trampoline"` the bridge
 //! calls it through. A recursive function type has both under `"recs"`,
 //! and a box that a recursive alias reaches inside its own `"boxed"` has
-//! the enclosing one's.
+//! the enclosing one's. Where what the operation takes has no layout,
+//! `"boxed"` or `"resolved"` holds its `"error"`.
 //!
 //! A view (`*T[]`, `*mut T[]`, `*buffer`) is `"kind": "view"` under every
 //! profile, with `"elem"`, `"mutable"` and `"lend"`: `memory` is
@@ -328,13 +329,18 @@ fn given(
     if !holds_fn(r) || GIVEN.with(|g| g.borrow().iter().any(|n| n == name)) {
         return Json::Null;
     }
-    let Ok(t) = crate::text::parse_type(name) else {
-        return Json::Null;
+    // An operation with no layout is an `"error"`, as a member's is: a
+    // generator would otherwise give the function as it's held.
+    let fails = |e: String| Json::obj().set("error", Json::str(e)).done();
+    let t = match crate::text::parse_type(name) {
+        Ok(t) => t,
+        Err(e) => return fails(format!("`{name}` isn't a type: {e}")),
     };
-    let given = op(&t, &Context::default())
-        .ok()
-        .and_then(|s| s.params.into_iter().find(|p| p.role == Pos::Param(0)));
-    match given {
+    let sig = match op(&t, &Context::default()) {
+        Ok(sig) => sig,
+        Err(e) => return fails(e.to_string()),
+    };
+    match sig.params.into_iter().find(|p| p.role == Pos::Param(0)) {
         Some(p) if p.repr != *r => {
             GIVEN.with(|g| g.borrow_mut().push(name.into()));
             let given = repr(l, &p.repr);
@@ -595,6 +601,7 @@ fn walk_decls<'a>(
                 let from_js = l.enum_of(&path, cx, Flow::ToLang);
                 let boxed = match (&from_js, l.enum_of(&path, cx, Flow::ToJs)) {
                     (Ok(from_js), Ok(to_js)) if *from_js != to_js => enum_layout(l, &to_js),
+                    (Ok(_), Err(e)) => Json::obj().set("error", Json::str(e.to_string())).done(),
                     _ => Json::Null,
                 };
                 let layout = match from_js {
