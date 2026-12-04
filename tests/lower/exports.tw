@@ -7,14 +7,9 @@ class Request {}
 class Response {}
 
 interface Handler {
-  fetch(request: Request, env: Env): HandlerFetchKind throws;
+  fetch(request: Request, env: Env): Response | future<Response> throws;
   scheduled(time: f64) throws;
   queue(batch: arr<str>) throws;
-}
-
-enum HandlerFetchKind {
-  Response(Response);
-  Future(future<Response>);
 }
 
 export namespace default {

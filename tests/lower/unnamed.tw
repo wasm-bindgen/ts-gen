@@ -1,6 +1,5 @@
 // `Crypto.getRandomValues.T extends Int8Array | Uint8Array`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `pick.T extends Either`: only a class, interface or enum bounds a type parameter, so it is unbounded
-// `type EventListenerOrEventListenerObject`: `EventListener<EventType> | EventListenerObject<EventType>` is an enum for each use's type arguments, so the alias is not lowered
 ir 1;
 
 class Event {}
@@ -41,7 +40,7 @@ interface Document {
 
 interface WebSocket {
   addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any) throws;
-  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any, options: union WebSocketOptionsKind) throws;
+  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any, options: union bool | AddEventListenerOptions) throws;
 }
 
 interface AddEventListenerOptions {
@@ -76,38 +75,16 @@ class Search {
   all(query: str): future<SearchResponse>;
 }
 
-dispatch(event: union CloseEventOrEventOrMessageEvent): CloseEventOrMessageEvent throws;
+dispatch(event: union CloseEvent | Event | MessageEvent): CloseEvent | MessageEvent throws;
 
 class Unused {}
 
 pick<T>(x: T): T throws;
 
-enum CreateElementKind {
-  HTMLAnchorElement(HTMLAnchorElement);
-  HTMLDivElement(HTMLDivElement);
-}
-
-enum CloseEventOrEventOrMessageEvent {
-  CloseEvent(CloseEvent);
-  Event(Event);
-  MessageEvent(MessageEvent);
-}
-
-enum WebSocketOptionsKind {
-  Bool(bool);
-  AddEventListenerOptions(AddEventListenerOptions);
-}
-
 type EventListener<EventType = Event> = fn(EventType);
 
-enum CloseEventOrMessageEvent {
-  CloseEvent(CloseEvent);
-  MessageEvent(MessageEvent);
-}
+type Either = Unused | Event;
 
-enum Either {
-  Unused(Unused);
-  Event(Event);
-}
+type EventListenerOrEventListenerObject<EventType = Event> = EventListener<EventType> | EventListenerObject<EventType>;
 
 class Uint8Array {}

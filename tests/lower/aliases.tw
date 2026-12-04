@@ -1,11 +1,8 @@
 // `Tree`: recursive alias `Tree` reads as `Any`
-// `type Modes`: `("r" | "w")[]` takes an enum, which no use declares, so the alias is not lowered
-// `type Lonely`: `Point | string` takes the enum `Lonely`, which no use declares, so the alias is not lowered
-// `type OneOf`: `T | string` is an enum for each use's type arguments, so the alias is not lowered
 // `type Cond`: `conditional type` has no IR type, so the alias is not lowered
 // `type Never`: `never` holds no value, so the alias is not lowered
 // `type Nothing`: `void` holds no value, so the alias is not lowered
-// `type FlagMode`: another declaration has its name, so the alias is not lowered
+// `type PointErr`: another declaration has its name, so the alias is not lowered
 // `Spot`: `typeof Point` is the class the alias `Spot` names, so the value is not lowered
 ir 1;
 
@@ -43,13 +40,17 @@ on(h: Handler) throws;
 put(v: Value): arr<Value> throws;
 read(): ArrayBuffer throws;
 view(): ArrayBufferView throws;
-fields(): Record<FieldsKind> throws;
+fields(): Record<str | bool> throws;
+/// ## Errors
+///
+/// * `Point`
+locate() throws PointErr;
 
 interface Flag {
   @js(object)
   new();
-  get mode(): FlagMode;
-  set mode(value: FlagMode);
+  get mode(): "on" | "off";
+  set mode(value: "on" | "off");
 }
 
 @js(name = "Corner")
@@ -65,19 +66,10 @@ interface Corner2 {
 
 type Handler = fn(str);
 
-enum Value {
-  Str(str);
-  F64(f64);
-}
+type Value = str | f64;
 
-enum FieldsKind {
-  Str(str);
-  Bool(bool);
-}
-
-enum FlagMode {
-  @js("on") On;
-  @js("off") Off;
+enum PointErr extends err {
+  @js(Point) Point(Str);
 }
 
 type Id = str;
@@ -114,7 +106,15 @@ type Values = arr<Value>;
 
 type Bytes = buffer;
 
-type Fields = Record<FieldsKind>;
+type Fields = Record<str | bool>;
+
+type Modes = arr<"r" | "w">;
+
+type Lonely = Point | str;
+
+type OneOf<T> = T | str;
+
+type FlagMode = str;
 
 type Spot = Point;
 

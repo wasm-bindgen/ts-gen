@@ -20,10 +20,7 @@ interface Error {
 fail(reason: str): Error throws;
 
 namespace Intl {
-  enum LocalesArgument {
-    Str(str);
-    StrArray(arr<str>);
-  }
+  type LocalesArgument = str | arr<str>;
 }
 
 interface FormatSettings {
@@ -37,7 +34,7 @@ interface FormatSettings {
   set nullable(value: union Intl.LocalesArgument!);
 }
 
-display(style: Intl.NumberFormatOptionsCompactDisplay) throws;
+display(style: "long" | "short") throws;
 
 interface Store<Env = unit> {
   env(): Env throws;
@@ -45,18 +42,12 @@ interface Store<Env = unit> {
 
 store(s: Store<unit>): future<never>;
 describe(s: Symbol): str throws;
-keyOf(k: union KKind) throws;
+keyOf(k: union str | f64 | Symbol) throws;
 get tag(): Symbol;
 
 interface FormDataIterator<T> extends IteratorObject<T> {
   @js(symbol = iterator)
   iterator(): FormDataIterator<T> throws;
-}
-
-enum KKind {
-  Str(str);
-  F64(f64);
-  Symbol(Symbol);
 }
 
 class WeakRef<T> {}

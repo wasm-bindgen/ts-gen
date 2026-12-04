@@ -3,11 +3,7 @@
 // `Gone`: parameter `x` is `never`, so the overload is uncallable and isn't lowered
 ir 1;
 
-@js(name = "Unit")
-enum Unit_ {
-  @js("a") A;
-  @js("b") B;
-}
+type Unit_ = "a" | "b";
 
 module "m" {
   kept(x: str) throws;

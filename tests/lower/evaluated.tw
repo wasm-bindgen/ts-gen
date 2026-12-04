@@ -78,7 +78,7 @@ interface Box<T> {
 }
 
 unbox(): BoxQ2 throws;
-keys(): KeyOfBoxString throws;
+keys(): "p" | "q" throws;
 
 interface Scored {
   @js(object)
@@ -160,11 +160,6 @@ interface BoxQ2 {
   new();
   get w(): str;
   set w(value: str);
-}
-
-enum KeyOfBoxString {
-  @js("p") P;
-  @js("q") Q;
 }
 
 interface PartialScored {

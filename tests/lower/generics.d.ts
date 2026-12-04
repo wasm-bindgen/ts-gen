@@ -2,7 +2,7 @@
 
 // Generics: type parameters and subtype bounds stay, boxed where
 // they're arguments. A literal-only parameter stays generic, bounded `in`
-// the enums its instantiations pass.
+// the unions its instantiations pass.
 
 declare class Box<T> {
   constructor(value: T);
@@ -43,8 +43,8 @@ interface TimeOptions extends RoundingOptions<Exclude<TimeUnit, "hour">> {}
 declare function untilDate(options: RoundingOptions<DateUnit>): void;
 declare function untilTime(options: RoundingOptions<TimeUnit>): void;
 declare function untilAny(options: RoundingOptions<DateUnit | TimeUnit>): void;
-// A few literals as an argument are named for themselves, one alone too,
-// and a union's name follows its spelling.
+// A few literals as an argument are their union, and one alone is the
+// enum of it.
 declare function untilMonth(options: RoundingOptions<"year" | "month">): void;
 declare function untilHour(options: RoundingOptions<"hour">): void;
 declare function untilDay(options: RoundingOptions<"day" | TimeUnit>): void;
@@ -58,7 +58,7 @@ interface RoundToOptions<Units extends DateUnit | TimeUnit> extends RoundingOpti
 }
 declare function round(options: RoundToOptions<Exclude<DateUnit, "year">>): void;
 
-// An enum has no type parameters, so a union over them reads as `Any`.
+// A union may be over type parameters.
 interface Step<T> {
   readonly value: T;
 }
@@ -91,8 +91,7 @@ declare class Encoder extends Pipe<string, Uint8Array> {}
 interface Stepped<S extends "hour" | "minute"> extends RoundingOptions<S> {
   step?: S;
 }
-// Literals beside the parameter alone are an associated type too, named
-// within its family where another family's row differs.
+// Literals beside the parameter alone are an associated type too.
 interface Spanning<U extends "hour" | "week"> {
   smallestUnit?: U;
   largestUnit?: "auto" | U;

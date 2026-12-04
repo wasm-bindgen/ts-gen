@@ -11,9 +11,9 @@ interface D {
   set b(value: A);
 }
 
-media(type: NonNullableTextPlainOrABOrNull) throws;
-dotted(a: ExcludeBCOrDOrEE) throws;
-dashed(a: ExcludeBCOrDOrEE2) throws;
+media(type: "text/plain" | "a.b") throws;
+dotted(a: "b.c" | "d") throws;
+dashed(a: "b-c" | "d") throws;
 callback(): future<fn(...arr<PartialD>) -> A>;
 pair(a: future<(PartialD, str)>) throws;
 
@@ -23,15 +23,10 @@ interface HelloWorldBinding {
 }
 
 namespace N {
-  media(type: NonNullableImagePngOrCDOrNull) throws;
+  media(type: "image/png" | "c.d") throws;
 
   interface Binding {
     get(): future<PromiseValueStringAtNumber>;
-  }
-
-  enum NonNullableImagePngOrCDOrNull {
-    @js("image/png") "Image/png";
-    @js("c.d") "C.d";
   }
 
   interface PromiseValueStringAtNumber {
@@ -42,21 +37,6 @@ namespace N {
     get at(): f64?;
     set at(value: f64);
   }
-}
-
-enum NonNullableTextPlainOrABOrNull {
-  @js("text/plain") "Text/plain";
-  @js("a.b") "A.b";
-}
-
-enum ExcludeBCOrDOrEE {
-  @js("b.c") "B.c";
-  @js("d") D;
-}
-
-enum ExcludeBCOrDOrEE2 {
-  @js("b-c") BC;
-  @js("d") D;
 }
 
 interface PartialD {
@@ -78,12 +58,7 @@ interface PromiseValueStringMsNumber {
 }
 
 module "m" {
-  media(type: NonNullableVideoMp4OrEFOrNull) throws;
-
-  enum NonNullableVideoMp4OrEFOrNull {
-    @js("video/mp4") "Video/mp4";
-    @js("e.f") "E.f";
-  }
+  media(type: "video/mp4" | "e.f") throws;
 
   export { media };
 }

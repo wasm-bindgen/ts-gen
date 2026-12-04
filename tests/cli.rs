@@ -93,11 +93,11 @@ fn ir_warnings() {
         .arg(d.join("api.d.ts"))
         .output()
         .unwrap();
-    assert!(stdout(&out).contains("pet(): CatOrDog throws;"));
+    assert!(stdout(&out).contains("pet(): Cat | Dog throws;"));
     let warned = String::from_utf8_lossy(&out.stderr);
     assert!(
         warned.contains(
-            "[ts-gen] ir: `pet()`: the result reads `CatOrDog`, whose arms `Cat` and `Dog` can't be told apart (an object): each reads as `Cat`"
+            "[ts-gen] ir: `pet()`: the result reads `Cat | Dog`, whose arms `Cat` and `Dog` can't be told apart (an object): each reads as `Cat`"
         ),
         "{warned}"
     );

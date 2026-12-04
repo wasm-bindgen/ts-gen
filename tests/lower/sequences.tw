@@ -51,10 +51,7 @@ interface Uniforms {
   set bias(value: f32[]);
 }
 
-enum Float32List {
-  Float32Array(Float32Array);
-  F64Array(arr<f64>);
-}
+type Float32List = Float32Array | arr<f64>;
 
 class Uint8Array {}
 

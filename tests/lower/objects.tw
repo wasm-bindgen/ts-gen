@@ -1,8 +1,8 @@
 // `Streaming.Stream`: the literal type `true` widens to `bool`
 // `Board.None`: `Outline & Label` reads as `Outline` alone
 // `Board.Label`: `Label & Circle` reads as `Label` alone
-// `Headers2#get:"x-custom-cost"()`: the result reads `XCustomCostKind`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
-// `PartialHeaders2#get:"x-custom-cost"()`: the result reads `XCustomCostKind`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
+// `Headers2#get:"x-custom-cost"()`: the result reads `Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
+// `PartialHeaders2#get:"x-custom-cost"()`: the result reads `Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
 ir 1;
 
 interface Upload {
@@ -26,15 +26,9 @@ interface Slot<T> {
   set inner(value: SlotInner<T>);
 }
 
-enum FilterOp {
-  @js("$eq") $eq;
-  @js("$ne") $ne;
-}
+type FilterOp = "$eq" | "$ne";
 
-enum CollectionOp {
-  @js("$in") $in;
-  @js("$nin") $nin;
-}
+type CollectionOp = "$in" | "$nin";
 
 interface Canvas {
   filter(filter: Filter) throws;
@@ -61,7 +55,7 @@ interface Streaming {
 interface Headers2 {
   @js(object)
   new();
-  get "x-custom-cost"(): XCustomCostKind;
+  get "x-custom-cost"(): Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str;
   set "x-custom-cost"(value: Headers2XCustomCostPerToken);
   set "x-custom-cost"(value: Headers2XCustomCostTotal);
   set "x-custom-cost"(value: str);
@@ -200,34 +194,17 @@ interface Headers2XCustomCostTotal {
 interface PartialHeaders2 {
   @js(object)
   new();
-  get "x-custom-cost"(): XCustomCostKind?;
+  get "x-custom-cost"(): (Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str)?;
   set "x-custom-cost"(value: Headers2XCustomCostPerToken);
   set "x-custom-cost"(value: Headers2XCustomCostTotal);
   set "x-custom-cost"(value: str);
 }
 
-enum Filter {
-  Str(str);
-  FilterOpMap(FilterOpMap);
-  CollectionOpMap(CollectionOpMap);
-}
+type Filter = str | FilterOpMap | CollectionOpMap;
 
-enum Shape {
-  Str(str);
-  ShapeObject(ShapeObject);
-}
+type Shape = str | ShapeObject;
 
-enum Border {
-  F64(f64);
-  BorderColor(BorderColor);
-  BorderTop(BorderTop);
-}
-
-enum XCustomCostKind {
-  Headers2XCustomCostPerToken(Headers2XCustomCostPerToken);
-  Headers2XCustomCostTotal(Headers2XCustomCostTotal);
-  Str(str);
-}
+type Border = f64 | BorderColor | BorderTop;
 
 type Listing = arr<ListingItem>;
 

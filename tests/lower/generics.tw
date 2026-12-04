@@ -1,10 +1,9 @@
-// `Stepper.Next`: a union over type parameters (Step<T> | Done<R>) reads as `Any`
 // `View.New`: the constructor's own type parameter `S` reads as `Store`
 // `View.New`: the constructor's own type parameter `T` reads as `Any`
 // `first.T extends Signal[]`: only a class, interface or enum bounds a type parameter, so it is unbounded
 // `Amount`: the literal type ``${number} ${T}`` widens to `str`
-// `type EventListenerOrEventListenerObject`: `EventListener<E> | EventListenerObject<E>` is an enum for each use's type arguments, so the alias is not lowered
 // `--bound Crate.T` names no type parameter, so it is unused
+// `Stepper#next()`: the result reads `Step<T> | Done<R>`, whose arms `Step` and `Done` can't be told apart (an object): each reads as `Step`
 ir 1;
 
 class Box<T in (Str, f64)> {
@@ -21,46 +20,18 @@ biggest<S: Shape>(shapes: arr<S>): S throws;
 wrap(n: f64): Box<F64> throws;
 strings(): Box<Arr<str>> throws;
 
-enum DateUnit {
-  @js("year") Year;
-  @js("month") Month;
-  @js("day") Day;
-}
+type DateUnit = "year" | "month" | "day";
 
-enum TimeUnit {
-  @js("hour") Hour = 4;
-  @js("minute") Minute;
-  @js("second") Second;
-}
+type TimeUnit = "hour" | "minute" | "second";
 
-enum Plural {
-  @js("years") Years;
-  @js("months") Months;
-  @js("days") Days;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
+type Plural = "years" | "months" | "days" | "hours" | "minutes" | "seconds";
 
-enum Pluralize {
-  @js("year") Year;
-  @js("month") Month;
-  @js("day") Day;
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("years") Years;
-  @js("months") Months;
-  @js("days") Days;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
+type Pluralize = "year" | "month" | "day" | "hour" | "minute" | "second" | "years" | "months" | "days" | "hours" | "minutes" | "seconds";
 
-interface RoundingOptions<Units in (DateUnitOrTimeUnit, ExcludeTimeUnitHour, DateUnit, TimeUnit, YearOrMonth, Hour, DayOrTimeUnit, MonthOrDay, HourOrMinute)> {
-  type PluralUnits = match Units { DateUnitOrTimeUnit => Plural, ExcludeTimeUnitHour => PluralExcludeTimeUnitHour, DateUnit => PluralDateUnit, TimeUnit => PluralTimeUnit, YearOrMonth => PluralYearOrMonth, Hour => PluralHour, DayOrTimeUnit => PluralDayOrTimeUnit, MonthOrDay => PluralMonthOrDay, HourOrMinute => PluralHourOrMinute };
-  type PluralizeUnits = match Units { DateUnitOrTimeUnit => Pluralize, ExcludeTimeUnitHour => PluralizeExcludeTimeUnitHour, DateUnit => PluralizeDateUnit, TimeUnit => PluralizeTimeUnit, YearOrMonth => PluralizeYearOrMonth, Hour => PluralizeHour, DayOrTimeUnit => PluralizeDayOrTimeUnit, MonthOrDay => PluralizeMonthOrDay, HourOrMinute => PluralizeHourOrMinute };
-  type LargestUnit = match Units { DateUnitOrTimeUnit => LargestUnitDateUnitOrTimeUnit, ExcludeTimeUnitHour => LargestUnitExcludeTimeUnitHour, DateUnit => LargestUnitDateUnit, TimeUnit => LargestUnitTimeUnit, YearOrMonth => LargestUnitYearOrMonth, Hour => LargestUnitHour, DayOrTimeUnit => LargestUnitDayOrTimeUnit, MonthOrDay => LargestUnitMonthOrDay, HourOrMinute => LargestUnitHourOrMinute };
+interface RoundingOptions<Units in (DateUnit | TimeUnit, "minute" | "second", DateUnit, TimeUnit, "year" | "month", Hour, TimeUnit | "day", "month" | "day", "hour" | "minute")> {
+  type PluralUnits = match Units { DateUnit | TimeUnit => "years" | "months" | "days" | "hours" | "minutes" | "seconds", "minute" | "second" => "minutes" | "seconds", DateUnit => "years" | "months" | "days", TimeUnit => "hours" | "minutes" | "seconds", "year" | "month" => "years" | "months", Hour => Hours, TimeUnit | "day" => "days" | "hours" | "minutes" | "seconds", "month" | "day" => "months" | "days", "hour" | "minute" => "hours" | "minutes" };
+  type PluralizeUnits = match Units { DateUnit | TimeUnit => "year" | "month" | "day" | "hour" | "minute" | "second" | "years" | "months" | "days" | "hours" | "minutes" | "seconds", "minute" | "second" => "minute" | "second" | "minutes" | "seconds", DateUnit => "year" | "month" | "day" | "years" | "months" | "days", TimeUnit => "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", "year" | "month" => "year" | "month" | "years" | "months", Hour => "hour" | "hours", TimeUnit | "day" => "day" | "hour" | "minute" | "second" | "days" | "hours" | "minutes" | "seconds", "month" | "day" => "month" | "day" | "months" | "days", "hour" | "minute" => "hour" | "minute" | "hours" | "minutes" };
+  type LargestUnit = match Units { DateUnit | TimeUnit => "auto" | "year" | "month" | "day" | "hour" | "minute" | "second" | "years" | "months" | "days" | "hours" | "minutes" | "seconds", "minute" | "second" => "auto" | "minute" | "second" | "minutes" | "seconds", DateUnit => "auto" | "year" | "month" | "day" | "years" | "months" | "days", TimeUnit => "auto" | "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", "year" | "month" => "auto" | "year" | "month" | "years" | "months", Hour => "auto" | "hour" | "hours", TimeUnit | "day" => "auto" | "day" | "hour" | "minute" | "second" | "days" | "hours" | "minutes" | "seconds", "month" | "day" => "auto" | "month" | "day" | "months" | "days", "hour" | "minute" => "auto" | "hour" | "minute" | "hours" | "minutes" };
   @js(object)
   new();
   get amount(): str?;
@@ -75,36 +46,33 @@ interface RoundingOptions<Units in (DateUnitOrTimeUnit, ExcludeTimeUnitHour, Dat
   set largestUnit(value: LargestUnit);
 }
 
-interface TimeOptions extends RoundingOptions<ExcludeTimeUnitHour> {
+interface TimeOptions extends RoundingOptions<"minute" | "second"> {
   @js(object)
   new();
 }
 
 untilDate(options: RoundingOptions<DateUnit>) throws;
 untilTime(options: RoundingOptions<TimeUnit>) throws;
-untilAny(options: RoundingOptions<DateUnitOrTimeUnit>) throws;
-untilMonth(options: RoundingOptions<YearOrMonth>) throws;
+untilAny(options: RoundingOptions<DateUnit | TimeUnit>) throws;
+untilMonth(options: RoundingOptions<"year" | "month">) throws;
 untilHour(options: RoundingOptions<Hour>) throws;
-untilDay(options: RoundingOptions<DayOrTimeUnit>) throws;
+untilDay(options: RoundingOptions<TimeUnit | "day">) throws;
 
 namespace Intl {
-  enum LocalesArgument {
-    Str(str);
-    StrArray(arr<str>);
-  }
+  type LocalesArgument = str | arr<str>;
 }
 
 format(): str throws;
 format(locales: union Intl.LocalesArgument): str throws;
 
-interface RoundToOptions<Units in (DateUnitOrTimeUnit, MonthOrDay)> extends RoundingOptions<Units> {
+interface RoundToOptions<Units in (DateUnit | TimeUnit, "month" | "day")> extends RoundingOptions<Units> {
   @js(object)
   new();
   get smallestUnit(): Units;
   set smallestUnit(value: Units);
 }
 
-round(options: RoundToOptions<MonthOrDay>) throws;
+round(options: RoundToOptions<"month" | "day">) throws;
 
 interface Step<T> {
   @js(object)
@@ -119,7 +87,7 @@ interface Done<R> {
 }
 
 interface Stepper<T, R> {
-  next(): Any throws;
+  next(): Step<T> | Done<R> throws;
 }
 
 class Store {}
@@ -136,15 +104,15 @@ class Pipe<I = Any, O = Any> {
 
 class Encoder extends Pipe<Str, Uint8Array> {}
 
-interface Stepped<S in (HourOrMinute)> extends RoundingOptions<S> {
+interface Stepped<S in ("hour" | "minute")> extends RoundingOptions<S> {
   @js(object)
   new();
   get step(): S?;
   set step(value: S);
 }
 
-interface Spanning<U in (HourOrWeek, Hour)> {
-  type LargestUnit = match U { HourOrWeek => LargestUnitHourOrWeek, Hour => SpanningLargestUnitHour };
+interface Spanning<U in ("hour" | "week", Hour)> {
+  type LargestUnit = match U { "hour" | "week" => "auto" | "hour" | "week", Hour => "auto" | "hour" };
   @js(object)
   new();
   get smallestUnit(): U?;
@@ -153,7 +121,7 @@ interface Spanning<U in (HourOrWeek, Hour)> {
   set largestUnit(value: LargestUnit);
 }
 
-step(options: Stepped<HourOrMinute>, span: Spanning<HourOrWeek>) throws;
+step(options: Stepped<"hour" | "minute">, span: Spanning<"hour" | "week">) throws;
 spanHour(span: Spanning<Hour>) throws;
 
 class Gauge {
@@ -262,7 +230,7 @@ interface Sizes {
 class Ai {
   run<Name in keyof AiModelList>(model: Name, inputs: AiModelList[Name]["inputs"]): future<AiModelList[Name]["postProcessedOutputs"]>;
   size<K in keyof Sizes>(key: K): Sizes[K] throws;
-  sizes(): F64OrStr throws;
+  sizes(): f64 | str throws;
 }
 
 interface TextModelInputs {
@@ -293,266 +261,19 @@ interface ImageModelPostProcessedOutputs {
   set label(value: str);
 }
 
-enum DateUnitOrTimeUnit extends DateUnit, TimeUnit {}
-
-enum ExcludeTimeUnitHour {
-  @js("minute") Minute;
-  @js("second") Second;
-}
-
-enum YearOrMonth {
-  @js("year") Year;
-  @js("month") Month;
-}
-
 enum Hour {
   @js("hour") Hour;
 }
 
-enum DayOrTimeUnit extends TimeUnit {
-  @js("day") Day;
-}
-
-enum MonthOrDay {
-  @js("month") Month;
-  @js("day") Day;
-}
-
-enum HourOrMinute {
-  @js("hour") Hour;
-  @js("minute") Minute;
-}
-
-enum HourOrWeek {
-  @js("hour") Hour;
-  @js("week") Week;
-}
-
-enum SignalOrHalt {
-  Signal(Signal);
-  Halt(Halt);
-}
-
 type EventListener<E = Event> = fn(E);
 
-enum EventListenerOrEventListenerObject {
-  EventListener(EventListener<Event>);
-  EventListenerObject(EventListenerObject<Event>);
-}
-
-enum MessageEventOrCloseEvent {
-  MessageEvent(MessageEvent);
-  CloseEvent(CloseEvent);
-}
-
-enum F64OrStr {
-  F64(f64);
-  Str(str);
-}
-
-enum PluralExcludeTimeUnitHour {
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum PluralDateUnit {
-  @js("years") Years;
-  @js("months") Months;
-  @js("days") Days;
-}
-
-enum PluralTimeUnit {
+enum Hours {
   @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum PluralYearOrMonth {
-  @js("years") Years;
-  @js("months") Months;
-}
-
-enum PluralHour {
-  @js("hours") Hours;
-}
-
-enum PluralDayOrTimeUnit {
-  @js("days") Days;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum PluralMonthOrDay {
-  @js("months") Months;
-  @js("days") Days;
-}
-
-enum PluralHourOrMinute {
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-}
-
-enum PluralizeExcludeTimeUnitHour {
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum PluralizeDateUnit {
-  @js("year") Year;
-  @js("month") Month;
-  @js("day") Day;
-  @js("years") Years;
-  @js("months") Months;
-  @js("days") Days;
-}
-
-enum PluralizeTimeUnit {
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum PluralizeYearOrMonth {
-  @js("year") Year;
-  @js("month") Month;
-  @js("years") Years;
-  @js("months") Months;
-}
-
-enum PluralizeHour {
-  @js("hour") Hour;
-  @js("hours") Hours;
-}
-
-enum PluralizeDayOrTimeUnit {
-  @js("day") Day;
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("days") Days;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum PluralizeMonthOrDay {
-  @js("month") Month;
-  @js("day") Day;
-  @js("months") Months;
-  @js("days") Days;
-}
-
-enum PluralizeHourOrMinute {
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-}
-
-enum LargestUnitDateUnitOrTimeUnit {
-  @js("auto") Auto;
-  @js("year") Year;
-  @js("month") Month;
-  @js("day") Day;
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("years") Years;
-  @js("months") Months;
-  @js("days") Days;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum LargestUnitExcludeTimeUnitHour {
-  @js("auto") Auto;
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum LargestUnitDateUnit {
-  @js("auto") Auto;
-  @js("year") Year;
-  @js("month") Month;
-  @js("day") Day;
-  @js("years") Years;
-  @js("months") Months;
-  @js("days") Days;
-}
-
-enum LargestUnitTimeUnit {
-  @js("auto") Auto;
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum LargestUnitYearOrMonth {
-  @js("auto") Auto;
-  @js("year") Year;
-  @js("month") Month;
-  @js("years") Years;
-  @js("months") Months;
-}
-
-enum LargestUnitHour {
-  @js("auto") Auto;
-  @js("hour") Hour;
-  @js("hours") Hours;
-}
-
-enum LargestUnitDayOrTimeUnit {
-  @js("auto") Auto;
-  @js("day") Day;
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("second") Second;
-  @js("days") Days;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-  @js("seconds") Seconds;
-}
-
-enum LargestUnitMonthOrDay {
-  @js("auto") Auto;
-  @js("month") Month;
-  @js("day") Day;
-  @js("months") Months;
-  @js("days") Days;
-}
-
-enum LargestUnitHourOrMinute {
-  @js("auto") Auto;
-  @js("hour") Hour;
-  @js("minute") Minute;
-  @js("hours") Hours;
-  @js("minutes") Minutes;
-}
-
-enum LargestUnitHourOrWeek {
-  @js("auto") Auto;
-  @js("hour") Hour;
-  @js("week") Week;
-}
-
-enum SpanningLargestUnitHour {
-  @js("auto") Auto;
-  @js("hour") Hour;
 }
 
 type Amount<T> = str;
+
+type EventListenerOrEventListenerObject<E = Event> = EventListener<E> | EventListenerObject<E>;
 
 interface Record<V> {
   @js(index)

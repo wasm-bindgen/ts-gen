@@ -1,5 +1,3 @@
-// `type CfProperties`: `Incoming | Outgoing` takes the enum `CfProperties`, which no use declares, so the alias is not lowered
-// `type RequestInfo`: `Request<Meta, Cf> | string` is an enum for each use's type arguments, so the alias is not lowered
 ir 1;
 
 class Response {
@@ -95,10 +93,9 @@ enum TypeErr {
   @fallback Error(Str);
 }
 
-enum RequestInfo {
-  Request(Request<Any, Incoming>);
-  Str(str);
-}
+type RequestInfo<Meta = Any, Cf = Incoming> = Request<Meta, Cf> | str;
+
+type CfProperties = Incoming | Outgoing;
 
 class Uint8Array {}
 

@@ -1,8 +1,7 @@
 // A type named for the reference it's written as is named by that
-// reference's words: a literal's, which the characters no identifier holds
-// separate, and those of the text of a type with no spelling of its own.
-// It is declared beside its use, in a namespace or a module too, and two
-// spellings of the same words are numbered.
+// reference's words: those of the text of a type with no spelling of its
+// own. It is declared beside its use, in a namespace or a module too. A
+// union a utility leaves has no name: it's written where it's used.
 
 declare class A {}
 interface D {

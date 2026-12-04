@@ -19,15 +19,16 @@ interface Error {
 
 declare function fail(reason: string): Error;
 
-// A lib union alias read beside `undefined` or `null` is its enum, as it is
-// alone.
+// The builtin union alias read beside `undefined` or `null` is the alias,
+// as it is alone, declared where it's named.
 interface FormatSettings {
   locales?: Intl.LocalesArgument;
   required: Intl.LocalesArgument;
   nullable: Intl.LocalesArgument | null;
 }
 
-// A literal set a lib enum holds exactly is that enum.
+// A literal set written in place is its own union, whatever alias of a
+// lib holds the same literals.
 declare function display(style: "long" | "short"): void;
 
 // Type parameter defaults carry over; an `undefined` argument is `unit`.

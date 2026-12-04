@@ -3,9 +3,7 @@
 // Modules: each ambient module is a block whose export list names
 // its value declarations; types reach across blocks by their spec; a
 // block's local declaration beside another's export keeps its own name.
-// An inline union of types every block reads alike is the root's, one enum
-// for all of them, and spelled by its arms when more than one use shares
-// it.
+// An inline union is written in each block that uses it.
 
 declare module "store" {
   export interface Entry {
