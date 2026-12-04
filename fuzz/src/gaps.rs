@@ -106,7 +106,11 @@ gaps! {
         ["lower-siblings"];
     NullishReach: [293, 315], "`@tw-nullish` out of reach",
         ["lower-siblings"];
+    SideEvaluated: [0], "A side file's member of an evaluated type",
+        ["lower-siblings"];
     RustSkips: [295, 296, 297, 298, 299, 300, 320], "A binding the Rust generator skips",
+        ["rust-total"];
+    RustSetterSkip: [353], "A setter the Rust generator skips",
         ["rust-total"];
     RustAliasFromParse: [301], "An alias the Rust generator declares from the parse",
         ["rust-siblings", "rust-total"];
@@ -421,6 +425,14 @@ pub(crate) fn respelled(keys: &Keys<'_>, cx: &Context<'_>, t: &Type) -> bool {
     found
 }
 
+/// #0: whether `lower-siblings` takes `--annotate`'s refusal of a side
+/// file, by its `errors`: each of a declaration the side file doesn't
+/// write, which its parse names for an evaluated type of a member's.
+pub(crate) fn side_refused(errors: &[String]) -> bool {
+    let shape = "`…`: only classes, interfaces and functions can be annotated…";
+    open(Gap::SideEvaluated) && errors.iter().all(|e| shaped(shape, e))
+}
+
 fn rust(g: &Dts) -> bool {
     g.target == For::Rust
 }
@@ -542,6 +554,8 @@ pub(crate) struct Siblings {
     /// The members that nest the type.
     pub(crate) nested: bool,
     pub(crate) later: bool,
+    /// The `later` members through `type SP = Promise<T>`.
+    pub(crate) later_s: bool,
     pub(crate) nn: bool,
     pub(crate) nul: bool,
     pub(crate) nul_s: bool,
@@ -564,6 +578,11 @@ impl Siblings {
 
         // #316, #317: no `_s` member for a type an alias is promoted for.
         let promoted = promoted(g, t) && open(Gap::PromotedAlias);
+
+        // And no `later` member through `SP` for a `Promise` of a type
+        // that is evaluated, an alias of which is promoted too.
+        let promise = Ty::apply("Promise", t.clone());
+        let promised = self::promoted(g, &promise) && open(Gap::PromotedAlias);
 
         // #312: no `_g` member for `any` or `unknown`, which an empty
         // beside a generic alias marks, and none for an `undefined` where
@@ -599,12 +618,14 @@ impl Siblings {
         let aliases = !literal && !promoted && !never;
         let generic = !literal && !empty && !top;
         let nested = !literal && !empty;
+        let later = nested && !unread;
         Siblings {
             aliased: aliases && !unread,
             generic,
             generic_last: generic && !undefined,
             nested,
-            later: nested && !unread,
+            later,
+            later_s: later && !promised,
             nn: !empty && !alias_with_empty,
             nul: !null_out_of_reach,
             nul_s: aliases && !null_inside,
@@ -707,7 +728,12 @@ pub(crate) fn required(g: &Dts) -> bool {
 /// #295 to #300, #320: for Rust, an overload's parameter of type `ty` has
 /// no empty.
 pub(crate) fn param_unread(g: &Dts, ty: &Ty) -> bool {
-    rust(g) && g.overloaded && g.any(ty, &|t| t.is_empty()) && open(Gap::RustSkips)
+    // An optional property's `undefined` is one, where it's indexed.
+    let empty = |t: &Ty| {
+        let arms = g.arms(t);
+        arms.null || arms.undefined
+    };
+    rust(g) && g.overloaded && g.any(ty, &empty) && open(Gap::RustSkips)
 }
 
 /// #295 to #300, #320: for Rust, no rest after a parameter of `params`
@@ -732,6 +758,16 @@ pub(crate) fn own_class(g: &Dts, name: &str) -> bool {
 /// `unknown`, the type its getter gives.
 pub(crate) fn setter_takes_no_empty(g: &Dts, get: &Ty) -> bool {
     rust(g) && g.arms(get).top() && open(Gap::RustSkips)
+}
+
+/// #353: for Rust, whether no setter takes `ty`: both empties, over a
+/// tuple that holds a type with both, which skips the setter.
+pub(crate) fn setter_unread(g: &Dts, ty: &Ty) -> bool {
+    let holds_both = |t: &Ty| match t {
+        Ty::Tuple(fields) => fields.iter().any(|f| g.any(f, &|t| has_both(g, t))),
+        _ => false,
+    };
+    rust(g) && has_both(g, ty) && g.any(ty, &holds_both) && open(Gap::RustSetterSkip)
 }
 
 /// The shapes of `tests/smoke.rs` that no text for Rust has. #295 to

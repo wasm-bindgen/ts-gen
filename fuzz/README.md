@@ -22,9 +22,9 @@ change for four minutes.
 | oracle | checks |
 |---|---|
 | `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal |
-| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and CONVENTIONS.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish` |
+| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and CONVENTIONS.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; and a member returning a `Promise` rejects and throws as its `@throws` and `@tw-rejects` say (§16), written on it or in an `--annotate` side file |
 | `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono --fallible`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR |
-| `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
+| `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument; a member binds under `@tw-rejects` as under the `@throws` of the same types |
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
 | `text-reparse` | edited text parses or is an error, and what parses prints to text that parses back equal |
 | `validate-total` | validating any IR the grammar writes gives a verdict |
@@ -130,7 +130,8 @@ each case run, to read or to run by hand.
 
 `gen::dts` writes small `.d.ts` texts, the producer's input and through
 it the Rust generator's, over the declarations and types whose lowering
-turns on `null` and `undefined` (§9): classes, class-like and dictionary
+turns on `null` and `undefined` (§9), and the tags that say how a call
+fails (§16): classes, class-like and dictionary
 interfaces, functions, variables, aliases, generic ones too, and
 namespaces; properties that are `readonly` or optional, accessors,
 methods with optional and rest parameters, optional methods, statics,
@@ -139,6 +140,15 @@ constructors and overloads; and, as their types, the primitives, `any`,
 union with `null`, `undefined` or both, string literals and their
 unions, arrays, tuples, `Promise`, `Record`, `Map`, function types,
 aliases, `NonNullable`, `Exclude`, `Partial` and an indexed access.
+A function, a method, a property, an accessor, a variable and a
+constructor has a doc comment at times: `@tw-nullish`, or `@throws`,
+`@tw-rejects` or both, each of `never`, `TypeError`, `Error`, an error
+class the text declares, a class that isn't an error, a name nothing
+declares, a union, a `{@link}`, several lines, and a line that names no
+type. One method or function in four returns a `Promise` of its result,
+so the tags are over a result that is a `Promise` and one that isn't. A
+tag is chosen by a draw the text makes without it, its doc comment's or
+the one of its member's kind, so it shifts no other byte.
 Every text is one TypeScript accepts: a name is declared before it's
 read, and `void` and `never` are results. `file` writes a few
 declarations, and `siblings` writes one type `T` in each position the
@@ -146,7 +156,16 @@ spec reads alike, as the members of one class: before another parameter,
 last, optional, a result, a property, each with `null`, `undefined` and
 both, through `type S = T` and `type G<X> = X`, nested in an array, a
 tuple, a `Promise`, a type argument and a function type, under
-`NonNullable` and under `@tw-nullish`. The oracles state each relation
+`NonNullable` and under `@tw-nullish`. `later`, which returns
+`Promise<T>`, is written under each row of CONVENTIONS.md's table of
+`@throws` and `@tw-rejects`, for two error types `E` and `X`, written out
+and through `type SP = Promise<T>`, and in each form a tag takes: a
+union, `never | E`, two lines, and a line that names no type.
+`@tw-rejects` is written where it's ignored too: on a property, and on a
+method that returns `T` or nothing. `sided` gives the text again
+without these tags, or without the `@throws` or the `@tw-rejects` of
+them, and the side file that has what it's without: `Sib` with only the
+members that had one. The oracles state each relation
 from the spec's words and compare what the producer, or the Rust
 generator, made of the two members; a type is compared as its shape, so
 an enum or a dictionary the producer names for where it's written is the
@@ -547,6 +566,21 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   }
   ```
 
+* **A side file's member of an evaluated type**
+  ([#0](https://github.com/wasm-bindgen/ts-gen/issues/0)).
+  `lower-siblings` takes `--annotate`'s refusal of its side file. A side
+  file re-declares the members it tags, and its tags are applied by
+  declaration name and member name (CONVENTIONS.md), but its parse
+  declares a type for a member's `NonNullable` or `Exclude`, which
+  `--annotate` takes for a declaration the side file wrote:
+
+  ```ts
+  declare class C { m(): NonNullable<"a" | "b">; }
+  // the side file:
+  declare class C { /** @throws {never} */ m(): NonNullable<"a" | "b">; }
+  // "`NonNullableAOrB`: only classes, interfaces and functions can be annotated"
+  ```
+
 * **A binding the Rust generator skips**
   ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "the IR doesn't state the
   parse's reading; skipped". For Rust, `gen::dts` writes none of these in
@@ -586,6 +620,21 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   declare function w(a: Record<string, any>): A; declare function w(a: object): A;
   // and, with `--experimental-generic-mono --fallible` alone:
   declare function y(): () => Map<string, "a" | "b">;
+  ```
+
+* **A setter the Rust generator skips**
+  ([#353](https://github.com/wasm-bindgen/ts-gen/issues/353)):
+  "the IR doesn't state the parse's reading; skipped". For Rust,
+  `gen::dts` gives a property that has a setter no type with both
+  empties over a tuple that holds a type with both. A setter takes its
+  property's type less `undefined` (CONVENTIONS.md, Writes):
+
+  ```ts
+  declare class C {
+    p: [A | null | undefined] | null | undefined;    // `set p(value: (A?,)!)`, skipped
+    q: [A | null] | null | undefined;                // `set_q(&ArrayTuple<(JsNullable<A>)>)`, `set_q_with_null()`
+    r: (A | null | undefined)[] | null | undefined;  // `set_r(&[JsOption<A>])`, `set_r_with_null()`
+  }
   ```
 
 * **An alias the Rust generator declares from the parse**

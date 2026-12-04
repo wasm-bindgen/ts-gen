@@ -461,6 +461,21 @@ mod front {
         "Partial<",
         "[\"",
         "/** @tw-nullish */",
+        "): Promise<",
+        "/** @throws {never} */",
+        "/** @tw-rejects {never} */",
+        " * @throws {",
+        " * @tw-rejects {",
+        "{TypeError}",
+        "{Error}",
+        "{@link Fault}",
+        "{Missing}",
+        "{never | RangeError}",
+        "{string} a message",
+        "@tw-rejects when it fails",
+        "declare class Fault extends Error {}",
+        "*/ constructor(",
+        "*/ get p",
     ];
 
     fn texts(target: For, write: fn(&mut Source, For) -> String) -> Vec<String> {
@@ -490,11 +505,41 @@ mod front {
         let (default, strict) = (For::Ir { strict: false }, For::Ir { strict: true });
         for target in [default, strict, For::Rust] {
             let texts = texts(target, dts::siblings);
-            for member in ["lead_s(", "res_g(", "later(", "nn(", "nul("] {
+            let members = [
+                "lead_s(",
+                "res_g(",
+                "later(",
+                "nn(",
+                "nul(",
+                "later_tx_re(",
+                "later_tn_s(",
+            ];
+            for member in members {
                 let written = texts.iter().filter(|t| t.contains(member)).count();
                 let most = written > texts.len() / 3;
                 assert!(most, "`{member}` is in {written} texts");
             }
+        }
+    }
+
+    /// A side file has the tags its text is without, and no other: all
+    /// of them, the `@tw-rejects` or the `@throws`, each for some texts.
+    #[test]
+    fn side_files_take_the_tags() {
+        let mut taken = std::collections::BTreeSet::new();
+        for seed in 0..200 {
+            let bytes = seed_bytes(seed);
+            let sided = dts::sided(&mut Source::new(&bytes), For::Ir { strict: false });
+            let tags = |text: &str| ["@throws", "@tw-rejects"].map(|tag| text.matches(tag).count());
+            let (inline, side) = (tags(&sided.inline), tags(&sided.side));
+            let plain = tags(&sided.plain);
+            for tag in 0..2 {
+                assert_eq!(inline[tag], plain[tag] + side[tag], "seed {seed}");
+            }
+            taken.insert(side.map(|n| n > 0));
+        }
+        for tags in [[false, true], [true, false], [true, true]] {
+            assert!(taken.contains(&tags), "no side file has {tags:?}");
         }
     }
 
