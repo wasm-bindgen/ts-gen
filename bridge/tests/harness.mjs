@@ -1,5 +1,6 @@
 // Test helpers over a language module built from tests/runtime.wat.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 
 export { assert };
 
@@ -25,6 +26,15 @@ export async function bridge() {
 let copies = 0;
 export function another() {
   return import(`./bridge.js?${++copies}`);
+}
+
+// A twin's `twin.json` (bridge.rs): each union's spelling, with the name of
+// the enum the test was written over.
+const renames = fs.existsSync("twin.json") ? JSON.parse(fs.readFileSync("twin.json", "utf8")) : [];
+const renamed = (s) => renames.reduce((s, [from, to]) => s.replaceAll(from, to), s);
+
+export function throwsType(f, re) {
+  assert.throws(f, (e) => e instanceof TypeError && (!re || re.test(renamed(e.message))));
 }
 
 // `names` maps renamed protocol exports (`{ "tw:free": "__free" }`). The
@@ -61,7 +71,7 @@ export function lang(instance, names = {}, live = tableLive) {
       return [arm, index ? ex["test:put"](m) : m];
     },
     call(key, ...args) {
-      const f = ex["call:" + key];
+      const f = ex["call:" + key] ?? ex[Object.keys(ex).find((k) => renamed(k) === "call:" + key)];
       if (!f) throw new Error(`no forwarder for ${key}`);
       return f(...args);
     },
@@ -114,9 +124,7 @@ export function lang(instance, names = {}, live = tableLive) {
       assert.deepEqual(L.live(), before);
       return r;
     },
-    throwsType(f, re) {
-      assert.throws(f, (e) => e instanceof TypeError && (!re || re.test(e.message)));
-    },
+    throwsType,
   };
   return L;
 }

@@ -1,4 +1,4 @@
-import { assert, bridge } from "./harness.mjs";
+import { assert, bridge, throwsType } from "./harness.mjs";
 
 class Request {}
 class ReadableStream {}
@@ -59,7 +59,7 @@ const roundTrip = (n, v, ...rest) => {
 };
 const fails = (n, v, re) => {
   p.next = v;
-  assert.throws(() => ex[key("make" + n)](p), (e) => e instanceof TypeError && (!re || re.test(e.message)), n);
+  throwsType(() => ex[key("make" + n)](p), re);
   assert.deepEqual(scratchUse(), base, `${n}: scratch restored after failure`);
 };
 

@@ -11,7 +11,6 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::rc::Rc;
 
-use ts_gen_abi::enums;
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{location, Keyed, Role, Trust};
 use ts_gen_abi::layout::{
@@ -1822,52 +1821,6 @@ impl<'a, 'b> Glue<'a, 'b> {
         })
     }
 
-    /// The discrimination order of `e`'s arms (§8).
-    fn order(&self, e: &EnumLayout) -> Result<Vec<usize>> {
-        Ok(match self.flat_of(e)? {
-            Some(f) => f.discrimination,
-            None => (0..e.arms.len()).collect(),
-        })
-    }
-
-    /// The flattened enum behind a layout; `None` for `T?!`.
-    fn flat_of(&self, e: &EnumLayout) -> Result<Option<enums::Flat<'b>>> {
-        let r = match &e.origin {
-            Origin::Nested => return Ok(None),
-            Origin::Union { .. } => return unsupported(format!("the union `{}`", e.path)),
-            Origin::Err => enums::EnumRef {
-                loc: None,
-                lib: None,
-                decl: enums::builtin_err(),
-            },
-            Origin::Decl(loc) => {
-                let cx = Context {
-                    lib: e.lib,
-                    ..Context::default()
-                };
-                enums::resolve(&self.l.keys.symbols, &loc.absolute(), &cx)
-                    .ok_or_else(|| Error::Import(format!("can't resolve the enum `{}`", e.path)))?
-            }
-        };
-        let flat = enums::flatten(&self.l.keys.symbols, r).map_err(|es| {
-            Error::Import(
-                es.iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("; "),
-            )
-        })?;
-        let names: Vec<&str> = flat.arms.iter().map(|a| a.arm.name.as_str()).collect();
-        let mine: Vec<&str> = e.arms.iter().map(|a| a.name.as_str()).collect();
-        if names != mine {
-            return Err(Error::Import(format!(
-                "the arm order of `{}` differs between the layout and the enum helpers",
-                e.path
-            )));
-        }
-        Ok(Some(flat))
-    }
-
     /// The nested enum an arm holds, when its leaves join the containing
     /// enum's discrimination (§8).
     fn nested(a: &ArmLayout) -> Option<&Rc<EnumLayout>> {
@@ -1893,33 +1846,25 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// of the arm holding it: within each tier (own arms, then base arms),
     /// by kind and then in order, as if flattened; the `@fallback` last
     /// (§8). An enum already being expanded stays one arm.
-    fn leaves(&self, e: &EnumLayout, stack: &mut Vec<String>) -> Result<Vec<Leaf>> {
-        let Some(flat) = self.flat_of(e)? else {
-            return Ok((0..e.arms.len())
-                .map(|i| Leaf {
-                    route: vec![i],
-                    rank: 0,
-                })
-                .collect());
-        };
-        let d = &flat.discrimination;
+    fn leaves(e: &EnumLayout, stack: &mut Vec<String>) -> Vec<Leaf> {
+        let d = &e.tests;
         let fallback = d.last().copied().filter(|&i| e.arms[i].fallback);
         let end = d.len() - usize::from(fallback.is_some());
         stack.push(e.id());
         let mut out = Vec::new();
-        for tier in [&d[..flat.own_tier], &d[flat.own_tier..end]] {
+        for tier in [&d[..e.own_tier], &d[e.own_tier..end]] {
             let mut ls = Vec::new();
             for &i in tier {
                 match Self::nested(&e.arms[i]) {
                     Some(n) if !stack.contains(&n.id()) => {
-                        for mut l in self.leaves(n, stack)? {
+                        for mut l in Self::leaves(n, stack) {
                             l.route.insert(0, i);
                             ls.push(l);
                         }
                     }
                     _ => ls.push(Leaf {
                         route: vec![i],
-                        rank: flat.ranks[i],
+                        rank: e.arms[i].rank,
                     }),
                 }
             }
@@ -1931,7 +1876,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             route: vec![i],
             rank: u8::MAX,
         }));
-        Ok(out)
+        out
     }
 
     /// An enum's zero wire values, and each arm's slots, in its helpers'
@@ -2108,7 +2053,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
-            for i in g.order(&e)? {
+            for &i in &e.tests {
                 let a = &e.arms[i];
                 if a.fallback {
                     b.line("return true;");
@@ -2183,7 +2128,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         mut arm: impl FnMut(&mut Self, &mut Body, &[usize]) -> Result<String>,
     ) -> Result<Body> {
         let mut b = Body::default();
-        let leaves = self.leaves(e, &mut Vec::new())?;
+        let leaves = Self::leaves(e, &mut Vec::new());
         let (lits, rest): (Vec<&Leaf>, Vec<&Leaf>) = leaves.iter().partition(|l| {
             let a = Self::leaf(e, &l.route).1;
             a.js.iter().any(|j| matches!(j, JsEntry::Literal(_)))
@@ -2270,7 +2215,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
-            for i in g.order(&e)? {
+            for &i in &e.tests {
                 let a = &e.arms[i];
                 if a.fallback {
                     b.line(format!("return [{}, $message(e)];", a.index));

@@ -2,7 +2,10 @@
 //! optional `profile`, an optional empty `factory` (generating with
 //! `Options::factory`), optional extra Node flags in `node`, and a
 //! `test.mjs`. A variant holds a `base` naming another fixture, and takes
-//! from it each file it doesn't have itself. The language module is the
+//! from it each file it doesn't have itself. A twin holds a `twin` naming
+//! the fixture whose enums its `ir.ts` writes as unions: it takes that
+//! fixture's files too, runs its `test.mjs`, and generates its snapshots,
+//! but for the names a union changes ([`twin::names`]). The language module is the
 //! fixture's `lang.wat` (with `{RUNTIME}` standing for the runtime below), or by default a pass-through module that imports
 //! every IR member (and each `protocol` line) and re-exports it as
 //! `call:<key>` (`call:<group>:<name>` for protocol imports), over the counting runtime in `tests/runtime.wat`.
@@ -25,6 +28,9 @@ use ts_gen_abi::layout::{spill_name, Def, FuncType, Heap, Layouts, Storage, ValT
 use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Throws};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text};
+
+#[path = "../../abi/tests/twin/mod.rs"]
+mod twin;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests")
@@ -701,6 +707,10 @@ fn snapshot(name: &str, ext: &str, got: &str) {
         std::fs::write(&path, got).unwrap();
         return;
     }
+    same(&path, got);
+}
+
+fn same(path: &Path, got: &str) {
     let want = std::fs::read_to_string(&path).unwrap_or_default();
     if want != got {
         let diff = similar::TextDiff::from_lines(want.as_str(), got);
@@ -720,18 +730,40 @@ fn snapshot(name: &str, ext: &str, got: &str) {
     }
 }
 
+/// The fixture `name`, then those it takes what it lacks from, nearest
+/// first: its `base`'s, then its `twin`'s.
+fn lineage(name: &str) -> Vec<PathBuf> {
+    let dir = root().join("fixtures").join(name);
+    let mut dirs = vec![dir.clone()];
+    for from in ["base", "twin"] {
+        if let Ok(of) = std::fs::read_to_string(dir.join(from)) {
+            dirs.extend(lineage(of.trim()));
+        }
+    }
+    dirs
+}
+
+fn read_ir(dirs: &[PathBuf]) -> Ir {
+    let src = dirs
+        .iter()
+        .find_map(|d| std::fs::read_to_string(d.join("ir.ts")).ok())
+        .expect("ir.ts");
+    text::parse(&src).unwrap_or_else(|e| panic!("ir.ts: {e}"))
+}
+
 fn fixture(name: &str) {
     let dir = root().join("fixtures").join(name);
-    // A variant names the fixture it borrows what it lacks from.
-    let base = std::fs::read_to_string(dir.join("base"))
-        .ok()
-        .map(|b| root().join("fixtures").join(b.trim()));
+    let dirs = lineage(name);
     let read = |f: &str| {
-        std::fs::read_to_string(dir.join(f))
-            .ok()
-            .or_else(|| std::fs::read_to_string(base.as_ref()?.join(f)).ok())
+        dirs.iter()
+            .find_map(|d| std::fs::read_to_string(d.join(f)).ok())
     };
-    let ir = text::parse(&read("ir.ts").expect("ir.ts")).unwrap_or_else(|e| panic!("ir.ts: {e}"));
+    let ir = read_ir(&dirs);
+    let twin = std::fs::read_to_string(dir.join("twin")).ok();
+    let twin = twin.as_ref().map(|of| {
+        let of = of.trim();
+        (of, twin::names(&ir, &read_ir(&lineage(of))))
+    });
     let profile = match read("profile") {
         Some(p) => Profile::parse(&p).unwrap_or_else(|e| panic!("profile: {e}")),
         None => Profile::all_linear(),
@@ -764,8 +796,22 @@ fn fixture(name: &str) {
     };
     let bridge = ts_gen_bridge::generate_opts(&ir, &libs, &profile, &lang, opts)
         .unwrap_or_else(|e| panic!("{name}: {e}"));
-    snapshot(name, "js", &bridge.js);
-    snapshot(name, "wat", &bridge.wat);
+    match &twin {
+        // A twin generates what its fixture does: the fixture's snapshots
+        // are its own.
+        Some((of, renames)) => {
+            for (ext, got) in [("js", &bridge.js), ("wat", &bridge.wat)] {
+                let path = root().join("snapshots").join(format!("{of}.{ext}"));
+                if std::env::var("BLESS").is_err() {
+                    same(&path, &twin::renamed(got, renames));
+                }
+            }
+        }
+        None => {
+            snapshot(name, "js", &bridge.js);
+            snapshot(name, "wat", &bridge.wat);
+        }
+    }
     if !bridge.warnings.is_empty() {
         snapshot(name, "warnings", &(bridge.warnings.join("\n") + "\n"));
     }
@@ -782,7 +828,7 @@ fn fixture(name: &str) {
         .join(name);
     let _ = std::fs::remove_dir_all(&out);
     std::fs::create_dir_all(&out).unwrap();
-    for d in base.iter().chain([&dir]) {
+    for d in dirs.iter().rev() {
         for e in std::fs::read_dir(d).unwrap().flatten() {
             let p = e.path();
             if p.extension().is_some_and(|x| x == "mjs") {
@@ -791,6 +837,13 @@ fn fixture(name: &str) {
         }
     }
     std::fs::copy(root().join("harness.mjs"), out.join("harness.mjs")).unwrap();
+    if let Some((_, renames)) = &twin {
+        let pairs: Vec<Json> = renames
+            .iter()
+            .map(|(from, to)| Json::Arr(vec![Json::Str(from.clone()), Json::Str(to.clone())]))
+            .collect();
+        std::fs::write(out.join("twin.json"), Json::Arr(pairs).pretty()).unwrap();
+    }
     // Introspected, the glue exports the bridge module's instance too.
     let js = match read("introspect") {
         Some(_) => bridge.js.replace("let $B = null;", "export let $B = null;"),
@@ -928,6 +981,13 @@ fixtures! {
     index_handles => "index-handles",
     index_generics => "index-generics",
     index_unions => "index-unions",
+    anon_enums => "anon-enums",
+    anon_nested_enums => "anon-nested-enums",
+    anon_unions => "anon-unions",
+    anon_boxes => "anon-boxes",
+    anon_all_gc => "anon-all-gc",
+    anon_index_enums => "anon-index-enums",
+    anon_index_unions => "anon-index-unions",
     index_nullability => "index-nullability",
     index_memory64 => "index-memory64",
     index_callbacks => "index-callbacks",
