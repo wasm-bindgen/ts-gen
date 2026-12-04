@@ -1772,7 +1772,11 @@ declarations of one symbol in their container, which may be a file's
 top level, a namespace, a `declare module` body or the global scope
 across files. The interface contributes the instance members and the
 variable's type the constructor and statics, and the symbol emits as a
-single class in that container, whichever is declared first.
+single class in that container, whichever is declared first. An
+interface written in several blocks merges the same way wherever the
+variable falls among them, as `lib.dom.d.ts` writes `MessageEvent<T>`
+around its `declare var`: the class keeps the parent its blocks extend,
+and the construct signature's return type `MessageEvent<T>` gives none.
 
 ```ts
 declare namespace R {
