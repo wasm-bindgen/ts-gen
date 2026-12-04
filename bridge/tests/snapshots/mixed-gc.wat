@@ -417,7 +417,7 @@
   (func $e0 (export "e0") (param $p0 externref) (result externref)
     (local $l1 anyref)
     (local $l2 externref)
-    local.get $p0
+    (local.get $p0)
     (call_indirect $entries (type $ft0) (i32.const 0))
     local.set $l1
     local.get $l1

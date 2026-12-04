@@ -360,6 +360,7 @@ let $B = null;
 let $X = null;
 const $E = [];
 let $checkLive = () => {};
+let $dead = () => 0;
 
 let $cls0 = null;
 
@@ -447,8 +448,9 @@ export function instantiate(language, bridge, imports = {}) {
   });
   $X = instance.exports;
   $L = new $Lang(instance.exports, { memory: "mem", realloc: "__realloc", free: "__free" }, false, $B.ttable);
+  $dead = () => ($L.u8()[Number(instance.exports.__terminated.value)] !== 0 ? 1 : 0);
   $checkLive = () => {
-    if ($L.u8()[Number(instance.exports.__terminated.value)] !== 0) {
+    if ($dead()) {
       const e = new Error("Module terminated");
       throw e;
     }

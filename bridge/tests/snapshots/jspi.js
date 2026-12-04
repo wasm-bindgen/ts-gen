@@ -47,8 +47,22 @@ function $instance(v, C, what) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
 }
 
 function $isObject(v) {
@@ -293,7 +307,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -626,6 +640,7 @@ function $promising(f) {
     const b = $B.base.value;
     const tb = $B.tbase.value;
     const s = $B.suspended.value;
+    const d = $B.depth?.();
     let p;
     try {
       p = g(...a);
@@ -633,6 +648,8 @@ function $promising(f) {
       $B.base.value = b;
       $B.tbase.value = tb;
       $B.suspended.value = s;
+      // A trap before the first suspension skipped the root's resets.
+      if ($B.depth?.() !== d) $B.unwound(d);
     }
     const call = new Promise((resolve, reject) => {
       $calls.add(reject);
@@ -643,6 +660,9 @@ function $promising(f) {
         },
         (e) => {
           $calls.delete(reject);
+          // Nothing runs under a promise reaction, so a depth left is a
+          // resumed call's that trapped.
+          if ($B.depth?.()) $B.unwound(0);
           reject($outgoing(e));
         },
       );
@@ -741,7 +761,7 @@ function $h1(x0, len) {
 }
 
 function $h2(e) {
-  if ((($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 

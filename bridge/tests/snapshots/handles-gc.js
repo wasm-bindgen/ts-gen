@@ -35,6 +35,15 @@ function $str(v) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
+function $isInstance(v, C) {
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
 function $array(v, what) {
   if (!Array.isArray(v)) $fail(what, v);
   return v;
@@ -222,7 +231,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -317,6 +326,7 @@ let $B = null;
 let $X = null;
 const $E = [];
 let $checkLive = () => {};
+let $dead = () => 0;
 
 const $H0 = new $Handles("a `fn(u32)` function", false, null);
 const $H1 = new $Handles("a `fn(str)->str` function", false, null);
@@ -678,8 +688,9 @@ export function instantiate(language, bridge, imports = {}) {
   $E[9] = $X["util.apply(fn(u32)->u32,u32)"];
   $B.entries.set(9, $X["util.each(arr<Counter>)"]);
   $E[10] = $B.e9;
+  $dead = () => (instance.exports["tw:terminated"].value !== 0 ? 1 : 0);
   $checkLive = () => {
-    if (instance.exports["tw:terminated"].value !== 0) {
+    if ($dead()) {
       const e = new Error("Module terminated");
       throw e;
     }

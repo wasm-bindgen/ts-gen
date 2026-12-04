@@ -14,7 +14,7 @@ use std::rc::Rc;
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{location, Keyed, Role, Trust};
 use ts_gen_abi::layout::{native_size, EnumLayout, Host, Kind, Pos, Repr, Signature};
-use ts_gen_abi::profile::{Carrier, Encoding, Results, StrCarrier, Throws};
+use ts_gen_abi::profile::{Carrier, Encoding, Results, StrCarrier};
 use ts_gen_abi::protocol;
 use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
 
@@ -100,6 +100,13 @@ impl<'a, 'b> Glue<'a, 'b> {
         if gc {
             b.line("const m = $S.mark();");
         }
+        // The bridge module's depth, so a throw back at the top level resets
+        // what a trap or an uncatchable unwind skipped (§12, §15).
+        let track = self.l.profile.results == Results::Single
+            || self.l.profile.throws != ts_gen_abi::profile::Throws::Tag;
+        if track {
+            b.line("const dp = $B.depth();");
+        }
         b.open("try {");
         let mut wire = Vec::new();
         for (p, a) in sig.params.iter().zip(args) {
@@ -119,7 +126,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         // the language runs is checked first.
         if alloc {
             // Only an entry that checks the spill on its way in (§12): a
-            // root, or one `$spilled` wraps.
+            // root, or one the bridge module wraps.
             let spills = self.l.profile.results == Results::Single
                 && (promising(self.l, sig)
                     || sig
@@ -128,7 +135,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                         .chain(&sig.results)
                         .any(|p| self.f.has_gc(&p.repr))
                     || !self.l.lang_core(&sig.core())?.spill.is_empty()
-                    || (self.l.profile.throws == Throws::Js && sig.throws.is_some()));
+                    || crate::pending(self.l.profile, sig));
             if spills {
                 b.line("$spillCheck();");
             }
@@ -137,8 +144,11 @@ impl<'a, 'b> Glue<'a, 'b> {
         let call = format!("$E[{idx}]({})", wire.join(", "));
         match sig.results.first() {
             None => b.line(format!("{call};")),
+            Some(_) => b.line(format!("const r = {call};")),
+        }
+        match sig.results.first() {
+            None => {}
             Some(r) => {
-                b.line(format!("const r = {call};"));
                 let n = self.f.jsw(&r.repr)?.len();
                 let ws: Vec<String> = if n == 1 {
                     vec!["r".into()]
@@ -166,6 +176,9 @@ impl<'a, 'b> Glue<'a, 'b> {
         b.depth += 1;
         if alloc {
             b.line("$release(cx, cxm);");
+        }
+        if track {
+            b.line("$B.unwound(dp);");
         }
         b.line("throw $outgoing(e);");
         if gc {

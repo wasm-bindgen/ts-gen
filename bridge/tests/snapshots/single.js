@@ -40,8 +40,27 @@ function $str(v) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
+}
+
+// Throws a pending error (IR.md §15), made now.
+function $throwThunk(t) {
+  throw t();
 }
 
 function $tuple(v, n, what) {
@@ -185,41 +204,6 @@ function $spillFault(kind) {
   throw new TypeError(`results = single: ${what[kind]}`);
 }
 
-// A language export under `results = single` or `throws = js`: drains the
-// spilled slots after slot 0, or throws the error the language set with
-// `("tw:err", "set:E")` in place of its results.
-function $spilled(f, takes, single, pending) {
-  return (...a) => {
-    if (single) $spillCheck();
-    if (pending) {
-      $pending = null;
-      $B.pending.value = 0;
-    }
-    let r;
-    try {
-      r = f(...a);
-    } catch (e) {
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (pending && $B.pending.value) {
-      const e = $pending;
-      $pending = null;
-      $B.pending.value = 0;
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (takes.length === 0) {
-      if (single) $spillCheck();
-      return r;
-    }
-    const out = [r];
-    for (const t of takes) out.push(t());
-    $spillCheck();
-    return out;
-  };
-}
-
 // Pairs language handles with their JS wrappers (IR.md §14): one wrapper per
 // live handle. Linear handles are numbers, held weakly through a WeakRef
 // whose finalizer calls the language's drop export; reference handles key a
@@ -292,7 +276,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -425,12 +409,12 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
-let $pending = null;
 
 const $H0 = new $Handles("a `fn(u32)->(u32,str)` function", false, null);
 
 function $h2(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H0.call(f);
+  const dp = $B.depth();
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
     const r = $E[0](env, t1);
@@ -438,6 +422,7 @@ function $h2(f, h, a0) {
     const t3 = r[1];
     return [(t2 >>> 0), t3];
   } catch (e) {
+    $B.unwound(dp);
     throw $outgoing(e);
   }
 }
@@ -450,8 +435,8 @@ function $h1(env) {
 }
 
 function $h3(e) {
-  if ((($isInstance(e, globalThis.DOMException) && e.name === "NotFoundError"))) return [2, $message(e)];
-  if ((($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.DOMException) && e.name === "NotFoundError")))) return [2, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
@@ -553,8 +538,7 @@ function $f15$s(a0) {
 
 // ("tw:err", "set:KvError")
 function $f16(arm, m) {
-  $pending = $h4(arm, m);
-  $B.pending.value = 1;
+  $B.pending_set(() => $h4(arm, m));
 }
 
 // ("tw:call", "fn(u32)->(u32,str)")
@@ -633,6 +617,7 @@ function $outgoing(e) {
 const $N0 = {
   pair(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
@@ -641,6 +626,7 @@ const $N0 = {
         const t4 = r[1];
         return [(t3 >>> 0), t4];
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -648,6 +634,7 @@ const $N0 = {
   },
   maybe(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = (t1 == null ? 0 : 1);
@@ -657,6 +644,7 @@ const $N0 = {
         const t5 = r[1];
         return (t4 !== 0 ? t5 : undefined);
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -664,12 +652,14 @@ const $N0 = {
   },
   lookup(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $str(t1);
         const r = $E[3](t2);
         return r;
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -677,12 +667,14 @@ const $N0 = {
   },
   count(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $str(t1);
         const r = $E[4](t2);
         return (r >>> 0);
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -695,7 +687,7 @@ export { $N0 as util };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { spill_fault: $spillFault },
+    "tw:glue": { spill_fault: $spillFault, throw_thunk: $throwThunk },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -735,11 +727,16 @@ export function instantiate(language, bridge, imports = {}) {
     },
   });
   $X = instance.exports;
-  $E[0] = $spilled($X["tw:call:fn(u32)->(u32,str)"], [$B.pop_externref], true, false);
-  $E[1] = $spilled($X["util.pair(u32)"], [$B.pop_externref], true, false);
-  $E[2] = $spilled($X["util.maybe(f64?)"], [$B.pop_f64], true, false);
-  $E[3] = $spilled($X["util.lookup(str)"], [], true, true);
-  $E[4] = $spilled($X["util.count(str)"], [], true, true);
+  $B.entries.set(0, $X["tw:call:fn(u32)->(u32,str)"]);
+  $E[0] = $B.e0;
+  $B.entries.set(1, $X["util.pair(u32)"]);
+  $E[1] = $B.e1;
+  $B.entries.set(2, $X["util.maybe(f64?)"]);
+  $E[2] = $B.e2;
+  $B.entries.set(3, $X["util.lookup(str)"]);
+  $E[3] = $B.e3;
+  $B.entries.set(4, $X["util.count(str)"]);
+  $E[4] = $B.e4;
   return instance;
 }
 

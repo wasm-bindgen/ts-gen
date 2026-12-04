@@ -30,8 +30,22 @@ function $str(v) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
 }
 
 function $array(v, what) {
@@ -352,6 +366,7 @@ let $B = null;
 let $X = null;
 const $E = [];
 let $checkLive = () => {};
+let $dead = () => 0;
 function $live() {
   try {
     $checkLive();
@@ -380,7 +395,7 @@ function $h1(v, cx) {
 }
 
 function $h2(e) {
-  if ((($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
@@ -545,8 +560,9 @@ export function instantiate(language, bridge, imports = {}) {
   });
   $X = instance.exports;
   $E[0] = $X["app.run()"];
+  $dead = () => (instance.exports["tw:terminated"].value !== 0 ? 1 : 0);
   $checkLive = () => {
-    if (instance.exports["tw:terminated"].value !== 0) {
+    if ($dead()) {
       const e = new Error("Module terminated");
       throw e;
     }

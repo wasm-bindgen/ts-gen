@@ -46,6 +46,15 @@ function $class(C) {
   return typeof C === "function" ? C : null;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
+function $isInstance(v, C) {
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
 // Whether `v` is a valid value of class `C`: an instance, or any object
 // when the class has no value (§8).
 function $isValue(v, C) {
@@ -253,7 +262,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).

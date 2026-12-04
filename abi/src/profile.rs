@@ -104,6 +104,10 @@ pub enum Throws {
     /// JS exceptions in, `("tw:err", "set:E")` out, for languages that
     /// can't import tags.
     Js,
+    /// No exception enters the language: an import that can throw returns
+    /// a leading `i32` status, for languages that can neither catch a Wasm
+    /// exception nor unwind through their frames.
+    Status,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -249,6 +253,10 @@ impl Profile {
                 );
             }
         }
+        // The bridge module catches a foreign exception by reference.
+        if self.throws == Throws::Status && self.eh != Eh::Modern {
+            return Err("`throws = status` needs `eh = modern`".into());
+        }
         Ok(())
     }
 
@@ -353,6 +361,7 @@ impl Profile {
                     p.throws = match value {
                         "tag" => Throws::Tag,
                         "js" => Throws::Js,
+                        "status" => Throws::Status,
                         _ => return Err(bad()),
                     }
                 }
@@ -418,11 +427,7 @@ impl fmt::Display for Profile {
             Results::Single => "single",
         };
         writeln!(f, "results = {results}")?;
-        let throws = match self.throws {
-            Throws::Tag => "tag",
-            Throws::Js => "js",
-        };
-        writeln!(f, "throws = {throws}")?;
+        writeln!(f, "throws = {}", self.throws)?;
         writeln!(f, "jspi = {}", on(self.jspi))?;
         let refs = match self.refs {
             Refs::Externref => "externref",
@@ -433,6 +438,16 @@ impl fmt::Display for Profile {
             writeln!(f, "rename.{from} = {to}")?;
         }
         Ok(())
+    }
+}
+
+impl fmt::Display for Throws {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Throws::Tag => "tag",
+            Throws::Js => "js",
+            Throws::Status => "status",
+        })
     }
 }
 

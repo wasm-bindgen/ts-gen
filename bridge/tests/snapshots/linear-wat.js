@@ -49,6 +49,15 @@ function $instance(v, C, what) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
+function $isInstance(v, C) {
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
 function $isObject(v) {
   return (typeof v === "object" && v !== null) || typeof v === "function";
 }
@@ -277,7 +286,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -459,6 +468,7 @@ let $B = null;
 let $X = null;
 const $E = [];
 let $checkLive = () => {};
+let $dead = () => 0;
 function $drop(name, h) {
   try {
     $checkLive();
@@ -674,8 +684,9 @@ export function instantiate(language, bridge, imports = {}) {
   $E[6] = $X["app.pick(arr<Target>,u32)"];
   $E[7] = $X["app.terminate()"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
+  $dead = () => ($L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0 ? 1 : 0);
   $checkLive = () => {
-    if ($L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0) {
+    if ($dead()) {
       const e = new Error("Module terminated");
       throw e;
     }

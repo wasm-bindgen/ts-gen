@@ -1,0 +1,4 @@
+all-linear
+results = single
+throws = status
+refs = index

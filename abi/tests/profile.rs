@@ -101,7 +101,11 @@ fn display_reads_back() {
     p.renames.insert("memory".into(), "__mem".into());
     let mut index = Profile::all_linear();
     index.refs = Refs::Index;
-    for p in [Profile::all_linear(), Profile::all_gc(), p, index] {
+    // The Go target's.
+    let mut go = index.clone();
+    go.results = Results::Single;
+    go.throws = Throws::Status;
+    for p in [Profile::all_linear(), Profile::all_gc(), p, index, go] {
         assert_eq!(Profile::parse(&p.to_string()).unwrap(), p, "{p}");
     }
 }
@@ -172,8 +176,18 @@ fn results_and_throws() {
     let p = Profile::parse("all-host\nresults = single\nthrows = js").unwrap();
     assert_eq!((p.results, p.throws), (Results::Single, Throws::Js));
     assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
+    let p = Profile::parse("all-linear\nthrows = status").unwrap();
+    assert_eq!(p.throws, Throws::Status);
+    assert_eq!(Profile::parse(&p.to_string()).unwrap(), p);
     assert!(Profile::parse("results = one").is_err());
     assert!(Profile::parse("throws = none").is_err());
+    // A status wrapper catches with `try_table`.
+    let e = Profile::parse("all-linear\nthrows = status\neh = legacy").unwrap_err();
+    assert!(
+        e.to_string()
+            .contains("`throws = status` needs `eh = modern`"),
+        "{e}"
+    );
 }
 
 #[test]

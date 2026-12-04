@@ -32,6 +32,15 @@ function $int(v, lo, hi, what) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
+function $isInstance(v, C) {
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
 // A memory and its externref table, as the glue reads and writes them.
 // The language's space allocates memory through its exports and slots
 // through the bridge module, and registers each allocation on the call's
@@ -251,7 +260,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -322,6 +331,7 @@ let $B = null;
 let $X = null;
 const $E = [];
 let $checkLive = () => {};
+let $dead = () => 0;
 function $drop(name, h) {
   try {
     $checkLive();
@@ -464,8 +474,9 @@ export function instantiate(language, bridge, imports = {}) {
   $E[3] = $X["Counter#label()"];
   $E[4] = $X["Counter.maybe(Counter?)"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, true, $B.ttable);
+  $dead = () => ($L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0 ? 1 : 0);
   $checkLive = () => {
-    if ($L.u8()[Number(instance.exports["tw:terminated"].value)] !== 0) {
+    if ($dead()) {
       const e = new Error("Module terminated");
       throw e;
     }

@@ -1,0 +1,4 @@
+all-linear
+throws = status
+jspi = on
+termination = on

@@ -620,8 +620,8 @@
     local.get $p0
     call $h10
     local.set $l1
-    local.get $l1
-    local.get $p1
+    (local.get $l1)
+    (local.get $p1)
     (call_indirect $entries (type $ft0) (i32.const 0))
     local.set $l2
     local.get $l2
@@ -629,7 +629,7 @@
   (func $e1 (export "e1") (param $p0 externref) (result externref)
     (local $l1 anyref)
     (local $l2 externref)
-    local.get $p0
+    (local.get $p0)
     (call_indirect $entries (type $ft1) (i32.const 1))
     local.set $l1
     local.get $l1

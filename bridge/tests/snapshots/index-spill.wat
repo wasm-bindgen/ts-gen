@@ -350,6 +350,11 @@
   (func $pop_f64 (export "pop_f64") (result f64) (local $v f64) (local.set $v (f64.load (call $nnext))) (call $settle) (local.get $v))
   (func (export "push_ref") (param $v externref) (call $push_i32 (call $tput (local.get $v))))
   (func (export "pop_ref") (result externref) (call $ttake (call $pop_i32)))
+  (global $depth (mut i32) (i32.const 0))
+  (func (export "depth") (result i32) (global.get $depth))
+  (func (export "unwound") (param $d i32)
+    (global.set $depth (local.get $d))
+    (call $spill_reset))
   (table $entries (export "entries") 2 funcref)
   (func $ix8 (export "ix8") (param $p0 i32) (result i32)
     (local $l1 i32)
@@ -363,16 +368,48 @@
     local.set $l1
     (call $tput (local.get $l1))
   )
-  (func $x0 (export "x0") (param $p0 externref) (result i32)
+  (func $e0 (export "e0") (param $p0 externref) (result i32 externref)
     (local $l1 i32)
-    (call_indirect $entries (type $ft0) (call $tput (local.get $p0)) (i32.const 0))
-    local.set $l1
-    (local.get $l1)
+    (local $l2 externref)
+    (local $l3 exnref)
+    (call $spill_check)
+    (global.set $depth (i32.add (global.get $depth) (i32.const 1)))
+    (block $done
+    (local.set $l3 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      (call $tput (local.get $p0))
+      (call_indirect $entries (type $ft0) (i32.const 0))
+      local.set $l1
+      (call $ttake (call $pop_i32))
+      local.set $l2
+      (call $spill_check)
+    ) (br $done)))
+    (global.set $depth (i32.sub (global.get $depth) (i32.const 1))) (call $spill_reset)
+    (throw_ref (local.get $l3)))
+    (global.set $depth (i32.sub (global.get $depth) (i32.const 1)))
+    local.get $l1
+    local.get $l2
   )
-  (func $x1 (export "x1") (param $p0 externref) (result externref)
+  (func $e1 (export "e1") (param $p0 externref) (result externref externref)
     (local $l1 i32)
-    (call_indirect $entries (type $ft1) (call $tput (local.get $p0)) (i32.const 1))
-    local.set $l1
-    (call $ttake (local.get $l1))
+    (local $l2 externref)
+    (local $l3 externref)
+    (local $l4 exnref)
+    (call $spill_check)
+    (global.set $depth (i32.add (global.get $depth) (i32.const 1)))
+    (block $done
+    (local.set $l4 (block $catch (result exnref) (try_table (catch_all_ref $catch)
+      (call $tput (local.get $p0))
+      (call_indirect $entries (type $ft1) (i32.const 1))
+      local.set $l1
+      (local.set $l2 (call $ttake (local.get $l1)))
+      (call $ttake (call $pop_i32))
+      local.set $l3
+      (call $spill_check)
+    ) (br $done)))
+    (global.set $depth (i32.sub (global.get $depth) (i32.const 1))) (call $spill_reset)
+    (throw_ref (local.get $l4)))
+    (global.set $depth (i32.sub (global.get $depth) (i32.const 1)))
+    local.get $l2
+    local.get $l3
   )
 )

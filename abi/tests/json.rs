@@ -350,3 +350,68 @@ fn fn_ops_are_named_for_the_fn_type() {
         assert!(!out.contains(not), "{not}:\n{out}");
     }
 }
+
+/// Under `throws = status` an import's core leads with its status, and an
+/// export's doesn't (§15).
+#[test]
+fn status_leads_import_cores() {
+    let ir =
+        text::parse("ir 1;\nclass C { f(): Str; }\nexport namespace app { g(): u32; }").unwrap();
+    let p = Profile::parse("all-host\nthrows = status").unwrap();
+    let out = json::lower(&ir, &p);
+    check(&out.pretty());
+    let get = |j: &Json, k: &str| match j {
+        Json::Obj(fs) => fs.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()),
+        _ => None,
+    };
+    let Some(Json::Arr(members)) = get(&out, "members") else {
+        panic!("no members");
+    };
+    let results = |key: &str| {
+        let m = members
+            .iter()
+            .find(|m| get(m, "key") == Some(Json::Str(key.into())))
+            .unwrap();
+        let core = get(&get(m, "sig").unwrap(), "core").unwrap();
+        get(&core, "results").unwrap()
+    };
+    let strs = |vs: &[&str]| Json::Arr(vs.iter().map(|v| Json::Str(v.to_string())).collect());
+    assert_eq!(results("C#f()"), strs(&["i32", "externref"]));
+    assert_eq!(results("app.g()"), strs(&["i32"]));
+    // Which operations report one, for a generator to read.
+    let status = get(&out, "status").unwrap();
+    let Some(Json::Arr(groups)) = get(&status, "groups") else {
+        panic!("no groups");
+    };
+    assert!(groups.contains(&Json::Str("tw:arr".into())));
+    assert!(!groups.contains(&Json::Str("tw:box".into())));
+}
+
+/// Under `results = single` the status is slot 0, so a member whose own
+/// slot 0 is a GC reference would spill it: it has no layout (§12).
+#[test]
+fn status_spills_slot_zero_under_single() {
+    let ir = text::parse("ir 1;\nclass C { f(): str; n(): u32; }").unwrap();
+    let p = Profile::parse("all-gc\nresults = single\nthrows = status").unwrap();
+    let out = json::lower(&ir, &p);
+    let get = |j: &Json, k: &str| match j {
+        Json::Obj(fs) => fs.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()),
+        _ => None,
+    };
+    let Some(Json::Arr(members)) = get(&out, "members") else {
+        panic!("no members");
+    };
+    let member = |key: &str| {
+        members
+            .iter()
+            .find(|m| get(m, "key") == Some(Json::Str(key.into())))
+            .unwrap()
+            .clone()
+    };
+    let error = get(&member("C#f()"), "error").expect("an error");
+    assert!(format!("{error:?}").contains("can't spill"), "{error:?}");
+    let core = get(&get(&member("C#n()"), "sig").unwrap(), "core").unwrap();
+    let strs = |vs: &[&str]| Json::Arr(vs.iter().map(|v| Json::Str(v.to_string())).collect());
+    assert_eq!(get(&core, "results").unwrap(), strs(&["i32"]));
+    assert_eq!(get(&core, "spill").unwrap(), strs(&["i32"]));
+}

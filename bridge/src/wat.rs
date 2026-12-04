@@ -11,8 +11,8 @@ use std::fmt::Write;
 
 use ts_gen_abi::layout::spill_name;
 use ts_gen_abi::layout::{
-    scalar_storage, Def, EnumLayout, FuncType, Heap, Kind, Layouts, Lend, Repr, Shape, Signature,
-    Storage, ValType,
+    scalar_storage, Def, EnumLayout, FuncType, Heap, Kind, LangCore, Layouts, Lend, Repr, Shape,
+    Signature, Storage, ValType,
 };
 use ts_gen_abi::profile::{Carrier, Eh, Encoding, Refs, Results, StrCarrier, Throws, Validation};
 use ts_gen_abi::protocol;
@@ -1090,15 +1090,157 @@ impl<'a, 'b> Wat<'a, 'b> {
             .push(fb.finish(&format!("${export} (export \"{export}\")")));
     }
 
-    /// An entry into a language export with GC positions: JS calls `eN`
-    /// over the glue wire, which translates the arguments out of scratch,
-    /// calls the export through the `entries` table, and translates the
-    /// results into scratch. JS resets scratch after reading them. Returns
-    /// the table slot.
-    pub fn entry(&mut self, sig: &Signature) -> Result<usize> {
-        let lang = self.l.lang_core(&sig.core())?;
-        let slot = self.entry_slot(&lang.ty);
+    /// `throws = status` (§15): calls `inner`, of the glue's type `core`,
+    /// and reports what it throws as the leading status. A JS exception is
+    /// `code` (`E`'s with `throws E`), kept for `("tw:err", "")` and
+    /// `("tw:err", E)`; a foreign Wasm exception is status 2, kept by
+    /// reference for `("tw:err", "set:")`. Every other result is zero or
+    /// null then. Under `results = single` the status is slot 0, so
+    /// `inner`'s own slot 0 goes to the spill ahead of the slots it
+    /// spilled, and the spill is checked before the call, which faults
+    /// rather than report.
+    pub fn status(&mut self, export: &str, inner: &Inner, core: &LangCore, code: i32) {
+        let ps: Vec<String> = core.ty.params.iter().map(|v| self.ty(v)).collect();
+        let callee = match inner {
+            Inner::Own(f) => format!("${f}"),
+            Inner::Glue(g) => {
+                let rs: Vec<String> = core.ty.results.iter().map(|v| self.ty(v)).collect();
+                let mut imp = format!("  (import \"{GLUE}\" \"{g}\" (func ${g}");
+                if !ps.is_empty() {
+                    let _ = write!(imp, " (param {})", ps.join(" "));
+                }
+                if !rs.is_empty() {
+                    let _ = write!(imp, " (result {})", rs.join(" "));
+                }
+                imp.push_str("))");
+                self.imports.push(imp);
+                format!("${g}")
+            }
+        };
+        let single = self.l.profile.results == Results::Single;
+        // Under `refs = index` a spilled reference is a slot (§12): the
+        // inner call's spill is already, and its slot 0 goes into one.
+        let index = single && self.l.profile.refs == Refs::Index;
         let mut fb = Fb::new();
+        let args: Vec<String> = ps.iter().map(|t| fb.param(t.clone())).collect();
+        let n0 = core.ty.results.len();
+        let all: Vec<ValType> = core
+            .ty
+            .results
+            .iter()
+            .chain(&core.spill)
+            .map(ValType::nullable)
+            .enumerate()
+            .map(|(i, v)| {
+                if index && i >= n0 && v.is_ref() {
+                    ValType::I32
+                } else {
+                    v
+                }
+            })
+            .collect();
+        let rs: Vec<String> = all
+            .iter()
+            .map(|v| {
+                let t = self.ty(v);
+                fb.local(t)
+            })
+            .collect();
+        fb.results.push("i32".into());
+        if !single {
+            fb.results.extend(all.iter().map(|v| self.ty(v)));
+        }
+        let results = |fb: &mut Fb, st: i32, vals: &[String]| {
+            if single {
+                for (v, t) in vals.iter().zip(&all) {
+                    if index && t.is_ref() {
+                        fb.op(format!("(call $push_i32 (call $tput {v}))"));
+                    } else {
+                        let vt = spill_name(t).expect("a spill type");
+                        fb.op(format!("(call $push_{vt} {v})"));
+                    }
+                }
+                fb.op(format!("(i32.const {st})"));
+            } else {
+                fb.op(format!("(i32.const {st})"));
+                for v in vals {
+                    fb.op(v.clone());
+                }
+            }
+        };
+        let zeros: Vec<String> = all.iter().map(|v| self.zero(v)).collect();
+        // A terminated module reports nothing: it traps where it would
+        // have thrown, as wasm-bindgen's catch handlers do.
+        let terminated = self.l.profile.termination_flag;
+        let guard = |fb: &mut Fb| {
+            if terminated {
+                fb.op("(if (call $terminated) (then unreachable))");
+            }
+        };
+        if single {
+            fb.op("(call $spill_check)");
+        }
+        fb.op("(block $ok");
+        fb.op("(block $foreign (result exnref)");
+        fb.op("(block $caught (result externref exnref)");
+        fb.op("(try_table (catch_ref $js $caught) (catch_all_ref $foreign)");
+        for a in &args {
+            fb.op(format!("  local.get {a}"));
+        }
+        fb.op(format!("  call {callee}"));
+        for l in rs[..core.ty.results.len()].iter().rev() {
+            fb.op(format!("  local.set {l}"));
+        }
+        fb.op(") (br $ok))");
+        fb.op("(global.set $exnref) (global.set $exn)");
+        guard(&mut fb);
+        results(&mut fb, code, &zeros);
+        fb.op("(return))");
+        fb.op("(global.set $exnref) (global.set $exn (ref.null extern))");
+        guard(&mut fb);
+        results(&mut fb, protocol::STATUS_EXCEPTION, &zeros);
+        fb.op("(return))");
+        for (i, v) in all[n0..].iter().enumerate() {
+            let vt = spill_name(v).expect("a spill type");
+            let l = &rs[n0 + i];
+            fb.op(format!("(local.set {l} (call $pop_{vt}))"));
+        }
+        let vals: Vec<String> = rs.iter().map(|l| format!("(local.get {l})")).collect();
+        results(&mut fb, protocol::STATUS_OK, &vals);
+        self.funcs
+            .push(fb.finish(&format!("${export} (export \"{export}\")")));
+    }
+
+    /// The zero of a value type: `0`, or a nullable reference's null.
+    fn zero(&mut self, v: &ValType) -> String {
+        match v {
+            ValType::Ref(r) => {
+                let heap = match &r.heap {
+                    Heap::Extern => "extern".to_string(),
+                    Heap::Any => "any".to_string(),
+                    Heap::Def(d) => self.def(d),
+                };
+                format!("(ref.null {heap})")
+            }
+            v => format!("({v}.const 0)"),
+        }
+    }
+
+    /// The bridge module's side of an entry, `e{slot}`, over the language
+    /// export in `entries` slot `slot`: it translates GC positions out of
+    /// and into scratch, and drains the spill. `guard`ed, it also saves its
+    /// caller's error unit in its locals and throws a pending error in
+    /// place of the results (§15), and checks the spill on the way in and
+    /// out and resets it on the way out of a throw (§12); otherwise its
+    /// root does, and a pending error comes back as zero results.
+    pub fn entry(&mut self, sig: &Signature, guard: bool) -> Result<usize> {
+        let lang = self.l.lang_core(&sig.core())?;
+        let slot = self.entry_slot(&self.l.lang_ty(&lang.ty));
+        let single = self.l.profile.results == Results::Single;
+        let pending = crate::pending(self.l.profile, sig);
+        let index = self.l.profile.refs == Refs::Index;
+        let mut fb = Fb::new();
+        let mut body = Vec::new();
         let mut args = Vec::new();
         for p in &sig.params {
             let ins: Vec<String> = self
@@ -1107,22 +1249,55 @@ impl<'a, 'b> Wat<'a, 'b> {
                 .iter()
                 .map(|j| fb.param(j.wat().to_string()))
                 .collect();
+            let n = fb.code.len();
             args.extend(self.de(&mut fb, &p.repr, &ins)?);
+            body.extend(fb.code.drain(n..));
         }
         for r in &sig.results {
             fb.results
                 .extend(self.f.jsw(&r.repr)?.iter().map(|j| j.wat().to_string()));
         }
-        for a in &args {
-            fb.op(format!("local.get {a}"));
+        debug_assert_eq!(args.len(), lang.ty.params.len());
+        for (a, v) in args.iter().zip(&lang.ty.params) {
+            let get = format!("(local.get {a})");
+            body.push(if index { self.write_slot(v, &get) } else { get });
         }
-        fb.op(format!(
+        body.push(format!(
             "(call_indirect $entries (type $ft{slot}) (i32.const {slot}))"
         ));
-        if !lang.spill.is_empty() {
-            // A pending `throws = js` error comes back with no spill, and
-            // JS throws it in place of the results (§15).
-            if self.l.profile.throws == Throws::Js && sig.throws.is_some() {
+        let ls: Vec<String> = lang
+            .ty
+            .results
+            .iter()
+            .map(|v| {
+                let t = self.ty(&self.l.lang_val(v));
+                fb.local(t)
+            })
+            .collect();
+        for l in ls.iter().rev() {
+            body.push(format!("local.set {l}"));
+        }
+        // Under `refs = index` the result slots are the bridge's, so they're
+        // freed, a pending error's ignored ones too (§13).
+        let mut res = Vec::new();
+        let mut taken = Vec::new();
+        for (l, v) in ls.iter().zip(&lang.ty.results) {
+            if index && self.l.lang_val(v) != *v {
+                let t = self.ty(&ValType::nullable(v));
+                let n = fb.local(t);
+                body.push(format!("(local.set {n} (call $ttake (local.get {l})))"));
+                taken.push((res.len(), v.clone()));
+                res.push(n);
+            } else {
+                res.push(l.clone());
+            }
+        }
+        // A pending error comes back with results the bridge ignores, and
+        // no spill.
+        if pending {
+            if guard {
+                body.push("(if (global.get $pending) (then (call $pending_throw)))".into());
+            } else {
                 let zeros: Vec<String> = fb
                     .results
                     .iter()
@@ -1131,41 +1306,75 @@ impl<'a, 'b> Wat<'a, 'b> {
                         t => format!("({t}.const 0)"),
                     })
                     .collect();
-                let s0 = self.ty(&lang.ty.results[0]);
-                let s0 = fb.local(s0);
-                fb.op(format!("local.set {s0}"));
-                fb.op(format!(
+                body.push(format!(
                     "(if (global.get $pending) (then {} (return)))",
                     zeros.join(" ")
                 ));
-                fb.op(format!("local.get {s0}"));
             }
-            for v in &lang.spill {
-                let vt = spill_name(v).expect("a spill type");
-                fb.op(format!("(call $pop_{vt})"));
-                if matches!(v, ValType::Ref(r) if !r.nullable) {
-                    fb.op("ref.as_non_null");
-                }
-            }
-            fb.op("(call $spill_check)");
         }
-        let mut res = Vec::new();
-        for r in &sig.results {
-            for v in self.wire(&r.repr)? {
+        for (k, v) in taken {
+            if matches!(&v, ValType::Ref(r) if !r.nullable) {
                 let t = self.ty(&v);
-                res.push((fb.local(t), r));
+                let n = fb.local(t);
+                body.push(format!(
+                    "(local.set {n} (ref.as_non_null (local.get {})))",
+                    res[k]
+                ));
+                res[k] = n;
             }
         }
-        for (l, _) in res.iter().rev() {
-            fb.op(format!("local.set {l}"));
+        for v in &lang.spill {
+            let vt = spill_name(v).expect("a spill type");
+            let t = self.ty(v);
+            let l = fb.local(t);
+            if index && v.is_ref() {
+                body.push("(call $ttake (call $pop_i32))".into());
+            } else {
+                body.push(format!("(call $pop_{vt})"));
+            }
+            if matches!(v, ValType::Ref(r) if !r.nullable) {
+                body.push("ref.as_non_null".into());
+            }
+            body.push(format!("local.set {l}"));
+            res.push(l);
+        }
+        // The spill is empty on the way out (§12), drained or not.
+        if !lang.spill.is_empty() || (guard && single) {
+            body.push("(call $spill_check)".into());
         }
         let mut at = 0;
         let mut outs = Vec::new();
         for r in &sig.results {
             let n = self.wire(&r.repr)?.len();
-            let ins: Vec<String> = res[at..at + n].iter().map(|(l, _)| l.clone()).collect();
+            let ins = res[at..at + n].to_vec();
+            let k = fb.code.len();
             outs.extend(self.ser(&mut fb, &r.repr, &ins)?);
+            body.extend(fb.code.drain(k..));
             at += n;
+        }
+        let unit = guard && pending;
+        if guard && (single || unit) {
+            if single {
+                fb.op("(call $spill_check)");
+            }
+            let restore = if unit {
+                self.unit_save(&mut fb)
+            } else {
+                String::new()
+            };
+            let mut cleanup = vec![DEPTH_OUT];
+            if single {
+                cleanup.push("(call $spill_reset)");
+            }
+            cleanup.push(&restore);
+            fb.op(DEPTH_IN);
+            self.guarded(&mut fb, body, cleanup.join(" ").trim());
+            fb.op(DEPTH_OUT);
+            if unit {
+                fb.op(&restore);
+            }
+        } else {
+            fb.code.extend(body);
         }
         for o in outs {
             fb.op(format!("local.get {o}"));
@@ -1173,6 +1382,63 @@ impl<'a, 'b> Wat<'a, 'b> {
         self.funcs
             .push(fb.finish(&format!("$e{slot} (export \"e{slot}\")")));
         Ok(slot)
+    }
+
+    /// A sync entry's unit push (§15), into its own locals: a sync call
+    /// can't suspend, so it returns to its caller before any other entry
+    /// does. Only a unit that isn't clear is saved, and one that's left
+    /// set put back. Returns the restore.
+    fn unit_save(&mut self, fb: &mut Fb) -> String {
+        let fields = self.unit_fields();
+        // `pending` is set with either error field, and `exnref` with `exn`.
+        let dirty = match self.l.profile.throws {
+            Throws::Status => {
+                "(i32.or (global.get $pending) (i32.eqz (ref.is_null (global.get $exnref))))"
+            }
+            _ => "(global.get $pending)",
+        };
+        let saved = fb.local("i32");
+        let pd = fb.local("i32");
+        let mut save = format!(
+            "(if {dirty} (then (local.set {saved} (i32.const 1)) (local.set {pd} (global.get $pending))"
+        );
+        let mut restore = format!(
+            "(if (i32.or (local.get {saved}) {dirty}) (then (global.set $pending (local.get {pd}))"
+        );
+        for (g, t) in fields {
+            let l = fb.local(t);
+            let _ = write!(save, " (local.set {l} (global.get ${g}))");
+            let _ = write!(restore, " (global.set ${g} (local.get {l}))");
+        }
+        save.push_str(" (call $unit_clear)))");
+        restore.push_str("))");
+        fb.op(save);
+        restore
+    }
+
+    /// `body`, with `cleanup` run before what it throws is rethrown.
+    fn guarded(&mut self, fb: &mut Fb, body: Vec<String>, cleanup: &str) {
+        match self.l.profile.eh {
+            Eh::Modern => {
+                let exn = fb.local("exnref");
+                fb.op("(block $done");
+                fb.op(format!(
+                    "(local.set {exn} (block $catch (result exnref) (try_table (catch_all_ref $catch)"
+                ));
+                fb.code.extend(body.into_iter().map(|c| format!("  {c}")));
+                fb.op(") (br $done)))");
+                fb.op(cleanup);
+                fb.op(format!("(throw_ref (local.get {exn})))"));
+            }
+            Eh::Legacy => {
+                fb.op("try");
+                fb.code.extend(body.into_iter().map(|c| format!("  {c}")));
+                fb.op("catch_all");
+                fb.op(format!("  {cleanup}"));
+                fb.op("  rethrow 0");
+                fb.op("end");
+            }
+        }
     }
 
     /// A slot in the `entries` table for a language export of type `core`.
@@ -1232,9 +1498,9 @@ impl<'a, 'b> Wat<'a, 'b> {
     }
 
     /// The root of a call through `WebAssembly.promising` (§16), `p{k}`:
-    /// it records the scratch base the stack's suspensions keep, drains the
-    /// spill and a pending `throws = js` error itself, since the JS call
-    /// returns at the first suspension, and empties scratch on the way out
+    /// it records the scratch base the stack's suspensions keep, pushes its
+    /// caller's error unit (§15), drains the spill and throws a pending
+    /// error itself, since the JS call returns at the first suspension, and empties scratch on the way out
     /// of a stack that suspended, which then runs alone from the event
     /// loop. It calls the GC entry `e{gc}`, or else the language export in
     /// `entries` slot `slot` directly. Returns `k`.
@@ -1255,9 +1521,21 @@ impl<'a, 'b> Wat<'a, 'b> {
             (ins, outs)
         } else {
             let core = self.l.lang_core(&sig.core())?.ty;
+            // `x{slot}`'s, which a pending error leaves null.
+            let nullable =
+                self.l.profile.refs == Refs::Index && crate::pending(self.l.profile, sig);
             (
                 core.params.iter().map(|v| self.ty(v)).collect(),
-                core.results.iter().map(|v| self.ty(v)).collect(),
+                core.results
+                    .iter()
+                    .map(|v| {
+                        if nullable {
+                            self.ty(&ValType::nullable(v))
+                        } else {
+                            self.ty(v)
+                        }
+                    })
+                    .collect(),
             )
         };
         let args: String = ins
@@ -1272,59 +1550,40 @@ impl<'a, 'b> Wat<'a, 'b> {
         let rs: Vec<String> = outs.iter().map(|t| fb.local(t.clone())).collect();
         fb.results = outs;
         let single = self.l.profile.results == Results::Single;
-        let pending = self.l.profile.throws == Throws::Js && sig.throws.is_some();
+        let pending = crate::pending(self.l.profile, sig);
         fb.op("(global.set $base (call $sp))");
         fb.op("(global.set $tbase (call $tsp))");
         fb.op("(global.set $suspended (i32.const 0))");
         if single {
             fb.op("(call $spill_check)");
         }
-        if pending {
-            fb.op("(global.set $pending (i32.const 0))");
+        // The root pushes its caller's unit (§15); `$leave` and `$parked`
+        // put it back.
+        if self.l.profile.throws != Throws::Tag {
+            fb.op("(call $unit_push)");
         }
         let mut body = vec![call];
         for r in rs.iter().rev() {
             body.push(format!("local.set {r}"));
         }
-        let leave = if single {
-            "(call $leave) (call $spill_reset)"
-        } else {
-            "(call $leave)"
-        };
-        match self.l.profile.eh {
-            Eh::Modern => {
-                let exn = fb.local("exnref");
-                fb.op("(block $done");
-                fb.op(format!(
-                    "(local.set {exn} (block $catch (result exnref) (try_table (catch_all_ref $catch)"
-                ));
-                fb.code.extend(body.into_iter().map(|c| format!("  {c}")));
-                fb.op(") (br $done)))");
-                fb.op(leave);
-                fb.op(format!("(throw_ref (local.get {exn})))"));
-            }
-            Eh::Legacy => {
-                fb.op("try");
-                fb.code.extend(body.into_iter().map(|c| format!("  {c}")));
-                fb.op("catch_all");
-                fb.op(format!("  {leave}"));
-                fb.op("  rethrow 0");
-                fb.op("end");
-            }
+        if pending {
+            body.push("(if (global.get $pending) (then (call $pending_throw)))".into());
+        }
+        let counted = single || self.l.profile.throws != Throws::Tag;
+        let mut leave = Vec::new();
+        if counted {
+            leave.push(DEPTH_OUT);
+            fb.op(DEPTH_IN);
+        }
+        leave.push("(call $leave)");
+        if single {
+            leave.push("(call $spill_reset)");
+        }
+        self.guarded(&mut fb, body, &leave.join(" "));
+        if counted {
+            fb.op(DEPTH_OUT);
         }
         fb.op("(call $leave)");
-        if pending {
-            if !self.memo.contains_key("throw_pending") {
-                self.memo.insert("throw_pending".into(), String::new());
-                self.imports.push(format!(
-                    "  (import \"{GLUE}\" \"throw_pending\" (func $throw_pending))"
-                ));
-            }
-            let reset = if single { " (call $spill_reset)" } else { "" };
-            fb.op(format!(
-                "(if (global.get $pending) (then (global.set $pending (i32.const 0)){reset} (call $throw_pending)))"
-            ));
-        }
         if single {
             fb.op("(call $spill_check)");
         }
@@ -1463,7 +1722,17 @@ impl<'a, 'b> Wat<'a, 'b> {
     /// `ty` of the language export in `entries` slot `slot`. It puts each
     /// reference argument in a new slot, which the language owns, and takes
     /// each reference result out of its slot.
-    pub fn index_entry(&mut self, slot: usize, ty: &FuncType) {
+    /// With `nullable`, a reference result may be null: a pending error's,
+    /// which the root throws (§15).
+    pub fn index_entry(&mut self, slot: usize, ty: &FuncType, nullable: bool) {
+        let ty = &if nullable {
+            FuncType {
+                params: ty.params.clone(),
+                results: ty.results.iter().map(ValType::nullable).collect(),
+            }
+        } else {
+            ty.clone()
+        };
         let mut fb = Fb::new();
         let mut args = String::new();
         for v in &ty.params {
@@ -1544,6 +1813,118 @@ impl<'a, 'b> Wat<'a, 'b> {
         s
     }
 
+    /// The globals of an entry's unit (§15) other than `pending`, which is
+    /// set when either error field is: the error set, as a thunk making it
+    /// (`pval`) or under `throws = status` the exception itself (`pref`),
+    /// and the exception the last nonzero status kept, as its JS value
+    /// (`exn`, null for a foreign one) and as thrown (`exnref`).
+    fn unit_fields(&self) -> Vec<(&'static str, &'static str)> {
+        match self.l.profile.throws {
+            Throws::Tag => Vec::new(),
+            Throws::Js => vec![("pval", "externref")],
+            Throws::Status => vec![
+                ("pval", "externref"),
+                ("exn", "externref"),
+                ("pref", "exnref"),
+                ("exnref", "exnref"),
+            ],
+        }
+    }
+
+    /// The entry unit (§15): every entry pushes its caller's and starts
+    /// clear, and the caller's comes back when control does. The stack
+    /// holds each type's fields in its own table, a frame of `n` slots.
+    fn unit(&self) -> String {
+        let fields = self.unit_fields();
+        let mut s = String::from("  (global $pending (mut i32) (i32.const 0))\n");
+        let null = |t: &str| match t {
+            "exnref" => "(ref.null exn)",
+            _ => "(ref.null extern)",
+        };
+        for (g, t) in &fields {
+            let _ = writeln!(s, "  (global ${g} (mut {t}) {})", null(t));
+        }
+        let tables: Vec<(&str, Vec<&str>)> = ["externref", "exnref"]
+            .into_iter()
+            .map(|t| (t, fields.iter().filter(|f| f.1 == t).map(|f| f.0).collect()))
+            .filter(|(_, gs): &(&str, Vec<&str>)| !gs.is_empty())
+            .collect();
+        for (t, _) in &tables {
+            let _ = writeln!(s, "  (table $u_{t} 0 {t})");
+        }
+        s.push_str("  (global $usp (mut i32) (i32.const 0))\n");
+        let _ = write!(
+            s,
+            "  (func $unit_clear\n    (global.set $pending (i32.const 0))"
+        );
+        for (g, t) in &fields {
+            let _ = write!(s, "\n    (global.set ${g} {})", null(t));
+        }
+        s.push_str(")\n");
+        let at = |n: usize, j: usize| {
+            format!("(i32.add (i32.mul (global.get $usp) (i32.const {n})) (i32.const {j}))")
+        };
+        s.push_str("  (func $unit_push");
+        for (t, gs) in &tables {
+            let n = gs.len();
+            let _ = write!(
+                s,
+                "\n    (if (i32.gt_u (i32.mul (i32.add (global.get $usp) (i32.const 1)) (i32.const {n})) (table.size $u_{t}))\n      (then (drop (table.grow $u_{t} {} (i32.const {n})))))",
+                null(t)
+            );
+            for (j, g) in gs.iter().enumerate() {
+                let _ = write!(s, "\n    (table.set $u_{t} {} (global.get ${g}))", at(n, j));
+            }
+        }
+        s.push_str("\n    (global.set $usp (i32.add (global.get $usp) (i32.const 1)))\n    (call $unit_clear))\n");
+        // Back at the top level, no unit is saved: what's left is a trap's.
+        s.push_str("  (func $unit_reset");
+        for (t, _) in &tables {
+            let _ = write!(
+                s,
+                "\n    (table.fill $u_{t} (i32.const 0) {} (table.size $u_{t}))",
+                null(t)
+            );
+        }
+        s.push_str("\n    (global.set $usp (i32.const 0))\n    (call $unit_clear))\n");
+        s.push_str(
+            "  (func $unit_pop\n    (global.set $usp (i32.sub (global.get $usp) (i32.const 1)))",
+        );
+        for (t, gs) in &tables {
+            let n = gs.len();
+            for (j, g) in gs.iter().enumerate() {
+                let _ = write!(
+                    s,
+                    "\n    (global.set ${g} (table.get $u_{t} {i}))\n    (table.set $u_{t} {i} {})",
+                    null(t),
+                    i = at(n, j)
+                );
+            }
+        }
+        let set = match self.l.profile.throws {
+            Throws::Status => {
+                "(i32.eqz (i32.and (ref.is_null (global.get $pval)) (ref.is_null (global.get $pref))))"
+            }
+            _ => "(i32.eqz (ref.is_null (global.get $pval)))",
+        };
+        let _ = writeln!(s, "\n    (global.set $pending {set}))");
+        // `set:E` sets a thunk, which makes the error when it's thrown.
+        s.push_str("  (func (export \"pending_set\") (param $t externref)\n    (global.set $pval (local.get $t))");
+        if self.l.profile.throws == Throws::Status {
+            s.push_str("\n    (global.set $pref (ref.null exn))");
+        }
+        s.push_str("\n    (global.set $pending (i32.const 1)))\n");
+        s.push_str("  (func $pending_throw");
+        if self.l.profile.throws == Throws::Status {
+            s.push_str("\n    (if (i32.eqz (ref.is_null (global.get $pref))) (then (throw_ref (global.get $pref))))");
+        }
+        s.push_str("\n    (call $throw_thunk (global.get $pval)))\n");
+        if self.l.profile.throws == Throws::Status {
+            s.push_str(RETHROW);
+        }
+        s
+    }
+
     pub fn finish(mut self) -> String {
         let mut s = String::from("(module\n");
         let a16 = if self.js_string {
@@ -1577,6 +1958,24 @@ impl<'a, 'b> Wat<'a, 'b> {
                 s,
                 "  (import \"{GLUE}\" \"spill_fault\" (func $fault (param i32)))"
             );
+        }
+        if self.l.profile.throws != Throws::Tag {
+            let _ = writeln!(
+                s,
+                "  (import \"{GLUE}\" \"throw_thunk\" (func $throw_thunk (param externref)))"
+            );
+        }
+        if self.l.profile.throws == Throws::Status {
+            let _ = writeln!(
+                s,
+                "  (import \"{GLUE}\" \"jstag\" (tag $js (param externref)))"
+            );
+            if self.l.profile.termination_flag {
+                let _ = writeln!(
+                    s,
+                    "  (import \"{GLUE}\" \"terminated\" (func $terminated (result i32)))"
+                );
+            }
         }
         if let Some(a) = &a16 {
             let _ = writeln!(s, "  (import \"wasm:js-string\" \"length\" (func $js_length (param externref) (result i32)))");
@@ -1673,8 +2072,42 @@ impl<'a, 'b> Wat<'a, 'b> {
                 s.push_str("  (func (export \"pop_ref\") (result externref) (call $ttake (call $pop_i32)))\n");
             }
         }
-        if self.l.profile.throws == Throws::Js {
-            s.push_str("  (global $pending (export \"pending\") (mut i32) (i32.const 0))\n");
+        if self.l.profile.throws != Throws::Tag {
+            s.push_str(&self.unit());
+        }
+        // A throw out of an entry entered at depth `d` (§12, §15), which a
+        // trap or an exception Wasm can't catch reaches without the entry's
+        // own resets.
+        let single = self.l.profile.results == Results::Single;
+        let unit = self.l.profile.throws != Throws::Tag;
+        // At depth 0 no entry is running, nor a resumed call, so a unit
+        // left, or a resumed call's scratch, is a trap's.
+        let counted = single || unit;
+        if counted {
+            s.push_str("  (global $depth (mut i32) (i32.const 0))\n");
+            s.push_str("  (func (export \"depth\") (result i32) (global.get $depth))\n");
+            s.push_str("  (func (export \"unwound\") (param $d i32)\n    (global.set $depth (local.get $d))");
+            if single {
+                s.push_str("\n    (call $spill_reset)");
+            }
+            let mut top = Vec::new();
+            if unit {
+                top.push("(call $unit_reset)".to_string());
+            }
+            if self.jspi {
+                top.push(format!(
+                    "(if (global.get $suspended) (then (call $restore (i32.const {}) (i32.const 0)) (global.set $suspended (i32.const 0))))",
+                    self.hdr() + 8 + RET_AREA
+                ));
+            }
+            if !top.is_empty() {
+                let _ = write!(
+                    s,
+                    "\n    (if (i32.eqz (local.get $d)) (then {}))",
+                    top.join(" ")
+                );
+            }
+            s.push_str(")\n");
         }
         if self.allocn {
             s.push_str(ALLOCN);
@@ -1684,14 +2117,64 @@ impl<'a, 'b> Wat<'a, 'b> {
             // outside a promising call): its park comes off, and scratch
             // is put back, first.
             let (locals, wait) = match self.l.profile.eh {
-                Eh::Modern => (" (local $e exnref)", "(block $ok\n      (local.set $e (block $thrown (result exnref)\n        (try_table (catch_all_ref $thrown) (local.set $r (call $wait)))\n        (br $ok)))\n      (call $abandon)\n      (call $unpark (local.get $k) (local.get $sp) (local.get $tsp))\n      (throw_ref (local.get $e)))"),
-                Eh::Legacy => ("", "try\n      (local.set $r (call $wait))\n    catch_all\n      (call $abandon)\n      (call $unpark (local.get $k) (local.get $sp) (local.get $tsp))\n      rethrow 0\n    end"),
+                Eh::Modern => (" (local $e exnref)", "(block $ok\n      (local.set $e (block $thrown (result exnref)\n        (try_table (catch_all_ref $thrown) (local.set $r (call $wait)))\n        (br $ok)))\n      (call $abandon)\n      (call $unpark (local.get $k) (local.get $sp) (local.get $tsp)){ABANDON}\n      (throw_ref (local.get $e)))"),
+                Eh::Legacy => ("", "try\n      (local.set $r (call $wait))\n    catch_all\n      (call $abandon)\n      (call $unpark (local.get $k) (local.get $sp) (local.get $tsp)){ABANDON}\n      rethrow 0\n    end"),
+            };
+            // A suspension parks the call's own unit (§15). The first one
+            // returns to the caller, whose unit comes back; a later one
+            // returns to the event loop, which has none. One that can't
+            // suspend puts the caller's back.
+            let unit = self.unit_fields();
+            let mut locals = locals.to_string();
+            let (mut park, mut unpark) = (String::new(), String::new());
+            if !unit.is_empty() {
+                locals.push_str(" (local $popped i32) (local $u_pending i32)");
+                park.push_str("\n    (local.set $u_pending (global.get $pending))");
+                unpark.push_str("\n      (global.set $pending (local.get $u_pending))");
+            }
+            for (g, t) in &unit {
+                let _ = write!(locals, " (local $u_{g} {t})");
+                let _ = write!(park, "\n    (local.set $u_{g} (global.get ${g}))");
+                let _ = write!(unpark, "\n      (global.set ${g} (local.get $u_{g}))");
+            }
+            let mut abandon = String::new();
+            let mut resume = "";
+            if counted {
+                park.push_str("\n    ");
+                park.push_str(DEPTH_OUT);
+                abandon.push_str("\n      ");
+                abandon.push_str(DEPTH_IN);
+                resume = DEPTH_IN;
+            }
+            if !unit.is_empty() {
+                park.push_str("\n    (if (i32.and (i32.eqz (global.get $suspended)) (i32.ne (global.get $usp) (i32.const 0)))\n      (then (call $unit_pop) (local.set $popped (i32.const 1)))\n      (else (call $unit_clear)))");
+                let _ = write!(
+                    abandon,
+                    "\n      (if (local.get $popped) (then (call $unit_push))){unpark}"
+                );
+            }
+            let leave = if unit.is_empty() {
+                ""
+            } else {
+                " (call $unit_clear))\n      (else (call $unit_pop)"
             };
             s.push_str(
                 &JSPI
                     .replace("{SP}", &(hdr + 8 + RET_AREA).to_string())
-                    .replace("{LOCALS}", locals)
-                    .replace("{WAIT}", wait),
+                    .replace("{LOCALS}", &locals)
+                    .replace("{WAIT}", wait)
+                    .replace("{PARK}", &park)
+                    .replace("{ABANDON}", &abandon)
+                    .replace(
+                        "{RESUME}",
+                        &if resume.is_empty() {
+                            String::new()
+                        } else {
+                            format!("\n    {resume}")
+                        },
+                    )
+                    .replace("{UNPARK}", &unpark)
+                    .replace("{LEAVE}", leave),
             );
         }
         if !self.entries.is_empty() {
@@ -2066,8 +2549,36 @@ const FREE_ONE: &str = r#"    (if (i32.ge_u (local.get $b) (i32.const {HEAP}))
         (i32.store offset=4 (local.get $a) (global.get $qhead))
         (global.set $qhead (local.get $b))))"#;
 
+/// `throws = status` (§15): `set:` with null rethrows the kept exception,
+/// which must be there, and with a JS value makes one of it.
+const RETHROW: &str = r#"  (func $rethrow (export "rethrow") (param $v externref)
+    (if (ref.is_null (local.get $v))
+      (then
+        (if (ref.is_null (global.get $exnref)) (then unreachable))
+        (global.set $pref (global.get $exnref)))
+      (else
+        (global.set $pref (block $c (result exnref)
+          (try_table (catch_all_ref $c) (throw $js (local.get $v)))
+          unreachable))))
+    (global.set $pval (ref.null extern))
+    (global.set $pending (i32.const 1)))
+  (func $kept_exn (export "kept_exn") (result externref) (global.get $exn))
+"#;
+
+/// What a status wrapper calls: a function of the bridge module's own, or
+/// a glue import.
+pub(crate) enum Inner {
+    Own(String),
+    Glue(String),
+}
+
 /// A `tw:future` suspension's result while it's parked (§16).
 pub(crate) const PARKED: i32 = i32::MIN;
+
+/// `$depth` (§15): the guarded entries and roots running, entered and left
+/// on their own paths, so one a trap unwinds through stays counted.
+const DEPTH_IN: &str = "(global.set $depth (i32.add (global.get $depth) (i32.const 1)))";
+const DEPTH_OUT: &str = "(global.set $depth (i32.sub (global.get $depth) (i32.const 1)))";
 
 /// JSPI (§16). `base` and `tbase` are the scratch the running promising
 /// call found at its root: a suspension stashes what's live above them in
@@ -2092,16 +2603,16 @@ const JSPI: &str = r#"  (global $base (export "base") (mut i32) (i32.const 0))
     (if (i32.or (i32.ne (local.get $sp) (local.get $b)) (i32.ne (local.get $tsp) (local.get $tb)))
       (then
         (local.set $k (call $stash (local.get $b) (local.get $sp) (local.get $tb) (local.get $tsp)))
-        (call $restore (local.get $b) (local.get $tb))))
-    {WAIT}
-    (call $unpark (local.get $k) (local.get $sp) (local.get $tsp))
+        (call $restore (local.get $b) (local.get $tb)))){PARK}
+    {WAIT}{RESUME}
+    (call $unpark (local.get $k) (local.get $sp) (local.get $tsp)){UNPARK}
     (global.set $base (local.get $b))
     (global.set $tbase (local.get $tb))
     (global.set $suspended (i32.const 1))
     (local.get $r))
   (func $leave
     (if (global.get $suspended)
-      (then (call $restore (i32.const {SP}) (i32.const 0)) (global.set $suspended (i32.const 0)))))
+      (then (call $restore (i32.const {SP}) (i32.const 0)) (global.set $suspended (i32.const 0)){LEAVE})))
 "#;
 
 /// `allocn(q, n)`: `n` language allocations in one call, from the sizes

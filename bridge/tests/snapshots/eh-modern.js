@@ -33,8 +33,22 @@ function $str(v) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
 }
 
 // The error message of a caught value (IR.md §15): `String(err)` runs
@@ -299,8 +313,8 @@ const $E = [];
 const $tag0 = new WebAssembly.Tag({ parameters: ["i32", "externref"] });
 
 function $h1(e) {
-  if ((($isInstance(e, globalThis.DOMException) && e.name === "NotFoundError"))) return [2, $message(e)];
-  if ((($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.DOMException) && e.name === "NotFoundError")))) return [2, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 

@@ -2244,9 +2244,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                     b.line(format!("return [{}, $message(e)];", a.index));
                     return Ok(b.finish(&format!("function {name}(e)")));
                 }
+                // A test that throws doesn't match (§15).
                 if let Some(preds) = a.js.classes() {
                     let t = g.class_test(preds, "e")?;
-                    b.line(format!("if ({t}) return [{}, $message(e)];", a.index));
+                    b.line(format!(
+                        "if ($test(() => {t})) return [{}, $message(e)];",
+                        a.index
+                    ));
                 }
             }
             Err(Error::Import(format!("`{}` has no `@fallback`", e.path)))
@@ -2394,15 +2398,24 @@ impl<'a, 'b> Glue<'a, 'b> {
             Op::RetPop(_) | Op::RetPush(_) => {
                 unreachable!("the bridge module serves the spill")
             }
+            // Under `throws = status` the exception is the one an import
+            // reported, held by the bridge module (§15).
+            Op::ErrRead(e) if self.l.profile.throws == Throws::Status => {
+                let map = self.error_map(e)?;
+                b.line(format!("return {map}($B.kept_exn());"));
+                return Ok(b.finish(&format!("function {name}()")));
+            }
             Op::ErrRead(e) => {
                 let map = self.error_map(e)?;
                 b.line(format!("return {map}(v);"));
                 return Ok(b.finish(&format!("function {name}(v)")));
             }
+            Op::ErrTake | Op::ErrRethrow => unreachable!("served by the bridge module"),
+            // The error is made when it's thrown, since making it runs
+            // user code (§15).
             Op::ErrSet(e) => {
                 let out = self.error_out(e)?;
-                b.line(format!("$pending = {out}(arm, m);"));
-                b.line("$B.pending.value = 1;");
+                b.line(format!("$B.pending_set(() => {out}(arm, m));"));
                 return Ok(b.finish(&format!("function {name}(arm, m)")));
             }
             Op::WorkAvailable => {
@@ -2458,8 +2471,9 @@ impl<'a, 'b> Glue<'a, 'b> {
             }
             Op::Reject(e) => {
                 let out = self.error_out(e)?;
+                // Making the error runs user code: what it throws rejects.
                 b.line(format!(
-                    "$resolver({}).reject({out}({}));",
+                    "$resolver({}).reject($made(() => {out}({})));",
                     wires[0][0],
                     wires[1].join(", ")
                 ));

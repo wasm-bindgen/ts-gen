@@ -209,41 +209,6 @@ function $spillFault(kind) {
   throw new TypeError(`results = single: ${what[kind]}`);
 }
 
-// A language export under `results = single` or `throws = js`: drains the
-// spilled slots after slot 0, or throws the error the language set with
-// `("tw:err", "set:E")` in place of its results.
-function $spilled(f, takes, single, pending) {
-  return (...a) => {
-    if (single) $spillCheck();
-    if (pending) {
-      $pending = null;
-      $B.pending.value = 0;
-    }
-    let r;
-    try {
-      r = f(...a);
-    } catch (e) {
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (pending && $B.pending.value) {
-      const e = $pending;
-      $pending = null;
-      $B.pending.value = 0;
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (takes.length === 0) {
-      if (single) $spillCheck();
-      return r;
-    }
-    const out = [r];
-    for (const t of takes) out.push(t());
-    $spillCheck();
-    return out;
-  };
-}
-
 function $cxPush(cx, kind, p, size, align) {
   const a = cx.a;
   const n = cx.n;
@@ -307,6 +272,7 @@ function $outgoing(e) {
 const $N0 = {
   pair(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Request");
@@ -315,6 +281,7 @@ const $N0 = {
         const t4 = r[1];
         return [(t3 >>> 0), t4];
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -322,6 +289,7 @@ const $N0 = {
   },
   both(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Request");
@@ -330,6 +298,7 @@ const $N0 = {
         const t4 = r[1];
         return [t3, (t4 ?? undefined)];
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -367,9 +336,9 @@ export function instantiate(language, bridge, imports = {}) {
   });
   $X = instance.exports;
   $B.entries.set(0, $X["app.pair(Request)"]);
-  $E[0] = $spilled($B.x0, [$B.pop_ref], true, false);
+  $E[0] = $B.e0;
   $B.entries.set(1, $X["app.both(Request)"]);
-  $E[1] = $spilled($B.x1, [$B.pop_ref], true, false);
+  $E[1] = $B.e1;
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

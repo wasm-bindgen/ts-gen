@@ -46,6 +46,11 @@ function $instance(v, C, what) {
   return v;
 }
 
+// Throws a pending error (IR.md §15), made now.
+function $throwThunk(t) {
+  throw t();
+}
+
 function $isObject(v) {
   return (typeof v === "object" && v !== null) || typeof v === "function";
 }
@@ -317,12 +322,6 @@ function $unstash(k) {
   for (let i = 0; i < k.refs.length; i++) $S.table.set(k.tb + i, k.refs[i]);
 }
 
-function $throwPending() {
-  const e = $pending;
-  $pending = null;
-  throw e;
-}
-
 // The rejections of the promising calls in flight.
 const $calls = new Set();
 
@@ -336,6 +335,7 @@ function $promising(f) {
     const b = $B.base.value;
     const tb = $B.tbase.value;
     const s = $B.suspended.value;
+    const d = $B.depth?.();
     let p;
     try {
       p = g(...a);
@@ -343,6 +343,8 @@ function $promising(f) {
       $B.base.value = b;
       $B.tbase.value = tb;
       $B.suspended.value = s;
+      // A trap before the first suspension skipped the root's resets.
+      if ($B.depth?.() !== d) $B.unwound(d);
     }
     const call = new Promise((resolve, reject) => {
       $calls.add(reject);
@@ -353,6 +355,9 @@ function $promising(f) {
         },
         (e) => {
           $calls.delete(reject);
+          // Nothing runs under a promise reaction, so a depth left is a
+          // resumed call's that trapped.
+          if ($B.depth?.()) $B.unwound(0);
           reject($outgoing(e));
         },
       );
@@ -397,7 +402,6 @@ let $S = null;
 let $B = null;
 let $X = null;
 const $E = [];
-let $pending = null;
 function $live() {
   return true;
 }
@@ -498,8 +502,7 @@ function $f8(w0_0, w1_0) {
 
 // ("tw:err", "set:err")
 function $f9(arm, m) {
-  $pending = $h2(arm, m);
-  $B.pending.value = 1;
+  $B.pending_set(() => $h2(arm, m));
 }
 
 function $outgoing(e) {
@@ -511,12 +514,14 @@ const $N0 = {
   run(...a) {
     try {
       if (a.length >= 1) {
+        const dp = $B.depth();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
           const r = $E[0](t2);
           return $promise(r);
         } catch (e) {
+          $B.unwound(dp);
           throw $outgoing(e);
         }
       }
@@ -529,6 +534,7 @@ const $N0 = {
     try {
       if (a.length >= 2) {
         const m = $S.mark();
+        const dp = $B.depth();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
@@ -537,6 +543,7 @@ const $N0 = {
           const r = $E[1](t2, t4);
           return $promise(r);
         } catch (e) {
+          $B.unwound(dp);
           throw $outgoing(e);
         } finally {
           $S.reset(m);
@@ -550,12 +557,14 @@ const $N0 = {
   race(...a) {
     try {
       if (a.length >= 1) {
+        const dp = $B.depth();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
           const r = $E[2](t2);
           return $promise(r);
         } catch (e) {
+          $B.unwound(dp);
           throw $outgoing(e);
         }
       }
@@ -566,12 +575,14 @@ const $N0 = {
   },
   stuck(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $instance(t1, $cls0, "Api");
         const r = $E[3](t2);
         return (r >>> 0);
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }
@@ -580,6 +591,7 @@ const $N0 = {
   fail(...a) {
     try {
       if (a.length >= 2) {
+        const dp = $B.depth();
         try {
           const t1 = a[0];
           const t2 = $instance(t1, $cls0, "Api");
@@ -587,6 +599,7 @@ const $N0 = {
           const r = $E[4](t2, t3);
           return $promise(r);
         } catch (e) {
+          $B.unwound(dp);
           throw $outgoing(e);
         }
       }
@@ -603,7 +616,7 @@ export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Api);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { g1: $f1, g2: $f2, spill_fault: $spillFault, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon, throw_pending: $throwPending },
+    "tw:glue": { g1: $f1, g2: $f2, spill_fault: $spillFault, throw_thunk: $throwThunk, wait: new WebAssembly.Suspending($wait), stash: $stash, unstash: $unstash, abandon: $abandon },
     "wasm:js-string": {
       length: (s) => s.length,
       fromCharCodeArray: (a, start, end) => {

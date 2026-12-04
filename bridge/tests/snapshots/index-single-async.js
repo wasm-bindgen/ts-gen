@@ -64,8 +64,31 @@ function $instance(v, C, what) {
   return v;
 }
 
+// An `instanceof` that throws (a `Symbol.hasInstance`, a proxy) is false.
 function $isInstance(v, C) {
-  return typeof C === "function" && v instanceof C;
+  try {
+    return typeof C === "function" && v instanceof C;
+  } catch {
+    return false;
+  }
+}
+
+// An error arm's test (IR.md §15): one that throws doesn't match.
+function $test(f) {
+  try {
+    return f();
+  } catch {
+    return false;
+  }
+}
+
+// An error made by user code, or what making it threw.
+function $made(f) {
+  try {
+    return f();
+  } catch (e) {
+    return e;
+  }
 }
 
 function $isObject(v) {
@@ -322,7 +345,7 @@ class $Handles {
   }
 
   tryUnwrap(w, C) {
-    return this.of.has(w) && w instanceof C && !this.dead.has(w) ? this.of.get(w) : null;
+    return this.of.has(w) && $isInstance(w, C) && !this.dead.has(w) ? this.of.get(w) : null;
   }
 
   // `@once`: the first call revokes the wrapper (§14).
@@ -789,18 +812,20 @@ function $h1(x0, len) {
 }
 
 function $h2(e) {
-  if ((($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
 function $h4(f, h, a0) {
   try {
     const env = f[$flagged] === undefined ? h : $H0.call(f);
+    const dp = $B.depth();
     try {
       const t1 = $int(a0, 0, 4294967295, "u32");
       const r = $E[0](env, t1);
       return $promise(r);
     } catch (e) {
+      $B.unwound(dp);
       throw $outgoing(e);
     }
   } catch (e) {
@@ -816,8 +841,8 @@ function $h3(env) {
 }
 
 function $h5(e) {
-  if ((($isInstance(e, globalThis.DOMException) && e.name === "AbortError"))) return [2, $message(e)];
-  if ((($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.DOMException) && e.name === "AbortError")))) return [2, $message(e)];
+  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
@@ -1202,7 +1227,7 @@ function $f38(w0_0, w1_0) {
 
 // ("tw:future", "reject<err>")
 function $f39(w0_0, w1_0, w1_1) {
-  $resolver(w0_0).reject($h7(w1_0, w1_1));
+  $resolver(w0_0).reject($made(() => $h7(w1_0, w1_1)));
 }
 
 // ("tw:loop", "work_available")
@@ -1226,12 +1251,14 @@ const $N0 = {
   run(...a) {
     try {
       if (a.length >= 1) {
+        const dp = $B.depth();
         try {
           const t1 = a[0];
           const t2 = $int(t1, 0, 4294967295, "u32");
           const r = $E[1](t2);
           return $promise(r);
         } catch (e) {
+          $B.unwound(dp);
           throw $outgoing(e);
         }
       }
@@ -1242,12 +1269,14 @@ const $N0 = {
   },
   wait(...a) {
     if (a.length >= 1) {
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $future(t1);
         const r = $E[2](t2);
         return (r >>> 0);
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       }
     }

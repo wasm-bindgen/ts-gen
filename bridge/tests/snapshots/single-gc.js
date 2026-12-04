@@ -155,51 +155,11 @@ function $constants(table, at) {
   table.set(at + 3, false);
 }
 
-// `results = single` (IR.md §12): the spill is empty at every crossing.
-function $spillCheck() {
-  if (!$B.spill_empty()) $spillFault(2);
-}
-
 // A spill misuse, reported by the bridge module or the glue.
 function $spillFault(kind) {
   $B.spill_reset();
   const what = ["a spilled result was read that wasn't pushed", "the spill overflowed", "spilled results were left unread"];
   throw new TypeError(`results = single: ${what[kind]}`);
-}
-
-// A language export under `results = single` or `throws = js`: drains the
-// spilled slots after slot 0, or throws the error the language set with
-// `("tw:err", "set:E")` in place of its results.
-function $spilled(f, takes, single, pending) {
-  return (...a) => {
-    if (single) $spillCheck();
-    if (pending) {
-      $pending = null;
-      $B.pending.value = 0;
-    }
-    let r;
-    try {
-      r = f(...a);
-    } catch (e) {
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (pending && $B.pending.value) {
-      const e = $pending;
-      $pending = null;
-      $B.pending.value = 0;
-      if (single) $B.spill_reset();
-      throw e;
-    }
-    if (takes.length === 0) {
-      if (single) $spillCheck();
-      return r;
-    }
-    const out = [r];
-    for (const t of takes) out.push(t());
-    $spillCheck();
-    return out;
-  };
 }
 
 // The bridge's return area, the first bytes of its scratch memory, where a
@@ -258,6 +218,7 @@ const $N0 = {
   trio(...a) {
     if (a.length >= 1) {
       const m = $S.mark();
+      const dp = $B.depth();
       try {
         const t1 = a[0];
         const t2 = $int(t1, 0, 4294967295, "u32");
@@ -267,6 +228,7 @@ const $N0 = {
         const t5 = r[2];
         return [t3, (t4 >>> 0), t5];
       } catch (e) {
+        $B.unwound(dp);
         throw $outgoing(e);
       } finally {
         $S.reset(m);
@@ -319,7 +281,7 @@ export function instantiate(language, bridge, imports = {}) {
   });
   $X = instance.exports;
   $B.entries.set(0, $X["util.trio(u32)"]);
-  $E[0] = $spilled($B.e0, [], true, false);
+  $E[0] = $B.e0;
   return instance;
 }
 

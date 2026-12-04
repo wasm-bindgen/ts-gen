@@ -172,9 +172,57 @@ pub fn ret_push(vt: &str) -> Import {
 }
 
 /// `("tw:err", E)`: `(externref exn) -> i32 arm`, with the arm's slots
-/// after it.
+/// after it. Under `throws = status` it takes no exception: it maps the one
+/// an import reported with [`STATUS_ERROR`].
 pub fn err_read(e: &str) -> Import {
     Import::new(ERR, e)
+}
+
+/// `("tw:err", "")`: `() -> externref`, under `throws = status`: the JS
+/// value of the kept exception, null for a foreign Wasm exception. Reading
+/// leaves it kept.
+pub fn err_take() -> Import {
+    Import::new(ERR, "")
+}
+
+/// `("tw:err", "set:")`: `(externref)`, under `throws = status`: the JS
+/// value an entry throws in place of its results, or with null the kept
+/// exception, as it was thrown, which traps with none kept.
+pub fn err_rethrow() -> Import {
+    Import::new(ERR, ERR_SET)
+}
+
+/// The leading `i32` of an import's results under `throws = status`
+/// (§15): it returned.
+pub const STATUS_OK: i32 = 0;
+/// It threw a JS exception, mapped to its `throws` enum: read with
+/// `("tw:err", E)`.
+pub const STATUS_ERROR: i32 = 1;
+/// It threw anything else: a JS exception with no `throws` enum, taken
+/// with `("tw:err", "")`, or a foreign Wasm exception.
+pub const STATUS_EXCEPTION: i32 = 2;
+
+/// The `tw` groups every operation of which reports a status under
+/// `throws = status` (§15), with [`GLOBAL`], the IR members: `tw:new`,
+/// `tw:call`, `tw:unbox` and `tw:unboxUnchecked` (a value's lowering reads
+/// its properties), and `tw:arr` (an array's own code).
+pub const STATUS_GROUPS: &[&str] = &[GLOBAL, NEW, CALL, UNBOX, UNBOX_UNCHECKED, ARR];
+
+/// The `tw` groups whose operations of a name prefix report a status:
+/// `tw:future` `get<T,E>`.
+pub const STATUS_PREFIXED: &[(&str, &str)] = &[(FUTURE, "get<")];
+
+/// Whether an import of the default group `group` reports a status under
+/// `throws = status` (§15): every operation that can run JS code does,
+/// unless it can't throw. That's [`STATUS_GROUPS`], [`STATUS_PREFIXED`],
+/// and every module that isn't a `tw:` group (a module spec's members).
+/// The rest run no JS code, or guard what they run.
+pub fn reports_status(group: &str, name: &str) -> bool {
+    STATUS_GROUPS.contains(&group)
+        || STATUS_PREFIXED
+            .iter()
+            .any(|(g, p)| *g == group && name.starts_with(p))
+        || !group.starts_with(PREFIX)
 }
 
 /// `("tw:err", "set:E")`: `(i32 arm, slots...)`.
