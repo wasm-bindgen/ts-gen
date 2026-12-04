@@ -2344,7 +2344,8 @@ companions), each named for its two arm types, and
   overload per other arm it doesn't already hold. The flag doesn't ask
   that the bridge can tell the arms apart, since a write names its arm.
   An enum whose only payload is its `@fallback`'s (an open set of
-  literals) is whole, as its literals are.
+  literals) is whole, as its literals are. An enum a `with` lib declares
+  is a named alias's, tested by its arms as the lib declares them.
 
   Rust binds a callable's parameter by the flag: `impl Into<Alias>`
   without it, and with it a binding per arm, wherever the alias stands

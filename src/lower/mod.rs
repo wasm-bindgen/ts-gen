@@ -150,11 +150,14 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
 /// Makes `union` each import's parameter typed by a payload enum, for a
 /// generator to expand into an overload per arm. One a union alias names,
 /// of arms [`passed_whole`], is left without the flag: it is one type in
-/// a language without overloads too.
+/// a language without overloads too. A `with` lib's enum is taken as an
+/// alias's, since the input reaches it only by its name.
 fn expand_unions(ir: &mut abi::Ir, libs: &[abi::Ir], aliases: &HashSet<Location>) {
     use ts_gen_abi::{enums, key, union};
     let libs: Vec<&abi::Ir> = libs.iter().collect();
     let keys = key::Keys::with_libs(ir, &libs);
+    let own = Symbols::new(ir);
+    let in_lib = |l: &Location| own.resolve(&l.absolute(), &Context::default()).is_none();
     let mut expand: HashSet<*const abi::Param> = HashSet::new();
     for k in &keys.members() {
         if k.role == key::Role::Export {
@@ -171,7 +174,8 @@ fn expand_unions(ir: &mut abi::Ir, libs: &[abi::Ir], aliases: &HashSet<Location>
             if !flat.arms.iter().any(payload) {
                 continue;
             }
-            let alias = flat.this.loc.as_ref().is_some_and(|l| aliases.contains(l));
+            let alias = |l| aliases.contains(l) || in_lib(l);
+            let alias = flat.this.loc.as_ref().is_some_and(alias);
             if !(alias && passed_whole(&keys.symbols, &flat)) {
                 expand.insert(p);
             }

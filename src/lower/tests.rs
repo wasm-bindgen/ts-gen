@@ -960,3 +960,48 @@ export declare function generic(x: Generic): void;
         "{text}"
     );
 }
+
+/// A `with` lib's union alias is whole or expanded as one build has it.
+#[test]
+fn a_with_libs_union_alias_is_taken_as_one_build_takes_it() {
+    let decls = "declare class Blob {}
+declare class Stream<T> {}
+type Whole = Blob | string;
+type Generic = Stream<string> | string;
+declare class Sink { write(x: Whole): void; send(x: Generic): void; }
+";
+    let uses = "declare function whole(x: Whole): void;
+declare function nullable(x: Whole | null): void;
+declare function generic(x: Generic): void;
+interface Bag { whole: Whole; generic: Generic; }
+";
+    let single = ir(&format!("{decls}{uses}"));
+    let (module, gctx) = crate::parse_source(decls, None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: ["Blob", "Stream", "Sink"].map(String::from).to_vec(),
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    assert_lines(&printed(&lib), &["enum Whole {", "enum Generic {"]);
+    let (module, gctx) = crate::parse_source(uses, None).unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let split = ts_gen_abi::text::print(&lower_with(&module, &gctx, &opts).ir);
+    for text in [single, split] {
+        assert_lines(
+            &text,
+            &[
+                "whole(x: Whole) throws;",
+                "nullable(x: Whole!) throws;",
+                "generic(x: union Generic) throws;",
+                "  set whole(value: Whole);",
+                "  set generic(value: union Generic);",
+            ],
+        );
+    }
+}
