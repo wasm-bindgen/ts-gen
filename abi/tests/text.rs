@@ -630,3 +630,163 @@ fn a_view_of_buffer_elements_keeps_its_mut() {
     type_reads_back(view(false));
     type_reads_back(view(true));
 }
+
+fn union(arms: impl IntoIterator<Item = Type>) -> Type {
+    Type::Union(arms.into_iter().collect())
+}
+
+#[test]
+fn a_union_binds_loosest() {
+    let (a, b, c) = (Type::named(["A"]), Type::named(["B"]), Type::named(["C"]));
+    let read = |s: &str| text::parse_type(s).unwrap_or_else(|e| panic!("{e}: {s}"));
+    assert_eq!(read("A | B | C"), union([a.clone(), b.clone(), c.clone()]));
+    // A postfix operator is its arm's, and the union's only in parentheses.
+    assert_eq!(
+        read("A | B?"),
+        union([a.clone(), Type::Nullable(Box::new(b.clone()), false)])
+    );
+    assert_eq!(
+        read("(A | B)?"),
+        Type::Nullable(Box::new(union([a.clone(), b.clone()])), false)
+    );
+    assert_eq!(
+        read("A | B[]"),
+        union([a.clone(), Type::Vec(Box::new(b.clone()))])
+    );
+    assert_eq!(
+        read("arr<A | B>"),
+        Type::Array(Box::new(union([a.clone(), b.clone()])))
+    );
+    assert_eq!(
+        read("(A | B) | C"),
+        union([union([a.clone(), b.clone()]), c.clone()])
+    );
+    assert_eq!(
+        read(r#""start" | "end" | 404"#),
+        union([
+            Type::Lit(Literal::Str("start".into())),
+            Type::Lit(Literal::Str("end".into())),
+            Type::Lit(Literal::Int(404)),
+        ])
+    );
+}
+
+#[test]
+fn a_function_result_takes_the_union_after_it() {
+    let (a, b) = (Type::named(["A"]), Type::named(["B"]));
+    let f = |result: Type, throws: Option<Path>| {
+        Type::Fn(Box::new(FnType {
+            params: vec![a.clone()],
+            rest: false,
+            result,
+            throws,
+        }))
+    };
+    let read = |s: &str| text::parse_type(s).unwrap_or_else(|e| panic!("{e}: {s}"));
+    let returns = f(union([Type::Str, b.clone()]), None);
+    assert_eq!(read("fn(A) -> str | B"), returns);
+    assert_eq!(text::print_type(&returns), "fn(A) -> str | B");
+    let arm = union([f(Type::Str, None), b.clone()]);
+    assert_eq!(read("(fn(A) -> str) | B"), arm);
+    assert_eq!(text::print_type(&arm), "(fn(A) -> str) | B");
+    // Only a result goes on with `|`: `throws`, or no result, ends the arm.
+    for (t, s) in [
+        (union([f(Type::Unit, None), b.clone()]), "fn(A) | B"),
+        (
+            union([f(Type::Str, Some(Path::new(["E"]))), b.clone()]),
+            "fn(A) -> str throws E | B",
+        ),
+        (
+            union([f(Type::Str, Some(Path::err())), b.clone()]),
+            "fn(A) -> str throws | B",
+        ),
+        (union([b.clone(), f(Type::Str, None)]), "B | fn(A) -> str"),
+        // The union is the result, and `throws` the function's.
+        (
+            f(union([Type::Str, b.clone()]), Some(Path::new(["E"]))),
+            "fn(A) -> str | B throws E",
+        ),
+        // A last arm that is a function would take it.
+        (
+            f(
+                union([b.clone(), f(Type::Str, None)]),
+                Some(Path::new(["E"])),
+            ),
+            "fn(A) -> (B | fn(A) -> str) throws E",
+        ),
+    ] {
+        assert_eq!(text::print_type(&t), s);
+        assert_eq!(read(s), t, "{s}");
+    }
+    // The canonical spelling's `|throws:` is never an arm.
+    assert_eq!(
+        read("fn(A)->str|B|throws:E"),
+        f(union([Type::Str, b.clone()]), Some(Path::new(["E"])))
+    );
+    assert_eq!(
+        read("fn(A)->str|throws:E|B"),
+        union([f(Type::Str, Some(Path::new(["E"]))), b.clone()])
+    );
+}
+
+#[test]
+fn unions_print_as_they_read() {
+    let (a, b) = (Type::named(["A"]), Type::named(["B"]));
+    let ab = union([a.clone(), b.clone()]);
+    for t in [
+        ab.clone(),
+        union([ab.clone(), Type::Str]),
+        union([Type::Str, ab.clone()]),
+        Type::Nullable(Box::new(ab.clone()), false),
+        Type::Nullable(Box::new(Type::Nullable(Box::new(ab.clone()), false)), true),
+        Type::Vec(Box::new(ab.clone())),
+        Type::Array(Box::new(ab.clone())),
+        Type::Tuple(vec![ab.clone()]),
+        Type::Index(Box::new(ab.clone()), Box::new(Type::named(["K"]))),
+        Type::View {
+            mutable: true,
+            elem: Box::new(ab.clone()),
+        },
+        Type::Future(Box::new(ab.clone()), Path::err()),
+        Type::Named(TypeRef {
+            path: Path::new(["Map"]),
+            args: vec![ab.clone(), ab.clone()],
+        }),
+        union([Type::Vec(Box::new(a.clone())), b.clone()]),
+    ] {
+        type_reads_back(t);
+    }
+    let src = r#"ir 1;
+
+type Body = str | Blob;
+
+type OneOf<T = str | Blob> = T | arr<f64>;
+
+enum E {
+  Arm(str | Blob);
+}
+
+class C<T: A | B = A> {
+  send(body: Body, how: "start" | "end", x: union str | Blob): f64 | "auto" throws;
+  get size(): (f64 | "auto")?;
+  until(other: union (Zoned | Day)?);
+}
+"#;
+    assert_eq!(text::print(&parse(src)), src);
+}
+
+#[test]
+fn a_union_parameter_isnt_the_flag() {
+    // `union` is a name where a `|` follows it.
+    let src = "ir 1;\n\nf(a: (union | A), b: union union | A, c: union (A | B)?);\n";
+    let ir = parse(src);
+    let Decl::Member(m) = &ir.items[0] else {
+        panic!()
+    };
+    let flags: Vec<bool> = m.params.iter().map(|p| p.union).collect();
+    assert_eq!(flags, [false, true, true]);
+    let named = union([Type::named(["union"]), Type::named(["A"])]);
+    assert_eq!(m.params[0].ty, named);
+    assert_eq!(m.params[1].ty, named);
+    assert_eq!(text::print(&ir), src);
+}

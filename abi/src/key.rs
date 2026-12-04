@@ -176,13 +176,66 @@ impl<'a> Keys<'a> {
             {
                 format!("({s})")
             }
+            _ if self.bare_union(t, cx) => format!("({s})"),
             _ => s,
         }
     }
 
+    /// Whether `t` spells as a union's arms and no more: a union without
+    /// an empty, or an alias of one that isn't a back edge.
+    fn bare_union(&self, t: &Type, cx: &Context<'_>) -> bool {
+        match t {
+            Type::Union(_) => {
+                let (_, undefined, null) = self.symbols.empties(t, cx);
+                !(undefined || null)
+            }
+            Type::Named(r) => match self.symbols.unfold(r, cx) {
+                Some((alias, u)) if !self.expanding.borrow().contains(&alias) => {
+                    self.expanding.borrow_mut().push(alias);
+                    let bare = self.bare_union(&u, cx);
+                    self.expanding.borrow_mut().pop();
+                    bare
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// The arms of a union, as [`Symbols::union`] reads them, in order
+    /// (§3). A union is parenthesized, and so is a function whose result
+    /// would take the `|` after it.
+    fn arms(&self, arms: &[Type], cx: &Context<'_>) -> String {
+        let spelled: Vec<String> = arms
+            .iter()
+            .enumerate()
+            .map(|(i, a)| {
+                // An arm that is a union is read already: a union that
+                // reaches itself reads on without end.
+                if let Type::Union(inner) = a {
+                    return format!("({})", self.arms(inner, cx));
+                }
+                let s = self.ty(a, cx);
+                let absorbs = i + 1 < arms.len()
+                    && s.starts_with("fn(")
+                    && matches!(self.symbols.head(a, cx),
+                        Type::Fn(f) if f.result != Type::Unit && f.throws.is_none());
+                match absorbs || self.bare_union(a, cx) {
+                    true => format!("({s})"),
+                    false => s,
+                }
+            })
+            .collect();
+        spelled.join("|")
+    }
+
     fn whole_vec(&self, t: &Type, cx: &Context<'_>) -> String {
         match t {
-            Type::Nullable(..) | Type::Vec(_) | Type::Fn(_) | Type::View { .. } => {
+            Type::Nullable(..)
+            | Type::Vec(_)
+            | Type::Fn(_)
+            | Type::View { .. }
+            | Type::Union(_) => {
                 format!("({})[]", self.ty(t, cx))
             }
             _ => format!("{}[]", self.ty(t, cx)),
@@ -229,7 +282,11 @@ impl<'a> Keys<'a> {
                 }
                 let mut s = format!("fn({})", ps.join(","));
                 if f.result != Type::Unit || f.throws.is_some() {
-                    let absorbs = matches!(&f.result, Type::Fn(g) if g.throws.is_none());
+                    let last = match &f.result {
+                        Type::Union(arms) => arms.last(),
+                        t => Some(t),
+                    };
+                    let absorbs = matches!(last, Some(Type::Fn(g)) if g.throws.is_none());
                     if absorbs && f.throws.is_some() {
                         let _ = write!(s, "->({})", self.ty(&f.result, cx));
                     } else {
@@ -244,9 +301,15 @@ impl<'a> Keys<'a> {
                 let m = if *mutable { "mut:" } else { "" };
                 format!("*{m}{}", self.whole_vec(elem, cx))
             }
-            Type::Nullable(..) => {
+            Type::Nullable(..) | Type::Union(_) => {
                 let (t, undefined, null) = self.symbols.empties(t, cx);
-                let mut s = self.operand(&t, cx);
+                let mut s = match &t {
+                    Type::Union(arms) if undefined || null => {
+                        format!("({})", self.arms(arms, cx))
+                    }
+                    Type::Union(arms) => self.arms(arms, cx),
+                    _ => self.operand(&t, cx),
+                };
                 if undefined {
                     s.push('?');
                 }

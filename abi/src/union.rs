@@ -22,6 +22,13 @@ pub fn enum_path(t: &Type) -> Option<&Path> {
     }
 }
 
+/// Whether a union of `arms`, as they read, is no arm of the union it's
+/// written in, which lists its literals in its place (§8): string literals
+/// alone.
+pub(crate) fn splices(arms: &[Type]) -> bool {
+    arms.iter().all(|t| matches!(t, Type::Lit(Literal::Str(_))))
+}
+
 /// `t` with the type its `?`s wrap replaced by `with`.
 pub fn substitute(t: &Type, with: &Type) -> Type {
     match t {

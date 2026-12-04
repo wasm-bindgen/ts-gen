@@ -620,8 +620,8 @@ impl<'a> Parser<'a> {
         }
         let name = self.name("a parameter name")?;
         self.expect(":")?;
-        let union =
-            is_kw(self.peek(), "union") && !matches!(self.peek_at(1), Tok::P("," | ")" | "="));
+        let union = is_kw(self.peek(), "union")
+            && !matches!(self.peek_at(1), Tok::P("," | ")" | "=" | "|"));
         if union {
             self.bump();
         }
@@ -643,7 +643,24 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// A type: one arm, or a union of them (§3).
     pub(super) fn ty(&mut self) -> Res<Type> {
+        let first = self.arm()?;
+        // `|throws:` is a function type's, in the canonical spelling.
+        let more =
+            |p: &Self| p.is("|") && !(is_kw(p.peek_at(1), "throws") && is_p(p.peek_at(2), ":"));
+        if !more(self) {
+            return Ok(first);
+        }
+        let mut arms = vec![first];
+        while more(self) {
+            self.bump();
+            arms.push(self.arm()?);
+        }
+        Ok(Type::Union(arms))
+    }
+
+    fn arm(&mut self) -> Res<Type> {
         if self.is("@")
             && is_kw(self.peek_at(1), "js")
             && is_p(self.peek_at(2), "(")

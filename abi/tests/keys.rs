@@ -304,6 +304,104 @@ fn canonical_spelling() {
     );
 }
 
+fn keyed(decls: &str, t: &str) -> String {
+    let ir = text::parse(&format!("ir 1;\n{decls}\nf(a: {t});")).unwrap();
+    let Some(Decl::Member(m)) = ir.items.last() else {
+        panic!()
+    };
+    let keys = Keys::new(&ir);
+    let key = keys.ty(&m.params[0].ty, &Context::default());
+    let read = text::parse_type(&key).unwrap_or_else(|e| panic!("{key}: {e}"));
+    assert_eq!(
+        keys.ty(&read, &Context::default()),
+        key,
+        "canonical spelling reads back for {t}"
+    );
+    key
+}
+
+/// A union spells as its arms in order, the same inline as through an
+/// alias (§3).
+#[test]
+fn a_union_spells_its_arms() {
+    let decls = r#"
+class Blob {}
+class Foo {}
+type Body = str | Blob;
+type Base = "a" | "b";
+type M = Foo?;
+type N = Foo!;
+type Both = Foo?!;
+type OneOf<T> = T | arr<f64>;
+type H = fn(Blob) -> str;
+type Code = 200 | 404;
+"#;
+    let cases = [
+        ("str | Blob", "str|Blob"),
+        ("Body", "str|Blob"),
+        ("Blob | str", "Blob|str"),
+        ("Body?", "(str|Blob)?"),
+        ("(str | Blob)?!", "(str|Blob)?!"),
+        ("arr<Body>", "arr<str|Blob>"),
+        ("Body[]", "(str|Blob)[]"),
+        ("(Body, f64)", "(str|Blob,f64)"),
+        ("fn(Body) -> Body", "fn(str|Blob)->str|Blob"),
+        ("fn(Blob) -> Body throws", "fn(Blob)->str|Blob|throws:err"),
+        // A union that is an arm nests, and one of literals alone never does.
+        ("(str | Blob) | f64", "(str|Blob)|f64"),
+        ("Body | f64", "(str|Blob)|f64"),
+        ("f64 | Body", "f64|(str|Blob)"),
+        (r#"Base | "c""#, r#""a"|"b"|"c""#),
+        (r#""c" | Base | "a""#, r#""c"|"a"|"b""#),
+        (r#"("a" | "b") | f64"#, r#""a"|"b"|f64"#),
+        // Integer literals alone are their number, an arm like any other.
+        ("Code | str", "(200|404)|str"),
+        // Arms aren't a set.
+        ("OneOf<arr<f64>>", "arr<f64>|arr<f64>"),
+        ("OneOf<str>", "str|arr<f64>"),
+        // An arm's empties are the union's.
+        ("M | str", "(Foo|str)?"),
+        ("N | str", "(Foo|str)!"),
+        ("M | N", "(Foo|Foo)?"),
+        ("Both | N", "(Foo|Foo)?!"),
+        ("OneOf<str?>", "(str|arr<f64>)?"),
+        ("(M | str)!", "(Foo|str)?!"),
+        ("arr<M | str>", "arr<(Foo|str)?>"),
+        ("(M | str) | f64", "((Foo|str)|f64)?"),
+        // A function arm whose result would take the `|` after it.
+        ("(fn(Blob) -> str) | Blob", "(fn(Blob)->str)|Blob"),
+        ("H | Blob", "(fn(Blob)->str)|Blob"),
+        ("Blob | H", "Blob|fn(Blob)->str"),
+        ("fn(Blob) | Blob", "fn(Blob)|Blob"),
+        (
+            "fn(Blob) -> str throws | Blob",
+            "fn(Blob)->str|throws:err|Blob",
+        ),
+    ];
+    for (src, want) in cases {
+        assert_eq!(keyed(decls, src), want, "for {src}");
+    }
+}
+
+/// A union that reaches itself isn't valid, and still spells.
+#[test]
+fn a_recursive_union_spells_its_back_edge() {
+    let spell = |decls: &str| {
+        let ir = text::parse(&format!("ir 1;\n{decls}\nf(a: A);")).unwrap();
+        let Some(Decl::Member(m)) = ir.items.last() else {
+            panic!()
+        };
+        Keys::new(&ir).ty(&m.params[0].ty, &Context::default())
+    };
+    assert_eq!(spell("type A = A | str;"), "A|str");
+    assert_eq!(spell("type A = B; type B = A? | str;"), "((A|str)|str)?");
+    assert_eq!(spell("type A = (A | A) | A;"), "(A|A)|A");
+    assert_eq!(
+        spell("type A<T> = A<arr<T>> | A<arr<T>>;"),
+        "A<arr<Any>>|A<arr<Any>>"
+    );
+}
+
 #[test]
 fn parse_type_rejects_trailing_input() {
     let e = text::parse_type("str str").unwrap_err();

@@ -1585,6 +1585,11 @@ impl<'a> Validator<'a> {
                 }
             }
             Type::Named(r) => self.named(r, cx, span),
+            Type::Union(arms) => {
+                for a in arms {
+                    self.ty(a, Pos::Inner, cx, span);
+                }
+            }
         }
     }
 

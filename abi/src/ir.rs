@@ -177,7 +177,9 @@ impl Type {
             | Type::Future(t, _)
             | Type::Nullable(t, _)
             | Type::View { elem: t, .. } => t.walk(f),
-            Type::Tuple(ts) | Type::TupleBox(ts) => ts.iter().for_each(|t| t.walk(f)),
+            Type::Tuple(ts) | Type::TupleBox(ts) | Type::Union(ts) => {
+                ts.iter().for_each(|t| t.walk(f))
+            }
             Type::Fn(fun) => {
                 fun.params.iter().for_each(|t| t.walk(f));
                 fun.result.walk(f);
@@ -249,6 +251,7 @@ impl Type {
                 args: r.args.iter().map(m).collect(),
             }),
             Type::Index(t, k) => Type::Index(mb(t), mb(k)),
+            Type::Union(ts) => Type::Union(ts.iter().map(m).collect()),
             t => t.clone(),
         }
     }
@@ -367,7 +370,7 @@ pub struct Param {
     pub once: bool,
     /// Inline `@js(unshared)`: the callee rejects a view of shared memory.
     pub unshared: bool,
-    /// `x: union E`: each arm of the payload enum `E` makes the same JS
+    /// `x: union U`: each value arm of the union `U` makes the same JS
     /// call, so a generator may expand it (§7).
     pub union: bool,
     pub span: Span,
@@ -594,6 +597,9 @@ pub enum Type {
     Lit(Literal),
     /// `M[K]`: the type of `M`'s property `K` (§13).
     Index(Box<Type>, Box<Type>),
+    /// `A | B`: a union, its arms as written (§8). It reads as the enum
+    /// [`crate::union::decl`] makes of them.
+    Union(Vec<Type>),
 }
 
 impl Type {

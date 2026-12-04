@@ -1055,6 +1055,7 @@ impl<'a> Layouts<'a> {
                     },
                 }
             }
+            Type::Union(_) => return invalid("a union has no layout"),
             Type::Nullable(..) if nullable => return invalid("an empty is written once"),
             Type::Nullable(..) => {
                 let (inner, undefined, null) = self.empties(t, cx);

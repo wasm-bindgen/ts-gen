@@ -467,45 +467,112 @@ impl<'a> Symbols<'a> {
 
     /// `t` with its head unfolded until it isn't an alias.
     pub fn head(&self, t: &Type, cx: &Context<'_>) -> Type {
-        let mut t = t.clone();
+        self.head_via(t, cx).0
+    }
+
+    /// [`Symbols::head`], with each alias unfolded on the way.
+    fn head_via(&self, t: &Type, cx: &Context<'_>) -> (Type, Vec<Path>) {
+        let (mut t, mut via) = (t.clone(), Vec::new());
         // A valid IR's aliases reach a type constructor (§3).
         for _ in 0..64 {
             match &t {
                 Type::Named(r) => match self.unfold(r, cx) {
-                    Some((_, u)) => t = u,
+                    Some((alias, u)) => {
+                        via.push(alias);
+                        t = u;
+                    }
                     None => break,
                 },
                 _ => break,
             }
         }
-        t
+        (t, via)
     }
 
     /// `t` without its empties, and whether it has a `?` and a `!` (§9),
     /// read from the outside in through its aliases: `M!` over
-    /// `type M = Foo?` is `Foo?!`, and a `!` under a `?` is gone.
+    /// `type M = Foo?` is `Foo?!`, and a `!` under a `?` is gone. A union
+    /// has its arms' too (§8), and is then its arms as [`Symbols::union`]
+    /// reads them; an alias of one that has none stays as written.
     pub fn empties(&self, t: &Type, cx: &Context<'_>) -> (Type, bool, bool) {
+        let (t, undefined, null, _) = self.bare(t, cx, &mut Vec::new());
+        (t, undefined, null)
+    }
+
+    /// [`Symbols::empties`], with the arms a union reads as. `on` are the
+    /// union aliases being read: one of them is a back edge, and no union.
+    fn bare(
+        &self,
+        t: &Type,
+        cx: &Context<'_>,
+        on: &mut Vec<Path>,
+    ) -> (Type, bool, bool, Option<Vec<Type>>) {
         let (mut t, mut undefined, mut null) = (t.clone(), false, false);
+        let mut arms = None;
         // A valid IR's aliases reach a type constructor (§3).
         for _ in 0..64 {
-            t = match t {
+            match t {
                 Type::Nullable(inner, n) => {
                     null |= n && !undefined;
                     undefined |= !n;
-                    *inner
+                    t = *inner;
                 }
-                Type::Named(_) => match self.head(&t, cx) {
-                    h @ Type::Nullable(..) => h,
+                Type::Named(_) | Type::Union(_) => match self.head_via(&t, cx) {
+                    (h @ Type::Nullable(..), _) => t = h,
+                    (Type::Union(written), via) if !via.iter().any(|a| on.contains(a)) => {
+                        let depth = on.len();
+                        on.extend(via);
+                        let (read, u, n) = self.arms(&written, cx, on);
+                        on.truncate(depth);
+                        // The arms' empties are under the union's own.
+                        null |= n && !undefined;
+                        undefined |= u;
+                        if u || n || matches!(t, Type::Union(_)) {
+                            t = Type::Union(read.clone());
+                        }
+                        arms = Some(read);
+                        break;
+                    }
                     _ => break,
                 },
                 _ => break,
-            };
+            }
         }
         // An alias that reaches itself through its empty isn't valid.
         while let Type::Nullable(inner, _) = t {
             t = *inner;
         }
-        (t, undefined, null)
+        (t, undefined, null, arms)
+    }
+
+    /// The arms of a union as they read, and the `?` and `!` they bring it
+    /// (§8): an arm's empties are the union's, a union that
+    /// [`crate::union::splices`] is its literals in its place, and a
+    /// literal is listed once, where it's first.
+    pub fn union(&self, arms: &[Type], cx: &Context<'_>) -> (Vec<Type>, bool, bool) {
+        self.arms(arms, cx, &mut Vec::new())
+    }
+
+    fn arms(&self, arms: &[Type], cx: &Context<'_>, on: &mut Vec<Path>) -> (Vec<Type>, bool, bool) {
+        let mut out: Vec<Type> = Vec::new();
+        let (mut undefined, mut null, mut both) = (false, false, false);
+        for a in arms {
+            let (t, u, n, inner) = self.bare(a, cx, on);
+            undefined |= u;
+            null |= n;
+            both |= u && n;
+            let listed = match inner {
+                Some(inner) if crate::union::splices(&inner) => inner,
+                _ => vec![t],
+            };
+            for t in listed {
+                if !(matches!(t, Type::Lit(_)) && out.contains(&t)) {
+                    out.push(t);
+                }
+            }
+        }
+        // `?!` if an arm has it, else `?`, else `!`.
+        (out, undefined, both || null && !undefined)
     }
 
     /// `t`, written in `cx`, with every declaration's path absolute and
@@ -535,6 +602,7 @@ impl<'a> Symbols<'a> {
             },
             Type::Nullable(t, null) => Type::optional(q(t), *null),
             Type::Index(m, k) => Type::Index(qb(m), qb(k)),
+            Type::Union(ts) => Type::Union(qs(ts)),
             Type::Named(r) => match (self.resolve(&r.path, cx), &r.path.segments[..]) {
                 (Some(Target::TypeParam), [name]) if subst.contains_key(name.as_str()) => {
                     subst[name.as_str()].clone()

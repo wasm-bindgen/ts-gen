@@ -108,7 +108,7 @@ fn ty(t: &mut abi::Type, f: &mut impl FnMut(&mut abi::TypeRef)) {
         | T::Nullable(e, _)
         | T::Future(e, _)
         | T::View { elem: e, .. } => ty(e, f),
-        T::Tuple(ts) | T::TupleBox(ts) => ts.iter_mut().for_each(|t| ty(t, f)),
+        T::Tuple(ts) | T::TupleBox(ts) | T::Union(ts) => ts.iter_mut().for_each(|t| ty(t, f)),
         T::Fn(fun) => {
             fun.params.iter_mut().for_each(|t| ty(t, f));
             ty(&mut fun.result, f);

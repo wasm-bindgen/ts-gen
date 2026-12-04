@@ -205,6 +205,7 @@ pub fn type_word(t: &Type) -> String {
         Type::Nullable(t, _) => type_word(t),
         Type::Lit(l) => literal_word(l),
         Type::Index(m, _) => type_word(m),
+        Type::Union(arms) => arms.iter().map(type_word).collect::<Vec<_>>().join("Or"),
         Type::Named(r) => {
             let spec = match &r.path.base {
                 crate::ir::Base::Module(spec) | crate::ir::Base::Lib(_, Some(spec)) => Some(spec),
