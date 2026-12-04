@@ -193,6 +193,12 @@ impl Lowerer<'_> {
         let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name);
         cx.this = Some(abi::Type::named([c.name.as_str()]));
         cx.export = true;
+        cx.subst = std::rc::Rc::new(
+            c.type_params
+                .iter()
+                .map(|p| (p.name.clone(), abi::Type::Any))
+                .collect(),
+        );
         let extends = c
             .extends
             .iter()
