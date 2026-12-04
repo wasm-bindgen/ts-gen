@@ -3486,7 +3486,7 @@ impl<'a> Gen<'a> {
         if let Origin::Err = error.origin {
             return Ok(("__tw_await_null_ref".into(), "__tw_promise_null".into()));
         }
-        let key = format!("futurenull {}", error.path);
+        let key = format!("futurenullref {}", error.path);
         if let Some(n) = self.names.get(&key) {
             let mut n = n.split(' ');
             return Ok((n.next().unwrap().into(), n.next().unwrap().into()));

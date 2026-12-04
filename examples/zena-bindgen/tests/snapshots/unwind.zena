@@ -374,6 +374,9 @@ declare function __maybeOf<T>(p0: f64): externref;
 @external("tw:js/global", "orNull(f64)", "tw")
 declare function __orNull(p0: f64): externref;
 
+@external("tw:js/global", "orNullAs(f64)", "tw")
+declare function __orNullAs(p0: f64): externref;
+
 @external("tw:js/global", "orNullOf<{T}>(f64)", "tw")
 declare function __orNullOf<T>(p0: f64): externref;
 
@@ -470,6 +473,28 @@ function __tw_TypeErr_get_option<T>(future: externref, completer: Completer<Opti
 export function __tw_await_TypeErr_option<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_TypeErr_get_option<T>(f, c), __tw_TypeErr_fail);
+}
+
+@external("tw:future", "get<Any!,TypeErr>", "tw, throws:TypeErr")
+declare function __tw_future_get_null_TypeErr(future: externref): inline (i32, externref | null);
+
+function __tw_TypeErr_get_null<T>(future: externref, completer: Completer<Option<T>>): boolean {
+  let (present, any) = __tw_future_get_null_TypeErr(future);
+  if (present == 0) {
+    return false;
+  }
+  if (any == null) {
+    completer.complete(none);
+  } else {
+    let (_, value) = __tw_future_get_TypeErr<T>(future);
+    completer.complete(some<T>(value));
+  }
+  return true;
+}
+
+export function __tw_await_TypeErr_null<T>(future: externref): Future<Option<T>> {
+  return __tw_await_with<Option<T>>(
+      future, (f: externref, c: Completer<Option<T>>): boolean => __tw_TypeErr_get_null<T>(f, c), __tw_TypeErr_fail);
 }
 
 @external("tw:future", "get<{T}!,TypeErr>", "tw, throws:TypeErr")
@@ -580,6 +605,11 @@ export function orNull(n: f64): Future<Option<f64>> {
   return __tw_await_null<f64>(r0 as externref);
 }
 
+export function orNullAs(n: f64): Future<Option<f64>> {
+  let r0 = __orNullAs(n);
+  return __tw_await_TypeErr_null<f64>(r0 as externref);
+}
+
 export function orNullOf<T>(n: f64): Future<Option<T>> {
   let r0 = __orNullOf<T>(n);
   return __tw_await_null<T>(r0);
@@ -670,6 +700,7 @@ export function which(x: Option<String | null>): String {
 // export optionalValueAs(): the entry module's __export_optionalValueAs, over the app's optionalValueAs
 // export optionalValueOf(): the entry module's __export_optionalValueOf, over the app's optionalValueOf
 // export nullValue(): the entry module's __export_nullValue, over the app's nullValue
+// export nullValueAs(): the entry module's __export_nullValueAs, over the app's nullValueAs
 // export nullValueOf(): the entry module's __export_nullValueOf, over the app's nullValueOf
 // export nullReference(): the entry module's __export_nullReference, over the app's nullReference
 // export nullReferenceAs(): the entry module's __export_nullReferenceAs, over the app's nullReferenceAs

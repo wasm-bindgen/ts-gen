@@ -952,8 +952,13 @@ fn null_value_awaits() {
         return;
     };
     assert_eq!(
-        run_fixture(&zena, "unwind", &["nullValue", "nullValueOf"]),
+        run_fixture(
+            &zena,
+            "unwind",
+            &["nullValue", "nullValueAs", "nullValueOf"]
+        ),
         "nullValue: none, two, err's TypeError\n\
+         nullValueAs: none, two, TypeErr's TypeError\n\
          nullValueOf: none, two, err's TypeError\n"
     );
 }
