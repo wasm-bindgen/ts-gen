@@ -5,8 +5,7 @@
 //!
 //! * [`ir`]: the model;
 //! * [`text`]: the text format;
-//! * [`resolve`]: what a type path names, and [`alias`], an IR with its
-//!   aliases expanded;
+//! * [`resolve`]: what a type path names;
 //! * [`key`]: canonical type spelling, member keys and import modules;
 //! * [`protocol`]: the `tw` protocol names;
 //! * [`profile`]: the profile shared by the bridge and language generators.
@@ -16,7 +15,6 @@
 //! (indices and orders) and [`union`] (arm variants), and [`json`], the lowered form for generators
 //! not written in Rust.
 
-pub mod alias;
 pub mod enums;
 pub mod ir;
 pub mod json;
