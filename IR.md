@@ -1028,9 +1028,13 @@ reads as the enum they make:
 
 | arm | reads as |
 |---|---|
-| a literal type: `"auto"`, `404`, `true` | a unit arm whose JS literal is that value |
+| a string literal type: `"auto"` | a unit arm whose JS literal is that string |
+| `Str`, as the last arm, after a string literal arm | the `@fallback`: any other string |
 | a union, in parentheses or through an alias or a type argument, or an `enum` without a carrier | a nested enum arm ([below](#flattened-payload-enums)) |
 | any other type | a payload arm of that one type |
+
+A union of integer literals alone, `200 | 404 | -1`, is its number
+(below).
 
 ```ts
 type ZonedLike = Zoned | ZonedFields | str;
@@ -1040,13 +1044,33 @@ get size(): f64 | "auto" | ReadableStream;
 until(other: union ZonedLike | DayLike): Duration;
 ```
 
+* **A union is the enum the producer would declare for its arms**, in
+  their order: it has that enum's indices, wire, arm tests and lowered
+  form, and no declaration and no name. The ts-gen-abi helper that
+  makes the enum is the one reading of a union, for the bridge and for
+  every generator.
 * **An arm is its place.** Its index is its place in the union, from 1.
-  A union states no index, and has no carrier, no `extends`, no alias
-  arm, no `@fallback` and no statics: those are a declaration's.
+  A union states no index, and has no `extends`, no alias arm and no
+  statics: those are a declaration's.
 * **The wire is the enum's** (below): an `i32` index when every arm is a
-  literal, and `(i32 arm, slots…)` otherwise, with the slots, the arm
-  tests, the nested arms and the nullable forms of an enum of those
+  string literal, and `(i32 arm, slots…)` otherwise, with the slots, the
+  arm tests, the nested arms and the nullable forms of an enum of those
   arms. `("start" | "end")?` is an `i32`, 0 when absent.
+* **Integer literals alone are their number.** `200 | 404 | -1` is the
+  carrier enum `enum Code: i32 { V200 = 200; V404 = 404; Neg1 = -1; }`:
+  the value itself crosses, on the narrowest of `i32`, `u32` and `i64`
+  that holds every literal, and the set is open, as a carrier enum's is.
+  As an arm of another union it's a value arm, its number, and isn't
+  listed in place as string literals are. A number or boolean literal
+  is an arm of no other union, which is a validation error: beside
+  another arm the producer writes its primitive (below).
+* **`Str` after string literals is every other string.**
+  `"fast" | "slow" | Str` is
+  `enum Mode { @js("fast") Fast; @js("slow") Slow; @fallback Other(Str); }`:
+  its last arm is the `@fallback`, with index -1, and takes what no other
+  arm's test takes, as a boxed string. A `str` arm, and a `Str` arm that
+  isn't last or follows no string literal, is a payload arm like any
+  other, of its place.
 * **A union is its arms, in order.** Two unions of the same arms in the
   same order are one type, with one spelling (§3), one wire and one set
   of operations, wherever each is written: inline, or through any alias.
@@ -1062,19 +1086,23 @@ until(other: union ZonedLike | DayLike): Duration;
   `(Foo | str)?`. Several give it `?!` if one has it, else `?` if one
   has it, else `!`.
 * **An arm isn't `unit`, `never` or a view.** An `Any` arm takes what no
-  other arm's test takes, and keeps the value: it's what a union has for
-  a fallback.
-* **A union of literals alone never nests.** An arm that is one is no arm
-  of its own: its literals are listed in its place, in their order, each
-  once, where it's first listed. With `type Base = "a" | "b";`,
-  `Base | "c"` is `"a" | "b" | "c"`, in its spelling and on the wire: an
-  `i32` from 1 to 3. The first such arm's indices are the union's too.
+  other arm's test takes, and keeps the value: with the `Str` that ends
+  string literals, it's what a union has for a fallback.
+* **A union of string literals alone never nests.** An arm that is one is
+  no arm of its own: its literals are listed in its place, in their
+  order, each once, where it's first listed. With
+  `type Base = "a" | "b";`, `Base | "c"` is `"a" | "b" | "c"`, in its
+  spelling and on the wire: an `i32` from 1 to 3. The first such arm's
+  indices are the union's too.
 * **An arm has no name.** The wire tells it by its index, and everything
   else by its type. A generator that names arms takes the names from the
-  shared ts-gen-abi helper (§7): a literal by its words (`UntilFound`,
-  `V404`), an alias by its name (`ZonedLike`), any other type by its
-  type's word (`Str`, `F64`, `Blob`), and two that would share one told
-  apart.
+  shared ts-gen-abi helper (§7), which gives the names the producer
+  gives a declared enum's arms: a literal by its words (`UntilFound`,
+  `V404`), a path by its last name (`Blob`, an alias's `ZonedLike`), a
+  union written in place by its arms' (`StrOrBlob`), any other type by
+  its type's word (`Str`, `F64`, `U8Vec`), the `Str` that ends string
+  literals `Other`, and two that would share one told apart (`F64Array`,
+  `F64Array2`).
 * **An arm may be a type parameter**, or name one. A mono variant puts
   its argument in place, and reads the union there. Erased, a bare
   type-parameter arm is an `Any` arm: it's tested after every other arm
@@ -1096,10 +1124,10 @@ writes its members, each once, where it's first written:
   `bool | "until-found"`, and `1 | string` is `f64 | str`. A literal
   beside its primitive adds nothing, so the arm is where the primitive is
   written: `1 | Blob | number` is `Blob | f64`. Integer literals alone
-  stay literals: `200 | 404 | -1` is itself, an index like any other.
-* `string` beside string literals is a `str` arm like any other, where
-  it's written: `"fast" | "slow" | string` is `"fast" | "slow" | str`,
-  an open set. Its literals are tested first, so the `str` arm takes
+  stay literals: `200 | 404 | -1` is itself, its number (above).
+* `string` beside string literals is the `Str` that ends them, wherever
+  it's written: `"fast" | "slow" | string` is `"fast" | "slow" | Str`,
+  an open set. Its literals are tested first, so the `Str` arm takes
   every other string.
 * `ArrayBuffer` beside `ArrayBufferView` is one `buffer` arm
   ([§11](#11-sequences-and-memory)), where the first of the two is
@@ -2334,7 +2362,8 @@ class Ai {
   crosses: the bridge supplies it to JS, and checks a value from JS
   against it with `===`. A type whose name the text would quote is written
   from the root there (`."content-type"`), since a lone string is a
-  literal type.
+  literal type. A literal that is a union's arm is that arm
+  ([§8](#unions)), under every reading: it's the value the union crosses.
 * **`K in keyof M`** bounds `K` to the literal types of `M`'s property
   names. `M` is a class or an interface, an alias of one, or a type
   parameter bounded by one. Its properties are its getters, its own before

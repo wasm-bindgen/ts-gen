@@ -51,6 +51,16 @@ enum Flags: (i32)
 enum Body: (i32, externref, (ref null (array (mut i8))))
   enum Body: slots (externref, (ref null (array (mut i8)))); Text=1[0] Bytes=2[1] Stream=3[0]
 
+## Unions
+import tw:js/global align("start"|"end"): (i32)
+  enum "start"|"end": index; Start=1 End=2
+import tw:js/global get:size(): () -> (i32, f64, externref)
+  enum f64|"auto"|ReadableStream: slots (f64, externref); F64=1[0] Auto=2 ReadableStream=3[1]
+import tw:js/global until((Zoned|ZonedFields|str)|(Day|Zoned|DayFields|str)): (i32, i32, externref) -> (externref)
+  enum Zoned|ZonedFields|str: slots (externref); Zoned=1[0] ZonedFields=2[0] Str=3[0]
+  enum Day|Zoned|DayFields|str: slots (externref); Day=1[0] Zoned=2[0] DayFields=3[0] Str=4[0]
+  enum (Zoned|ZonedFields|str)|(Day|Zoned|DayFields|str): slots (i32, externref); ZonedLike=1[0,1] DayLike=2[0,1]
+
 ## Inheritance
 enum KvError: (i32, externref)
   enum KvError: slots (externref); TypeError=1[0] Error=-1[0] NotFound=2[0]
@@ -79,6 +89,8 @@ import tw:js/global GPUQueue#writeBuffer(GPUBuffer,u53,*u8[]): (externref, exter
 import tw:js/global D1PreparedStatement#all(): (externref) -> (externref)
   enum err: slots (externref); TypeError=1[0] Error=-1[0]
   future future<D1Result<T>>: take (externref) error (i32, externref)
+
+## Defaults
 
 ## Keys
 import tw:js/global Record#at(str): (externref, externref) -> (anyref)
