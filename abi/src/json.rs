@@ -72,7 +72,9 @@
 //! A union (§8) is the enum of its arms where it's used: `"kind": "enum"`,
 //! whose `"enum"` has `"origin": "union"`, the union's spelling as its
 //! `"path"`, and a `"name"` made of its arms' names. It has no declaration
-//! to carry its `"box"` and `"unbox"`, so they're beside its `"enum"`.
+//! to carry its `"box"` and `"unbox"`, so they're beside its `"enum"`, as
+//! are its `"boxed"` and, where its `"enum"` isn't as JS gives it, its
+//! `"layout"`.
 //!
 //! Under `throws = status` (§15) an import that reports a status leads its
 //! core results with it. A member's import `"sig"`, a `"box"`/`"unbox"`,
@@ -320,6 +322,20 @@ fn boxing(
         op(protocol::box_(ty), box_, false),
         op(protocol::unbox(ty), unbox, true),
     )
+}
+
+/// An enum's layout as the language passes it to JS, where a function it
+/// holds makes that another than JS gives (§18).
+fn boxed(
+    l: &Layouts<'_>,
+    from_js: &crate::layout::Result<std::rc::Rc<EnumLayout>>,
+    to_js: crate::layout::Result<std::rc::Rc<EnumLayout>>,
+) -> Json {
+    match (from_js, to_js) {
+        (Ok(from_js), Ok(to_js)) if *from_js != to_js => enum_layout(l, &to_js),
+        (Ok(_), Err(e)) => Json::obj().set("error", Json::str(e.to_string())).done(),
+        _ => Json::Null,
+    }
 }
 
 /// Whether a value of `r` holds a function outside a box, which is the
@@ -623,11 +639,7 @@ fn walk_decls<'a>(
                     l.unbox(&t, cx),
                 );
                 let from_js = l.enum_of(&path, cx, Flow::ToLang);
-                let boxed = match (&from_js, l.enum_of(&path, cx, Flow::ToJs)) {
-                    (Ok(from_js), Ok(to_js)) if *from_js != to_js => enum_layout(l, &to_js),
-                    (Ok(_), Err(e)) => Json::obj().set("error", Json::str(e.to_string())).done(),
-                    _ => Json::Null,
-                };
+                let boxed = boxed(l, &from_js, l.enum_of(&path, cx, Flow::ToJs));
                 let layout = match from_js {
                     Ok(layout) => ("layout", enum_layout(l, &layout)),
                     Err(err) => ("error", Json::str(err.to_string())),
@@ -1126,13 +1138,35 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
             let o = o
                 .set("kind", Json::str("enum"))
                 .set("enum", enum_layout(l, layout));
-            // A union has no declaration to carry its box. It's laid out
-            // from its name, as the bridge reads the import.
+            // A union has no declaration to carry its box, nor its layout
+            // each way. They're laid out from its name, as the bridge
+            // reads the import.
             let o = match (&layout.origin, crate::text::parse_type(&layout.path)) {
                 (Origin::Union { params }, Ok(t)) if params.is_empty() && layout.lib.is_none() => {
                     let cx = Context::default();
                     let (box_, unbox) = boxing(l, &layout.path, l.box_(&t, &cx), l.unbox(&t, &cx));
-                    o.some("box", box_).some("unbox", unbox)
+                    // A union names an arm as each use writes it: here, as this one.
+                    let way = |flow| match l.repr(&t, &cx, flow)?.kind {
+                        Kind::Enum {
+                            layout: mut way, ..
+                        } => {
+                            let arms = &mut std::rc::Rc::make_mut(&mut way).arms;
+                            for (a, named) in arms.iter_mut().zip(&layout.arms) {
+                                a.name.clone_from(&named.name);
+                            }
+                            Ok(way)
+                        }
+                        _ => Err(crate::layout::Error::Invalid(layout.path.clone())),
+                    };
+                    let from_js = way(Flow::ToLang);
+                    let here = match &from_js {
+                        Ok(from_js) if from_js != layout => enum_layout(l, from_js),
+                        _ => Json::Null,
+                    };
+                    o.some("layout", here)
+                        .some("boxed", boxed(l, &from_js, way(Flow::ToJs)))
+                        .some("box", box_)
+                        .some("unbox", unbox)
                 }
                 _ => o,
             };

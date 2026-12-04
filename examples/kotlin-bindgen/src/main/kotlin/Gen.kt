@@ -45,7 +45,10 @@ class Gen(
     /** A lib declaration's path, as its lib's bindings name it (`std.Date`). */
     private val libNames = HashMap<String, String>()
     private val enums = LinkedHashMap<String, EnumL>()
-    private val enumDecls = HashMap<String, DeclL>()
+    private val enumDecls = LinkedHashMap<String, DeclL>()
+
+    /** The alias that names each union, by the union's spelling. */
+    private val aliased = HashMap<String, String>()
 
     /** The libs' enums, as their bindings declare them. */
     private val libEnums = HashMap<String, EnumL>()
@@ -84,16 +87,46 @@ class Gen(
     init {
         names += declNames(low.decls)
         for (d in low.decls) if (d.kind == "class" || d.kind == "interface") classes[d.path] = d
+        for (d in low.decls) {
+            val e = d.enum ?: named(d) ?: continue
+            if (e.path in enumDecls) continue
+            names[e.path] = names.getValue(d.path)
+            enums[e.path] = e
+            enumDecls[e.path] = e.union ?: d
+            if (e.union != null) aliased[e.path] = d.path
+        }
         for (lib in low.libs) {
             val lp = libPkgs.getValue(lib.name)
-            for ((path, n) in declNames(lib.decls)) if (path !in names) libNames.putIfAbsent(path, "$lp.$n")
+            val declared = declNames(lib.decls)
+            for ((path, n) in declared) if (path !in names) libNames.putIfAbsent(path, "$lp.$n")
             for (d in lib.decls) if (d.kind == "class" || d.kind == "interface") classes.putIfAbsent(d.path, d)
-            for (d in lib.decls) if (d.kind == "enum" && d.enum != null) libEnums.putIfAbsent(d.enum.path, d.enum)
+            for (d in lib.decls) {
+                val e = d.enum ?: named(d) ?: continue
+                if (e.path !in names) libNames.putIfAbsent(e.path, "$lp.${declared.getValue(d.path)}")
+                libEnums.putIfAbsent(e.path, e)
+                if (e.union != null) aliased.putIfAbsent(e.path, d.path)
+            }
         }
-        for (d in low.decls) if (d.kind == "enum" && d.enum != null) {
-            enums[d.enum.path] = d.enum
-            enumDecls[d.enum.path] = d
-        }
+    }
+
+    /** A spelling as it names a function: a union an alias names goes by the alias, as an enum by its path. */
+    private fun bySpelling(s: String) = if ('|' !in s) s else unions.fold(s) { t, (union, alias) -> t.replace(union, alias) }
+
+    private val unions by lazy { aliased.entries.sortedByDescending { it.key.length }.map { it.toPair() } }
+
+    /** The union an alias names, as a declaration names its enum: its type is the first such alias's. */
+    private fun named(d: DeclL): EnumL? =
+        d.repr?.takeIf { d.kind == "alias" && it.kind == "enum" && !it.nullable }?.enum?.takeIf { it.union != null }
+
+    /**
+     * An enum's declaration. A union's is what its uses carry: one no alias
+     * names is declared where it is first read, by its arms' names.
+     */
+    private fun declOf(l: EnumL): DeclL? = enumDecls[l.path] ?: l.union?.takeIf { l.path !in libNames }?.also { d ->
+        val taken = names.values.toSet() + reserved
+        val name = sanitize(d.name)
+        names[l.path] = (sequenceOf(name) + generateSequence(2) { it + 1 }.map { "$name$it" }).first { it !in taken }
+        enumDecls[l.path] = d
     }
 
     /** Kotlin names for declarations: simple, or by path where simple names collide. */
@@ -271,18 +304,18 @@ class Gen(
 
     private fun enumKt(e: EnumL): String {
         if (e.path in libNames) return if (e.origin == "nested") kt(nestedValue(e)).removeSuffix("?") + "?" else typeName(e.path)
-        enums.putIfAbsent(e.path, e)
+        enums.putIfAbsent(e.path, declOf(e)?.enum ?: e)
         if (e.origin == "nested") return kt(nestedValue(e)).removeSuffix("?") + "?"
         return qual + if (e.origin == "err") "Err" else typeName(e.path)
     }
 
     private fun noteToJs(l: EnumL) {
-        if (l.path !in enumDecls && enumsToJs.putIfAbsent(l.path, l) != null) return
+        if (declOf(l) == null && enumsToJs.putIfAbsent(l.path, l) != null) return
         for (a in l.arms) for (p in a.payload) if (p.kind == "enum") noteToJs(p.enum)
     }
 
     private fun noteFromJs(l: EnumL) {
-        if (l.path in enumDecls || enumsFromJs.putIfAbsent(l.path, l) != null) return
+        if (declOf(l) != null || enumsFromJs.putIfAbsent(l.path, l) != null) return
         for (a in l.arms) for (p in a.payload) if (p.kind == "enum") noteFromJs(p.enum)
     }
 
@@ -291,10 +324,10 @@ class Gen(
      * one Kotlin provides: its declaration's `boxed`, whichever way the
      * enum is first met.
      */
-    private fun toJs(l: EnumL): EnumL = enumDecls[l.path]?.let { EnumL.from(it.boxed) } ?: enumsToJs[l.path] ?: l
+    private fun toJs(l: EnumL): EnumL = declOf(l)?.let { EnumL.from(it.boxed) } ?: enumsToJs[l.path] ?: l
 
     /** An enum's layout as JS gives it, whichever way the enum is first met. */
-    private fun fromJs(l: EnumL): EnumL = (if (l.path in enumDecls) null else enumsFromJs[l.path]) ?: l
+    private fun fromJs(l: EnumL): EnumL = (if (declOf(l) != null) null else enumsFromJs[l.path]) ?: l
 
     /**
      * A `T?!` has an encoder where it is passed to JS and a decoder where
@@ -511,7 +544,7 @@ class Gen(
 
     /** An arm's payloads as its enum's declaration lays them out, as JS gives them. */
     private fun heldArm(l: EnumL, a: ArmL): ArmL? =
-        (enumDecls[l.path]?.enum ?: libEnums[l.path])?.arms?.firstOrNull { it.index == a.index }
+        (declOf(l)?.enum ?: libEnums[l.path])?.arms?.firstOrNull { it.index == a.index }
 
     private val futureFactories = HashMap<String, String>()
     private val futureOut = StringBuilder()
@@ -702,9 +735,10 @@ class Gen(
     }
 
     private fun flatName(base: String): String {
-        var n = sanitize(base)
+        val name = sanitize(bySpelling(base))
+        var n = name
         var i = 2
-        while (!flatNames.add(n)) n = sanitize(base) + "_" + i++
+        while (!flatNames.add(n)) n = name + "_" + i++
         return n
     }
 
@@ -1028,15 +1062,17 @@ class Gen(
                         out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
                     }
                 }
-                if (r.kind != "enum" || r.enum.shape != "payload" || r.enum.origin != "decl") return@forEachIndexed
+                if (r.kind != "enum" || r.enum.shape != "payload" || r.enum.origin !in setOf("decl", "union")) return@forEachIndexed
                 for (a in r.enum.arms) {
                     val p = a.payload.singleOrNull()?.takeIf { it.kind != "erased" } ?: continue
-                    val held = heldArm(r.enum, a)?.payload?.singleOrNull() ?: p
+                    // A union names an arm as each use writes it: its declaration's is the arm's.
+                    val arm = heldArm(r.enum, a) ?: a
+                    val held = arm.payload.singleOrNull() ?: p
                     val t = try { projected { kt(p).takeIf { passes(held, p) } } } catch (e: Unsupported) { null } ?: continue
                     val ts = types.toMutableList().also { it[i] = t }
                     if (t == "JsAny?" || !declared.add(sigKey(name, ts))) continue
                     val decl = names.indices.joinToString { j -> decl(j, ts[j]) }
-                    val args = names.mapIndexed { j, pn -> if (j == i) "${types[i].removeSuffix("?")}.${q(sanitize(a.name))}($pn)" else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
+                    val args = names.mapIndexed { j, pn -> if (j == i) "${types[i].removeSuffix("?")}.${q(sanitize(arm.name))}($pn)" else if (restElem != null && j == names.lastIndex) "*$pn" else pn }
                     out.append(" ".repeat(n)).append("fun $head($decl)$resKt = $call(${args.joinToString()})\n")
                 }
             }
@@ -1244,7 +1280,8 @@ class Gen(
         val out = LinkedHashMap<String, String>()
         for (d in low.decls) {
             if (d.kind != "alias" || d.recursive || d.repr == null) continue
-            runCatching { kt(d.repr) }.onSuccess { out[d.path] = it }
+            // An alias that names a union is its type.
+            runCatching { kt(d.repr) }.onSuccess { if (it != typeName(d.path)) out[d.path] = it }
         }
         out
     }
@@ -1604,8 +1641,9 @@ class Gen(
             if (d.kind == "class" && d.export) guard("box ${d.path}") { exportOut.append(classBox(d)) }
         }
         val enumOut = StringBuilder()
-        for (d in low.decls) {
-            if (d.kind == "enum") guard("box ${d.path}") {
+        val boxed = HashSet<String>()
+        fun box(d: DeclL) {
+            if (boxed.add(d.path)) guard("box ${d.path}") {
                 eraseToAny = true
                 try {
                     enumOut.append(enumBox(d))
@@ -1614,19 +1652,25 @@ class Gen(
                 }
             }
         }
+        for (d in low.decls) (if (d.kind == "enum") d else named(d)?.union)?.let { box(it) }
+        enumDecls.values.toList().forEach { box(it) }
         // A trampoline's conversions may name an enum, and an enum's arm a
         // function type: each is written once the other has named it.
         val tramp = StringBuilder()
         val boxes = StringBuilder()
         var i = 0
         var j = 0
-        fun enum(l: EnumL) = guard("enum ${l.path}") {
-            eraseToAny = true
-            try {
-                enumOut.append(enumText(l))
-            } finally {
-                eraseToAny = false
+        fun enum(l: EnumL) {
+            guard("enum ${l.path}") {
+                eraseToAny = true
+                try {
+                    enumOut.append(enumText(l))
+                } finally {
+                    eraseToAny = false
+                }
             }
+            // A union first read by another enum has its box here.
+            l.union?.let { enumDecls[l.path] }?.let { box(it) }
         }
         do {
             while (i < trampolines.size || j < enums.size) {
