@@ -1,0 +1,4 @@
+all-host
+results = single
+throws = js
+validation = untrusted

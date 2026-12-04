@@ -731,6 +731,8 @@ fixtures! {
     handles => "handles",
     handles_gc => "handles-gc",
     all_host => "all-host",
+    host_depth => "host-depth",
+    host_depth_trusted => "host-depth-trusted",
     mixed_host => "mixed-host",
     libs => "libs",
     async_ => "async",

@@ -1517,7 +1517,13 @@ externals take only primitives and `externref`):
   later writes. A view (`*T[]`, `*mut T[]`) passes the caller's own typed
   array, so the callee reads it uncopied and its writes land in it.
 * `arr<T>` is a JS array whose elements are the JS values of `T`. Each
-  crossing is a fresh value, so the receiver owns it.
+  crossing is a fresh value, so the receiver owns it. From JS that holds
+  at every depth: an element that is an `arr<T>`, a tuple, a `T[]` or the
+  payload of an enum's arm is validated as its own type is (§10) and
+  copied in turn, so the language holds none of the caller's arrays.
+  Trusted, the same arrays are copied, untested. An empty stays the one
+  it is, and so does a value with no type to convert it by: a box (§13),
+  an `Any`, an erased `T`, or what a `@js` arm or a `@fallback` takes.
 * A handle is the language object externalized (`extern.convert_any`),
   which the bridge treats as opaque. As in GC, no finalizers are needed.
 

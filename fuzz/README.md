@@ -350,21 +350,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   export g(x: F): F;         // `g(1.5)`: "expected u64, got the number 1.5"
   ```
 
-* **A host array is converted one level deep**
-  ([#279](https://github.com/wasm-bindgen/ts-gen/issues/279)).
-  The runner puts its wrong value no deeper than a host array's own
-  element. Under `array = host` an element that is an array or a tuple
-  is tested as one and passed on: what it holds isn't validated (§10),
-  and it's the caller's own array, not a fresh copy (§11):
-
-  ```ts
-  export f(x: arr<(u8, str)>): arr<(u8, str)>;
-  // `all-host`: `f([[300, 5]])` is `[[300, 5]]`, around its argument's own tuple
-  // `all-linear`: "expected u8, got the number 300"
-  export g(x: arr<arr<str!>>): arr<arr<str!>>;
-  // `all-host`: `g([[undefined]])` is `[[undefined]]`
-  ```
-
 * **The lowered JSON under `rename.*`**
   ([#322](https://github.com/wasm-bindgen/ts-gen/issues/322)).
   `names-link` gives each protocol name of the JSON the profile's name

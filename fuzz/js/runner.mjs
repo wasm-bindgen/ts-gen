@@ -196,11 +196,7 @@ function wrong(shape, rng, p) {
     case "opt2":
       return wrong(shape.e, rng, p);
     case "arr": {
-      // One level deep, the element is wrong only as the `T!` itself.
-      const e = shape.e;
-      const itself = e.k === "opt" && e.null && !takes(e.e, undefined);
-      if (steps.hostArrayOneDeep && p.host && !itself) return undefined;
-      const w = wrong(e, rng, p);
+      const w = wrong(shape.e, rng, p);
       return w && [w];
     }
     case "tuple": {

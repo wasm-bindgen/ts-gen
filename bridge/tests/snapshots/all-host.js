@@ -61,6 +61,11 @@ function $array(v, what) {
   return v;
 }
 
+function $tuple(v, n, what) {
+  if (!Array.isArray(v) || v.length !== n) $fail(what, v);
+  return v;
+}
+
 function $typed(v, C, what) {
   if (!(v instanceof C)) $fail(what, v);
   return v;
@@ -356,10 +361,16 @@ function $h2(v) {
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
     const e = v[i];
-    if (!(Array.isArray(e))) $fail("arr<u32>", e);
-    out[i] = e;
+    out[i] = $h1(e);
   }
   return out;
+}
+
+function $h4(v) {
+  $tuple(v, 2, "(u32,str)");
+  const t1 = v[0];
+  const t2 = v[1];
+  return [($int(t1, 0, 4294967295, "u32") >>> 0), $str(t2)];
 }
 
 function $h3(v) {
@@ -367,13 +378,12 @@ function $h3(v) {
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
     const e = v[i];
-    if (!((Array.isArray(e) && e.length === 2))) $fail("(u32,str)", e);
-    out[i] = e;
+    out[i] = $h4(e);
   }
   return out;
 }
 
-function $h5(f, h, a0) {
+function $h6(f, h, a0) {
   const env = f[$flagged] === undefined ? h : $H0.call(f);
   try {
     const t1 = $int(a0, 0, 4294967295, "u32");
@@ -384,14 +394,14 @@ function $h5(f, h, a0) {
   }
 }
 
-function $h4(env) {
+function $h5(env) {
   return $H0.wrap(env, () => {
-    const f = function (a0) { return $h5(f, env, a0); };
+    const f = function (a0) { return $h6(f, env, a0); };
     return f;
   });
 }
 
-function $h6(v) {
+function $h7(v) {
   $array(v, "f64![]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -401,7 +411,7 @@ function $h6(v) {
   return out;
 }
 
-function $h7(v) {
+function $h8(v) {
   $array(v, "str![]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -411,7 +421,7 @@ function $h7(v) {
   return out;
 }
 
-function $h8(v) {
+function $h9(v) {
   $array(v, "Probe![]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -422,7 +432,7 @@ function $h8(v) {
   return out;
 }
 
-function $h9(v) {
+function $h10(v) {
   $array(v, "T[]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -432,7 +442,7 @@ function $h9(v) {
   return out;
 }
 
-function $h10(v) {
+function $h11(v) {
   $array(v, "str[]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -442,7 +452,7 @@ function $h10(v) {
   return out;
 }
 
-function $h11(v) {
+function $h12(v) {
   $array(v, "Counter[]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -453,7 +463,7 @@ function $h11(v) {
   return out;
 }
 
-function $h12(v) {
+function $h13(v) {
   $array(v, "Str?[]");
   const out = new Array(v.length);
   for (let i = 0; i < v.length; i++) {
@@ -526,7 +536,7 @@ function $f9(w0_0) {
 
 // ("tw:js/global", "Probe#on(fn(u32)->str)")
 function $f10(w0_0, w1_0) {
-  const t1 = $h4(w1_0);
+  const t1 = $h5(w1_0);
   w0_0.on(t1);
 }
 
@@ -539,28 +549,28 @@ function $f11(w0_0, w1_0) {
 // ("tw:js/global", "Probe#nums()")
 function $f12(w0_0) {
   const r = w0_0.nums();
-  const t1 = $h6(r);
+  const t1 = $h7(r);
   return t1;
 }
 
 // ("tw:js/global", "Probe#strs()")
 function $f13(w0_0) {
   const r = w0_0.strs();
-  const t1 = $h7(r);
+  const t1 = $h8(r);
   return t1;
 }
 
 // ("tw:js/global", "Probe#probes()")
 function $f14(w0_0) {
   const r = w0_0.probes();
-  const t1 = $h8(r);
+  const t1 = $h9(r);
   return t1;
 }
 
 // ("tw:js/global", "Probe#gen()")
 function $f15(w0_0) {
   const r = w0_0.gen();
-  const t1 = $h9(r);
+  const t1 = $h10(r);
   return t1;
 }
 
@@ -679,7 +689,7 @@ const $N0 = {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
-        const t2 = $h10(t1);
+        const t2 = $h11(t1);
         const r = $E[5](t2);
         return r;
       } catch (e) {
@@ -692,7 +702,7 @@ const $N0 = {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
-        const t2 = $h11(t1);
+        const t2 = $h12(t1);
         const r = $E[6](t2);
         return r;
       } catch (e) {
@@ -718,7 +728,7 @@ const $N0 = {
     if (a.length >= 1) {
       try {
         const t1 = a[0];
-        const t2 = $h12(t1);
+        const t2 = $h13(t1);
         const r = $E[8](t2);
         return r;
       } catch (e) {
