@@ -674,19 +674,42 @@ export declare class C {
 #[test]
 fn an_alias_over_a_type_level_construct_stays_as_declared() {
     let text = ir_providing(
-        "interface Thing { top: string; }
+        "declare class Response {}
+interface Thing { top: string; }
+interface M { a: string; b: number; }
 declare const thing: Thing;
 type Typed = typeof thing | Promise<typeof thing>;
 type Picked<T> = (T extends string ? Thing : T) | Promise<T extends string ? Thing : T>;
 type Keys<T> = keyof T | Promise<keyof T>;
 type Top<T> = T[\"top\"] | Promise<T[\"top\"]>;
-type Flags<T> = { [K in keyof T]: boolean } | Promise<{ [K in keyof T]: boolean }>;",
+type Flags<T> = { [K in keyof T]: boolean } | Promise<{ [K in keyof T]: boolean }>;
+type KeyList<T> = (keyof T)[] | Promise<(keyof T)[]>;
+type Val<K extends keyof M> = M[K] | Promise<M[K]>;
+type Tpl<T extends string> = `a${T}` | Promise<`a${T}`>;
+type KeyDefault<T, K = keyof T> = T | Promise<T>;
+type TopDefault<T = Thing[\"top\"]> = T | Promise<T>;
+type TplDefault<T = `a${string}`> = T | Promise<T>;
+type FlagsDefault<T = { [K in keyof Thing]: boolean }> = T | Promise<T>;
+type ObjectDefault<T = { a: number }> = T | Promise<T>;
+type UnknownDefault<T = unknown> = T | Promise<T>;
+type EmptyDefault<T = {}> = T | Promise<T>;",
         "export function typed(): Typed;
 export function picked(): Picked<string>;
 export function keys(): Keys<Thing>;
 export function top(): Top<Thing>;
-export function flags(): Flags<Thing>;",
+export function flags(): Flags<Thing>;
+export function keyList(): KeyList<Thing>;
+export function val(): Val<\"a\">;
+export function tpl(): Tpl<\"b\">;
+export function keyDefault(): KeyDefault<Response>;
+export function topDefault(): TopDefault<Response>;
+export function tplDefault(): TplDefault<Response>;
+export function flagsDefault(): FlagsDefault<Response>;
+export function objectDefault(): ObjectDefault<Response>;
+export function unknownDefault(): UnknownDefault<Response>;
+export function emptyDefault(): EmptyDefault<Response>;",
     );
+    // A default is as written too, whether or not the argument is given.
     assert_lines(
         &text,
         &[
@@ -695,6 +718,16 @@ export function flags(): Flags<Thing>;",
             "export keys(): Keys throws;",
             "export top(): Top throws;",
             "export flags(): Flags throws;",
+            "export keyList(): KeyList throws;",
+            "export val(): ValStr throws;",
+            "export tpl(): TplStr throws;",
+            "export keyDefault(): KeyDefaultResponse throws;",
+            "export topDefault(): TopDefaultResponse throws;",
+            "export tplDefault(): TplDefaultResponse throws;",
+            "export flagsDefault(): FlagsDefaultResponse throws;",
+            "export objectDefault(): ObjectDefaultResponse throws;",
+            "export unknownDefault(): future<Response>;",
+            "export emptyDefault(): future<Response>;",
         ],
     );
 }

@@ -450,7 +450,8 @@ fn alias_target<'a>(
     let TypeKind::TypeAlias(alias) = &gctx.get_type(type_id).kind else {
         return None;
     };
-    // At a given argument the alias is that argument, written outside it.
+    // An alias that is its given argument leaves none of its own target
+    // to read, so it may be met again.
     let own = own_param(gctx, type_id, &mut Vec::new());
     if own.is_none_or(|i| i >= generic_args.len()) {
         if seen.contains(&type_id) {

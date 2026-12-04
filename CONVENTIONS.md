@@ -5943,7 +5943,13 @@ export class Counter extends DurableObject {
     parameter's default is one of the alias's names whether or not the
     result gives the argument.
   * An alias over a type with no evaluated form (`typeof x`, a conditional
-    type, `keyof T` of a type parameter), wherever it's declared.
+    type, `keyof T` of a type parameter), wherever it's declared. A type
+    parameter's default isn't evaluated either: with one that is an inline
+    object, template, mapped, `keyof` or indexed-access type
+    (`type Dflt<T = { a: number }> = T | Promise<T>`), `Dflt<Response>`
+    stays as declared though it gives the argument. The usual defaults are
+    followed: `unknown`, `any`, `void`, `{}`, `object`, `never`, a named
+    type, `Record<…>` and `string[]`.
   * An alias whose default names an earlier parameter
     (`type Aw<T, U = T> = T | Promise<U>`): the default is not
     substituted, so `Aw<Response>` doesn't match.
