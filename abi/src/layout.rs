@@ -2443,8 +2443,8 @@ impl<'a> Layouts<'a> {
         match (module, name) {
             (Some(tw::INSTANCEOF), _) => f(vec![EXTERNREF], vec![I32]),
             (Some(tw::ARR), "len") => f(vec![EXTERNREF], vec![I32]),
-            (Some(tw::IS_NULLISH | tw::IS_UNDEFINED), "") => f(vec![EXTERNREF], vec![I32]),
-            (Some(tw::UNIT | tw::TRUE | tw::FALSE), "") => f(vec![], vec![EXTERNREF]),
+            (Some(tw::IS), tw::IS_NULLISH | tw::IS_UNDEFINED) => f(vec![EXTERNREF], vec![I32]),
+            (Some(tw::CONST), tw::UNIT | tw::TRUE | tw::FALSE) => f(vec![], vec![EXTERNREF]),
             (Some(tw::FUTURE), "state") => f(vec![EXTERNREF], vec![I32]),
             (Some(tw::FUTURE), "cancel") => f(vec![EXTERNREF], vec![]),
             (Some(tw::FUTURE), "suspend") if self.profile.jspi => f(vec![EXTERNREF], vec![I32]),
@@ -2463,6 +2463,7 @@ impl<'a> Layouts<'a> {
             }
             (Some(tw::TABLE), tw::TABLE_ALLOC) => f(vec![I32], vec![I32]),
             (Some(tw::TABLE), tw::TABLE_FREE) => f(vec![I32, I32], vec![]),
+            (Some(tw::TABLE), tw::TABLE_DUP | tw::TABLE_IS_NULL) => f(vec![I32], vec![I32]),
             (None, tw::LOOP_TICK) => f(vec![I32, I32], vec![I32]),
             (None, tw::LOOP_NEXT_SLEEP) => f(vec![I32], vec![I64]),
             (None, tw::FUTURE_WAKE) => f(vec![I32], vec![]),

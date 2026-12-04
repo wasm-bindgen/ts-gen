@@ -13,7 +13,7 @@ use std::fmt::Write;
 use crate::ir::*;
 use crate::protocol;
 use crate::resolve::{Context, Location, Symbols, Target};
-use crate::text::{name, quote};
+use crate::text;
 
 pub struct Keys<'a> {
     ir: &'a Ir,
@@ -108,6 +108,26 @@ pub fn as_type(mut path: String) -> String {
     path
 }
 
+/// A name in canonical spelling: an identifier as is, anything else quoted
+/// with no spaces (§3), so every key is a Wasm name any toolchain can spell.
+fn name(s: &str) -> String {
+    spaceless(text::name(s))
+}
+
+fn quote(s: &str) -> String {
+    spaceless(text::quote(s))
+}
+
+/// Outside quotes canonical spelling has no spaces, so the ones left are a
+/// quoted name's, written `\u{20}`.
+fn spaceless(s: String) -> String {
+    if s.contains(' ') {
+        s.replace(' ', "\\u{20}")
+    } else {
+        s
+    }
+}
+
 /// A declaration's location in canonical spelling: `"spec".Path` inside a
 /// module block, the dotted path otherwise.
 pub fn location(loc: &Location) -> String {
@@ -138,7 +158,7 @@ impl<'a> Keys<'a> {
     pub fn path(&self, p: &Path, cx: &Context<'_>) -> String {
         match self.symbols.resolve(p, cx) {
             Some(Target::Decl(loc, _)) => location(loc),
-            _ => crate::text::print_path(p),
+            _ => spaceless(text::print_path(p)),
         }
     }
 
@@ -171,13 +191,13 @@ impl<'a> Keys<'a> {
 
     fn throws(&self, t: &Option<Path>, cx: &Context<'_>) -> String {
         match t {
-            Some(p) => format!(" throws {}", self.path(p, cx)),
+            Some(p) => format!("|throws:{}", self.path(p, cx)),
             None => String::new(),
         }
     }
 
     /// A type in canonical spelling (§3): `Map<Str,f64>`, `arr<(u32,str)>`,
-    /// `fn(Event)->unit throws KvError`. An alias spells as its expansion,
+    /// `fn(Event)->unit|throws:KvError`. An alias spells as its expansion,
     /// but for a reference back into an alias being expanded, which spells
     /// as the alias (`fn(Next<f64>)` for `Next<f64>`).
     pub fn ty(&self, t: &Type, cx: &Context<'_>) -> String {
@@ -221,7 +241,7 @@ impl<'a> Keys<'a> {
             }
             Type::View { elem, .. } if **elem == Type::Buffer => "*buffer".into(),
             Type::View { mutable, elem } => {
-                let m = if *mutable { "mut " } else { "" };
+                let m = if *mutable { "mut:" } else { "" };
                 format!("*{m}{}", self.whole_vec(elem, cx))
             }
             Type::Nullable(..) => {
@@ -235,7 +255,7 @@ impl<'a> Keys<'a> {
                 }
                 s
             }
-            Type::Lit(l) => crate::text::print_type(&Type::Lit(l.clone())),
+            Type::Lit(l) => spaceless(text::print_type(&Type::Lit(l.clone()))),
             Type::Index(m, k) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
             Type::Named(r) => {
                 if let Some((alias, t)) = self.symbols.unfold(r, cx) {

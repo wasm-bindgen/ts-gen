@@ -602,7 +602,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:js/global": {
       "Api#later()": $B.t0,
       "Api#size()": $B.t1,
@@ -615,7 +615,7 @@ export function instantiate(language, bridge, imports = {}) {
       "resolve<u32>": $f6,
     },
     "tw:err": {
-      "": $B.kept_exn,
+      "get:": $B.kept_exn,
       "set:": $B.rethrow,
     },
   });

@@ -81,7 +81,7 @@ assert.deepEqual(call("Probe#optBytes(u8[]?)", undefined, 0, -1), [0, -1]);
 // *mut u8[]: the callee writes straight into the language's storage.
 {
   const ptr = L.bytes(new Uint8Array([1, 2, 3, 4]));
-  call("Probe#fill(*mut u8[])", (v) => v.fill(9, 1, 3), ptr, 4);
+  call("Probe#fill(*mut:u8[])", (v) => v.fill(9, 1, 3), ptr, 4);
   assert.equal(p.seen.pop().buffer, L.ex.memory.buffer);
   assert.deepEqual([...L.u8().slice(ptr, ptr + 4)], [1, 9, 9, 4]);
 }
@@ -89,9 +89,9 @@ assert.deepEqual(call("Probe#optBytes(u8[]?)", undefined, 0, -1), [0, -1]);
 // A nullable view is absent as `len = MAX`, like `T[]?`.
 {
   const ptr = L.bytes(new Uint8Array([1, 2, 3, 4]));
-  call("Probe#optFill(*mut u8[]?)", (v) => v.fill(7), ptr, 4);
+  call("Probe#optFill(*mut:u8[]?)", (v) => v.fill(7), ptr, 4);
   assert.deepEqual([...L.u8().slice(ptr, ptr + 4)], [7, 7, 7, 7]);
-  call("Probe#optFill(*mut u8[]?)", undefined, 0, -1);
+  call("Probe#optFill(*mut:u8[]?)", undefined, 0, -1);
   assert.equal(p.seen.pop(), undefined);
   call("Probe#optPeek(*u8[]?)", undefined, ptr, 2);
   const seen = p.seen.pop();

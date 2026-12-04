@@ -171,11 +171,10 @@ pub fn generate_opts(
         if let plan::Op::Constant(c) = &func.op {
             if index {
                 // The constants' static slots (§14).
-                let name = c.trim_start_matches(protocol::PREFIX);
                 imports.push((
                     func.module.clone(),
                     func.name.clone(),
-                    format!("$B.{name}_slot"),
+                    format!("$B.{c}_slot"),
                 ));
                 continue;
             }
@@ -458,14 +457,24 @@ pub fn generate_opts(
     w.allocn = g.allocn;
     let lang_allocs = m.imports.iter().any(|i| {
         i.module == protocol::TABLE
-            && (i.name == protocol::TABLE_ALLOC || i.name == protocol::TABLE_FREE)
+            && [
+                protocol::TABLE_ALLOC,
+                protocol::TABLE_FREE,
+                protocol::TABLE_DUP,
+                protocol::TABLE_IS_NULL,
+            ]
+            .contains(&i.name.as_str())
     });
     w.table_alloc = index || g.talloc || lang_allocs;
     let frees = m
         .imports
         .iter()
         .any(|i| i.module == protocol::TABLE && i.name == protocol::TABLE_FREE);
-    if (owned || g.lang_slots) && !frees {
+    let dups = m
+        .imports
+        .iter()
+        .any(|i| i.module == protocol::TABLE && i.name == protocol::TABLE_DUP);
+    if (owned || dups || g.lang_slots) && !frees {
         warnings.push(format!(
             "the language receives table slots it owns (IR.md §11), but doesn't import `(\"{}\", \"{}\")` to free them",
             protocol::TABLE,
@@ -925,9 +934,11 @@ fn instantiate(
     );
     let alloc = if table_alloc {
         format!(
-            ", {}: $B.talloc, {}: $B.tfree",
+            ", {}: $B.talloc, {}: $B.tfree, {}: $B.tdup, {}: $B.tisnull",
             protocol::TABLE_ALLOC,
-            protocol::TABLE_FREE
+            protocol::TABLE_FREE,
+            protocol::TABLE_DUP,
+            protocol::TABLE_IS_NULL
         )
     } else {
         String::new()

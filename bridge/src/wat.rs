@@ -1093,7 +1093,7 @@ impl<'a, 'b> Wat<'a, 'b> {
 
     /// `throws = status` (§15): calls `inner`, of the glue's type `core`,
     /// and reports what it throws as the leading status. A JS exception is
-    /// `code` (`E`'s with `throws E`), kept for `("tw:err", "")` and
+    /// `code` (`E`'s with `throws E`), kept for `("tw:err", "get:")` and
     /// `("tw:err", E)`; a foreign Wasm exception is status 2, kept by
     /// reference for `("tw:err", "set:")`. Every other result is zero or
     /// null then. Under `results = single` the status is slot 0, so
@@ -1663,9 +1663,12 @@ impl<'a, 'b> Wat<'a, 'b> {
 
     /// A `tw` constant (§13) as a bridge function over the JS value, which
     /// the glue passes as an immutable global: a Wasm to Wasm call.
-    pub fn constant(&mut self, group: &str) -> String {
-        let name = group.trim_start_matches(protocol::PREFIX);
-        if self.memo.insert(group.into(), name.into()).is_some() {
+    pub fn constant(&mut self, name: &str) -> String {
+        if self
+            .memo
+            .insert(format!("{}{name}", protocol::CONST), name.into())
+            .is_some()
+        {
             return name.to_string();
         }
         self.imports.push(format!(
@@ -2510,6 +2513,12 @@ const ALLOC: &str = r#"  (global $rb (mut i32) (i32.const 65536))
     (if (i32.eqz (local.get $s)) (then (local.set $s (call $talloc (i32.const 1)))))
     (table.set $tw (local.get $s) (local.get $v))
     (local.get $s))
+  ;; `tw:table` `dup` and `is_null`, for a language that can't reach the
+  ;; table (§14).
+  (func (export "tdup") (param $b i32) (result i32)
+    (call $tput (table.get $tw (local.get $b))))
+  (func (export "tisnull") (param $b i32) (result i32)
+    (ref.is_null (table.get $tw (local.get $b))))
   ;; A slot's reference, freeing the slot.
   (func $ttake (export "ttake") (param $b i32) (result externref)
     (local $v externref) (local $a i32)

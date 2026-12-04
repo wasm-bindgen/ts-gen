@@ -658,7 +658,7 @@ function $f24(w0_0, w1_0) {
   return t1;
 }
 
-// ("tw:js/global", "Bag#fill(*mut u8[])")
+// ("tw:js/global", "Bag#fill(*mut:u8[])")
 function $f25(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, false);
   w0_0.fill(t1);
@@ -671,7 +671,7 @@ function $f26(w0_0, w1_0, w1_1) {
   return r;
 }
 
-// ("tw:js/global", "Bag#fillUnshared(*mut u8[])")
+// ("tw:js/global", "Bag#fillUnshared(*mut:u8[])")
 function $f27(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, true);
   w0_0.fillUnshared(t1);
@@ -818,7 +818,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:js/global": {
       "AbortSignal#get:aborted()": $B.ix0,
       "AbortController.new()": $B.ix1,
@@ -845,9 +845,9 @@ export function instantiate(language, bridge, imports = {}) {
       "Bag#setAt(u32,str)": $B.ix22,
       "Bag#iterator()": $B.ix23,
       "Bag#isBag(Any)": $B.ix24,
-      "Bag#fill(*mut u8[])": $B.ix25,
+      "Bag#fill(*mut:u8[])": $B.ix25,
       "Bag#sum(*f64[])": $B.ix26,
-      "Bag#fillUnshared(*mut u8[])": $B.ix27,
+      "Bag#fillUnshared(*mut:u8[])": $B.ix27,
       "Bag#echo(str!)": $B.ix28,
       "Bag#echoMissing(str?)": $B.ix29,
       "get:version()": $B.f30,

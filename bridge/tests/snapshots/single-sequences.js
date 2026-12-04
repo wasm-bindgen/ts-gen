@@ -890,13 +890,13 @@ function $f15$s(a0, a1, a2) {
   return r[0];
 }
 
-// ("tw:js/global", "Probe#fill(*mut u8[])")
+// ("tw:js/global", "Probe#fill(*mut:u8[])")
 function $f16(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, false);
   w0_0.fill(t1);
 }
 
-// ("tw:js/global", "Probe#optFill(*mut u8[]?)")
+// ("tw:js/global", "Probe#optFill(*mut:u8[]?)")
 function $f17(w0_0, w1_0, w1_1) {
   const t1 = (w1_1 === -1 ? undefined : $view(Uint8Array, w1_0, w1_1, false));
   w0_0.optFill(t1);
@@ -1310,7 +1310,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:ret": {
       "i32": $B.pop_i32,
       "push:i32": $B.push_i32,
@@ -1330,8 +1330,8 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#floats(f64[])": $f13$s,
       "Probe#bigs(i64[])": $f14$s,
       "Probe#optBytes(u8[]?)": $f15$s,
-      "Probe#fill(*mut u8[])": $f16,
-      "Probe#optFill(*mut u8[]?)": $f17,
+      "Probe#fill(*mut:u8[])": $f16,
+      "Probe#optFill(*mut:u8[]?)": $f17,
       "Probe#buf(buffer)": $f18$s,
       "Probe#buf(ArrayBuffer)": $f19$s,
       "Probe#buf(ArrayBufferView)": $f20$s,

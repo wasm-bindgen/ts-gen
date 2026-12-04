@@ -493,12 +493,12 @@ function $f1(w0_0, w1_0) {
   w0_0.see(t1);
 }
 
-// ("tw:js/global", "Probe#write(*mut u8[])")
+// ("tw:js/global", "Probe#write(*mut:u8[])")
 function $f2(w0_0, w1_0) {
   w0_0.write(w1_0);
 }
 
-// ("tw:js/global", "Probe#optWrite(*mut u8[]?)")
+// ("tw:js/global", "Probe#optWrite(*mut:u8[]?)")
 function $f3(w0_0, w1_0) {
   const t1 = (w1_0 ?? undefined);
   w0_0.optWrite(t1);
@@ -772,12 +772,12 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:js/global": {
       "Probe#bytes()": $f0,
       "Probe#see(u8[])": $f1,
-      "Probe#write(*mut u8[])": $f2,
-      "Probe#optWrite(*mut u8[]?)": $f3,
+      "Probe#write(*mut:u8[])": $f2,
+      "Probe#optWrite(*mut:u8[]?)": $f3,
       "Probe#peek(*u8[])": $f4,
       "Probe#peekBuf(*buffer)": $f5,
       "Probe#list()": $f6,

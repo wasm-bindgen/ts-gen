@@ -24,7 +24,7 @@ const call = (key, next, v) => {
   return L.call(key, p, v);
 };
 const seen = () => p.seen.pop();
-const unit = L.call("unit:");
+const unit = L.call("const:unit");
 
 // Under `box-none = null`, both empties enter a `T?` box as ref.null, and
 // ref.null leaves as the node's default: undefined, or null for a `T!`,

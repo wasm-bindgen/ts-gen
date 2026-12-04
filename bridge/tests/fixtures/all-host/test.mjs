@@ -132,12 +132,12 @@ call("Probe#see(u8[])", p, mine);
 assert.ok(p.seen instanceof Uint8Array && p.seen !== mine);
 p.seen.fill(1);
 assert.deepEqual(mine, new Uint8Array(3));
-call("Probe#write(*mut u8[])", p, mine);
+call("Probe#write(*mut:u8[])", p, mine);
 assert.deepEqual(mine, new Uint8Array([9, 9, 9]));
-call("Probe#optWrite(*mut u8[]?)", p, mine);
+call("Probe#optWrite(*mut:u8[]?)", p, mine);
 assert.equal(p.seen, mine);
 assert.deepEqual(mine, new Uint8Array([4, 4, 4]));
-call("Probe#optWrite(*mut u8[]?)", p, null);
+call("Probe#optWrite(*mut:u8[]?)", p, null);
 assert.equal(p.seen, undefined);
 for (const peek of ["Probe#peek(*u8[])", "Probe#peekBuf(*buffer)"]) {
   call(peek, p, mine);

@@ -675,7 +675,7 @@ function $f6(w0_0, w1_0, w1_1, w1_2, w1_3) {
   }
 }
 
-// ("tw:js/global", "Probe#fill(*mut u8[])")
+// ("tw:js/global", "Probe#fill(*mut:u8[])")
 function $f7(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, Number(w1_0), Number(w1_1), false);
   w0_0.fill(t1);
@@ -691,7 +691,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:js/global": {
       "Probe#str(str)": $B.ix0,
       "Probe#optStr(str?)": $B.ix1,
@@ -700,7 +700,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Probe#rows(arr<(u32,str,Request)>)": $B.ix4,
       "Probe#optRows(arr<(u32,str,Request)>?)": $B.ix5,
       "Probe#body(Body)": $B.ix6,
-      "Probe#fill(*mut u8[])": $B.ix7,
+      "Probe#fill(*mut:u8[])": $B.ix7,
     },
   });
   $X = instance.exports;

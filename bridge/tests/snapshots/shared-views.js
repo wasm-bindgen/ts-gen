@@ -211,7 +211,7 @@ let $X = null;
 const $E = [];
 
 
-// ("tw:js/global", "Probe#fill(*mut u8[])")
+// ("tw:js/global", "Probe#fill(*mut:u8[])")
 function $f0(w0_0, w1_0, w1_1) {
   const t1 = $view(Uint8Array, w1_0, w1_1, true);
   w0_0.fill(t1);
@@ -243,9 +243,9 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
     "tw:js/global": {
-      "Probe#fill(*mut u8[])": $f0,
+      "Probe#fill(*mut:u8[])": $f0,
       "Probe#see(*u8[])": $f1,
       "Probe#peek(*u16[])": $f2,
     },

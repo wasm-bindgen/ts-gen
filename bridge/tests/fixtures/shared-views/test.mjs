@@ -27,7 +27,7 @@ const p = new Probe();
 // `*mut T[]` is a fresh copy, written back after the call.
 const q = L.alloc(3, 1);
 L.u8().set([1, 2, 3], q);
-L.call("Probe#fill(*mut u8[])", p, q, 3);
+L.call("Probe#fill(*mut:u8[])", p, q, 3);
 assert.equal(p.shared, false);
 assert.deepEqual([...L.u8().slice(q, q + 3)], [5, 5, 5]);
 

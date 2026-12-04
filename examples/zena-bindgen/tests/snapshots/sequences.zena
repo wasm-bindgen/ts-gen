@@ -143,7 +143,7 @@ declare function __random(p0: Uint8Array): void;
 @external("tw:js/global", "random(u8[])", "tw, throws:err")
 declare function __random2(p0: FixedArray<u8>): void;
 
-@external("tw:js/global", "random(*mut u8[])", "tw, throws:err")
+@external("tw:js/global", "random(*mut:u8[])", "tw, throws:err")
 declare function __random3(p0: FixedArray<u8>): void;
 
 @external("tw:js/global", "write(f64,Float32Array)", "tw, throws:err")

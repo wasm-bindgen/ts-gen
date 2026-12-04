@@ -93,7 +93,7 @@ L.balanced(() => {
 // *T[] views take an i64 address and length.
 {
   const q = L.alloc(2);
-  call("Probe#fill(*mut u8[])", undefined, BigInt(q), 2n);
+  call("Probe#fill(*mut:u8[])", undefined, BigInt(q), 2n);
   assert.deepEqual([...L.u8().slice(q, q + 2)], [3, 3]);
 }
 

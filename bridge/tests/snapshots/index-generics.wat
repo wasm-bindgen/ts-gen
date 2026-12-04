@@ -295,6 +295,12 @@
     (if (i32.eqz (local.get $s)) (then (local.set $s (call $talloc (i32.const 1)))))
     (table.set $tw (local.get $s) (local.get $v))
     (local.get $s))
+  ;; `tw:table` `dup` and `is_null`, for a language that can't reach the
+  ;; table (§14).
+  (func (export "tdup") (param $b i32) (result i32)
+    (call $tput (table.get $tw (local.get $b))))
+  (func (export "tisnull") (param $b i32) (result i32)
+    (ref.is_null (table.get $tw (local.get $b))))
   ;; A slot's reference, freeing the slot.
   (func $ttake (export "ttake") (param $b i32) (result externref)
     (local $v externref) (local $a i32)

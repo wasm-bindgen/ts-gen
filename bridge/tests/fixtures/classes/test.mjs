@@ -131,11 +131,11 @@ assert.equal(L.call("Bag#isBag(Any)", bag, bag), 1);
 // *T[] views over language memory, bounds-checked.
 {
   const p = L.alloc(4, 1);
-  L.call("Bag#fill(*mut u8[])", bag, p, 4);
+  L.call("Bag#fill(*mut:u8[])", bag, p, 4);
   assert.deepEqual([...L.u8().slice(p, p + 4)], [7, 7, 7, 7]);
   assert.equal(bag.view.buffer, L.ex.memory.buffer);
   // An unshared memory needs no copy.
-  L.call("Bag#fillUnshared(*mut u8[])", bag, p, 4);
+  L.call("Bag#fillUnshared(*mut:u8[])", bag, p, 4);
   assert.equal(bag.view.buffer, L.ex.memory.buffer);
   L.ex["tw:free"](p, 4, 1);
   const q = L.bytes(new Float64Array([1, 2, 3.5]), 8);

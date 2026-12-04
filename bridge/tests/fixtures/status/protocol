@@ -1,6 +1,6 @@
 tw:err KvError
 tw:err set:KvError
-tw:err
+tw:err get:
 tw:err set:
 tw:call fn(u32)->u32
 tw:unbox u32
