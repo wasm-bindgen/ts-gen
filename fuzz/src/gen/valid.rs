@@ -721,8 +721,15 @@ impl Valid<'_, '_> {
             1 => Type::Unit,
             _ => self.nested(Slot::Value, scope, depth),
         };
-        let error = self.throws().unwrap_or_else(Path::err);
-        Type::Future(Box::new(value), error)
+        Type::Future(Box::new(value), self.rejects())
+    }
+
+    /// A future's `E`: what it rejects with, or `never` (§16).
+    fn rejects(&mut self) -> Path {
+        match self.raises() {
+            (0, _) => Path::never(),
+            (_, error) => error.unwrap_or_else(Path::err),
+        }
     }
 
     fn function(&mut self, scope: &[String], depth: u32) -> FnType {
@@ -750,6 +757,11 @@ impl Valid<'_, '_> {
 
     /// `None`, the built-in `err`, or an enum `throws` can name.
     fn throws(&mut self) -> Option<Path> {
+        self.raises().1
+    }
+
+    /// An error or none, and the draw that chose it.
+    fn raises(&mut self) -> (usize, Option<Path>) {
         let errors: Vec<Path> = self
             .world
             .enums
@@ -757,12 +769,14 @@ impl Valid<'_, '_> {
             .filter(|e| e.shape == Shape::Error)
             .map(|e| self.path(e.home, &e.name))
             .collect();
-        match self.src.below(6) {
+        let draw = self.src.below(6);
+        let error = match draw {
             0..=2 => None,
             3 => Some(Path::err()),
             _ if errors.is_empty() => Some(Path::err()),
             _ => Some(self.src.pick(&errors).clone()),
-        }
+        };
+        (draw, error)
     }
 
     fn result(&mut self, scope: &[String], depth: u32) -> Type {
@@ -1487,7 +1501,7 @@ impl Valid<'_, '_> {
                     0 => Type::Unit,
                     _ => self.simple(scope),
                 };
-                Type::Future(Box::new(value), self.throws().unwrap_or_else(Path::err))
+                Type::Future(Box::new(value), self.rejects())
             }
             Body::Rec => self.rec_body(a),
         };

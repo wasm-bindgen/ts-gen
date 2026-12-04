@@ -511,7 +511,15 @@ impl Generics<'_, '_> {
             3 => Type::Array(Box::new(self.ty(scope, d))),
             4 => Type::ArrBox(Box::new(self.ty(scope, d))),
             5 => Type::Tuple(vec![self.ty(scope, d), Type::Scalar(Scalar::U8)]),
-            6 => Type::Future(Box::new(self.ty(scope, d)), Path::err()),
+            6 => {
+                let value = Box::new(self.ty(scope, d));
+                let error = if self.src.chance(64) {
+                    Path::never()
+                } else {
+                    Path::err()
+                };
+                Type::Future(value, error)
+            }
             7 => Type::Fn(Box::new(FnType {
                 params: (0..self.src.count(2)).map(|_| self.ty(scope, d)).collect(),
                 rest: false,

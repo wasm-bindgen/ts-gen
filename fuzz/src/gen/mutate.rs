@@ -376,6 +376,11 @@ pub const MUTATIONS: &[Mutation] = &[
         apply: |ir, src| plain(ir, src, &mut |m| m.throws = Some(Path::new(["Missing"]))),
     },
     Mutation {
+        name: "throws-never",
+        rule: "`never` is only a `future`'s error",
+        apply: |ir, src| plain(ir, src, &mut |m| m.throws = Some(Path::never())),
+    },
+    Mutation {
         name: "static-free-member",
         rule: "`static` applies to class members",
         apply: |ir, src| {
