@@ -307,11 +307,9 @@ impl<'a> Flattener<'_, 'a> {
             [_, _, ..] => return 1,
             [t] => t,
         };
-        let t = match t {
-            Type::Nullable(t, _) => t,
-            t => t,
-        };
-        match t {
+        // An alias is tested as what it names.
+        let cx = a.context();
+        match &self.symbols.head(&self.symbols.empties(t, &cx).0, &cx) {
             Type::Vec(_)
             | Type::VecBox(_)
             | Type::Array(_)
@@ -321,7 +319,7 @@ impl<'a> Flattener<'_, 'a> {
             | Type::Fn(_)
             | Type::Future(..) => 1,
             Type::Union(_) => 2,
-            Type::Named(r) => match self.symbols.resolve(&r.path, &a.context()) {
+            Type::Named(r) => match self.symbols.resolve(&r.path, &cx) {
                 Some(Target::Decl(loc, TypeDecl::Class(_)))
                     if loc.module.is_none() && loc.path == [crate::layout::SYMBOL] =>
                 {

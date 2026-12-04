@@ -150,6 +150,49 @@ enum Child extends Base {
 }
 
 #[test]
+fn an_arm_is_tested_as_what_its_alias_names() {
+    let ranks = |src: &str| {
+        let ir = parse(src);
+        let p = profile("all-linear");
+        let l = Layouts::new(&ir, &p);
+        let layout = l
+            .enum_of(&Path::new(["E"]), &Context::default(), Flow::ToLang)
+            .unwrap();
+        let ranks: Vec<u8> = layout.arms.iter().map(|a| a.rank).collect();
+        (ranks, layout.tests.clone())
+    };
+    let aliased = ranks(
+        r#"
+class C {}
+interface I {}
+type Text<T> = str!;
+type Inst = C?;
+type Either = I | f64;
+enum E {
+  A(I);
+  B(Text<I>);
+  D(Inst);
+  G(Either);
+}
+"#,
+    );
+    let written = ranks(
+        r#"
+class C {}
+interface I {}
+enum E {
+  A(I);
+  B(str!);
+  D(C?);
+  G(I | f64);
+}
+"#,
+    );
+    assert_eq!(aliased, written);
+    assert_eq!(aliased, (vec![2, 3, 1, 2], vec![2, 0, 3, 1]));
+}
+
+#[test]
 fn first_fit_never_needs_more_slots_than_positional() {
     let ir = parse(
         r#"
