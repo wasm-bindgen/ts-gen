@@ -818,7 +818,7 @@ statically.
 | `this = p` | reserved: binding the JS receiver to a parameter is future work (§22), and validation rejects it |
 | `super = (...)` | the `super(...)` arguments of an exported class constructor (§17); the default passes the constructor's arguments through |
 | `let x = <expr>` | bind a value created by the bridge for this call |
-| `{ field = <expr>, ... }` | a fill: a new object with the fields set, in the order written. A field whose value is `undefined` isn't created, since a dictionary reads its own keys, so an absent optional parameter leaves its field absent |
+| `{ field = <expr>, ... }` | a fill: a new object with the fields set, in the order written. A field is the JS property's name, the key it's set under, whatever the IR names its getter. A field whose value is `undefined` isn't created, since a dictionary reads its own keys, so an absent optional parameter leaves its field absent |
 | `p? { field = <expr>, ... }` | the fill over a nullable object `p`: its fields are set on a shallow copy (`{...p}`, or `{}` when it's absent), so the caller's object is never changed. Outgoing, `p` may be a `let` instead: an object the bridge makes for the call, passed where the member has no parameter for it |
 | `cancel = <path>` | the function to call when the language drops the returned future (§16) |
 | `$result` | predefined: the call's JS result, usable in `cancel` |
@@ -918,9 +918,12 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
   dictionary needs is what its constructors take.
 * `@js(object)` alone is `object = {}`: nothing is required, and `new()`
   is the empty object.
-* **Each field is a property of the interface**, as `keyof` has them
-  ([§13](#keys)): a getter of its own or of a parent, by its name. A
-  field is set once. Its value is one of:
+* **Each field is a property of the interface, by its JS name**: a
+  getter of its own or of a parent ([§13](#keys)), under its
+  `@js(name = ...)` where it has one. A field is the key the object is
+  built with, so over `@js(name = "kebab-case") get kebabCase(): str;`
+  the fill is `{ "kebab-case" = v }`, and `kebabCase` names no property.
+  A field is set once. Its value is one of:
   * a parameter, of a type the property holds: the property's type, that
     type less its empties, or one arm of its union;
   * a constant the property holds: `kind = "a"` under

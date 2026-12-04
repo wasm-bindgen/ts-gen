@@ -40,8 +40,18 @@ interface Mail {
   get from(): Source;
   get "reply-to"(): str!;
 }
+interface Renamed {
+  // A field names the JS property, which a getter may rename.
+  @js(object = { "kebab-case" = v })
+  new(v: str);
+  @js(name = "kebab-case") get kebabCase(): str;
+  @js(name = "kebab-case") set kebabCase(value: str);
+}
 class Sink {
   static keys(o: Any): str;
+  // An argument's fill names the JS property too.
+  @js(name = "keys", args = (r? { "kebab-case" = v }))
+  static refill(r: Renamed?, v: str): str;
   // An object constructor in an expression is the same fill.
   @js(name = "keys", let d = Disc."new:a"(id), let k = Keep.new(n, id, d.id), args = ([d, k]))
   static made(n: f64, id: str): str;

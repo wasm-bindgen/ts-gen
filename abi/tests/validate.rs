@@ -869,6 +869,31 @@ interface U {
         "interface D { @js(object = { a = a }) new(a: str); set a(v: str); }",
         "sets `a`, which isn't a property of `D`",
     );
+    // A field names the JS property: a renamed getter's `@js(name)`, a
+    // parent's too, and not the name the IR gives it.
+    let renamed = |field: &str| {
+        format!(
+            "interface Base {{ @js(name = \"kebab-case\") get kebabCase(): str; }}
+interface R extends Base {{
+  @js(object = {{ {field} = v, \"new\" = n }}) new(v: str, n: f64);
+  @js(name = \"new\") get new_(): f64;
+}}"
+        )
+    };
+    ok(&renamed("\"kebab-case\""));
+    bad(
+        &renamed("kebabCase"),
+        "`@js(object)` sets `kebabCase`, which isn't a property of `R`",
+    );
+    bad(
+        "interface R { @js(object = { new_ = n }) new(n: f64); @js(name = \"new\") get new_(): f64; }",
+        "`@js(object)` sets `new_`, which isn't a property of `R`",
+    );
+    // A property under a symbol has no name for a field.
+    bad(
+        "interface R { @js(object = { tag = t }) new(t: str); @js(symbol = toStringTag) get tag(): str; }",
+        "`@js(object)` sets `tag`, which isn't a property of `R`",
+    );
 }
 
 #[test]

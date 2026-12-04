@@ -1271,7 +1271,8 @@ impl<'a> Validator<'a> {
 
     /// A fill (§7): a copy of the nullable parameter or the `let` it's
     /// over, with each field set once. Building `of`, a class or an
-    /// interface, each is a property of it, set to a value it holds.
+    /// interface, each is a property of it by its JS name, set to a value
+    /// it holds.
     fn fill(
         &self,
         over: Option<&'a str>,
@@ -1301,7 +1302,7 @@ impl<'a> Validator<'a> {
             ),
         }
         let cx = scope.cx;
-        let props = of.and_then(|t| crate::keyed::map(&self.symbols, t, cx));
+        let props = of.and_then(|t| crate::keyed::js_map(&self.symbols, t, cx));
         let mut set = HashSet::new();
         for (f, x) in fs {
             if !set.insert(f.as_str()) {

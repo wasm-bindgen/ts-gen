@@ -693,8 +693,44 @@ function $f17(w0_0) {
   }
 }
 
+// ("tw:js/global", "Renamed.new(str)")
+function $f18(w0_0, w0_1) {
+  const t1 = $liftUtf8($L, w0_0, w0_1);
+  const t2 = {};
+  if (t1 !== undefined) t2["kebab-case"] = t1;
+  const r = t2;
+  return r;
+}
+
+// ("tw:js/global", "Renamed#get:kebabCase()")
+function $f19(w0_0) {
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = w0_0["kebab-case"];
+    const t1 = $lowerUtf8($L, $str(r), cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    const ra = $ret();
+    ra.i32[0] = t3;
+    return t2;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
+// ("tw:js/global", "Renamed#set:kebabCase(str)")
+function $f20(w0_0, w1_0, w1_1) {
+  const t1 = $liftUtf8($L, w1_0, w1_1);
+  w0_0["kebab-case"] = t1;
+  undefined;
+}
+
 // ("tw:js/global", "Sink.keys(Any)")
-function $f18(w0_0) {
+function $f21(w0_0) {
   const cx = $cx;
   const cxm = cx.n;
   try {
@@ -713,8 +749,32 @@ function $f18(w0_0) {
   }
 }
 
+// ("tw:js/global", "Sink.refill(Renamed?,str)")
+function $f22(w0_0, w1_0, w1_1) {
+  const t1 = (w0_0 ?? undefined);
+  const t2 = $liftUtf8($L, w1_0, w1_1);
+  const t3 = { ...t1 };
+  if (t2 !== undefined) t3["kebab-case"] = t2;
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = globalThis.Sink.keys(t3);
+    const t4 = $lowerUtf8($L, $str(r), cx);
+    const t5 = t4[0];
+    const t6 = t4[1];
+    const ra = $ret();
+    ra.i32[0] = t6;
+    return t5;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
+}
+
 // ("tw:js/global", "Sink.made(f64,str)")
-function $f19(w0_0, w1_0, w1_1) {
+function $f23(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const t2 = {};
   t2.kind = "a";
@@ -745,7 +805,7 @@ function $f19(w0_0, w1_0, w1_1) {
 }
 
 // ("tw:js/global", "Sink.literal(f64,str)")
-function $f20(w0_0, w1_0, w1_1) {
+function $f24(w0_0, w1_0, w1_1) {
   const t1 = $liftUtf8($L, w1_0, w1_1);
   const t2 = {};
   if (w0_0 !== undefined) t2.n = w0_0;
@@ -773,7 +833,7 @@ function $f20(w0_0, w1_0, w1_1) {
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r3: $f3, r5: $f5, r7: $f7, r12: $f12, r16: $f16, r17: $f17, r18: $f18, r19: $f19, r20: $f20, throw_value: $throwValue },
+    "tw:glue": { r3: $f3, r5: $f5, r7: $f7, r12: $f12, r16: $f16, r17: $f17, r19: $f19, r21: $f21, r22: $f22, r23: $f23, r24: $f24, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -799,9 +859,13 @@ export function instantiate(language, bridge, imports = {}) {
       "Mail.new(u8[],str!)": $f15,
       "Mail#get:from()": $B.f16,
       "Mail#get:\"reply-to\"()": $B.f17,
-      "Sink.keys(Any)": $B.f18,
-      "Sink.made(f64,str)": $B.f19,
-      "Sink.literal(f64,str)": $B.f20,
+      "Renamed.new(str)": $f18,
+      "Renamed#get:kebabCase()": $B.f19,
+      "Renamed#set:kebabCase(str)": $f20,
+      "Sink.keys(Any)": $B.f21,
+      "Sink.refill(Renamed?,str)": $B.f22,
+      "Sink.made(f64,str)": $B.f23,
+      "Sink.literal(f64,str)": $B.f24,
     },
   });
   $X = instance.exports;

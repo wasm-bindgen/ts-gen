@@ -46,22 +46,29 @@ pub fn is_key(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool {
 /// The map `m` is: a class or interface, an alias of one, or a type
 /// parameter bounded by one. Its types read in `cx`.
 pub fn map(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>) -> Option<Map> {
-    map_at(sym, m, cx, 0)
+    map_at(sym, m, cx, false, 0)
 }
 
-fn map_at(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>, depth: usize) -> Option<Map> {
+/// [`map`], with each property under the name JS has for it (§7): its
+/// getter's `@js(name = ...)`, else the getter's own. A property under a
+/// symbol has none.
+pub fn js_map(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>) -> Option<Map> {
+    map_at(sym, m, cx, true, 0)
+}
+
+fn map_at(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>, js: bool, depth: usize) -> Option<Map> {
     if depth > 32 {
         return None;
     }
     let Type::Named(r) = m else { return None };
     match sym.resolve(&r.path, cx)? {
         Target::TypeParam => match bound(sym, m, cx)? {
-            Bound::Subtype(t) => map_at(sym, t, cx, depth + 1),
+            Bound::Subtype(t) => map_at(sym, t, cx, js, depth + 1),
             _ => None,
         },
         Target::Decl(_, TypeDecl::Alias(_)) => {
             let (_, u) = sym.unfold(r, cx)?;
-            map_at(sym, &u, cx, depth + 1)
+            map_at(sym, &u, cx, js, depth + 1)
         }
         Target::Decl(_, TypeDecl::Class(c)) => {
             let ccx = sym.inside(&r.path, cx)?.with_class(c);
@@ -86,12 +93,18 @@ fn map_at(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>, depth: usize) -> Option
                     return Some(Map::Open(sym.absolute(v, &ccx, &subst)));
                 }
                 if let MemberKind::Get(n) = &m.kind {
-                    props.push((n.clone(), sym.absolute(&m.result, &ccx, &subst)));
+                    let attrs = &m.meta.attrs.js;
+                    let name = match js {
+                        true if attrs.symbol().is_some() => continue,
+                        true => attrs.rename().unwrap_or(n),
+                        false => n,
+                    };
+                    props.push((name.into(), sym.absolute(&m.result, &ccx, &subst)));
                 }
             }
             for e in &c.extends {
                 let parent = sym.absolute(&Type::Named(e.clone()), &ccx, &subst);
-                match map_at(sym, &parent, cx, depth + 1) {
+                match map_at(sym, &parent, cx, js, depth + 1) {
                     Some(Map::Closed(ps)) => {
                         for p in ps {
                             if !props.iter().any(|q| q.0 == p.0) {

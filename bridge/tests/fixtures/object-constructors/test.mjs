@@ -44,6 +44,15 @@ assert.deepEqual(m, { from: "me", "reply-to": "you" });
 const m2 = L.call("Mail.new(str,str!)", ...L.str("me"), 0, -1);
 assert.deepEqual(Object.entries(m2), [["from", "me"], ["reply-to", null]]);
 
+// A field names the JS property: the key a renamed getter reads, in an
+// object constructor's fill and in an argument's.
+const r = L.call("Renamed.new(str)", ...L.str("v"));
+assert.deepEqual(Object.entries(r), [["kebab-case", "v"]]);
+assert.equal(str(L.call("Renamed#get:kebabCase()", r)), "v");
+assert.equal(str(L.call("Sink.refill(Renamed?,str)", r, ...L.str("w"))), '{"kebab-case":"w"}');
+assert.equal(str(L.call("Sink.refill(Renamed?,str)", null, ...L.str("w"))), '{"kebab-case":"w"}');
+assert.deepEqual(r, { "kebab-case": "v" });
+
 // An `@js` expression that calls one builds it as the constructor does.
 assert.equal(
   str(L.call("Sink.made(f64,str)", 3, ...L.str("i"))),
