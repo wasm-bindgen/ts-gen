@@ -6,7 +6,7 @@ use ts_gen_abi::ir::*;
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::layout::{Flow, Kind, Layouts};
 use ts_gen_abi::profile::Profile;
-use ts_gen_abi::resolve::Context;
+use ts_gen_abi::resolve::{Context, Location};
 use ts_gen_abi::text;
 use ts_gen_abi::validate;
 
@@ -111,6 +111,73 @@ fn a_back_edge_lays_out_afresh() {
         }
     ));
     assert_eq!(l.wire(back).unwrap(), l.wire(&again).unwrap());
+}
+
+/// The aliases whose recursion grows (§3).
+fn grows(src: &str) -> Vec<String> {
+    let ir = parse(src);
+    assert_eq!(errors(src), Vec::<String>::new(), "{src}");
+    let keys = Keys::new(&ir);
+    let aliases = ir.items.iter().filter_map(|d| match d {
+        Decl::Alias(a) => Some(a.name.clone()),
+        _ => None,
+    });
+    let grows = |name: &String| {
+        keys.symbols.grows(&Location {
+            module: None,
+            path: vec![name.clone()],
+        })
+    };
+    aliases.filter(grows).collect()
+}
+
+#[test]
+fn a_recursion_cycles_or_grows() {
+    let none = Vec::<String>::new();
+    // The rows of §3.
+    assert_eq!(grows("type Flip<A, B> = fn(Flip<B, A>);"), none);
+    assert_eq!(grows("type Grow<T> = fn(Grow<arr<T>>);"), ["Grow"]);
+    assert_eq!(
+        grows("type Id<X> = X;\ntype Same<T> = fn(Same<Id<T>>);"),
+        none
+    );
+    assert_eq!(grows("type Swap<T, U> = fn(Swap<U, arr<T>>);"), ["Swap"]);
+    assert_eq!(grows("type Fix<T> = fn(Fix<arr<f64>>);"), none);
+    // An empty isn't another type, and an alias in an argument reads as
+    // its type: one that nests, and one that drops its argument.
+    assert_eq!(grows("type Opt<T> = fn(Opt<T?>, Opt<T!>);"), none);
+    assert_eq!(
+        grows("type Box<X> = arr<X>;\ntype G<T> = fn(G<Box<T>>);"),
+        ["G"]
+    );
+    assert_eq!(
+        grows("type K<X> = f64;\ntype C<T> = fn(C<K<arr<T>>>);"),
+        none
+    );
+    // Each kind of type an argument nests a parameter in.
+    for arg in ["(T, f64)", "fn(T)", "fn() -> T", "Arr<T>", "G<T>", "C<T>"] {
+        let src = format!("class C<T> {{}}\ntype G<T> = fn(G<{arg}>);");
+        assert_eq!(grows(&src), ["G"], "{src}");
+    }
+    // A default is an argument too.
+    assert_eq!(grows("type D<T, U = arr<T>> = fn(D<U>);"), ["D"]);
+    assert_eq!(grows("type D<T, U = arr<f64>> = fn(D<U>);"), none);
+    // A chain of feeds through several aliases, with one nested.
+    assert_eq!(
+        grows("type A<T> = fn(B<arr<T>>);\ntype B<T> = fn(A<T>);"),
+        ["A", "B"]
+    );
+    assert_eq!(
+        grows("type A<T> = fn(B<T>);\ntype B<U> = fn(A<U>, A<arr<f64>>);"),
+        none
+    );
+    // A nested feed that no chain brings back.
+    assert_eq!(grows("type P<T, U> = fn(P<T, arr<T>>, U);"), none);
+    // An alias that names a growing one, and isn't of its recursion.
+    assert_eq!(
+        grows("type Grow<T> = fn(Grow<arr<T>>);\ntype H<T> = fn(Grow<T>, H<T>);"),
+        ["Grow"]
+    );
 }
 
 #[test]

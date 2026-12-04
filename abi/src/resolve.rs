@@ -12,6 +12,7 @@
 //! IR's declaration shadows a lib's for the IR's paths, and never for the
 //! lib's own: [`Context::lib`] says which IR a path is written in.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use crate::ir::*;
@@ -122,6 +123,9 @@ pub struct Symbols<'a> {
     /// The locations more than one of them declares.
     shared: HashSet<Location>,
     modules: HashSet<&'a str>,
+    /// Whether the recursion of each alias asked about
+    /// [grows](Symbols::grows), by the alias's path from anywhere.
+    grows: RefCell<HashMap<Path, bool>>,
 }
 
 /// One IR's declarations.
@@ -184,6 +188,7 @@ impl<'a> Symbols<'a> {
             units: Vec::new(),
             shared: HashSet::new(),
             modules: HashSet::new(),
+            grows: RefCell::new(HashMap::new()),
         };
         s.unit(ir, (0..=libs.len()).collect());
         for (i, lib) in libs.iter().enumerate() {
@@ -452,17 +457,25 @@ impl<'a> Symbols<'a> {
             return None;
         };
         let acx = self.inside(&r.path, cx)?.with_tparams(&a.tparams);
+        let subst = self.args(r, a, &acx);
+        let alias = self.absolute_path(&r.path, cx);
+        Some((alias, self.absolute(&a.ty, &acx, &subst)))
+    }
+
+    /// What `r` gives each parameter of the alias `a` it names, whose
+    /// type is written in `acx`: its argument, as written, else the
+    /// default, else `Any`.
+    fn args<'s>(&self, r: &TypeRef, a: &'s Alias, acx: &Context<'_>) -> HashMap<&'s str, Type> {
         let mut subst = HashMap::new();
         for (i, p) in a.tparams.iter().enumerate() {
             let t = match (r.args.get(i), &p.default) {
                 (Some(t), _) => t.clone(),
-                (None, Some(d)) => self.absolute(d, &acx, &subst),
+                (None, Some(d)) => self.absolute(d, acx, &subst),
                 (None, None) => Type::Any,
             };
             subst.insert(p.name.as_str(), t);
         }
-        let alias = self.absolute_path(&r.path, cx);
-        Some((alias, self.absolute(&a.ty, &acx, &subst)))
+        subst
     }
 
     /// `t` with its head unfolded until it isn't an alias.
@@ -648,33 +661,143 @@ impl<'a> Symbols<'a> {
 
     /// Whether the alias at `loc` reaches itself, through other aliases.
     pub fn recursive(&self, loc: &Location) -> bool {
-        let from = Context::default();
-        let Some((lib, (_, TypeDecl::Alias(a)))) = self.find(&loc.absolute(), &from) else {
-            return false;
+        self.site(&loc.absolute())
+            .is_some_and(|(to, ..)| self.reached(&to).contains(&to))
+    }
+
+    /// Whether the recursion of the alias at `loc` grows (§3).
+    pub fn grows(&self, loc: &Location) -> bool {
+        self.site(&loc.absolute())
+            .is_some_and(|(alias, ..)| self.grows_at(&alias))
+    }
+
+    /// The erased reading of `r` (§13), where it names an alias whose
+    /// recursion grows: each of the alias's type parameters `Any`. `None`
+    /// for any other reference, and for one written so.
+    pub fn grown(&self, r: &TypeRef, cx: &Context<'_>) -> Option<TypeRef> {
+        let (lib, (loc, TypeDecl::Alias(a))) = self.decl(&r.path, cx)? else {
+            return None;
+        };
+        let args = vec![Type::Any; a.tparams.len()];
+        (r.args != args && self.grows_at(&self.pinned(loc, lib))).then(|| TypeRef {
+            path: r.path.clone(),
+            args,
+        })
+    }
+
+    /// The alias `path` names from anywhere, with that path as
+    /// [`Symbols::absolute_path`] gives it and where its type is written.
+    fn site(&self, path: &Path) -> Option<(Path, &'a Alias, Context<'_>)> {
+        let (lib, (loc, TypeDecl::Alias(a))) = self.find(path, &Context::default())? else {
+            return None;
         };
         let inside = Context {
             lib,
             ..loc.context()
         };
-        let mut seen = HashSet::new();
-        let to = self.pinned(loc, lib);
-        self.reaches(&a.ty, &inside.with_tparams(&a.tparams), &to, &mut seen)
+        Some((self.pinned(loc, lib), a, inside.with_tparams(&a.tparams)))
     }
 
-    fn reaches(&self, t: &Type, cx: &Context<'_>, to: &Path, seen: &mut HashSet<Path>) -> bool {
-        let mut found = false;
+    /// The aliases the type of the alias at `path` names, and those
+    /// theirs name.
+    fn reached(&self, path: &Path) -> HashSet<Path> {
+        let mut seen = HashSet::new();
+        if let Some((_, a, cx)) = self.site(path) {
+            self.reach(&a.ty, &cx, &mut seen);
+        }
+        seen
+    }
+
+    fn reach(&self, t: &Type, cx: &Context<'_>, seen: &mut HashSet<Path>) {
         t.walk(&mut |t| {
             let Type::Named(r) = t else { return };
             if let Some(Target::Decl(_, TypeDecl::Alias(b))) = self.resolve(&r.path, cx) {
-                let alias = self.absolute_path(&r.path, cx);
-                if alias == *to {
-                    found = true;
-                } else if !found && seen.insert(alias) {
+                if seen.insert(self.absolute_path(&r.path, cx)) {
                     let inside = self.inside(&r.path, cx).unwrap_or_default();
-                    found = self.reaches(&b.ty, &inside.with_tparams(&b.tparams), to, seen);
+                    self.reach(&b.ty, &inside.with_tparams(&b.tparams), seen);
                 }
             }
         });
-        found
+    }
+
+    /// Whether the recursion of the alias at `path` grows (§3): among its
+    /// references, a chain of feeds comes back to a parameter, one of
+    /// them nested.
+    fn grows_at(&self, path: &Path) -> bool {
+        if let Some(grows) = self.grows.borrow().get(path) {
+            return *grows;
+        }
+        // The aliases of the recursion: those it reaches that reach it.
+        let own = self.reached(path);
+        let back = |b: &&Path| *b == path || self.reached(b).contains(path);
+        let rec = own.iter().filter(|_| own.contains(path)).filter(back);
+        let rec: Vec<_> = rec.filter_map(|b| self.site(b)).collect();
+        let on: Vec<Path> = rec.iter().map(|(p, ..)| p.clone()).collect();
+        // A parameter, as its alias and its place, feeds another, nested
+        // or not.
+        type Param = (usize, usize);
+        let mut feeds: Vec<(Param, Param, bool)> = Vec::new();
+        for (i, (_, a, cx)) in rec.iter().enumerate() {
+            let param = |t: &Type| match t {
+                Type::Named(n) if matches!(self.resolve(&n.path, cx), Some(Target::TypeParam)) => {
+                    a.tparams.iter().position(|p| p.name == n.path.segments[0])
+                }
+                _ => None,
+            };
+            a.ty.walk(&mut |t| {
+                let Type::Named(r) = t else { return };
+                let to = self.absolute_path(&r.path, cx);
+                let Some(j) = on.iter().position(|p| *p == to) else {
+                    return;
+                };
+                let (_, b, bcx) = &rec[j];
+                let args = self.args(r, b, bcx);
+                for (q, p) in b.tparams.iter().enumerate() {
+                    let arg = self.expanded(&args[p.name.as_str()], cx, &on);
+                    let mut whole = &arg;
+                    while let Type::Nullable(t, _) = whole {
+                        whole = t;
+                    }
+                    arg.walk(&mut |t| {
+                        if let Some(from) = param(t) {
+                            feeds.push(((i, from), (j, q), !std::ptr::eq(t, whole)));
+                        }
+                    });
+                }
+            });
+        }
+        let returns = |from: Param, to: Param| {
+            let mut fed = vec![from];
+            let mut at = 0;
+            while at < fed.len() {
+                let next = feeds.iter().filter(|f| f.0 == fed[at]).map(|f| f.1);
+                for p in next.collect::<Vec<_>>() {
+                    if !fed.contains(&p) {
+                        fed.push(p);
+                    }
+                }
+                at += 1;
+            }
+            fed.contains(&to)
+        };
+        let grows = feeds
+            .iter()
+            .any(|(p, q, nested)| *nested && returns(*q, *p));
+        let mut known = self.grows.borrow_mut();
+        known.extend(on.into_iter().map(|p| (p, grows)));
+        known.insert(path.clone(), grows);
+        grows
+    }
+
+    /// `t` with each alias it names, but those `on`, as its type.
+    fn expanded(&self, t: &Type, cx: &Context<'_>, on: &[Path]) -> Type {
+        t.map_named(&|r| {
+            let (alias, u) = self.unfold(r, cx)?;
+            if on.contains(&alias) {
+                return None;
+            }
+            let on: Vec<Path> = on.iter().cloned().chain([alias]).collect();
+            Some(self.expanded(&u, cx, &on))
+        })
     }
 }
