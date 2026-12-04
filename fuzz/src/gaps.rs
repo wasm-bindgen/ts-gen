@@ -17,7 +17,6 @@ use std::time::{Duration, Instant};
 use ts_gen_abi::ir::{Literal, Path, Type};
 use ts_gen_abi::json::Json;
 use ts_gen_abi::key::Keys;
-use ts_gen_abi::profile::Profile;
 use ts_gen_abi::resolve::{Context, Target};
 
 use crate::gen::dts::{Arms, Dts, For, Leaf, Param, Ty, NULL};
@@ -70,8 +69,6 @@ gaps! {
         ["names-link", "spelling-reads-back", "bridge-total"];
     I64ArmNumber: [280], "An `i64` arm takes a number",
         ["runtime-echo"];
-    JsonRenames: [322], "The lowered JSON under `rename.*`",
-        ["names-link"];
     FutureGetQuoted: [284], "A future's `get` over a quoted name",
         ["names-link"];
     MonoKeyQuoted: [284], "A mono key over a quoted name",
@@ -94,8 +91,6 @@ gaps! {
         ["layout-total", "alias-transparent"];
     RecursiveName: [282], "A recursive alias's name, read back",
         ["names-link", "spelling-reads-back"];
-    SynthesizedName: [311], "A synthesized name that isn't an identifier",
-        ["lower-total", "rust-total"];
     GenericArgNoValue: [312], "A generic alias's argument that isn't a value",
         ["lower-total", "lower-siblings"];
     OverloadName: [313, 314], "An overload's name, taken already",
@@ -109,6 +104,8 @@ gaps! {
     NullishReach: [293, 315], "`@tw-nullish` out of reach",
         ["lower-siblings"];
     RustSkips: [295, 296, 297, 298, 299, 300, 320], "A binding the Rust generator skips",
+        ["rust-total"];
+    RustSetterSkip: [353], "A setter the Rust generator skips",
         ["rust-total"];
     RustAliasFromParse: [301], "An alias the Rust generator declares from the parse",
         ["rust-siblings", "rust-total"];
@@ -281,16 +278,6 @@ pub(crate) fn runner() -> String {
     format!("{{\"i64ArmTakesNumber\":{}}}", open(Gap::I64ArmNumber))
 }
 
-/// #322: `name` of the lowered JSON as the profile renames it. The JSON
-/// gives each protocol name as its default, and the bridge takes the
-/// profile's.
-pub(crate) fn renamed(profile: &Profile, name: &str) -> String {
-    match open(Gap::JsonRenames) {
-        true => profile.name(name).to_string(),
-        false => name.to_string(),
-    }
-}
-
 /// #284: whether the bridge splits a mono key inside its type arguments
 /// `targs`: at a bracket of a key's quoted name that doesn't pair, which
 /// it counts too. `lang` takes no mono variant at such a key.
@@ -433,17 +420,10 @@ fn has_both(g: &Dts, t: &Ty) -> bool {
     arms.null && arms.undefined
 }
 
-/// #311: no utility type in a text with a namespace, where the name
-/// synthesized for an evaluated type is read as a path. #295 to #300,
-/// #320: nor, for Rust, inside a function type that is inside another
-/// type, which skips its member.
+/// #295 to #300, #320: no utility type, for Rust, inside a function type
+/// that is inside another type, which skips its member.
 pub(crate) fn no_utility(g: &Dts) -> bool {
-    g.namespaced && open(Gap::SynthesizedName) || rust(g) && g.nested && open(Gap::RustSkips)
-}
-
-/// #311: and no namespace in a text with a utility type.
-pub(crate) fn no_namespace(g: &Dts) -> bool {
-    g.evaluated && open(Gap::SynthesizedName)
+    rust(g) && g.nested && open(Gap::RustSkips)
 }
 
 /// Whether a generic alias isn't given `arg`.
@@ -551,6 +531,8 @@ pub(crate) struct Siblings {
     /// The members that nest the type.
     pub(crate) nested: bool,
     pub(crate) later: bool,
+    /// The `later` members through `type SP = Promise<T>`.
+    pub(crate) later_s: bool,
     pub(crate) nn: bool,
     pub(crate) nul: bool,
     pub(crate) nul_s: bool,
@@ -573,6 +555,11 @@ impl Siblings {
 
         // #316, #317: no `_s` member for a type an alias is promoted for.
         let promoted = promoted(g, t) && open(Gap::PromotedAlias);
+
+        // And no `later` member through `SP` for a `Promise` of a type
+        // that is evaluated, an alias of which is promoted too.
+        let promise = Ty::apply("Promise", t.clone());
+        let promised = self::promoted(g, &promise) && open(Gap::PromotedAlias);
 
         // #312: no `_g` member for `any` or `unknown`, which an empty
         // beside a generic alias marks, and none for an `undefined` where
@@ -608,12 +595,14 @@ impl Siblings {
         let aliases = !literal && !promoted && !never;
         let generic = !literal && !empty && !top;
         let nested = !literal && !empty;
+        let later = nested && !unread;
         Siblings {
             aliased: aliases && !unread,
             generic,
             generic_last: generic && !undefined,
             nested,
-            later: nested && !unread,
+            later,
+            later_s: later && !promised,
             nn: !empty && !alias_with_empty,
             nul: !null_out_of_reach,
             nul_s: aliases && !null_inside,
@@ -716,7 +705,12 @@ pub(crate) fn required(g: &Dts) -> bool {
 /// #295 to #300, #320: for Rust, an overload's parameter of type `ty` has
 /// no empty.
 pub(crate) fn param_unread(g: &Dts, ty: &Ty) -> bool {
-    rust(g) && g.overloaded && g.any(ty, &|t| t.is_empty()) && open(Gap::RustSkips)
+    // An optional property's `undefined` is one, where it's indexed.
+    let empty = |t: &Ty| {
+        let arms = g.arms(t);
+        arms.null || arms.undefined
+    };
+    rust(g) && g.overloaded && g.any(ty, &empty) && open(Gap::RustSkips)
 }
 
 /// #295 to #300, #320: for Rust, no rest after a parameter of `params`
@@ -741,6 +735,16 @@ pub(crate) fn own_class(g: &Dts, name: &str) -> bool {
 /// `unknown`, the type its getter gives.
 pub(crate) fn setter_takes_no_empty(g: &Dts, get: &Ty) -> bool {
     rust(g) && g.arms(get).top() && open(Gap::RustSkips)
+}
+
+/// #353: for Rust, whether no setter takes `ty`: both empties, over a
+/// tuple that holds a type with both, which skips the setter.
+pub(crate) fn setter_unread(g: &Dts, ty: &Ty) -> bool {
+    let holds_both = |t: &Ty| match t {
+        Ty::Tuple(fields) => fields.iter().any(|f| g.any(f, &|t| has_both(g, t))),
+        _ => false,
+    };
+    rust(g) && has_both(g, ty) && g.any(ty, &holds_both) && open(Gap::RustSetterSkip)
 }
 
 /// The shapes of `tests/smoke.rs` that no text for Rust has. #295 to

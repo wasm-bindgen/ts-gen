@@ -39,7 +39,9 @@ use crate::parse::classify::classify_interface;
 use crate::parse::scope::{Binding, ScopeId};
 use crate::parse::types::{primitive, simplify_intersection};
 use crate::util::diagnostics::DiagnosticCollector;
-use crate::util::naming::{dedup_names, to_enum_variant, to_pascal_case, LocalScope, Suffix};
+use crate::util::naming::{
+    dedup_names, spelling_pascal, to_enum_variant, to_pascal_case, LocalScope, Suffix,
+};
 
 pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
     let listed: HashSet<TypeId> = module
@@ -207,6 +209,7 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
             doc: None,
             scope_id: scope,
         });
+        gctx.evaluated_type_ids.insert(id);
         gctx.scopes.insert(scope, synth.name.clone(), id);
         gctx.declare(scope, &synth.name, id);
         let exports = gctx.scopes.get(scope).exports.unwrap_or(scope);
@@ -2320,7 +2323,9 @@ fn pascal_words(name: &str) -> Vec<&str> {
 }
 
 /// A PascalCase spelling of a type for naming what it evaluates to:
-/// `PluralizeUnit<"day" | TimeUnit>` is `PluralizeUnitDayOrTimeUnit`.
+/// `PluralizeUnit<"day" | TimeUnit>` is `PluralizeUnitDayOrTimeUnit`. A
+/// literal, and a type with no spelling of its own, is the words of its
+/// text, so the spelling holds only what an identifier does.
 fn spell(ty: &TypeRef) -> String {
     spell_in(ty, &HashSet::new(), 0, None)
 }
@@ -2347,14 +2352,14 @@ fn spell_in(
                 .collect();
             instance_spelling(&to_pascal_case(segments.last().unwrap()), &args, taken)
         }
-        TypeRef::StringLiteral(s) => to_enum_variant(s),
-        TypeRef::NumberLiteral(n) => to_enum_variant(&n.to_string()),
+        TypeRef::StringLiteral(s) => spelling_pascal(s),
+        TypeRef::NumberLiteral(n) => spelling_pascal(&n.to_string()),
         TypeRef::BooleanLiteral(b) => to_pascal_case(&b.to_string()),
         TypeRef::Union(u) => u.members().iter().map(spell).collect::<Vec<_>>().join("Or"),
         TypeRef::Array(e) => format!("{}Array", spell(e)),
         TypeRef::KeyOf(t) => format!("KeyOf{}", spell_in(t, generic, depth + 1, taken)),
         TypeRef::IndexedAccess(o, i) => format!("{}{}", spell(o), spell(i)),
-        other => to_pascal_case(&other.format_ts()),
+        other => spelling_pascal(&other.format_ts()),
     }
 }
 
@@ -2876,5 +2881,80 @@ mod tests {
         assert!(!names.iter().any(String::is_empty), "{names:?}");
         assert_eq!(names, ["Ids", "M", "f", "MIds"], "{names:?}");
         assert_eq!(props(kind(&gctx, &module, "MIds")), [("a", true, false)]);
+    }
+
+    fn declared(gctx: &GlobalContext, module: &Module) -> Vec<String> {
+        module
+            .types
+            .iter()
+            .filter_map(|&id| super::super::binding_name(&gctx.get_type(id).kind))
+            .collect()
+    }
+
+    #[test]
+    fn a_spelling_names_a_type_by_its_words() {
+        let (module, gctx) = parse(
+            r#"declare class A {}
+            interface D { a: A; b?: A }
+            interface HelloWorldBinding { get(): Promise<{ value: string; ms?: number }>; }
+            declare function g(
+              a: NonNullable<"a" | "b.c" | null>,
+              b: Exclude<"text/plain" | "a:b" | "c", "c">,
+            ): void;
+            declare function f(a: Promise<(...rest: Partial<D>[]) => A>): void;
+            declare function t(a: Promise<[Partial<D>, string]>): void;"#,
+        );
+        let names = declared(&gctx, &module);
+        for name in &names {
+            assert!(ts_gen_abi::text::is_ident(name), "{name} of {names:?}");
+        }
+        let at = |i| param_type(&gctx, &module, "g", i).as_ident().unwrap();
+        assert_eq!(at(0), "NonNullableAOrBCOrNull");
+        assert_eq!(variants(kind(&gctx, &module, at(0))), ["a", "b.c"]);
+        assert_eq!(at(1), "ExcludeTextPlainOrABOrCC");
+        assert_eq!(variants(kind(&gctx, &module, at(1))), ["text/plain", "a:b"]);
+        // A literal with no word is its symbols spelled out, or `Empty`.
+        let literals = TypeRef::union([
+            TypeRef::StringLiteral("*".into()),
+            TypeRef::StringLiteral(String::new()),
+            TypeRef::NumberLiteral(1.5),
+        ]);
+        assert_eq!(spell(&literals), "StarOrEmptyOr15");
+        // A type with no spelling of its own is the words of its text.
+        assert_eq!(
+            props(kind(&gctx, &module, "PromiseValueStringMsNumber")),
+            [("value", false, false), ("ms", true, false)]
+        );
+        assert_eq!(
+            props(kind(&gctx, &module, "PromiseRestPartialDA")),
+            [("a", true, false), ("b", true, false)]
+        );
+        assert!(names.iter().any(|n| n == "PromisePartialDString"));
+    }
+
+    #[test]
+    fn two_spellings_of_the_same_words_are_two_types() {
+        let (module, gctx) = parse(
+            r#"declare function g(
+              a: NonNullable<"b.c" | "d" | null>,
+              b: NonNullable<"b-c" | "d" | null>,
+              c: NonNullable<"b.c" | "d" | null>,
+            ): void;
+            interface I {
+              x(): Promise<{ "a.b": string }>;
+              y(): Promise<{ "a-b": string }>;
+              z(): Promise<{ a: number }>;
+            }"#,
+        );
+        let at = |i| param_type(&gctx, &module, "g", i).as_ident().unwrap();
+        assert_eq!(at(0), "NonNullableBCOrDOrNull");
+        assert_eq!(at(1), "NonNullableBCOrDOrNull2");
+        assert_eq!(at(2), at(0));
+        assert_eq!(variants(kind(&gctx, &module, at(0))), ["b.c", "d"]);
+        assert_eq!(variants(kind(&gctx, &module, at(1))), ["b-c", "d"]);
+        let names = declared(&gctx, &module);
+        for name in ["PromiseABString", "PromiseABString2", "PromiseANumber"] {
+            assert!(names.iter().any(|n| n == name), "{name} of {names:?}");
+        }
     }
 }

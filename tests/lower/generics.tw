@@ -345,11 +345,6 @@ enum MessageEventOrCloseEvent {
   CloseEvent(CloseEvent);
 }
 
-enum EventListenerOrEventListenerObjectMessageEventOrCloseEvent {
-  EventListener(EventListener<MessageEventOrCloseEvent>);
-  EventListenerObject(EventListenerObject<MessageEventOrCloseEvent>);
-}
-
 enum F64OrStr {
   F64(f64);
   Str(str);

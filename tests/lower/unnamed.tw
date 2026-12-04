@@ -1,0 +1,113 @@
+// `Crypto.getRandomValues.T extends Int8Array | Uint8Array`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `pick.T extends Either`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `type EventListenerOrEventListenerObject`: `EventListener<EventType> | EventListenerObject<EventType>` is an enum for each use's type arguments, so the alias is not lowered
+ir 1;
+
+class Event {}
+
+class CloseEvent extends Event {}
+
+class MessageEvent extends Event {}
+
+class HTMLElement {}
+
+class HTMLAnchorElement extends HTMLElement {}
+
+class HTMLDivElement extends HTMLElement {}
+
+interface HTMLElementTagNameMap {
+  @js(object)
+  new();
+  get a(): HTMLAnchorElement;
+  set a(value: HTMLAnchorElement);
+  get div(): HTMLDivElement;
+  set div(value: HTMLDivElement);
+}
+
+interface WebSocketEventMap {
+  @js(object)
+  new();
+  get close(): CloseEvent;
+  set close(value: CloseEvent);
+  get error(): Event;
+  set error(value: Event);
+  get message(): MessageEvent;
+  set message(value: MessageEvent);
+}
+
+interface Document {
+  createElement<K in keyof HTMLElementTagNameMap>(tagName: K): HTMLElementTagNameMap[K] throws;
+}
+
+interface WebSocket {
+  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any) throws;
+  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any, options: union WebSocketOptionsKind) throws;
+}
+
+interface AddEventListenerOptions {
+  @js(object)
+  new();
+  get once(): bool?;
+  set once(value: bool);
+}
+
+interface EventListenerObject<EventType: Event = Event> {
+  handleEvent(event: EventType) throws;
+}
+
+addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventListener<WebSocketEventMap[Type]>) throws;
+addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventListenerObject<WebSocketEventMap[Type]>) throws;
+
+interface Crypto {
+  getRandomValues<T>(buffer: T): T throws;
+  digest(data: Uint8Array): Uint8Array throws;
+  digest(data: u8[]): Uint8Array throws;
+}
+
+interface SearchResponse {
+  @js(object)
+  new();
+  get response(): str;
+  set response(value: str);
+}
+
+class Search {
+  run(query: str): future<SearchResponse>;
+  all(query: str): future<SearchResponse>;
+}
+
+dispatch(event: union CloseEventOrEventOrMessageEvent): CloseEventOrMessageEvent throws;
+
+class Unused {}
+
+pick<T>(x: T): T throws;
+
+enum CreateElementKind {
+  HTMLAnchorElement(HTMLAnchorElement);
+  HTMLDivElement(HTMLDivElement);
+}
+
+enum CloseEventOrEventOrMessageEvent {
+  CloseEvent(CloseEvent);
+  Event(Event);
+  MessageEvent(MessageEvent);
+}
+
+enum WebSocketOptionsKind {
+  Bool(bool);
+  AddEventListenerOptions(AddEventListenerOptions);
+}
+
+type EventListener<EventType = Event> = fn(EventType);
+
+enum CloseEventOrMessageEvent {
+  CloseEvent(CloseEvent);
+  MessageEvent(MessageEvent);
+}
+
+enum Either {
+  Unused(Unused);
+  Event(Event);
+}
+
+class Uint8Array {}

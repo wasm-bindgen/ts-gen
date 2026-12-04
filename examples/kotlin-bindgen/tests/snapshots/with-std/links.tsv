@@ -24,6 +24,7 @@ js_code	fixtures.with_std.flat.error_err	tw:future	error<err>
 js_code	fixtures.with_std.flat.describe_Symbol	tw:js/global	describe(Symbol)
 js_code	fixtures.with_std.flat.keyOf_KKind	tw:js/global	keyOf(KKind)
 js_code	fixtures.with_std.flat.get_tag	tw:js/global	get:tag()
+js_code	fixtures.with_std.flat.FormDataIterator_iterator	tw:js/global	FormDataIterator#iterator()
 js_code	fixtures.with_std.flat.unbox_Intl_LocalesArgument	tw:unbox	Intl.LocalesArgument
 js_code	fixtures.with_std.flat.box_Intl_LocalesArgument	tw:box	Intl.LocalesArgument
 js_code	fixtures.with_std.flat.unbox_KKind	tw:unbox	KKind

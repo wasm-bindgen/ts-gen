@@ -13,6 +13,7 @@ mod indices;
 mod names;
 mod pad;
 mod types;
+mod unnamed;
 mod walk;
 
 use std::collections::{HashMap, HashSet};
@@ -640,6 +641,11 @@ pub(crate) struct Lowerer<'a> {
     payloads: HashSet<(Option<String>, Vec<String>)>,
     /// The synthesized enums a union alias names.
     alias_enums: HashSet<Location>,
+    /// The synthesized enums no alias of the input names, by full path.
+    /// With the stubs and the `Record` interfaces they are the
+    /// declarations lowering makes up, which stay only where the IR names
+    /// them.
+    made_up: HashSet<(Option<String>, Vec<String>)>,
     /// In lib mode, the enums outside the roots that the output references,
     /// by full path, emitted at their own place after the roots.
     pulled: indexmap::IndexSet<(Option<String>, Vec<String>)>,
@@ -751,6 +757,7 @@ impl<'a> Lowerer<'a> {
             enums: HashSet::new(),
             payloads: HashSet::new(),
             alias_enums: HashSet::new(),
+            made_up: HashSet::new(),
             pulled: indexmap::IndexSet::new(),
             literals: HashMap::new(),
             anonymous: HashSet::new(),
@@ -1276,7 +1283,8 @@ impl<'a> Lowerer<'a> {
                 exports,
             }));
         }
-        for name in std::mem::take(&mut self.records) {
+        let records = std::mem::take(&mut self.records);
+        for &name in &records {
             let key = if name == "Record" {
                 abi::Type::Str
             } else {
@@ -1305,6 +1313,22 @@ impl<'a> Lowerer<'a> {
         let stubs = std::mem::take(&mut self.stubs);
         let arities: HashMap<&str, usize> =
             stubs.iter().map(|(n, (_, a))| (n.as_str(), *a)).collect();
+        let globals = records
+            .iter()
+            .copied()
+            .chain(stubs.keys().map(String::as_str));
+        let made_up: HashSet<Location> = globals
+            .map(|name| (None, vec![name.to_string()]))
+            .chain(std::mem::take(&mut self.made_up))
+            .map(|(module, mut path)| {
+                let (name, ns) = path.split_last_mut().unwrap();
+                ns.iter_mut().for_each(|s| *s = names::escape_type(s));
+                if let Some(new) = renames.get(name.as_str()) {
+                    *name = new.clone();
+                }
+                Location { module, path }
+            })
+            .collect();
         walk::decls(&mut items, &mut |r| {
             if let [.., last] = r.path.segments.as_mut_slice() {
                 if let Some(new) = renames.get(last.as_str()) {
@@ -1387,6 +1411,10 @@ impl<'a> Lowerer<'a> {
                 .collect(),
             items,
         };
+        // Before the enums are numbered, which is for the ones that stay.
+        // An overload `settle_unions` leaves to derive names nothing the
+        // `union` it derives from doesn't.
+        unnamed::sweep(&mut ir, &self.opts.with, &made_up);
         indices::number(&mut ir);
         expand_unions(&mut ir, &self.opts.with, &self.alias_enums);
         settle_unions(&mut ir, &self.opts.with);

@@ -1,5 +1,6 @@
 //! Small `.d.ts` texts, over the declarations and types whose lowering
-//! turns on `null` and `undefined` (IR.md §9, CONVENTIONS.md).
+//! turns on `null` and `undefined` (IR.md §9, CONVENTIONS.md), and the
+//! tags that say how a call fails: `@throws` and `@tw-rejects` (§16).
 //!
 //! This is the producer's input, and through it the Rust generator's, so
 //! every text is one TypeScript accepts: a name is declared before it's
@@ -274,7 +275,48 @@ const BASE: &[(&str, &str)] = &[
         "D",
         "interface D { a: A | null; b?: A; c?: A | null; d: string; }",
     ),
+    ("Fault", "declare class Fault extends Error {}"),
 ];
+
+/// What a `@throws` or a `@tw-rejects` says, as the text after the tag
+/// on each of its lines, in the forms CONVENTIONS.md reads: `never`, a
+/// builtin error, `Error`, a link, a class, a name nothing declares, a
+/// union with `never`, several lines, and lines that name no type.
+/// `Fault` is an error class a text declares. `A` isn't an error, and
+/// stands for the class or interface a text declared last.
+const FAILS: &[&[&str]] = &[
+    &["{never}"],
+    &["{TypeError}"],
+    &["{Error}"],
+    &["{@link Fault} when it fails"],
+    &["{A}"],
+    &["{Missing}"],
+    &["{never | RangeError}"],
+    &["{RangeError | Fault} on a bad offset", "{TypeError}"],
+    &["{never}", "{string} a message"],
+    &["when it fails"],
+];
+
+/// The types a member of `siblings` throws, or rejects with: each names
+/// a class, and isn't `Error` alone, which CONVENTIONS.md leaves untyped.
+const ERRORS: &[&str] = &[
+    "TypeError",
+    "Fault",
+    "A",
+    "Missing",
+    "RangeError | Fault",
+    "A | TypeError",
+];
+
+/// A doc comment of `lines`: on the member's line, or with a line for
+/// each, as a block tag starts its line.
+fn doc_comment(lines: &[String]) -> String {
+    match lines {
+        [] => String::new(),
+        [line] => format!("/** {line} */ "),
+        lines => format!("/**\n * {}\n */\n", lines.join("\n * ")),
+    }
+}
 
 const DEPTH: u32 = 3;
 
@@ -309,10 +351,6 @@ pub struct Dts<'s, 'a> {
     pub(crate) tparam: Option<&'static str>,
     /// The namespace being written, which qualifies its declarations.
     pub(crate) namespace: Option<String>,
-    /// Whether the text has a utility type, and whether it has a
-    /// namespace.
-    pub(crate) evaluated: bool,
-    pub(crate) namespaced: bool,
     depth: u32,
     next: u32,
 }
@@ -345,8 +383,6 @@ impl<'s, 'a> Dts<'s, 'a> {
             base: [false; BASE.len()],
             tparam: None,
             namespace: None,
-            evaluated: false,
-            namespaced: false,
             depth: 0,
             next: 0,
         }
@@ -659,7 +695,6 @@ impl<'s, 'a> Dts<'s, 'a> {
     }
 
     fn utility(&mut self) -> Ty {
-        self.evaluated = true;
         let kind = self.src.below(4);
         if kind == 3 {
             let d = self.dict();
@@ -675,12 +710,50 @@ impl<'s, 'a> Dts<'s, 'a> {
         }
     }
 
-    /// `/** @tw-nullish */`, at times.
-    fn doc(&mut self) -> &'static str {
-        match self.src.chance(16) {
-            true => "/** @tw-nullish */ ",
-            false => "",
+    /// A member's doc comment, at times: `@tw-nullish`, or how it fails.
+    fn doc(&mut self) -> String {
+        // The tags are of the draws `@tw-nullish` leaves.
+        const NULLISH: usize = 256 - 16;
+        let tagged = (FAILS.len() + 1) * (FAILS.len() + 1);
+        match self.src.byte() as usize {
+            draw if draw >= NULLISH => "/** @tw-nullish */ ".into(),
+            draw => self.fails((draw + tagged).saturating_sub(NULLISH)),
         }
+    }
+
+    /// `@throws` and `@tw-rejects`, each absent or one of `FAILS` by
+    /// `choice`: none for 0.
+    fn fails(&mut self, choice: usize) -> String {
+        let absent_or = FAILS.len() + 1;
+        let own = self.classes.last().map(|(name, _)| name.clone());
+        let mut lines = Vec::new();
+        for (tag, at) in [
+            ("@throws", choice % absent_or),
+            ("@tw-rejects", choice / absent_or % absent_or),
+        ] {
+            let Some(at) = at.checked_sub(1) else {
+                continue;
+            };
+            for line in FAILS[at] {
+                if line.contains("Fault") {
+                    self.base("Fault");
+                }
+                let line = match &own {
+                    Some(own) => line.replace("{A}", &format!("{{{own}}}")),
+                    None => line.to_string(),
+                };
+                lines.push(format!("{tag} {line}"));
+            }
+        }
+        doc_comment(&lines)
+    }
+
+    /// A value in `0..n`, as `Source::below` gives it, and what its draw
+    /// leaves over: a choice for what the value stands for, read from no
+    /// other byte.
+    fn below_and(&mut self, n: usize) -> (usize, usize) {
+        let draw = self.src.byte() as usize;
+        (draw % n, draw / n)
     }
 
     /// The name a declaration of this text is read by.
@@ -701,12 +774,13 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     fn decl(&mut self) -> String {
         let kinds = if self.namespace.is_some() { 4 } else { 6 };
-        match self.src.below(kinds) {
-            0 => self.function_decl(),
+        let (kind, spare) = self.below_and(kinds);
+        match kind {
+            0 => self.function_decl(later(spare)),
             1 => self.class_decl(),
             2 => self.interface_decl(),
             3 => self.var_decl(),
-            4 if !gaps::no_namespace(self) => self.namespace_decl(),
+            4 => self.namespace_decl(),
             _ => {
                 self.declare_alias();
                 String::new()
@@ -714,15 +788,16 @@ impl<'s, 'a> Dts<'s, 'a> {
         }
     }
 
-    /// `declare function f1(...): T;`, once per overload.
-    fn function_decl(&mut self) -> String {
+    /// `declare function f1(...): T;`, once per overload, of a `Promise`
+    /// if `later`.
+    fn function_decl(&mut self, later: bool) -> String {
         let name = self.member("f");
         let generic = self.src.chance(32);
         let mut out = String::new();
         let overloads = 1 + usize::from(self.src.chance(48));
         for _ in 0..overloads {
             self.overloaded = overloads > 1;
-            let sig = self.scoped(generic.then_some("U"), |g| g.signature());
+            let sig = self.scoped(generic.then_some("U"), |g| g.signature(later));
             self.overloaded = false;
             let (doc, declare) = (self.doc(), self.declare());
             let tparams = if generic { "<U>" } else { "" };
@@ -731,10 +806,21 @@ impl<'s, 'a> Dts<'s, 'a> {
         out.trim_end().to_string()
     }
 
-    /// `(a0: T, a1?: U): R`.
-    fn signature(&mut self) -> String {
+    /// `(a0: T, a1?: U): R`, or `(a0: T, a1?: U): Promise<R>` if `later`.
+    fn signature(&mut self, later: bool) -> String {
         let params = self.params();
-        format!("({}): {}", list(&params), self.ty(Pos::Result))
+        let result = match later {
+            true => {
+                self.depth += 1;
+                self.inside += 1;
+                let value = self.ty(Pos::Result);
+                self.inside -= 1;
+                self.depth -= 1;
+                Ty::apply("Promise", value)
+            }
+            false => self.ty(Pos::Result),
+        };
+        format!("({}): {result}", list(&params))
     }
 
     fn var_decl(&mut self) -> String {
@@ -746,7 +832,6 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     fn namespace_decl(&mut self) -> String {
         let name = self.fresh("N");
-        self.namespaced = true;
         self.namespace = Some(name.clone());
         let mut out = format!("declare namespace {name} {{\n");
         for _ in 0..1 + self.src.count(3) {
@@ -766,19 +851,19 @@ impl<'s, 'a> Dts<'s, 'a> {
         let tparams = if generic { "<T>" } else { "" };
         let mut out = format!("{}class {name}{tparams} {{\n", self.declare());
         for _ in 0..self.src.count(5) {
-            let kind = self.src.below(8);
+            let (kind, spare) = self.below_and(8);
             // A static member is outside the class's type parameter.
             let is_static = matches!(kind, 3 | 4);
             let tparam = (generic && !is_static).then_some("T");
             let member = self.scoped(tparam, |g| match kind {
-                0 => g.method("", false),
+                0 => g.method("", false, later(spare)),
                 1 => g.property("").1,
-                2 => g.constructor(),
-                3 => g.method("static ", false),
+                2 => g.constructor(spare),
+                3 => g.method("static ", false, later(spare)),
                 4 => g.property("static ").1,
-                5 => g.accessors(),
-                6 => g.overloads(),
-                _ => g.method("", true),
+                5 => g.accessors(spare),
+                6 => g.overloads(spare),
+                _ => g.method("", true, later(spare)),
             });
             for line in member.lines() {
                 let _ = writeln!(out, "  {line}");
@@ -798,16 +883,19 @@ impl<'s, 'a> Dts<'s, 'a> {
         let mut out = format!("interface {name}{tparams} {{\n");
         let mut props = Vec::new();
         for _ in 0..self.src.count(5) {
-            let kind = if dictionary { 0 } else { self.src.below(4) };
+            let (kind, spare) = match dictionary {
+                true => (0, 0),
+                false => self.below_and(4),
+            };
             let member = self.scoped(generic.then_some("T"), |g| match kind {
                 0 => {
                     let (prop, text) = g.property("");
                     props.push(prop);
                     text
                 }
-                1 => g.method("", false),
-                2 => g.method("", true),
-                _ => g.overloads(),
+                1 => g.method("", false, later(spare)),
+                2 => g.method("", true, later(spare)),
+                _ => g.overloads(spare),
             });
             for line in member.lines() {
                 let _ = writeln!(out, "  {line}");
@@ -821,32 +909,40 @@ impl<'s, 'a> Dts<'s, 'a> {
         out
     }
 
-    /// `m1(...): T;`, or `m1?(...): T;`.
-    fn method(&mut self, modifiers: &str, optional: bool) -> String {
+    /// `m1(...): T;`, or `m1?(...): T;`, of a `Promise` if `later`.
+    fn method(&mut self, modifiers: &str, optional: bool, later: bool) -> String {
         let name = self.member("m");
         // An optional method is a property of a function type.
         let outer = std::mem::replace(&mut self.function, optional);
-        let signature = self.signature();
+        let signature = self.signature(later);
         self.function = outer;
         let optional = if optional { "?" } else { "" };
         format!("{}{modifiers}{name}{optional}{signature};", self.doc())
     }
 
-    /// One method declared twice.
-    fn overloads(&mut self) -> String {
+    /// One method declared twice, the first with the tags `spare`
+    /// chooses.
+    fn overloads(&mut self, spare: usize) -> String {
         let name = self.member("m");
         self.overloaded = true;
-        let (first, second) = (self.signature(), self.signature());
+        let (first, second) = (self.signature(false), self.signature(false));
         self.overloaded = false;
-        format!("{name}{first};\n{name}{second};")
+        let doc = self.spare_fails(spare);
+        format!("{doc}{name}{first};\n{name}{second};")
     }
 
     /// A class can have several, which are overloads.
-    fn constructor(&mut self) -> String {
+    fn constructor(&mut self, spare: usize) -> String {
         self.overloaded = true;
         let params = self.params();
         self.overloaded = false;
-        format!("constructor({});", list(&params))
+        format!("{}constructor({});", self.spare_fails(spare), list(&params))
+    }
+
+    /// The tags of a member with no draw for its doc comment, by what
+    /// the draw of its kind leaves over: none for half.
+    fn spare_fails(&mut self, spare: usize) -> String {
+        self.fails((spare % 32).saturating_sub(16))
     }
 
     /// A property, and its text.
@@ -856,6 +952,10 @@ impl<'s, 'a> Dts<'s, 'a> {
         let optional = self.src.chance(64);
         let mark = if optional { "?" } else { "" };
         let ty = self.ty(Pos::Value);
+        let ty = match readonly.is_empty() && gaps::setter_unread(self, &ty) {
+            true => Ty::named("A"),
+            false => ty,
+        };
         let doc = self.doc();
         let text = format!("{doc}{modifiers}{readonly}{name}{mark}: {ty};");
         let prop = Prop { name, optional, ty };
@@ -864,9 +964,13 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     /// `get p1(): T; set p1(value: T);`. The setter takes what the
     /// getter gives, or that and an empty.
-    fn accessors(&mut self) -> String {
+    fn accessors(&mut self, spare: usize) -> String {
         let name = self.member("p");
         let get = self.ty(Pos::Value);
+        let get = match gaps::setter_unread(self, &get) {
+            true => Ty::named("A"),
+            false => get,
+        };
         let plain = gaps::setter_takes_no_empty(self, &get);
         let set = match self.src.below(3) {
             0 => get.clone(),
@@ -874,8 +978,19 @@ impl<'s, 'a> Dts<'s, 'a> {
             1 => get.clone().or(&[NULL]),
             _ => get.clone().or(&[UNDEFINED]),
         };
-        format!("get {name}(): {get};\nset {name}(value: {set});")
+        let set = match gaps::setter_unread(self, &set) {
+            true => get.clone(),
+            false => set,
+        };
+        let doc = self.spare_fails(spare);
+        format!("{doc}get {name}(): {get};\nset {name}(value: {set});")
     }
+}
+
+/// Whether a method or a function returns a `Promise` of its result, by
+/// what the draw of its kind leaves over: one in four does.
+fn later(spare: usize) -> bool {
+    spare % 4 == 3
 }
 
 /// One type in the positions the spec reads alike, as the members of a
@@ -885,7 +1000,29 @@ impl<'s, 'a> Dts<'s, 'a> {
 /// writes the type: `_s` through `type S`, `_g` as the argument of
 /// `type G<X> = X`, and `_n`, `_u` and `_b` with `null`, `undefined` and
 /// both.
+///
+/// `later` returns a `Promise` of the type, and a suffix says how a
+/// member like it fails: `t` is its `@throws` and `r` its `@tw-rejects`,
+/// of `n` for `never`, `e` and `x` for two types, `u` for the union of
+/// the two, `m` for `never | E` and `p` for prose alone. Each is written
+/// through `type SP = Promise<T>` too, as `_s`.
 pub fn siblings(src: &mut Source, target: For) -> String {
+    sided(src, target).inline
+}
+
+/// The text of [`siblings`], and the same with its `@throws` and
+/// `@tw-rejects` in a side file (CONVENTIONS.md, "`--annotate` side
+/// files"): both of them, or one, the other left where it is.
+pub struct Sided {
+    /// Each tag on its member.
+    pub inline: String,
+    /// The text without the tags the side file has.
+    pub plain: String,
+    /// `Sib` with only the members it has a tag for, each under its own.
+    pub side: String,
+}
+
+pub fn sided(src: &mut Source, target: For) -> Sided {
     let mut g = Dts::new(src, target);
     let t = g.ty(Pos::Value);
     g.base("Holder");
@@ -964,12 +1101,85 @@ pub fn siblings(src: &mut Source, target: For) -> String {
         written.nul_s,
         "/** @tw-nullish */ nul_s(x: S, n: number): S;".into(),
     );
-    g.push(format!("type S = {t};\ntype SN = {n};\ntype G<X> = X;"));
+    let (e, x) = (*g.src.pick(ERRORS), *g.src.pick(ERRORS));
+    if e.contains("Fault") || x.contains("Fault") {
+        g.base("Fault");
+    }
+    let throws = |of: &str| format!("@throws {{{of}}}");
+    let rejects = |of: &str| format!("@tw-rejects {{{of}}}");
+    let prose = "@tw-rejects when it fails".to_string();
+    let either = format!("{x} | {e}");
+    // The rows of CONVENTIONS.md's table, each through `SP` too, and
+    // then the forms a tag takes.
+    let rows = [
+        ("_tn", vec![throws("never")]),
+        ("_te", vec![throws(e)]),
+        ("_tx", vec![throws(x)]),
+        ("_rn", vec![rejects("never")]),
+        ("_re", vec![rejects(e)]),
+        ("_tx_re", vec![throws(x), rejects(e)]),
+        ("_tn_re", vec![throws("never"), rejects(e)]),
+        ("_tx_rn", vec![throws(x), rejects("never")]),
+    ];
+    let forms = [
+        ("_tu", vec![throws(&either)]),
+        ("_ru", vec![rejects(&either)]),
+        ("_rm", vec![rejects(&format!("never | {e}"))]),
+        ("_rp", vec![rejects("string"), prose.clone()]),
+        ("_rx_re", vec![rejects(x), rejects(e)]),
+        ("_rn_rp", vec![rejects("never"), prose.clone()]),
+        ("_tn_rp", vec![throws("never"), prose]),
+    ];
+    put(written.later_s, "later_s(): SP;".into());
+    // The members with a tag, each as its doc comment's lines and its
+    // text.
+    let mut tagged = Vec::new();
+    let mut tag = |written: bool, lines: &[String], member: String| {
+        if written {
+            tagged.push((lines.to_vec(), member));
+        }
+    };
+    for (suffix, lines) in &rows {
+        let later = format!("later{suffix}(): Promise<{t}>;");
+        tag(written.later, lines, later);
+        tag(written.later_s, lines, format!("later{suffix}_s(): SP;"));
+    }
+    for (suffix, lines) in &forms {
+        let later = format!("later{suffix}(): Promise<{t}>;");
+        tag(written.later, lines, later);
+    }
+    // Where no `Promise` is returned, and on a property.
+    let ignored = [rejects(e)];
+    tag(true, &ignored, format!("res_re(): {t};"));
+    tag(true, &ignored, format!("last_re(x: {t}): void;"));
+    tag(true, &ignored, format!("prop_re: {t};"));
     g.push(format!(
-        "declare class Sib {{\n  {}\n}}",
-        members.join("\n  ")
+        "type S = {t};\ntype SN = {n};\ntype G<X> = X;\ntype SP = Promise<{t}>;"
     ));
-    g.finish()
+    let class = |members: Vec<String>| {
+        let lines: Vec<&str> = members.iter().flat_map(|m| m.lines()).collect();
+        format!("declare class Sib {{\n  {}\n}}\n", lines.join("\n  "))
+    };
+    // The tags the side file has: all, `@tw-rejects` or `@throws`.
+    let moved = *g.src.pick(&["@", "@tw-rejects", "@throws"]);
+    let with = |keep: &dyn Fn(&String) -> bool, untagged: bool| {
+        let member = |(lines, member): &(Vec<String>, String)| {
+            let lines: Vec<String> = lines.iter().filter(|l| keep(l)).cloned().collect();
+            let written = untagged || !lines.is_empty();
+            written.then(|| format!("{}{member}", doc_comment(&lines)))
+        };
+        tagged.iter().filter_map(member).collect::<Vec<String>>()
+    };
+    let declared = g.finish();
+    let body = |keep: &dyn Fn(&String) -> bool| {
+        let members = members.iter().cloned().chain(with(keep, true));
+        format!("{declared}{}", class(members.collect()))
+    };
+    Sided {
+        inline: body(&|_| true),
+        plain: body(&|line| !line.starts_with(moved)),
+        side: class(with(&|line| line.starts_with(moved), false)),
+    }
 }
 
 impl Dts<'_, '_> {

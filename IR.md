@@ -68,7 +68,12 @@ implement the same imports.
 
 ### Producers, bridges and generators
 
-* **The producer** (ts-gen) writes one canonical IR per `.d.ts`.
+* **The producer** (ts-gen) writes one canonical IR per `.d.ts`. It
+  declares what the `.d.ts` declares. A type it makes up, the enum of a
+  union no alias names or the empty class of a lib type no `with` lib
+  declares, is declared only where the IR names it: by a member, or by a
+  declaration that is itself there. An index `M[K]` names the enum of
+  `M`'s values, which it reads as erased ([§13](#keys)).
 * **Language generators** read the IR and write bindings in their own naming
   (recasing, escaping, presets).
 * **The bridge generator** reads the IR, a [profile](#12-profiles), and the
@@ -2999,7 +3004,13 @@ Every bridge ↔ language protocol member is a (group, member) pair in the
   with `/` (`tw:loop/tick`). Allocation and the termination flag are
   ungrouped.
 * Every default name is configurable, so fixed toolchain names (such as
-  wasm-bindgen's `__instance_terminated`) can be mapped.
+  wasm-bindgen's `__instance_terminated`) can be mapped. A profile's
+  `rename.<default> = <name>` renames an import group by its module
+  (`rename.tw:box = my:box`) and an export by its whole name
+  (`rename.tw:call:fn(u8) = cb_u8`). A module specifier isn't a protocol
+  name, so it's never renamed. The profile is shared (§12): the bridge
+  takes only the renamed name, and the lowered JSON gives each import and
+  export by it.
 
 Notation in the tables:
 

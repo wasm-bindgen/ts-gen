@@ -18,6 +18,7 @@ use std::process::Command;
 
 use std::cell::RefCell;
 use ts_gen_abi::ir::Ir;
+use ts_gen_abi::json::{self, Json};
 use ts_gen_abi::key::{Keys, Role};
 
 use ts_gen_abi::layout::{spill_name, Def, FuncType, Heap, Layouts, Storage, ValType};
@@ -1398,6 +1399,121 @@ fn mono_keys_name_a_property() {
     assert_eq!(err(r#"Shape.read<"width">(K)"#), "");
     assert!(err(r#"Shape.read<"height">(K)"#).contains(r#"`"height"` isn't a key of `Sizes`"#));
     assert!(err("Shape.read<u32>(K)").contains("`u32` isn't a key of `Sizes`"));
+}
+
+/// The value at `path` of the lowered JSON (`members[0].sig.core`).
+fn json_at<'j>(j: &'j Json, path: &str) -> &'j Json {
+    let mut j = j;
+    for seg in path.split('.') {
+        let (key, index) = match seg.split_once('[') {
+            Some((key, i)) => (key, i.trim_end_matches(']').parse::<usize>().ok()),
+            None => (seg, None),
+        };
+        j = match j {
+            Json::Obj(fs) => fs.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            _ => None,
+        }
+        .unwrap_or_else(|| panic!("no `{key}` of `{path}`"));
+        if let (Some(i), Json::Arr(xs)) = (index, j) {
+            j = &xs[i];
+        }
+    }
+    j
+}
+
+/// A lowered core type's `params` and `results`, in WAT.
+fn json_sig(j: &Json) -> String {
+    let list = |key: &str, what: &str| match json_at(j, key) {
+        Json::Arr(vs) if !vs.is_empty() => {
+            let vs: Vec<&str> = vs
+                .iter()
+                .map(|v| match v {
+                    Json::Str(s) => s.as_str(),
+                    _ => panic!("{key}: not a value type"),
+                })
+                .collect();
+            format!(" ({what} {})", vs.join(" "))
+        }
+        _ => String::new(),
+    };
+    list("params", "param") + &list("results", "result")
+}
+
+fn json_str<'j>(j: &'j Json, path: &str) -> &'j str {
+    match json_at(j, path) {
+        Json::Str(s) => s,
+        _ => panic!("`{path}` isn't a string"),
+    }
+}
+
+/// A language module that takes every name from the lowered JSON links
+/// under a profile that renames them (§12, §19): a member's module, a
+/// function type's `call`, `box` and `trampoline`. The same module by the
+/// defaults doesn't.
+#[test]
+fn the_lowered_json_names_what_the_bridge_takes() {
+    let ir = text::parse("ir 1;\n\nf(cb: fn(u8));\n\ng(): fn(u8);\n").unwrap();
+    let renames = "rename.tw:js/global = env, rename.tw:box = my:box, rename.tw:call = my:call, \
+                   rename.tw:call:fn(u8) = cb_u8, rename.tw:drop:fn(u8) = drop_u8";
+    let module = |p: &Profile| {
+        let j = json::lower(&ir, p);
+        let import = |at: &str, sig: &str| {
+            format!(
+                "  (import {} {} (func{}))\n",
+                wat_str(json_str(&j, &format!("{at}.module"))),
+                wat_str(json_str(&j, &format!("{at}.name"))),
+                json_sig(json_at(&j, sig))
+            )
+        };
+        let mut m = String::from("(module\n");
+        for i in 0..2 {
+            let at = format!("members[{i}]");
+            m += &format!(
+                "  (import {} {} (func{}))\n",
+                wat_str(json_str(&j, &format!("{at}.module"))),
+                wat_str(json_str(&j, &format!("{at}.key"))),
+                json_sig(json_at(&j, &format!("{at}.sig.core")))
+            );
+        }
+        let cb = "members[0].sig.params[0].repr";
+        m += &import(&format!("{cb}.box.import"), &format!("{cb}.box"));
+        let call = "members[1].sig.results[0].repr";
+        m += &import(&format!("{call}.call"), &format!("{call}.op.core"));
+        m += "  (memory (export \"memory\") 1)\n";
+        m += &format!(
+            "  (func (export {}){} unreachable)\n",
+            wat_str(json_str(&j, &format!("{cb}.trampoline"))),
+            json_sig(json_at(&j, &format!("{cb}.op.core")))
+        );
+        // The JSON gives `tw:drop:F` as its parts: the function type.
+        let drop = protocol::drop_export(json_str(&j, &format!("{cb}.fn")));
+        m += &format!(
+            "  (func (export {}) (param i32) unreachable))\n",
+            wat_str(p.name(&drop))
+        );
+        m
+    };
+    let renamed = Profile::parse(&format!("all-linear, {renames}")).unwrap();
+    let written = module(&renamed);
+    for name in [
+        "\"env\" \"f(fn(u8))\"",
+        "\"my:box\"",
+        "\"my:call\"",
+        "\"cb_u8\"",
+    ] {
+        assert!(written.contains(name), "{name}:\n{written}");
+    }
+    let lang = wat::parse_str(&written).unwrap_or_else(|e| panic!("{e}\n{written}"));
+    if let Err(e) = ts_gen_bridge::generate(&ir, &renamed, &lang) {
+        panic!("{e}\n{written}");
+    }
+    let defaults = wat::parse_str(module(&Profile::all_linear())).unwrap();
+    ts_gen_bridge::generate(&ir, &Profile::all_linear(), &defaults).unwrap();
+    let e = ts_gen_bridge::generate(&ir, &renamed, &defaults)
+        .err()
+        .unwrap()
+        .to_string();
+    assert!(e.contains("no IR member or protocol operation"), "{e}");
 }
 
 /// Benchmarks (`just bench`, `BENCH=<name>` to pick one): each

@@ -1583,6 +1583,13 @@ impl Lowerer<'_> {
         // before a number, as `<Owner><Anchor>Kind`.
         let alias = named.is_some();
         let aliased = named.as_ref().is_some_and(|n| n.id.is_some());
+        // An alias's own name is the source's. The name of one of its
+        // instantiations (`<Alias><Args>`) is made up.
+        let sources = named.as_ref().is_some_and(|n| {
+            n.id.is_some_and(|id| {
+                matches!(&self.gctx.get_type(id).kind, TypeKind::TypeAlias(a) if a.name == n.name)
+            })
+        });
         let (base, owned, place) = match named {
             Some(n) => (n.name, None, n.place),
             None => {
@@ -1637,6 +1644,9 @@ impl Lowerer<'_> {
                 module: place.module.clone(),
                 path: full.clone(),
             });
+        }
+        if !sources {
+            self.made_up.insert((place.module.clone(), full.clone()));
         }
         self.enums.insert((place.module.clone(), full));
         self.container(&place)

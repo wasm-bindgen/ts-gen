@@ -40,3 +40,9 @@ declare function store(s: Store): Promise<never>;
 declare function describe(s: symbol): string;
 declare function keyOf(k: PropertyKey): void;
 declare const tag: unique symbol;
+
+// A lib name written only as an argument std's declaration doesn't take
+// is one the IR doesn't name, so it has no stub.
+interface FormDataIterator<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {
+  [Symbol.iterator](): FormDataIterator<T>;
+}

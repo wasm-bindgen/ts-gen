@@ -77,6 +77,10 @@ pub struct GlobalContext {
     /// emission; treating them as "unresolved" would alias them to
     /// `JsValue` even though `js_sys` already provides them.
     pub builtin_type_ids: std::collections::HashSet<TypeId>,
+    /// The declarations evaluation makes for a type the source writes in
+    /// place (`NonNullable<"a" | "b">`, `Partial<D>`): none of them is one
+    /// the source declares.
+    pub evaluated_type_ids: std::collections::HashSet<TypeId>,
     /// Scopes of every `declare module "x"`, by specifier: the module's
     /// exports scope and each block's own.
     pub ambient_module_scopes: std::collections::HashMap<String, Vec<ScopeId>>,
@@ -220,6 +224,7 @@ impl GlobalContext {
             external_map: ExternalMap::new(),
             pending_imports: Vec::new(),
             builtin_type_ids: std::collections::HashSet::new(),
+            evaluated_type_ids: std::collections::HashSet::new(),
             ambient_module_scopes: std::collections::HashMap::new(),
             ambient_modules: std::collections::HashMap::new(),
             block_exports: std::collections::HashMap::new(),

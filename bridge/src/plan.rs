@@ -128,14 +128,16 @@ impl<'a> Plan<'a> {
         // Members with a `union` or `buffer` parameter, by import module,
         // whose variants are derived when imported (§7).
         let mut unions: HashMap<String, Vec<Keyed<'a>>> = HashMap::new();
-        // A lib's members are imports too (§5), after the IR's own.
+        // A lib's members are imports too (§5), after the IR's own. Each is
+        // under the module the language declares it with (§12).
         for k in l.keys.members().into_iter().chain(l.keys.lib_members()) {
             match &k.role {
                 Role::Import(module) => {
+                    let module = p.module(module).to_string();
                     if union::varies(k.member) {
                         unions.entry(module.clone()).or_default().push(k.clone());
                     }
-                    members.entry((module.clone(), k.key.clone())).or_insert(k);
+                    members.entry((module, k.key.clone())).or_insert(k);
                 }
                 Role::Export if matches!(k.member.kind, MemberKind::New(_)) => {
                     ctors.insert(k.key.clone(), k);
@@ -144,7 +146,6 @@ impl<'a> Plan<'a> {
             }
         }
         let group = |default: &str| p.name(default).to_string();
-        let global = group(protocol::GLOBAL);
         let defaults = [
             protocol::GLOBAL,
             protocol::INSTANCEOF,
@@ -174,16 +175,11 @@ impl<'a> Plan<'a> {
         };
         for i in &m.imports {
             let what = || format!("(\"{}\", \"{}\")", i.module, i.name);
-            let user_module = if i.module == global {
-                protocol::GLOBAL.to_string()
-            } else {
-                i.module.clone()
-            };
             // A module neither the IR nor the protocol names is the
             // embedder's, passed to `instantiate` alongside the bridge.
             if !groups.contains(&i.module)
                 && !i.module.starts_with(protocol::PREFIX)
-                && !members.keys().any(|(m, _)| *m == user_module)
+                && !members.keys().any(|(m, _)| *m == i.module)
             {
                 continue;
             }
@@ -225,14 +221,14 @@ impl<'a> Plan<'a> {
             };
             let cx = Context::default();
             let arm = || {
-                unions.get(&user_module)?.iter().find_map(|k| {
+                unions.get(&i.module)?.iter().find_map(|k| {
                     union::variants(&l.keys, k)
                         .into_iter()
                         .find(|(key, _)| *key == i.name)
                         .map(|(_, tys)| (k.clone(), tys))
                 })
             };
-            let (op, sig) = if let Some(k) = members.get(&(user_module.clone(), i.name.clone())) {
+            let (op, sig) = if let Some(k) = members.get(&(i.module.clone(), i.name.clone())) {
                 let sig = l.member(k, &[])?;
                 (Op::Member(k.clone()), sig)
             } else if let Some((k, tys)) = arm() {
@@ -435,7 +431,7 @@ impl<'a> Plan<'a> {
             } else if let Some((base, targs)) = mono(&i.name) {
                 // A mono variant (§13): the generic member, with its type
                 // arguments substituted.
-                let Some(k) = members.get(&(user_module.clone(), base)) else {
+                let Some(k) = members.get(&(i.module.clone(), base)) else {
                     return Err(Error::Import(format!(
                         "{}: no generic IR member has this name",
                         what()
@@ -523,7 +519,7 @@ impl<'a> Plan<'a> {
             let default = defaults
                 .iter()
                 .find(|d| group(d) == i.module)
-                .map_or(user_module.as_str(), |d| *d);
+                .map_or(i.module.as_str(), |d| *d);
             let reports = protocol::reports_status(default, &i.name);
             let status = (p.throws == Throws::Status && reports).then(|| {
                 if sig.throws.is_some() {

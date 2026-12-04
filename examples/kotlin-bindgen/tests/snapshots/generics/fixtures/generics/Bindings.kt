@@ -819,19 +819,6 @@ fun JsAny.toMessageEventOrCloseEvent(): MessageEventOrCloseEvent {
     return decodeMessageEventOrCloseEvent(r1, s2)!!
 }
 
-/** `EventListenerOrEventListenerObjectMessageEventOrCloseEvent` as its box: its arm's JS value. */
-fun EventListenerOrEventListenerObjectMessageEventOrCloseEvent.toJs(): JsAny {
-    val w0 = encodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(this)
-    return fixtures.generics.flat.box_EventListenerOrEventListenerObjectMessageEventOrCloseEvent(w0.arm, w0.s0)!!
-}
-
-/** The `EventListenerOrEventListenerObjectMessageEventOrCloseEvent` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toEventListenerOrEventListenerObjectMessageEventOrCloseEvent(): EventListenerOrEventListenerObjectMessageEventOrCloseEvent {
-    val r1 = fixtures.generics.flat.unbox_EventListenerOrEventListenerObjectMessageEventOrCloseEvent(this)
-    val s2 = fixtures.generics.flat.ret_externref()
-    return decodeEventListenerOrEventListenerObjectMessageEventOrCloseEvent(r1, s2)!!
-}
-
 /** `F64OrStr` as its box: its arm's JS value. */
 fun F64OrStr.toJs(): JsAny {
     val w0 = encodeF64OrStr(this)

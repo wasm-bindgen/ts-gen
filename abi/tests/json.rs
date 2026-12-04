@@ -816,3 +816,120 @@ fn a_recursive_alias_in_a_box_or_a_future_ends() {
         );
     }
 }
+
+/// A profile's `rename.*` names the protocol for the bridge and for a
+/// generator alike (§12, §19), so the JSON gives each name as renamed.
+#[test]
+fn protocol_names_are_the_profiles() {
+    let ir = text::parse("ir 1;\n\nf(cb: fn(u8));\n").unwrap();
+    let p = Profile::parse("all-linear, rename.tw:box = my:box, rename.tw:call:fn(u8) = cb_u8")
+        .unwrap();
+    let out = json::lower(&ir, &p);
+    let cb = at(member(&out, "f(fn(u8))"), "sig.params[0].repr");
+    assert_eq!(*at(cb, "trampoline"), Json::Str("cb_u8".into()));
+    assert_eq!(*at(cb, "box.import"), import("my:box", "fn(u8)"));
+    // A name the profile leaves is the default.
+    assert_eq!(*at(cb, "unbox.import"), import("tw:unbox", "fn(u8)"));
+    assert_eq!(
+        *at(member(&out, "f(fn(u8))"), "module"),
+        Json::Str("tw:js/global".into())
+    );
+}
+
+/// Every string of `j` but a doc comment, with where it is.
+fn strings(j: &Json, at: &str, out: &mut Vec<(String, String)>) {
+    match j {
+        Json::Str(s) => out.push((at.into(), s.clone())),
+        Json::Arr(xs) => {
+            for (i, x) in xs.iter().enumerate() {
+                strings(x, &format!("{at}[{i}]"), out);
+            }
+        }
+        Json::Obj(fs) => {
+            for (k, v) in fs.iter().filter(|(k, _)| k != "doc") {
+                strings(v, &format!("{at}.{k}"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// With every group and the callback's export renamed, no default is left
+/// anywhere the JSON names the protocol: a member's module, a box's, a
+/// future's and a function type's operations, a `throws`' tag or its
+/// `read` and `set`, and the status operations and their groups.
+#[test]
+fn no_protocol_name_is_left_at_its_default() {
+    use ts_gen_abi::protocol::*;
+    let ir = text::parse(
+        "ir 1;\n\nenum E { @js(TypeError) A(Str); @fallback B(Str); }\n\nexport class C {\n  new();\n}\n\n\
+         f(cb: fn(u8) -> u8 throws E): fn(str);\n\ng(b: U8?): future<Str, E>;\n\n\
+         h(c: C?) throws E;\n\nexport x(e: E): fn(u8) -> u8 throws E;\n",
+    )
+    .unwrap();
+    validate::validate(&ir).unwrap();
+    let groups = [
+        GLOBAL,
+        INSTANCEOF,
+        DESTROY,
+        CALL,
+        BOX,
+        UNBOX,
+        UNBOX_UNCHECKED,
+        TRY_UNBOX,
+        NEW,
+        ARR,
+        IS_NULLISH,
+        IS_UNDEFINED,
+        UNIT,
+        TRUE,
+        FALSE,
+        TAG,
+        FUTURE,
+        LOOP,
+        RET,
+        ERR,
+    ];
+    let trampoline = call_export("fn(u8)->u8 throws E");
+    for throws in ["tag", "js", "status"] {
+        let mut profile = format!("all-linear\nthrows = {throws}\n");
+        for name in groups.iter().copied().chain([trampoline.as_str()]) {
+            let to = name.trim_start_matches(PREFIX);
+            profile.push_str(&format!("rename.{name} = x:{to}\n"));
+        }
+        let p = Profile::parse(&profile).unwrap();
+        let out = json::lower(&ir, &p);
+        check(&out.pretty());
+        let Json::Obj(fields) = &out else {
+            panic!("not an object")
+        };
+        let mut found = Vec::new();
+        for (k, v) in fields.iter().filter(|(k, _)| k != "profile") {
+            strings(v, k, &mut found);
+        }
+        let left: Vec<_> = found
+            .iter()
+            .filter(|(_, s)| s.starts_with(PREFIX))
+            .collect();
+        assert!(left.is_empty(), "{throws}: {left:?}");
+        let has = |s: &str| found.iter().any(|(_, f)| f == s);
+        for name in ["x:js/global", "x:box", "x:unbox", "x:call", "x:future"] {
+            assert!(has(name), "{throws}: no `{name}`");
+        }
+        assert!(has("x:call:fn(u8)->u8 throws E"), "{throws}");
+        assert_eq!(has("x:tag"), throws == "tag", "{throws}");
+        assert_eq!(has("x:err"), throws != "tag", "{throws}");
+        // The status of an operation is its default group's (§15).
+        if throws == "status" {
+            let b = at(member(&out, "g(U8?)"), "sig.params[0].repr");
+            assert_eq!(*at(b, "box.status"), Json::Bool(false));
+            assert_eq!(*at(b, "unbox.status"), Json::Bool(true));
+            assert_eq!(*at(&out, "status.take"), import("x:err", ""));
+            let Json::Arr(groups) = at(&out, "status.groups") else {
+                panic!("no groups")
+            };
+            assert!(groups.contains(&Json::Str("x:arr".into())));
+            assert!(!groups.contains(&Json::Str("x:box".into())));
+        }
+    }
+}

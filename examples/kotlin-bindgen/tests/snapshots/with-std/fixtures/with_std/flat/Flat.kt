@@ -107,6 +107,10 @@ external fun keyOf_KKind(p0: Int, p1: JsAny?, p2: Double)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_tag(): JsAny?
 
+/** tw:js/global FormDataIterator#iterator() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun FormDataIterator_iterator(p0: JsAny?): JsAny?
+
 /** tw:unbox Intl.LocalesArgument */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Intl_LocalesArgument(p0: JsAny?): Int

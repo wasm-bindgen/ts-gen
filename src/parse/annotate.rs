@@ -20,7 +20,13 @@ pub fn apply(
     agctx: &GlobalContext,
 ) -> Vec<String> {
     let mut errors = Vec::new();
-    for &aid in &annotations.types {
+    // What the side file's parse declares for a member's evaluated type
+    // is no declaration of the side file's.
+    let written = annotations
+        .types
+        .iter()
+        .filter(|aid| !agctx.evaluated_type_ids.contains(aid));
+    for &aid in written {
         let adecl = agctx.get_type(aid);
         let (name, members, type_params) = match &adecl.kind {
             TypeKind::Class(c) => (&c.name, &c.members, &c.type_params),
@@ -646,6 +652,21 @@ mod tests {
     fn clean_side_file_applies() {
         let side = "interface Response { /** @tw-abi u16 */ readonly status: number; }";
         assert!(errors(INPUT, side).is_empty());
+    }
+
+    #[test]
+    fn a_members_evaluated_type_is_no_declaration_of_the_side_file() {
+        let input = "
+            interface D { a: string; }
+            declare class C { m(): NonNullable<'a' | 'b'>; n(): any; }
+        ";
+        for side in [
+            "declare class C { /** @throws {never} */ m(): NonNullable<'a' | 'b'>; }",
+            "declare class C { /** @throws {never} */ m(): Exclude<'a' | 'b' | null, null>; }",
+            "interface D { a: string; } declare class C { /** @throws {never} */ n(): Partial<D>; }",
+        ] {
+            assert_eq!(errors(input, side), [""; 0], "{side}");
+        }
     }
 
     #[test]

@@ -1,0 +1,98 @@
+ir 1;
+
+class A {}
+
+interface D {
+  @js(object)
+  new();
+  get a(): A;
+  set a(value: A);
+  get b(): A?;
+  set b(value: A);
+}
+
+media(type: NonNullableTextPlainOrABOrNull) throws;
+dotted(a: ExcludeBCOrDOrEE) throws;
+dashed(a: ExcludeBCOrDOrEE2) throws;
+callback(): future<fn(...arr<PromiseRestPartialDA>) -> A>;
+pair(a: future<(PromisePartialDString, str)>) throws;
+
+interface HelloWorldBinding {
+  get(): future<PromiseValueStringMsNumber>;
+  set(value: str): future<unit>;
+}
+
+namespace N {
+  media(type: NonNullableImagePngOrCDOrNull) throws;
+
+  interface Binding {
+    get(): future<PromiseValueStringAtNumber>;
+  }
+
+  enum NonNullableImagePngOrCDOrNull {
+    @js("image/png") "Image/png";
+    @js("c.d") "C.d";
+  }
+
+  interface PromiseValueStringAtNumber {
+    @js(object)
+    new();
+    get value(): str;
+    set value(value: str);
+    get at(): f64?;
+    set at(value: f64);
+  }
+}
+
+enum NonNullableTextPlainOrABOrNull {
+  @js("text/plain") "Text/plain";
+  @js("a.b") "A.b";
+}
+
+enum ExcludeBCOrDOrEE {
+  @js("b.c") "B.c";
+  @js("d") D;
+}
+
+enum ExcludeBCOrDOrEE2 {
+  @js("b-c") BC;
+  @js("d") D;
+}
+
+interface PromiseRestPartialDA {
+  @js(object)
+  new();
+  get a(): A?;
+  set a(value: A);
+  get b(): A?;
+  set b(value: A);
+}
+
+interface PromisePartialDString {
+  @js(object)
+  new();
+  get a(): A?;
+  set a(value: A);
+  get b(): A?;
+  set b(value: A);
+}
+
+interface PromiseValueStringMsNumber {
+  @js(object)
+  new();
+  get value(): str;
+  set value(value: str);
+  get ms(): f64?;
+  set ms(value: f64);
+}
+
+module "m" {
+  media(type: NonNullableVideoMp4OrEFOrNull) throws;
+
+  enum NonNullableVideoMp4OrEFOrNull {
+    @js("video/mp4") "Video/mp4";
+    @js("e.f") "E.f";
+  }
+
+  export { media };
+}

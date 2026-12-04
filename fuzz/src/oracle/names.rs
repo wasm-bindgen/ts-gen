@@ -17,7 +17,8 @@
 //! a `throws`' tag or `read` and `set`. Two names are put together as §19
 //! spells them, since the JSON gives their parts: `("tw:new", key)` for a
 //! `construct`, and `tw:drop:` of a provided function type's `fn` or of an
-//! exported class's `path`.
+//! exported class's `path`. Those two are renamed as the profile has them
+//! (§12), and every other name is the JSON's own.
 
 use std::fmt::Write;
 use std::iter::Peekable;
@@ -101,6 +102,8 @@ struct Import {
     /// bridge reports, half by half: `learned` counts them.
     typed: bool,
     learned: u8,
+    /// Whether the name is put together from parts the JSON gives.
+    parts: bool,
     /// Where the JSON gives it.
     at: String,
 }
@@ -114,6 +117,8 @@ impl Import {
 struct Export {
     name: String,
     sig: Sig,
+    /// Whether the name is put together from parts the JSON gives.
+    parts: bool,
     at: String,
 }
 
@@ -162,6 +167,7 @@ impl Named {
                 typed,
                 sig,
                 learned: 0,
+                parts: false,
                 at: at.into(),
             });
             return self.imports.last_mut().unwrap();
@@ -203,7 +209,7 @@ impl Named {
         Sig { params, results }
     }
 
-    fn export(&mut self, at: &str, name: &str, sig: Sig) {
+    fn export(&mut self, at: &str, name: &str, sig: Sig, parts: bool) {
         match self.exports.iter().find(|x| x.name == name) {
             Some(x) if x.sig != sig => {
                 self.clash = Some(format!(
@@ -215,6 +221,7 @@ impl Named {
             None => self.exports.push(Export {
                 name: name.into(),
                 sig,
+                parts,
                 at: at.into(),
             }),
         }
@@ -269,17 +276,17 @@ impl Named {
                         self.import(at, (module, key), true, sig);
                     }
                 }
-                (_, Some(sig)) => self.export(at, key, sig),
+                (_, Some(sig)) => self.export(at, key, sig, false),
             }
             if let Some(sig) = field(j, "construct").and_then(core) {
-                self.import(at, (protocol::NEW, key), true, sig);
+                self.import(at, (protocol::NEW, key), true, sig).parts = true;
             }
         }
         let op = field(j, "op").and_then(core);
         if let (Some(name), Some(sig)) = (string(j, "trampoline"), &op) {
-            self.export(at, name, sig.clone());
+            self.export(at, name, sig.clone(), false);
             if let (Some("linear"), Some(f)) = (string(j, "provided"), string(j, "fn")) {
-                self.export(at, &protocol::drop_export(f), handle(sig));
+                self.export(at, &protocol::drop_export(f), handle(sig), true);
             }
         }
         for import in gaps::unlinked(j) {
@@ -289,7 +296,7 @@ impl Named {
         if let (Some("class"), true, Some(path)) = (string(j, "kind"), exported, string(j, "path"))
         {
             if let Some(sig) = field(j, "box").and_then(core) {
-                self.export(at, &protocol::drop_export(path), handle(&sig));
+                self.export(at, &protocol::drop_export(path), handle(&sig), true);
             }
         }
     }
@@ -579,13 +586,14 @@ impl Named {
         }
     }
 
-    /// Each protocol name as the profile has it.
+    /// The names put together from their parts, as the profile has them
+    /// (§12). A name the JSON gives whole is the profile's already.
     fn rename(&mut self, profile: &Profile) {
-        for i in &mut self.imports {
-            i.module = gaps::renamed(profile, &i.module);
+        for i in self.imports.iter_mut().filter(|i| i.parts) {
+            i.module = profile.name(&i.module).to_string();
         }
-        for x in &mut self.exports {
-            x.name = gaps::renamed(profile, &x.name);
+        for x in self.exports.iter_mut().filter(|x| x.parts) {
+            x.name = profile.name(&x.name).to_string();
         }
     }
 

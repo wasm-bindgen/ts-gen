@@ -149,8 +149,6 @@ js_code	fixtures.generics.flat.unbox_EventListenerOrEventListenerObject	tw:unbox
 js_code	fixtures.generics.flat.box_EventListenerOrEventListenerObject	tw:box	EventListenerOrEventListenerObject
 js_code	fixtures.generics.flat.unbox_MessageEventOrCloseEvent	tw:unbox	MessageEventOrCloseEvent
 js_code	fixtures.generics.flat.box_MessageEventOrCloseEvent	tw:box	MessageEventOrCloseEvent
-js_code	fixtures.generics.flat.unbox_EventListenerOrEventListenerObjectMessageEventOrCloseEvent	tw:unbox	EventListenerOrEventListenerObjectMessageEventOrCloseEvent
-js_code	fixtures.generics.flat.box_EventListenerOrEventListenerObjectMessageEventOrCloseEvent	tw:box	EventListenerOrEventListenerObjectMessageEventOrCloseEvent
 js_code	fixtures.generics.flat.unbox_F64OrStr	tw:unbox	F64OrStr
 js_code	fixtures.generics.flat.box_F64OrStr	tw:box	F64OrStr
 js_code	fixtures.generics.flat.unbox_PluralExcludeTimeUnitHour	tw:unbox	PluralExcludeTimeUnitHour
@@ -216,7 +214,6 @@ js_code	fixtures.generics.flat.unbox_fn_Event	tw:unbox	fn(Event)
 js_code	fixtures.generics.flat.box_fn_MessageEventOrCloseEvent	tw:box	fn(MessageEventOrCloseEvent)
 js_code	fixtures.generics.flat.unbox_fn_MessageEventOrCloseEvent	tw:unbox	fn(MessageEventOrCloseEvent)
 js_code	fixtures.generics.flat.call_fn_Event	tw:call	fn(Event)
-js_code	fixtures.generics.flat.call_fn_MessageEventOrCloseEvent	tw:call	fn(MessageEventOrCloseEvent)
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

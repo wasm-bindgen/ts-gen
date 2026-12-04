@@ -71,7 +71,17 @@
 //! `"take"` and `"rethrow"` imports (`("tw:err", "")` and
 //! `("tw:err", "set:")`), and which operations report one: every one of
 //! the `"groups"`, those of a `"prefixed"` group whose name starts with
-//! its `"prefix"`, and every import of a module that isn't a `tw:` group.
+//! its `"prefix"`, and every member's import.
+//!
+//! Every protocol name is the profile's (§12, §19), the one the bridge
+//! takes: under `rename.tw:box = my:box` an import of the group has
+//! `"module": "my:box"`, and under `rename.tw:call:fn(u8) = cb_u8` the
+//! function type's `"trampoline"` is `cb_u8`. That holds for a member's
+//! `"module"` (the globals' `tw:js/global`), every `{"module", "name"}`
+//! and the status `"groups"`. Two names the JSON gives only the parts of
+//! are a generator's to rename, from `"profile"`: `("tw:new", key)` of a
+//! `"construct"`, and `tw:drop:` of a function type's `"fn"` or an
+//! exported class's `"path"`.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -241,21 +251,23 @@ fn wire(l: &Layouts<'_>, w: &[ValType]) -> Json {
     )
 }
 
-fn import(i: protocol::Import) -> Json {
+/// An import as the language declares it: its group is the profile's name
+/// for it (§12).
+fn import(p: &Profile, i: protocol::Import) -> Json {
     Json::obj()
-        .set("module", Json::str(i.module))
+        .set("module", Json::str(p.name(&i.module)))
         .set("name", Json::str(i.name))
         .done()
 }
 
 /// An operation's import, with whether it reports a status under
-/// `throws = status` (§15).
+/// `throws = status` (§15), which is its default group's to say.
 fn op(l: &Layouts<'_>, i: protocol::Import) -> Json {
     if l.profile.throws != Throws::Status {
-        return import(i);
+        return import(l.profile, i);
     }
     let status = protocol::reports_status(&i.module, &i.name);
-    match import(i) {
+    match import(l.profile, i) {
         Json::Obj(mut fs) => {
             fs.push(("status".into(), Json::Bool(status)));
             Json::Obj(fs)
@@ -280,7 +292,7 @@ fn boxing(
         })
         .map(|c| {
             Json::obj()
-                .set("import", import(i))
+                .set("import", import(l.profile, i))
                 .set(
                     "status",
                     Json::Bool(status && l.profile.throws == Throws::Status),
@@ -774,7 +786,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
     l.take_warnings();
     let m = k.member;
     let (role, module) = match &k.role {
-        Role::Import(module) => ("import", Json::str(module)),
+        Role::Import(module) => ("import", Json::str(l.profile.module(module))),
         Role::Export => ("export", Json::Null),
     };
     let owner =
@@ -913,14 +925,14 @@ fn status_ops(p: &Profile) -> Json {
         .set("ok", Json::Int(protocol::STATUS_OK.into()))
         .set("error", Json::Int(protocol::STATUS_ERROR.into()))
         .set("exception", Json::Int(protocol::STATUS_EXCEPTION.into()))
-        .set("take", import(protocol::err_take()))
-        .set("rethrow", import(protocol::err_rethrow()))
+        .set("take", import(p, protocol::err_take()))
+        .set("rethrow", import(p, protocol::err_rethrow()))
         .set(
             "groups",
             Json::Arr(
                 protocol::STATUS_GROUPS
                     .iter()
-                    .map(|g| Json::str(*g))
+                    .map(|g| Json::str(p.name(g)))
                     .collect(),
             ),
         )
@@ -929,10 +941,10 @@ fn status_ops(p: &Profile) -> Json {
             Json::Arr(
                 protocol::STATUS_PREFIXED
                     .iter()
-                    .map(|(g, p)| {
+                    .map(|(g, prefix)| {
                         Json::obj()
-                            .set("group", Json::str(*g))
-                            .set("prefix", Json::str(*p))
+                            .set("group", Json::str(p.name(g)))
+                            .set("prefix", Json::str(*prefix))
                             .done()
                     })
                     .collect(),
@@ -946,10 +958,10 @@ fn status_ops(p: &Profile) -> Json {
 fn throws(l: &Layouts<'_>, e: Option<&EnumLayout>) -> Json {
     let Some(e) = e else { return Json::Null };
     let o = match l.profile.throws {
-        Throws::Tag => Json::obj().set("tag", import(protocol::tag(&e.path))),
+        Throws::Tag => Json::obj().set("tag", import(l.profile, protocol::tag(&e.path))),
         Throws::Js | Throws::Status => Json::obj()
-            .set("read", import(protocol::err_read(&e.path)))
-            .set("set", import(protocol::err_set(&e.path))),
+            .set("read", import(l.profile, protocol::err_read(&e.path)))
+            .set("set", import(l.profile, protocol::err_set(&e.path))),
     };
     o.set("enum", enum_layout(l, e)).done()
 }
@@ -1163,7 +1175,10 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                     };
                     let (box_, unbox) = boxing(l, ty, l.box_of(some.clone()), l.unbox_of(&some));
                     o.set("provided", Json::str(carrier(*c)))
-                        .set("trampoline", Json::str(protocol::call_export(ty)))
+                        .set(
+                            "trampoline",
+                            Json::str(l.profile.name(&protocol::call_export(ty))),
+                        )
                         .some("box", box_)
                         .some("unbox", unbox)
                 }

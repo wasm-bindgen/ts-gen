@@ -199,6 +199,25 @@ pub fn to_enum_variant(s: &str) -> String {
     }
 }
 
+/// The PascalCase name part a spelling gives a type: its words, which the
+/// characters an identifier can't hold separate (`text/plain` →
+/// `TextPlain`, `{ ms?: number }` → `MsNumber`). A spelling without any is
+/// its symbols spelled out (`*` → `Star`), or `Empty`.
+pub(crate) fn spelling_pascal(spelling: &str) -> String {
+    if let Some(words) = symbol_words(spelling) {
+        return words.join("_").to_case(Case::Pascal);
+    }
+    let words: String = spelling
+        .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '$')))
+        .map(|word| word.to_case(Case::Pascal))
+        .collect();
+    if words.is_empty() {
+        "Empty".to_string()
+    } else {
+        words
+    }
+}
+
 /// snake_case identifier fragment for a number literal: `1`, `0_5`, `neg_1`.
 pub fn number_literal_snake(n: f64) -> String {
     let abs = n.abs().to_string().replace('.', "_");
@@ -459,6 +478,40 @@ mod tests {
     fn test_pascal_case() {
         assert_eq!(to_pascal_case("readableStream"), "ReadableStream");
         assert_eq!(to_pascal_case("my_type"), "MyType");
+    }
+
+    #[test]
+    fn test_spelling_pascal() {
+        assert_eq!(spelling_pascal("text/plain"), "TextPlain");
+        assert_eq!(spelling_pascal("b.c"), "BC");
+        assert_eq!(spelling_pascal("a.b:c"), "ABC");
+        assert_eq!(spelling_pascal("@cf/meta/llama-3"), "CfMetaLlama3");
+        assert_eq!(
+            spelling_pascal("{ value: string; ms?: number }"),
+            "ValueStringMsNumber"
+        );
+        assert_eq!(
+            spelling_pascal("(...rest: Partial<D>[]) => A"),
+            "RestPartialDA"
+        );
+        assert_eq!(spelling_pascal("[string, number]"), "StringNumber");
+        assert_eq!(spelling_pascal("1.5"), "15");
+        assert_eq!(spelling_pascal(""), "Empty");
+        assert_eq!(spelling_pascal("{  }"), "Empty");
+        assert_eq!(spelling_pascal("*"), "Star");
+        assert_eq!(spelling_pascal("$"), "Dollar");
+        // A spelling `to_pascal_case` makes a name of keeps that name.
+        for name in [
+            "content-type",
+            "set cookie",
+            "fooBar",
+            "HTMLElement",
+            "$ref",
+            "a_b",
+            "v8",
+        ] {
+            assert_eq!(spelling_pascal(name), to_pascal_case(name), "{name}");
+        }
     }
 
     #[test]
