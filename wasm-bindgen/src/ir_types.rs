@@ -1027,8 +1027,8 @@ pub fn synthesised_names(
             names[i] = name;
         }
     }
-    let names = names.into_iter().flatten();
-    enums.into_iter().map(|(loc, _)| loc).zip(names).collect()
+    let named = enums.into_iter().zip(names);
+    named.filter_map(|((loc, _), n)| Some((loc, n?))).collect()
 }
 
 /// Where the declaration at `l` is written.
