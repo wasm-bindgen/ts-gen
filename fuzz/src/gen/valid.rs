@@ -556,8 +556,6 @@ impl Valid<'_, '_> {
     }
 
     fn alias_ref(&mut self, a: usize, scope: &[String]) -> Type {
-        // An alias's body may hold a function type over its parameter.
-        let scope = &gaps::unshadowed(scope, &self.world.declared())[..];
         let n = self.world.aliases[a].tparams;
         let outer = std::mem::replace(&mut self.at.alias_args, true);
         let args = (0..n).map(|_| self.nested(Slot::Arg, scope, 1)).collect();
@@ -728,12 +726,6 @@ impl Valid<'_, '_> {
     }
 
     fn function(&mut self, scope: &[String], depth: u32) -> FnType {
-        // An alias's own parameter is written out where the alias is named.
-        let scope = match self.at.alias_body {
-            true => scope.to_vec(),
-            false => gaps::unshadowed(scope, &self.world.declared()),
-        };
-        let scope = &scope[..];
         let mut params: Vec<Type> = (0..self.src.count(3))
             .map(|_| self.nested(Slot::Value, scope, depth))
             .collect();

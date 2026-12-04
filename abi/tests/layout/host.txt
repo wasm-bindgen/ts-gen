@@ -171,7 +171,7 @@ import tw:js/global Fixture#callbacks(fn(Event,u32)->str,fn(str?)->Body throws e
 import tw:js/global Fixture#handles(Counter,Counter?): (externref, externref, externref) -> (externref)
 import tw:js/global Fixture#erased(T,T?,arr<T>): (externref, externref, externref, externref) -> (externref)
   elem arr<T>: host externref
-  call fn(T)->T: (externref, externref) -> (externref)
+  call fn(Any)->Any: (externref, externref) -> (externref)
 import tw:js/global Fixture#undef(str?!): (externref, i32, externref) -> (i32, externref)
   enum str?!: slots (externref); Null=1 Value=2[0]
   enum Request?!: slots (externref); Null=1 Value=2[0]

@@ -263,50 +263,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   f(): Unit?!;               // "`unit?` isn't a type"
   ```
 
-* **A function the language gives a box, a future or an enum**
-  ([#275](https://github.com/wasm-bindgen/ts-gen/issues/275), [#276](https://github.com/wasm-bindgen/ts-gen/issues/276)).
-  `names-link` leaves out the `box` of a host box holding a function
-  type, the `resolve` of a future of one, and the `box` of an enum with
-  one in a payload. The JSON lays a box's inner type, a future's value
-  and an enum out as JS gives them, so it has the function JS provides,
-  called through `tw:call`, beside an operation that takes the
-  language's, and names no trampoline for it. An enum's `box` is typed
-  from that layout too:
-
-  ```ts
-  f(p: Arr<fn()>);           // importing ("tw:box", "arr<fn()>"): "it must export `tw:call:fn()`"
-  g(): future<fn()>;         // importing ("tw:future", "resolve<fn()>"): the same
-  enum E { A(fn()); }        // ("tw:box", "E") is `(i32, externref)`; "the layout is (i32, i32)"
-  ```
-
-* **An operation named with a type parameter**
-  ([#274](https://github.com/wasm-bindgen/ts-gen/issues/274)).
-  `names-link` leaves out a `call`, `box` or `unbox` whose layout holds
-  an erased type parameter. The JSON names it with the type as it's
-  written, where a future's operations are named on its erasure, and
-  the bridge reads the name with no type parameter in scope:
-
-  ```ts
-  class C<T> {
-    get a(): Arr<T>;         // ("tw:box", "arr<T>"): "`T` names nothing declared"
-    get b(): fn(T);          // ("tw:call", "fn(T)")
-    m(f: fn(T));             // ("tw:box", "fn(T)"), ("tw:unbox", "fn(T)")
-  }
-  ```
-
-* **A future of a function over a type parameter**
-  ([#277](https://github.com/wasm-bindgen/ts-gen/issues/277)).
-  `names-link` leaves out the `resolve` of a future whose value holds a
-  function type and a type parameter. `resolve` is named on the erasure
-  and so asks for the erasure's trampoline, where the JSON's trampoline
-  keeps the type parameter:
-
-  ```ts
-  class C<T> {
-    m(p: future<fn(T)>);     // `tw:call:fn(T)` beside "resolve<fn(Any)>": "it must export `tw:call:fn(Any)`"
-  }
-  ```
-
 * **`throws` after an alias of a function type**
   ([#278](https://github.com/wasm-bindgen/ts-gen/issues/278)).
   `names-link`'s shapes put no `throws` on a function type whose result
@@ -494,26 +450,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   g(x: Cb);                  // the JSON: `tw:call:fn(Cb)`
   // the bridge: "it must export `tw:call:fn(fn(Cb))`"
   ```
-
-* **A function type over a type parameter named like a declaration**
-  ([#281](https://github.com/wasm-bindgen/ts-gen/issues/281)).
-  `gen::valid` names no type parameter that a declaration is named like
-  in a function type, or in an alias's argument, and
-  `spelling-reads-back` skips a type that names one. A path of one
-  segment names the parameter (§4), but its spelling is the declaration's
-  too, so the two function types name one trampoline, of two types where
-  the erased parameter's wire isn't the declaration's:
-
-  ```ts
-  class Body { new(); }
-  class Queue<Body> {
-    each(cb: fn(Body));      // `all-gc`: `tw:call:fn(Body)` is `(anyref, anyref)`
-  }
-  all(cb: fn(Body));         // and `(anyref, externref)`
-  ```
-
-The rest are the producer's and the Rust generator's, found from
-`gen::dts`.
 
 * **A synthesized name that isn't an identifier**
   ([#311](https://github.com/wasm-bindgen/ts-gen/issues/311)).

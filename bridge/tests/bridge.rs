@@ -896,6 +896,8 @@ fixtures! {
     absent_classes_host => "absent-classes-host",
     erased_futures => "erased-futures",
     erased_futures_gc => "erased-futures-gc",
+    erased_callbacks => "erased-callbacks",
+    erased_callbacks_gc => "erased-callbacks-gc",
     factory => "factory",
     jspi => "jspi",
     jspi_gc => "jspi-gc",

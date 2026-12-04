@@ -6,8 +6,8 @@ package fixtures.generics
 import kotlin.wasm.WasmExport
 
 @JsExport
-@JsName("tw:call:fn(T)->U")
-fun trampoline_fn_T_U(p0: JsAny?, p1: JsAny?): JsAny? {
+@JsName("tw:call:fn(Any)->Any")
+fun trampoline_fn_Any_Any(p0: JsAny?, p1: JsAny?): JsAny? {
     val f = p0!!.unsafeCast<JsReference<(JsAny?) -> JsAny?>>().get()
     val r = f((p1 as JsAny?))
     return r
@@ -34,11 +34,11 @@ fun trampoline_fn_MessageEventOrCloseEvent(p0: JsAny?, p1: Int, p2: JsAny?) {
     f(decodeMessageEventOrCloseEvent(p1, p2)!!)
 }
 
-/** A `fn(T)->U` as its box: a JS function calling it. */
-fun ((JsAny?) -> JsAny?).toJs(): JsAny = fixtures.generics.flat.box_fn_T_U(this.toJsReference())!!
+/** A `fn(Any)->Any` as its box: a JS function calling it. */
+fun ((JsAny?) -> JsAny?).toJs(): JsAny = fixtures.generics.flat.box_fn_Any_Any(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */
-fun JsAny.toFnJsAnyOptToJsAnyOpt(): (JsAny?) -> JsAny? = fixtures.generics.flat.unbox_fn_T_U(this)!!.unsafeCast<JsReference<(JsAny?) -> JsAny?>>().get()
+fun JsAny.toFnJsAnyOptToJsAnyOpt(): (JsAny?) -> JsAny? = fixtures.generics.flat.unbox_fn_Any_Any(this)!!.unsafeCast<JsReference<(JsAny?) -> JsAny?>>().get()
 
 /** A `fn(SignalOrHalt)` as its box: a JS function calling it. */
 fun ((SignalOrHalt) -> Unit).toJs(): JsAny = fixtures.generics.flat.box_fn_SignalOrHalt(this.toJsReference())!!

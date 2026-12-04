@@ -7,7 +7,7 @@ use ts_gen_abi::ir::*;
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::layout::Layouts;
 use ts_gen_abi::profile::Profile;
-use ts_gen_abi::resolve::Context;
+use ts_gen_abi::resolve::{Context, Target};
 use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
 
@@ -333,7 +333,16 @@ fn spelling(src: &mut Source) -> Result<(), Failure> {
             if gaps::respelled(&keys, &k.cx, t) {
                 continue;
             }
-            let spelled = keys.ty(t, &k.cx);
+            // An operation names a type by its erasure (§13), which is
+            // what a name read at the root has to give back.
+            let param = |r: &TypeRef| {
+                matches!(
+                    keys.symbols.resolve(&r.path, &k.cx),
+                    Some(Target::TypeParam)
+                )
+            };
+            let erased = t.map_named(&|r| param(r).then_some(Type::Any));
+            let spelled = keys.ty(&erased, &k.cx);
             let fail = |m: String| {
                 Failure::new(
                     format!(

@@ -207,8 +207,8 @@ js_code	fixtures.generics.flat.unbox_LargestUnitHourOrWeek	tw:unbox	LargestUnitH
 js_code	fixtures.generics.flat.box_LargestUnitHourOrWeek	tw:box	LargestUnitHourOrWeek
 js_code	fixtures.generics.flat.unbox_SpanningLargestUnitHour	tw:unbox	SpanningLargestUnitHour
 js_code	fixtures.generics.flat.box_SpanningLargestUnitHour	tw:box	SpanningLargestUnitHour
-js_code	fixtures.generics.flat.box_fn_T_U	tw:box	fn(T)->U
-js_code	fixtures.generics.flat.unbox_fn_T_U	tw:unbox	fn(T)->U
+js_code	fixtures.generics.flat.box_fn_Any_Any	tw:box	fn(Any)->Any
+js_code	fixtures.generics.flat.unbox_fn_Any_Any	tw:unbox	fn(Any)->Any
 js_code	fixtures.generics.flat.box_fn_SignalOrHalt	tw:box	fn(SignalOrHalt)
 js_code	fixtures.generics.flat.unbox_fn_SignalOrHalt	tw:unbox	fn(SignalOrHalt)
 js_code	fixtures.generics.flat.box_fn_Event	tw:box	fn(Event)

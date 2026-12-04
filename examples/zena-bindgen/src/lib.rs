@@ -3969,6 +3969,7 @@ impl<'a> Gen<'a> {
             Kind::Host { nullable, .. } => {
                 let t = self.surface(&Repr {
                     ty: p.ty.clone(),
+                    erased: p.erased.clone(),
                     kind: match &p.kind {
                         Kind::Host { of, .. } => Kind::Host {
                             of: of.clone(),

@@ -66,12 +66,6 @@ gaps! {
         ["alias-transparent", "layout-total"];
     UnitBoxBoth: [271], "`Unit?!`",
         ["layout-total", "validate-accepts"];
-    ProvidedFunction: [275, 276], "A function the language gives a box, a future or an enum",
-        ["names-link"];
-    ErasedOperation: [274], "An operation named with a type parameter",
-        ["names-link"];
-    FutureFnParam: [277], "A future of a function over a type parameter",
-        ["names-link"];
     ThrowsAfterAlias: [278], "`throws` after an alias of a function type",
         ["names-link", "spelling-reads-back", "bridge-total"];
     I64ArmNumber: [280], "An `i64` arm takes a number",
@@ -100,8 +94,6 @@ gaps! {
         ["layout-total", "alias-transparent"];
     RecursiveName: [282], "A recursive alias's name, read back",
         ["names-link", "spelling-reads-back"];
-    FnOverShadow: [281], "A function type over a type parameter named like a declaration",
-        ["spelling-reads-back", "names-link", "bridge-total"];
     SynthesizedName: [311], "A synthesized name that isn't an identifier",
         ["lower-total", "rust-total"];
     GenericArgNoValue: [312], "A generic alias's argument that isn't a value",
@@ -240,18 +232,6 @@ pub(crate) fn no_both_empties(inner: &Type) -> bool {
 /// The imports the layout `j` of the lowered JSON gives that `names-link`
 /// leaves out, each by its path from `j`: the bridge doesn't take them.
 pub(crate) fn unlinked(j: &Json) -> Vec<&'static str> {
-    fn function(j: &Json) -> bool {
-        string(j, "kind") == Some("fn")
-    }
-    fn received(j: &Json) -> bool {
-        function(j) && field(j, "provided") == Some(&Json::Null)
-    }
-    fn erased(j: &Json) -> bool {
-        string(j, "kind") == Some("erased")
-    }
-    fn param(j: &Json) -> bool {
-        erased(j) || string(j, "of") == Some("param")
-    }
     fn recursive(j: &Json) -> bool {
         string(j, "kind") == Some("rec")
     }
@@ -261,17 +241,9 @@ pub(crate) fn unlinked(j: &Json) -> Vec<&'static str> {
         quoted.any(|spec| spec.contains([',', '<', '>', '(', ')']))
     }
     let inner = |key, test| field(j, key).is_some_and(|v| holds(v, test));
-    let (named, read_back) = (open(Gap::ErasedOperation), open(Gap::RecursiveName));
-    let provided = open(Gap::ProvidedFunction);
+    let read_back = open(Gap::RecursiveName);
     let mut out: Vec<&'static str> = Vec::new();
     match (string(j, "kind"), string(j, "of")) {
-        // #274: named with a type parameter, which the bridge can't resolve.
-        (Some("fn"), _) if named && holds(j, erased) => {
-            out.extend(["call", "box.import", "unbox.import"])
-        }
-        (Some("host"), Some("box")) if named && inner("inner", erased) => {
-            out.extend(["box", "unbox"])
-        }
         // #282: named with a recursive alias, which the bridge reads back
         // as its unrolling, and so asks a trampoline of that name for.
         (Some("fn"), _) if read_back && holds(j, recursive) => {
@@ -281,21 +253,6 @@ pub(crate) fn unlinked(j: &Json) -> Vec<&'static str> {
             out.extend(["box", "unbox"])
         }
         (Some("host"), Some("future")) if read_back && inner("value", recursive) => {
-            out.push("resolve")
-        }
-        // #275, #276: the language provides a function it boxes or resolves
-        // a future with, where the JSON has the one JS provides, and so no
-        // trampoline.
-        (Some("host"), Some("box")) if provided && inner("inner", received) => out.push("box"),
-        (Some("host"), Some("future")) if provided && inner("value", received) => {
-            out.push("resolve")
-        }
-        (Some("enum"), _) if provided && inner("layout", function) => out.push("box.import"),
-        // #277: `resolve` is named on the erasure, and so is the trampoline
-        // it asks for, where the JSON's keeps the type parameter.
-        (Some("host"), Some("future"))
-            if open(Gap::FutureFnParam) && inner("value", function) && inner("value", param) =>
-        {
             out.push("resolve")
         }
         _ => {}
@@ -456,30 +413,18 @@ pub(crate) fn taken_by_alias(holders: Vec<usize>) -> Vec<usize> {
 /// Whether `spelling-reads-back` skips `t`, a type of a member in `cx`.
 ///
 /// #282: one that names a recursive alias, whose spelling reads back as
-/// its unrolling. #281: one that names a type parameter a declaration is
-/// named like, whose spelling is the declaration's.
+/// its unrolling.
 pub(crate) fn respelled(keys: &Keys<'_>, cx: &Context<'_>, t: &Type) -> bool {
     let mut found = false;
     t.walk(&mut |t| {
         let Type::Named(r) = t else { return };
         let symbols = &keys.symbols;
-        let declared = symbols.resolve(&r.path, &Context::default()).is_some();
         found |= match symbols.resolve(&r.path, cx) {
-            Some(Target::TypeParam) => declared && open(Gap::FnOverShadow),
             Some(Target::Decl(loc, _)) => symbols.recursive(loc) && open(Gap::RecursiveName),
             _ => false,
         };
     });
     found
-}
-
-/// #281: `scope` without the type parameters named like one of `declared`,
-/// for a function type and an alias's arguments. A function type over one
-/// is spelled as the one over the declaration, and both name one
-/// trampoline.
-pub(crate) fn unshadowed(scope: &[String], declared: &[&String]) -> Vec<String> {
-    let shadows = |n: &&String| declared.contains(n) && open(Gap::FnOverShadow);
-    scope.iter().filter(|n| !shadows(n)).cloned().collect()
 }
 
 fn rust(g: &Dts) -> bool {

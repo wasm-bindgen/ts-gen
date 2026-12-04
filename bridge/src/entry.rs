@@ -310,6 +310,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             let mut b = Body::default();
             let n = g.f.jsw(&Repr {
                 ty: e.path.clone(),
+                erased: None,
                 kind: Kind::Enum {
                     layout: e.clone(),
                     nullable: false,
@@ -541,11 +542,12 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// Adds `r`, and the types its values carry in either direction.
     fn reach(&self, r: &Repr, out: &mut HashSet<String>, seen: &mut HashSet<String>) {
         let r = &self.l.rec(r).unwrap_or_else(|_| r.clone());
-        if !seen.insert(r.ty.clone()) {
+        if !seen.insert(r.name().to_string()) {
             return;
         }
         match &r.kind {
             Kind::Fn { sig, .. } => {
+                let sig = sig.op();
                 out.insert(Self::fn_name(r));
                 for p in &sig.params {
                     self.reach(p, out, seen);
@@ -570,7 +572,10 @@ impl<'a, 'b> Glue<'a, 'b> {
                 of: Host::Future { value, error },
                 ..
             } => {
-                out.insert(Self::future_key(&format!("({})?", value.ty), &error.path));
+                out.insert(Self::future_key(
+                    &format!("({})?", value.name()),
+                    &error.path,
+                ));
                 self.reach(value, out, seen);
                 self.reach_enum(error, out, seen);
             }

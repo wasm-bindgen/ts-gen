@@ -642,6 +642,25 @@ fn an_alias_is_transparent_as_a_type_argument() {
     assert_eq!(s.params[2].repr, s.params[3].repr);
 }
 
+/// A type parameter an alias drops isn't in the type: the layout is the
+/// one with the alias written out.
+#[test]
+fn a_type_parameter_an_alias_drops_isnt_erased() {
+    let ir =
+        parse("type A<T> = arr<str>;\nx<M>(a: A<M?!>, b: arr<str>, f: fn(A<M>), g: fn(arr<str>));");
+    let lin = profile("all-linear");
+    let l = Layouts::new(&ir, &lin);
+    let keys = l.keys.members();
+    let s = l
+        .member(
+            member(&keys, "x(arr<str>,arr<str>,fn(arr<str>),fn(arr<str>))"),
+            &[],
+        )
+        .unwrap();
+    assert_eq!(s.params[0].repr, s.params[1].repr);
+    assert_eq!(s.params[2].repr, s.params[3].repr);
+}
+
 #[test]
 fn an_alias_of_a_box_nests_as_its_box() {
     let ir = parse("type List<T> = Arr<T>;\nf(a: List<str>?!, b: Arr<str>?!);");
@@ -1261,6 +1280,7 @@ fn walk(l: &Layouts, r: &Repr, seen: &mut Seen) {
                 walk(l, value, seen);
                 let e = Repr {
                     ty: error.path.clone(),
+                    erased: None,
                     kind: Kind::Enum {
                         layout: error.clone(),
                         nullable: false,
@@ -1288,9 +1308,9 @@ fn walk(l: &Layouts, r: &Repr, seen: &mut Seen) {
             } else {
                 "call"
             };
-            if seen.fns.insert(format!("{op} {}", r.ty)) {
+            if seen.fns.insert(format!("{op} {}", r.fn_name())) {
                 let s = l.fn_op(r).unwrap();
-                let _ = writeln!(seen.out, "  {op} {}: {}", r.ty, s.core());
+                let _ = writeln!(seen.out, "  {op} {}: {}", r.fn_name(), s.core());
             }
         }
         _ => {}
@@ -1388,6 +1408,7 @@ fn render(p: &Profile) -> String {
                     if let Some(t) = &s.throws {
                         let e = Repr {
                             ty: t.path.clone(),
+                            erased: None,
                             kind: Kind::Enum {
                                 layout: t.clone(),
                                 nullable: false,
