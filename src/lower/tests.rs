@@ -92,3 +92,37 @@ declare function lead(a?: any, b?: number): void;
     assert!(text.contains("take(a: Any, b: Any) throws;"), "{text}");
     assert!(text.contains("lead(a: Any?, b: f64) throws;"), "{text}");
 }
+
+#[test]
+fn split_interface_lowers_alike_wherever_its_var_falls() {
+    let blocks = [
+        "interface ME<T = any> extends Ev { readonly data: T; }",
+        "interface ME<T = any> { more(): void; }",
+    ];
+    // The construct signature's own parameter binds the class's, under
+    // either name, and is no type of its own.
+    for var in [
+        "declare var ME: { prototype: ME; new <T>(data: T): ME<T>; };",
+        "declare var ME: { prototype: ME; new <U>(data: U): ME<U>; };",
+    ] {
+        for at in 0..=blocks.len() {
+            let mut decls = blocks.to_vec();
+            decls.insert(at, var);
+            let src = format!("interface Ev {{}} {}", decls.join(" "));
+            assert_eq!(
+                ir(&src),
+                "ir 1;
+
+interface Ev {}
+
+class ME<T = Any> extends Ev {
+  new(data: T) throws;
+  get data(): T;
+  more() throws;
+}
+",
+                "{src}"
+            );
+        }
+    }
+}

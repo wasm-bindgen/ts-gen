@@ -4,6 +4,8 @@
 // listed one that no longer occurs.
 never-returns (default): `never-returns:Guard.impossible` (Get): the IR doesn't state the parse's reading; skipped
 never-returns (mono): `never-returns:Guard.impossible` (Get): the IR doesn't state the parse's reading; skipped
+split-interface-var (default): `Renamed.Renamed`: the IR doesn't state the parse's reading; skipped
+split-interface-var (mono): `Renamed.Renamed`: the IR doesn't state the parse's reading; skipped
 type-eval (default): `type-eval:fallback`: the IR doesn't state the parse's reading; skipped
 type-eval (mono): `type-eval:fallback`: the IR doesn't state the parse's reading; skipped
 unwritable-fields (default): `Sealed.seal` (Get): the IR doesn't state the parse's reading; skipped

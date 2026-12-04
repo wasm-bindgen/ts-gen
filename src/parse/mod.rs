@@ -2257,6 +2257,74 @@ mod tests {
         }
     }
 
+    /// The class `name` declares at the top of `src`: its type parameters,
+    /// its parent and its members, constructors as `new`.
+    fn merged_class(src: &str, name: &str) -> (Vec<String>, Option<TypeRef>, Vec<String>) {
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        let id = gctx.scopes.get(module.global_scope).get(name).unwrap();
+        let TypeKind::Class(class) = &gctx.get_type(id).kind else {
+            panic!("{name} is a class in {src}");
+        };
+        let type_params = class.type_params.iter().map(|p| p.name.clone()).collect();
+        let parent = class.extends.as_ref().map(|h| h.type_ref.clone());
+        let members = class
+            .members
+            .iter()
+            .map(|m| match m {
+                Member::Constructor(_) => "new".to_string(),
+                Member::Getter(g) => g.js_name.clone(),
+                Member::Method(m) => m.js_name.clone(),
+                other => panic!("unexpected member {other:?}"),
+            })
+            .collect();
+        (type_params, parent, members)
+    }
+
+    #[test]
+    fn split_interface_merges_with_its_var_in_any_order() {
+        // `lib.dom.d.ts` writes `MessageEvent` and `ReadableStream` as two
+        // blocks around the var.
+        let var = "declare var ME: { prototype: ME; new <T>(type: string): ME<T>; };";
+        let blocks = [
+            "interface ME<T = any> extends Ev { readonly data: T; }",
+            "interface ME<T = any> { more(): void; }",
+            "interface ME<T = any> { last(): void; }",
+        ];
+        for blocks in [&blocks[..1], &blocks[..2], &blocks[..]] {
+            for at in 0..=blocks.len() {
+                let mut decls = blocks.to_vec();
+                decls.insert(at, var);
+                let src = format!("interface Ev {{}} {}", decls.join(" "));
+                let (type_params, parent, members) = merged_class(&src, "ME");
+                assert_eq!(type_params, ["T"], "{src}");
+                assert_eq!(parent, Some(TypeRef::ident("Ev")), "{src}");
+                let expected = ["new", "data", "more", "last"];
+                assert_eq!(members, expected[..=blocks.len()], "{src}");
+            }
+        }
+
+        // The parent may come from a later block, and a constructor that
+        // returns the class at an argument gives none.
+        for src in [
+            "declare var P: { prototype: P; new (): P; };
+             interface P { a(): void; } interface P extends Ev { b(): void; } interface Ev {}",
+            "interface P { a(): void; } declare var P: { prototype: P; new (): P; };
+             interface P extends Ev { b(): void; } interface Ev {}",
+        ] {
+            let (type_params, parent, members) = merged_class(src, "P");
+            assert!(type_params.is_empty(), "{src}");
+            assert_eq!(parent, Some(TypeRef::ident("Ev")), "{src}");
+            assert_eq!(members, ["new", "a", "b"], "{src}");
+        }
+        let src = "interface RS<R = any> { readonly locked: boolean; }
+             declare var RS: { prototype: RS; new (a: string): RS<string>; };
+             interface RS<R = any> { values(): void; }";
+        let (type_params, parent, members) = merged_class(src, "RS");
+        assert_eq!(type_params, ["R"], "{src}");
+        assert_eq!(parent, None, "{src}");
+        assert_eq!(members, ["new", "locked", "values"], "{src}");
+    }
+
     #[test]
     fn instance_interfaces_absorb_across_files() {
         let iface = "interface Email { a(): void; }";

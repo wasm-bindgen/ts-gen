@@ -488,13 +488,15 @@ impl<'a> CollectCtx<'a> {
         if has_constructor_shape(&iface.body.body) {
             self.constructor_shaped.insert((scope, name.to_string()));
         }
-        if let Some(kind) = self.registry.kind_mut(scope, name) {
-            if *kind == ir::RegisteredKind::Variable {
+        match self.registry.kind_mut(scope, name) {
+            Some(kind @ ir::RegisteredKind::Variable) => {
                 *kind = ir::RegisteredKind::MergedClassLike;
-                return;
             }
+            // A further block of an interface its var has already merged
+            // with, which registering anew would make an interface again.
+            Some(ir::RegisteredKind::MergedClassLike) => {}
+            _ => self.register_type(name, ir::RegisteredKind::Interface, ctx, scope, exported),
         }
-        self.register_type(name, ir::RegisteredKind::Interface, ctx, scope, exported);
     }
 
     fn collect_type_alias_name(
