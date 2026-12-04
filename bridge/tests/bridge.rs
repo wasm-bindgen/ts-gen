@@ -907,6 +907,7 @@ fixtures! {
     never => "never",
     never_rejects => "never-rejects",
     constructor_values => "constructor-values",
+    object_constructors => "object-constructors",
     unit => "unit",
     table_alloc => "table-alloc",
     index_spill => "index-spill",
