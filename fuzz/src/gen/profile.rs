@@ -17,12 +17,8 @@ pub const PRESETS: [fn() -> Profile; 3] = [Profile::all_linear, Profile::all_gc,
 const RENAMED: &[&str] = &[
     protocol::TERMINATED,
     protocol::MEMORY,
-    protocol::TABLE,
     protocol::REALLOC,
     protocol::FREE,
-    protocol::TABLE_ALLOC,
-    protocol::TABLE_FREE,
-    protocol::TABLE_STACK_BASE,
     protocol::GLOBAL,
     protocol::BOX,
     protocol::CALL,
@@ -107,8 +103,14 @@ fn moved(src: &mut Source, preset: Profile) -> Profile {
         p.throws = Throws::Js;
     }
     p.jspi = src.flip();
+    // Index needs every category linear, which few moves keep, so it's
+    // only taken when the rest still checks.
     if src.flip() {
-        p.refs = Refs::Index;
+        let mut q = p.clone();
+        q.refs = Refs::Index;
+        if q.check().is_ok() {
+            p = q;
+        }
     }
     match p.check() {
         Ok(()) => p,
