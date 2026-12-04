@@ -1022,13 +1022,14 @@ declare function read(): Float32Array | number[];
     );
 }
 
-/// So does one a namespace names as a lib utility.
+/// So does one a namespace names as a lib utility, and the alias it holds.
 #[test]
 fn a_typed_array_alias_named_as_a_utility_declares_its_enum() {
     let text = ir("type Float32List = Float32Array | number[];
 declare namespace N {
   type Exclude<T, U> = T | U | number[];
   function plain(v: Exclude<Float32List, string>): void;
+  function read(): Exclude<Float32List, string>;
 }
 ");
     assert_lines(
@@ -1036,7 +1037,9 @@ declare namespace N {
         &[
             "  plain(v: Float32Array) throws;",
             "  plain(v: f32[]) throws;",
+            "  read(): ExcludeFloat32ListString throws;",
             "  enum ExcludeFloat32ListString {",
+            "enum Float32List {",
         ],
     );
 }
