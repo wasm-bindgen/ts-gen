@@ -333,7 +333,7 @@ fn restated(
             let native = erase;
             state(cgctx, scope, &erase(&o.return_type, parsed), parsed)?;
             let returned = emit(cgctx, scope, &native(&o.return_type, parsed), parsed);
-            o.return_type = spelled(returned)?;
+            o.return_type = spelled(cgctx, scope, returned)?;
             for (j, p) in o.params.iter().enumerate() {
                 let declared = source.params.iter().find(|d| d.name == p.name);
                 if let Some(t) = declared.and_then(|d| literal_enum(&p.type_ref, &d.type_ref)) {
@@ -477,7 +477,7 @@ fn restated(
                                     }
                                     _ => emit(cgctx, scope, m, theirs),
                                 };
-                                arm_types.push((*j, spelled(t)?));
+                                arm_types.push((*j, spelled(cgctx, scope, t)?));
                             }
                         }
                         // The array beside a typed array, which Rust reads
@@ -495,7 +495,7 @@ fn restated(
                                 scope,
                                 &native(&o.params[*j].type_ref, theirs),
                             );
-                            let t = spelled(emit(cgctx, scope, &ours, theirs))?;
+                            let t = spelled(cgctx, scope, emit(cgctx, scope, &ours, theirs))?;
                             let at = [site.path, &[spec.js_name.to_string()]].concat().join(".");
                             let at = format!("`{at}` parameter `{}`", o.params[*j].name);
                             o.params[*j].type_ref = writes(cgctx, scope, &at, &t, theirs);
@@ -1012,7 +1012,8 @@ pub fn accessor(
     let at = mark(cgctx);
     // The enums the zip names here are this accessor's.
     let outer = cgctx.ir_site.replace(Some(js_name.to_string()));
-    let r = accessor_at(cgctx, &site, js_name, parsed, scope).and_then(spelled);
+    let r = accessor_at(cgctx, &site, js_name, parsed, scope);
+    let r = r.and_then(|t| spelled(cgctx, scope, t));
     cgctx.ir_site.replace(outer);
     let r = settled(cgctx, at, &site, js_name, r)?;
     Some(match site.form {
@@ -1203,18 +1204,23 @@ fn stated(
     Some(emit(cgctx, scope, ours, theirs))
 }
 
-/// `t`, unless an arm of a union in it still names a declaration by its
-/// id: the parse spells no name for it there, and Rust names a setter and
-/// a variant after each arm.
-fn spelled(t: TypeRef) -> Option<TypeRef> {
-    let by_id = |t: &TypeRef| match t.split_empties().map_or(t.clone(), |(core, _)| core) {
-        TypeRef::Union(u) => u
-            .members()
-            .iter()
-            .any(|m| super::ir_types::declared(m).is_some()),
-        _ => false,
+/// `t`, each arm of its union that still names a declaration by its id
+/// named by the declaration's own name: the parse spells none for it
+/// there, and Rust names a setter and a variant after each arm. `None`
+/// where a union in it keeps an arm that has no such name.
+fn spelled(cgctx: &CodegenContext<'_>, scope: ScopeId, t: TypeRef) -> Option<TypeRef> {
+    let by_id = |m: &TypeRef| super::ir_types::declared(m).is_some();
+    let arms = |u: &ts_gen::ir::Union| u.values().len() > 1 && u.values().iter().any(by_id);
+    let t = match &t {
+        TypeRef::Union(u) if arms(u) => TypeRef::union(
+            u.members()
+                .iter()
+                .map(|m| own_name(cgctx, scope, m).unwrap_or_else(|| m.clone())),
+        ),
+        _ => t,
     };
-    (!mentions(&t, &by_id)).then_some(t)
+    let unnamed = |t: &TypeRef| matches!(t, TypeRef::Union(u) if arms(u));
+    (!mentions(&t, &unnamed)).then_some(t)
 }
 
 /// The Rust reading of the IR's `ours`, where the zip matched it to the
@@ -2204,24 +2210,49 @@ fn type_params<'a>(
     }
 }
 
-/// The parse's name for a declaration the IR names by its id, `ours`,
-/// where `theirs` names the same one, or an alias of it.
+/// The parse's name for a declaration the IR names by its id, `ours`:
+/// `theirs`, where it names the same one or an alias of it, else the
+/// declaration's own name.
 fn declared(
     cgctx: &CodegenContext<'_>,
     scope: ScopeId,
     ours: &TypeRef,
     theirs: &TypeRef,
 ) -> Option<TypeRef> {
+    let theirs = match theirs {
+        TypeRef::Reference { segments, .. } => names(cgctx, scope, segments, ours),
+        _ => None,
+    };
+    theirs.or_else(|| own_name(cgctx, scope, ours))
+}
+
+/// The declaration the IR names by its id, `ours`, by its own name, where
+/// that names it from `scope`.
+fn own_name(cgctx: &CodegenContext<'_>, scope: ScopeId, ours: &TypeRef) -> Option<TypeRef> {
+    let TypeRef::Reference { segments, .. } = ours else {
+        return None;
+    };
+    let decl = cgctx.gctx.resolve_path(scope, &segments.join("."))?;
+    let own = cgctx.gctx.get_type(decl).kind.name().to_string();
+    names(cgctx, scope, &[own], ours)
+}
+
+/// `segments` as the name of the declaration `ours` names by its id, where
+/// they resolve to it, or to an alias of it, from `scope`.
+fn names(
+    cgctx: &CodegenContext<'_>,
+    scope: ScopeId,
+    segments: &[String],
+    ours: &TypeRef,
+) -> Option<TypeRef> {
     let id = super::ir_types::declared(ours)?;
-    let (TypeRef::Reference { generic_args, .. }, TypeRef::Reference { segments, .. }) =
-        (ours, theirs)
-    else {
+    let TypeRef::Reference { generic_args, .. } = ours else {
         return None;
     };
     let named = cgctx.gctx.resolve_path(scope, &segments.join("."))?;
     let named = cgctx.aliased(named);
     (named.index().to_string() == id).then(|| TypeRef::Reference {
-        segments: segments.clone(),
+        segments: segments.to_vec(),
         generic_args: generic_args.clone(),
     })
 }

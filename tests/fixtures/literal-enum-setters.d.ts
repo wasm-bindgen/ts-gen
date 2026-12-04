@@ -40,4 +40,20 @@ declare namespace Inner {
     code: Alias | "x";
     static last: Alias | "y";
   }
+
+  // The enum keeps its name through a generic alias, where the setter
+  // takes it beside a number: also beside `null`, as an optional or a
+  // static property, and beside one more literal.
+  type Box<T> = T;
+  type Maybe<T> = T | null;
+  interface Boxed {
+    code: Box<Code> | 1;
+    maybe: Maybe<Code> | 1;
+    last?: Box<Code> | 1;
+    more?: Box<Code> | "z" | 1;
+  }
+  class Held {
+    code: Box<Code> | 1;
+    static last: Maybe<Code> | 2;
+  }
 }
