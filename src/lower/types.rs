@@ -952,9 +952,10 @@ impl Lowerer<'_> {
 
     fn declare_union(&mut self, id: TypeId) -> Option<abi::Type> {
         let key = self.alias_key(id);
-        // A lib declares one a root names, as it does a function alias.
-        let stated = self.written_alias(id)
-            && self.alias_places.contains_key(&id)
+        // A lib declares one a root names, as it does a function alias,
+        // and the builtin `Intl.LocalesArgument` is declared where named.
+        let written = self.written_alias(id) && self.alias_places.contains_key(&id);
+        let stated = (written || self.gctx.builtin_type_ids.contains(&id))
             && !self.left_out.contains_key(&id);
         if !stated || self.alias_taken(&key) {
             return None;
