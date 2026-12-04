@@ -52,7 +52,7 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
     let profile = profile::profile(src);
     let input = case(&ir, &profile);
     stage(&input);
-    if let Some((key, e)) = unlaid(&ir, &[], &profile).first() {
+    if let Some((key, e)) = unlaid(&ir, &profile).first() {
         return Err(Failure::new(
             format!("a valid member has no layout\n{e}\n\nin {key}"),
             &input,
@@ -64,9 +64,9 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
 
 /// The members of `ir`, and their mono variants, that have no layout
 /// under `profile` where it carries them, each by its key with the error.
-pub(crate) fn unlaid(ir: &Ir, libs: &[&Ir], profile: &Profile) -> Vec<(String, String)> {
-    let keys = Keys::with_libs(ir, libs);
-    let l = Layouts::with_libs(ir, libs, profile);
+fn unlaid(ir: &Ir, profile: &Profile) -> Vec<(String, String)> {
+    let keys = Keys::new(ir);
+    let l = Layouts::new(ir, profile);
     let mut out = Vec::new();
     let mut check = |key: &str, sig: layout::Result<Signature>| match sig {
         Ok(_) => {}

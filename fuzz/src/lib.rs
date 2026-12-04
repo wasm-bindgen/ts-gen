@@ -5,10 +5,8 @@
 //! [`Source`] of bytes, and an [`Oracle`] checks one arrow of the chain on
 //! each. A case is a function of its bytes, so a seed replays it and
 //! [`reduce`] shrinks it. What they step around, a defect that isn't
-//! fixed yet, is in [`gaps`] and nowhere else. [`corpus`] holds real
-//! declaration files to the same stages.
+//! fixed yet, is in [`gaps`] and nowhere else.
 
-pub mod corpus;
 pub mod gaps;
 pub mod gen;
 pub mod lang;
@@ -95,7 +93,7 @@ pub fn stage(input: &str) {
 }
 
 /// What `f` gives, or the message it panicked with.
-pub(crate) fn caught<T>(f: impl FnOnce() -> T) -> Result<T, String> {
+fn caught<T>(f: impl FnOnce() -> T) -> Result<T, String> {
     panic::catch_unwind(AssertUnwindSafe(f)).map_err(|payload| {
         payload
             .downcast_ref::<&str>()

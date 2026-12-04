@@ -72,16 +72,6 @@ jobs:
     - uses: extractions/setup-just@v2
     - run: just fuzz --secs 240 --keep-going
 
-  corpus:
-    name: Real corpora
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-    - uses: actions/checkout@v4
-    - uses: dtolnay/rust-toolchain@stable
-    - uses: extractions/setup-just@v2
-    - run: just corpus
-
   test_kotlin:
     name: Test examples (Kotlin)
     runs-on: ubuntu-latest

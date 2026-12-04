@@ -8,13 +8,13 @@
 
 use std::collections::HashMap;
 
-use ts_gen::lower::lower_with;
+use ts_gen::lower::{lower_with, Options};
 use ts_gen::util::diagnostics::DiagnosticLevel;
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{Keyed, Keys};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
 use ts_gen_abi::text;
-use ts_gen_abi::validate::{validate, validate_with, Options};
+use ts_gen_abi::validate::validate;
 
 use crate::gen::dts::{self, For};
 use crate::{gaps, stage, Failure, Oracle, Source};
@@ -54,7 +54,7 @@ fn lower(dts: &str, strict: bool) -> Result<Ir, Failure> {
         let errors = gctx.diagnostics.render(false);
         return Err(Failure::new(format!("the text has errors\n{errors}"), dts));
     }
-    let opts = ts_gen::lower::Options {
+    let opts = Options {
         strict_nullable: strict,
         ..Default::default()
     };
@@ -81,17 +81,12 @@ fn nameless(items: &[Decl]) -> bool {
     })
 }
 
-/// What a lowered IR is held to: it validates, against the `libs` it's
-/// with, names every declaration, and prints to text that parses back
-/// equal. Gives each way `ir` isn't so, as what is wrong and the error
-/// that says it.
-pub(crate) fn unsound(ir: &Ir, libs: &[Ir]) -> Vec<(&'static str, String)> {
+/// What a lowered IR is held to: it validates, names every declaration,
+/// and prints to text that parses back equal. Gives each way `ir` isn't
+/// so, as what is wrong and the error that says it.
+fn unsound(ir: &Ir) -> Vec<(&'static str, String)> {
     let mut out = Vec::new();
-    let checks = Options {
-        libs,
-        ..Default::default()
-    };
-    if let Err(es) = validate_with(ir, checks) {
+    if let Err(es) = validate(ir) {
         let invalid = "a lowered IR doesn't validate";
         out.extend(es.iter().map(|e| (invalid, e.to_string())));
     }
@@ -115,7 +110,7 @@ fn lower_total(src: &mut Source) -> Result<(), Failure> {
     dump(&dts);
     for strict in [false, true] {
         let ir = lower(&dts, strict)?;
-        let unsound = unsound(&ir, &[]);
+        let unsound = unsound(&ir);
         let Some((what, _)) = unsound.first() else {
             continue;
         };
@@ -132,17 +127,14 @@ fn lower_total(src: &mut Source) -> Result<(), Failure> {
 }
 
 /// The members of `Sib` (see [`dts::siblings`]) in one lowering.
-pub(crate) struct Sib<'a> {
+struct Sib<'a> {
     keys: &'a Keys<'a>,
     members: Vec<Keyed<'a>>,
     strict: bool,
     input: &'a str,
-    /// Whether an enum reads as its arms and a dictionary as its fields.
-    /// A declaration's own members name one type, as it is.
-    unnamed: bool,
 }
 
-pub(crate) fn js_name(m: &Member) -> &str {
+fn js_name(m: &Member) -> &str {
     m.meta
         .attrs
         .js
@@ -172,18 +164,6 @@ fn boxless(t: &Type) -> Type {
 }
 
 impl<'a> Sib<'a> {
-    /// No members, for a relation that is given its own: the properties
-    /// of a declaration, whose types are the ones it names.
-    pub(crate) fn of(keys: &'a Keys<'a>, strict: bool) -> Sib<'a> {
-        Sib {
-            keys,
-            members: Vec::new(),
-            strict,
-            input: "",
-            unnamed: false,
-        }
-    }
-
     /// A failure of `relation`, with the lines of the text that declare
     /// the members `detail` names.
     fn fail(&self, relation: &str, detail: String) -> Failure {
@@ -218,9 +198,6 @@ impl<'a> Sib<'a> {
     /// producer names for where they're written.
     fn shape(&self, t: &Type, cx: &Context<'_>, depth: u32) -> Type {
         let t = self.keys.symbols.absolute(t, cx, &HashMap::new());
-        if !self.unnamed {
-            return t;
-        }
         t.map(&|t| {
             let Type::Named(r) = t else {
                 return None;
@@ -439,7 +416,7 @@ impl<'a> Sib<'a> {
     /// and what that would be. By default a getter's `T?` is of either
     /// empty, so `null` says whether the property's type admits `null`,
     /// and unsaid the setter is `T` or `T!`.
-    pub(crate) fn written(
+    fn written(
         &self,
         get: &Keyed<'_>,
         set: &Keyed<'_>,
@@ -689,7 +666,6 @@ fn lower_siblings(src: &mut Source) -> Result<(), Failure> {
         members: keys.members().into_iter().filter(of_sib).collect(),
         strict,
         input: &input,
-        unnamed: true,
     };
     for i in 0..RELATIONS.len() {
         RELATIONS[(first + i) % RELATIONS.len()](&sib)?;
@@ -712,9 +688,9 @@ pub const RUST_SIBLINGS: Oracle = Oracle {
 };
 
 /// How the generator ran: its output and its warnings.
-pub(crate) struct Generated {
-    pub(crate) rust: String,
-    pub(crate) warnings: Vec<String>,
+struct Generated {
+    rust: String,
+    warnings: Vec<String>,
 }
 
 /// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it, by default
@@ -726,7 +702,7 @@ fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
 }
 
 /// The Rust of a parse, or the generator's error.
-pub(crate) fn generated(
+fn generated(
     module: &ts_gen::ir::Module,
     gctx: &ts_gen::context::GlobalContext,
     mono: bool,
@@ -746,7 +722,7 @@ pub(crate) fn generated(
     Ok(Generated { rust, warnings })
 }
 
-pub(crate) fn config(mono: bool) -> &'static str {
+fn config(mono: bool) -> &'static str {
     match mono {
         true => "--experimental-generic-mono --fallible",
         false => "by default",
@@ -758,7 +734,7 @@ pub(crate) fn config(mono: bool) -> &'static str {
 const SKIPS: &[&str] = &["a required field without a setter; `new` and `builder` skipped"];
 
 /// The warnings of a skip that isn't the generator's to make.
-pub(crate) fn skipped(warnings: &[String]) -> impl Iterator<Item = &String> {
+fn skipped(warnings: &[String]) -> impl Iterator<Item = &String> {
     let listed = |w: &String| SKIPS.iter().any(|s| w.ends_with(s));
     warnings
         .iter()
