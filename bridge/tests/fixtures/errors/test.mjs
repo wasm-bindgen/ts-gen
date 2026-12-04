@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Kv {
   constructor() {
@@ -13,7 +13,7 @@ for (const m of ["get", "plain", "raw", "list", "count"]) {
 }
 globalThis.Kv = Kv;
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -28,16 +28,18 @@ const raise = (key, tag, thrown, ...wire) => {
     throw thrown;
   };
   let caught;
+  let message;
   L.balanced(() => {
     try {
       L.call(key, kv, ...wire);
     } catch (e) {
       caught = e;
     }
+    assert.ok(caught instanceof WebAssembly.Exception, `${key}: ${caught}`);
+    assert.ok(caught.is(tag));
+    message = L.message(caught, tag);
   });
-  assert.ok(caught instanceof WebAssembly.Exception, `${key}: ${caught}`);
-  assert.ok(caught.is(tag));
-  return [caught.getArg(tag, 0), caught.getArg(tag, 1)];
+  return [caught.getArg(tag, 0), message];
 };
 const get = (thrown) => raise("Kv#get(str)", kvTag, thrown, ...L.str("k"));
 
@@ -88,10 +90,10 @@ assert.deepEqual(plain(new DOMException("m", "NotFoundError")), [-1, "m"]);
     } catch (e) {
       caught = e;
     }
+    assert.ok(caught.is(errTag));
+    assert.equal(caught.getArg(errTag, 0), 1);
+    assert.match(L.message(caught, errTag), /expected str/);
   });
-  assert.ok(caught.is(errTag));
-  assert.equal(caught.getArg(errTag, 0), 1);
-  assert.match(caught.getArg(errTag, 1), /expected str/);
 }
 {
   kv.next = 256;
@@ -102,7 +104,7 @@ assert.deepEqual(plain(new DOMException("m", "NotFoundError")), [-1, "m"]);
     caught = e;
   }
   assert.equal(caught.getArg(kvTag, 0), 1);
-  assert.match(caught.getArg(kvTag, 1), /u8/);
+  assert.match(L.message(caught, kvTag), /u8/);
 }
 
 // A WebAssembly.Exception (a foreign tag) passes through untouched.

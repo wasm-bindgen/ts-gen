@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Probe {
   rows() {
@@ -13,7 +13,7 @@ class Probe {
 }
 globalThis.Probe = Probe;
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -25,16 +25,16 @@ p.next = [[5, bytes]];
 const [ptr, x0, len] = L.call("Probe#rows()", p);
 assert.equal(len, 1);
 assert.equal(L.dv().getUint32(ptr, true), 5);
-const v = L.ex["tw:table"].get(x0);
+const v = L.ex["test:table"].get(x0);
 assert.deepEqual(v, bytes);
 assert.notEqual(v, bytes, "a fresh copy");
 
 const q = L.alloc(16, 4);
 L.dv().setUint32(q, 6, true);
 L.dv().setUint32(q + 4, 7, true);
-const x = L.ex["tw:table/alloc"](2);
-L.ex["tw:table"].set(x, new Uint8Array([3]));
-L.ex["tw:table"].set(x + 1, null);
+const x = L.ex["test:talloc"](2);
+L.ex["test:table"].set(x, new Uint8Array([3]));
+L.ex["test:table"].set(x + 1, null);
 L.call("Probe#see(arr<(u32,u8[]?)>)", p, q, x, 2);
 assert.deepEqual(p.seen, [[6, new Uint8Array([3])], [7, undefined]]);
 

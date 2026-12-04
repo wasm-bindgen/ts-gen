@@ -1,11 +1,11 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Present {}
 let next;
 const ret = () => next;
 Object.assign(globalThis, { Present, absents: ret, presents: ret });
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));

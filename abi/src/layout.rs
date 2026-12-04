@@ -29,7 +29,7 @@ use std::rc::Rc;
 
 use crate::ir::*;
 use crate::key::{location, Keyed, Keys, Role};
-use crate::profile::{BoxNone, Carrier, Encoding, MemoryWidth, Profile, Results, StrCarrier};
+use crate::profile::{BoxNone, Carrier, Encoding, MemoryWidth, Profile, Refs, Results, StrCarrier};
 use crate::resolve::{Context, Location, Target, TypeDecl};
 
 /// A core Wasm value type.
@@ -2273,6 +2273,25 @@ impl<'a> Layouts<'a> {
         })
     }
 
+    /// A core value type as the language holds it (§13): under
+    /// `refs = index` an extern reference is an `i32` slot in `tw:table`.
+    pub fn lang_val(&self, v: &ValType) -> ValType {
+        match v {
+            ValType::Ref(RefType {
+                heap: Heap::Extern, ..
+            }) if self.profile.refs == Refs::Index => ValType::I32,
+            v => v.clone(),
+        }
+    }
+
+    /// [`Layouts::lang_val`] over a function type.
+    pub fn lang_ty(&self, ft: &FuncType) -> FuncType {
+        FuncType {
+            params: ft.params.iter().map(|v| self.lang_val(v)).collect(),
+            results: ft.results.iter().map(|v| self.lang_val(v)).collect(),
+        }
+    }
+
     /// The `tw` operations with fixed signatures (§19), by default name:
     /// `tw:instanceof`, `tw:arr` `len`, the untyped `tw:future` and
     /// `tw:loop` imports, and the language exports. `None` for a name that
@@ -2304,8 +2323,8 @@ impl<'a> Layouts<'a> {
                 let p = ptr?;
                 f(vec![p.clone(), p.clone(), p], vec![])
             }
-            (None, tw::TABLE_ALLOC) => f(vec![I32], vec![I32]),
-            (None, tw::TABLE_FREE) => f(vec![I32, I32], vec![]),
+            (Some(tw::TABLE), tw::TABLE_ALLOC) => f(vec![I32], vec![I32]),
+            (Some(tw::TABLE), tw::TABLE_FREE) => f(vec![I32, I32], vec![]),
             (None, tw::LOOP_TICK) => f(vec![I32, I32], vec![I32]),
             (None, tw::LOOP_NEXT_SLEEP) => f(vec![I32], vec![I64]),
             (None, tw::FUTURE_WAKE) => f(vec![I32], vec![]),

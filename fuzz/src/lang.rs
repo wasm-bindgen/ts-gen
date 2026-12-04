@@ -12,7 +12,7 @@ use ts_gen_abi::ir::{Bound, FnType, Ir, Literal, Path, Type, TypeRef};
 use ts_gen_abi::key::{Keyed, Keys, Role};
 use ts_gen_abi::keyed::{self, Map};
 use ts_gen_abi::layout::{self, spill_name, Def, FuncType, Heap, Layouts, Storage, ValType};
-use ts_gen_abi::profile::{MemoryWidth, Profile, Results};
+use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text, union};
 
@@ -108,6 +108,22 @@ fn wat_str(s: &str) -> String {
     }
     out.push('"');
     out
+}
+
+fn is_ref(v: &ValType) -> bool {
+    matches!(v, ValType::Ref(r) if r.heap == Heap::Extern)
+}
+
+/// A value of bridge type `v` at `at`; a reference out of the language's
+/// slot under `refs = index`.
+fn take(index: bool, v: &ValType, at: &str) -> String {
+    match v {
+        ValType::Ref(r) if index && r.heap == Heap::Extern && !r.nullable => {
+            format!(" (ref.as_non_null (call $ltake {at}))")
+        }
+        ValType::Ref(r) if index && r.heap == Heap::Extern => format!(" (call $ltake {at})"),
+        _ => format!(" {at}"),
+    }
 }
 
 /// The derived variants of `k` (§7) a language can import: those of a
@@ -229,9 +245,13 @@ pub fn passthrough(
     let keys = Keys::new(ir);
     let mut types = Types::default();
     let (mut imports, mut funcs) = (String::new(), String::new());
+    let index = profile.refs == Refs::Index;
     if profile.results == Results::Single {
         let ret = wat_str(profile.name(protocol::RET));
         for vt in protocol::SPILL_TYPES {
+            if index && vt == "externref" {
+                continue;
+            }
             let _ = writeln!(
                 imports,
                 "  (import {ret} \"{vt}\" (func $ret_{vt} (result {vt})))\n  (import {ret} \"push:{vt}\" (func $push_{vt} (param {vt})))"
@@ -241,29 +261,64 @@ pub fn passthrough(
     let mut n = 0;
     let mut import = |module: &str, key: &str, f: &FuncType| -> layout::Result<()> {
         let lc = l.lang_core(f)?;
-        let (isig, sig) = (types.sig(&lc.ty), types.sig(f));
+        let (isig, sig) = (types.sig(&l.lang_ty(&lc.ty)), types.sig(f));
         let _ = writeln!(
             imports,
             "  (import {} {} (func $i{n}{isig}))",
             wat_str(profile.name(module)),
             wat_str(key)
         );
-        let mut body = String::new();
-        for i in 0..f.params.len() {
-            let _ = write!(body, " (local.get {i})");
+        // Under `refs = index` (§13) a reference argument goes in a slot for
+        // the call, freed on the way out, and a reference result comes out
+        // of the language's slot.
+        let (mut locals, mut body, mut frees) = (String::new(), String::new(), String::new());
+        for (i, v) in f.params.iter().enumerate() {
+            if index && is_ref(v) {
+                let _ = write!(locals, " (local $s{i} i32)");
+                let _ = write!(body, " (local.tee $s{i} (call $lput (local.get {i})))");
+                let _ = write!(frees, " (call $tfree (local.get $s{i}) (i32.const 1))");
+            } else {
+                let _ = write!(body, " (local.get {i})");
+            }
         }
         let _ = write!(body, " (call $i{n})");
+        if index {
+            for (j, v) in lc.ty.results.iter().enumerate() {
+                let _ = write!(locals, " (local $r{j} {})", types.ty(&l.lang_val(v)));
+            }
+            for j in (0..lc.ty.results.len()).rev() {
+                let _ = write!(body, " (local.set $r{j})");
+            }
+            for (j, v) in lc.ty.results.iter().enumerate() {
+                body.push_str(&take(index, v, &format!("(local.get $r{j})")));
+            }
+        }
         // The spilled slots are popped after slot 0, so the forwarder keeps
         // the full signature.
         for v in &lc.spill {
+            if index && is_ref(v) {
+                body.push_str(&take(index, v, "(call $ret_i32)"));
+                continue;
+            }
             let _ = write!(body, " (call $ret_{})", spill_name(v).unwrap());
             if matches!(v, ValType::Ref(r) if !r.nullable) {
                 body.push_str(" ref.as_non_null");
             }
         }
+        if !frees.is_empty() {
+            let rs: Vec<String> = f.results.iter().map(|v| types.ty(v)).collect();
+            let rs = match rs.is_empty() {
+                true => String::new(),
+                false => format!(" (result {})", rs.join(" ")),
+            };
+            locals.push_str(" (local $e exnref)");
+            body = format!(
+                " (block $done{rs} (local.set $e (block $h (result exnref) (try_table{rs} (catch_all_ref $h){body}) (br $done))){frees} (throw_ref (local.get $e))){frees}"
+            );
+        }
         let _ = writeln!(
             funcs,
-            "  (func (export {}){sig}{body})",
+            "  (func (export {}){sig}{locals}{body})",
             wat_str(&format!("call:{key}"))
         );
         n += 1;
@@ -346,18 +401,29 @@ pub fn passthrough(
     }
     for (x, (key, f)) in exports.iter().enumerate() {
         let lc = l.lang_core(f)?;
-        let (sig, esig) = (types.sig(f), types.sig(&lc.ty));
+        let (sig, esig) = (types.sig(f), types.sig(&l.lang_ty(&lc.ty)));
         let _ = writeln!(
             imports,
             "  (import \"test:impl\" {} (func $x{x}{sig}))",
             wat_str(key)
         );
+        // Under `refs = index` the arguments' slots are the language's, and
+        // the results' the bridge's (§13).
         let mut body = String::new();
-        for i in 0..f.params.len() {
-            let _ = write!(body, " (local.get {i})");
+        for (i, v) in f.params.iter().enumerate() {
+            match index && is_ref(v) {
+                true => body.push_str(&take(index, v, &format!("(local.get {i})"))),
+                false => {
+                    let _ = write!(body, " (local.get {i})");
+                }
+            }
         }
         let _ = write!(body, " (call $x{x})");
-        if !lc.spill.is_empty() {
+        let put = |j: usize, v: &ValType| match index && is_ref(v) {
+            true => format!("(call $lput (local.get $r{j}))"),
+            false => format!("(local.get $r{j})"),
+        };
+        if !lc.spill.is_empty() || index {
             let mut locals = String::new();
             for (j, v) in f.results.iter().enumerate() {
                 let _ = write!(locals, " (local $r{j} {})", types.ty(v));
@@ -365,11 +431,18 @@ pub fn passthrough(
             for j in (0..f.results.len()).rev() {
                 let _ = write!(body, " (local.set $r{j})");
             }
+            let direct = lc.ty.results.len();
             for (j, v) in lc.spill.iter().enumerate() {
-                let vt = spill_name(v).unwrap();
-                let _ = write!(body, " (call $push_{vt} (local.get $r{}))", j + 1);
+                let vt = match index && is_ref(v) {
+                    true => "i32",
+                    false => spill_name(v).unwrap(),
+                };
+                let _ = write!(body, " (call $push_{vt} {})", put(j + direct, v));
             }
-            body = format!("{locals}{body} (local.get $r0)");
+            for (j, v) in f.results.iter().enumerate().take(direct) {
+                let _ = write!(body, " {}", put(j, v));
+            }
+            body = format!("{locals}{body}");
         }
         let _ = writeln!(funcs, "  (func (export {}){esig}{body})", wat_str(key));
     }
@@ -378,17 +451,6 @@ pub fn passthrough(
         _ => ("i32", ""),
     };
     let mut runtime = RUNTIME.replace("{P}", p).replace("{MEM}", mem);
-    if profile.results == Results::Single {
-        // The bridge defines the table for its spill.
-        runtime = runtime.replace("(table $tab (export \"tw:table\")", "(table $tab");
-        for g in [
-            protocol::TABLE_STACK_BASE,
-            protocol::TABLE_CONST_BASE,
-            protocol::TABLE_HEAP_BASE,
-        ] {
-            runtime = runtime.replace(&format!("(global (export {})", wat_str(g)), "(global");
-        }
-    }
     if profile.termination_flag {
         // With a memory, the address of a state byte below the allocator's
         // first block; without one, the state itself.
@@ -437,13 +499,16 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
         Role::Export => unreachable!("an echo IR's import"),
     };
     let mut imports = String::new();
+    // Under `refs = index` a slot forwards as it is: `echo`'s argument is
+    // the language's, lent to `observe`, and handed back as the result, and
+    // `make` hands back the slot `produce` gave it (§13).
     for (name, k, f) in [("observe", observe, &o), ("produce", produce, &p)] {
         let _ = writeln!(
             imports,
             "  (import {} {} (func ${name}{}))",
             module(k),
             wat_str(&k.key),
-            types.sig(f)
+            types.sig(&l.lang_ty(f))
         );
     }
     let args: String = (0..e.params.len())
@@ -452,9 +517,9 @@ pub fn echo(ir: &Ir, profile: &Profile) -> layout::Result<Option<String>> {
     let funcs = format!(
         "  (func (export {}){}{args} (call $observe){args})\n  (func (export {}){} (call $produce))\n",
         wat_str(&echo.key),
-        types.sig(&e),
+        types.sig(&l.lang_ty(&e)),
         wat_str(&make.key),
-        types.sig(&m),
+        types.sig(&l.lang_ty(&m)),
     );
     let (width, mem) = match profile.memory {
         Some(MemoryWidth::M64) => ("i64", "i64"),

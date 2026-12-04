@@ -17,8 +17,7 @@ use std::time::{Duration, Instant};
 use ts_gen_abi::ir::{Literal, Path, Type};
 use ts_gen_abi::json::Json;
 use ts_gen_abi::key::Keys;
-use ts_gen_abi::profile::{Profile, Results};
-use ts_gen_abi::protocol;
+use ts_gen_abi::profile::Profile;
 use ts_gen_abi::resolve::{Context, Target};
 
 use crate::gen::dts::{Arms, Dts, For, Leaf, Param, Ty, NULL};
@@ -67,8 +66,6 @@ gaps! {
         ["alias-transparent", "layout-total"];
     UnitBoxBoth: [271], "`Unit?!`",
         ["layout-total", "validate-accepts"];
-    SingleTable: [272], "A table under `results = single`",
-        ["bridge-total", "names-link"];
     ProvidedFunction: [275, 276], "A function the language gives a box, a future or an enum",
         ["names-link"];
     ErasedOperation: [274], "An operation named with a type parameter",
@@ -240,13 +237,6 @@ pub(crate) fn no_literal(at: Within) -> bool {
 /// #271: no `Unit?!`, whose unboxed `unit?` is invalid.
 pub(crate) fn no_both_empties(inner: &Type) -> bool {
     *inner == Type::UnitBox && open(Gap::UnitBoxBoth)
-}
-
-/// #272: a conversion that keeps references in the table asks the language
-/// to export it, which the oracles take as the limit of `results = single`.
-pub(crate) fn table_is_the_limit(profile: &Profile, message: &str) -> bool {
-    let table = format!("it must export `{}` (Table)", profile.name(protocol::TABLE));
-    profile.results == Results::Single && message.contains(&table) && open(Gap::SingleTable)
 }
 
 /// The imports the layout `j` of the lowered JSON gives that `names-link`

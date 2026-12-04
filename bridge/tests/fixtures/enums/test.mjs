@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class ReadableStream {}
 class Request {}
@@ -16,7 +16,7 @@ for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "b
 }
 Object.assign(globalThis, { ReadableStream, Request, Probe });
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -124,8 +124,8 @@ L.balanced(() => {
   const w = value([req]);
   assert.equal(w[0], 6);
   assert.equal(w[4], 1);
-  assert.equal(L.ex["tw:table"].get(w[2]), req);
-  L.ex["tw:table/free"](w[2], 1);
+  assert.equal(L.ex["test:table"].get(w[2]), req);
+  L.ex["test:tfree"](w[2], 1);
 }
 const other = { any: true };
 assert.deepEqual(value(other), [-1, 0, 0, 0n, 0, 0, other]);

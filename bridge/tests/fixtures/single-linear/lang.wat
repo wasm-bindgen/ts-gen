@@ -1,5 +1,5 @@
 ;; A linear language under `results = single` that can leave the spill
-;; unread. The bridge defines the table, so the allocator is its own.
+;; unread, over a memory allocator of its own.
 (module
   (import "tw:js/global" "P#two()" (func $two (param externref) (result i32)))
   (import "tw:ret" "push:i32" (func $push (param i32)))

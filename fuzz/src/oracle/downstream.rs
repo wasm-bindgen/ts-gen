@@ -45,7 +45,6 @@ pub(crate) fn limit(profile: &Profile, message: &str) -> bool {
     let single = profile.results == Results::Single;
     profile.memory.is_none() && message.contains("needs a linear memory")
         || single && message.contains("can't spill")
-        || gaps::table_is_the_limit(profile, message)
 }
 
 fn layout(src: &mut Source) -> Result<(), Failure> {

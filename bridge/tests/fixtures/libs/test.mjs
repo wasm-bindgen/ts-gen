@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 // `Date` comes from the std lib: a JS value like the IR's own classes. Its
 // members are imports like the IR's own too.
@@ -12,7 +12,7 @@ class Event {
 }
 globalThis.Event = Event;
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));

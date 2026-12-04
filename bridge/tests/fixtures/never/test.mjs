@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Proc {
   constructor() {
@@ -13,7 +13,7 @@ for (const m of ["exit", "halt"]) {
 }
 globalThis.Proc = Proc;
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -38,7 +38,7 @@ proc.next = () => {
 };
 let caught = call("Proc#exit(u8)", 3);
 assert.ok(caught instanceof WebAssembly.Exception && caught.is(errTag));
-assert.deepEqual([caught.getArg(errTag, 0), caught.getArg(errTag, 1)], [1, "bye"]);
+assert.deepEqual([caught.getArg(errTag, 0), L.message(caught, errTag)], [1, "bye"]);
 
 // One that returns breaks its contract: a TypeError, read as `err`'s arm
 // under `throws`, and thrown to the caller without.
@@ -46,7 +46,7 @@ proc.next = 42;
 caught = call("Proc#exit(u8)", 3);
 assert.ok(caught instanceof WebAssembly.Exception && caught.is(errTag));
 assert.deepEqual(
-  [caught.getArg(errTag, 0), caught.getArg(errTag, 1)],
+  [caught.getArg(errTag, 0), L.message(caught, errTag)],
   [1, "a `never` call returned"],
 );
 caught = call("Proc#halt()");

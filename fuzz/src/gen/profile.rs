@@ -2,7 +2,8 @@
 //! and with some of its protocol names renamed.
 
 use ts_gen_abi::profile::{
-    BoxNone, Carrier, Eh, Encoding, MemoryWidth, Profile, Results, StrCarrier, Throws, Validation,
+    BoxNone, Carrier, Eh, Encoding, MemoryWidth, Profile, Refs, Results, StrCarrier, Throws,
+    Validation,
 };
 
 use ts_gen_abi::protocol;
@@ -106,6 +107,9 @@ fn moved(src: &mut Source, preset: Profile) -> Profile {
         p.throws = Throws::Js;
     }
     p.jspi = src.flip();
+    if src.flip() {
+        p.refs = Refs::Index;
+    }
     match p.check() {
         Ok(()) => p,
         Err(_) => preset,

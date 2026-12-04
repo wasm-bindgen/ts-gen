@@ -1,4 +1,4 @@
-import { assert, lang, collect } from "./harness.mjs";
+import { assert, lang, collect, bridge } from "./harness.mjs";
 
 class Target {
   on(cb) {
@@ -11,7 +11,7 @@ class Target {
 }
 globalThis.Target = Target;
 
-const { instantiate, app } = await import("./bridge.js");
+const { instantiate, app } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -59,9 +59,9 @@ L.balanced(() => L.throwsType(() => app.keep("x", {}), /Target/));
 // slot roots nothing.
 const picked = [new Target(), new Target()];
 assert.equal(L.balanced(() => app.pick(picked, 1)), picked[1]);
-const tab = L.ex["tw:table"];
+const tab = L.ex["test:table"];
 const cleared = () => {
-  for (let i = L.ex["tw:table/heap_base"].value; i < tab.length; i++) assert.equal(tab.get(i), null);
+  for (let i = L.ex["test:heap_base"].value; i < tab.length; i++) assert.equal(tab.get(i), null);
 };
 cleared();
 // The bridge clears and frees the range of a call that's never made.

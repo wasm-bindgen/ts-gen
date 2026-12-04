@@ -86,6 +86,16 @@ pub enum Validation {
     Off,
 }
 
+/// How a JS reference crosses between the language and the bridge (§13).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refs {
+    /// The `externref` itself.
+    Externref,
+    /// An `i32` slot in `tw:table` (§14), for languages that can't name
+    /// `externref`.
+    Index,
+}
+
 /// How `throws` errors cross between the language and the bridge (§15).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Throws {
@@ -120,6 +130,7 @@ pub struct Profile {
     /// `suspend_list`, which suspend the language, and calls the exports
     /// and callbacks returning a future through `WebAssembly.promising`.
     pub jspi: bool,
+    pub refs: Refs,
     /// Protocol name overrides, default name → name.
     pub renames: BTreeMap<String, String>,
 }
@@ -164,6 +175,7 @@ impl Profile {
             results: Results::Multi,
             throws: Throws::Tag,
             jspi: false,
+            refs: Refs::Externref,
             renames: BTreeMap::new(),
         }
     }
@@ -222,6 +234,21 @@ impl Profile {
         if self.uses_linear() && self.memory.is_none() {
             return Err("a linear category needs `memory = 32` or `memory = 64`".into());
         }
+        if self.refs == Refs::Index {
+            let linear = self.vec == Carrier::Linear
+                && self.array == Carrier::Linear
+                && matches!(self.str, StrCarrier::Linear(_))
+                && self.handles == Carrier::Linear;
+            if !linear {
+                return Err("`refs = index` needs every category linear".into());
+            }
+            if self.throws == Throws::Js {
+                return Err(
+                    "`refs = index` can't catch a JS exception, so it can't use `throws = js`"
+                        .into(),
+                );
+            }
+        }
         Ok(())
     }
 
@@ -258,6 +285,13 @@ impl Profile {
             if let Some(default) = key.strip_prefix("rename.") {
                 if default.is_empty() || value.is_empty() {
                     return Err(err("`rename.<name> = <new name>`".into()));
+                }
+                if default == crate::protocol::TABLE
+                    || default.starts_with(crate::protocol::TABLE_GROUP)
+                {
+                    return Err(err(format!(
+                        "`rename.{default}`: the bridge defines `tw:table`, which the language imports (IR.md §14, migrating a generator)"
+                    )));
                 }
                 p.renames.insert(default.into(), value.into());
                 continue;
@@ -305,6 +339,13 @@ impl Profile {
                     p.results = match value {
                         "multi" => Results::Multi,
                         "single" => Results::Single,
+                        _ => return Err(bad()),
+                    }
+                }
+                "refs" => {
+                    p.refs = match value {
+                        "externref" => Refs::Externref,
+                        "index" => Refs::Index,
                         _ => return Err(bad()),
                     }
                 }
@@ -383,6 +424,11 @@ impl fmt::Display for Profile {
         };
         writeln!(f, "throws = {throws}")?;
         writeln!(f, "jspi = {}", on(self.jspi))?;
+        let refs = match self.refs {
+            Refs::Externref => "externref",
+            Refs::Index => "index",
+        };
+        writeln!(f, "refs = {refs}")?;
         for (from, to) in &self.renames {
             writeln!(f, "rename.{from} = {to}")?;
         }

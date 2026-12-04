@@ -98,6 +98,8 @@ fn golden() {
         ("all-gc", "all-gc"),
         // Kotlin: `core.results` is slot 0, the rest in `core.spill`.
         ("kotlin", "all-host\nresults = single\nthrows = js"),
+        // A reference is an `i32` table slot.
+        ("index", "all-linear\nrefs = index"),
     ] {
         let p = Profile::parse(profile).unwrap();
         let out = json::lower(&ir, &p).pretty();

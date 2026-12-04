@@ -7,7 +7,7 @@ for r in rows:
     k=(r['profile'],r['case'])
     if r['case'] not in order: order.append(r['case'])
     last[k]=r
-profs=[p for p in ['linear','linear-single','gc','gc-single','gc-wtf16','gc-hoststr','host'] if any(k[0]==p for k in last)]
+profs=[p for p in ['linear','linear-index','linear-single','gc','gc-single','gc-wtf16','gc-hoststr','host'] if any(k[0]==p for k in last)]
 print('| case | '+' | '.join(profs)+' |')
 print('|---|'+'---:|'*len(profs))
 for c in order:

@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Request {}
 class Probe {
@@ -21,7 +21,7 @@ for (const m of [
 globalThis.Request = Request;
 globalThis.Probe = Probe;
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));
@@ -244,15 +244,15 @@ L.balanced(() => {
   const d = dv();
   assert.equal(d.getUint32(rp, true), 1);
   assert.equal(d.getUint32(rp + 12, true), 2);
-  assert.equal(L.ex["tw:table"].get(rx), reqs[0]);
-  assert.equal(L.ex["tw:table"].get(rx + 1), reqs[1]);
+  assert.equal(L.ex["test:table"].get(rx), reqs[0]);
+  assert.equal(L.ex["test:table"].get(rx + 1), reqs[1]);
   // The language reads it back as the same values.
   assert.deepEqual(call("Probe#rows(arr<(u32,str,Request)>)", [], rp, rx, rl), [4, 0, 0]);
   assert.deepEqual(p.seen.pop(), [[1, "a", reqs[0]], [2, "bc", reqs[1]]]);
   L.takeStr(d.getUint32(rp + 4, true), d.getUint32(rp + 8, true));
   L.takeStr(d.getUint32(rp + 16, true), d.getUint32(rp + 20, true));
   L.take(rp, rl, 12, 4);
-  L.ex["tw:table/free"](rx, 2);
+  L.ex["test:tfree"](rx, 2);
 });
 L.balanced(() => L.throwsType(() => call("Probe#rows(arr<(u32,str,Request)>)", [[1, "a", {}]], 0, 0, 0), /Request/));
 L.balanced(() => L.throwsType(() => call("Probe#rows(arr<(u32,str,Request)>)", [[1, "a"]], 0, 0, 0)));
@@ -262,8 +262,8 @@ L.balanced(() => {
   const r = new Request();
   const [rx, rl] = call("Probe#reqs(arr<Request>)", [r], 0, 0);
   assert.equal(rl, 1);
-  assert.equal(L.ex["tw:table"].get(rx), r);
-  L.ex["tw:table/free"](rx, 1);
+  assert.equal(L.ex["test:table"].get(rx), r);
+  L.ex["test:tfree"](rx, 1);
 });
 
 // arr<(bool, i53?, f64)>: packed with present flags, unaligned access.

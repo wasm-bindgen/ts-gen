@@ -59,9 +59,10 @@ function $message(e) {
 }
 
 // A memory and its externref table, as the glue reads and writes them.
-// The language's space allocates through its exports and registers each
-// allocation on the call's cleanup list; the scratch space is the
-// bridge's own, bump allocated and reset by the bridge module.
+// The language's space allocates memory through its exports and slots
+// through the bridge module, and registers each allocation on the call's
+// cleanup list; the scratch space is the bridge's own, bump allocated and
+// reset by the bridge module.
 class $Space {
   constructor(memory, table, wide) {
     this.memory = memory;
@@ -104,6 +105,10 @@ class $Scratch extends $Space {
     super(exports.memory, exports.table, false);
     this.hdr = exports.hdr.value >>> 2;
     this.i32_ = new Int32Array(0);
+    this.reserve = exports.sreserve;
+    // Where the stack has room to, below the table allocator's records;
+    // they only move up, so a stale limit is low, and safe.
+    this.limit = 0;
   }
 
   hp() {
@@ -130,8 +135,7 @@ class $Scratch extends $Space {
   alloc(size, align) {
     const p = (this.sp + align - 1) & -align;
     const end = p + size;
-    const have = this.u8().length;
-    if (end > have) this.memory.grow(Math.ceil((end - have) / 65536));
+    if (end > this.limit) this.limit = this.reserve(end) >>> 0;
     this.sp = end;
     return p;
   }
@@ -155,19 +159,13 @@ class $Scratch extends $Space {
   }
 }
 
-// The externref table's ranges, read from the globals its definer exports
-// (IR.md §14). The constants give languages that can't produce `undefined`
-// a slot to read it from.
-function $table(table, stack, constant, heap) {
-  if (!(0 < stack && stack <= constant && constant + 4 <= heap)) {
-    throw new Error(`invalid externref table bases ${stack}, ${constant}, ${heap}`);
-  }
-  if (table.length < heap) table.grow(heap - table.length);
-  table.set(constant, undefined);
-  table.set(constant + 1, null);
-  table.set(constant + 2, true);
-  table.set(constant + 3, false);
-  return { table, stack, constant, heap };
+// The table's constants (IR.md §14), which Wasm can't make: a language
+// that can't produce `undefined` reads it from its slot.
+function $constants(table, at) {
+  table.set(at, undefined);
+  table.set(at + 1, null);
+  table.set(at + 2, true);
+  table.set(at + 3, false);
 }
 
 // A language error as its JS error class (§15).
@@ -352,7 +350,6 @@ let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
-let $T = null;
 const $E = [];
 let $checkLive = () => {};
 function $live() {
@@ -528,8 +525,10 @@ export function instantiate(language, bridge, imports = {}) {
     },
   }).exports;
   $S = new $Scratch($B);
+  $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree },
     "tw:js/global": {
       "Api#fetch()": $f0,
       "Api#futures()": $B.f1,
@@ -545,7 +544,6 @@ export function instantiate(language, bridge, imports = {}) {
     },
   });
   $X = instance.exports;
-  $T = $table($X["tw:table"], $X["tw:table/stack_base"].value, $X["tw:table/const_base"].value, $X["tw:table/heap_base"].value);
   $E[0] = $X["app.run()"];
   $checkLive = () => {
     if (instance.exports["tw:terminated"].value !== 0) {
@@ -558,4 +556,7 @@ export function instantiate(language, bridge, imports = {}) {
 
 export function scratchUse() {
   return $S ? $S.mark() : null;
+}
+export function tableLive() {
+  return $B ? ($B.tlive ? $B.tlive() : 0) : null;
 }

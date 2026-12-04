@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 import { setNext } from "./host.mjs";
 
 class Present {}
@@ -6,7 +6,7 @@ let next;
 const ret = () => next;
 Object.assign(globalThis, { Present, absent: ret, maybe: ret, deep: ret, pick: ret, only: ret, present: ret, later: ret, laterPresent: ret });
 
-const { instantiate, take } = await import("./bridge.js");
+const { instantiate, take } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(
@@ -47,7 +47,7 @@ assert.throws(() => take(1), TypeError);
 // array's elements: absent-classes-host).
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const err = L.ex["tag:err"];
-const thrown = (re) => (e) => e instanceof WebAssembly.Exception && e.is(err) && re.test(e.getArg(err, 1));
+const thrown = (re) => (e) => e instanceof WebAssembly.Exception && e.is(err) && re.test(L.message(e, err));
 {
   let f = call("later()", Promise.resolve(o));
   await tick();

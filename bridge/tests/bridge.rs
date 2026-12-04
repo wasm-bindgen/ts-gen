@@ -21,7 +21,7 @@ use ts_gen_abi::ir::Ir;
 use ts_gen_abi::key::{Keys, Role};
 
 use ts_gen_abi::layout::{spill_name, Def, FuncType, Heap, Layouts, Storage, ValType};
-use ts_gen_abi::profile::{MemoryWidth, Profile, Results};
+use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text};
 
@@ -133,6 +133,19 @@ thread_local! {
     static RUNTIME: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
+fn is_ref(v: &ValType) -> bool {
+    matches!(v, ValType::Ref(r) if r.heap == Heap::Extern)
+}
+
+/// A reference of bridge type `v` out of the language's slot at `at`.
+fn take(v: &ValType, at: &str) -> String {
+    if matches!(v, ValType::Ref(r) if !r.nullable) {
+        format!(" (ref.as_non_null (call $ltake {at}))")
+    } else {
+        format!(" (call $ltake {at})")
+    }
+}
+
 /// The pass-through language module.
 fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> String {
     let libs = ts_gen_abi::resolve::libs_for(ir, libs).expect("libs");
@@ -148,8 +161,12 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
     // Under `results = single` the forwarders keep the full signature for
     // the JS test, popping the spilled slots after an import's slot 0 and
     // pushing them before an export returns slot 0.
+    let index = profile.refs == Refs::Index;
     if profile.results == Results::Single {
         for vt in protocol::SPILL_TYPES {
+            if index && vt == "externref" {
+                continue;
+            }
             let _ = writeln!(
                 imports,
                 "  (import \"tw:ret\" \"{vt}\" (func $ret_{vt} (result {vt})))"
@@ -171,7 +188,7 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
                    imports: &mut String,
                    funcs: &mut String| {
         let lc = lang(f);
-        let isig = types.borrow_mut().sig(&lc.ty);
+        let isig = types.borrow_mut().sig(&l.lang_ty(&lc.ty));
         let sig = types.borrow_mut().sig(f);
         let _ = writeln!(
             imports,
@@ -179,37 +196,94 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
             wat_str(module),
             wat_str(name)
         );
+        // Under `refs = index` (§13) a reference argument goes in a slot
+        // for the call, and a reference result comes out of the language's
+        // slot.
+        let mut locals = String::new();
         let mut body = String::new();
-        for i in 0..f.params.len() {
-            let _ = write!(body, " (local.get {i})");
+        let mut frees = String::new();
+        for (i, v) in f.params.iter().enumerate() {
+            if index && is_ref(v) {
+                let _ = write!(locals, " (local $s{i} i32)");
+                let _ = write!(body, " (local.tee $s{i} (call $lput (local.get {i})))");
+                let _ = write!(frees, " (call $tfree (local.get $s{i}) (i32.const 1))");
+            } else {
+                let _ = write!(body, " (local.get {i})");
+            }
         }
         let _ = write!(body, " (call $i{n})");
+        if index {
+            for (j, v) in lc.ty.results.iter().enumerate() {
+                let t = types.borrow_mut().ty(&l.lang_val(v));
+                let _ = write!(locals, " (local $r{j} {t})");
+            }
+            for j in (0..lc.ty.results.len()).rev() {
+                let _ = write!(body, " (local.set $r{j})");
+            }
+            for (j, v) in lc.ty.results.iter().enumerate() {
+                if is_ref(v) {
+                    body.push_str(&take(v, &format!("(local.get $r{j})")));
+                } else {
+                    let _ = write!(body, " (local.get $r{j})");
+                }
+            }
+        }
         for v in &lc.spill {
+            if index && is_ref(v) {
+                body.push_str(&take(v, "(call $ret_i32)"));
+                continue;
+            }
             let vt = spill_name(v).unwrap();
             let _ = write!(body, " (call $ret_{vt})");
             if matches!(v, ValType::Ref(r) if !r.nullable) {
                 body.push_str(" ref.as_non_null");
             }
         }
+        if !frees.is_empty() {
+            // The argument slots are freed on the way out, thrown or not.
+            let rs: Vec<String> = f.results.iter().map(|v| types.borrow_mut().ty(v)).collect();
+            let rs = if rs.is_empty() {
+                String::new()
+            } else {
+                format!(" (result {})", rs.join(" "))
+            };
+            locals.push_str(" (local $e exnref)");
+            body = format!(
+                " (block $done{rs} (local.set $e (block $h (result exnref) (try_table{rs} (catch_all_ref $h){body}) (br $done))){frees} (throw_ref (local.get $e))){frees}"
+            );
+        }
         let _ = writeln!(
             funcs,
-            "  (func (export {}){sig}{body})",
+            "  (func (export {}){sig}{locals}{body})",
             wat_str(&format!("call:{export}"))
         );
         if loops {
+            let lt = l.lang_ty(&lc.ty);
             let mut ps = String::from(" (param i32)");
             let mut args = String::new();
-            for (i, v) in lc.ty.params.iter().enumerate() {
+            for (i, v) in lt.params.iter().enumerate() {
                 let _ = write!(ps, " (param {})", types.borrow_mut().ty(v));
                 let _ = write!(args, " (local.get {})", i + 1);
             }
-            let mut drops = " drop".repeat(lc.ty.results.len());
+            // A slot result is freed, as the language owns it.
+            let mut drops = String::new();
+            for v in lc.ty.results.iter().rev() {
+                if index && is_ref(v) {
+                    drops.push_str(" (local.set $t) (call $tfree (local.get $t) (i32.const 1))");
+                } else {
+                    drops.push_str(" drop");
+                }
+            }
             for v in &lc.spill {
-                let _ = write!(drops, " (call $ret_{}) drop", spill_name(v).unwrap());
+                if index && is_ref(v) {
+                    drops.push_str(" (call $tfree (call $ret_i32) (i32.const 1))");
+                } else {
+                    let _ = write!(drops, " (call $ret_{}) drop", spill_name(v).unwrap());
+                }
             }
             let _ = writeln!(
                 funcs,
-                "  (func (export {}){ps} (local $i i32) (block $b (loop $l (br_if $b (i32.ge_u (local.get $i) (local.get 0))){args} (call $i{n}){drops} (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $l))))",
+                "  (func (export {}){ps} (local $i i32) (local $t i32) (block $b (loop $l (br_if $b (i32.ge_u (local.get $i) (local.get 0))){args} (call $i{n}){drops} (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $l))))",
                 wat_str(&format!("loop:{export}"))
             );
         }
@@ -220,18 +294,31 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
     let mut export = |key: &str, f: &FuncType, imports: &mut String, funcs: &mut String| {
         let lc = lang(f);
         let sig = types.borrow_mut().sig(f);
-        let esig = types.borrow_mut().sig(&lc.ty);
+        let esig = types.borrow_mut().sig(&l.lang_ty(&lc.ty));
         let _ = writeln!(
             imports,
             "  (import \"test:impl\" {} (func $x{x}{sig}))",
             wat_str(key)
         );
+        // Under `refs = index` the arguments' slots are the language's, and
+        // the results' the bridge's (§13).
         let mut body = String::new();
-        for i in 0..f.params.len() {
-            let _ = write!(body, " (local.get {i})");
+        for (i, v) in f.params.iter().enumerate() {
+            if index && is_ref(v) {
+                body.push_str(&take(v, &format!("(local.get {i})")));
+            } else {
+                let _ = write!(body, " (local.get {i})");
+            }
         }
         let _ = write!(body, " (call $x{x})");
-        if !lc.spill.is_empty() {
+        let put = |j: usize, v: &ValType| {
+            if index && is_ref(v) {
+                format!("(call $lput (local.get $r{j}))")
+            } else {
+                format!("(local.get $r{j})")
+            }
+        };
+        if !lc.spill.is_empty() || index {
             let mut locals = String::new();
             for (j, v) in f.results.iter().enumerate() {
                 let t = types.borrow_mut().ty(v);
@@ -240,11 +327,18 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
             for j in (0..f.results.len()).rev() {
                 let _ = write!(body, " (local.set $r{j})");
             }
+            let direct = lc.ty.results.len();
             for (j, v) in lc.spill.iter().enumerate() {
-                let vt = spill_name(v).unwrap();
-                let _ = write!(body, " (call $push_{vt} (local.get $r{}))", j + 1);
+                let vt = if index && is_ref(v) {
+                    "i32"
+                } else {
+                    spill_name(v).unwrap()
+                };
+                let _ = write!(body, " (call $push_{vt} {})", put(j + direct, v));
             }
-            body.push_str(" (local.get $r0)");
+            for (j, v) in f.results.iter().enumerate().take(direct) {
+                let _ = write!(body, " {}", put(j, v));
+            }
             body = format!("{locals}{body}");
         }
         let _ = writeln!(funcs, "  (func (export {}){esig}{body})", wat_str(key));
@@ -423,10 +517,10 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
                     _ => panic!("{name}"),
                 };
                 let params = l.tag(&p, &cx).unwrap();
-                let sig = types.borrow_mut().sig(&FuncType {
+                let sig = types.borrow_mut().sig(&l.lang_ty(&FuncType {
                     params,
                     results: Vec::new(),
-                });
+                }));
                 let t = tags.len();
                 tags.push(());
                 let _ = writeln!(
@@ -484,32 +578,11 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
         .unwrap_or_else(|| std::fs::read_to_string(root().join("runtime.wat")).unwrap())
         .replace("{P}", p)
         .replace("{MEM}", mem);
-    for name in [
-        protocol::MEMORY,
-        protocol::TABLE,
-        protocol::REALLOC,
-        protocol::FREE,
-        protocol::TABLE_ALLOC,
-        protocol::TABLE_FREE,
-        protocol::TABLE_STACK_BASE,
-        protocol::TABLE_CONST_BASE,
-        protocol::TABLE_HEAP_BASE,
-    ] {
+    for name in [protocol::MEMORY, protocol::REALLOC, protocol::FREE] {
         runtime = runtime.replace(
             &format!("(export {})", wat_str(name)),
             &format!("(export {})", wat_str(profile.name(name))),
         );
-    }
-    if profile.results == Results::Single {
-        // The bridge defines the table for its spill.
-        runtime = runtime.replace("(table $tab (export \"tw:table\")", "(table $tab");
-        for g in [
-            protocol::TABLE_STACK_BASE,
-            protocol::TABLE_CONST_BASE,
-            protocol::TABLE_HEAP_BASE,
-        ] {
-            runtime = runtime.replace(&format!("(global (export {})", wat_str(g)), "(global");
-        }
     }
     if profile.termination_flag {
         // With a memory, the address of a state byte below the allocator's
@@ -536,6 +609,9 @@ fn passthrough(ir: &Ir, libs: &[Ir], profile: &Profile, protocol: &str) -> Strin
             "    (extern.convert_any (ref.i31 (local.get 0))))\n",
             "  (func (export \"test:struct\") (result anyref) (struct.new $probe (i32.const 0)))\n",
         ));
+    }
+    if index {
+        runtime.push_str("  (global (export \"test:index\") i32 (i32.const 1))\n");
     }
     let decls = types.borrow_mut().decls();
     format!("(module\n{decls}{tag_imports}{imports}{runtime}{funcs}{tag_exports})\n")
@@ -677,8 +753,33 @@ fn fixture(name: &str) {
         }
     }
     std::fs::copy(root().join("harness.mjs"), out.join("harness.mjs")).unwrap();
-    std::fs::write(out.join("bridge.js"), &bridge.js).unwrap();
-    std::fs::write(out.join("bridge.wasm"), &bridge.wasm).unwrap();
+    // Introspected, the glue exports the bridge module's instance too.
+    let js = match read("introspect") {
+        Some(_) => bridge.js.replace("let $B = null;", "export let $B = null;"),
+        None => bridge.js.clone(),
+    };
+    std::fs::write(out.join("bridge.js"), &js).unwrap();
+    let wasm = match read("introspect") {
+        Some(_) => wat::parse_str(
+            bridge
+                .wat
+                .replace(
+                    "(global $rb (mut i32)",
+                    "(global $rb (export \"test:rb\") (mut i32)",
+                )
+                .replace(
+                    "(global $qhead (mut i32)",
+                    "(global $qhead (export \"test:qhead\") (mut i32)",
+                )
+                .replace(
+                    "(global $mask (mut i32)",
+                    "(global $mask (export \"test:mask\") (mut i32)",
+                ),
+        )
+        .unwrap(),
+        None => bridge.wasm.clone(),
+    };
+    std::fs::write(out.join("bridge.wasm"), &wasm).unwrap();
     std::fs::write(out.join("lang.wasm"), &lang).unwrap();
     let flags = read("node").unwrap_or_default();
     let run = Command::new(&node)
@@ -760,6 +861,28 @@ fixtures! {
     never => "never",
     constructor_values => "constructor-values",
     unit => "unit",
+    table_alloc => "table-alloc",
+    index_spill => "index-spill",
+    single_sequences => "single-sequences",
+    table_model => "table-model",
+    table_scratch => "table-scratch",
+    index_jspi => "index-jspi",
+    index_legacy => "index-legacy",
+    index_classes => "index-classes",
+    index_sequences => "index-sequences",
+    index_enums => "index-enums",
+    index_errors => "index-errors",
+    index_boxes => "index-boxes",
+    index_async => "index-async",
+    index_handles => "index-handles",
+    index_generics => "index-generics",
+    index_unions => "index-unions",
+    index_nullability => "index-nullability",
+    index_memory64 => "index-memory64",
+    index_callbacks => "index-callbacks",
+    index_single => "index-single",
+    index_single_async => "index-single-async",
+    index_unchecked => "index-unchecked",
     shared_views => "shared-views",
     nullability => "nullability",
     symbols => "symbols",
@@ -866,7 +989,7 @@ fn suspend_needs_jspi() {
     let ir = text::parse("ir 1;\nclass C { f(): u32; }").unwrap();
     let err = |name: &str, ty: &str, p: &str| {
         let lang = wat::parse_str(format!(
-            "(module (import \"tw:future\" \"{name}\" (func {ty})) (memory (export \"memory\") 1) (table (export \"tw:table\") 132 externref) (global (export \"tw:table/stack_base\") i32 (i32.const 1)) (global (export \"tw:table/const_base\") i32 (i32.const 128)) (global (export \"tw:table/heap_base\") i32 (i32.const 132)) (func (export \"tw:table/alloc\") (param i32) (result i32) unreachable) (func (export \"tw:table/free\") (param i32 i32)))"
+            "(module (import \"tw:future\" \"{name}\" (func {ty})) (memory (export \"memory\") 1))"
         ))
         .unwrap();
         match ts_gen_bridge::generate(&ir, &Profile::parse(p).unwrap(), &lang) {
@@ -886,35 +1009,57 @@ fn suspend_needs_jspi() {
     assert_eq!(err("suspend_list", race, "jspi = on"), "");
 }
 
+/// The bridge defines `tw:table` (§14): the language imports it, and an
+/// export left over from when it was the language's is an error.
 #[test]
-fn table_needs_its_bases() {
+fn the_table_is_the_bridges() {
     let ir = text::parse("ir 1;\nclass C { f(): u32; }").unwrap();
-    let lang = |globals: &str| {
-        wat::parse_str(format!(
-            "(module (import \"tw:js/global\" \"C#f()\" (func (param externref) (result i32))) (table (export \"tw:table\") 132 externref) {globals})"
-        ))
-        .unwrap()
+    let f = "(import \"tw:js/global\" \"C#f()\" (func (param externref) (result i32)))";
+    let err = |module: &str| {
+        let lang = wat::parse_str(format!("(module {f} {module})")).unwrap();
+        match ts_gen_bridge::generate(&ir, &Profile::all_linear(), &lang) {
+            Ok(_) => String::new(),
+            Err(e) => e.to_string(),
+        }
     };
-    let p = Profile::all_linear();
-    let err = |g: &str| match ts_gen_bridge::generate(&ir, &p, &lang(g)) {
-        Ok(_) => String::new(),
-        Err(e) => e.to_string(),
-    };
-    let bases = |heap: &str| {
-        format!(
-            "(global (export \"tw:table/stack_base\") i32 (i32.const 1)) (global (export \"tw:table/const_base\") i32 (i32.const 128)) {heap}"
-        )
-    };
-    assert!(err("").contains("an exported immutable `i32` global `tw:table/stack_base`"));
-    assert!(err(&bases(
-        "(global (export \"tw:table/heap_base\") (mut i32) (i32.const 132))"
-    ))
-    .contains("an exported immutable `i32` global `tw:table/heap_base`"));
-    assert_eq!(
-        err(&bases(
-            "(global (export \"tw:table/heap_base\") i32 (i32.const 132))"
-        )),
-        ""
+    let imports = "(import \"tw:table\" \"table\" (table 132 externref)) (import \"tw:table\" \"heap_base\" (global i32)) (import \"tw:table\" \"alloc\" (func (param i32) (result i32))) (import \"tw:table\" \"free\" (func (param i32 i32)))";
+    assert_eq!(err(imports), "");
+    assert!(err("(import \"tw:table\" \"table\" (table 133 externref))")
+        .contains("the table starts at 132 slots"));
+    assert!(err("(import \"tw:table\" \"table\" (table 1 funcref))")
+        .contains("the table holds `externref`"));
+    assert!(
+        err("(import \"tw:table\" \"heap_base\" (global (mut i32)))")
+            .contains("a base is an immutable `i32` global")
+    );
+    assert!(err("(import \"tw:table\" \"alloc\" (func (param i32)))")
+        .contains("the language declares (), the layout is (i32)"));
+    assert!(err("(import \"tw:table\" \"grow\" (func))").contains("not a table operation"));
+    // The live count is the glue's diagnostic, not the language's.
+    assert!(
+        err("(import \"tw:table\" \"live\" (func (result i32)))").contains("not a table operation")
+    );
+    assert!(
+        err("(import \"tw:table\" \"table\" (table 132 1000 externref))")
+            .contains("can't declare one")
+    );
+    for old in [
+        "(table (export \"tw:table\") 132 externref)",
+        "(func (export \"tw:table/alloc\") (param i32) (result i32) unreachable)",
+        "(global (export \"tw:table/heap_base\") i32 (i32.const 132))",
+    ] {
+        assert!(
+            err(old).contains("the bridge defines `tw:table`"),
+            "{}",
+            err(old)
+        );
+    }
+    let renamed = Profile::parse("rename.tw:table/alloc = __talloc").unwrap_err();
+    assert!(
+        renamed
+            .to_string()
+            .contains("the bridge defines `tw:table`"),
+        "{renamed}"
     );
 }
 
@@ -960,7 +1105,6 @@ fn exports_need_their_conversions() {
         }
     };
     let memory = "(memory (export \"memory\") 1) (func (export \"tw:realloc\") (param i32 i32 i32 i32) (result i32) i32.const 0) (func (export \"tw:free\") (param i32 i32 i32))";
-    let table = "(table (export \"tw:table\") 132 externref) (func (export \"tw:table/alloc\") (result i32) i32.const 0) (func (export \"tw:table/free\") (param i32)) (global (export \"tw:table/stack_base\") i32 (i32.const 1)) (global (export \"tw:table/const_base\") i32 (i32.const 128)) (global (export \"tw:table/heap_base\") i32 (i32.const 132))";
     let len = |m: &str| {
         err(
             "len(s: str): u32;",
@@ -981,12 +1125,8 @@ fn exports_need_their_conversions() {
             &format!("(func (export \"util.count(arr<C>)\") (param i32 i32) (result i32) i32.const 0) {m}"),
         )
     };
-    assert!(
-        count(memory).contains("it must export `tw:table` (Table)"),
-        "{}",
-        count(memory)
-    );
-    assert_eq!(count(&format!("{memory} {table}")), "");
+    // The bridge's `tw:table` holds the elements' references.
+    assert_eq!(count(memory), "");
 }
 
 #[test]
@@ -1017,8 +1157,27 @@ fn spill_and_js_throws_need_their_settings() {
     };
     assert_eq!(err("all-host\nresults = single", &f("i32")), "");
     assert!(err("all-host\nresults = single", &f("i32 externref")).contains("C#f()"));
-    let table = "(table (export \"tw:table\") 132 externref) (global (export \"tw:table/stack_base\") i32 (i32.const 1)) (global (export \"tw:table/const_base\") i32 (i32.const 128)) (global (export \"tw:table/heap_base\") i32 (i32.const 132))";
-    assert!(err("all-host\nresults = single", table).contains("the language must not export one"));
+    let index = "(import \"tw:ret\" \"externref\" (func (result externref)))";
+    assert!(err("results = single\nrefs = index", index)
+        .contains("a spilled reference is an `i32` slot"));
+    // Under `refs = index` a spilled reference is a number, so the two
+    // share the numbers' room.
+    let many = format!(
+        "ir 1;\nclass Request {{}}\nclass C {{ many(): ({}Request); }}",
+        "u32, ".repeat(65)
+    );
+    let ir = text::parse(&many).unwrap();
+    let gen = |profile: &str| {
+        let p = Profile::parse(profile).unwrap();
+        let lang = wat::parse_str(passthrough(&ir, &[], &p, "")).unwrap();
+        ts_gen_bridge::generate(&ir, &p, &lang)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    };
+    assert_eq!(gen("all-linear\nresults = single"), Ok(()));
+    assert!(gen("all-linear\nresults = single\nrefs = index")
+        .unwrap_err()
+        .contains("65 numbers overflow the spill"));
 }
 
 #[test]
@@ -1030,7 +1189,7 @@ fn factory_keeps_its_own_fields() {
         let opts = ts_gen_bridge::Options { factory: true };
         ts_gen_bridge::generate_opts(&ir, &[], &p, &lang, opts).map(|b| b.js)
     };
-    for name in ["instantiate", "scratchUse"] {
+    for name in ["instantiate", "scratchUse", "tableLive"] {
         let e = gen(&format!("ir 1;\nexport {name}(): u32;\n")).unwrap_err();
         assert!(
             e.to_string()

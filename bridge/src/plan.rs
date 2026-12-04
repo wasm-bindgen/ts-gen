@@ -9,7 +9,7 @@ use ts_gen_abi::key::{Keyed, Role};
 use ts_gen_abi::layout::{
     EnumLayout, Flow, FuncType, Kind, LangCore, Layouts, Repr, Signature, ValType,
 };
-use ts_gen_abi::profile::{Results, Throws};
+use ts_gen_abi::profile::{Refs, Results, Throws};
 use ts_gen_abi::protocol;
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::text;
@@ -185,6 +185,10 @@ impl<'a> Plan<'a> {
             if let ImportKind::Unreadable(e) = &i.kind {
                 return Err(Error::Import(format!("{}: {e}", what())));
             }
+            if i.module == protocol::TABLE {
+                table_import(l, &i.name, &i.kind, &what)?;
+                continue;
+            }
             if let ImportKind::Tag(ty) = &i.kind {
                 if p.throws == Throws::Js {
                     return Err(Error::Import(format!(
@@ -198,6 +202,7 @@ impl<'a> Plan<'a> {
                 let path = type_path(&i.name, &what)?;
                 let layout = l.enum_of(&path, &Context::default(), Flow::ToLang)?;
                 let want = l.tag(&path, &Context::default())?;
+                let want: Vec<ValType> = want.iter().map(|v| l.lang_val(v)).collect();
                 check(&what(), &ty.params, &want)?;
                 plan.tags.push(Tag {
                     module: i.module.clone(),
@@ -363,6 +368,12 @@ impl<'a> Plan<'a> {
                         what()
                     )));
                 }
+                if p.refs == Refs::Index && i.name.ends_with("externref") {
+                    return Err(Error::Import(format!(
+                        "{}: under `refs = index` a spilled reference is an `i32` slot",
+                        what()
+                    )));
+                }
                 let (push, vt) = match i.name.strip_prefix(protocol::RET_PUSH) {
                     Some(vt) => (true, vt),
                     None => (false, i.name.as_str()),
@@ -472,8 +483,9 @@ impl<'a> Plan<'a> {
             } else {
                 l.lang_core(&want)?
             };
-            check(&what(), &ty.params, &core.ty.params)?;
-            check(&what(), &ty.results, &core.ty.results)?;
+            let lang = l.lang_ty(&core.ty);
+            check(&what(), &ty.params, &lang.params)?;
+            check(&what(), &ty.results, &lang.results)?;
             plan.funcs.push(Func {
                 module: i.module.clone(),
                 name: i.name.clone(),
@@ -483,6 +495,60 @@ impl<'a> Plan<'a> {
             });
         }
         Ok(plan)
+    }
+}
+
+/// An import of the bridge's `tw:table` (§14): the table, a base, or the
+/// allocator, which `instantiate` always provides.
+fn table_import(
+    l: &Layouts<'_>,
+    name: &str,
+    kind: &ImportKind,
+    what: &dyn Fn() -> String,
+) -> Result<()> {
+    let bad = |m: &str| Err(Error::Import(format!("{}: {m}", what())));
+    match (name, kind) {
+        (
+            protocol::TABLE_TABLE,
+            ImportKind::Table {
+                externref,
+                initial,
+                maximum,
+            },
+        ) => {
+            if !externref {
+                return bad("the table holds `externref`");
+            }
+            if maximum.is_some() {
+                return bad(
+                    "the bridge's table grows without a maximum, so the import can't declare one",
+                );
+            }
+            if *initial > u64::from(protocol::DEFAULT_HEAP_BASE) {
+                return bad(&format!(
+                    "the table starts at {} slots, so it can't require more",
+                    protocol::DEFAULT_HEAP_BASE
+                ));
+            }
+            Ok(())
+        }
+        (
+            protocol::TABLE_STACK_BASE | protocol::TABLE_CONST_BASE | protocol::TABLE_HEAP_BASE,
+            ImportKind::Global(t, mutable),
+        ) => {
+            if *t != wasmparser::ValType::I32 || *mutable {
+                return bad("a base is an immutable `i32` global");
+            }
+            Ok(())
+        }
+        (_, ImportKind::Func(ty)) => match l.fixed_op(Some(protocol::TABLE), name) {
+            Some(want) => {
+                check(&what(), &ty.params, &want.params)?;
+                check(&what(), &ty.results, &want.results)
+            }
+            None => bad("not a table operation"),
+        },
+        _ => bad("not in `tw:table`"),
     }
 }
 

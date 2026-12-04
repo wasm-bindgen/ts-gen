@@ -1,4 +1,4 @@
-import { assert } from "./harness.mjs";
+import { assert, bridge } from "./harness.mjs";
 
 class Api {
   fetch() {
@@ -10,7 +10,7 @@ class Api {
 }
 globalThis.Api = Api;
 
-const { instantiate, app, scratchUse } = await import("./bridge.js");
+const { instantiate, app, scratchUse } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const tick = () => new Promise((r) => setTimeout(r, 0));

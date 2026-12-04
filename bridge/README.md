@@ -83,11 +83,12 @@ b.instantiate(language, bridge, imports);
 b.util.add(1, 2);
 ```
 
-Two diagnostics are exported for tests:
+Diagnostics are exported for tests:
 
 * `scratchUse()` returns the bridge scratch stack pointers, which are back at
   their base between calls.
 * `spillEmpty()` is true when the `results = single` spill is empty.
+* `tableLive()` counts the externref table's live slots (IR.md §14).
 
 ## Runtime requirements
 

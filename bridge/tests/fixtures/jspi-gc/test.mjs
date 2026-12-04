@@ -1,4 +1,4 @@
-import { assert } from "./harness.mjs";
+import { assert, bridge } from "./harness.mjs";
 
 class Api {
   constructor() {
@@ -20,7 +20,7 @@ class Api {
 }
 globalThis.Api = Api;
 
-const { instantiate, app, scratchUse, spillEmpty } = await import("./bridge.js");
+const { instantiate, app, scratchUse, spillEmpty } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 instantiate(compile("lang.wasm"), compile("bridge.wasm"));

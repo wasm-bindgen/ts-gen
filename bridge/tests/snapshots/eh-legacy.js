@@ -52,9 +52,10 @@ function $message(e) {
 }
 
 // A memory and its externref table, as the glue reads and writes them.
-// The language's space allocates through its exports and registers each
-// allocation on the call's cleanup list; the scratch space is the
-// bridge's own, bump allocated and reset by the bridge module.
+// The language's space allocates memory through its exports and slots
+// through the bridge module, and registers each allocation on the call's
+// cleanup list; the scratch space is the bridge's own, bump allocated and
+// reset by the bridge module.
 class $Space {
   constructor(memory, table, wide) {
     this.memory = memory;
@@ -97,6 +98,10 @@ class $Scratch extends $Space {
     super(exports.memory, exports.table, false);
     this.hdr = exports.hdr.value >>> 2;
     this.i32_ = new Int32Array(0);
+    this.reserve = exports.sreserve;
+    // Where the stack has room to, below the table allocator's records;
+    // they only move up, so a stale limit is low, and safe.
+    this.limit = 0;
   }
 
   hp() {
@@ -123,8 +128,7 @@ class $Scratch extends $Space {
   alloc(size, align) {
     const p = (this.sp + align - 1) & -align;
     const end = p + size;
-    const have = this.u8().length;
-    if (end > have) this.memory.grow(Math.ceil((end - have) / 65536));
+    if (end > this.limit) this.limit = this.reserve(end) >>> 0;
     this.sp = end;
     return p;
   }
@@ -146,6 +150,15 @@ class $Scratch extends $Space {
     this.sp = m[0];
     this.tsp = m[1];
   }
+}
+
+// The table's constants (IR.md §14), which Wasm can't make: a language
+// that can't produce `undefined` reads it from its slot.
+function $constants(table, at) {
+  table.set(at, undefined);
+  table.set(at + 1, null);
+  table.set(at + 2, true);
+  table.set(at + 3, false);
 }
 
 // A language error as its JS error class (§15).
@@ -280,7 +293,6 @@ let $L = null;
 let $S = null;
 let $B = null;
 let $X = null;
-let $T = null;
 const $E = [];
 
 // tag:KvError
@@ -353,8 +365,10 @@ export function instantiate(language, bridge, imports = {}) {
     "tw:glue": { g2: $f2, g3: $f3 },
   }).exports;
   $S = new $Scratch($B);
+  $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base },
     "tw:js/global": {
       "Kv#get(Str)": $f0,
       "Kv#raw(Str)": $f1,
@@ -371,4 +385,7 @@ export function instantiate(language, bridge, imports = {}) {
 
 export function scratchUse() {
   return $S ? $S.mark() : null;
+}
+export function tableLive() {
+  return $B ? ($B.tlive ? $B.tlive() : 0) : null;
 }

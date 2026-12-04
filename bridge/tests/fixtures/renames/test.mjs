@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Request {}
 class Probe {
@@ -11,10 +11,10 @@ class Probe {
 }
 Object.assign(globalThis, { Request, Probe });
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
-const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")), { memory: "mem", "tw:free": "__free", "tw:table": "__table", "tw:table/const_base": "__const_base" });
+const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")), { memory: "mem", "tw:free": "__free" });
 assert.equal(L.ex.memory, undefined);
 const p = new Probe();
 
@@ -23,8 +23,8 @@ L.balanced(() => assert.equal(L.takeStr(...L.call("Probe#str(str)", p, ...L.str(
 L.balanced(() => {
   const [base, len] = L.call("Probe#reqs(arr<Request>)", p, 0, 0);
   assert.equal(len, 1);
-  assert.ok(L.ex.__table.get(base) instanceof Request);
-  L.ex.__tfree(base, 1);
+  assert.ok(L.ex["test:table"].get(base) instanceof Request);
+  L.ex["test:tfree"](base, 1);
 });
 
 console.log("ok");

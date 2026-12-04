@@ -17,6 +17,14 @@ use crate::{Error, Result};
 pub enum ImportKind {
     Func(FuncType),
     Tag(FuncType),
+    /// A table: whether its elements are `externref`, and its limits.
+    Table {
+        externref: bool,
+        initial: u64,
+        maximum: Option<u64>,
+    },
+    /// A global: its value type and mutability.
+    Global(wasmparser::ValType, bool),
     /// A function or tag whose type the ABI can't name: an error only if
     /// the import is the bridge's, since the embedder's may use any type.
     Unreadable(String),
@@ -109,6 +117,12 @@ impl Module {
             let kind = match ty {
                 TypeRef::Func(t) | TypeRef::FuncExact(t) => read(t, ImportKind::Func),
                 TypeRef::Tag(t) => read(t.func_type_idx, ImportKind::Tag),
+                TypeRef::Table(t) => ImportKind::Table {
+                    externref: t.element_type == wasmparser::RefType::EXTERNREF && !t.table64,
+                    initial: t.initial,
+                    maximum: t.maximum,
+                },
+                TypeRef::Global(g) => ImportKind::Global(g.content_type, g.mutable),
                 _ => ImportKind::Other,
             };
             m.imports.push(Import { module, name, kind });

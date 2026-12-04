@@ -22,11 +22,11 @@ use std::fmt::{self, Write};
 
 use ts_gen_abi::ir::Ir;
 use ts_gen_abi::layout::Layouts;
-use ts_gen_abi::profile::{MemoryWidth, Profile, Results, Throws};
+use ts_gen_abi::profile::{MemoryWidth, Profile, Refs, Results, Throws};
 use ts_gen_abi::protocol;
 
 use form::Forms;
-use js::{js_str, prop, Body, Glue};
+use js::{js_str, prop, Glue};
 use plan::Plan;
 
 #[derive(Debug)]
@@ -88,7 +88,7 @@ pub struct Options {
     /// The ESM module holds one bridge, so it instantiates one language
     /// instance. With `factory` it exports `createBridge()` instead, which
     /// returns a new bridge each call: an object with `instantiate`,
-    /// `scratchUse` and the exports, over its own state. A host running
+    /// `scratchUse`, `tableLive` and the exports, over its own state. A host running
     /// several instances of the language (a pool) makes one per instance.
     /// An export can't take one of the bridge's own field names.
     pub factory: bool,
@@ -140,6 +140,7 @@ pub fn generate_opts(
     let mut funcs = Vec::new();
     let mut imports: Vec<(String, String, String)> = Vec::new();
     let mut glue_imports: Vec<String> = Vec::new();
+    let index = profile.refs == Refs::Index;
     for (i, func) in plan.funcs.iter().enumerate() {
         if let plan::Op::RetPop(vt) | plan::Op::RetPush(vt) = &func.op {
             let op = if matches!(func.op, plan::Op::RetPush(_)) {
@@ -155,6 +156,16 @@ pub fn generate_opts(
             continue;
         }
         if let plan::Op::Constant(c) = &func.op {
+            if index {
+                // The constants' static slots (§14).
+                let name = c.trim_start_matches(protocol::PREFIX);
+                imports.push((
+                    func.module.clone(),
+                    func.name.clone(),
+                    format!("$B.{name}_slot"),
+                ));
+                continue;
+            }
             let name = w.constant(c);
             let value = match *c {
                 protocol::TRUE => "true",
@@ -168,7 +179,9 @@ pub fn generate_opts(
             imports.push((func.module.clone(), func.name.clone(), format!("$B.{name}")));
             continue;
         }
-        spill_fits(&func.core.spill, &|| js_comment(&func.module, &func.name))?;
+        spill_fits(&func.core.spill, index, &|| {
+            js_comment(&func.module, &func.name)
+        })?;
         let name = format!("$f{i}");
         let gc = func
             .sig
@@ -236,7 +249,7 @@ pub fn generate_opts(
                 ps.join(", ")
             );
             for (j, v) in func.core.spill.iter().enumerate() {
-                let vt = ts_gen_abi::layout::spill_name(v).expect("a spill type");
+                let vt = spill_js(profile, v);
                 let _ = writeln!(body, "  $B.push_{vt}(r[{}]);", j + 1);
             }
             body.push_str("  return r[0];\n}");
@@ -244,6 +257,22 @@ pub fn generate_opts(
             format!("{name}$s")
         } else {
             name.clone()
+        };
+        // Under `refs = index` the language reaches it through slots (§13).
+        let has_ref = |vs: &[ts_gen_abi::layout::ValType]| vs.iter().any(|v| l.lang_val(v) != *v);
+        let value = if index && (has_ref(&func.core.ty.params) || has_ref(&func.core.ty.results)) {
+            let export = format!("ix{i}");
+            match value.strip_prefix("$B.") {
+                Some(inner) => w.index_import(&export, inner, false, &func.core.ty),
+                None => {
+                    let glue = format!("ig{i}");
+                    w.index_import(&export, &glue, true, &func.core.ty);
+                    glue_imports.push(format!("{glue}: {value}"));
+                }
+            }
+            format!("$B.{export}")
+        } else {
+            value
         };
         imports.push((func.module.clone(), func.name.clone(), value));
     }
@@ -266,14 +295,25 @@ pub fn generate_opts(
             .chain(&sig.results)
             .any(|p| f.has_gc(&p.repr));
         let lang = l.lang_core(&sig.core())?;
-        let mut slot = if gc { Some(w.entry(sig)?) } else { None };
-        spill_fits(&lang.spill, &|| format!("the export `{key}`"))?;
+        let promising = entry::promising(&l, sig);
+        // Under `refs = index`, JS reaches it through `x{slot}` (§13).
+        let indexed = index && (l.lang_ty(&lang.ty) != lang.ty || promising);
+        let mut slot = if gc {
+            Some(w.entry(sig)?)
+        } else if indexed {
+            let n = w.entry_slot(&l.lang_ty(&lang.ty));
+            w.index_entry(n, &lang.ty);
+            Some(n)
+        } else {
+            None
+        };
+        spill_fits(&lang.spill, index, &|| format!("the export `{key}`"))?;
         let pending = profile.throws == Throws::Js && sig.throws.is_some();
         // A GC entry drains the spill in the bridge module.
         let takes = if gc { Vec::new() } else { lang.spill };
         // Under JSPI an entry returning a future may suspend, through a
         // root in the bridge module (§16).
-        let root = if entry::promising(&l, sig) {
+        let root = if promising {
             let n = *slot.get_or_insert_with(|| w.entry_slot(&lang.ty));
             Some(w.root(sig, gc.then_some(n), n)?)
         } else {
@@ -283,6 +323,7 @@ pub fn generate_opts(
             key: key.clone(),
             slot,
             gc,
+            indexed,
             takes,
             pending,
             root,
@@ -328,6 +369,12 @@ pub fn generate_opts(
     check_exports(&l, &f, &plan, &g, &m)?;
 
     w.allocn = g.allocn;
+    let lang_allocs = m.imports.iter().any(|i| {
+        i.module == protocol::TABLE
+            && (i.name == protocol::TABLE_ALLOC || i.name == protocol::TABLE_FREE)
+    });
+    w.table_alloc = index || g.talloc || lang_allocs;
+    let table_alloc = w.table_alloc;
     let js_string = w.js_string;
     let wat_src = w.finish();
     let debug = |e: String| {
@@ -350,7 +397,7 @@ pub fn generate_opts(
     let runtime_at = js.len();
     let _ = writeln!(
         js,
-        "let $L = null;\nlet $S = null;\nlet $B = null;\nlet $X = null;\nlet $T = null;\nconst $E = [];"
+        "let $L = null;\nlet $S = null;\nlet $B = null;\nlet $X = null;\nconst $E = [];"
     );
     if profile.throws == Throws::Js {
         let _ = writeln!(js, "let $pending = null;");
@@ -403,10 +450,15 @@ pub fn generate_opts(
     for i in 0..g.classes.len() {
         let _ = writeln!(js, "let $cls{i} = null;");
     }
+    let message = if profile.refs == Refs::Index {
+        "i32"
+    } else {
+        "externref"
+    };
     for (path, v, _) in &g.tags {
         let _ = writeln!(
             js,
-            "// tag:{path}\nconst {v} = new WebAssembly.Tag({{ parameters: [\"i32\", \"externref\"] }});"
+            "// tag:{path}\nconst {v} = new WebAssembly.Tag({{ parameters: [\"i32\", \"{message}\"] }});"
         );
     }
     for h in &g.helpers {
@@ -423,32 +475,16 @@ pub fn generate_opts(
         js.push_str(&entry::export_list(&esm));
     }
     js.push('\n');
-    let lang_table = m.exports(
-        profile.name(protocol::TABLE),
-        wasmparser::ExternalKind::Table,
-    );
-    if profile.results == Results::Single && lang_table {
-        return Err(Error::Module(format!(
-            "under `results = single` the bridge defines `{}` for its spill, so the language must not export one",
-            profile.name(protocol::TABLE)
-        )));
-    }
     let export = if opts.factory { "" } else { "export " };
     js.push_str(export);
     js.push_str(&instantiate(
         profile,
-        if lang_table {
-            Some("$X")
-        } else if profile.results == Results::Single {
-            Some("$B")
-        } else {
-            None
-        },
         &imports,
         &glue_imports,
         &entries,
         &g.classes,
         js_string,
+        table_alloc,
     ));
     // Diagnostics: the scratch bump pointers, which every call restores.
     let _ = writeln!(
@@ -461,10 +497,19 @@ pub fn generate_opts(
             "{export}function spillEmpty() {{\n  return $B ? $B.spill_empty() === 1 : null;\n}}"
         );
     }
+    // The live slots of the table's allocator (§14), for leak tests.
+    let _ = writeln!(
+        js,
+        "{export}function tableLive() {{\n  return $B ? ($B.tlive ? $B.tlive() : 0) : null;\n}}"
+    );
     let runtime = runtime::used(&js[runtime_at..]);
     js.insert_str(runtime_at, &format!("{runtime}\n"));
     if opts.factory {
-        let mut fields = vec!["instantiate".to_string(), "scratchUse".to_string()];
+        let mut fields = vec![
+            "instantiate".to_string(),
+            "scratchUse".to_string(),
+            "tableLive".to_string(),
+        ];
         if profile.results == Results::Single {
             fields.push("spillEmpty".into());
         }
@@ -541,11 +586,10 @@ fn check_exports(
     use wasmparser::ExternalKind as K;
     let p = l.profile;
     let mut memory = false;
-    let mut table = false;
     let sigs = plan.funcs.iter().map(|func| &func.sig);
     for sig in sigs.chain(g.entries.iter().map(|(_, sig)| sig)) {
         for pos in sig.params.iter().chain(&sig.results) {
-            uses(f, &pos.repr, &mut memory, &mut table)?;
+            uses(f, &pos.repr, &mut memory)?;
         }
     }
     let mut need = Vec::new();
@@ -554,24 +598,20 @@ fn check_exports(
         need.push((p.name(protocol::REALLOC), K::Func));
         need.push((p.name(protocol::FREE), K::Func));
     }
-    if table {
-        need.push((p.name(protocol::TABLE), K::Table));
-        need.push((p.name(protocol::TABLE_ALLOC), K::Func));
-        need.push((p.name(protocol::TABLE_FREE), K::Func));
-    }
     for (name, kind) in need {
         if !m.exports(name, kind) {
             return Err(Error::Module(format!("it must export `{name}` ({kind:?})")));
         }
     }
-    if m.exports(p.name(protocol::TABLE), K::Table) {
-        for g in table_bases(p) {
-            if m.global(g) != Some((wasmparser::ValType::I32, false)) {
-                return Err(Error::Module(format!(
-                    "the table needs an exported immutable `i32` global `{g}`"
-                )));
-            }
-        }
+    // The table and its allocator were once the language's.
+    if let Some((name, _, _)) = m
+        .exports
+        .iter()
+        .find(|(n, _, _)| n == protocol::TABLE || n.starts_with(protocol::TABLE_GROUP))
+    {
+        return Err(Error::Module(format!(
+            "it exports `{name}`, but the bridge defines `tw:table`, its bases and its allocator, which the language imports from `tw:table` (IR.md §14)"
+        )));
     }
     if p.termination_flag {
         // §15: the address of a state byte with a memory, else the state.
@@ -592,20 +632,18 @@ fn check_exports(
     Ok(())
 }
 
-fn table_bases(p: &Profile) -> [&str; 3] {
-    [
-        p.name(protocol::TABLE_STACK_BASE),
-        p.name(protocol::TABLE_CONST_BASE),
-        p.name(protocol::TABLE_HEAP_BASE),
-    ]
+/// A spilled slot's `push_`/`pop_` name in the bridge module: a reference
+/// under `refs = index` goes through its slot (§12).
+fn spill_js(p: &Profile, v: &ts_gen_abi::layout::ValType) -> &'static str {
+    let vt = ts_gen_abi::layout::spill_name(v).expect("a spill type");
+    if p.refs == Refs::Index && v.is_ref() {
+        "ref"
+    } else {
+        vt
+    }
 }
 
-fn uses(
-    f: &Forms,
-    r: &ts_gen_abi::layout::Repr,
-    memory: &mut bool,
-    table: &mut bool,
-) -> Result<()> {
+fn uses(f: &Forms, r: &ts_gen_abi::layout::Repr, memory: &mut bool) -> Result<()> {
     use ts_gen_abi::layout::{Kind, Lend};
     use ts_gen_abi::profile::{Carrier, StrCarrier};
     match &r.kind {
@@ -622,23 +660,21 @@ fn uses(
         } => *memory = true,
         Kind::Array { elem, carrier, .. } => {
             if *carrier == Carrier::Linear {
-                let e = f.elem(elem, form::Space::Lang)?;
-                *memory |= e.size > 0;
-                *table |= e.refs > 0;
+                *memory |= f.elem(elem, form::Space::Lang)?.size > 0;
             }
             if *carrier != Carrier::Host {
-                uses(f, elem, memory, table)?;
+                uses(f, elem, memory)?;
             }
         }
         Kind::Tuple { elems, .. } => {
             for e in elems {
-                uses(f, e, memory, table)?;
+                uses(f, e, memory)?;
             }
         }
         Kind::Enum { layout, .. } => {
             for a in &layout.arms {
                 for p in &a.payload {
-                    uses(f, p, memory, table)?;
+                    uses(f, p, memory)?;
                 }
             }
         }
@@ -659,7 +695,7 @@ fn check_entries(
         want.push((name, ft.clone()));
     }
     for (key, sig) in &g.entries {
-        want.push((key, l.lang_core(&sig.core())?.ty));
+        want.push((key, l.lang_ty(&l.lang_core(&sig.core())?.ty)));
     }
     for d in &g.drops {
         want.push((d, l.handle_op()?));
@@ -683,6 +719,8 @@ struct Entry {
     slot: Option<usize>,
     /// Whether the bridge module's `e{slot}` translates its GC positions.
     gc: bool,
+    /// Whether the bridge module's `x{slot}` puts its references in slots.
+    indexed: bool,
     /// The spilled result slots JS drains after the call (§12).
     takes: Vec<ts_gen_abi::layout::ValType>,
     /// Whether a pending `throws = js` error replaces the results (§15).
@@ -708,12 +746,27 @@ fn ret_js(name: &str, n: usize, a: &wat::RetArea) -> String {
 }
 
 /// The spill's capacity: the table range below `const_base`, and the
-/// numeric scratch slots.
-fn spill_fits(spill: &[ts_gen_abi::layout::ValType], what: &dyn Fn() -> String) -> Result<()> {
+/// numeric scratch slots. Under `refs = index` a reference is a slot number
+/// on the numbers' stream, so it takes their room.
+fn spill_fits(
+    spill: &[ts_gen_abi::layout::ValType],
+    index: bool,
+    what: &dyn Fn() -> String,
+) -> Result<()> {
     let refs = spill.iter().filter(|v| v.is_ref()).count() as u32;
     let nums = spill.len() as u32 - refs;
     let room = protocol::DEFAULT_CONST_BASE - protocol::DEFAULT_STACK_BASE;
-    if refs > room || nums > wat::SPILL_NUMBERS {
+    let fits = if index {
+        refs + nums <= wat::SPILL_NUMBERS
+    } else {
+        refs <= room && nums <= wat::SPILL_NUMBERS
+    };
+    if !fits {
+        let (refs, nums) = if index {
+            (0, refs + nums)
+        } else {
+            (refs, nums)
+        };
         return Err(Error::Unsupported(format!(
             "{}: {refs} references and {nums} numbers overflow the spill",
             what()
@@ -722,27 +775,21 @@ fn spill_fits(spill: &[ts_gen_abi::layout::ValType], what: &dyn Fn() -> String) 
     Ok(())
 }
 
-/// `table` is the instance defining `tw:table`, when one does.
 fn instantiate(
     p: &Profile,
-    table: Option<&str>,
     imports: &[(String, String, String)],
     glue: &[String],
     entries: &[Entry],
     classes: &[String],
     js_string: bool,
+    table_alloc: bool,
 ) -> String {
-    let mut b = Body::default();
     let names = format!(
-        "{{ memory: {}, table: {}, realloc: {}, free: {}, talloc: {}, tfree: {} }}",
+        "{{ memory: {}, realloc: {}, free: {} }}",
         js_str(p.name(protocol::MEMORY)),
-        js_str(p.name(protocol::TABLE)),
         js_str(p.name(protocol::REALLOC)),
         js_str(p.name(protocol::FREE)),
-        js_str(p.name(protocol::TABLE_ALLOC)),
-        js_str(p.name(protocol::TABLE_FREE)),
     );
-    let _ = &mut b;
     let mut s = String::new();
     let mut modules: Vec<&str> = Vec::new();
     for (m, _, _) in imports {
@@ -773,9 +820,34 @@ fn instantiate(
         glue.join(", ")
     );
     let _ = writeln!(s, "  $S = new $Scratch($B);");
+    // The bridge defines `tw:table` (§14), so the constants are in place
+    // before the language's start function runs.
+    let _ = writeln!(
+        s,
+        "  $constants($B.ttable, {});",
+        protocol::DEFAULT_CONST_BASE
+    );
     let _ = writeln!(
         s,
         "  const instance = new WebAssembly.Instance(language, {{\n    ...imports,"
+    );
+    let alloc = if table_alloc {
+        format!(
+            ", {}: $B.talloc, {}: $B.tfree",
+            protocol::TABLE_ALLOC,
+            protocol::TABLE_FREE
+        )
+    } else {
+        String::new()
+    };
+    let _ = writeln!(
+        s,
+        "    {}: {{ {}: $B.ttable, {}: $B.stack_base, {}: $B.const_base, {}: $B.heap_base{alloc} }},",
+        js_str(protocol::TABLE),
+        protocol::TABLE_TABLE,
+        protocol::TABLE_STACK_BASE,
+        protocol::TABLE_CONST_BASE,
+        protocol::TABLE_HEAP_BASE,
     );
     for m in modules {
         let _ = writeln!(s, "    {}: {{", js_str(m));
@@ -788,14 +860,6 @@ fn instantiate(
     }
     let _ = writeln!(s, "  }});");
     let _ = writeln!(s, "  $X = instance.exports;");
-    if let Some(x) = table {
-        let [stack, constant, heap] = table_bases(p).map(|g| prop(x, g));
-        let _ = writeln!(
-            s,
-            "  $T = $table({}, {stack}.value, {constant}.value, {heap}.value);",
-            prop(x, p.name(protocol::TABLE))
-        );
-    }
     for (i, e) in entries.iter().enumerate() {
         let f = prop("$X", &e.key);
         if let Some(n) = e.slot {
@@ -804,6 +868,7 @@ fn instantiate(
         let f = match (e.root, e.slot) {
             (Some(k), _) => format!("$B.p{k}"),
             (None, Some(n)) if e.gc => format!("$B.e{n}"),
+            (None, Some(n)) if e.indexed => format!("$B.x{n}"),
             _ => f,
         };
         let single = p.results == Results::Single && (e.gc || !e.takes.is_empty());
@@ -813,10 +878,7 @@ fn instantiate(
             let takes: Vec<String> = e
                 .takes
                 .iter()
-                .map(|v| {
-                    let vt = ts_gen_abi::layout::spill_name(v).expect("a spill type");
-                    format!("$B.pop_{vt}")
-                })
+                .map(|v| format!("$B.pop_{}", spill_js(p, v)))
                 .collect();
             let _ = writeln!(
                 s,
@@ -831,7 +893,10 @@ fn instantiate(
     }
     if p.memory.is_some() {
         let wide = p.memory == Some(MemoryWidth::M64);
-        let _ = writeln!(s, "  $L = new $Lang(instance.exports, {names}, {wide});");
+        let _ = writeln!(
+            s,
+            "  $L = new $Lang(instance.exports, {names}, {wide}, $B.ttable);"
+        );
     }
     if p.termination_flag {
         let g = prop("instance.exports", p.name(protocol::TERMINATED));

@@ -1,0 +1,5505 @@
+{
+  "format": "ts-gen-abi/lowered",
+  "version": 1,
+  "profile": {
+    "vec": "linear",
+    "array": "linear",
+    "str": "linear+utf8",
+    "handles": "linear",
+    "memory": "32",
+    "eh": "modern",
+    "validation": "on",
+    "box-none": "null",
+    "termination": "off",
+    "finalizers": "on",
+    "results": "multi",
+    "throws": "tag",
+    "jspi": "off",
+    "refs": "index"
+  },
+  "lib": null,
+  "with": [],
+  "libs": [],
+  "decls": [
+    {
+      "kind": "enum",
+      "path": "Body",
+      "module": null,
+      "name": "Body",
+      "jsName": null,
+      "doc": "A response body.",
+      "layout": {
+        "path": "Body",
+        "origin": "decl",
+        "shape": {
+          "kind": "payload",
+          "slots": ["i32", "i32", "i32"]
+        },
+        "arms": [
+          {
+            "name": "Text",
+            "index": 1,
+            "fallback": false,
+            "literal": null,
+            "payload": [
+              {
+                "ty": "str",
+                "wire": ["i32", "i32"],
+                "kind": "str",
+                "carrier": "linear+utf8",
+                "nullable": false
+              }
+            ],
+            "slots": [0, 1]
+          },
+          {
+            "name": "Bytes",
+            "index": 2,
+            "fallback": false,
+            "literal": null,
+            "payload": [
+              {
+                "ty": "u8[]",
+                "wire": ["i32", "i32"],
+                "kind": "vec",
+                "elem": "u8",
+                "carrier": "linear",
+                "nullable": false
+              }
+            ],
+            "slots": [0, 1]
+          },
+          {
+            "name": "Stream",
+            "index": 3,
+            "fallback": false,
+            "literal": null,
+            "payload": [
+              {
+                "ty": "ReadableStream",
+                "wire": ["i32"],
+                "kind": "host",
+                "of": "class",
+                "path": "ReadableStream",
+                "nullable": false
+              }
+            ],
+            "slots": [2]
+          }
+        ]
+      },
+      "box": {
+        "import": {
+          "module": "tw:box",
+          "name": "Body"
+        },
+        "params": ["i32", "i32", "i32", "i32"],
+        "results": ["i32"],
+        "spill": []
+      },
+      "unbox": {
+        "import": {
+          "module": "tw:unbox",
+          "name": "Body"
+        },
+        "params": ["i32"],
+        "results": ["i32", "i32", "i32", "i32"],
+        "spill": []
+      }
+    },
+    {
+      "kind": "enum",
+      "path": "Method",
+      "module": null,
+      "name": "Method",
+      "jsName": null,
+      "doc": null,
+      "layout": {
+        "path": "Method",
+        "origin": "decl",
+        "shape": {
+          "kind": "index"
+        },
+        "arms": [
+          {
+            "name": "Get",
+            "index": 1,
+            "fallback": false,
+            "literal": "GET",
+            "payload": [],
+            "slots": []
+          },
+          {
+            "name": "Post",
+            "index": 2,
+            "fallback": false,
+            "literal": "POST",
+            "payload": [],
+            "slots": []
+          },
+          {
+            "name": "Other",
+            "index": -1,
+            "fallback": true,
+            "literal": null,
+            "payload": [],
+            "slots": []
+          }
+        ]
+      },
+      "box": {
+        "import": {
+          "module": "tw:box",
+          "name": "Method"
+        },
+        "params": ["i32"],
+        "results": ["i32"],
+        "spill": []
+      },
+      "unbox": {
+        "import": {
+          "module": "tw:unbox",
+          "name": "Method"
+        },
+        "params": ["i32"],
+        "results": ["i32"],
+        "spill": []
+      }
+    },
+    {
+      "kind": "enum",
+      "path": "Flags",
+      "module": null,
+      "name": "Flags",
+      "jsName": null,
+      "doc": null,
+      "layout": {
+        "path": "Flags",
+        "origin": "decl",
+        "shape": {
+          "kind": "carrier",
+          "scalar": "u32"
+        },
+        "arms": [
+          {
+            "name": "Read",
+            "index": 1,
+            "fallback": false,
+            "literal": null,
+            "payload": [],
+            "slots": []
+          },
+          {
+            "name": "Write",
+            "index": 2,
+            "fallback": false,
+            "literal": null,
+            "payload": [],
+            "slots": []
+          }
+        ]
+      },
+      "box": {
+        "import": {
+          "module": "tw:box",
+          "name": "Flags"
+        },
+        "params": ["i32"],
+        "results": ["i32"],
+        "spill": []
+      },
+      "unbox": {
+        "import": {
+          "module": "tw:unbox",
+          "name": "Flags"
+        },
+        "params": ["i32"],
+        "results": ["i32"],
+        "spill": []
+      }
+    },
+    {
+      "kind": "enum",
+      "path": "KvError",
+      "module": null,
+      "name": "KvError",
+      "jsName": null,
+      "doc": null,
+      "layout": {
+        "path": "KvError",
+        "origin": "decl",
+        "shape": {
+          "kind": "payload",
+          "slots": ["i32"]
+        },
+        "arms": [
+          {
+            "name": "TypeError",
+            "index": 1,
+            "fallback": false,
+            "literal": null,
+            "payload": [
+              {
+                "ty": "Str",
+                "wire": ["i32"],
+                "kind": "host",
+                "of": "box",
+                "inner": {
+                  "ty": "str",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": false
+                },
+                "box": {
+                  "module": "tw:box",
+                  "name": "str"
+                },
+                "unbox": {
+                  "module": "tw:unbox",
+                  "name": "str"
+                },
+                "nullable": false
+              }
+            ],
+            "slots": [0]
+          },
+          {
+            "name": "Error",
+            "index": -1,
+            "fallback": true,
+            "literal": null,
+            "payload": [
+              {
+                "ty": "Str",
+                "wire": ["i32"],
+                "kind": "host",
+                "of": "box",
+                "inner": {
+                  "ty": "str",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": false
+                },
+                "box": {
+                  "module": "tw:box",
+                  "name": "str"
+                },
+                "unbox": {
+                  "module": "tw:unbox",
+                  "name": "str"
+                },
+                "nullable": false
+              }
+            ],
+            "slots": [0]
+          },
+          {
+            "name": "NotFound",
+            "index": 2,
+            "fallback": false,
+            "literal": null,
+            "payload": [
+              {
+                "ty": "Str",
+                "wire": ["i32"],
+                "kind": "host",
+                "of": "box",
+                "inner": {
+                  "ty": "str",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": false
+                },
+                "box": {
+                  "module": "tw:box",
+                  "name": "str"
+                },
+                "unbox": {
+                  "module": "tw:unbox",
+                  "name": "str"
+                },
+                "nullable": false
+              }
+            ],
+            "slots": [0]
+          }
+        ]
+      },
+      "box": {
+        "import": {
+          "module": "tw:box",
+          "name": "KvError"
+        },
+        "params": ["i32", "i32"],
+        "results": ["i32"],
+        "spill": []
+      },
+      "unbox": {
+        "import": {
+          "module": "tw:unbox",
+          "name": "KvError"
+        },
+        "params": ["i32"],
+        "results": ["i32", "i32"],
+        "spill": []
+      }
+    },
+    {
+      "kind": "class",
+      "path": "ReadableStream",
+      "module": null,
+      "name": "ReadableStream",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "Event",
+      "module": null,
+      "name": "Event",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "EventTarget",
+      "module": null,
+      "name": "EventTarget",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "Response",
+      "module": null,
+      "name": "Response",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": "An HTTP response."
+    },
+    {
+      "kind": "class",
+      "path": "Headers",
+      "module": null,
+      "name": "Headers",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "Map",
+      "module": null,
+      "name": "Map",
+      "jsName": null,
+      "export": false,
+      "tparams": [
+        {
+          "name": "K",
+          "bound": null,
+          "default": null
+        },
+        {
+          "name": "V",
+          "bound": null,
+          "default": null
+        }
+      ],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "Index",
+      "module": null,
+      "name": "Index",
+      "jsName": null,
+      "export": false,
+      "tparams": [
+        {
+          "name": "V",
+          "bound": null,
+          "default": null
+        }
+      ],
+      "assoc": [],
+      "extends": ["Map<Str,V>"],
+      "extendsArgs": [
+        [
+          {
+            "of": "box",
+            "inner": "str",
+            "nullable": false
+          },
+          {
+            "of": "param",
+            "name": "V",
+            "nullable": false
+          }
+        ]
+      ],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "Bytes",
+      "module": null,
+      "name": "Bytes",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "interface",
+      "path": "SliceOptions",
+      "module": null,
+      "name": "SliceOptions",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "KVNamespace",
+      "module": null,
+      "name": "KVNamespace",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "namespace",
+      "path": "crypto",
+      "module": null,
+      "name": "crypto",
+      "jsName": null,
+      "export": false,
+      "doc": null
+    },
+    {
+      "kind": "module",
+      "spec": "node:buffer",
+      "exports": [
+        {
+          "name": "Buffer",
+          "alias": null
+        }
+      ],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "\"node:buffer\".Buffer",
+      "module": "node:buffer",
+      "name": "Buffer",
+      "jsName": null,
+      "export": false,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null
+    },
+    {
+      "kind": "class",
+      "path": "Counter",
+      "module": null,
+      "name": "Counter",
+      "jsName": null,
+      "export": true,
+      "tparams": [],
+      "assoc": [],
+      "extends": [],
+      "doc": null,
+      "box": {
+        "import": {
+          "module": "tw:box",
+          "name": "Counter"
+        },
+        "params": ["i32"],
+        "results": ["i32"],
+        "spill": []
+      },
+      "unbox": {
+        "import": {
+          "module": "tw:unbox",
+          "name": "Counter"
+        },
+        "params": ["i32"],
+        "results": ["i32"],
+        "spill": []
+      }
+    },
+    {
+      "kind": "namespace",
+      "path": "default",
+      "module": null,
+      "name": "default",
+      "jsName": null,
+      "export": true,
+      "doc": null
+    },
+    {
+      "kind": "namespace",
+      "path": "stats",
+      "module": null,
+      "name": "stats",
+      "jsName": null,
+      "export": true,
+      "doc": null
+    }
+  ],
+  "members": [
+    {
+      "key": "Event#get:type()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Event",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "type",
+      "variant": "type",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Event",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Event",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "EventTarget#addEventListener(str,fn(Event))",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "EventTarget",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "addEventListener",
+      "variant": "addEventListener",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "type",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "listener",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "EventTarget",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "EventTarget",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "fn(Event)",
+              "wire": ["i32"],
+              "kind": "fn",
+              "fn": "fn(Event)",
+              "params": [
+                {
+                  "ty": "Event",
+                  "wire": ["i32"],
+                  "kind": "host",
+                  "of": "class",
+                  "path": "Event",
+                  "nullable": false
+                }
+              ],
+              "result": {
+                "ty": "unit",
+                "wire": [],
+                "kind": "unit"
+              },
+              "throws": null,
+              "provided": "linear",
+              "trampoline": "tw:call:fn(Event)",
+              "box": {
+                "import": {
+                  "module": "tw:box",
+                  "name": "fn(Event)"
+                },
+                "params": ["i32"],
+                "results": ["i32"],
+                "spill": []
+              },
+              "unbox": {
+                "import": {
+                  "module": "tw:unbox",
+                  "name": "fn(Event)"
+                },
+                "params": ["i32"],
+                "results": ["i32"],
+                "spill": []
+              },
+              "op": {
+                "params": [
+                  {
+                    "role": "env",
+                    "wire": ["i32"]
+                  },
+                  {
+                    "role": "param",
+                    "index": 0,
+                    "repr": {
+                      "ty": "Event",
+                      "wire": ["i32"],
+                      "kind": "host",
+                      "of": "class",
+                      "path": "Event",
+                      "nullable": false
+                    }
+                  }
+                ],
+                "results": [],
+                "throws": null,
+                "core": {
+                  "params": ["i32", "i32"],
+                  "results": [],
+                  "spill": []
+                }
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32", "i32"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response.new(str?)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "new",
+      "name": null,
+      "variant": "new",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "body",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str?",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": true
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response.error()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "error",
+      "variant": "error",
+      "static": true,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response.json(Any)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "json",
+      "variant": "json",
+      "static": true,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "data",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "Any",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "any",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#get:status()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "status",
+      "variant": "status",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "u16",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u16"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#get:ok()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "ok",
+      "variant": "ok",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "bool",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "bool"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#get:headers()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "headers",
+      "variant": "headers",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Headers",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Headers",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#get:statusText()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "statusText",
+      "variant": "statusText",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#set:statusText(str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "set",
+      "name": "statusText",
+      "variant": "statusText",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "value",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#clone()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "clone",
+      "variant": "clone",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": {
+          "tag": {
+            "module": "tw:tag",
+            "name": "err"
+          },
+          "enum": {
+            "path": "err",
+            "origin": "err",
+            "shape": {
+              "kind": "payload",
+              "slots": ["i32"]
+            },
+            "arms": [
+              {
+                "name": "TypeError",
+                "index": 1,
+                "fallback": false,
+                "literal": null,
+                "payload": [
+                  {
+                    "ty": "Str",
+                    "wire": ["i32"],
+                    "kind": "host",
+                    "of": "box",
+                    "inner": {
+                      "ty": "str",
+                      "wire": ["i32", "i32"],
+                      "kind": "str",
+                      "carrier": "linear+utf8",
+                      "nullable": false
+                    },
+                    "box": {
+                      "module": "tw:box",
+                      "name": "str"
+                    },
+                    "unbox": {
+                      "module": "tw:unbox",
+                      "name": "str"
+                    },
+                    "nullable": false
+                  }
+                ],
+                "slots": [0]
+              },
+              {
+                "name": "Error",
+                "index": -1,
+                "fallback": true,
+                "literal": null,
+                "payload": [
+                  {
+                    "ty": "Str",
+                    "wire": ["i32"],
+                    "kind": "host",
+                    "of": "box",
+                    "inner": {
+                      "ty": "str",
+                      "wire": ["i32", "i32"],
+                      "kind": "str",
+                      "carrier": "linear+utf8",
+                      "nullable": false
+                    },
+                    "box": {
+                      "module": "tw:box",
+                      "name": "str"
+                    },
+                    "unbox": {
+                      "module": "tw:unbox",
+                      "name": "str"
+                    },
+                    "nullable": false
+                  }
+                ],
+                "slots": [0]
+              }
+            ]
+          }
+        },
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#text()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "text",
+      "variant": "text",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<str>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "str",
+                "wire": ["i32", "i32"],
+                "kind": "str",
+                "carrier": "linear+utf8",
+                "nullable": false
+              },
+              "rejection": {
+                "path": "err",
+                "origin": "err",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<str>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<err>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<str>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<err>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Response#bytes()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Response",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "bytes",
+      "variant": "bytes",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<u8[]>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "u8[]",
+                "wire": ["i32", "i32"],
+                "kind": "vec",
+                "elem": "u8",
+                "carrier": "linear",
+                "nullable": false
+              },
+              "rejection": {
+                "path": "err",
+                "origin": "err",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<u8[]>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<err>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<u8[]>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<err>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Headers.new()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Headers",
+      "scope": null,
+      "namespace": [],
+      "kind": "new",
+      "name": null,
+      "variant": "new",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Headers",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Headers",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Headers#get(str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Headers",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "get",
+      "variant": "get",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "name",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Headers",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Headers",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "str?",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": true
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32"],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Headers#set(str,str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Headers",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "set",
+      "variant": "set",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "name",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "value",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Headers",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Headers",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32", "i32", "i32"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Headers#entries()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Headers",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "entries",
+      "variant": "entries",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Headers",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Headers",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "arr<(str,str)>",
+              "wire": ["i32", "i32"],
+              "kind": "array",
+              "elem": {
+                "ty": "(str,str)",
+                "wire": ["i32", "i32", "i32", "i32"],
+                "kind": "tuple",
+                "elems": [
+                  {
+                    "ty": "str",
+                    "wire": ["i32", "i32"],
+                    "kind": "str",
+                    "carrier": "linear+utf8",
+                    "nullable": false
+                  },
+                  {
+                    "ty": "str",
+                    "wire": ["i32", "i32"],
+                    "kind": "str",
+                    "carrier": "linear+utf8",
+                    "nullable": false
+                  }
+                ],
+                "nullable": false
+              },
+              "carrier": "linear",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Headers#forEach(fn(str,str))",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Headers",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "forEach",
+      "variant": "forEach",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "f",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Headers",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Headers",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "fn(str,str)",
+              "wire": ["i32"],
+              "kind": "fn",
+              "fn": "fn(str,str)",
+              "params": [
+                {
+                  "ty": "str",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": false
+                },
+                {
+                  "ty": "str",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": false
+                }
+              ],
+              "result": {
+                "ty": "unit",
+                "wire": [],
+                "kind": "unit"
+              },
+              "throws": null,
+              "provided": "linear",
+              "trampoline": "tw:call:fn(str,str)",
+              "box": {
+                "import": {
+                  "module": "tw:box",
+                  "name": "fn(str,str)"
+                },
+                "params": ["i32"],
+                "results": ["i32"],
+                "spill": []
+              },
+              "unbox": {
+                "import": {
+                  "module": "tw:unbox",
+                  "name": "fn(str,str)"
+                },
+                "params": ["i32"],
+                "results": ["i32"],
+                "spill": []
+              },
+              "op": {
+                "params": [
+                  {
+                    "role": "env",
+                    "wire": ["i32"]
+                  },
+                  {
+                    "role": "param",
+                    "index": 0,
+                    "repr": {
+                      "ty": "str",
+                      "wire": ["i32", "i32"],
+                      "kind": "str",
+                      "carrier": "linear+utf8",
+                      "nullable": false
+                    }
+                  },
+                  {
+                    "role": "param",
+                    "index": 1,
+                    "repr": {
+                      "ty": "str",
+                      "wire": ["i32", "i32"],
+                      "kind": "str",
+                      "carrier": "linear+utf8",
+                      "nullable": false
+                    }
+                  }
+                ],
+                "results": [],
+                "throws": null,
+                "core": {
+                  "params": ["i32", "i32", "i32", "i32", "i32"],
+                  "results": [],
+                  "spill": []
+                }
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Map.new()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Map",
+      "scope": null,
+      "namespace": [],
+      "kind": "new",
+      "name": null,
+      "variant": "new",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Map",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Map#get(K)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Map",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "get",
+      "variant": "get",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "key",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Map",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "K",
+              "wire": ["i32"],
+              "kind": "erased",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "V?",
+              "wire": ["i32"],
+              "kind": "erased",
+              "nullable": true
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Map#set(K,V)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Map",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "set",
+      "variant": "set",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "key",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "value",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Map",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "K",
+              "wire": ["i32"],
+              "kind": "erased",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "V",
+              "wire": ["i32"],
+              "kind": "erased",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Map#get:size()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Map",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "size",
+      "variant": "size",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Map",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "u32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u32"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Index#nested()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Index",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "nested",
+      "variant": "nested",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Index",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Index",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Map<Str,Index<V>?>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "args": [
+                {
+                  "of": "box",
+                  "inner": "str",
+                  "nullable": false
+                },
+                {
+                  "of": "class",
+                  "path": "Index",
+                  "args": [
+                    {
+                      "of": "param",
+                      "name": "V",
+                      "nullable": false
+                    }
+                  ],
+                  "nullable": true
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Index#pairs()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Index",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "pairs",
+      "variant": "pairs",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Index",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Index",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Map<Str,(Str,f64)>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "args": [
+                {
+                  "of": "box",
+                  "inner": "str",
+                  "nullable": false
+                },
+                {
+                  "of": "tuple",
+                  "args": [
+                    {
+                      "of": "box",
+                      "inner": "str",
+                      "nullable": false
+                    },
+                    {
+                      "of": "box",
+                      "inner": "f64",
+                      "nullable": false
+                    }
+                  ],
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Index#lists()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Index",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "lists",
+      "variant": "lists",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Index",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Index",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Map<Str,arr<V>>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "args": [
+                {
+                  "of": "box",
+                  "inner": "str",
+                  "nullable": false
+                },
+                {
+                  "of": "array",
+                  "args": [
+                    {
+                      "of": "param",
+                      "name": "V",
+                      "nullable": false
+                    }
+                  ],
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes.from(Map<str,f64>)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "from",
+      "variant": "from",
+      "static": true,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "items",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "Map<str,f64>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "args": [
+                {
+                  "of": "box",
+                  "inner": "str",
+                  "nullable": false
+                },
+                {
+                  "of": "box",
+                  "inner": "f64",
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes.from(Map<str,T>)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "from",
+      "variant": "fromWithMapStrT",
+      "static": true,
+      "jsName": null,
+      "tparams": [
+        {
+          "name": "T",
+          "bound": null,
+          "default": null
+        }
+      ],
+      "params": [
+        {
+          "name": "items",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "Map<str,T>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Map",
+              "args": [
+                {
+                  "of": "box",
+                  "inner": "str",
+                  "nullable": false
+                },
+                {
+                  "of": "param",
+                  "name": "T",
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes#at(u32)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "at",
+      "variant": "at",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "index",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "u32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u32"
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "f64",
+              "wire": ["f64"],
+              "kind": "scalar",
+              "scalar": "f64"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["f64"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes#at(i32)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "at",
+      "variant": "atWithI32",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "index",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "i32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "i32"
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "f64",
+              "wire": ["f64"],
+              "kind": "scalar",
+              "scalar": "f64"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["f64"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes#slice(str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "slice",
+      "variant": "slice",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "range",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes#slice(SliceOptions)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "slice",
+      "variant": "sliceWithRange",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "range",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "SliceOptions",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "interface",
+              "path": "SliceOptions",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes#one()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "one",
+      "variant": "one",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "(str,)",
+              "wire": ["i32", "i32"],
+              "kind": "tuple",
+              "elems": [
+                {
+                  "ty": "str",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Bytes#quad()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "Bytes",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "quad",
+      "variant": "quad",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Bytes",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Bytes",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "(u32,bool,f64,str)",
+              "wire": ["i32", "i32", "f64", "i32", "i32"],
+              "kind": "tuple",
+              "elems": [
+                {
+                  "ty": "u32",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "u32"
+                },
+                {
+                  "ty": "bool",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "bool"
+                },
+                {
+                  "ty": "f64",
+                  "wire": ["f64"],
+                  "kind": "scalar",
+                  "scalar": "f64"
+                },
+                {
+                  "ty": "str",
+                  "wire": ["i32", "i32"],
+                  "kind": "str",
+                  "carrier": "linear+utf8",
+                  "nullable": false
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32", "i32", "f64", "i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "SliceOptions.new()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "SliceOptions",
+      "scope": null,
+      "namespace": [],
+      "kind": "new",
+      "name": null,
+      "variant": "new",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "SliceOptions",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "interface",
+              "path": "SliceOptions",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "SliceOptions#get:start()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "SliceOptions",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "start",
+      "variant": "start",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "SliceOptions",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "interface",
+              "path": "SliceOptions",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "u32?",
+              "wire": ["i32", "i32"],
+              "kind": "scalar",
+              "scalar": "u32",
+              "nullable": true,
+              "niche": null
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32"],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "SliceOptions#set:start(u32)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "SliceOptions",
+      "scope": null,
+      "namespace": [],
+      "kind": "set",
+      "name": "start",
+      "variant": "start",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "value",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "SliceOptions",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "interface",
+              "path": "SliceOptions",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "u32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u32"
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "KVNamespace#get(str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "KVNamespace",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "get",
+      "variant": "get",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "key",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "KVNamespace",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "KVNamespace",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<str?,KvError>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "str?",
+                "wire": ["i32", "i32"],
+                "kind": "str",
+                "carrier": "linear+utf8",
+                "nullable": true
+              },
+              "rejection": {
+                "path": "KvError",
+                "origin": "decl",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "NotFound",
+                    "index": 2,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<str?,KvError>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<KvError>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<str?>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<KvError>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "KVNamespace#put(str,str,u53?)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "KVNamespace",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "put",
+      "variant": "put",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "key",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "value",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "ttl",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "KVNamespace",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "KVNamespace",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 2,
+            "repr": {
+              "ty": "u53?",
+              "wire": ["i64"],
+              "kind": "scalar",
+              "scalar": "u53",
+              "nullable": true,
+              "niche": -9223372036854775808
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<unit,KvError>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "unit",
+                "wire": [],
+                "kind": "unit"
+              },
+              "rejection": {
+                "path": "KvError",
+                "origin": "decl",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "NotFound",
+                    "index": 2,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<unit,KvError>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<KvError>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<unit>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<KvError>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32", "i32", "i32", "i64"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "KVNamespace#list(str?,u32?)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": "KVNamespace",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "list",
+      "variant": "list",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "prefix",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "limit",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "KVNamespace",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "KVNamespace",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str?",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": true
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "u32?",
+              "wire": ["i32", "i32"],
+              "kind": "scalar",
+              "scalar": "u32",
+              "nullable": true,
+              "niche": null
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<arr<Str>>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "arr<Str>",
+                "wire": ["i32", "i32"],
+                "kind": "array",
+                "elem": {
+                  "ty": "Str",
+                  "wire": ["i32"],
+                  "kind": "host",
+                  "of": "box",
+                  "inner": {
+                    "ty": "str",
+                    "wire": ["i32", "i32"],
+                    "kind": "str",
+                    "carrier": "linear+utf8",
+                    "nullable": false
+                  },
+                  "box": {
+                    "module": "tw:box",
+                    "name": "str"
+                  },
+                  "unbox": {
+                    "module": "tw:unbox",
+                    "name": "str"
+                  },
+                  "nullable": false
+                },
+                "carrier": "linear",
+                "nullable": false
+              },
+              "rejection": {
+                "path": "err",
+                "origin": "err",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<arr<Str>>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<err>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<arr<Str>>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<err>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32", "i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "crypto.randomUUID()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": ["crypto"],
+      "kind": "method",
+      "name": "randomUUID",
+      "variant": "randomUUID",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "crypto.getRandomValues(*mut u8[])",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": ["crypto"],
+      "kind": "method",
+      "name": "getRandomValues",
+      "variant": "getRandomValues",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "into",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "*mut u8[]",
+              "wire": ["i32", "i32"],
+              "kind": "view",
+              "elem": "u8",
+              "mutable": true,
+              "lend": "memory",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": [],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Buffer.byteLength(str)",
+      "role": "import",
+      "module": "node:buffer",
+      "owner": "\"node:buffer\".Buffer",
+      "scope": "node:buffer",
+      "namespace": [],
+      "kind": "method",
+      "name": "byteLength",
+      "variant": "byteLength",
+      "static": true,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "s",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "u53",
+              "wire": ["i64"],
+              "kind": "scalar",
+              "scalar": "u53"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i64"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "atob(str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "atob",
+      "variant": "atob",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "data",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": {
+          "tag": {
+            "module": "tw:tag",
+            "name": "err"
+          },
+          "enum": {
+            "path": "err",
+            "origin": "err",
+            "shape": {
+              "kind": "payload",
+              "slots": ["i32"]
+            },
+            "arms": [
+              {
+                "name": "TypeError",
+                "index": 1,
+                "fallback": false,
+                "literal": null,
+                "payload": [
+                  {
+                    "ty": "Str",
+                    "wire": ["i32"],
+                    "kind": "host",
+                    "of": "box",
+                    "inner": {
+                      "ty": "str",
+                      "wire": ["i32", "i32"],
+                      "kind": "str",
+                      "carrier": "linear+utf8",
+                      "nullable": false
+                    },
+                    "box": {
+                      "module": "tw:box",
+                      "name": "str"
+                    },
+                    "unbox": {
+                      "module": "tw:unbox",
+                      "name": "str"
+                    },
+                    "nullable": false
+                  }
+                ],
+                "slots": [0]
+              },
+              {
+                "name": "Error",
+                "index": -1,
+                "fallback": true,
+                "literal": null,
+                "payload": [
+                  {
+                    "ty": "Str",
+                    "wire": ["i32"],
+                    "kind": "host",
+                    "of": "box",
+                    "inner": {
+                      "ty": "str",
+                      "wire": ["i32", "i32"],
+                      "kind": "str",
+                      "carrier": "linear+utf8",
+                      "nullable": false
+                    },
+                    "box": {
+                      "module": "tw:box",
+                      "name": "str"
+                    },
+                    "unbox": {
+                      "module": "tw:unbox",
+                      "name": "str"
+                    },
+                    "nullable": false
+                  }
+                ],
+                "slots": [0]
+              }
+            ]
+          }
+        },
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "setTimeout(fn(),f64?)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "setTimeout",
+      "variant": "setTimeout",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "f",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "ms",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "fn()",
+              "wire": ["i32"],
+              "kind": "fn",
+              "fn": "fn()",
+              "params": [],
+              "result": {
+                "ty": "unit",
+                "wire": [],
+                "kind": "unit"
+              },
+              "throws": null,
+              "provided": "linear",
+              "trampoline": "tw:call:fn()",
+              "box": {
+                "import": {
+                  "module": "tw:box",
+                  "name": "fn()"
+                },
+                "params": ["i32"],
+                "results": ["i32"],
+                "spill": []
+              },
+              "unbox": {
+                "import": {
+                  "module": "tw:unbox",
+                  "name": "fn()"
+                },
+                "params": ["i32"],
+                "results": ["i32"],
+                "spill": []
+              },
+              "op": {
+                "params": [
+                  {
+                    "role": "env",
+                    "wire": ["i32"]
+                  }
+                ],
+                "results": [],
+                "throws": null,
+                "core": {
+                  "params": ["i32"],
+                  "results": [],
+                  "spill": []
+                }
+              },
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "f64?",
+              "wire": ["i32", "f64"],
+              "kind": "scalar",
+              "scalar": "f64",
+              "nullable": true,
+              "niche": null
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "i32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "i32"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "f64"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "parse(str)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "parse",
+      "variant": "parse",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "s",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "str",
+              "wire": ["i32", "i32"],
+              "kind": "str",
+              "carrier": "linear+utf8",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Body?",
+              "wire": ["i32", "i32", "i32", "i32"],
+              "kind": "enum",
+              "enum": {
+                "path": "Body",
+                "origin": "decl",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32", "i32", "i32"]
+                },
+                "arms": [
+                  {
+                    "name": "Text",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "str",
+                        "wire": ["i32", "i32"],
+                        "kind": "str",
+                        "carrier": "linear+utf8",
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0, 1]
+                  },
+                  {
+                    "name": "Bytes",
+                    "index": 2,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "u8[]",
+                        "wire": ["i32", "i32"],
+                        "kind": "vec",
+                        "elem": "u8",
+                        "carrier": "linear",
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0, 1]
+                  },
+                  {
+                    "name": "Stream",
+                    "index": 3,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "ReadableStream",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "class",
+                        "path": "ReadableStream",
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [2]
+                  }
+                ]
+              },
+              "nullable": true
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i32", "i32", "i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "methodOf(Method,Flags?)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "methodOf",
+      "variant": "methodOf",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "m",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "f",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "Method",
+              "wire": ["i32"],
+              "kind": "enum",
+              "enum": {
+                "path": "Method",
+                "origin": "decl",
+                "shape": {
+                  "kind": "index"
+                },
+                "arms": [
+                  {
+                    "name": "Get",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": "GET",
+                    "payload": [],
+                    "slots": []
+                  },
+                  {
+                    "name": "Post",
+                    "index": 2,
+                    "fallback": false,
+                    "literal": "POST",
+                    "payload": [],
+                    "slots": []
+                  },
+                  {
+                    "name": "Other",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [],
+                    "slots": []
+                  }
+                ]
+              },
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "Flags?",
+              "wire": ["i32", "i32"],
+              "kind": "enum",
+              "enum": {
+                "path": "Flags",
+                "origin": "decl",
+                "shape": {
+                  "kind": "carrier",
+                  "scalar": "u32"
+                },
+                "arms": [
+                  {
+                    "name": "Read",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [],
+                    "slots": []
+                  },
+                  {
+                    "name": "Write",
+                    "index": 2,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [],
+                    "slots": []
+                  }
+                ]
+              },
+              "nullable": true
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Flags",
+              "wire": ["i32"],
+              "kind": "enum",
+              "enum": {
+                "path": "Flags",
+                "origin": "decl",
+                "shape": {
+                  "kind": "carrier",
+                  "scalar": "u32"
+                },
+                "arms": [
+                  {
+                    "name": "Read",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [],
+                    "slots": []
+                  },
+                  {
+                    "name": "Write",
+                    "index": 2,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [],
+                    "slots": []
+                  }
+                ]
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "pair()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "pair",
+      "variant": "pair",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "(u32,bool)",
+              "wire": ["i32", "i32"],
+              "kind": "tuple",
+              "elems": [
+                {
+                  "ty": "u32",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "u32"
+                },
+                {
+                  "ty": "bool",
+                  "wire": ["i32"],
+                  "kind": "scalar",
+                  "scalar": "bool"
+                }
+              ],
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32", "i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "total(arr<f64>)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "total",
+      "variant": "total",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "xs",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "arr<f64>",
+              "wire": ["i32", "i32"],
+              "kind": "array",
+              "elem": {
+                "ty": "f64",
+                "wire": ["f64"],
+                "kind": "scalar",
+                "scalar": "f64"
+              },
+              "carrier": "linear",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "f64",
+              "wire": ["f64"],
+              "kind": "scalar",
+              "scalar": "f64"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["f64"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "big(i64,u64)",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "big",
+      "variant": "big",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "n",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "m",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "i64",
+              "wire": ["i64"],
+              "kind": "scalar",
+              "scalar": "i64"
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "u64",
+              "wire": ["i64"],
+              "kind": "scalar",
+              "scalar": "u64"
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "i64",
+              "wire": ["i64"],
+              "kind": "scalar",
+              "scalar": "i64"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i64", "i64"],
+          "results": ["i64"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "maybe()",
+      "role": "import",
+      "module": "tw:js/global",
+      "owner": null,
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "maybe",
+      "variant": "maybe",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Str?!",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "box",
+              "inner": {
+                "ty": "str",
+                "wire": ["i32", "i32"],
+                "kind": "str",
+                "carrier": "linear+utf8",
+                "nullable": false
+              },
+              "box": {
+                "module": "tw:box",
+                "name": "str"
+              },
+              "unbox": {
+                "module": "tw:unbox",
+                "name": "str"
+              },
+              "nullable": true
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null,
+      "warnings": ["a `Str?!` box is `Str?` under `box-none = null`: its two nones are one"]
+    },
+    {
+      "key": "Counter.new(u32)",
+      "role": "export",
+      "module": null,
+      "owner": "Counter",
+      "scope": null,
+      "namespace": [],
+      "kind": "new",
+      "name": null,
+      "variant": "new",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "start",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Counter",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "u32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u32"
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "handle",
+              "class": "Counter",
+              "carrier": "linear",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Counter#increment(u32)",
+      "role": "export",
+      "module": null,
+      "owner": "Counter",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "increment",
+      "variant": "increment",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "by",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Counter",
+              "nullable": false
+            }
+          },
+          {
+            "role": "handle",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "handle",
+              "class": "Counter",
+              "carrier": "linear",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "u32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u32"
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "u32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u32"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Counter#get:count()",
+      "role": "export",
+      "module": null,
+      "owner": "Counter",
+      "scope": null,
+      "namespace": [],
+      "kind": "get",
+      "name": "count",
+      "variant": "count",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "this",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Counter",
+              "nullable": false
+            }
+          },
+          {
+            "role": "handle",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "handle",
+              "class": "Counter",
+              "carrier": "linear",
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "u32",
+              "wire": ["i32"],
+              "kind": "scalar",
+              "scalar": "u32"
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "Counter.create()",
+      "role": "export",
+      "module": null,
+      "owner": "Counter",
+      "scope": null,
+      "namespace": [],
+      "kind": "method",
+      "name": "create",
+      "variant": "create",
+      "static": true,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "Counter",
+              "wire": ["i32"],
+              "kind": "handle",
+              "class": "Counter",
+              "carrier": "linear",
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "default.fetch(Response,Body)",
+      "role": "export",
+      "module": null,
+      "owner": null,
+      "scope": null,
+      "namespace": ["default"],
+      "kind": "method",
+      "name": "fetch",
+      "variant": "fetch",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [
+        {
+          "name": "request",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        },
+        {
+          "name": "body",
+          "alias": null,
+          "once": false,
+          "unshared": false,
+          "union": false,
+          "spread": false
+        }
+      ],
+      "doc": null,
+      "sig": {
+        "params": [
+          {
+            "role": "param",
+            "index": 0,
+            "repr": {
+              "ty": "Response",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "class",
+              "path": "Response",
+              "nullable": false
+            }
+          },
+          {
+            "role": "param",
+            "index": 1,
+            "repr": {
+              "ty": "Body",
+              "wire": ["i32", "i32", "i32", "i32"],
+              "kind": "enum",
+              "enum": {
+                "path": "Body",
+                "origin": "decl",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32", "i32", "i32"]
+                },
+                "arms": [
+                  {
+                    "name": "Text",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "str",
+                        "wire": ["i32", "i32"],
+                        "kind": "str",
+                        "carrier": "linear+utf8",
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0, 1]
+                  },
+                  {
+                    "name": "Bytes",
+                    "index": 2,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "u8[]",
+                        "wire": ["i32", "i32"],
+                        "kind": "vec",
+                        "elem": "u8",
+                        "carrier": "linear",
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0, 1]
+                  },
+                  {
+                    "name": "Stream",
+                    "index": 3,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "ReadableStream",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "class",
+                        "path": "ReadableStream",
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [2]
+                  }
+                ]
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<Response>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "Response",
+                "wire": ["i32"],
+                "kind": "host",
+                "of": "class",
+                "path": "Response",
+                "nullable": false
+              },
+              "rejection": {
+                "path": "err",
+                "origin": "err",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<Response>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<err>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<Response>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<err>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": ["i32", "i32", "i32", "i32", "i32"],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "stats.total()",
+      "role": "export",
+      "module": null,
+      "owner": null,
+      "scope": null,
+      "namespace": ["stats"],
+      "kind": "method",
+      "name": "total",
+      "variant": "total",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<i64>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "i64",
+                "wire": ["i64"],
+                "kind": "scalar",
+                "scalar": "i64"
+              },
+              "rejection": {
+                "path": "err",
+                "origin": "err",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<i64>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<err>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<i64>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<err>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    },
+    {
+      "key": "stats.size()",
+      "role": "export",
+      "module": null,
+      "owner": null,
+      "scope": null,
+      "namespace": ["stats"],
+      "kind": "method",
+      "name": "size",
+      "variant": "size",
+      "static": false,
+      "jsName": null,
+      "tparams": [],
+      "params": [],
+      "doc": null,
+      "sig": {
+        "params": [],
+        "results": [
+          {
+            "role": "result",
+            "repr": {
+              "ty": "future<u64>",
+              "wire": ["i32"],
+              "kind": "host",
+              "of": "future",
+              "value": {
+                "ty": "u64",
+                "wire": ["i64"],
+                "kind": "scalar",
+                "scalar": "u64"
+              },
+              "rejection": {
+                "path": "err",
+                "origin": "err",
+                "shape": {
+                  "kind": "payload",
+                  "slots": ["i32"]
+                },
+                "arms": [
+                  {
+                    "name": "TypeError",
+                    "index": 1,
+                    "fallback": false,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  },
+                  {
+                    "name": "Error",
+                    "index": -1,
+                    "fallback": true,
+                    "literal": null,
+                    "payload": [
+                      {
+                        "ty": "Str",
+                        "wire": ["i32"],
+                        "kind": "host",
+                        "of": "box",
+                        "inner": {
+                          "ty": "str",
+                          "wire": ["i32", "i32"],
+                          "kind": "str",
+                          "carrier": "linear+utf8",
+                          "nullable": false
+                        },
+                        "box": {
+                          "module": "tw:box",
+                          "name": "str"
+                        },
+                        "unbox": {
+                          "module": "tw:unbox",
+                          "name": "str"
+                        },
+                        "nullable": false
+                      }
+                    ],
+                    "slots": [0]
+                  }
+                ]
+              },
+              "get": {
+                "module": "tw:future",
+                "name": "get<u64>"
+              },
+              "errorOp": {
+                "module": "tw:future",
+                "name": "error<err>"
+              },
+              "new": {
+                "module": "tw:future",
+                "name": "new"
+              },
+              "resolve": {
+                "module": "tw:future",
+                "name": "resolve<u64>"
+              },
+              "reject": {
+                "module": "tw:future",
+                "name": "reject<err>"
+              },
+              "nullable": false
+            }
+          }
+        ],
+        "throws": null,
+        "core": {
+          "params": [],
+          "results": ["i32"],
+          "spill": []
+        }
+      },
+      "construct": null
+    }
+  ],
+  "recs": []
+}

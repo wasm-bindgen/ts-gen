@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Pair {
   get first() {
@@ -22,7 +22,7 @@ for (const m of ["take", "give", "pair", "boxed", "boxedNull", "pairs"]) {
 }
 Object.assign(globalThis, { Pair, Probe });
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const L = lang(instantiate(compile("lang.wasm"), compile("bridge.wasm")));

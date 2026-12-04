@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Driver {
   run(step, x) {
@@ -9,7 +9,7 @@ globalThis.Driver = Driver;
 // JS's `Next<f64>`: it passes itself on through the language's.
 const g = (next, y) => next(g, y * 2);
 
-const { instantiate } = await import("./bridge.js");
+const { instantiate } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const envs = [];

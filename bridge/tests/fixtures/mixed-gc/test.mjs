@@ -1,4 +1,4 @@
-import { assert, lang } from "./harness.mjs";
+import { assert, lang, bridge } from "./harness.mjs";
 
 class Probe {}
 for (const m of ["names", "pairs", "nested", "counters", "bodies"]) {
@@ -13,7 +13,7 @@ for (const m of ["see", "seePairs", "seeNested", "seeCounters", "seeBodies"]) {
 }
 globalThis.Probe = Probe;
 
-const { instantiate, scratchUse, Counter } = await import("./bridge.js");
+const { instantiate, scratchUse, Counter } = await bridge();
 const fs = await import("node:fs");
 const compile = (f) => new WebAssembly.Module(fs.readFileSync(f));
 const impl = { "Counter.new()": (self) => ({ self }) };
@@ -26,7 +26,7 @@ const base = scratchUse();
 p.next = ["a", "héllo", ""];
 const [x0, n] = L.call("Probe#names()", p);
 assert.equal(n, 3);
-assert.equal(typeof L.ex["tw:table"].get(x0), "object", "an externalized GC array");
+assert.equal(typeof L.ex["test:table"].get(x0), "object", "an externalized GC array");
 L.call("Probe#see(arr<str>)", p, x0, n);
 assert.deepEqual(p.seen, ["a", "héllo", ""]);
 assert.deepEqual(scratchUse(), base);
@@ -46,7 +46,7 @@ assert.deepEqual(scratchUse(), base);
 const c = new Counter();
 p.next = [c, c];
 const cw = L.call("Probe#counters()", p);
-assert.equal(L.ex["tw:table"].get(cw[0]).self, c, "the handle, externalized");
+assert.equal(L.ex["test:table"].get(cw[0]).self, c, "the handle, externalized");
 L.call("Probe#seeCounters(arr<Counter>)", p, ...cw);
 assert.deepEqual(p.seen, [c, c]);
 assert.equal(p.seen[0], c);
@@ -63,8 +63,8 @@ assert.equal(bn, 4);
 const dv = L.dv();
 assert.deepEqual([dv.getInt32(bp + 32, true), dv.getFloat64(bp + 36, true), dv.getInt32(bp + 44, true)], [3, 0, 7]);
 assert.deepEqual([dv.getInt32(bp + 16, true), dv.getFloat64(bp + 20, true)], [2, 2.5]);
-assert.equal(L.ex["tw:table"].get(bb + 1), null, "an unused reference slot is null");
-assert.equal(typeof L.ex["tw:table"].get(bb + 2), "object", "an externalized GC string");
+assert.equal(L.ex["test:table"].get(bb + 1), null, "an unused reference slot is null");
+assert.equal(typeof L.ex["test:table"].get(bb + 2), "object", "an externalized GC string");
 L.call("Probe#seeBodies(arr<Body>)", p, ...bw);
 assert.deepEqual(p.seen, ["hi", 2.5, [7, "seven"], ""]);
 assert.deepEqual(scratchUse(), base);

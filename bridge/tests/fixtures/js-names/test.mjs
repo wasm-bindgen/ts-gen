@@ -1,4 +1,4 @@
-import { assert } from "./harness.mjs";
+import { assert, bridge } from "./harness.mjs";
 
 class Str {
   constructor(n) {
@@ -16,7 +16,7 @@ class Bool {
 globalThis.Str = Str;
 globalThis.Any = { f: () => 1, Vec: { g: () => 2, Bool } };
 
-const mod = await import("./bridge.js");
+const mod = await bridge();
 const { instantiate, Arr, Tuple } = mod;
 const { Unit } = await import("./host.mjs");
 const fs = await import("node:fs");
