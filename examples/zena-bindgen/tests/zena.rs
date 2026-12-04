@@ -1176,11 +1176,11 @@ fn subclass_overloads_zena_refuses_are_skipped() {
         [
             (
                 "CookieStore#addEventListener(K,fn(CookieStoreEventMap[K])->Any)",
-                "an overload that overlaps `AbortSignal`'s `addEventListener`, which Zena holds against the classes that share its superclass"
+                "a Zena bug: an overload is held to `AbortSignal`'s `addEventListener`, which the class doesn't inherit"
             ),
             (
                 "DOMPoint.fromPoint(DOMPointInit)",
-                "an override after the class's first `fromPoint`, which Zena types as `DOMPointReadOnly`'s"
+                "a Zena bug: an override after the class's first `fromPoint` is typed as `DOMPointReadOnly`'s"
             ),
             (
                 "HTMLCollectionOf#setAt(u32,T)",

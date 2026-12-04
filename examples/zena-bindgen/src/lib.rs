@@ -68,7 +68,9 @@
 //! So is a method Zena's checker doesn't take as the class's bases and
 //! the classes beside it declare theirs, or types as another class's
 //! (`overloads`). That is read off the bindings as they are written, so
-//! they are written again without each such method.
+//! they are written again without each such method. Zena's rule is one
+//! cause, and two bugs of its checker are the others: a method left out
+//! for a bug says so in its reason.
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};

@@ -1,17 +1,19 @@
 //! The methods Zena's checker doesn't take, or types as another class's,
 //! read off the classes as the bindings declare them.
 //!
-//! A subclass's method under an inherited name is either an override, of
-//! the inherited signature with its parameters, or a new overload, which
-//! Zena takes only where no argument list fits both it and an inherited
-//! signature. A new overload that does overlap one is left out here.
+//! One is Zena's rule. A subclass's method under an inherited name is
+//! either an override, of the inherited signature with its parameters, or
+//! a new overload, which Zena takes only where no argument list fits both
+//! it and an inherited signature: overlapping overloads are declared in
+//! the base class. A new overload that overlaps one it inherits is left
+//! out.
 //!
-//! The rest follows the checker as it is, which the language doesn't
-//! describe. It registers the classes in source order, a superclass before
-//! its subclass, and checks only a class's first method of a name that
-//! way: the later ones join the overloads unchecked. A new overload joins
-//! the inherited method's own list, which the classes that share the
-//! method read too, so:
+//! Two are bugs of the checker, followed here only so that the bindings
+//! compile, and each goes once Zena fixes it. The checker registers the
+//! classes in source order, a superclass before its subclass, and checks
+//! only a class's first method of a name: the later ones join the
+//! overloads unchecked. A new overload joins the inherited method's own
+//! list, which the classes that share the method read too, so:
 //!
 //! * a new overload is refused where it overlaps one a class registered
 //!   earlier added to the same inherited method, though neither inherits
@@ -20,6 +22,8 @@
 //! * a later method that overrides an inherited signature stands after it
 //!   among the overloads. A call runs the override and is typed by the
 //!   inherited signature, so one with another result is left out.
+//!
+//! A reason that starts [`BUG`] is one of the two.
 
 use std::collections::{HashMap, HashSet};
 
@@ -199,6 +203,10 @@ struct Checker<'a> {
     refused: HashMap<(String, String), String>,
 }
 
+/// How the reason starts for a method left out for a bug of Zena's, which
+/// Zena would take once it's fixed.
+pub(crate) const BUG: &str = "a Zena bug: ";
+
 /// The methods of `classes` to leave out, by class and key, each with the
 /// reason. `before` are the classes of the modules these import, which
 /// Zena has checked by then.
@@ -257,7 +265,7 @@ impl<'a> Checker<'a> {
                 match self.overloads[at].iter().find(same) {
                     Some(s) if s.result != m.result => {
                         let why = format!(
-                            "an override after the class's first `{}`, which Zena types as `{}`'s",
+                            "{BUG}an override after the class's first `{}` is typed as `{}`'s",
                             m.name, s.owner
                         );
                         self.refuse(c, m, why);
@@ -283,7 +291,7 @@ impl<'a> Checker<'a> {
                     )
                 } else {
                     format!(
-                        "an overload that overlaps `{}`'s `{}`, which Zena holds against the classes that share its superclass",
+                        "{BUG}an overload is held to `{}`'s `{}`, which the class doesn't inherit",
                         s.owner, m.name
                     )
                 };
@@ -587,7 +595,10 @@ mod tests {
         let refused = refused(&[], &classes);
         assert_eq!(refused.len(), 1, "{refused:?}");
         let why = &refused[&("CookieStore".to_string(), "CookieStore#add(2)".to_string())];
-        assert!(why.contains("overlaps `AbortSignal`'s `add`"), "{why}");
+        assert_eq!(
+            why,
+            "a Zena bug: an overload is held to `AbortSignal`'s `add`, which the class doesn't inherit"
+        );
     }
 
     /// Only a class's first method of a name overrides. A later one stands

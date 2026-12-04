@@ -67,7 +67,7 @@ export extension class AbortSignal extends EventTarget {
  * which a listener over `Event` is one of.
  */
 export extension class CookieStore extends EventTarget {
-  // skipped CookieStore#addEventListener(K,fn(CookieStoreEventMap[K])->Any): an overload that overlaps `AbortSignal`'s `addEventListener`, which Zena holds against the classes that share its superclass
+  // skipped CookieStore#addEventListener(K,fn(CookieStoreEventMap[K])->Any): a Zena bug: an overload is held to `AbortSignal`'s `addEventListener`, which the class doesn't inherit
   addEventListener(type_: String, listener: EventListenerOrEventListenerObject): void {
     let (t7, t8, t9) = __EventListenerOrEventListenerObject_encode(listener);
     __CookieStore_addEventListener((this as externref), type_, t7, t8, t9);
@@ -92,7 +92,7 @@ export extension class DOMPointReadOnly on externref {
  * itself.
  */
 export extension class DOMPoint extends DOMPointReadOnly {
-  // skipped DOMPoint.fromPoint(DOMPointInit): an override after the class's first `fromPoint`, which Zena types as `DOMPointReadOnly`'s
+  // skipped DOMPoint.fromPoint(DOMPointInit): a Zena bug: an override after the class's first `fromPoint` is typed as `DOMPointReadOnly`'s
   static fromPoint(): DOMPoint {
     return __DOMPoint_fromPoint();
   }
