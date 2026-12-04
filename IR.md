@@ -359,6 +359,9 @@ An alias of a union is an alias like any other, of a union
 ([§8](#unions)): `type Body = string | Blob` is `type Body = str | Blob;`.
 One that joins into a type is that type's
 (`type Bytes = ArrayBuffer | ArrayBufferView` is `type Bytes = buffer;`).
+The alias states the arms alone, and each use its empties:
+`type Body = string | Blob | null` is the same `type Body = str | Blob;`,
+and a use of it is `Body!`.
 
 * **It is transparent.** `send(body: Body)` has the key `send(str|Blob)`,
   and the wire and the arm tests of `str | Blob` written there: it is the
@@ -368,7 +371,10 @@ One that joins into a type is that type's
 * **A use names it**, as it names a function alias. A generator that
   gives an authored name a type of its own (Rust's `enum Body`) finds
   the name at the use, and binds an inline union its own way. The name is
-  the generator's alone: no key, protocol name or wire reads it.
+  the generator's alone: no key, protocol name or wire reads it. A use
+  that reads the alias's members as its declaration doesn't writes the
+  union in place: as a type argument, where the two stay the classes
+  ([§8](#unions)), `Bytes` above is `ArrayBuffer | ArrayBufferView`.
 * **It may be over its own type parameters**, an arm among them:
   `type CfProperties<H = unknown> = Incoming<H> | Init` is
   `type CfProperties<H = Any> = Incoming<H> | Init;`, and
@@ -1156,6 +1162,10 @@ writes its members, each once, where it's first written:
 * A member that is a union alias is an arm naming the alias, and a member
   such an arm already holds isn't written again: `Body | string`, where
   `Body` holds `string`, is `Body`.
+* A union of string literals alone lists its sets of them first, then
+  the literals none of those holds: `"c" | Base` is `Base | "c"`. A set
+  is a union alias, by its name, or a TypeScript `enum`, by its literals
+  (`"c" | Color` is `"red" | "green" | "c"`).
 * `null` and `undefined` are the union's empties
   ([§9](#9-nullability)), never arms.
 

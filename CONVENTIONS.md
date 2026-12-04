@@ -713,7 +713,7 @@ pub async fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> R
 ```
 
 A named union that holds the buffer beside other arms (`type Body =
-string | ArrayBuffer | ArrayBufferView`) is an enum in the IR and keeps
+string | ArrayBuffer | ArrayBufferView`) is a union in the IR and keeps
 it without the flag ([`impl Into<Body>`](#named-union-aliases)).
 
 A buffer's bytes are one slice, a copy or the `{@slice view}` hint's
@@ -1485,7 +1485,8 @@ pub fn set_level(this: &Options, val: OptionsLevel);
   and leave only a `&JsValue` setter.
 * A named literal enum beside more literals reads as one enum of them
   all, named by its members, and in the IR the property is written as
-  that enum: `country?: Code | "T1"` has `set country(value: CodeOrT1)`,
+  that union: `country?: Code | "T1"` has
+  `set country(value: Code | "T1")`,
   which Rust takes as `set_country(CodeOrT1)` beside
   `set_country_with_code(Code)`. A parameter has no read to match: it
   takes `Code` and keeps `"T1"` as a constant. A literal that `Code`
@@ -1493,16 +1494,16 @@ pub fn set_level(this: &Options, val: OptionsLevel);
   beside `Code` in a property too, whichever enum of `Code`'s literals
   the property reads as.
 * Two named literal enums are one in the IR the same way:
-  `unit: DateUnit | TimeUnit` has `set unit(value: DateUnitOrTimeUnit)`,
+  `unit: DateUnit | TimeUnit` has `set unit(value: DateUnit | TimeUnit)`,
   where Rust keeps `set_unit(DateUnit)` and
   `set_unit_with_time_unit(TimeUnit)`. Where one of them holds the
-  other's literals, that one is the IR's enum and Rust has its setter
+  other's literals, that one is the IR's type and Rust has its setter
   alone: `size: Small | Big` gives only `set_size(Big)`, and
   `size: Code | Small`, two of the same literals, only `set_size(Code)`.
 * Literals of more than one kind don't merge in the IR, where the setter
-  differs from the getter: `mode` above reads `OptionsModeKind` there and
-  is written as `set mode(value: OptionsMode)`, the enum of `"x" | "y"`,
-  beside a constant `true`.
+  differs from the getter: `mode` above reads `"x" | "y" | bool` there
+  and is written as `set mode(value: "x" | "y")`, beside a constant
+  `true`.
 * Unions without literal members keep their per-type overloads.
 * Builder methods for optional fields follow their setter.
 
@@ -2248,9 +2249,9 @@ function show(): void;
 function show(value: string | number, opts?: ShowOpts): void;
 ```
 
-The IR states three overloads: `show()`, `show(value: union StrOrF64)`
-and `show(value: union StrOrF64, opts: ShowOpts)`. Step 1 expands the
-last two over the enum's arms to four bindings: `(string)`, `(number)`,
+The IR states three overloads: `show()`, `show(value: union str | f64)`
+and `show(value: union str | f64, opts: ShowOpts)`. Step 1 expands the
+last two over the union's arms to four bindings: `(string)`, `(number)`,
 `(string, opts)`, `(number, opts)`. Step 2 finds none the same as the
 empty `()`. Step 3 assigns suffixes:
 
@@ -2410,11 +2411,11 @@ companions), each named for its two arm types, and
   or function arm.
 * **Whole or expanded is the IR's to say.** The producer (`src/lower`)
   decides it once, for every generator, as the parameter's `union` flag
-  (IR.md §7). An import's parameter or setter typed by a payload enum
-  is `union`, one binding per arm, unless it is typed by a named alias
+  (IR.md §7). An import's parameter or setter typed by a union with a
+  value arm is `union`, one binding per arm, unless it is typed by a named alias
   each of whose arms is a string, number, boolean, `symbol`, `object`,
   the `buffer` of `ArrayBuffer | ArrayBufferView`, or a class or
-  interface without type parameters. That one takes the enum whole:
+  interface without type parameters. That one takes the union whole:
 
   ```ts
   type Whole = Blob | Fields | string;
@@ -2469,18 +2470,18 @@ companions), each named for its two arm types, and
   and so on down to `count_with_idb_key_range`). Its setters and
   dictionary factories still take a named alias as the parse has it
   (`set_big(impl Into<Big>)`). An alias the IR takes whole that Rust
-  declares no enum for binds per arm of the IR's enum: a generic alias
+  declares no enum for binds per arm of the IR's union: a generic alias
   used by its defaults (`wrapped(x: Wrapped)` with `type Wrapped<T =
   Fields> = T | More` is `wrapped(&Fields)` and `wrapped_with_more(&More)`),
   or one with an arm Rust doesn't bind or reads otherwise (an
   intersection). An alias of `ArrayBuffer | ArrayBufferView` alone is
-  no enum in the IR but its `buffer`, so its parameter binds as
+  no union in the IR but its `buffer`, so its parameter binds as
   [a buffer](#buffers) does under any name: `impl BufferSourceLike` per
   monomorphization, and without it an overload per class and the bytes.
 * **Generic alias instances.** Where the IR takes an instance of a
   generic alias whole (`loose(x: Events.Loose<string>)` with `type
   Loose<T> = T | number`), the instance is an argument enum of its own,
-  named as the IR names it and emitted at the top level:
+  named for the alias and its arguments and emitted at the top level:
   `loose(x: impl Into<LooseStr>)`. The alias itself still lowers as
   before. A result of the instance reads that enum too, where it can
   tell the arms apart as below, whichever is declared first; one that
@@ -4116,7 +4117,7 @@ impl KVNamespace {
 * A **cohort** is the set of an overload set's bindings that each
   pass a string literal of their own, as the IR states them: one
   overload per literal (`@js(args = (_, "json")) get(key)`). One
-  overload's literal union is the IR's enum of it, taken whole
+  overload's literal union is the IR's, taken whole
   (`CompressionStream::new(format: CompressionStreamFormat)`), a
   number literal union a C-style one (`enum StepDirection { N0 = 0, N1 = 1 }`),
   and it stays whole beside another overload's lone literal:
@@ -4190,7 +4191,7 @@ impl KVNamespace {
   handle (see [Buffers](#buffers)), and an open generic class's
   constructor keeps its `_typed` twin (`LoneClass::<T>::new_typed()`).
 * Literal unions repeated across overloads (`tag(m: "a" | "b")` beside
-  `tag(m: "b" | "c")`) are an enum each, as the IR has them: `tag(m:
+  `tag(m: "b" | "c")`) are an enum each, as the IR has a union each: `tag(m:
   RepeatsM)` and `tag_with_repeats_tag_m(m: RepeatsTagM)`. A merged
   declaration's copy of an overload is the one overload.
 * Each wrapper is named `<base>_<literal>` in snake case, followed by
@@ -4693,7 +4694,9 @@ pub enum PickAnyKind {
 
 #### Naming
 
-The enum takes the IR's name for it.
+The IR names no union ([IR.md §8](IR.md#unions)): it writes one by its
+arms where it's used, and a union alias where a use names the alias. The
+enum's name is Rust's.
 
 A union of literals alone (`"a" | "b"`, `0 | 1 | 2`, `"a" | string`) is
 named for where it's used, as an
@@ -4722,15 +4725,16 @@ then the property or parameter.
   `CompressionStreamFormat`'s. An enum shared under its first use's name
   would read as that use's everywhere else, and one named by its literals
   (`GzipOrDeflateOrDeflateRaw`) says nothing of where a value goes.
-* A TS alias keeps its name, and names its literals wherever they're
-  written: with `type Format = "gzip" | "deflate"`, every union of those
-  two is `Format`.
+* A TS alias keeps its name where a use names it: with
+  `type Format = "gzip" | "deflate"`, `format: Format` is `Format`. A
+  union of those two written in place is its own use's, as it is in the
+  IR (IR.md §3).
 * A literal type argument isn't a use of this kind. It's spelled by its
   literals (`RoundingOptions<"year" | "month">` → `YearOrMonth`), as the
   instantiation it names is (`PluralYearOrMonth`), and a union of named
   literal enums by its members (`DateUnit | TimeUnit` →
   `DateUnitOrTimeUnit`).
-* Rust reads each as the IR names it: two properties of one interface
+* Each use is its own: two properties of one interface
   holding the same literals are two enums (`Reasoning.summary` is
   `ReasoningSummary` beside `ReasoningGenerateSummary`), as are a
   parameter and its callable's result (`swap(mode)` takes
@@ -4757,14 +4761,14 @@ First-seen wins on the bare anchor.
 Its identity is the **ordered member list**, so two erasing unions with
 the same members in the same order share a single synthesised enum
 (and hence a single name). Order matters at runtime — the wasm-bindgen
-dispatch tries variants in source order. The IR's enum lists its arms in
+dispatch tries variants in source order. The IR's union lists its arms in
 that order too, literals included (IR.md §8), so a name spelled by its
 arms follows it: `32 | "foo"` is `F64OrFoo`, and `Item | "auto"` beside
 `"auto" | Item` is an enum of its own. Literal discriminants don't
-dispatch by order, so where the IR gives two literal unions of the
-same values in different orders one enum, they share it too.
+dispatch by order, though the IR writes two literal unions of the same
+values in different orders as two types.
 
-The IR declares such an enum only where it names it. A union the IR
+An enum is of a union the IR writes. A union the IR
 doesn't write has none: a type parameter's union bound, which is dropped
 (`getRandomValues<T extends Int8Array | Uint8Array>`), the result of an
 overload another replaces, and a union over a lookup, which is an
@@ -4777,54 +4781,22 @@ HTMLElementTagNameMap[K]`): it's what the lookup reads as erased (IR.md
 §13). What the source declares stays, named or not: a union alias read
 anywhere is its enum, under the alias's own name.
 
-A union named by a union utility keeps
-[the utility's spelling](#type-level-evaluation) in the IR, where it's
-read and, wherever an anonymous union of its members would be written as
-one enum, where it's written. `eq?: Exclude<Value, string[]>` is
-`get eq(): ExcludeValueStringArray?` and
-`set eq(value: union ExcludeValueStringArray)`, whether or not an
-anonymous union of the same members came first and has an enum of its
-own. What `Exclude` leaves of a literal union is named the same way,
-integers and open sets included. Two utilities that spell one name over
-different members are two enums, the second numbered
-(`ExcludeValueStringArray2`). Names are taken per namespace, so one in
-a namespace over other members than the root's of its name keeps the
-name there (`Fine.ExcludeGradeAuto`).
+A union a union utility leaves has no name in the IR, which writes it
+by its arms as it does any other
+([type-level evaluation](#type-level-evaluation)):
+`eq?: Exclude<Value, string[]>` is `get eq(): (str | f64 | bool)?` and
+`set eq(value: union str | f64 | bool)`. What `Exclude` leaves of a
+literal union is written the same way, integers and open sets included
+(`0 | 1 | 2`, `"minute" | Str`). No union takes another's name: an
+anonymous union of the same members, before the utility or after it, in
+a namespace or at the root, is the one type in the IR, and each is its
+own use's in Rust.
 
-Rust has one set of names for the enums the IR names per namespace or
-module, a utility's or any other: `Foo | Bar` in a namespace `Shadow`
-with a `Foo` of its own is `Shadow.FooOrBar` in the IR, beside the
-root's `FooOrBar`. A name that is free is the root's enum's, else the
-first's in the IR, and another place's enum of that name is that enum
-where the two are the same. Any other is spelled by its path
-(`FineExcludeGradeAuto`, `ShadowFooOrBar`). A module has no path to
-spell, so what the IR numbers at the top of a module is first the enum
-of its members that kept the name: the root's union read in a module
-beside one of its own, `ExcludeGradeAuto2` there, is the root's
-`ExcludeGradeAuto`. Where a declaration or another enum has an enum's
-spelling, it has the name of an enum of its members that the IR named as
-it did before numbering either in its place, and is numbered on from
-that name if there is none (`FineExcludeGradeAuto2`, a module's own
-`ExcludeGradeAuto2`, the root's `FooOrBar2` beside a declared
-`FooOrBar`). Any other enum whose name or path is free keeps it whatever
-its members, so in a namespace the root's `Exclude` read beside one of
-that name, `Mixed.ExcludeGradeAuto2`, is `MixedExcludeGradeAuto2`, and
-no binding is skipped for its enum's name. Two unions in a namespace
-that spell one name, `Foo | Bar` over the root's `Foo` and over a nested
-namespace's, are one enum in the IR, and both bind as that enum.
-
-An anonymous union that comes after takes the utility's enum, numbered
-or not, as it takes a declared alias's: once
-`flag?: Exclude<Flag.Value, string[]>` is `ExcludeValueStringArray2`,
-`later(x: string | boolean)` is `later(x: union ExcludeValueStringArray2)`.
-Integer literals alone are the exception, after a utility or an alias:
-`later(x: 0 | 1 | 2)` keeps an enum of its own (`LaterX`).
-
-A setter takes the enum its getter returns only there. These are
-written arm by arm, as an anonymous union in their place is:
+A setter takes the union its getter returns. These are written arm by
+arm, as any anonymous union in their place is:
 
 * An export's setter over a member that isn't a literal. Over literals
-  alone it takes the enum (`set g(value: ExcludeGAuto)`).
+  alone it takes the union (`set g(value: "a" | "b")`).
 * Arms the bridge can't tell apart: with
   `type Either = Foo | Bar | string[]`, `fb: Exclude<Either, string[]>`
   has `set fb(value: Foo)` and `set fb(value: Bar)`.
@@ -4834,13 +4806,13 @@ written arm by arm, as an anonymous union in their place is:
   `set t(value: u8[])` and `set t(value: str)`.
 * A lib IR (`--emit-lib`): `set y(value: str)` beside
   `set y(value: bool)`.
-* Literals of more than one kind, which are written apart whatever names
-  them: with `type Tone = "soft" | "loud" | true | "off"`,
-  `Exclude<Tone, "off">` reads `ExcludeToneOff` and is written as the
-  enum of `"soft" | "loud"`, named for the use, beside a constant `true`.
+* Literals of more than one kind, which are written apart: with
+  `type Tone = "soft" | "loud" | true | "off"`, `Exclude<Tone, "off">`
+  reads `"soft" | "loud" | bool` and is written as `"soft" | "loud"`,
+  beside a constant `true`.
 
 And the Rust setter of a union with a member that isn't a literal keeps
-its per-type overloads whatever the IR names: `set_eq(&str)`,
+its per-type overloads whatever the IR writes: `set_eq(&str)`,
 `set_eq_with_f64(f64)` and `set_eq_with_bool(bool)`.
 
 #### When synthesis fires
