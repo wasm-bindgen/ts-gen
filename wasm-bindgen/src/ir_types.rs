@@ -41,6 +41,32 @@ pub struct Overload {
     pub made: Vec<usize>,
 }
 
+impl Overload {
+    /// A setter's overload writing `t`.
+    pub fn writing(t: TypeRef) -> Self {
+        Overload {
+            params: vec![Param {
+                name: "value".to_string(),
+                js_name: None,
+                type_ref: t,
+                optional: false,
+                variadic: false,
+                slice_mode: None,
+            }],
+            args: vec![Arg::Param(0)],
+            tparams: Vec::new(),
+            defaults: Vec::new(),
+            return_type: TypeRef::Void,
+            throws: Throws::Never,
+            doc: None,
+            arms: vec![None],
+            taken: vec![None],
+            fills: Vec::new(),
+            made: Vec::new(),
+        }
+    }
+}
+
 /// What a callable's types resolve against.
 pub struct Cx<'a> {
     pub gctx: &'a GlobalContext,
@@ -103,7 +129,8 @@ impl Cx<'_> {
 pub enum Arg {
     /// The parameter at this index, spread when it's variadic.
     Param(usize),
-    Str(String),
+    /// A constant, as the literal type of its value.
+    Lit(TypeRef),
     /// `null`, in place of the `T!` parameter of this name where it has one.
     Null(Option<String>),
 }
@@ -241,14 +268,11 @@ pub fn overload(
                 abi::Telem::Param(n)
                 | abi::Telem::Spread(n)
                 | abi::Telem::Fill { param: n, .. } => index(n).map(Arg::Param),
-                abi::Telem::Lit(abi::Literal::Str(v)) => Some(Arg::Str(v.clone())),
                 abi::Telem::Lit(abi::Literal::Null) => {
                     let name = nulls.iter().find(|(i, _)| *i == at);
                     Some(Arg::Null(name.map(|(_, n)| n.clone())))
                 }
-                abi::Telem::Lit(_) => {
-                    cx.unstated(|| "a constant argument other than a string or `null`".into())
-                }
+                abi::Telem::Lit(l) => Some(Arg::Lit(literal_type(l))),
                 abi::Telem::Undefined => cx.unstated(|| "an `undefined` argument".into()),
                 abi::Telem::Expr(_) => cx.unstated(|| "an argument the bridge computes".into()),
             })
@@ -363,6 +387,21 @@ pub fn overload(
         (None, None) if !settles && return_type.as_promise_inner().is_some() => Throws::None,
         (None, None) => Throws::Never,
     };
+    let mut arms: Vec<Option<Vec<TypeRef>>> = m
+        .params
+        .iter()
+        .map(|p| arms(cx, p, omittable.contains(&p.name)))
+        .chain(made.iter().map(|_| Some(None)))
+        .collect::<Option<_>>()?;
+    // A setter takes each named enum the enum it writes extends as itself
+    // too (`enum CodeOrT1 extends Code`).
+    if let ([whole], [slot @ None]) = (&params[..], &mut arms[..]) {
+        let bases = bases(cx, m).into_iter().map(|(t, _)| t);
+        let each: Vec<_> = std::iter::once(whole.type_ref.clone())
+            .chain(bases)
+            .collect();
+        *slot = (each.len() > 1).then_some(each);
+    }
     Some(Overload {
         params,
         args,
@@ -379,12 +418,7 @@ pub fn overload(
         return_type,
         throws,
         doc: m.meta.doc.clone(),
-        arms: m
-            .params
-            .iter()
-            .map(|p| arms(cx, p, omittable.contains(&p.name)))
-            .chain(made.iter().map(|_| Some(None)))
-            .collect::<Option<_>>()?,
+        arms,
         taken: m
             .params
             .iter()
@@ -645,8 +679,19 @@ pub fn accessor(cx: &Cx<'_>, m: &abi::Member) -> Option<TypeRef> {
 }
 
 /// The named enums the enum a setter writes extends (`enum CodeOrT1
-/// extends Code`), each of which it takes as itself too.
-pub fn bases(cx: &Cx<'_>, m: &abi::Member) -> Vec<TypeRef> {
+/// extends Code`), each of which it takes as itself too, and the literals
+/// they hold. One that extends another in turn is an alias of a union
+/// (`type Code2 = Code | "CC"`), which stands for what it extends.
+pub fn bases(cx: &Cx<'_>, m: &abi::Member) -> Vec<(TypeRef, Vec<TypeRef>)> {
+    // Bounded, since a chain of aliases can be circular.
+    fn leaves<'a>(cx: &Cx<'a>, path: &'a abi::Path, depth: u8, out: &mut Vec<&'a abi::Path>) {
+        match cx.symbols.resolve_decl(path, &cx.context()) {
+            Some((_, TypeDecl::Enum(e))) if !e.extends.is_empty() && depth < 32 => {
+                e.extends.iter().for_each(|b| leaves(cx, b, depth + 1, out))
+            }
+            _ => out.push(path),
+        }
+    }
     let (abi::MemberKind::Set(_), [p]) = (&m.kind, &m.params[..]) else {
         return Vec::new();
     };
@@ -659,8 +704,14 @@ pub fn bases(cx: &Cx<'_>, m: &abi::Member) -> Vec<TypeRef> {
     if cx.ids.contains_key(&loc) {
         return Vec::new();
     }
-    let base = |b: &abi::Path| quiet(cx, || named(cx, b)).filter(|t| synthesised(t).is_none());
-    e.extends.iter().filter_map(base).collect()
+    let mut paths = Vec::new();
+    e.extends.iter().for_each(|b| leaves(cx, b, 0, &mut paths));
+    let base = |b: &abi::Path| {
+        let t = quiet(cx, || named(cx, b)).filter(|t| synthesised(t).is_none())?;
+        let arms = enum_arms(cx, b).unwrap_or_default();
+        Some((t, arms.into_iter().filter_map(literal).collect()))
+    };
+    paths.into_iter().filter_map(base).collect()
 }
 
 /// The literal a setter of a constant arm writes, `@js(name = "kind",
@@ -680,12 +731,17 @@ fn constant_write(m: &abi::Member) -> Option<TypeRef> {
             _ => return None,
         }
     }
-    Some(match lit? {
+    Some(literal_type(lit?))
+}
+
+/// A constant as the parse's literal type.
+fn literal_type(l: &abi::Literal) -> TypeRef {
+    match l {
         abi::Literal::Str(s) => TypeRef::StringLiteral(s.clone()),
         abi::Literal::Int(n) => TypeRef::NumberLiteral(*n as f64),
         abi::Literal::Bool(b) => TypeRef::BooleanLiteral(*b),
         abi::Literal::Null => TypeRef::Null,
-    })
+    }
 }
 
 /// `t` in the signature model. `T!` reads as `T | null` and `T?` as

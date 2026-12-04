@@ -17,10 +17,6 @@ extern "C" {
     pub fn set_mode_with_bool(this: &BoolOrStrings, val: bool);
 }
 impl BoolOrStrings {
-    #[doc = " Construct with `mode: true`."]
-    pub fn new_true() -> BoolOrStrings {
-        Self::builder_true().build()
-    }
     #[doc = " Construct with `mode: \"x\"`."]
     pub fn new_x() -> BoolOrStrings {
         Self::builder_x().build()
@@ -29,11 +25,9 @@ impl BoolOrStrings {
     pub fn new_y() -> BoolOrStrings {
         Self::builder_y().build()
     }
-    #[doc = " Start a builder with `mode: true`."]
-    pub fn builder_true() -> BoolOrStringsBuilder {
-        let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_bool(true);
-        BoolOrStringsBuilder { inner }
+    #[doc = " Construct with `mode: true`."]
+    pub fn new_true() -> BoolOrStrings {
+        Self::builder_true().build()
     }
     #[doc = " Start a builder with `mode: \"x\"`."]
     pub fn builder_x() -> BoolOrStringsBuilder {
@@ -45,6 +39,12 @@ impl BoolOrStrings {
     pub fn builder_y() -> BoolOrStringsBuilder {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(BoolOrStringsModeKind::Y);
+        BoolOrStringsBuilder { inner }
+    }
+    #[doc = " Start a builder with `mode: true`."]
+    pub fn builder_true() -> BoolOrStringsBuilder {
+        let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mode_with_bool(true);
         BoolOrStringsBuilder { inner }
     }
 }
@@ -82,10 +82,6 @@ extern "C" {
     pub fn set_mode_with_f64(this: &NumberOrStrings, val: f64);
 }
 impl NumberOrStrings {
-    #[doc = " Construct with `mode: 0`."]
-    pub fn new_0() -> NumberOrStrings {
-        Self::builder_0().build()
-    }
     #[doc = " Construct with `mode: \"x\"`."]
     pub fn new_x() -> NumberOrStrings {
         Self::builder_x().build()
@@ -94,11 +90,9 @@ impl NumberOrStrings {
     pub fn new_y() -> NumberOrStrings {
         Self::builder_y().build()
     }
-    #[doc = " Start a builder with `mode: 0`."]
-    pub fn builder_0() -> NumberOrStringsBuilder {
-        let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(0.0);
-        NumberOrStringsBuilder { inner }
+    #[doc = " Construct with `mode: 0`."]
+    pub fn new_0() -> NumberOrStrings {
+        Self::builder_0().build()
     }
     #[doc = " Start a builder with `mode: \"x\"`."]
     pub fn builder_x() -> NumberOrStringsBuilder {
@@ -110,6 +104,12 @@ impl NumberOrStrings {
     pub fn builder_y() -> NumberOrStringsBuilder {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(NumberOrStringsModeKind::Y);
+        NumberOrStringsBuilder { inner }
+    }
+    #[doc = " Start a builder with `mode: 0`."]
+    pub fn builder_0() -> NumberOrStringsBuilder {
+        let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mode_with_f64(0.0);
         NumberOrStringsBuilder { inner }
     }
 }
@@ -157,13 +157,8 @@ impl Mixed {
     pub fn new_y() -> Mixed {
         Self::builder_y().build()
     }
-    #[doc = " Construct with `mode: 1`."]
-    pub fn new_1() -> Mixed {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `mode: 2`."]
-    pub fn new_2() -> Mixed {
-        Self::builder_2().build()
+    pub fn new(mode: f64) -> Mixed {
+        Self::builder(mode).build()
     }
     #[doc = " Construct with `mode: false`."]
     pub fn new_false() -> Mixed {
@@ -181,16 +176,9 @@ impl Mixed {
         inner.set_mode(MixedModeKind::Y);
         MixedBuilder { inner }
     }
-    #[doc = " Start a builder with `mode: 1`."]
-    pub fn builder_1() -> MixedBuilder {
+    pub fn builder(mode: f64) -> MixedBuilder {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(1.0);
-        MixedBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: 2`."]
-    pub fn builder_2() -> MixedBuilder {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(2.0);
+        inner.set_mode_with_f64(mode);
         MixedBuilder { inner }
     }
     #[doc = " Start a builder with `mode: false`."]

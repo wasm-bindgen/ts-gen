@@ -623,9 +623,9 @@ array with an element type (IR.md §11), so not `Uint8ClampedArray`. A
 parameter reads through an alias that holds an array beside the typed
 array to do so: `take(values: Uint8List)` with `type Uint8List =
 Uint8Array | number[]` lowers to the same two, with a `{@slice view}`
-hint's view, also beside `null` or other arms. A read of the alias is
-still its enum, and so is a setter's value, `union`: Rust binds a setter
-by the type its property declares. An alias without an array arm is
+hint's view, also beside `null` or other arms, and a setter's value
+does the same. A read of the alias is still its enum. An alias without
+an array arm is
 taken as [any other](#named-union-aliases): `type Bytes = Uint8Array |
 string` is passed whole. One that holds a `Float16Array` keeps its enum
 too, `union`, since Rust has no `f16` slice to bind its copy by.
@@ -2445,8 +2445,8 @@ companions), each named for its two arm types, and
   its enum. An alias of an array beside a typed array that pairs with a
   copy is no parameter's enum: it is written as its union written out,
   [an overload per arm and copy](#typed-array-unions), also inside
-  another alias. A setter's value keeps the enum, `union`, and so does
-  a parameter of an alias that holds a `Float16Array`. A number or
+  another alias, and so is a setter's value. A parameter of an alias
+  that holds a `Float16Array` keeps the enum, `union`. A number or
   boolean literal arm reads as its primitive, and an instance of a
   generic alias is tested by its own arms. An alias
   beside other arms is taken as it is alone, whole or `union`, with an

@@ -955,7 +955,7 @@ declare function clamped(v: {clamped}): void;
 declare function nested(v: ({floats})[], f: (v: {floats}) => void): void;
 declare function views(v: Views): void;
 declare function half(v: Float16List): void;
-interface Bag {{ field: Float32List; maybe?: Float32List | null; set only(v: Float32List); }}
+interface Bag {{ field: {floats}; maybe?: {floats} | null; set only(v: {floats}); }}
 "#
     ))
 }
@@ -994,11 +994,13 @@ fn a_typed_array_alias_is_written_as_its_union_written_out() {
             "views(v: Views) throws;",
             // Rust has no `f16` slice to bind a copy by.
             "half(v: union Float16List) throws;",
-            // A setter's value is still the alias's enum.
             "  get field(): Float32List;",
-            "  set field(value: union Float32List);",
-            "  set maybe(value: union Float32List!);",
-            "  set only(value: union Float32List);",
+            "  set field(value: Float32Array);",
+            "  set field(value: f32[]);",
+            "  set maybe(value: Float32Array!);",
+            "  set maybe(value: f32[]);",
+            "  set only(value: Float32Array);",
+            "  set only(value: f32[]);",
         ],
     );
 }
@@ -1424,8 +1426,9 @@ declare class Sink {{ {sink} }}
                 "@js(args = (\"auto\"))",
                 "read(): Float32List throws;",
                 "  get field(): Float32List;",
-                "  set field(value: union Float32List);",
-                "  set only(value: union Float32List);",
+                "  set field(value: f32[]);",
+                "  set maybe(value: f32[]);",
+                "  set only(value: f32[]);",
             ],
         );
     }

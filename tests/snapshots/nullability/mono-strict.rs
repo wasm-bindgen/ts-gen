@@ -184,40 +184,20 @@ impl Settings {
     }
 }
 impl Settings {
-    pub fn new(
-        required: Option<&str>,
-        nullable: impl ::wasm_bindgen::JsStringLike,
-        empties: Option<&Null>,
-    ) -> Settings {
-        Self::builder(required, nullable, empties).build()
+    pub fn new(nullable: impl ::wasm_bindgen::JsStringLike) -> Settings {
+        Self::builder(nullable).build()
     }
-    pub fn new_with_null(required: Option<&str>, empties: Option<&Null>) -> Settings {
-        Self::builder_with_null(required, empties).build()
+    pub fn new_with_null() -> Settings {
+        Self::builder_with_null().build()
     }
-    pub fn builder(
-        required: Option<&str>,
-        nullable: impl ::wasm_bindgen::JsStringLike,
-        empties: Option<&Null>,
-    ) -> SettingsBuilder {
+    pub fn builder(nullable: impl ::wasm_bindgen::JsStringLike) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        if let Some(val) = required {
-            inner.set_required(val);
-        }
         inner.set_nullable(nullable);
-        if empties.is_some() {
-            inner.set_empties_with_null();
-        }
         SettingsBuilder { inner }
     }
-    pub fn builder_with_null(required: Option<&str>, empties: Option<&Null>) -> SettingsBuilder {
+    pub fn builder_with_null() -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        if let Some(val) = required {
-            inner.set_required(val);
-        }
         inner.set_nullable_with_null();
-        if empties.is_some() {
-            inner.set_empties_with_null();
-        }
         SettingsBuilder { inner }
     }
 }
@@ -231,6 +211,10 @@ impl SettingsBuilder {
     }
     pub fn explicit(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_explicit(val);
+        self
+    }
+    pub fn required(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_required(val);
         self
     }
     pub fn both(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -255,6 +239,10 @@ impl SettingsBuilder {
     }
     pub fn mode_with_null(self) -> Self {
         self.inner.set_mode_with_null();
+        self
+    }
+    pub fn empties_with_null(self) -> Self {
+        self.inner.set_empties_with_null();
         self
     }
     pub fn limit(self, val: f64) -> Self {
@@ -333,23 +321,18 @@ impl Slot {
     }
 }
 impl Slot {
-    pub fn new(required: Option<&str>) -> Slot {
-        Self::builder(required).build()
+    pub fn new() -> Slot {
+        Self::builder().build()
     }
-    pub fn new_with_null() -> Slot {
-        Self::builder_with_null().build()
-    }
-    pub fn builder(required: Option<&str>) -> SlotBuilder {
-        let inner: Slot = JsCast::unchecked_into(js_sys::Object::new());
-        if let Some(val) = required {
-            inner.set_required(val);
+    pub fn builder() -> SlotBuilder {
+        SlotBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
         }
-        SlotBuilder { inner }
     }
-    pub fn builder_with_null() -> SlotBuilder {
-        let inner: Slot = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_required_with_null();
-        SlotBuilder { inner }
+}
+impl Default for Slot {
+    fn default() -> Self {
+        Self::new()
     }
 }
 pub struct SlotBuilder {
@@ -362,6 +345,14 @@ impl SlotBuilder {
     }
     pub fn optional_with_null(self) -> Self {
         self.inner.set_optional_with_null();
+        self
+    }
+    pub fn required(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_required(val);
+        self
+    }
+    pub fn required_with_null(self) -> Self {
+        self.inner.set_required_with_null();
         self
     }
     pub fn build(self) -> Slot {
@@ -1394,19 +1385,19 @@ extern "C" {
 }
 impl Attachment {
     #[doc = " Construct with `disposition: \"inline\"`."]
-    pub fn new_inline(
-        content_id: impl ::wasm_bindgen::JsStringLike,
-        filename: impl ::wasm_bindgen::JsStringLike,
-    ) -> Attachment {
-        let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(AttachmentDisposition::Inline);
-        inner.set_content_id(content_id);
-        inner.set_filename(filename);
-        inner
+    pub fn new_inline(filename: impl ::wasm_bindgen::JsStringLike) -> Attachment {
+        Self::builder_inline(filename).build()
     }
     #[doc = " Construct with `disposition: \"attachment\"`."]
     pub fn new_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> Attachment {
         Self::builder_attachment(filename).build()
+    }
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline(filename: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
+        let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_disposition(AttachmentDisposition::Inline);
+        inner.set_filename(filename);
+        AttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"attachment\"`."]
     pub fn builder_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
@@ -1463,11 +1454,8 @@ impl Upload {
 }
 impl Upload {
     #[doc = " Construct with `kind: \"file\"`."]
-    pub fn new_file(path: impl ::wasm_bindgen::JsStringLike) -> Upload {
-        let inner: Upload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(UploadKind::File);
-        inner.set_path(path);
-        inner
+    pub fn new_file() -> Upload {
+        Self::builder_file().build()
     }
     #[doc = " Construct with `kind: \"none\"`."]
     pub fn new_none() -> Upload {
@@ -1476,6 +1464,12 @@ impl Upload {
     #[doc = " Construct with `kind: \"skip\"`."]
     pub fn new_skip() -> Upload {
         Self::builder_skip().build()
+    }
+    #[doc = " Start a builder with `kind: \"file\"`."]
+    pub fn builder_file() -> UploadBuilder {
+        let inner: Upload = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(UploadKind::File);
+        UploadBuilder { inner }
     }
     #[doc = " Start a builder with `kind: \"none\"`."]
     pub fn builder_none() -> UploadBuilder {
@@ -1544,9 +1538,17 @@ impl Cover {
     pub fn new_image(src: impl ::wasm_bindgen::JsStringLike) -> Cover {
         Self::builder_image(src).build()
     }
+    #[doc = " Construct with `kind: \"image\"`."]
+    pub fn new_image_with_null() -> Cover {
+        Self::builder_image_with_null().build()
+    }
     #[doc = " Construct with `kind: \"blank\"`."]
-    pub fn new_blank() -> Cover {
-        Self::builder_blank().build()
+    pub fn new_blank(src: impl ::wasm_bindgen::JsStringLike) -> Cover {
+        Self::builder_blank(src).build()
+    }
+    #[doc = " Construct with `kind: \"blank\"`."]
+    pub fn new_blank_with_null() -> Cover {
+        Self::builder_blank_with_null().build()
     }
     #[doc = " Start a builder with `kind: \"image\"`."]
     pub fn builder_image(src: impl ::wasm_bindgen::JsStringLike) -> CoverBuilder {
@@ -1555,8 +1557,22 @@ impl Cover {
         inner.set_src(src);
         CoverBuilder { inner }
     }
+    #[doc = " Start a builder with `kind: \"image\"`."]
+    pub fn builder_image_with_null() -> CoverBuilder {
+        let inner: Cover = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(CoverKind::Image);
+        inner.set_src_with_null();
+        CoverBuilder { inner }
+    }
     #[doc = " Start a builder with `kind: \"blank\"`."]
-    pub fn builder_blank() -> CoverBuilder {
+    pub fn builder_blank(src: impl ::wasm_bindgen::JsStringLike) -> CoverBuilder {
+        let inner: Cover = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(CoverKind::Blank);
+        inner.set_src(src);
+        CoverBuilder { inner }
+    }
+    #[doc = " Start a builder with `kind: \"blank\"`."]
+    pub fn builder_blank_with_null() -> CoverBuilder {
         let inner: Cover = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(CoverKind::Blank);
         inner.set_src_with_null();

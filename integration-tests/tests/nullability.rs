@@ -42,11 +42,15 @@ fn nullability_signatures_compile(
     slot.set_optional_with_null();
     slot.set_required("x");
     slot.set_required_with_null();
-    let _: Slot = Slot::new(Some("r"));
-    let _: Slot = Slot::builder_with_null().optional_with_null().build();
+    let _: Slot = Slot::builder().required("r").build();
+    let _: Slot = Slot::builder()
+        .required_with_null()
+        .optional_with_null()
+        .build();
     let _: Option<String> = settings.required();
-    let _: Settings = Settings::new_with_null(None, None);
-    let _: Settings = Settings::builder(Some("r"), "x", None)
+    let _: Settings = Settings::new_with_null();
+    let _: Settings = Settings::builder("x")
+        .required("r")
         .explicit("e")
         .limit(1.0)
         .owner_with_null()
@@ -125,10 +129,10 @@ fn nullability_signatures_compile(
     chain_alias_with_a_and_b(None, 1.0);
     let _: Object<JsOption<Number>> = record(&Object::new().unchecked_into());
 
-    let _: Upload = Upload::new_file("path");
+    let _: Upload = Upload::builder_file().path("path").build();
     let _: Upload = Upload::builder_skip().path("p").build();
     let _: Cover = Cover::new_image("src");
-    let _: Cover = Cover::new_blank();
+    let _: Cover = Cover::new_blank_with_null();
     let _: Option<JsNullable<JsString>> = holder_value.value();
     let _: Holder<JsOption<Number>> = holder(holder_value);
 }

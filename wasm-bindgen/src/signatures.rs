@@ -1,53 +1,19 @@
-//! Signature expansion: expand TypeScript overloads (with optional/variadic/union
-//! params) into multiple concrete Rust parameter lists, each tagged with a
-//! disambiguating name suffix.
+//! The per-callable layer over a callable's bindings: their names, and the
+//! `catch` / `try_` / `async fn` / `_promise` forms each takes.
 //!
-//! This module is focused exclusively on the **parameter axis** — what
-//! variants does a single JS callable produce based on its overloads, optionals,
-//! and union-typed params? Decisions about `catch` / `try_` / `async fn` /
-//! return types belong in the per-callable emitters (constructors, methods,
-//! free functions, static methods) — those are the parts that vary by what
-//! kind of callable we're emitting and what the source IR member tells us
-//! about errors and async-ness.
-//!
-//! # Algorithm
-//!
-//! 1. **Per-overload expansion**: For each overload, generate optional truncation
-//!    variants and cartesian-product union type alternatives.
-//! 2. **Cross-overload dedup**: Remove expanded signatures with identical concrete
-//!    param lists (e.g. two overloads both truncate to `(callback)`).
-//! 3. **Suffix**: Compute `_with_X` / `_with_X_and_Y` suffixes across all surviving
-//!    signatures as one cohort.
-//!
-//! # Expansion Rules
-//!
-//! Given `f(a, b?, c?)`:
-//! - `f(a)`         — base signature, suffix `""`
-//! - `f(a, b)`      — first optional included, suffix `"_with_b"`
-//! - `f(a, b, c)`   — all params included, suffix `"_with_b_and_c"`
-//!
-//! # Variadic
-//!
-//! A variadic param uses `#[wasm_bindgen(variadic)]` with a `&[JsValue]` type,
-//! or under `--experimental-generic-mono` its rest array's list type
-//! (`&[f64]`, `&[impl JsStringLike]`).
-//! Variadic params participate in `_with_`/`_and_` suffix computation — if a
-//! signature differs from its siblings only by having a trailing variadic param,
-//! the param name is used as a suffix (e.g. `_with_args`).
-//!
-//! # `try_` and `async` are not handled here
-//!
-//! The decision to emit `name` + `try_name` (sync, fallible companion) or just a
-//! single `async fn name() -> Result<T, E>` (Promise-returning methods) is per-
-//! callable and depends on return-type analysis. See `emit_callable_variants`
-//! in the parent `codegen` module for that layer.
+//! The bindings themselves are the callable's IR overloads, one per arm of
+//! each `union` parameter (see [`crate::ir_callables`]). Here they are named
+//! apart by the `_with_X` / `_with_X_and_Y` vocabulary, where a binding
+//! differs from its siblings by a parameter's name (an overload adding
+//! `b`) or by its type (a `union` parameter's arm), and each is given the
+//! forms its kind, result and `@throws` call for.
 
 use proc_macro2::TokenStream;
 use quote::quote;
 
 use crate::typemap::{self, CodegenContext, TypePosition};
 use crate::PromiseReturns;
-use ts_gen::ir::{ModuleContext, Nullability, Param, SharedMemory, Throws, TypeRef};
+use ts_gen::ir::{ModuleContext, Param, Throws, TypeRef};
 use ts_gen::parse::scope::ScopeId;
 use ts_gen::util::naming::{ident_chars, snake_ident, to_snake_case, LocalScope, Suffix};
 
@@ -56,8 +22,7 @@ use ts_gen::util::naming::{ident_chars, snake_ident, to_snake_case, LocalScope, 
 /// stamp on the binding. Setters and constructors don't generate `try_`
 /// companions or `async fn` forms.
 ///
-/// `expand_signatures` itself is kind-agnostic: it only does parameter-axis
-/// work. This enum is the contract between [`base_rust_name`] and the
+/// This enum is the contract between [`base_rust_name`] and the
 /// per-callable emitters in `classes.rs` / `functions.rs`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SignatureKind {
@@ -192,14 +157,10 @@ pub struct ConcreteParam {
     /// where this alternative's lowering is slice-shaped (see
     /// [`crate::typemap::param_slice_mode`]).
     pub slice_mode: Option<ts_gen::ir::SliceModeHint>,
-    /// Whether this is the first arm of an omittable parameter, which takes
-    /// `undefined` as `None` when a later argument follows it (see
-    /// [`take_leading_undefined`]).
-    pub omittable_first: bool,
 }
 
-/// One concrete parameter-list variant produced by overload expansion,
-/// paired with a suffix that disambiguates it from its siblings in Rust.
+/// One binding of a callable's IR overloads: its parameter list, paired
+/// with a suffix that disambiguates it from its siblings in Rust.
 ///
 /// The caller adds the suffix to a base name of its choosing (`new`,
 /// `set_X`, `to_snake_case(js_name)`, `try_<name>`, etc.) and dedups
@@ -208,12 +169,10 @@ pub struct ConcreteParam {
 pub struct ExpandedSignature {
     /// Index of the overload it expands.
     pub overload: usize,
-    /// `_with_X` / `_with_X_and_Y` suffix — empty for the primary
-    /// (most-truncated) variant when only one signature survives, or when
-    /// the variant is the shortest in its cohort.
+    /// `_with_X` / `_with_X_and_Y` suffix — empty for the primary variant.
     pub name_suffix: String,
-    /// Concrete params (no optional flags — those have been resolved by
-    /// truncation; no union types — those have been cartesian-expanded).
+    /// Concrete params: an omittable one is given, and a `union` one is
+    /// its arm.
     pub params: Vec<ConcreteParam>,
     /// The string constants its call passes, if any, which its wrapper
     /// bakes in (see [`FunctionSignature::literal`]): the positions render
@@ -469,201 +428,14 @@ pub fn collect_type_params(
     }
 }
 
-/// Expand all overloads of a single JS callable into concrete Rust parameter
-/// variants, each tagged with a disambiguating suffix.
-///
-/// 1. **Per-overload expansion**: optional truncation + union cartesian product.
-/// 2. **Cross-overload dedup**: drop expansions with identical concrete params.
-/// 3. **Suffix**: assign `_with_X` / `_with_X_and_Y` suffixes across the cohort.
-///
-/// The caller is responsible for choosing a base name, applying the suffix,
-/// and deduping the final names against the surrounding extern block.
-///
-/// This expands a type as TypeScript writes it, which only a setter's value
-/// still is: a callable's overloads are the IR's (see
-/// [`crate::ir_callables`]).
-pub fn expand_signatures(
-    overloads: &[Overload<'_>],
-    kind: SignatureKind,
-    cgctx: Option<&CodegenContext<'_>>,
-) -> Vec<ExpandedSignature> {
-    // A setter always takes its value: not calling it is the omission, so
-    // its arms drop `undefined`.
-    let setter = matches!(kind, SignatureKind::Setter | SignatureKind::StaticSetter);
-    // Phase 1: Per-overload expansion — optional truncation + union cartesian product.
-    let mut all_sigs: Vec<(usize, Vec<ConcreteParam>)> = Vec::new();
-    let mut first_overload_sigs = 0;
-    for (index, overload) in overloads.iter().enumerate() {
-        let sigs = expand_single_overload(overload.params, setter, cgctx, overload.body_scope);
-        if index == 0 {
-            first_overload_sigs = sigs.len();
-        }
-        all_sigs.extend(sigs.into_iter().map(|sig| (index, sig)));
-    }
-
-    // Phase 2: Cross-overload dedup — remove signatures that are identical
-    // structurally OR after lowering to Rust type tokens (so `"inline"` and
-    // `"attachment"` literal arms both collapse to a single `&str` overload).
-    let from_module = ts_gen::ir::ModuleContext::Global;
-    let render = |sig: &[ConcreteParam], scope: ScopeId| -> Vec<String> {
-        sig.iter()
-            .map(|p| {
-                let ty = render_param_type(p, cgctx, scope, &from_module);
-                // A per-mono variadic renders like the list overload it
-                // spreads, but is a distinct call form.
-                let spread = if p.variadic { "..." } else { "" };
-                format!("{spread}{}: {}", p.name, ty)
-            })
-            .collect()
-    };
-
-    let mut seen_concrete: Vec<&Vec<ConcreteParam>> = Vec::new();
-    let mut seen_rendered: Vec<Vec<String>> = Vec::new();
-    let mut deduped: Vec<Vec<ConcreteParam>> = Vec::new();
-    let mut origins: Vec<usize> = Vec::new();
-    // The first overload's expansions are never dropped as duplicates of a
-    // later overload's, so its survivors are a contiguous prefix of `deduped`.
-    let mut first_overload_len = 0;
-    for (i, (overload, sig)) in all_sigs.iter().enumerate() {
-        if seen_concrete.iter().any(|s| concrete_params_eq(s, sig)) {
-            continue;
-        }
-        let rendered = render(sig, overloads[*overload].body_scope);
-        if seen_rendered.contains(&rendered) {
-            continue;
-        }
-        seen_concrete.push(sig);
-        seen_rendered.push(rendered);
-        deduped.push(sig.clone());
-        origins.push(*overload);
-        if i < first_overload_sigs {
-            first_overload_len += 1;
-        }
-    }
-
-    // An expansion that takes a leading `undefined` as `None` (see
-    // [`take_leading_undefined`]) can coincide with an earlier one, which
-    // then stands for both: `f(a?: string, b?)` beside `f(a: string |
-    // undefined, b)`. The rest are named as written, and take it after.
-    let leading = |sig: &[ConcreteParam], overload: usize| {
-        take_leading_undefined(sig, overloads[overload].body_scope, cgctx)
-    };
-    let taken: Vec<Vec<ConcreteParam>> = deduped
-        .iter()
-        .zip(&origins)
-        .map(|(sig, &o)| leading(sig, o))
-        .collect();
-    let keep: Vec<bool> = (0..taken.len())
-        .map(|i| !taken[..i].iter().any(|t| concrete_params_eq(t, &taken[i])))
-        .collect();
-    first_overload_len = keep[..first_overload_len].iter().filter(|&&k| k).count();
-    fn retain_kept<T>(items: &mut Vec<T>, keep: &[bool]) {
-        let mut keep = keep.iter();
-        items.retain(|_| keep.next().is_some_and(|&k| k));
-    }
-    retain_kept(&mut deduped, &keep);
-    retain_kept(&mut origins, &keep);
-
-    // Phase 3: Suffix — compute `_with_X` disambiguators across the cohort.
-    // The base name goes to the first overload's shortest expansion, or to
-    // a shorter expansion that is a prefix of it: with
-    // `get(key, options: Required)` declared before `get(key, options?)`,
-    // `(key)` owns `get` rather than the two-arg form. A shorter expansion
-    // with different leading params (`put(entries)` next to
-    // `put(key, value)`) does not displace the first overload.
-    if let Some(primary) = primary_expansion(&deduped, first_overload_len) {
-        deduped[..=primary].rotate_right(1);
-        origins[..=primary].rotate_right(1);
-    }
-    // A setter's parameter has no name of its own to give an arm.
-    let scope = overloads.first().map(|o| o.body_scope);
-    let is_dictionary = |ty: &TypeRef| match (cgctx, scope) {
-        (Some(c), Some(scope)) if !setter => is_dictionary_type(ty, c, scope),
-        _ => false,
-    };
-    let dictionary: Dictionaries<'_> = &is_dictionary;
-    let suffixes = compute_suffixes(&deduped, dictionary);
-    suffixes
-        .into_iter()
-        .zip(deduped)
-        .zip(origins)
-        .map(|((mut name_suffix, params), overload)| {
-            // An expansion passing only `null` never takes the bare name,
-            // which reads as omitting the arguments: it is named as it
-            // would be beside the empty call (`f_with_null()` for
-            // `f(x: null)`, `set_x_with_null()` for a setter).
-            if name_suffix.is_empty()
-                && !params.is_empty()
-                && params.iter().all(|p| p.type_ref == TypeRef::Null)
-            {
-                name_suffix = compute_suffixes(&[Vec::new(), params.clone()], dictionary)
-                    .pop()
-                    .unwrap_or_default();
-            }
-            ExpandedSignature {
-                overload,
-                name_suffix,
-                params: leading(&params, overload),
-                literal_arms: Vec::new(),
-                fills: Vec::new(),
-                made: Vec::new(),
-            }
-        })
-        .collect()
-}
-
-/// An omittable parameter followed by another argument in the same
-/// expansion cannot be omitted, so its first arm takes `undefined` as
-/// `None`: `f(a?: string | string[], b?: Opts)` gives
-/// `f_with_str_and_b(a: Option<&str>, b)` beside `f_with_slice_and_b(a,
-/// b)`. A trailing one is still omitted, and one naming a type parameter
-/// keeps its plain type, as `None` would leave it to infer.
-fn take_leading_undefined(
-    sig: &[ConcreteParam],
-    scope: ScopeId,
-    cgctx: Option<&CodegenContext<'_>>,
-) -> Vec<ConcreteParam> {
-    let mut sig = sig.to_vec();
-    let last = sig.iter().rposition(|p| !p.variadic).unwrap_or(0);
-    let generic = |ty: &TypeRef| {
-        cgctx.is_some_and(|ctx| {
-            let mut found = Vec::new();
-            collect_type_params(ty, ctx, scope, &mut found);
-            !found.is_empty()
-        })
-    };
-    for p in &mut sig[..last] {
-        if p.omittable_first && !generic(&p.type_ref) {
-            let ty = std::mem::replace(&mut p.type_ref, TypeRef::Undefined);
-            p.type_ref = ty.with_empties(Nullability::Undefined);
-            p.omittable_first = false;
-        }
-    }
-    sig
-}
-
-/// Whether an arm can take `undefined` as `None`: a value with no empty of
-/// its own, other than a literal (whose arms bake it in) or the top type
-/// (which takes `undefined` in-band).
-fn takes_undefined_as_none(alt: &TypeRef) -> bool {
-    alt.split_empties().is_none()
-        && !matches!(
-            alt,
-            TypeRef::Null
-                | TypeRef::Undefined
-                | TypeRef::Void
-                | TypeRef::Any
-                | TypeRef::Unknown
-                | TypeRef::StringLiteral(_)
-                | TypeRef::NumberLiteral(_)
-                | TypeRef::BooleanLiteral(_)
-        )
-}
-
-/// Index of the expansion that owns the unsuffixed name; see the Phase 3
-/// comment in [`expand_signatures`]. The first `first_overload_len` entries
-/// of `sigs` are the first overload's expansions. `None` when there is
-/// nothing to move.
+/// Index of the expansion that owns the unsuffixed name: the first
+/// overload's shortest expansion, or a shorter expansion that is a prefix of
+/// it. With `get(key, options: Required)` declared before
+/// `get(key, options?)`, `(key)` owns `get` rather than the two-argument
+/// form; a shorter expansion with different leading parameters
+/// (`put(entries)` beside `put(key, value)`) doesn't displace the first
+/// overload. The first `first_overload_len` entries of `sigs` are the first
+/// overload's expansions. `None` when there is nothing to move.
 pub(crate) fn primary_expansion(
     sigs: &[Vec<ConcreteParam>],
     first_overload_len: usize,
@@ -771,20 +543,12 @@ impl CallableSpec<'_> {
 ///   return something else keep their usual forms.
 /// * **Naming**: each surviving expansion gets `base + suffix` deduped against
 ///   `names`; `try_` variants prepend `try_` and declare again.
-pub fn build_signatures(
-    spec: &CallableSpec<'_>,
-    names: &mut LocalScope,
-    cgctx: Option<&CodegenContext<'_>>,
-) -> Vec<FunctionSignature> {
-    let expansions = expand_signatures(spec.overloads, spec.kind, cgctx);
-    build_signatures_postfixed(spec, expansions, "", names, cgctx)
-}
-
-/// [`build_signatures`] over expansions made elsewhere, the bindings of an
-/// IR callable's overloads, with `postfix` closing every primary name,
+///
+/// `expansions` are the bindings of the callable's IR overloads (see
+/// [`crate::ir_callables`]), and `postfix` closes every primary name,
 /// which the derived forms then build on (`list_typed`,
 /// `list_typed_promise`, `try_list_typed`).
-pub(crate) fn build_signatures_postfixed(
+pub(crate) fn build_signatures(
     spec: &CallableSpec<'_>,
     expansions: Vec<ExpandedSignature>,
     postfix: &str,
@@ -827,7 +591,11 @@ pub(crate) fn build_signatures_postfixed(
         let (positions, literals): (Vec<usize>, Vec<String>) = arm.values.iter().cloned().unzip();
         let mut params = exp.params;
         for &i in &positions {
-            params[i].type_ref = TypeRef::String;
+            params[i].type_ref = match params[i].type_ref {
+                TypeRef::NumberLiteral(_) => TypeRef::Number,
+                TypeRef::BooleanLiteral(_) => TypeRef::Boolean,
+                _ => TypeRef::String,
+            };
         }
         units.push(Unit {
             params,
@@ -1090,20 +858,18 @@ fn push_with_js_string_return(
 /// suffixes by stripping a shared base prefix. We compute against a
 /// non-empty placeholder base because `compute_rust_names` was originally
 /// designed to produce full names.
-/// Public alias of [`compute_suffixes`] for callers in sibling modules
-/// that build their own concrete signature lists.
-pub fn compute_suffixes_pub(expansions: &[Vec<ConcreteParam>]) -> Vec<String> {
-    compute_suffixes(expansions, &|_| false)
+pub(crate) fn compute_suffixes(expansions: &[Vec<ConcreteParam>]) -> Vec<String> {
+    compute_suffixes_by(expansions, &|_| false)
 }
 
-/// [`compute_suffixes_pub`] for a callable's own parameters, whose
+/// [`compute_suffixes`] for a callable's own parameters, whose
 /// dictionary arms are named by parameter (see [`compute_rust_names`]).
 pub(crate) fn compute_suffixes_in(
     expansions: &[Vec<ConcreteParam>],
     cgctx: &CodegenContext<'_>,
     scope: ScopeId,
 ) -> Vec<String> {
-    compute_suffixes(expansions, &|ty| is_dictionary_type(ty, cgctx, scope))
+    compute_suffixes_by(expansions, &|ty| is_dictionary_type(ty, cgctx, scope))
 }
 
 /// Whether a type is a dictionary, for [`compute_rust_names`].
@@ -1131,7 +897,7 @@ fn is_dictionary_type(ty: &TypeRef, cgctx: &CodegenContext<'_>, scope: ScopeId) 
         })
 }
 
-fn compute_suffixes(
+fn compute_suffixes_by(
     expansions: &[Vec<ConcreteParam>],
     dictionary: Dictionaries<'_>,
 ) -> Vec<String> {
@@ -1157,259 +923,13 @@ fn concrete_params_eq(a: &[ConcreteParam], b: &[ConcreteParam]) -> bool {
         })
 }
 
-/// Expand a single overload's params into all concrete signature variants.
-///
-/// Handles optional truncation, union flattening (cartesian product), and
-/// variadic param appending.
-fn expand_single_overload(
-    params: &[Param],
-    setter: bool,
-    cgctx: Option<&CodegenContext<'_>>,
-    scope: ScopeId,
-) -> Vec<Vec<ConcreteParam>> {
-    // Separate trailing variadic param.
-    let (non_variadic, variadic_param) = if params.last().is_some_and(|p| p.variadic) {
-        (&params[..params.len() - 1], Some(&params[params.len() - 1]))
-    } else {
-        (params, None)
-    };
-
-    // Pre-flatten every param's alternatives once. Reused below in
-    // the cartesian-size projection and in the expansion loop, so
-    // we never re-flatten the same `TypeRef`.
-    let mut per_param_alts: Vec<Vec<TypeRef>> = non_variadic
-        .iter()
-        .map(|p| flatten_type(&p.type_ref, cgctx, scope))
-        .collect();
-
-    // `undefined` is absence: an optional parameter, or a trailing one
-    // admitting it (`x: T | undefined` with only omittable parameters after
-    // it), is omitted for that arm, and its other arms take the plain type.
-    // One that cannot be omitted keeps `Option<T>`. A setter's value is
-    // never omitted, and drops `undefined` from its arms.
-    let mut omittable = vec![false; non_variadic.len()];
-    let mut tail = true;
-    for (i, param) in non_variadic.iter().enumerate().rev() {
-        let admits_undefined = per_param_alts[i].iter().any(TypeRef::admits_undefined);
-        omittable[i] = !setter && (param.optional || (tail && admits_undefined));
-        tail &= omittable[i];
-        if omittable[i] || setter {
-            per_param_alts[i] = without_undefined(std::mem::take(&mut per_param_alts[i]));
-        }
-    }
-
-    // Cap the cartesian product across params. Each omittable param
-    // contributes +1 (the truncation case) on top of its alt count;
-    // required params multiply. Above the cap, every param's
-    // alternative list collapses to a single LUB so the cartesian
-    // degenerates to one signature.
-    let projected: usize = per_param_alts
-        .iter()
-        .zip(&omittable)
-        .map(|(alts, &omittable)| alts.len().max(1) + usize::from(omittable))
-        .fold(1usize, |acc, n| acc.saturating_mul(n));
-    let collapse_each = projected > CARTESIAN_PRODUCT_LIMIT;
-    if collapse_each {
-        if let Some(c) = cgctx {
-            let param_summary = non_variadic
-                .iter()
-                .map(|p| format!("{}: {}", p.name, p.type_ref.format_ts()))
-                .collect::<Vec<_>>()
-                .join(", ");
-            c.warn(format!(
-                "callable cartesian product is {projected} signatures (above the \
-                 {CARTESIAN_PRODUCT_LIMIT}-variant limit) — collapsing each \
-                 union-typed parameter to its LUB. Params: ({param_summary})",
-            ));
-        }
-    }
-
-    // Build expanded signatures via cartesian product.
-    // Start with one empty signature, iterate params left to right.
-    let mut sigs: Vec<Vec<ConcreteParam>> = vec![vec![]];
-
-    for (i, (param, mut type_alternatives)) in non_variadic.iter().zip(per_param_alts).enumerate() {
-        if collapse_each && type_alternatives.len() > 1 {
-            type_alternatives =
-                split_null_arm(vec![flatten_collapse_to_lub(&param.type_ref, cgctx, scope)]);
-            if omittable[i] || setter {
-                type_alternatives = without_undefined(type_alternatives);
-            }
-        }
-
-        if omittable[i] {
-            // Only extend sigs that are "full" up to this point (len == i).
-            // Shorter sigs are from earlier optional truncation — they stay frozen.
-            let frozen: Vec<Vec<ConcreteParam>> =
-                sigs.iter().filter(|s| s.len() < i).cloned().collect();
-            let mut extendable: Vec<Vec<ConcreteParam>> =
-                sigs.into_iter().filter(|s| s.len() == i).collect();
-            let snapshot = extendable.clone(); // before extension (absent variants)
-
-            let cur = extendable.len();
-            for (j, alt) in type_alternatives.into_iter().enumerate() {
-                let omittable_first = j == 0 && takes_undefined_as_none(&alt);
-                let concrete = ConcreteParam {
-                    name: param.name.clone(),
-                    type_ref: alt,
-                    variadic: false,
-                    slice_mode: param.slice_mode,
-                    omittable_first,
-                };
-                if j == 0 {
-                    for sig in extendable.iter_mut().take(cur) {
-                        sig.push(concrete.clone());
-                    }
-                } else {
-                    for item in snapshot.iter().take(cur) {
-                        let mut sig = item.clone();
-                        sig.push(concrete.clone());
-                        extendable.push(sig);
-                    }
-                }
-            }
-
-            // Reassemble: frozen + absent (snapshot) + extended
-            sigs = frozen;
-            sigs.extend(snapshot);
-            sigs.extend(extendable);
-        } else {
-            // Required param: flatten and multiply.
-            let cur = sigs.len();
-            for (j, alt) in type_alternatives.into_iter().enumerate() {
-                let concrete = ConcreteParam {
-                    name: param.name.clone(),
-                    type_ref: alt,
-                    variadic: false,
-                    slice_mode: param.slice_mode,
-                    omittable_first: false,
-                };
-                if j == 0 {
-                    for sig in sigs.iter_mut().take(cur) {
-                        sig.push(concrete.clone());
-                    }
-                } else {
-                    for k in 0..cur {
-                        let mut sig = sigs[k].clone();
-                        sig.truncate(i);
-                        sig.push(concrete.clone());
-                        sigs.push(sig);
-                    }
-                }
-            }
-        }
-    }
-
-    // A rest argument follows every fixed one, so it rides only on the
-    // full signatures: omitting a parameter before it would shift it, so
-    // there it is passed as `undefined`.
-    if let Some(vp) = variadic_param {
-        for sig in sigs.iter_mut().filter(|s| s.len() == non_variadic.len()) {
-            for (p, _) in sig.iter_mut().zip(&omittable).filter(|(_, o)| **o) {
-                p.type_ref = TypeRef::union([p.type_ref.clone(), TypeRef::Undefined]);
-            }
-            sig.push(ConcreteParam {
-                name: vp.name.clone(),
-                type_ref: vp.type_ref.clone(),
-                variadic: true,
-                slice_mode: None,
-                omittable_first: false,
-            });
-        }
-    }
-
-    sigs
-}
-
-/// The arms of an omittable parameter: omission stands for `undefined`, so
-/// each arm takes its type without it.
-pub(crate) fn without_undefined(alts: Vec<TypeRef>) -> Vec<TypeRef> {
-    alts.iter().map(TypeRef::without_undefined).collect()
-}
-
-/// [`flatten_type`] for dictionary-factory fields.
-pub fn flatten_dictionary_field(
-    ty: &TypeRef,
-    cgctx: Option<&CodegenContext<'_>>,
-    scope: ScopeId,
-) -> Vec<TypeRef> {
-    flatten_type(ty, cgctx, scope)
-}
-
-/// Hard cap on the number of alternatives any single [`flatten_type`]
-/// call may produce. Above this, the entire input collapses to a
-/// single LUB alternative — the per-callable cartesian downstream
-/// then degrades to a single signature rather than exploding.
-///
-/// 32 is enough for every realistic TS union the codegen pipeline
-/// has seen (the largest fixture in the test suite tops out around
-/// a dozen). The Cloudflare worker-types dictionary that motivated
-/// this limit had a union of 68 string literals on one field —
-/// well above 32 — and that case is exactly what the saturation
-/// is here to handle.
+/// The most alternatives a union alias's target may fan out into, above
+/// which the alias has no enum of its own.
 const FLATTEN_ALTERNATIVE_LIMIT: usize = 8;
 
-/// Hard cap on the per-callable cartesian product size in
-/// [`expand_single_overload`]. When the product of per-param
-/// alternative counts (each clamped by [`FLATTEN_ALTERNATIVE_LIMIT`])
-/// exceeds this cap, every union-typed param collapses to its LUB
-/// and ABI fan-out is suppressed for the callable — the cartesian
-/// degenerates to a single signature. A warning surfaces the
-/// dropped overloads through the codegen context.
-///
-/// 64 is enough room for a 6-param fn whose every arg is a fan-out
-/// terminal (2^6 = 64), or a 5-param fn with one binary union arg
-/// (2^5 × 2 = 64). Beyond that the rendered API is already an
-/// unreadable wall of `_with_…` function names.
+/// The most bindings the `union` parameters of one overload expand to,
+/// above which each is taken whole.
 pub(crate) const CARTESIAN_PRODUCT_LIMIT: usize = 64;
-
-/// Flatten a type into its concrete codegen alternatives.
-///
-/// `Union` / `Nullable` / single-segment aliases unfold into each
-/// member, mirroring TS's narrowing semantics. `Foo | string` arg
-/// fans into `[Foo, string]`. The per-overload cartesian step in
-/// [`expand_single_overload`] then handles the cross-param product.
-///
-/// Fan-out terminates at the param boundary: `Promise<string>` /
-/// `Array<string>` don't recurse into their type arguments — the
-/// inner `string` keeps its source form and goes through
-/// inner-position lowering at codegen time.
-///
-/// ## Saturation
-///
-/// The output is capped at [`FLATTEN_ALTERNATIVE_LIMIT`]. A union
-/// of 68 string literals would explode the cartesian product of
-/// any signature it appears in. The recursion **short-circuits as
-/// soon as the cap is hit** — downstream members aren't even
-/// visited — and the entire input is replaced with a single LUB
-/// alternative computed by [`flatten_collapse_to_lub`]. A
-/// warning surfaces through the codegen context so the user sees
-/// that some source-level alternatives were dropped from the
-/// public API.
-///
-/// The expansion is the same with and without per-monomorphization; only
-/// the rendered argument types differ (`impl JsStringLike` for `&str`).
-fn flatten_type(ty: &TypeRef, cgctx: Option<&CodegenContext<'_>>, scope: ScopeId) -> Vec<TypeRef> {
-    let mut out: Vec<TypeRef> = Vec::new();
-    if flatten_into(ty, cgctx, scope, true, &mut out) {
-        pair_typed_array_slice(&mut out, cgctx, scope);
-        match CodegenContext::generic_mono(cgctx) {
-            true => out = group_buffers(out, cgctx, scope),
-            false => add_buffer_bytes(&mut out, cgctx, scope),
-        }
-        return split_null_arm(out);
-    }
-    if let Some(c) = cgctx {
-        c.warn(format!(
-            "flattening `{}` exceeded the {}-alternative limit \
-             — collapsing to the union LUB and suppressing \
-             per-member overloads for this site",
-            ty.format_ts(),
-            FLATTEN_ALTERNATIVE_LIMIT,
-        ));
-    }
-    split_null_arm(vec![flatten_collapse_to_lub(ty, cgctx, scope)])
-}
 
 /// The alternatives a union alias's target fans out into, nested union
 /// aliases included, each with the empties it admits; `None` above
@@ -1421,7 +941,7 @@ pub(crate) fn union_alias_alternatives(
     scope: ScopeId,
 ) -> Option<Vec<TypeRef>> {
     let mut out = Vec::new();
-    flatten_into(target, Some(cgctx), scope, false, &mut out).then_some(out)
+    flatten_into(target, Some(cgctx), scope, &mut out).then_some(out)
 }
 
 /// `ArrayBuffer | ArrayBufferView`, the IR's `buffer`.
@@ -1462,185 +982,6 @@ pub(crate) fn names_buffer(
     false
 }
 
-/// Per-monomorphization, the two classes of a `buffer` are one alternative,
-/// at the first one's place, which lowers to `impl js_sys::BufferSourceLike`:
-/// bytes and every buffer class cross through the one import. A list of
-/// them groups alike.
-fn group_buffers(
-    alts: Vec<TypeRef>,
-    cgctx: Option<&CodegenContext<'_>>,
-    scope: ScopeId,
-) -> Vec<TypeRef> {
-    fn peel(t: &TypeRef) -> (TypeRef, Option<Nullability>) {
-        match t.split_empties() {
-            Some((core, n)) => (core, Some(n)),
-            None => (t.clone(), None),
-        }
-    }
-    let with = |t: TypeRef, n: Option<Nullability>| match n {
-        Some(n) => t.with_empties(n),
-        None => t,
-    };
-    let mut alts: Vec<TypeRef> = alts
-        .into_iter()
-        .map(|t| {
-            let (core, n) = peel(&t);
-            match &core {
-                c if names_buffer(c, cgctx, scope) => with(buffer_union(), n),
-                TypeRef::Array(e) if names_buffer(e, cgctx, scope) => {
-                    with(TypeRef::Array(Box::new(buffer_union())), n)
-                }
-                _ => t,
-            }
-        })
-        .collect();
-    let buffer = alts
-        .iter()
-        .position(|t| peel(t).0.as_ident() == Some("ArrayBuffer"));
-    let view = alts
-        .iter()
-        .position(|t| matches!(peel(t).0, TypeRef::ArrayBufferView));
-    if let (Some(buffer), Some(view)) = (buffer, view) {
-        let n = peel(&alts[buffer]).1;
-        if n == peel(&alts[view]).1 {
-            alts[buffer.min(view)] = with(buffer_union(), n);
-            alts.remove(buffer.max(view));
-        }
-    }
-    alts
-}
-
-/// Without per-monomorphization a `buffer` keeps an alternative per class
-/// and takes its bytes as one more after them, a copy like the slice
-/// beside a typed array.
-fn add_buffer_bytes(alts: &mut Vec<TypeRef>, cgctx: Option<&CodegenContext<'_>>, scope: ScopeId) {
-    let peel = |t: &TypeRef| match t.split_empties() {
-        Some((core, n)) => (core, Some(n)),
-        None => (t.clone(), None),
-    };
-    if alts
-        .iter()
-        .any(|t| matches!(peel(t).0, TypeRef::TypedSlice(..)))
-    {
-        return;
-    }
-    let find = |is: &dyn Fn(&TypeRef) -> bool| alts.iter().position(|t| is(&peel(t).0));
-    let last = match find(&|t| names_buffer(t, cgctx, scope)) {
-        Some(whole) => whole,
-        None => {
-            let buffer = find(&|t| t.as_ident() == Some("ArrayBuffer"));
-            let view = find(&|t| matches!(t, TypeRef::ArrayBufferView));
-            match (buffer, view) {
-                (Some(b), Some(v)) if peel(&alts[b]).1 == peel(&alts[v]).1 => b.max(v),
-                _ => return,
-            }
-        }
-    };
-    let bytes = TypeRef::TypedSlice(ts_gen::ir::TypedArrayElement::U8, SharedMemory::Accepted);
-    let bytes = match peel(&alts[last]).1 {
-        Some(n) => bytes.with_empties(n),
-        None => bytes,
-    };
-    alts.insert(last + 1, bytes);
-}
-
-/// A written `null` is an ordinary union arm: each alternative is taken
-/// without it (`Option<T>` where `undefined` is still admitted) and `null`
-/// has an arm of its own, whose parameter the emitters drop and pass `null`
-/// for (`f(x)` and `f_with_null()`; see [`super::null_arms`]). `any | null`
-/// is `any`, whose `&JsValue` already takes `null`, so it needs no arm.
-fn split_null_arm(alts: Vec<TypeRef>) -> Vec<TypeRef> {
-    let null_of = |t: &TypeRef| {
-        t.split_empties()
-            .filter(|(_, n)| n.admits_null())
-            .map(|(core, n)| (matches!(core, TypeRef::Any | TypeRef::Unknown), core, n))
-    };
-    if !alts
-        .iter()
-        .any(|t| null_of(t).is_some_and(|(in_band, ..)| !in_band))
-    {
-        return alts;
-    }
-    let arm = !alts
-        .iter()
-        .any(|t| null_of(t).is_some_and(|(in_band, ..)| in_band));
-    let mut out: Vec<TypeRef> = alts
-        .into_iter()
-        .map(|t| match null_of(&t) {
-            Some((false, core, Nullability::Both)) => core.with_empties(Nullability::Undefined),
-            Some((false, core, _)) => core,
-            _ => t,
-        })
-        .collect();
-    if arm {
-        out.push(TypeRef::Null);
-    }
-    out
-}
-
-/// Pair a typed array with the `number[]` (or `bigint[]` for a 64-bit
-/// array) beside it. A callee accepting `Uint8Array | number[]` reads the
-/// values during the call, so the array alternative becomes the typed
-/// array's element slice (`&[u8]`), passed as a zero-copy view of that
-/// typed array, and goes first. The typed array keeps its handle
-/// alternative. With more than one typed array the element is ambiguous
-/// and nothing pairs, except for a `Uint8Array` beside a
-/// `Uint8ClampedArray`: both hold `u8`, so the slice is a `Uint8Array`.
-/// A nullable view keeps its empties (`Option<&[u8]>`, `Nullable<&[u8]>`).
-/// `Clamped` has no `Option` form, so a clamped view keeps neither.
-fn pair_typed_array_slice(
-    alts: &mut Vec<TypeRef>,
-    cgctx: Option<&CodegenContext<'_>>,
-    scope: ScopeId,
-) {
-    use ts_gen::ir::TypedArrayElement as E;
-    fn peel_nullable(t: &TypeRef) -> (TypeRef, Option<Nullability>) {
-        match t.split_empties() {
-            Some((core, n)) => (core, Some(n)),
-            None => (t.clone(), None),
-        }
-    }
-    let typed: Vec<_> = alts
-        .iter()
-        .filter_map(|t| match &peel_nullable(t).0 {
-            TypeRef::Reference {
-                segments,
-                generic_args,
-            } if segments.len() == 1 => E::of_typed_array(&segments[0])
-                .map(|elem| (elem, SharedMemory::of_typed_array_args(generic_args))),
-            _ => None,
-        })
-        .collect();
-    let (elem, shared) = match typed[..] {
-        [only] => only,
-        [a, b] if a.0 == E::U8 && b.0 == E::U8Clamped => a,
-        [a, b] if b.0 == E::U8 && a.0 == E::U8Clamped => b,
-        _ => return,
-    };
-    let pairs = |inner: &TypeRef| {
-        let inner = match cgctx {
-            Some(c) => typemap::peel_mono(inner, c, scope, &mut Default::default()).0,
-            None => std::borrow::Cow::Borrowed(inner),
-        };
-        match inner.as_ref() {
-            TypeRef::BigInt => elem.is_bigint(),
-            TypeRef::Number | TypeRef::NumberLiteral(_) => !elem.is_bigint(),
-            _ => false,
-        }
-    };
-    let Some(i) = alts
-        .iter()
-        .position(|t| matches!(&peel_nullable(t).0, TypeRef::Array(inner) if pairs(inner)))
-    else {
-        return;
-    };
-    let view = match peel_nullable(&alts.remove(i)).1 {
-        Some(n) if !elem.is_clamped() => TypeRef::TypedSlice(elem, shared).with_empties(n),
-        _ => TypeRef::TypedSlice(elem, shared),
-    };
-    alts.insert(0, view);
-}
-
 /// Push every flatten-alternative for `ty` into `out`. Returns
 /// `false` the first time the running total exceeds
 /// [`FLATTEN_ALTERNATIVE_LIMIT`], short-circuiting the recursion
@@ -1653,29 +994,18 @@ fn flatten_into(
     ty: &TypeRef,
     cgctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
-    whole_aliases: bool,
     out: &mut Vec<TypeRef>,
 ) -> bool {
     if out.len() > FLATTEN_ALTERNATIVE_LIMIT {
         return false;
     }
-    // A named union alias is one alternative, its enum, rather than
-    // one per arm. Its empties stay beside it, so `null` still gets an arm
-    // of its own and `undefined` still omits.
-    if whole_aliases {
-        if let Some(alias) = cgctx.and_then(|c| c.union_alias(ty, scope)) {
-            out.push(alias.admitting(ty));
-            return true;
-        }
-    }
     match ty {
         // A union admitting empties fans out the rest and keeps the empties
-        // on each alternative; `split_null_arm` then lifts `null` into an
-        // arm of its own. An alternative admitting empties of its own
+        // on each alternative. An alternative admitting empties of its own
         // (through an alias) merges them in.
         TypeRef::Union(_) if let Some((core, n)) = ty.split_empties() => {
             let mut alts = Vec::new();
-            if !flatten_into(&core, cgctx, scope, whole_aliases, &mut alts) {
+            if !flatten_into(&core, cgctx, scope, &mut alts) {
                 return false;
             }
             out.extend(alts.into_iter().map(|alt| alt.with_empties(n)));
@@ -1687,7 +1017,7 @@ fn flatten_into(
         // members beyond the cap.
         TypeRef::Union(u) => {
             for m in u.members() {
-                if !flatten_into(m, cgctx, scope, whole_aliases, out) {
+                if !flatten_into(m, cgctx, scope, out) {
                     return false;
                 }
             }
@@ -1709,7 +1039,7 @@ fn flatten_into(
             if let Some(c) = cgctx {
                 if let Some((target, alias_scope)) = c.resolve_alias(&segments.join("."), scope) {
                     let start = out.len();
-                    if !flatten_into(&target, cgctx, alias_scope, whole_aliases, out) {
+                    if !flatten_into(&target, cgctx, alias_scope, out) {
                         return false;
                     }
                     if !out[start..]
@@ -1731,7 +1061,7 @@ fn flatten_into(
         TypeRef::Reference { .. } => {
             if let Some(c) = cgctx {
                 if let Some(target) = c.resolve_alias_instance(ty, scope) {
-                    return flatten_into(&target, cgctx, scope, whole_aliases, out);
+                    return flatten_into(&target, cgctx, scope, out);
                 }
             }
             out.push(ty.clone());
@@ -1743,7 +1073,6 @@ fn flatten_into(
             &TypeRef::union(TypeRef::property_key_members()),
             cgctx,
             scope,
-            whole_aliases,
             out,
         ),
 
@@ -1756,58 +1085,6 @@ fn flatten_into(
             out.push(ty.clone());
             true
         }
-    }
-}
-
-/// Compute the LUB-collapsed single alternative for a `TypeRef`
-/// whose normal flatten would exceed
-/// [`FLATTEN_ALTERNATIVE_LIMIT`].
-///
-/// Returns [`crate::subtyping::lub_union`] for unions
-/// (and aliases that chase through to one); otherwise returns the
-/// input unchanged. The empties stay beside the collapsed rest.
-fn flatten_collapse_to_lub(
-    ty: &TypeRef,
-    cgctx: Option<&CodegenContext<'_>>,
-    scope: ScopeId,
-) -> TypeRef {
-    // A named union alias already is one alternative.
-    if let Some(alias) = cgctx.and_then(|c| c.union_alias(ty, scope)) {
-        return alias.admitting(ty);
-    }
-    match ty {
-        TypeRef::Union(_) if let Some((core, n)) = ty.split_empties() => {
-            flatten_collapse_to_lub(&core, cgctx, scope).with_empties(n)
-        }
-        TypeRef::Union(u) => {
-            crate::subtyping::lub_union(u.members(), cgctx, scope).unwrap_or(TypeRef::Any)
-        }
-        TypeRef::PropertyKey => TypeRef::Any,
-        TypeRef::Reference {
-            segments,
-            generic_args,
-        } if generic_args.is_empty() => {
-            if let Some(c) = cgctx {
-                if let Some((target, alias_scope)) = c.resolve_alias(&segments.join("."), scope) {
-                    // As in `flatten_into`, the alias stays whole where its
-                    // LUB would read differently from the use site.
-                    let lub = flatten_collapse_to_lub(&target, cgctx, alias_scope);
-                    if c.resolves_alike(&lub, alias_scope, scope) {
-                        return lub;
-                    }
-                }
-            }
-            ty.clone()
-        }
-        TypeRef::Reference { .. } => {
-            if let Some(c) = cgctx {
-                if let Some(target) = c.resolve_alias_instance(ty, scope) {
-                    return flatten_collapse_to_lub(&target, cgctx, scope);
-                }
-            }
-            ty.clone()
-        }
-        other => other.clone(),
     }
 }
 
@@ -1862,8 +1139,8 @@ fn compute_rust_names(
         .map(|(i, _)| i)
         .collect();
 
-    // The first signature gets the base name without any suffix;
-    // `expand_signatures` has already moved the primary to the front.
+    // The first signature gets the base name without any suffix; the
+    // caller has already moved the primary to the front.
     names.push(base_name.to_string());
     used.claim(base_name);
 
@@ -3067,8 +2344,53 @@ mod tests {
             name: name.into(),
             type_ref,
             variadic,
-            omittable_first: false,
         }
+    }
+
+    /// The bindings the IR states for `overloads`, one each and named
+    /// apart, an optional parameter stating an overload without it too.
+    fn stated(overloads: &[Overload<'_>]) -> Vec<ExpandedSignature> {
+        let mut of = Vec::new();
+        let mut given = Vec::new();
+        for (i, o) in overloads.iter().enumerate() {
+            for len in 0..=o.params.len() {
+                if o.params[len..].first().is_some_and(|p| !p.optional) {
+                    continue;
+                }
+                of.push(i);
+                given.push(
+                    o.params[..len]
+                        .iter()
+                        .map(|p| concrete(&p.name, p.type_ref.clone(), p.variadic))
+                        .collect::<Vec<_>>(),
+                );
+            }
+        }
+        let of_first = of.iter().take_while(|&&i| i == 0).count();
+        if let Some(primary) = primary_expansion(&given, of_first) {
+            given[..=primary].rotate_right(1);
+            of[..=primary].rotate_right(1);
+        }
+        let suffixes = compute_suffixes(&given);
+        (of.into_iter().zip(given).zip(suffixes))
+            .map(|((overload, params), name_suffix)| ExpandedSignature {
+                overload,
+                name_suffix,
+                params,
+                literal_arms: Vec::new(),
+                fills: Vec::new(),
+                made: Vec::new(),
+            })
+            .collect()
+    }
+
+    /// The signatures of `spec`'s overloads as [`stated`].
+    fn build(
+        spec: &CallableSpec<'_>,
+        used: &mut LocalScope,
+        cgctx: Option<&CodegenContext<'_>>,
+    ) -> Vec<FunctionSignature> {
+        build_signatures(spec, stated(spec.overloads), "", used, cgctx)
     }
 
     /// Build signatures for one overload with per-monomorphization on or off.
@@ -3082,7 +2404,7 @@ mod tests {
         let (gctx, scope) = test_ctx();
         let mut cgctx = CodegenContext::empty(&gctx, scope);
         cgctx.experimental_generic_mono = mono;
-        build_signatures(
+        build(
             &CallableSpec {
                 js_name: js,
                 rust_name: None,
@@ -3158,7 +2480,7 @@ mod tests {
         let mut cgctx = CodegenContext::empty(&gctx, scope);
         cgctx.fallible = fallible;
         cgctx.promise_returns = mode;
-        build_signatures(
+        build(
             &CallableSpec {
                 js_name: "op",
                 rust_name: None,
@@ -3238,7 +2560,7 @@ mod tests {
         let build = |mode| {
             let mut cgctx = CodegenContext::empty(&gctx, scope);
             cgctx.promise_returns = mode;
-            build_signatures(
+            build(
                 &CallableSpec {
                     js_name: "rejectLater",
                     rust_name: None,
@@ -3466,7 +2788,7 @@ mod tests {
     ) -> Vec<FunctionSignature> {
         let (gctx, scope) = test_ctx();
         let cgctx = CodegenContext::empty(&gctx, scope);
-        build_signatures(
+        build(
             &CallableSpec {
                 js_name: js,
                 rust_name: None,
@@ -3516,7 +2838,7 @@ mod tests {
         let (gctx, scope) = test_ctx();
         let mut cgctx = CodegenContext::empty(&gctx, scope);
         cgctx.fallible = true;
-        build_signatures(
+        build(
             &CallableSpec {
                 js_name: js,
                 rust_name: None,
@@ -3558,7 +2880,7 @@ mod tests {
                 doc,
             })
             .collect();
-        build_signatures(
+        build(
             &CallableSpec {
                 js_name: js,
                 rust_name: None,
@@ -3837,7 +3159,7 @@ mod tests {
         let promise = TypeRef::generic("Promise", vec![TypeRef::String]);
         let by_string = [typed_param("x", TypeRef::String)];
         let by_number = [typed_param("x", TypeRef::Number)];
-        let sigs = build_signatures(
+        let sigs = build(
             &CallableSpec {
                 js_name: "f",
                 rust_name: None,
@@ -4056,30 +3378,6 @@ mod tests {
         assert_eq!(sigs[0].params.len(), 1);
         assert!(sigs[0].params[0].variadic);
         assert_eq!(sigs[1].rust_name, "try_log");
-    }
-
-    #[test]
-    fn test_optional_then_variadic() {
-        let mut used = no_used();
-        let sigs = expand(
-            "timeLog",
-            &[opt_param("label"), variadic_param("data")],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-        // The data follows the label, so it rides only on the call with one.
-        // 2 expansions × 2 (normal + try_) = 4
-        assert_eq!(sigs.len(), 4);
-        assert_eq!(sigs[0].rust_name, "time_log");
-        assert!(sigs[0].params.is_empty());
-        assert_eq!(sigs[1].rust_name, "try_time_log");
-        assert_eq!(sigs[2].rust_name, "time_log_with_label_and_data");
-        assert_eq!(sigs[2].params.len(), 2); // label + variadic data
-        assert!(!sigs[2].params[0].variadic);
-        assert!(sigs[2].params[1].variadic);
-        assert_eq!(sigs[3].rust_name, "try_time_log_with_label_and_data");
     }
 
     #[test]
@@ -4453,7 +3751,7 @@ mod tests {
             async_modifier: false,
             doc: &None,
         };
-        let sigs = build_signatures(
+        let sigs = build(
             &CallableSpec {
                 js_name: "check",
                 rust_name: None,
@@ -4573,59 +3871,6 @@ mod tests {
     }
 
     #[test]
-    fn variants_are_named_for_what_they_add_to_the_bare_form() {
-        let other = TypeRef::union([TypeRef::ident("PlainDate"), TypeRef::String]);
-        let until = [
-            typed_param("other", other.clone()),
-            opt_typed_param("options", TypeRef::ident("Options")),
-        ];
-        assert_eq!(
-            names("until", &[&until]),
-            [
-                "until",
-                "until_with_str",
-                "until_with_options",
-                "until_with_str_and_options"
-            ]
-        );
-        // Two variants adding the same at different positions are named in
-        // full.
-        let ab = TypeRef::union([TypeRef::ident("A"), TypeRef::ident("B")]);
-        let compare = [typed_param("one", ab.clone()), typed_param("two", ab)];
-        assert_eq!(
-            names("compare", &[&compare]),
-            [
-                "compare",
-                "compare_with_b_and_a",
-                "compare_with_a_and_b",
-                "compare_with_b_and_b"
-            ]
-        );
-    }
-
-    #[test]
-    fn a_parameter_the_primary_lacks_is_named_by_name() {
-        // `str` in a variant name never refers to different parameters: the
-        // variants adding `base` both add `base`, so each keeps its full name.
-        let url_or_str = TypeRef::union([TypeRef::String, TypeRef::ident("URL")]);
-        let new = [
-            typed_param("url", url_or_str.clone()),
-            opt_typed_param("base", url_or_str),
-        ];
-        assert_eq!(
-            names("new", &[&new]),
-            [
-                "new",
-                "new_with_url",
-                "new_with_str_and_str",
-                "new_with_url_and_str",
-                "new_with_str_and_url",
-                "new_with_url_and_url"
-            ]
-        );
-    }
-
-    #[test]
     fn overload_variants_are_named_for_what_they_add() {
         // Across overloads the variant that only adds `options` is named
         // for it; the other overload keeps its parameter name.
@@ -4661,110 +3906,6 @@ mod tests {
         assert_eq!(join_suffix("with", "_2"), "with_2");
     }
 
-    /// `(rust_name, [param types])` of each non-catching binding.
-    fn shapes(js: &str, overloads: &[&[Param]]) -> Vec<(String, Vec<TypeRef>)> {
-        let mut used = no_used();
-        expand_overloads(
-            js,
-            overloads,
-            &TypeRef::Void,
-            SignatureKind::Function,
-            &None,
-            &mut used,
-        )
-        .into_iter()
-        .filter(|s| !s.catch)
-        .map(|s| {
-            (
-                s.rust_name,
-                s.params.into_iter().map(|p| p.type_ref).collect(),
-            )
-        })
-        .collect()
-    }
-
-    #[test]
-    fn a_leading_omittable_takes_undefined_as_none_on_its_first_arm() {
-        let opt = |t: TypeRef| t.with_empties(Nullability::Undefined);
-        let opts = TypeRef::ident("Opts");
-        let slice = TypeRef::Array(Box::new(TypeRef::String));
-        let f = [
-            opt_typed_param("a", TypeRef::union([TypeRef::String, slice.clone()])),
-            opt_typed_param("b", opts.clone()),
-        ];
-        assert_eq!(
-            shapes("f", &[&f]),
-            [
-                ("f".into(), vec![]),
-                ("f_with_str".into(), vec![TypeRef::String]),
-                ("f_with_slice".into(), vec![slice.clone()]),
-                (
-                    "f_with_str_and_b".into(),
-                    vec![opt(TypeRef::String), opts.clone()]
-                ),
-                ("f_with_slice_and_b".into(), vec![slice, opts.clone()]),
-            ]
-        );
-        // A later overload taking `undefined` itself is the same binding.
-        let g = [
-            opt_typed_param("a", TypeRef::String),
-            opt_typed_param("b", opts.clone()),
-        ];
-        let explicit = [
-            typed_param("a", opt(TypeRef::String)),
-            typed_param("b", opts.clone()),
-        ];
-        assert_eq!(
-            shapes("g", &[&g, &explicit]),
-            [
-                ("g".into(), vec![]),
-                ("g_with_a".into(), vec![TypeRef::String]),
-                ("g_with_a_and_b".into(), vec![opt(TypeRef::String), opts]),
-            ]
-        );
-    }
-
-    #[test]
-    fn test_overloads_with_variadic() {
-        // setTimeout pattern:
-        //   overload 1: (callback: Function, msDelay?: number)
-        //   overload 2: (callback: Function, msDelay?: number, ...args: any[])
-        let mut used = no_used();
-        let overload1 = [
-            typed_param("callback", TypeRef::Any),
-            opt_typed_param("msDelay", TypeRef::Number),
-        ];
-        let overload2 = [
-            typed_param("callback", TypeRef::Any),
-            opt_typed_param("msDelay", TypeRef::Number),
-            variadic_param("args"),
-        ];
-        let sigs = expand_overloads(
-            "setTimeout",
-            &[&overload1, &overload2],
-            &TypeRef::Number,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-
-        // Expected (non-try_ only):
-        //   set_timeout(callback)                        — from overload 1 truncation
-        //   set_timeout_with_ms_delay(callback, msDelay) — from overload 1 full
-        //   set_timeout_with_ms_delay_and_args(callback, msDelay, args) — from overload 2 full
-        // Overload 2's truncation takes no args, which would shift into
-        // msDelay, so it dedupes against overload 1's.
-        let non_try: Vec<_> = sigs.iter().filter(|s| !s.catch).collect();
-        assert_eq!(non_try.len(), 3);
-        assert_eq!(non_try[0].rust_name, "set_timeout");
-        assert_eq!(non_try[0].params.len(), 1);
-        assert_eq!(non_try[1].rust_name, "set_timeout_with_ms_delay");
-        assert_eq!(non_try[1].params.len(), 2);
-        assert_eq!(non_try[2].rust_name, "set_timeout_with_ms_delay_and_args");
-        assert_eq!(non_try[2].params.len(), 3);
-        assert!(non_try[2].params[2].variadic);
-    }
-
     #[test]
     fn test_overloads_with_different_types() {
         // foo(x: string) and foo(x: Promise<string>) should expand as
@@ -4790,97 +3931,12 @@ mod tests {
         assert_eq!(non_try[1].rust_name, "foo_with_promise");
     }
 
-    #[test]
-    fn null_only_expansion_is_named_with_null() {
-        // A bare name reads as omission; an expansion passing only `null`
-        // is named as it would be beside the empty call.
-        let names = |js: &str, overloads: &[&[Param]], kind| {
-            let mut used = no_used();
-            expand_overloads(js, overloads, &TypeRef::Void, kind, &None, &mut used)
-                .into_iter()
-                .map(|s| s.rust_name)
-                .collect::<Vec<_>>()
-        };
-        let null = |n: &str| typed_param(n, TypeRef::Null);
-        assert_eq!(
-            names("f", &[&[null("x")]], SignatureKind::Function),
-            ["f_with_null", "try_f_with_null"]
-        );
-        assert_eq!(
-            names("f", &[&[null("a"), null("b")]], SignatureKind::Method),
-            ["f_with_a_null_and_b_null", "try_f_with_a_null_and_b_null"]
-        );
-        assert_eq!(
-            names("x", &[&[null("val")]], SignatureKind::Setter),
-            ["set_x_with_null"]
-        );
-        // Not when another parameter is passed alongside the `null`.
-        assert_eq!(
-            names(
-                "g",
-                &[&[typed_param("x", TypeRef::String), null("y")]],
-                SignatureKind::Function
-            ),
-            ["g", "try_g"]
-        );
-    }
-
-    #[test]
-    fn test_identical_overloads_deduped() {
-        // Merged declarations can each declare the same overload.
-        let mut used = no_used();
-        let overload = [typed_param("x", TypeRef::String)];
-        let other = [typed_param("x", TypeRef::Number)];
-        let sigs = expand_overloads(
-            "foo",
-            &[&overload, &other, &overload],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-
-        let non_try: Vec<_> = sigs.iter().filter(|s| !s.catch).collect();
-        assert_eq!(non_try.len(), 2);
-        assert_eq!(non_try[0].rust_name, "foo");
-        assert_eq!(non_try[1].rust_name, "foo_with_f64");
-    }
-
-    #[test]
-    fn test_overloads_shared_truncation_deduped() {
-        // Two overloads that share a truncation: both truncate to (a)
-        //   overload 1: (a: any, b?: any)
-        //   overload 2: (a: any, c?: any)
-        let mut used = no_used();
-        let overload1 = [param("a"), opt_param("b")];
-        let overload2 = [param("a"), opt_param("c")];
-        let sigs = expand_overloads(
-            "foo",
-            &[&overload1, &overload2],
-            &TypeRef::Void,
-            SignatureKind::Method,
-            &None,
-            &mut used,
-        );
-
-        // Expected: foo(a), foo_with_b(a, b), foo_with_c(a, c)
-        // The two (a) truncations are deduped.
-        let non_try: Vec<_> = sigs.iter().filter(|s| !s.catch).collect();
-        assert_eq!(non_try.len(), 3);
-        assert_eq!(non_try[0].rust_name, "foo");
-        assert_eq!(non_try[0].params.len(), 1);
-        assert_eq!(non_try[1].rust_name, "foo_with_b");
-        assert_eq!(non_try[1].params.len(), 2);
-        assert_eq!(non_try[2].rust_name, "foo_with_c");
-        assert_eq!(non_try[2].params.len(), 2);
-    }
-
     // Generic containers are opaque to signature flattening.
 
     fn flatten_no_ctx(ty: &TypeRef) -> Vec<TypeRef> {
         let (gctx, scope) = test_ctx();
         let cgctx = CodegenContext::empty(&gctx, scope);
-        flatten_type(ty, Some(&cgctx), scope)
+        union_alias_alternatives(ty, &cgctx, scope).unwrap()
     }
 
     #[test]
@@ -4914,146 +3970,6 @@ mod tests {
             flat("InnerOrName", shadow),
             vec![TypeRef::ident("InnerOrName")]
         );
-    }
-
-    #[test]
-    fn named_union_aliases_stay_whole_as_arguments() {
-        let src = r#"
-            interface Day { n: number; }
-            interface Week { n: number; }
-            type DayLike = Day | Week | string;
-            type MaybeDay = DayLike | null | undefined;
-            type Only = Day;
-            type Kind = "a" | "b";
-            type Loose<T> = T | string;
-        "#;
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
-        let cgctx = CodegenContext::from_module(&module, &gctx);
-        let file = module.file_scopes[0];
-        let flat = |ty: TypeRef| flatten_type(&ty, Some(&cgctx), file);
-        let day_like = TypeRef::ident("DayLike");
-        assert_eq!(flat(day_like.clone()), vec![day_like.clone()]);
-        // An alias of a union alias is one of its own; its empties keep
-        // their arms: `null` its own, `undefined` beside the enum.
-        assert_eq!(
-            flat(TypeRef::ident("MaybeDay")),
-            vec![
-                TypeRef::ident("MaybeDay").with_empties(Nullability::Undefined),
-                TypeRef::Null
-            ]
-        );
-        let alias = cgctx
-            .union_alias(&TypeRef::ident("MaybeDay"), file)
-            .unwrap();
-        assert_eq!(
-            alias.arms,
-            vec![
-                TypeRef::ident("Day"),
-                TypeRef::ident("Week"),
-                TypeRef::String
-            ]
-        );
-        assert_eq!(alias.nullability, Some(Nullability::Both));
-        // An anonymous union, a single-arm alias, a literal-only union and
-        // a generic alias still fan out.
-        assert_eq!(
-            flat(TypeRef::union([day_like.clone(), TypeRef::Number])),
-            vec![day_like, TypeRef::Number]
-        );
-        assert_eq!(flat(TypeRef::ident("Only")), vec![TypeRef::ident("Day")]);
-        assert!(cgctx.union_alias(&TypeRef::ident("Kind"), file).is_none());
-        assert!(cgctx
-            .union_alias(&TypeRef::generic("Loose", vec![TypeRef::Number]), file)
-            .is_none());
-    }
-
-    #[test]
-    fn typed_array_pairs_with_its_element_array() {
-        use ts_gen::ir::TypedArrayElement as E;
-        let array = |elem: TypeRef| TypeRef::Array(Box::new(elem));
-        let flat = |members: Vec<TypeRef>| flatten_no_ctx(&TypeRef::union(members));
-        assert_eq!(
-            flat(vec![TypeRef::ident("Uint8Array"), array(TypeRef::Number)]),
-            vec![
-                TypeRef::TypedSlice(E::U8, SharedMemory::Accepted),
-                TypeRef::ident("Uint8Array")
-            ]
-        );
-        assert_eq!(
-            flat(vec![
-                TypeRef::String,
-                array(TypeRef::BigInt),
-                TypeRef::generic("BigInt64Array", vec![TypeRef::ident("ArrayBuffer")]),
-            ]),
-            vec![
-                TypeRef::TypedSlice(E::I64, SharedMemory::Rejected),
-                TypeRef::String,
-                TypeRef::generic("BigInt64Array", vec![TypeRef::ident("ArrayBuffer")]),
-            ]
-        );
-        assert_eq!(
-            flat(vec![
-                TypeRef::ident("Uint8ClampedArray"),
-                array(TypeRef::Number)
-            ]),
-            vec![
-                TypeRef::TypedSlice(E::U8Clamped, SharedMemory::Accepted),
-                TypeRef::ident("Uint8ClampedArray")
-            ]
-        );
-        assert_eq!(
-            flat(vec![
-                TypeRef::ident("Uint8ClampedArray"),
-                TypeRef::generic("Uint8Array", vec![TypeRef::ident("ArrayBuffer")]),
-                array(TypeRef::Number),
-            ]),
-            vec![
-                TypeRef::TypedSlice(E::U8, SharedMemory::Rejected),
-                TypeRef::ident("Uint8ClampedArray"),
-                TypeRef::generic("Uint8Array", vec![TypeRef::ident("ArrayBuffer")]),
-            ]
-        );
-        let bytes = TypeRef::union([TypeRef::ident("Uint8Array"), array(TypeRef::Number)]);
-        let nullable = |n| flatten_no_ctx(&bytes.clone().with_empties(n));
-        let view = TypeRef::TypedSlice(E::U8, SharedMemory::Accepted);
-        let handle = |n| TypeRef::ident("Uint8Array").with_empties(n);
-        let undefined = Nullability::Undefined;
-        assert_eq!(
-            nullable(undefined),
-            vec![view.clone().with_empties(undefined), handle(undefined)]
-        );
-        // A written `null` is an arm of its own beside the bare alternatives.
-        assert_eq!(
-            nullable(Nullability::Null),
-            vec![view.clone(), TypeRef::ident("Uint8Array"), TypeRef::Null]
-        );
-        assert_eq!(
-            nullable(Nullability::Both),
-            vec![
-                view.clone().with_empties(undefined),
-                handle(undefined),
-                TypeRef::Null
-            ]
-        );
-        let clamped = TypeRef::union([TypeRef::ident("Uint8ClampedArray"), array(TypeRef::Number)]);
-        assert_eq!(
-            flatten_no_ctx(&clamped.with_empties(Nullability::Undefined)),
-            vec![
-                TypeRef::TypedSlice(E::U8Clamped, SharedMemory::Accepted),
-                TypeRef::ident("Uint8ClampedArray").with_empties(Nullability::Undefined),
-            ]
-        );
-        for unpaired in [
-            vec![TypeRef::ident("Uint8Array"), array(TypeRef::BigInt)],
-            vec![TypeRef::ident("BigInt64Array"), array(TypeRef::Number)],
-            vec![
-                TypeRef::ident("Uint8Array"),
-                TypeRef::ident("Int8Array"),
-                array(TypeRef::Number),
-            ],
-        ] {
-            assert_eq!(flat(unpaired.clone()), unpaired);
-        }
     }
 
     #[test]

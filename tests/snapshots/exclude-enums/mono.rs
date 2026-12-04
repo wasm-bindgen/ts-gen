@@ -791,6 +791,19 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
+    pub fn tone(t: ToneT) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "tone")]
+    fn __tone_true(arg0: bool) -> Result<(), JsValue>;
+}
+pub fn tone_true() -> Result<(), JsValue> {
+    __tone_true(true)
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
     pub fn toned() -> Result<ExcludeToneOff, JsValue>;
 }
 #[wasm_bindgen(private)]
@@ -885,6 +898,12 @@ pub enum EngineExcludeSpeedMax {
 pub enum RunnerExcludePaceMax {
     N0 = 0,
     N2 = 2,
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToneT {
+    Soft = "soft",
+    Loud = "loud",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

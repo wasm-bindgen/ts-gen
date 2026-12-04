@@ -11,8 +11,8 @@ use ts_gen_integration_tests::literal_discriminants::{
 fn literal_discriminants_compile(feedback: &Feedback) {
     let _: Options = Options::new_0();
     let _: Options = Options::builder_2().label("label").build();
-    let _: Scaled = Scaled::new_neg_1();
-    let _: Scaled = Scaled::new_0_5();
+    let _: Scaled = Scaled::new(-1.0);
+    let _: Scaled = Scaled::new(0.5);
 
     match level() {
         LevelReturn::N0 | LevelReturn::N1 | LevelReturn::N2 => {}

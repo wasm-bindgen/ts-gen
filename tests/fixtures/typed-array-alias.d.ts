@@ -3,9 +3,9 @@
 // An alias of a typed array and a list binds as the union written out
 // does: the array and the slice of its element. A parameter binds
 // so wherever the alias stands (alone, beside `null` or other arms, inside
-// another alias, under a `{@slice view}` hint), and so does a setter, whose
-// dictionary keeps its `new` and `builder`. `Float16Array` has no slice, so
-// its alias binds the array and the list.
+// another alias, under a `{@slice view}` hint), and so does a setter, with
+// its dictionary's `new` and `builder`. `Float16Array` has no slice, so its
+// alias binds the array and the list.
 
 export type Float32List = Float32Array | number[];
 export type Label = Float32List | string;

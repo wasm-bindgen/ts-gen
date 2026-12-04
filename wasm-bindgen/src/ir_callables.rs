@@ -6,7 +6,7 @@
 //! the signature model can't state is left unbound, with a warning.
 
 use crate::signatures::{
-    build_signatures_postfixed, compute_suffixes_in, param_attr, primary_expansion,
+    build_signatures, compute_suffixes, compute_suffixes_in, param_attr, primary_expansion,
     render_param_type, CallableSpec, ConcreteParam, ExpandedSignature, FunctionSignature,
     LiteralArm, Overload, SignatureKind, CARTESIAN_PRODUCT_LIMIT,
 };
@@ -67,6 +67,19 @@ pub struct Callable<'a> {
     pub constructs: Option<&'a TypeRef>,
 }
 
+/// What a setter's bindings take beside its IR overloads.
+#[derive(Clone, Copy)]
+pub struct Setter<'a> {
+    /// The Rust type owning the property, which the enum its getter reads
+    /// is named for.
+    pub owner: &'a str,
+    /// What it writes, where that is its family's instantiation of a
+    /// parent's rather than an overload of its own.
+    pub writes: Option<&'a TypeRef>,
+    /// Whether one left unbound is warned of.
+    pub warn: bool,
+}
+
 /// The bindings of `callable`, from its IR overloads at `site`.
 pub fn build(
     callable: &Callable<'_>,
@@ -74,7 +87,27 @@ pub fn build(
     names: &mut LocalScope,
     cgctx: Option<&CodegenContext<'_>>,
 ) -> Vec<FunctionSignature> {
-    bind(callable, site, Reading::Plain, "", names, cgctx)
+    bind(callable, site, Reading::Plain, "", None, names, cgctx)
+}
+
+/// The bindings of the setter `callable`, from its IR overloads at `site`:
+/// one per `set` member, each named as a callable's overloads are.
+pub fn build_setter(
+    callable: &Callable<'_>,
+    site: Option<Site<'_>>,
+    setter: Setter<'_>,
+    names: &mut LocalScope,
+    cgctx: Option<&CodegenContext<'_>>,
+) -> Vec<FunctionSignature> {
+    bind(
+        callable,
+        site,
+        Reading::Plain,
+        "",
+        Some(setter),
+        names,
+        cgctx,
+    )
 }
 
 /// The [`Reading::Typed`] bindings of `callable`, each named with `postfix`,
@@ -86,7 +119,7 @@ pub(crate) fn build_typed(
     names: &mut LocalScope,
     cgctx: Option<&CodegenContext<'_>>,
 ) -> Vec<FunctionSignature> {
-    bind(callable, site, Reading::Typed, postfix, names, cgctx)
+    bind(callable, site, Reading::Typed, postfix, None, names, cgctx)
 }
 
 fn bind(
@@ -94,6 +127,7 @@ fn bind(
     site: Option<Site<'_>>,
     reading: Reading,
     postfix: &str,
+    setter: Option<Setter<'_>>,
     names: &mut LocalScope,
     cgctx: Option<&CodegenContext<'_>>,
 ) -> Vec<FunctionSignature> {
@@ -101,8 +135,9 @@ fn bind(
         return Vec::new();
     };
     let plain = reading == Reading::Plain;
+    let warns = plain && setter.is_none_or(|s| s.warn);
     let (Some(site), Some(&scope)) = (site, callable.scopes.first()) else {
-        if plain {
+        if warns {
             cgctx.warn(format!(
                 "`{}`: its declaration isn't the IR's; skipped",
                 callable.js_name
@@ -111,28 +146,52 @@ fn bind(
         return Vec::new();
     };
     let skip = |reason: Option<String>| {
-        if plain && !left_out(cgctx, &site, callable.js_name, Some(scope)) {
-            let at = site.at(callable.js_name);
+        if warns && !left_out(cgctx, &site, callable.js_name, Some(scope)) {
+            // An accessor is named with its form, as its getter is.
+            let at = match setter {
+                Some(_) => format!("`{}` ({:?})", site.at(callable.js_name), site.form),
+                None => format!("`{}`", site.at(callable.js_name)),
+            };
             cgctx.warn(match reason {
-                Some(reason) => format!("`{at}`: no binding for {reason}; skipped"),
-                None => format!("`{at}`: the IR declares no such member; skipped"),
+                Some(reason) => format!("{at}: no binding for {reason}; skipped"),
+                None => format!("{at}: the IR declares no such member; skipped"),
             });
         }
         Vec::new()
     };
-    let stated = ir.callable(cgctx.gctx, &site, callable.js_name, scope, callable.scopes);
+    let stated = match setter.and_then(|s| s.writes) {
+        Some(t) => Some(vec![super::ir_types::Overload::writing(t.clone())]),
+        None => ir.callable(cgctx.gctx, &site, callable.js_name, scope, callable.scopes),
+    };
     let Some(mut overloads) = stated else {
         return skip(ir.why());
     };
+    if setter.is_some() {
+        // A constant it writes is a value of the constant's type.
+        for o in &mut overloads {
+            if let [super::ir_types::Arg::Lit(v)] = &o.args[..] {
+                let doc = o.doc.take();
+                *o = super::ir_types::Overload::writing(v.clone());
+                o.doc = doc;
+            }
+        }
+        for p in overloads.iter_mut().flat_map(|o| &mut o.params) {
+            p.name = SETTER_PARAM.to_string();
+            // A property retains its value, which a view wouldn't outlive.
+            if let Some(ts_gen::ir::SliceModeHint::View { .. }) = p.slice_mode {
+                p.slice_mode = Some(ts_gen::ir::SliceModeHint::Copy);
+            }
+        }
+    }
     // The overloads the lowering left out of those bound here.
-    if plain {
+    if warns {
         reported(cgctx, &site, callable.js_name);
     }
     if overloads.iter().any(|o| {
         !o.fills.is_empty()
             && o.args
                 .iter()
-                .any(|a| matches!(a, super::ir_types::Arg::Str(_)))
+                .any(|a| matches!(a, super::ir_types::Arg::Lit(_)))
     }) {
         return skip(Some(
             "a constant argument beside a filled dictionary".to_string(),
@@ -141,10 +200,11 @@ fn bind(
     fold_views(cgctx.experimental_generic_mono, &mut overloads);
     // Each overload's types resolve where the type parameters it names
     // are bound.
-    let scopes: Vec<ScopeId> = overloads
+    let mut scopes: Vec<ScopeId> = overloads
         .iter()
         .map(|o| binding_scope(cgctx, callable.scopes, o))
         .collect();
+    let reads = setter.and_then(|s| read_enum(cgctx, callable, &site, s.owner, scope));
     let mut kept = 0;
     for (o, &scope) in overloads.iter_mut().zip(&scopes) {
         // An enum Rust declares no type for binds per arm.
@@ -174,11 +234,27 @@ fn bind(
                 *arm = required(cgctx, scope, settled(cgctx, scope, arm, true));
             }
         }
+        if setter.is_some() {
+            let whole = o.params.iter_mut().map(|p| &mut p.type_ref);
+            for t in whole.chain(o.arms.iter_mut().flatten().flatten()) {
+                *t = written(cgctx, scope, reads.as_ref(), t);
+            }
+        }
+    }
+    // The enum the getter reads takes the bare name, whichever arm is first.
+    if let Some((read, _)) = &reads {
+        let after = |t: &TypeRef| t != read;
+        let arms = overloads.iter_mut().flat_map(|o| &mut o.arms).flatten();
+        arms.for_each(|arms| arms.sort_by_key(after));
+        let mut each: Vec<_> = overloads.into_iter().zip(scopes).collect();
+        each.sort_by_key(|(o, _)| o.params.iter().all(|p| after(&p.type_ref)));
+        (overloads, scopes) = each.into_iter().unzip();
     }
     if !plain && kept == 0 {
         return Vec::new();
     }
-    let expansions = expansions(cgctx, &site.at(callable.js_name), &overloads, &scopes);
+    let at = site.at(callable.js_name);
+    let expansions = expansions(cgctx, &at, &overloads, &scopes, setter.is_some());
     let stated: Vec<Overload> = overloads
         .iter()
         .zip(&scopes)
@@ -198,7 +274,63 @@ fn bind(
         overloads: &stated,
         module: callable.module,
     };
-    build_signatures_postfixed(&spec, expansions, postfix, names, Some(cgctx))
+    build_signatures(&spec, expansions, postfix, names, Some(cgctx))
+}
+
+/// The name of a setter's value, in every binding of it.
+const SETTER_PARAM: &str = "val";
+
+/// The enum the getter of the setter `callable` reads, where it keeps
+/// literals as its own variants, and what it holds.
+fn read_enum(
+    cgctx: &CodegenContext<'_>,
+    callable: &Callable<'_>,
+    site: &Site<'_>,
+    owner: &str,
+    scope: ScopeId,
+) -> Option<(TypeRef, Vec<TypeRef>)> {
+    let getter = match site.form {
+        Form::StaticSet => Form::StaticGet,
+        _ => Form::Get,
+    };
+    // Without a getter, the enum is of what the setter writes.
+    let at = |form| Some(Site { form, ..*site });
+    let read = [getter, site.form]
+        .into_iter()
+        .find_map(|form| accessor(Some(cgctx), at(form), callable.js_name, scope))?;
+    let anchor = crate::typemap::ReturnAnchor {
+        base: callable.js_name,
+        kind: crate::typemap::ReturnAnchorKind::Getter,
+        parent: Some(owner),
+    };
+    let (name, kept) =
+        crate::typemap::setter_enum(&read, Some(cgctx), scope, callable.module, anchor)?;
+    Some((TypeRef::ident(name), kept))
+}
+
+/// What a setter takes to write `t`: a literal as the enum its getter
+/// reads it as (`read`), so the getter's value can be passed straight
+/// back, and one that enum doesn't keep as its primitive.
+fn written(
+    cgctx: &CodegenContext<'_>,
+    scope: ScopeId,
+    read: Option<&(TypeRef, Vec<TypeRef>)>,
+    t: &TypeRef,
+) -> TypeRef {
+    // An enum of literals alone, or an alias of them, reads as they do.
+    let all = match crate::typemap::resolve_union_aliases(t, Some(cgctx), scope) {
+        TypeRef::Union(u) => u.members().to_vec(),
+        t => super::ir_types::synthesised(&t).map_or(vec![t.clone()], |(_, arms)| arms.to_vec()),
+    };
+    match (read, t) {
+        (Some((read, of)), _) if literals(&all) && all.iter().all(|l| of.contains(l)) => {
+            read.clone()
+        }
+        (_, TypeRef::StringLiteral(_)) => TypeRef::String,
+        (_, TypeRef::NumberLiteral(_)) => TypeRef::Number,
+        (_, TypeRef::BooleanLiteral(_)) => TypeRef::Boolean,
+        _ => t.clone(),
+    }
 }
 
 /// A view the IR states beside a `buffer` overload is that buffer's bytes,
@@ -537,6 +669,17 @@ impl Binding {
         consts.chain(fills).collect()
     }
 
+    /// [`Self::tag`] as the words of a name.
+    fn tag_words(&self) -> Vec<String> {
+        let constant = |(at, v): &(usize, String)| match self.params[*at].type_ref {
+            TypeRef::NumberLiteral(n) => ts_gen::util::naming::number_literal_snake(n),
+            _ => literal_snake(v),
+        };
+        let mut fills: Vec<String> = self.fills.iter().map(|f| literal_snake(&f.2)).collect();
+        fills.dedup();
+        self.consts.iter().map(constant).chain(fills).collect()
+    }
+
     /// The parameters its caller gives.
     fn given(&self) -> Vec<ConcreteParam> {
         let constant =
@@ -555,6 +698,7 @@ fn bindings(
     at: &str,
     overloads: &[super::ir_types::Overload],
     scopes: &[ScopeId],
+    setter: bool,
 ) -> Vec<Binding> {
     use super::ir_types::Arg;
     let mut out = Vec::new();
@@ -564,14 +708,15 @@ fn bindings(
             type_ref,
             variadic: o.params[j].variadic,
             slice_mode: o.params[j].slice_mode,
-            omittable_first: false,
         };
         let constant = |name: String, type_ref: TypeRef| ConcreteParam {
-            name,
+            name: match setter {
+                true => SETTER_PARAM.to_string(),
+                false => name,
+            },
             type_ref,
             variadic: false,
             slice_mode: None,
-            omittable_first: false,
         };
         let arms = |a: &Arg| match a {
             Arg::Param(j) => o.arms[*j].as_ref().map_or(1, Vec::len),
@@ -597,10 +742,7 @@ fn bindings(
                     Some(arms) if !whole => arms.iter().map(|t| param(*j, t.clone())).collect(),
                     _ => vec![param(*j, o.params[*j].type_ref.clone())],
                 },
-                Arg::Str(v) => vec![constant(
-                    format!("arg{k}"),
-                    TypeRef::StringLiteral(v.clone()),
-                )],
+                Arg::Lit(v) => vec![constant(format!("arg{k}"), v.clone())],
                 Arg::Null(name) => vec![constant(
                     name.as_deref()
                         .map_or_else(|| format!("arg{k}"), to_snake_case),
@@ -627,6 +769,8 @@ fn bindings(
         let consts = |params: &[ConcreteParam]| -> Vec<(usize, String)> {
             let literal = |(k, p): (usize, &ConcreteParam)| match &p.type_ref {
                 TypeRef::StringLiteral(v) => Some((k, v.clone())),
+                TypeRef::NumberLiteral(n) => Some((k, n.to_string())),
+                TypeRef::BooleanLiteral(b) => Some((k, b.to_string())),
                 _ => None,
             };
             params.iter().enumerate().filter_map(literal).collect()
@@ -652,6 +796,8 @@ fn bindings(
         let scope = scopes[b.overload];
         let param = |p: &ConcreteParam| match &p.type_ref {
             TypeRef::StringLiteral(v) => format!("{v:?}"),
+            TypeRef::NumberLiteral(n) => n.to_string(),
+            TypeRef::BooleanLiteral(b) => b.to_string(),
             TypeRef::Null => "null".to_string(),
             _ => {
                 let ty = render_param_type(p, Some(cgctx), scope, &global);
@@ -689,8 +835,14 @@ fn expansions(
     at: &str,
     overloads: &[super::ir_types::Overload],
     scopes: &[ScopeId],
+    setter: bool,
 ) -> Vec<ExpandedSignature> {
-    let bindings = bindings(cgctx, at, overloads, scopes);
+    let bindings = bindings(cgctx, at, overloads, scopes, setter);
+    // A setter's value has no name of its own to give an arm.
+    let named_apart = |given: &[Vec<ConcreteParam>], scope: ScopeId| match setter {
+        true => compute_suffixes(given),
+        false => compute_suffixes_in(given, cgctx, scope),
+    };
     let tagged = bindings.iter().any(|b| b.tag() != bindings[0].tag());
     let mut groups: Vec<Vec<usize>> = Vec::new();
     for (i, b) in bindings.iter().enumerate() {
@@ -742,7 +894,7 @@ fn expansions(
             // if any.
             true => {
                 let beside = [vec![bare.clone()], given.clone()].concat();
-                let mut suffixes = compute_suffixes_in(&beside, cgctx, scope).split_off(1);
+                let mut suffixes = named_apart(&beside, scope).split_off(1);
                 for (suffix, given) in suffixes.iter_mut().zip(&given) {
                     if *given == bare {
                         suffix.clear();
@@ -750,17 +902,11 @@ fn expansions(
                 }
                 suffixes
             }
-            false => compute_suffixes_in(&given, cgctx, scope),
+            false => named_apart(&given, scope),
         };
-        let tag = bindings[group[0]].tag();
+        let tag = bindings[group[0]].tag_words();
         let tag = match tagged && !tag.is_empty() {
-            true => format!(
-                "_{}",
-                tag.iter()
-                    .map(|l| literal_snake(l))
-                    .collect::<Vec<_>>()
-                    .join("_")
-            ),
+            true => format!("_{}", tag.join("_")),
             false => String::new(),
         };
         for ((&i, mut suffix), given) in group.iter().zip(suffixes).zip(&given) {
@@ -772,9 +918,7 @@ fn expansions(
                 && given.iter().all(|p| p.type_ref == TypeRef::Null)
             {
                 let beside = [Vec::new(), given.clone()];
-                suffix = compute_suffixes_in(&beside, cgctx, scope)
-                    .pop()
-                    .unwrap_or_default();
+                suffix = named_apart(&beside, scope).pop().unwrap_or_default();
             }
             let literal_arms = match b.consts.is_empty() {
                 true => Vec::new(),
@@ -917,9 +1061,7 @@ pub(crate) fn report_unnamed(cgctx: &CodegenContext<'_>, id: ts_gen::context::Ty
     }
 }
 
-/// The type of the accessor `js_name` at `site`: what its getter reads, or
-/// the union of what its setters write, as the IR writes a union arm by
-/// arm.
+/// What the getter `js_name` at `site` reads.
 pub fn accessor(
     cgctx: Option<&CodegenContext<'_>>,
     site: Option<Site<'_>>,
@@ -928,46 +1070,11 @@ pub fn accessor(
 ) -> Option<TypeRef> {
     let (cgctx, site) = (cgctx?, site?);
     let ir = cgctx.ir.as_ref()?;
-    // The enum its getter reads, which a setter writing its literals takes
-    // them as.
-    let getter = match site.form {
-        Form::Set => Some(Form::Get),
-        Form::StaticSet => Some(Form::StaticGet),
-        _ => None,
-    };
-    let read_enum = getter.and_then(|form| {
-        let site = Site { form, ..site };
-        let (reads, _) = ir.accessors(cgctx.gctx, &site, js_name, scope)?;
-        let [read] = &reads[..] else {
-            return None;
-        };
-        let core = read.split_empties().map_or(read.clone(), |(core, _)| core);
-        let (name, arms) = super::ir_types::synthesised(&core)?;
-        Some((name.to_string(), arms.to_vec()))
-    });
     let (arms, _) = ir.accessors(cgctx.gctx, &site, js_name, scope)?;
     // The enums named here are this accessor's.
     let outer = cgctx.ir_site.replace(Some(js_name.to_string()));
-    let arms = arms.iter().map(|a| match getter {
-        Some(_) => settled(cgctx, scope, a, false),
-        None => read(cgctx, scope, a),
-    });
+    let arms = arms.iter().map(|a| read(cgctx, scope, a));
     let read = spelled(cgctx, scope, TypeRef::union(arms.collect::<Vec<_>>()));
-    if let Some((name, of)) = read_enum {
-        let core = read.split_empties().map_or(read.clone(), |(core, _)| core);
-        // A literal it writes is one the enum reads, as itself or as its
-        // primitive.
-        let read_as = |t: &TypeRef| match t {
-            TypeRef::StringLiteral(_) => of.contains(t) || of.contains(&TypeRef::String),
-            TypeRef::NumberLiteral(_) => of.contains(t) || of.contains(&TypeRef::Number),
-            _ => true,
-        };
-        if let TypeRef::Union(u) = &core {
-            if u.members().iter().all(read_as) {
-                cgctx.name_synthesised_union(&read, scope, &name);
-            }
-        }
-    }
     cgctx.ir_site.replace(outer);
     Some(read)
 }
@@ -1441,6 +1548,150 @@ mod tests {
         ] {
             assert!(code.contains(stated), "{stated}\n{code}");
         }
+    }
+
+    #[test]
+    fn a_setter_takes_a_literal_as_its_getter_reads_it() {
+        // `set buffer(Float64Array)` and `set buffer(f64[])`, a `null` arm,
+        // `set mode(OptsMode)` beside `@js(name = "mode", args = (true))
+        // set modeTrue()`, and a lone `set kindBytes()`.
+        let src = r#"
+            interface Opts {
+                buffer?: Float64Array | number[];
+                label?: string | null;
+                mode?: true | "x" | "y";
+                digits?: "auto" | 0 | 1;
+                either?: "a" | number;
+                kind: "bytes";
+            }
+        "#;
+        let code = bound(src);
+        for stated in [
+            "pub fn set_buffer(this: &Opts, val: &Float64Array);",
+            r#"pub fn set_buffer_with_slice(this: &Opts, #[wasm_bindgen(slice = "copy")] val: &[f64]);"#,
+            "pub fn set_label(this: &Opts, val: &str);",
+            "pub fn set_label_with_null(&self)",
+            "pub fn mode(this: &Opts) -> Option<OptsModeKind>;",
+            "pub fn set_mode(this: &Opts, val: OptsModeKind);",
+            "pub fn set_mode_with_bool(this: &Opts, val: bool);",
+            "pub fn digits(this: &Opts) -> Option<OptsDigitsKind>;",
+            "pub fn set_digits(this: &Opts, val: OptsDigitsKind);",
+            "pub fn set_digits_with_f64(this: &Opts, val: f64);",
+            "pub fn set_either(this: &Opts, val: OptsEitherKind);",
+            "pub fn set_either_with_f64(this: &Opts, val: f64);",
+            "pub fn set_kind(this: &Opts, val: &str);",
+            "pub fn new() -> Opts",
+            r#"inner.set_kind("bytes");"#,
+            "pub fn mode(self, val: OptsModeKind) -> Self",
+            "pub fn mode_with_bool(self, val: bool) -> Self",
+            "pub fn digits(self, val: OptsDigitsKind) -> Self",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+        assert!(!code.contains("enum OptsMode "), "{code}");
+    }
+
+    #[test]
+    fn a_constant_is_passed_at_its_parameters_type() {
+        let src = r#"
+            declare class K {
+                setMode(value: true | "x"): void;
+                step(by: 1, flag: false): void;
+            }
+        "#;
+        let code = bound(src);
+        for stated in [
+            "fn __set_mode_true(this: &K, arg0: bool);",
+            "self.__set_mode_true(true)",
+            r#"self.__set_mode_x("x")"#,
+            "fn __step(this: &K, arg0: f64, arg1: bool);",
+            "self.__step(1.0, false)",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
+    fn a_factory_takes_its_fields_from_the_irs_setters() {
+        // A getter reading `undefined` leaves its field to the builder; an
+        // enum of literals names a factory per arm, as does a literal
+        // beside any other string.
+        let src = r#"
+            interface P {
+                name: string;
+                maybe: string | undefined;
+                role: "user" | string;
+                kind: "a" | "b";
+            }
+        "#;
+        let code = bound(src);
+        for stated in [
+            "pub fn new_user_a(name: &str) -> P",
+            "pub fn new_b(name: &str, role: &str) -> P",
+            r#"inner.set_role("user");"#,
+            "inner.set_kind(PKind::A);",
+            "pub fn maybe(self, val: &str) -> Self",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+        assert!(!code.contains("fn role(self"), "{code}");
+    }
+
+    #[test]
+    fn a_setter_takes_a_literal_its_getters_enum_widens_as_its_primitive() {
+        // `set otherP()` and `set other1()`, read as `enum L { P, F64(f64) }`.
+        let src = r#"
+            type L = "p" | 1;
+            interface X { other: L }
+            declare class K { static set only(v: 1 | "a"); }
+        "#;
+        let code = bound(src);
+        for stated in [
+            "pub fn set_other(this: &X, val: OtherKind);",
+            "pub fn set_other_with_f64(this: &X, val: f64);",
+            "pub fn set_only(val: OnlyKind);",
+            "pub fn set_only_with_f64(val: f64);",
+            "pub fn new_p() -> X",
+            "pub fn new_1() -> X",
+            "inner.set_other(OtherKind::P);",
+            "inner.set_other_with_f64(1.0);",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
+    fn a_setter_takes_the_enum_its_enums_alias_extends() {
+        // `enum Code2OrT1 extends Code2`, and `enum Code2 extends Code`.
+        let src = r#"
+            type Code = "AA" | "BB";
+            type Code2 = Code | "CC";
+            interface W { code: Code2 | "T1" }
+        "#;
+        let code = bound(src);
+        for stated in [
+            "pub fn set_code(this: &W, val: Code2OrT1);",
+            "pub fn set_code_with_code(this: &W, val: Code);",
+            "pub fn new_cc() -> W",
+            "pub fn new_t1() -> W",
+            "pub fn new(code: Code) -> W",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+        assert!(!code.contains("&JsValue"), "{code}");
+        assert!(!code.contains("fn new_aa"), "{code}");
+    }
+
+    #[test]
+    fn a_field_of_more_arms_than_the_limit_is_an_argument() {
+        let src = r#"
+            interface Nine { k: "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" }
+            interface Ten { k: "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" }
+        "#;
+        let code = bound(src);
+        assert!(code.contains("pub fn new_i() -> Nine"), "{code}");
+        assert!(code.contains("pub fn new(k: TenK) -> Ten"), "{code}");
+        assert!(!code.contains("pub fn new_j() -> Ten"), "{code}");
     }
 
     /// The public bindings of the callable `name`, but its `try_` forms.

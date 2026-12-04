@@ -14,6 +14,13 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Sealed, val: &str);
 }
+impl Sealed {
+    pub fn new(label: &str) -> Sealed {
+        let inner: Sealed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_label(label);
+        inner
+    }
+}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -26,24 +33,8 @@ extern "C" {
 }
 impl Unsealed {
     pub fn new(label: &str) -> Unsealed {
-        Self::builder(label).build()
-    }
-    pub fn builder(label: &str) -> UnsealedBuilder {
         let inner: Unsealed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label(label);
-        UnsealedBuilder { inner }
-    }
-}
-pub struct UnsealedBuilder {
-    inner: Unsealed,
-}
-impl UnsealedBuilder {
-    pub fn build(self) -> Unsealed {
-        self.inner
-    }
-}
-impl From<Unsealed> for UnsealedBuilder {
-    fn from(inner: Unsealed) -> Self {
-        Self { inner }
+        inner
     }
 }

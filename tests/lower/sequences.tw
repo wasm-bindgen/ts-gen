@@ -44,9 +44,11 @@ interface Uniforms {
   @js(object)
   new();
   get weights(): Float32List;
-  set weights(value: union Float32List);
+  set weights(value: Float32Array);
+  set weights(value: f32[]);
   get bias(): Float32List?;
-  set bias(value: union Float32List);
+  set bias(value: Float32Array);
+  set bias(value: f32[]);
 }
 
 enum Float32List {

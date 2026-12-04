@@ -251,13 +251,41 @@ pub mod polish {
     }
     impl<T: ::wasm_bindgen::JsGeneric> Outcome<T> {
         #[doc = " Construct with `done: true`."]
-        pub fn new(value: Option<T>) -> Outcome<T> {
+        pub fn new_typed() -> Outcome<T> {
+            Self::builder_typed().build()
+        }
+        #[doc = " Start a builder with `done: true`."]
+        pub fn builder_typed() -> OutcomeBuilder<T> {
             let inner: Outcome<T> = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_done(true);
-            if let Some(val) = value {
-                inner.set_value(&val);
-            }
-            inner
+            OutcomeBuilder { inner }
+        }
+    }
+    impl Outcome<JsValue> {
+        #[doc = " Construct with `done: true`."]
+        pub fn new() -> Self {
+            Self::new_typed()
+        }
+        #[doc = " Start a builder with `done: true`."]
+        pub fn builder() -> OutcomeBuilder<JsValue> {
+            Self::builder_typed()
+        }
+    }
+    pub struct OutcomeBuilder<T: ::wasm_bindgen::JsGeneric> {
+        inner: Outcome<T>,
+    }
+    impl<T: ::wasm_bindgen::JsGeneric> OutcomeBuilder<T> {
+        pub fn value(self, val: &T) -> Self {
+            self.inner.set_value(val);
+            self
+        }
+        pub fn build(self) -> Outcome<T> {
+            self.inner
+        }
+    }
+    impl<T: ::wasm_bindgen::JsGeneric> From<Outcome<T>> for OutcomeBuilder<T> {
+        fn from(inner: Outcome<T>) -> Self {
+            Self { inner }
         }
     }
     #[wasm_bindgen]

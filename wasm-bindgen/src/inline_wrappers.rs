@@ -496,7 +496,7 @@ fn wrap(item: &mut ForeignItemFn) -> (Vec<Wrapper>, Option<ForeignItemFn>) {
                         Some(_) if filled => {
                             quote! { ::wasm_bindgen::JsCast::unchecked_ref(&#pname) }
                         }
-                        Some((_, lit)) => quote! { #lit },
+                        Some((_, lit)) => constant(&typed_inputs[i], lit),
                         None if null_positions.contains(&i) => {
                             quote! { &::wasm_bindgen::JsValue::NULL }
                         }
@@ -581,6 +581,27 @@ fn wrap(item: &mut ForeignItemFn) -> (Vec<Wrapper>, Option<ForeignItemFn>) {
             })
             .collect();
     (wrappers, twin)
+}
+
+/// The constant `lit` as the parameter `at` takes it: a `bool` or a number
+/// where the extern states one, else the string.
+fn constant(at: &FnArg, lit: &str) -> TokenStream {
+    let is = |name: &str| matches!(at, FnArg::Typed(pat) if matches!(&*pat.ty, Type::Path(p) if p.path.is_ident(name)));
+    if is("bool") {
+        let value = lit == "true";
+        return quote! { #value };
+    }
+    match lit.parse::<f64>() {
+        Ok(n) if is("f64") => number(n),
+        _ => quote! { #lit },
+    }
+}
+
+/// `n` as an `f64` literal.
+pub(crate) fn number(n: f64) -> TokenStream {
+    let abs = proc_macro2::Literal::f64_unsuffixed(n.abs());
+    let sign = n.is_sign_negative().then(|| quote! { - });
+    quote! { #sign #abs }
 }
 
 /// How a wrapper at `target` reaches the extern `name`.

@@ -51,7 +51,7 @@ fn set_fields_read_as_some() {
 
 #[wasm_bindgen_test]
 fn built_fields_read_back() {
-    let built = Settings::builder(None, &moment(2))
+    let built = Settings::builder(&moment(2))
         .stamp(&moment("stamp"))
         .build();
     assert_eq!(built.stamp(), Some(moment("stamp")));

@@ -64,18 +64,13 @@ impl Settings {
     }
 }
 impl Settings {
-    #[doc = " * `maybe` - Required, but admitting `undefined`."]
     #[doc = " * `value` - Always present, so bare."]
-    pub fn new(maybe: Option<&Moment>, value: &Moment) -> Settings {
-        Self::builder(maybe, value).build()
+    pub fn new(value: &Moment) -> Settings {
+        Self::builder(value).build()
     }
-    #[doc = " * `maybe` - Required, but admitting `undefined`."]
     #[doc = " * `value` - Always present, so bare."]
-    pub fn builder(maybe: Option<&Moment>, value: &Moment) -> SettingsBuilder {
+    pub fn builder(value: &Moment) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        if let Some(val) = maybe {
-            inner.set_maybe(val);
-        }
         inner.set_value(value);
         SettingsBuilder { inner }
     }
@@ -102,6 +97,10 @@ impl SettingsBuilder {
     }
     pub fn cleared_with_null(self) -> Self {
         self.inner.set_cleared_with_null();
+        self
+    }
+    pub fn maybe(self, val: &Moment) -> Self {
+        self.inner.set_maybe(val);
         self
     }
     pub fn build(self) -> Settings {

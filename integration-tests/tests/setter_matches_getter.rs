@@ -35,7 +35,7 @@ fn mixed_literal_enum_round_trips() {
         RequiredDigits::new_auto().digits(),
         AutoOrF64::Auto
     ));
-    assert!(is_f64(Some(RequiredDigits::new_2().digits()), 2.0));
+    assert!(is_f64(Some(RequiredDigits::new(2.0).digits()), 2.0));
 
     let toggle = Toggle::new_true();
     assert!(matches!(toggle.mode(), ToggleModeKind::Bool(true)));

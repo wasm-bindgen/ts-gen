@@ -12,16 +12,20 @@ fun <T : JsAny?> Stream<T>.read(): T {
 
 external interface Uniforms : JsAny
 
-var Uniforms.weights: Float32List
+val Uniforms.weights: Float32List
     get() {
         val r0 = fixtures.sequences.flat.Uniforms_get_weights(this)
         val s1 = fixtures.sequences.flat.ret_externref()
         return decodeFloat32List(r0, s1)!!
     }
-    set(value) {
-        val w2 = encodeFloat32List(value)
-        fixtures.sequences.flat.Uniforms_set_weights_Float32List(this, w2.arm, w2.s0)
-    }
+
+fun Uniforms.setWeights(value: Float32Array) {
+    fixtures.sequences.flat.Uniforms_set_weights_Float32Array(this, value)
+}
+
+fun Uniforms.setWeights(value: FloatArray) {
+    fixtures.sequences.flat.Uniforms_set_weights_f32(this, tsgen.runtime.typedArray("Float32Array", value))
+}
 
 val Uniforms.bias: Float32List?
     get() {
@@ -30,13 +34,13 @@ val Uniforms.bias: Float32List?
         return decodeFloat32List(r0, s1)
     }
 
-fun Uniforms.setBias(value: Float32List) {
-    val w0 = encodeFloat32List(value)
-    fixtures.sequences.flat.Uniforms_set_bias_Float32List(this, w0.arm, w0.s0)
+fun Uniforms.setBias(value: Float32Array) {
+    fixtures.sequences.flat.Uniforms_set_bias_Float32Array(this, value)
 }
 
-fun Uniforms.setBias(value: Float32Array) = setBias(Float32List.Float32Array(value))
-fun Uniforms.setBias(value: List<Double>) = setBias(Float32List.F64Array(value))
+fun Uniforms.setBias(value: FloatArray) {
+    fixtures.sequences.flat.Uniforms_set_bias_f32(this, tsgen.runtime.typedArray("Float32Array", value))
+}
 
 external interface Uint8Array : JsAny
 

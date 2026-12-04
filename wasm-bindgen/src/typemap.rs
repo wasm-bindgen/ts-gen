@@ -305,16 +305,6 @@ pub(crate) struct UnionAlias {
     pub instance: Option<String>,
 }
 
-impl UnionAlias {
-    /// `reference`, the alias, admitting the empties the alias does.
-    pub(crate) fn admitting(&self, reference: &TypeRef) -> TypeRef {
-        match self.nullability {
-            Some(n) => reference.clone().with_empties(n),
-            None => reference.clone(),
-        }
-    }
-}
-
 /// The IR's name for an enum a parameter takes whole, and that enum; see
 /// [`CodegenContext::take_synthesised_enum`].
 pub(crate) type AliasInstance = (String, std::rc::Rc<UnionAlias>);
@@ -1432,6 +1422,30 @@ impl<'a> CodegenContext<'a> {
             .by_key
             .values()
             .any(|info| info.rust_name == name)
+    }
+
+    /// The literals the synthesised enum `ty` keeps as unit variants, each
+    /// with its variant's name.
+    pub(crate) fn literal_variants(&self, ty: &TypeRef) -> Option<Vec<(TypeRef, String)>> {
+        let members = match crate::ir_types::synthesised(ty) {
+            Some((_, arms)) => arms.to_vec(),
+            None => {
+                let name = ty.as_ident()?;
+                let reg = self.dynamic_unions.borrow();
+                let info = reg.by_key.values().find(|info| info.rust_name == name)?;
+                info.members.clone()
+            }
+        };
+        let integers = is_integer_literal_union(&members);
+        let open = members.contains(&TypeRef::String);
+        let unit = |m: &TypeRef| match m {
+            TypeRef::StringLiteral(_) => !open,
+            TypeRef::NumberLiteral(_) => integers,
+            _ => false,
+        };
+        let names = crate::dynamic_union_variant_names(&members, self.gctx);
+        let kept = members.into_iter().zip(names).filter(|(m, _)| unit(m));
+        Some(kept.collect()).filter(|kept: &Vec<_>| !kept.is_empty())
     }
 
     /// Generate `use` statements for all external type aliases.
@@ -4167,69 +4181,19 @@ fn maybe_synthesise_return_union(
     Some(quote! { #ident })
 }
 
-/// The getter's synthesised enum, as seen by the matching setter.
-pub(crate) struct SetterEnum {
-    pub(crate) name: String,
-    /// Each literal member the enum keeps as its own variant, paired with
-    /// that variant's name.
-    pub(crate) variants: Vec<(TypeRef, String)>,
-    /// The property's type with its union aliases resolved, as the getter
-    /// reads it.
-    read: TypeRef,
-}
-
-impl SetterEnum {
-    pub(crate) fn variant(&self, literal: &TypeRef) -> Option<&str> {
-        self.variants
-            .iter()
-            .find(|(l, _)| l == literal)
-            .map(|(_, v)| v.as_str())
-    }
-
-    /// The property's type, as the getter reads it, with the enum first,
-    /// standing for the literal members it keeps as variants, so the
-    /// unsuffixed setter takes what the getter reads. The literals it widens
-    /// into a payload (`0 | 1` into `F64(f64)`, `true` into `Bool(bool)`)
-    /// collapse into that primitive, which keeps one `_with_f64` /
-    /// `_with_bool` setter however many literals there are, rather than
-    /// overflowing the per-member fan-out.
-    pub(crate) fn param_type(&self) -> TypeRef {
-        match &self.read {
-            TypeRef::Union(u) => {
-                let mut out: Vec<TypeRef> = Vec::with_capacity(u.members().len());
-                out.push(TypeRef::ident(self.name.clone()));
-                for m in u.members() {
-                    if self.variant(m).is_some() {
-                        continue;
-                    }
-                    let m = match m {
-                        TypeRef::NumberLiteral(_) => TypeRef::Number,
-                        TypeRef::BooleanLiteral(_) => TypeRef::Boolean,
-                        other => other.clone(),
-                    };
-                    if !out.contains(&m) {
-                        out.push(m);
-                    }
-                }
-                TypeRef::union(out)
-            }
-            other => other.clone(),
-        }
-    }
-}
-
-/// Setters route the literal members that the getter's enum keeps as their
-/// own variants (string literals, or every member of a C-style integer
-/// enum) through that enum, rather than a widened `&str` / `f64` that
-/// accepts values outside the union. String literals covered by a `string`
-/// member stay on the `&str` setter, which is then exact.
+/// The name of the enum a getter reads `ty` as, where it keeps literals of
+/// `ty` as its own variants (string literals, or every member of a C-style
+/// integer enum), and those literals: its setter takes them as that enum,
+/// rather than a widened `&str` / `f64` that accepts values outside the
+/// union. String literals covered by a `string` member stay on the `&str`
+/// setter, which is then exact.
 pub(crate) fn setter_enum(
     ty: &TypeRef,
     ctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
     from_module: &ModuleContext,
     anchor: ReturnAnchor<'_>,
-) -> Option<SetterEnum> {
+) -> Option<(String, Vec<TypeRef>)> {
     let cgctx = ctx?;
     let read = resolve_union_aliases(ty, ctx, scope);
     let core = read
@@ -4242,18 +4206,13 @@ pub(crate) fn setter_enum(
     let members = &arms.members;
     let integer_enum = is_integer_literal_union(members);
     let has_string = members.contains(&TypeRef::String);
-    let variant_names = crate::dynamic_union_variant_names(members, cgctx.gctx);
-    let variants: Vec<(TypeRef, String)> = members
-        .iter()
-        .zip(variant_names)
-        .filter(|(m, _)| match m {
-            TypeRef::StringLiteral(_) => !has_string,
-            TypeRef::NumberLiteral(_) => integer_enum,
-            _ => false,
-        })
-        .map(|(m, v)| (m.clone(), v))
-        .collect();
-    if variants.is_empty() {
+    let kept = |m: &TypeRef| match m {
+        TypeRef::StringLiteral(_) => !has_string,
+        TypeRef::NumberLiteral(_) => integer_enum,
+        _ => false,
+    };
+    let kept: Vec<TypeRef> = members.iter().filter(|m| kept(m)).cloned().collect();
+    if kept.is_empty() {
         return None;
     }
     let name = cgctx.synthesise_dynamic_union(
@@ -4265,11 +4224,7 @@ pub(crate) fn setter_enum(
         scope,
         from_module,
     );
-    Some(SetterEnum {
-        name,
-        variants,
-        read,
-    })
+    Some((name, kept))
 }
 
 /// The arms of a synthesised read enum, in dispatch order.
@@ -4835,43 +4790,6 @@ mod tests {
     use ts_gen::ir::Nullability;
     use ts_gen::parse::scope::ScopeId;
 
-    #[test]
-    fn setter_enum_goes_first_and_widens_the_literals_it_absorbs() {
-        let e = |read: TypeRef| SetterEnum {
-            name: "ModeKind".to_string(),
-            variants: vec![
-                (TypeRef::StringLiteral("x".into()), "X".to_string()),
-                (TypeRef::StringLiteral("y".into()), "Y".to_string()),
-            ],
-            read,
-        };
-        let union = |members: Vec<TypeRef>| TypeRef::union(members);
-        let x = TypeRef::StringLiteral("x".into());
-        let y = TypeRef::StringLiteral("y".into());
-        assert_eq!(
-            e(union(vec![
-                TypeRef::BooleanLiteral(true),
-                x.clone(),
-                TypeRef::NumberLiteral(1.0),
-                y.clone(),
-                TypeRef::NumberLiteral(2.0),
-            ]))
-            .param_type(),
-            union(vec![
-                TypeRef::ident("ModeKind"),
-                TypeRef::Boolean,
-                TypeRef::Number,
-            ])
-        );
-        let e = e(union(vec![x.clone(), y]).with_empties(Nullability::Undefined));
-        assert_eq!(
-            e.param_type(),
-            TypeRef::ident("ModeKind").with_empties(Nullability::Undefined)
-        );
-        assert_eq!(e.variant(&x), Some("X"));
-        assert_eq!(e.variant(&TypeRef::String), None);
-    }
-
     // Helper to run to_syn_type with ARGUMENT position
     fn arg_type(ty: &TypeRef) -> String {
         // Scope is unused when ctx is None — use a dummy value.
@@ -5143,7 +5061,6 @@ mod tests {
             type_ref: ty,
             variadic: false,
             slice_mode: None,
-            omittable_first: false,
         }
     }
 

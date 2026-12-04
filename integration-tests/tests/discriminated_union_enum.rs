@@ -11,14 +11,14 @@ use ts_gen_integration_tests::discriminated_union_enum::{
 // member's overload.
 #[allow(dead_code)]
 fn discriminated_union_enum_compile() {
-    let inline: Attachment = Attachment::new_inline("cid");
-    let _: Attachment = Attachment::new_attachment("a.txt");
+    let inline: Attachment = Attachment::builder_inline().content_id("cid").build();
+    let _: Attachment = Attachment::builder_attachment().filename("a.txt").build();
     inline.set_disposition(AttachmentDisposition::Attachment);
 
-    let ok: Reply = Reply::new_200("body");
-    let _: Reply = Reply::new_404("missing");
+    let ok: Reply = Reply::builder_200().body("body").build();
+    let _: Reply = Reply::builder_404().reason("missing").build();
     ok.set_code(ReplyCode::N404);
 
     let _: Payload = Payload::new_text("hi");
-    let _: Payload = Payload::new_binary(&ArrayBuffer::new(1));
+    let _: Payload = Payload::new_binary_with_array_buffer(&ArrayBuffer::new(1));
 }

@@ -149,21 +149,29 @@ external fun current(): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Uniforms_new(): JsAny?
 
-/** tw:js/global Uniforms#set:weights(Float32List) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Uniforms_set_weights_Float32List(p0: JsAny?, p1: Int, p2: JsAny?)
-
 /** tw:js/global Uniforms#get:weights() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Uniforms_get_weights(p0: JsAny?): Int
+
+/** tw:js/global Uniforms#set:weights(Float32Array) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_set_weights_Float32Array(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Uniforms#set:weights(f32[]) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_set_weights_f32(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global Uniforms#get:bias() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Uniforms_get_bias(p0: JsAny?): Int
 
-/** tw:js/global Uniforms#set:bias(Float32List) */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun Uniforms_set_bias_Float32List(p0: JsAny?, p1: Int, p2: JsAny?)
+/** tw:js/global Uniforms#set:bias(Float32Array) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_set_bias_Float32Array(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Uniforms#set:bias(f32[]) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_set_bias_f32(p0: JsAny?, p1: JsAny?)
 
 /** tw:unbox Float32List */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

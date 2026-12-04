@@ -729,7 +729,7 @@ impl Lowerer<'_> {
         is_static: bool,
         cx: &Tcx,
     ) -> Vec<Overload> {
-        let cx = cx.anchored(js);
+        let cx = cx.anchored(js).set();
         let (mut arms, union) = self.arms(ty, &cx);
         if cx.export {
             arms = fold_absent(arms, true);
@@ -1092,7 +1092,7 @@ impl Lowerer<'_> {
         // one of its own enums holds merge nothing, and stay beside them:
         // the enum they read as may be another of the same literals.
         let merged = match cx.site {
-            Site::Value if !l.open => self.merged_literal(&l, cx),
+            Site::Value | Site::Set if !l.open => self.merged_literal(&l, cx),
             _ => None,
         };
         let literals = |t: &abi::Type| {

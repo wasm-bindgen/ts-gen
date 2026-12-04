@@ -377,6 +377,30 @@ impl IrDecls {
         )
     }
 
+    /// The field `js_name` reads at `site`: whether its getter can read
+    /// `undefined`, which leaves the field optional, and the getter's doc.
+    pub fn field(
+        &self,
+        gctx: &ts_gen::context::GlobalContext,
+        site: &ir_callables::Site<'_>,
+        js_name: &str,
+        scope: ts_gen::parse::scope::ScopeId,
+    ) -> Option<(bool, Option<String>)> {
+        fn omittable(t: &abi::Type) -> bool {
+            match t {
+                abi::Type::Nullable(_, false) => true,
+                abi::Type::Nullable(t, true) => omittable(t),
+                _ => false,
+            }
+        }
+        self.members(gctx, site, js_name, scope, &[], |_, members| {
+            let [m] = &members[..] else {
+                return None;
+            };
+            Some((omittable(&m.result), m.meta.doc.clone()))
+        })
+    }
+
     /// What each accessor `js_name` at `site` reads or writes: one per
     /// setter of a union the IR writes arm by arm. `None` when any can't be
     /// stated. With it, whether it's a parent's the child doesn't pass its
@@ -392,15 +416,35 @@ impl IrDecls {
             let ts = null_arms(members)
                 .iter()
                 .map(|(m, _)| {
-                    Some([vec![ir_types::accessor(cx, m)?], ir_types::bases(cx, m)].concat())
+                    let bases = ir_types::bases(cx, m).into_iter().map(|(t, _)| t);
+                    let read = std::iter::once(ir_types::accessor(cx, m)?);
+                    Some(read.chain(bases).collect())
                 })
-                .collect::<Option<Vec<_>>>()?
+                .collect::<Option<Vec<Vec<_>>>>()?
                 .concat();
             if ts.is_empty() {
                 return None;
             }
             Some((ts, !cx.erased.is_empty()))
         })
+    }
+
+    /// The literals of the named enums a setter of `js_name` at `site`
+    /// takes as themselves.
+    pub fn base_literals(
+        &self,
+        gctx: &ts_gen::context::GlobalContext,
+        site: &ir_callables::Site<'_>,
+        js_name: &str,
+        scope: ts_gen::parse::scope::ScopeId,
+    ) -> Vec<ts_gen::ir::TypeRef> {
+        let held = |cx: &ir_types::Cx<'_>, members: Vec<&abi::Member>| {
+            let members = null_arms(members);
+            let bases = members.iter().flat_map(|(m, _)| ir_types::bases(cx, m));
+            Some(bases.flat_map(|(_, held)| held).collect())
+        };
+        self.members(gctx, site, js_name, scope, &[], held)
+            .unwrap_or_default()
     }
 
     /// Whether the IR declares a member binding `js_name` at `site`.

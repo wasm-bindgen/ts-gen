@@ -231,32 +231,21 @@ extern "C" {
     pub fn set_value<R: ::wasm_bindgen::JsGeneric>(this: &ReadResult<R>, val: &R);
 }
 impl<R: ::wasm_bindgen::JsGeneric> ReadResult<R> {
-    #[doc = " Construct with `done: false`."]
-    pub fn new_false(value: &R) -> ReadResult<R> {
-        let inner: ReadResult<R> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_done(false);
-        inner.set_value(value);
-        inner
+    pub fn new_typed(done: bool) -> ReadResult<R> {
+        Self::builder_typed(done).build()
     }
-    #[doc = " Construct with `done: true`."]
-    pub fn new_true_typed() -> ReadResult<R> {
-        Self::builder_true_typed().build()
-    }
-    #[doc = " Start a builder with `done: true`."]
-    pub fn builder_true_typed() -> ReadResultBuilder<R> {
+    pub fn builder_typed(done: bool) -> ReadResultBuilder<R> {
         let inner: ReadResult<R> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_done(true);
+        inner.set_done(done);
         ReadResultBuilder { inner }
     }
 }
 impl ReadResult<JsValue> {
-    #[doc = " Construct with `done: true`."]
-    pub fn new_true() -> Self {
-        Self::new_true_typed()
+    pub fn new(done: bool) -> Self {
+        Self::new_typed(done)
     }
-    #[doc = " Start a builder with `done: true`."]
-    pub fn builder_true() -> ReadResultBuilder<JsValue> {
-        Self::builder_true_typed()
+    pub fn builder(done: bool) -> ReadResultBuilder<JsValue> {
+        Self::builder_typed(done)
     }
 }
 pub struct ReadResultBuilder<R: ::wasm_bindgen::JsGeneric> {

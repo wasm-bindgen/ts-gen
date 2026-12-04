@@ -77,17 +77,8 @@ impl RequiredDigits {
     pub fn new_auto() -> RequiredDigits {
         Self::builder_auto().build()
     }
-    #[doc = " Construct with `digits: 0`."]
-    pub fn new_0() -> RequiredDigits {
-        Self::builder_0().build()
-    }
-    #[doc = " Construct with `digits: 1`."]
-    pub fn new_1() -> RequiredDigits {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `digits: 2`."]
-    pub fn new_2() -> RequiredDigits {
-        Self::builder_2().build()
+    pub fn new(digits: f64) -> RequiredDigits {
+        Self::builder(digits).build()
     }
     #[doc = " Start a builder with `digits: \"auto\"`."]
     pub fn builder_auto() -> RequiredDigitsBuilder {
@@ -95,22 +86,9 @@ impl RequiredDigits {
         inner.set_digits(AutoOrF64::Auto);
         RequiredDigitsBuilder { inner }
     }
-    #[doc = " Start a builder with `digits: 0`."]
-    pub fn builder_0() -> RequiredDigitsBuilder {
+    pub fn builder(digits: f64) -> RequiredDigitsBuilder {
         let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits_with_f64(0.0);
-        RequiredDigitsBuilder { inner }
-    }
-    #[doc = " Start a builder with `digits: 1`."]
-    pub fn builder_1() -> RequiredDigitsBuilder {
-        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits_with_f64(1.0);
-        RequiredDigitsBuilder { inner }
-    }
-    #[doc = " Start a builder with `digits: 2`."]
-    pub fn builder_2() -> RequiredDigitsBuilder {
-        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits_with_f64(2.0);
+        inner.set_digits_with_f64(digits);
         RequiredDigitsBuilder { inner }
     }
 }
@@ -148,10 +126,6 @@ extern "C" {
     pub fn set_mode_with_bool(this: &Toggle, val: bool);
 }
 impl Toggle {
-    #[doc = " Construct with `mode: true`."]
-    pub fn new_true() -> Toggle {
-        Self::builder_true().build()
-    }
     #[doc = " Construct with `mode: \"x\"`."]
     pub fn new_x() -> Toggle {
         Self::builder_x().build()
@@ -160,11 +134,9 @@ impl Toggle {
     pub fn new_y() -> Toggle {
         Self::builder_y().build()
     }
-    #[doc = " Start a builder with `mode: true`."]
-    pub fn builder_true() -> ToggleBuilder {
-        let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_bool(true);
-        ToggleBuilder { inner }
+    #[doc = " Construct with `mode: true`."]
+    pub fn new_true() -> Toggle {
+        Self::builder_true().build()
     }
     #[doc = " Start a builder with `mode: \"x\"`."]
     pub fn builder_x() -> ToggleBuilder {
@@ -176,6 +148,12 @@ impl Toggle {
     pub fn builder_y() -> ToggleBuilder {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(ToggleModeKind::Y);
+        ToggleBuilder { inner }
+    }
+    #[doc = " Start a builder with `mode: true`."]
+    pub fn builder_true() -> ToggleBuilder {
+        let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mode_with_bool(true);
         ToggleBuilder { inner }
     }
 }

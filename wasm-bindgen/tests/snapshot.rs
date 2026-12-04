@@ -438,26 +438,6 @@ fn snapshots() {
     );
 }
 
-/// A dictionary whose required field has no setter skips its factories,
-/// warning once with the field.
-#[test]
-fn a_required_field_without_a_setter_skips_the_factories() {
-    let fixture = crate_root().join("tests/fixtures/unwritable-fields.d.ts");
-    let out_dir = TempDir::new("unwritable-fields");
-    let output = Command::new(ts_gen_bin())
-        .arg("--input")
-        .arg(&fixture)
-        .arg("--output")
-        .arg(out_dir.0.join("bindings.rs"))
-        .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stderr}");
-    let warning = "`Sealed.seal`: a required field without a setter; `new` and `builder` skipped";
-    assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
-    assert!(!stderr.contains("`Unsealed.seal`: a required"), "{stderr}");
-}
-
 /// A member that holds no value isn't in the IR, so it has no binding: the
 /// lowering reports it, once.
 #[test]

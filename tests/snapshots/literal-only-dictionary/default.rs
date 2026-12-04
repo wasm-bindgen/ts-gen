@@ -138,16 +138,19 @@ extern "C" {
 }
 impl Part {
     #[doc = " Construct with `disposition: \"inline\"`."]
-    pub fn new_inline(content_id: &str, filename: &str) -> Part {
-        let inner: Part = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(PartDisposition::Inline);
-        inner.set_content_id(content_id);
-        inner.set_filename(filename);
-        inner
+    pub fn new_inline(filename: &str) -> Part {
+        Self::builder_inline(filename).build()
     }
     #[doc = " Construct with `disposition: \"attachment\"`."]
     pub fn new_attachment(filename: &str) -> Part {
         Self::builder_attachment(filename).build()
+    }
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline(filename: &str) -> PartBuilder {
+        let inner: Part = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_disposition(PartDisposition::Inline);
+        inner.set_filename(filename);
+        PartBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"attachment\"`."]
     pub fn builder_attachment(filename: &str) -> PartBuilder {

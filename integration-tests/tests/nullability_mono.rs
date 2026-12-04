@@ -29,13 +29,16 @@ fn nullability_mono_signatures_compile(
     slot.set_optional_with_null();
     slot.set_required("x");
     slot.set_required_with_null();
-    let _: Slot = Slot::new(Some("r"));
-    let _: Slot = Slot::builder_with_null().optional_with_null().build();
+    let _: Slot = Slot::builder().required("r").build();
+    let _: Slot = Slot::builder()
+        .required_with_null()
+        .optional_with_null()
+        .build();
     settings.set_key("k");
     settings.set_key_with_f64(1.0);
     settings.set_key_with_null();
-    let _: Settings = Settings::new(Some("r"), "x", None);
-    let _: Settings = Settings::builder(None, js_string, None)
+    let _: Settings = Settings::builder("x").required("r").build();
+    let _: Settings = Settings::builder(js_string)
         .key_with_f64(2.0)
         .key_with_null()
         .build();
@@ -72,10 +75,12 @@ fn nullability_mono_signatures_compile(
     chain_alias_with_a_and_b(Some(registry_value.into()), 1.0);
     chain_alias_with_a_and_b(None, 1.0);
 
-    let _: Upload = Upload::new_file("path");
+    let _: Upload = Upload::builder_file().path("path").build();
     let _: Cover = Cover::new_image(js_string);
-    let _: Cover = Cover::new_blank();
-    let _: Attachment = Attachment::new_inline(js_string, "name");
+    let _: Cover = Cover::new_blank_with_null();
+    let _: Attachment = Attachment::builder_inline("name")
+        .content_id(js_string)
+        .build();
 
     // Inner positions: a received `Promise` takes the read carrier and a
     // generic user type the exact one; `js_sys` containers and callbacks

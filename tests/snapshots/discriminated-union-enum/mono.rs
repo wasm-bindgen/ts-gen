@@ -28,25 +28,23 @@ extern "C" {
 }
 impl Attachment {
     #[doc = " Construct with `disposition: \"inline\"`."]
-    pub fn new_inline(content_id: impl ::wasm_bindgen::JsStringLike) -> Attachment {
-        Self::builder_inline(content_id).build()
+    pub fn new_inline() -> Attachment {
+        Self::builder_inline().build()
     }
     #[doc = " Construct with `disposition: \"attachment\"`."]
-    pub fn new_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> Attachment {
-        Self::builder_attachment(filename).build()
+    pub fn new_attachment() -> Attachment {
+        Self::builder_attachment().build()
     }
     #[doc = " Start a builder with `disposition: \"inline\"`."]
-    pub fn builder_inline(content_id: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
+    pub fn builder_inline() -> AttachmentBuilder {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(AttachmentDisposition::Inline);
-        inner.set_content_id(content_id);
         AttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"attachment\"`."]
-    pub fn builder_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
+    pub fn builder_attachment() -> AttachmentBuilder {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_disposition(AttachmentDisposition::Attachment);
-        inner.set_filename(filename);
         AttachmentBuilder { inner }
     }
 }
@@ -95,25 +93,23 @@ extern "C" {
 }
 impl Reply {
     #[doc = " Construct with `code: 200`."]
-    pub fn new_200(body: impl ::wasm_bindgen::JsStringLike) -> Reply {
-        Self::builder_200(body).build()
+    pub fn new_200() -> Reply {
+        Self::builder_200().build()
     }
     #[doc = " Construct with `code: 404`."]
-    pub fn new_404(reason: impl ::wasm_bindgen::JsStringLike) -> Reply {
-        Self::builder_404(reason).build()
+    pub fn new_404() -> Reply {
+        Self::builder_404().build()
     }
     #[doc = " Start a builder with `code: 200`."]
-    pub fn builder_200(body: impl ::wasm_bindgen::JsStringLike) -> ReplyBuilder {
+    pub fn builder_200() -> ReplyBuilder {
         let inner: Reply = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(ReplyCode::N200);
-        inner.set_body(body);
         ReplyBuilder { inner }
     }
     #[doc = " Start a builder with `code: 404`."]
-    pub fn builder_404(reason: impl ::wasm_bindgen::JsStringLike) -> ReplyBuilder {
+    pub fn builder_404() -> ReplyBuilder {
         let inner: Reply = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(ReplyCode::N404);
-        inner.set_reason(reason);
         ReplyBuilder { inner }
     }
 }
@@ -159,9 +155,17 @@ impl Payload {
     pub fn new_text(data: impl ::wasm_bindgen::JsStringLike) -> Payload {
         Self::builder_text(data).build()
     }
+    #[doc = " Construct with `kind: \"text\"`."]
+    pub fn new_text_with_array_buffer(data: &ArrayBuffer) -> Payload {
+        Self::builder_text_with_array_buffer(data).build()
+    }
     #[doc = " Construct with `kind: \"binary\"`."]
-    pub fn new_binary(data: &ArrayBuffer) -> Payload {
+    pub fn new_binary(data: impl ::wasm_bindgen::JsStringLike) -> Payload {
         Self::builder_binary(data).build()
+    }
+    #[doc = " Construct with `kind: \"binary\"`."]
+    pub fn new_binary_with_array_buffer(data: &ArrayBuffer) -> Payload {
+        Self::builder_binary_with_array_buffer(data).build()
     }
     #[doc = " Start a builder with `kind: \"text\"`."]
     pub fn builder_text(data: impl ::wasm_bindgen::JsStringLike) -> PayloadBuilder {
@@ -170,8 +174,22 @@ impl Payload {
         inner.set_data(data);
         PayloadBuilder { inner }
     }
+    #[doc = " Start a builder with `kind: \"text\"`."]
+    pub fn builder_text_with_array_buffer(data: &ArrayBuffer) -> PayloadBuilder {
+        let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(PayloadKind::Text);
+        inner.set_data_with_array_buffer(data);
+        PayloadBuilder { inner }
+    }
     #[doc = " Start a builder with `kind: \"binary\"`."]
-    pub fn builder_binary(data: &ArrayBuffer) -> PayloadBuilder {
+    pub fn builder_binary(data: impl ::wasm_bindgen::JsStringLike) -> PayloadBuilder {
+        let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind(PayloadKind::Binary);
+        inner.set_data(data);
+        PayloadBuilder { inner }
+    }
+    #[doc = " Start a builder with `kind: \"binary\"`."]
+    pub fn builder_binary_with_array_buffer(data: &ArrayBuffer) -> PayloadBuilder {
         let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(PayloadKind::Binary);
         inner.set_data_with_array_buffer(data);

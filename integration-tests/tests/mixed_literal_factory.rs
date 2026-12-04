@@ -19,7 +19,7 @@ fn mixed_literal_factory_compile() {
     number_or_strings.set_mode_with_f64(0.0);
     number_or_strings.set_mode(NumberOrStringsModeKind::Y);
 
-    let mixed = Mixed::new_2();
+    let mixed = Mixed::new(2.0);
     mixed.set_mode(MixedModeKind::X);
     mixed.set_mode_with_f64(1.0);
     mixed.set_mode_with_bool(false);

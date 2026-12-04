@@ -12058,61 +12058,36 @@ impl<Metadata: ::wasm_bindgen::JsGeneric> KVNamespaceListResult<Metadata> {
     }
 }
 impl<Metadata: ::wasm_bindgen::JsGeneric> KVNamespaceListResult<Metadata> {
-    #[doc = " Construct with `list_complete: false`."]
-    pub fn new_false(
-        keys: &[KVNamespaceListKey<Metadata>],
-        cursor: &str,
-        cache_status: &str,
-    ) -> KVNamespaceListResult<Metadata> {
-        let inner: KVNamespaceListResult<Metadata> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_list_complete(false);
-        inner.set_keys(keys);
-        inner.set_cursor(cursor);
-        inner.set_cache_status(cache_status);
-        inner
-    }
-    #[doc = " Construct with `list_complete: false`."]
-    pub fn new_false_with_null(
-        keys: &[KVNamespaceListKey<Metadata>],
-        cursor: &str,
-    ) -> KVNamespaceListResult<Metadata> {
-        let inner: KVNamespaceListResult<Metadata> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_list_complete(false);
-        inner.set_keys(keys);
-        inner.set_cursor(cursor);
-        inner.set_cache_status_with_null();
-        inner
-    }
-    #[doc = " Construct with `list_complete: true`."]
-    pub fn new_true(
+    pub fn new(
+        list_complete: bool,
         keys: &[KVNamespaceListKey<Metadata>],
         cache_status: &str,
     ) -> KVNamespaceListResult<Metadata> {
-        Self::builder_true(keys, cache_status).build()
+        Self::builder(list_complete, keys, cache_status).build()
     }
-    #[doc = " Construct with `list_complete: true`."]
-    pub fn new_true_with_null(
+    pub fn new_with_null(
+        list_complete: bool,
         keys: &[KVNamespaceListKey<Metadata>],
     ) -> KVNamespaceListResult<Metadata> {
-        Self::builder_true_with_null(keys).build()
+        Self::builder_with_null(list_complete, keys).build()
     }
-    #[doc = " Start a builder with `list_complete: true`."]
-    pub fn builder_true(
+    pub fn builder(
+        list_complete: bool,
         keys: &[KVNamespaceListKey<Metadata>],
         cache_status: &str,
     ) -> KVNamespaceListResultBuilder<Metadata> {
         let inner: KVNamespaceListResult<Metadata> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_list_complete(true);
+        inner.set_list_complete(list_complete);
         inner.set_keys(keys);
         inner.set_cache_status(cache_status);
         KVNamespaceListResultBuilder { inner }
     }
-    #[doc = " Start a builder with `list_complete: true`."]
-    pub fn builder_true_with_null(
+    pub fn builder_with_null(
+        list_complete: bool,
         keys: &[KVNamespaceListKey<Metadata>],
     ) -> KVNamespaceListResultBuilder<Metadata> {
         let inner: KVNamespaceListResult<Metadata> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_list_complete(true);
+        inner.set_list_complete(list_complete);
         inner.set_keys(keys);
         inner.set_cache_status_with_null();
         KVNamespaceListResultBuilder { inner }
@@ -16414,26 +16389,16 @@ extern "C" {
     pub fn set_delimited_prefixes(this: &R2Objects, val: &[String]);
 }
 impl R2Objects {
-    #[doc = " Construct with `truncated: true`."]
-    pub fn new_true(objects: &[R2Object], delimited_prefixes: &[String]) -> R2Objects {
-        Self::builder_true(objects, delimited_prefixes).build()
+    pub fn new(truncated: bool, objects: &[R2Object], delimited_prefixes: &[String]) -> R2Objects {
+        Self::builder(truncated, objects, delimited_prefixes).build()
     }
-    #[doc = " Construct with `truncated: false`."]
-    pub fn new_false(objects: &[R2Object], delimited_prefixes: &[String]) -> R2Objects {
-        Self::builder_false(objects, delimited_prefixes).build()
-    }
-    #[doc = " Start a builder with `truncated: true`."]
-    pub fn builder_true(objects: &[R2Object], delimited_prefixes: &[String]) -> R2ObjectsBuilder {
+    pub fn builder(
+        truncated: bool,
+        objects: &[R2Object],
+        delimited_prefixes: &[String],
+    ) -> R2ObjectsBuilder {
         let inner: R2Objects = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_truncated(true);
-        inner.set_objects(objects);
-        inner.set_delimited_prefixes(delimited_prefixes);
-        R2ObjectsBuilder { inner }
-    }
-    #[doc = " Start a builder with `truncated: false`."]
-    pub fn builder_false(objects: &[R2Object], delimited_prefixes: &[String]) -> R2ObjectsBuilder {
-        let inner: R2Objects = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_truncated(false);
+        inner.set_truncated(truncated);
         inner.set_objects(objects);
         inner.set_delimited_prefixes(delimited_prefixes);
         R2ObjectsBuilder { inner }
@@ -17159,32 +17124,21 @@ extern "C" {
     pub fn set_value<R: ::wasm_bindgen::JsGeneric>(this: &ReadableStreamReadResult<R>, val: &R);
 }
 impl<R: ::wasm_bindgen::JsGeneric> ReadableStreamReadResult<R> {
-    #[doc = " Construct with `done: false`."]
-    pub fn new_false(value: &R) -> ReadableStreamReadResult<R> {
-        let inner: ReadableStreamReadResult<R> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_done(false);
-        inner.set_value(value);
-        inner
+    pub fn new_typed(done: bool) -> ReadableStreamReadResult<R> {
+        Self::builder_typed(done).build()
     }
-    #[doc = " Construct with `done: true`."]
-    pub fn new_true_typed() -> ReadableStreamReadResult<R> {
-        Self::builder_true_typed().build()
-    }
-    #[doc = " Start a builder with `done: true`."]
-    pub fn builder_true_typed() -> ReadableStreamReadResultBuilder<R> {
+    pub fn builder_typed(done: bool) -> ReadableStreamReadResultBuilder<R> {
         let inner: ReadableStreamReadResult<R> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_done(true);
+        inner.set_done(done);
         ReadableStreamReadResultBuilder { inner }
     }
 }
 impl ReadableStreamReadResult<JsValue> {
-    #[doc = " Construct with `done: true`."]
-    pub fn new_true() -> Self {
-        Self::new_true_typed()
+    pub fn new(done: bool) -> Self {
+        Self::new_typed(done)
     }
-    #[doc = " Start a builder with `done: true`."]
-    pub fn builder_true() -> ReadableStreamReadResultBuilder<JsValue> {
-        Self::builder_true_typed()
+    pub fn builder(done: bool) -> ReadableStreamReadResultBuilder<JsValue> {
+        Self::builder_typed(done)
     }
 }
 pub struct ReadableStreamReadResultBuilder<R: ::wasm_bindgen::JsGeneric> {
@@ -48338,27 +48292,10 @@ extern "C" {
 impl D1Response {
     #[doc = " Construct with `success: true`."]
     pub fn new(meta: &D1Meta) -> D1Response {
-        Self::builder(meta).build()
-    }
-    #[doc = " Start a builder with `success: true`."]
-    pub fn builder(meta: &D1Meta) -> D1ResponseBuilder {
         let inner: D1Response = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_success(true);
         inner.set_meta(meta);
-        D1ResponseBuilder { inner }
-    }
-}
-pub struct D1ResponseBuilder {
-    inner: D1Response,
-}
-impl D1ResponseBuilder {
-    pub fn build(self) -> D1Response {
-        self.inner
-    }
-}
-impl From<D1Response> for D1ResponseBuilder {
-    fn from(inner: D1Response) -> Self {
-        Self { inner }
+        inner
     }
 }
 #[wasm_bindgen]
@@ -48374,28 +48311,11 @@ extern "C" {
 impl<T: ::wasm_bindgen::JsGeneric> D1Result<T> {
     #[doc = " Construct with `success: true`."]
     pub fn new(meta: &D1Meta, results: &[T]) -> D1Result<T> {
-        Self::builder(meta, results).build()
-    }
-    #[doc = " Start a builder with `success: true`."]
-    pub fn builder(meta: &D1Meta, results: &[T]) -> D1ResultBuilder<T> {
         let inner: D1Result<T> = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_success(true);
         inner.set_meta(meta);
         inner.set_results(results);
-        D1ResultBuilder { inner }
-    }
-}
-pub struct D1ResultBuilder<T: ::wasm_bindgen::JsGeneric> {
-    inner: D1Result<T>,
-}
-impl<T: ::wasm_bindgen::JsGeneric> D1ResultBuilder<T> {
-    pub fn build(self) -> D1Result<T> {
-        self.inner
-    }
-}
-impl<T: ::wasm_bindgen::JsGeneric> From<D1Result<T>> for D1ResultBuilder<T> {
-    fn from(inner: D1Result<T>) -> Self {
-        Self { inner }
+        inner
     }
 }
 #[wasm_bindgen]
@@ -48904,64 +48824,28 @@ extern "C" {
 }
 impl EmailAttachment {
     #[doc = " Construct with `disposition: \"inline\"`."]
-    pub fn new_inline(
-        content_id: &str,
-        filename: &str,
-        r#type: &str,
-        content: &str,
-    ) -> EmailAttachment {
-        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(EmailAttachmentDisposition::Inline);
-        inner.set_content_id(content_id);
-        inner.set_filename(filename);
-        inner.set_type(r#type);
-        inner.set_content(content);
-        inner
+    pub fn new_inline(filename: &str, r#type: &str, content: &str) -> EmailAttachment {
+        Self::builder_inline(filename, r#type, content).build()
     }
     #[doc = " Construct with `disposition: \"inline\"`."]
     pub fn new_inline_with_array_buffer(
-        content_id: &str,
         filename: &str,
         r#type: &str,
         content: &ArrayBuffer,
     ) -> EmailAttachment {
-        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(EmailAttachmentDisposition::Inline);
-        inner.set_content_id(content_id);
-        inner.set_filename(filename);
-        inner.set_type(r#type);
-        inner.set_content_with_array_buffer(content);
-        inner
+        Self::builder_inline_with_array_buffer(filename, r#type, content).build()
     }
     #[doc = " Construct with `disposition: \"inline\"`."]
     pub fn new_inline_with_typed_array<T: ::js_sys::TypedArray>(
-        content_id: &str,
         filename: &str,
         r#type: &str,
         content: &T,
     ) -> EmailAttachment {
-        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(EmailAttachmentDisposition::Inline);
-        inner.set_content_id(content_id);
-        inner.set_filename(filename);
-        inner.set_type(r#type);
-        inner.set_content_with_typed_array(content);
-        inner
+        Self::builder_inline_with_typed_array(filename, r#type, content).build()
     }
     #[doc = " Construct with `disposition: \"inline\"`."]
-    pub fn new_inline_with_slice(
-        content_id: &str,
-        filename: &str,
-        r#type: &str,
-        content: &[u8],
-    ) -> EmailAttachment {
-        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(EmailAttachmentDisposition::Inline);
-        inner.set_content_id(content_id);
-        inner.set_filename(filename);
-        inner.set_type(r#type);
-        inner.set_content_with_slice(content);
-        inner
+    pub fn new_inline_with_slice(filename: &str, r#type: &str, content: &[u8]) -> EmailAttachment {
+        Self::builder_inline_with_slice(filename, r#type, content).build()
     }
     #[doc = " Construct with `disposition: \"attachment\"`."]
     pub fn new_attachment(filename: &str, r#type: &str, content: &str) -> EmailAttachment {
@@ -48990,6 +48874,54 @@ impl EmailAttachment {
         content: &[u8],
     ) -> EmailAttachment {
         Self::builder_attachment_with_slice(filename, r#type, content).build()
+    }
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline(filename: &str, r#type: &str, content: &str) -> EmailAttachmentBuilder {
+        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_disposition(EmailAttachmentDisposition::Inline);
+        inner.set_filename(filename);
+        inner.set_type(r#type);
+        inner.set_content(content);
+        EmailAttachmentBuilder { inner }
+    }
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline_with_array_buffer(
+        filename: &str,
+        r#type: &str,
+        content: &ArrayBuffer,
+    ) -> EmailAttachmentBuilder {
+        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_disposition(EmailAttachmentDisposition::Inline);
+        inner.set_filename(filename);
+        inner.set_type(r#type);
+        inner.set_content_with_array_buffer(content);
+        EmailAttachmentBuilder { inner }
+    }
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline_with_typed_array<T: ::js_sys::TypedArray>(
+        filename: &str,
+        r#type: &str,
+        content: &T,
+    ) -> EmailAttachmentBuilder {
+        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_disposition(EmailAttachmentDisposition::Inline);
+        inner.set_filename(filename);
+        inner.set_type(r#type);
+        inner.set_content_with_typed_array(content);
+        EmailAttachmentBuilder { inner }
+    }
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline_with_slice(
+        filename: &str,
+        r#type: &str,
+        content: &[u8],
+    ) -> EmailAttachmentBuilder {
+        let inner: EmailAttachment = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_disposition(EmailAttachmentDisposition::Inline);
+        inner.set_filename(filename);
+        inner.set_type(r#type);
+        inner.set_content_with_slice(content);
+        EmailAttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"attachment\"`."]
     pub fn builder_attachment(
@@ -55879,49 +55811,29 @@ extern "C" {
 }
 impl ConversionResponse {
     #[doc = " Construct with `format: \"markdown\"`."]
-    pub fn new_markdown(
-        id: &str,
-        name: &str,
-        mime_type: &str,
-        tokens: f64,
-        data: &str,
-    ) -> ConversionResponse {
-        Self::builder_markdown(id, name, mime_type, tokens, data).build()
+    pub fn new_markdown(id: &str, name: &str, mime_type: &str) -> ConversionResponse {
+        Self::builder_markdown(id, name, mime_type).build()
     }
     #[doc = " Construct with `format: \"error\"`."]
-    pub fn new_error(id: &str, name: &str, mime_type: &str, error: &str) -> ConversionResponse {
-        Self::builder_error(id, name, mime_type, error).build()
+    pub fn new_error(id: &str, name: &str, mime_type: &str) -> ConversionResponse {
+        Self::builder_error(id, name, mime_type).build()
     }
     #[doc = " Start a builder with `format: \"markdown\"`."]
-    pub fn builder_markdown(
-        id: &str,
-        name: &str,
-        mime_type: &str,
-        tokens: f64,
-        data: &str,
-    ) -> ConversionResponseBuilder {
+    pub fn builder_markdown(id: &str, name: &str, mime_type: &str) -> ConversionResponseBuilder {
         let inner: ConversionResponse = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
         inner.set_name(name);
         inner.set_mime_type(mime_type);
         inner.set_format(ConversionResponseFormat::Markdown);
-        inner.set_tokens(tokens);
-        inner.set_data(data);
         ConversionResponseBuilder { inner }
     }
     #[doc = " Start a builder with `format: \"error\"`."]
-    pub fn builder_error(
-        id: &str,
-        name: &str,
-        mime_type: &str,
-        error: &str,
-    ) -> ConversionResponseBuilder {
+    pub fn builder_error(id: &str, name: &str, mime_type: &str) -> ConversionResponseBuilder {
         let inner: ConversionResponse = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_id(id);
         inner.set_name(name);
         inner.set_mime_type(mime_type);
         inner.set_format(ConversionResponseFormat::Error);
-        inner.set_error(error);
         ConversionResponseBuilder { inner }
     }
 }
@@ -58588,94 +58500,12 @@ extern "C" {
     pub fn set_output(this: &InstanceStatus, val: &JsValue);
 }
 impl InstanceStatus {
-    #[doc = " Construct with `status: \"queued\"`."]
-    pub fn new_queued() -> InstanceStatus {
-        Self::builder_queued().build()
+    pub fn new(status: cloudflare::workers::WorkflowInstanceStatus) -> InstanceStatus {
+        Self::builder(status).build()
     }
-    #[doc = " Construct with `status: \"running\"`."]
-    pub fn new_running() -> InstanceStatus {
-        Self::builder_running().build()
-    }
-    #[doc = " Construct with `status: \"paused\"`."]
-    pub fn new_paused() -> InstanceStatus {
-        Self::builder_paused().build()
-    }
-    #[doc = " Construct with `status: \"errored\"`."]
-    pub fn new_errored() -> InstanceStatus {
-        Self::builder_errored().build()
-    }
-    #[doc = " Construct with `status: \"terminated\"`."]
-    pub fn new_terminated() -> InstanceStatus {
-        Self::builder_terminated().build()
-    }
-    #[doc = " Construct with `status: \"complete\"`."]
-    pub fn new_complete() -> InstanceStatus {
-        Self::builder_complete().build()
-    }
-    #[doc = " Construct with `status: \"waiting\"`."]
-    pub fn new_waiting() -> InstanceStatus {
-        Self::builder_waiting().build()
-    }
-    #[doc = " Construct with `status: \"waitingForPause\"`."]
-    pub fn new_waiting_for_pause() -> InstanceStatus {
-        Self::builder_waiting_for_pause().build()
-    }
-    #[doc = " Construct with `status: \"unknown\"`."]
-    pub fn new_unknown() -> InstanceStatus {
-        Self::builder_unknown().build()
-    }
-    #[doc = " Start a builder with `status: \"queued\"`."]
-    pub fn builder_queued() -> InstanceStatusBuilder {
+    pub fn builder(status: cloudflare::workers::WorkflowInstanceStatus) -> InstanceStatusBuilder {
         let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Queued);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"running\"`."]
-    pub fn builder_running() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Running);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"paused\"`."]
-    pub fn builder_paused() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Paused);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"errored\"`."]
-    pub fn builder_errored() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Errored);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"terminated\"`."]
-    pub fn builder_terminated() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Terminated);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"complete\"`."]
-    pub fn builder_complete() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Complete);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"waiting\"`."]
-    pub fn builder_waiting() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Waiting);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"waitingForPause\"`."]
-    pub fn builder_waiting_for_pause() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::WaitingForPause);
-        InstanceStatusBuilder { inner }
-    }
-    #[doc = " Start a builder with `status: \"unknown\"`."]
-    pub fn builder_unknown() -> InstanceStatusBuilder {
-        let inner: InstanceStatus = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_status(cloudflare::workers::WorkflowInstanceStatus::Unknown);
+        inner.set_status(status);
         InstanceStatusBuilder { inner }
     }
 }

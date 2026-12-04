@@ -57,6 +57,8 @@ pub(crate) struct Tcx {
 pub(crate) enum Site {
     /// A property, a variable, or a callable as a whole.
     Value,
+    /// A setter's value.
+    Set,
     /// A parameter of the callable named.
     Param(String),
     /// A callable's result.
@@ -130,12 +132,19 @@ impl Tcx {
         }
     }
 
-    /// Whether the use is an import's parameter, which a union alias
-    /// whose typed arrays [pair](pairs_beside_array) is written out for. A
-    /// setter's value keeps the alias's enum: Rust binds a setter by the
-    /// type its property declares.
+    /// Whether the use is an import's parameter or setter value, which a
+    /// union alias whose typed arrays [pair](pairs_beside_array) is written
+    /// out for.
     pub fn written_out(&self) -> bool {
-        !self.export && matches!(self.site, Site::Param(_))
+        !self.export && matches!(self.site, Site::Param(_) | Site::Set)
+    }
+
+    /// The value of the setter this is.
+    pub fn set(&self) -> Tcx {
+        Tcx {
+            site: Site::Set,
+            ..self.clone()
+        }
     }
 
     /// The parameter `name` of the callable this is.
@@ -166,7 +175,7 @@ impl Tcx {
             .unwrap_or_default();
         let anchor = &self.anchor;
         match &self.site {
-            Site::Value => vec![format!("{owner}{anchor}")],
+            Site::Value | Site::Set => vec![format!("{owner}{anchor}")],
             Site::Param(member) if owner.is_empty() => vec![format!("{member}{anchor}")],
             Site::Param(member) => vec![
                 format!("{owner}{anchor}"),

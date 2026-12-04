@@ -282,25 +282,23 @@ extern "C" {
 }
 impl Choice {
     #[doc = " Construct with `kind: \"a\"`."]
-    pub fn new_a(a: f64) -> Choice {
-        Self::builder_a(a).build()
+    pub fn new_a() -> Choice {
+        Self::builder_a().build()
     }
     #[doc = " Construct with `kind: \"b\"`."]
-    pub fn new_b(b: &str) -> Choice {
-        Self::builder_b(b).build()
+    pub fn new_b() -> Choice {
+        Self::builder_b().build()
     }
     #[doc = " Start a builder with `kind: \"a\"`."]
-    pub fn builder_a(a: f64) -> ChoiceBuilder {
+    pub fn builder_a() -> ChoiceBuilder {
         let inner: Choice = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(ChoiceKind::A);
-        inner.set_a(a);
         ChoiceBuilder { inner }
     }
     #[doc = " Start a builder with `kind: \"b\"`."]
-    pub fn builder_b(b: &str) -> ChoiceBuilder {
+    pub fn builder_b() -> ChoiceBuilder {
         let inner: Choice = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_kind(ChoiceKind::B);
-        inner.set_b(b);
         ChoiceBuilder { inner }
     }
 }
