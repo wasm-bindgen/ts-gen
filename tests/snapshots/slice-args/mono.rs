@@ -1008,6 +1008,12 @@ extern "C" {
         label: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
 }
+#[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
+extern "C" {
+    #[allow(non_upper_case_globals)]
+    #[wasm_bindgen(thread_local_v2)]
+    pub static length: f64;
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiteralsValues {
@@ -1031,7 +1037,7 @@ extern "C" {
     #[wasm_bindgen(js_name = "Uint8Array")]
     type __TsGenBytes;
     #[wasm_bindgen(constructor, js_class = "Uint8Array")]
-    fn new(buffer: &JsValue, offset: f64, length: f64) -> __TsGenBytes;
+    fn new(__ts_gen_buffer: &JsValue, __ts_gen_offset: f64, __ts_gen_length: f64) -> __TsGenBytes;
     #[wasm_bindgen(method, getter, js_class = "Uint8Array")]
     fn buffer(this: &__TsGenBytes) -> JsValue;
     #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteOffset")]

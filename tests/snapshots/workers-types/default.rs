@@ -72023,7 +72023,7 @@ extern "C" {
     #[wasm_bindgen(js_name = "Uint8Array")]
     type __TsGenBytes;
     #[wasm_bindgen(constructor, js_class = "Uint8Array")]
-    fn new(buffer: &JsValue, offset: f64, length: f64) -> __TsGenBytes;
+    fn new(__ts_gen_buffer: &JsValue, __ts_gen_offset: f64, __ts_gen_length: f64) -> __TsGenBytes;
     #[wasm_bindgen(method, getter, js_class = "Uint8Array")]
     fn buffer(this: &__TsGenBytes) -> JsValue;
     #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteOffset")]

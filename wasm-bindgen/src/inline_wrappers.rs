@@ -801,6 +801,8 @@ fn wrap_buffer_read(item: &mut ForeignItemFn) -> Option<(Wrapper, ForeignItemFn)
 
 /// The bytes of a `buffer` handle: a view contributes its own window of
 /// its `ArrayBuffer`, whatever its element.
+/// Its parameters are named as no declaration is: one named as a static
+/// of the module would shadow it (E0530).
 fn buffer_bytes_helper() -> Vec<Item> {
     let file: syn::File = syn::parse_quote! {
         #[wasm_bindgen]
@@ -808,7 +810,7 @@ fn buffer_bytes_helper() -> Vec<Item> {
             #[wasm_bindgen(js_name = "Uint8Array")]
             type __TsGenBytes;
             #[wasm_bindgen(constructor, js_class = "Uint8Array")]
-            fn new(buffer: &JsValue, offset: f64, length: f64) -> __TsGenBytes;
+            fn new(__ts_gen_buffer: &JsValue, __ts_gen_offset: f64, __ts_gen_length: f64) -> __TsGenBytes;
             #[wasm_bindgen(method, getter, js_class = "Uint8Array")]
             fn buffer(this: &__TsGenBytes) -> JsValue;
             #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteOffset")]
