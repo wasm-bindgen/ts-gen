@@ -263,6 +263,7 @@ pub fn convert_string_enum(name: &str, ts_type: &ast::TSType<'_>) -> Option<ir::
     Some(ir::StringEnumDecl {
         name: name.to_string(),
         variants,
+        source: ir::EnumSource::Alias,
     })
 }
 

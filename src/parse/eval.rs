@@ -31,9 +31,9 @@ use std::rc::Rc;
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    GetterMember, InterfaceDecl, MappedType, Member, Modifier, Module, Param, SetterMember,
-    StringEnumDecl, StringEnumVariant, Throws, TypeAliasDecl, TypeDeclaration, TypeKind, TypeParam,
-    TypeRef,
+    EnumSource, GetterMember, InterfaceDecl, MappedType, Member, Modifier, Module, Param,
+    SetterMember, StringEnumDecl, StringEnumVariant, Throws, TypeAliasDecl, TypeDeclaration,
+    TypeKind, TypeParam, TypeRef,
 };
 use crate::parse::classify::classify_interface;
 use crate::parse::scope::{Binding, ScopeId};
@@ -186,7 +186,9 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
         let listing = super::binding_scope(gctx, anchor);
         let scope = synth.place.scope;
         let kind = match synth.kind {
-            SynthKind::Enum(literals) => TypeKind::StringEnum(string_enum(&synth.name, &literals)),
+            SynthKind::Enum(literals) => {
+                TypeKind::StringEnum(string_enum(&synth.name, &literals, EnumSource::Evaluated))
+            }
             SynthKind::Dict { props, type_params } => {
                 let body_scope = gctx.scopes.create_child(scope);
                 for p in &type_params {
@@ -691,7 +693,8 @@ impl<'g> Eval<'g> {
         {
             self.enum_names
                 .insert((place.scope, literals.clone()), alias.name.clone());
-            return Some(TypeKind::StringEnum(string_enum(&alias.name, &literals)));
+            let e = string_enum(&alias.name, &literals, EnumSource::Alias);
+            return Some(TypeKind::StringEnum(e));
         }
         if alias.type_params.is_empty() {
             alias.target = self.materialize(result, &alias.name.clone(), scope, place);
@@ -2488,7 +2491,7 @@ fn spell_in(
     }
 }
 
-fn string_enum(name: &str, literals: &[String]) -> StringEnumDecl {
+fn string_enum(name: &str, literals: &[String], source: EnumSource) -> StringEnumDecl {
     let mut rust_names: Vec<String> = literals.iter().map(|s| to_enum_variant(s)).collect();
     dedup_names(&mut rust_names);
     StringEnumDecl {
@@ -2501,6 +2504,7 @@ fn string_enum(name: &str, literals: &[String]) -> StringEnumDecl {
                 js_value: js_value.clone(),
             })
             .collect(),
+        source,
     }
 }
 

@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    EnumInit, ModuleContext, NumericEnumDecl, NumericEnumVariant, StringEnumDecl,
+    EnumInit, EnumSource, ModuleContext, NumericEnumDecl, NumericEnumVariant, StringEnumDecl,
     StringEnumVariant, TsEnumDecl, TypeAliasDecl, TypeKind, TypeRef,
 };
 use crate::parse::scope::ScopeId;
@@ -417,7 +417,11 @@ fn finish(
                 }
             })
             .collect();
-        TypeKind::StringEnum(StringEnumDecl { name, variants })
+        TypeKind::StringEnum(StringEnumDecl {
+            name,
+            variants,
+            source: EnumSource::Enum,
+        })
     }
 }
 

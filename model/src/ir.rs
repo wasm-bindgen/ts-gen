@@ -1325,6 +1325,19 @@ pub struct TypeAliasDecl {
 pub struct StringEnumDecl {
     pub name: String,
     pub variants: Vec<StringEnumVariant>,
+    pub source: EnumSource,
+}
+
+/// What a [`StringEnumDecl`] is in the source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnumSource {
+    /// A TypeScript `enum`.
+    Enum,
+    /// A type alias of string literals, written or evaluated to them.
+    Alias,
+    /// A set of string literals an evaluated type left, which no
+    /// declaration names.
+    Evaluated,
 }
 
 #[derive(Clone, Debug)]

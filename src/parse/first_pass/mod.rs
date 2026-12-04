@@ -293,6 +293,7 @@ fn register_type(
         ir::RegisteredKind::StringEnum => ir::TypeKind::StringEnum(ir::StringEnumDecl {
             name: name_str.clone(),
             variants: vec![],
+            source: ir::EnumSource::Alias,
         }),
         ir::RegisteredKind::TsEnum => ir::TypeKind::TsEnum(ir::TsEnumDecl {
             name: name_str.clone(),
