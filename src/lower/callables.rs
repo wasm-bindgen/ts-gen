@@ -16,7 +16,7 @@ use ts_gen_abi::text::print_type;
 
 use super::types::{
     boxed, int_carrier, int_literals, pair_typed_arrays, split_empties, with_empties, Leaf, Leaves,
-    Named, Read, Tcx,
+    Named, Read, Site, Tcx,
 };
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
@@ -1040,6 +1040,17 @@ impl Lowerer<'_> {
             arms.push(Arm::Value(self.payload_enum(&strs, &[], true, cx, named)));
         }
         if let Some(t) = named.as_ref().and_then(|n| self.named_literal(n, &l, cx)) {
+            arms.push(Arm::Value(t));
+            l.values.clear();
+            l.strs.clear();
+        }
+        // A property over string enums and literals is written as the one
+        // enum it reads as.
+        let merged = match cx.site {
+            Site::Value if !l.open => self.merged_literal(&l, cx),
+            _ => None,
+        };
+        if let Some(t) = merged {
             arms.push(Arm::Value(t));
             l.values.clear();
             l.strs.clear();

@@ -4380,7 +4380,10 @@ then the property or parameter.
   literals (`RoundingOptions<"year" | "month">` → `YearOrMonth`), as the
   instantiation it names is (`PluralYearOrMonth`), and a union of named
   literal enums by its members (`DateUnit | TimeUnit` →
-  `DateUnitOrTimeUnit`).
+  `DateUnitOrTimeUnit`). A property over named literal enums and literals
+  is written as that one enum, as it's read: `country?: Code | "T1"` has
+  the setter `set country(value: CodeOrT1)` in the IR, where a parameter
+  of that type takes `Code` and keeps `"T1"` as a constant.
 * Rust reads each as the IR names it: two properties of one interface
   holding the same literals are two enums (`Reasoning.summary` is
   `ReasoningSummary` beside `ReasoningGenerateSummary`), as are a

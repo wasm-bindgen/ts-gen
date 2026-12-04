@@ -59,6 +59,26 @@ external fun ratio(): Double
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun big_bigint(p0: JsAny?): JsAny?
 
+/** tw:js/global Region.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Region_new(): JsAny?
+
+/** tw:js/global Region#get:code() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Region_get_code(p0: JsAny?): Int
+
+/** tw:js/global Region#set:code(BaseOrZ) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Region_set_code_BaseOrZ(p0: JsAny?, p1: Int)
+
+/** tw:js/global region(Base) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun region_Base(p0: Int)
+
+/** tw:js/global region() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun region()
+
 /** tw:js/global Color.parse(str) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Color_parse_str(p0: JsAny?): Int
@@ -230,6 +250,14 @@ external fun unbox_RetryC(p0: JsAny?): Int
 /** tw:box RetryC */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_RetryC(p0: Int): JsAny?
+
+/** tw:unbox BaseOrZ */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_BaseOrZ(p0: JsAny?): Int
+
+/** tw:box BaseOrZ */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_BaseOrZ(p0: Int): JsAny?
 
 /** tw:unbox Mode */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

@@ -47,6 +47,17 @@ retry(c: RetryC) throws;
 ratio(): f64 throws;
 big(n: bigint): bigint throws;
 
+interface Region {
+  @js(object)
+  new();
+  get code(): BaseOrZ?;
+  set code(value: BaseOrZ);
+}
+
+region(code: Base) throws;
+@js(args = ("z"))
+region() throws;
+
 enum Color: i32 {
   Red = 1;
   Green = 2;
@@ -104,6 +115,10 @@ enum RetryC: i32 {
   V1 = 1;
   V2 = 2;
   V3 = 3;
+}
+
+enum BaseOrZ extends Base {
+  @js("z") Z;
 }
 
 enum Mode {

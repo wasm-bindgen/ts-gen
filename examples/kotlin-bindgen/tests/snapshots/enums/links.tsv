@@ -12,6 +12,11 @@ js_code	fixtures.enums.flat.code	tw:js/global	code()
 js_code	fixtures.enums.flat.retry_RetryC	tw:js/global	retry(RetryC)
 js_code	fixtures.enums.flat.ratio	tw:js/global	ratio()
 js_code	fixtures.enums.flat.big_bigint	tw:js/global	big(bigint)
+js_code	fixtures.enums.flat.Region_new	tw:js/global	Region.new()
+js_code	fixtures.enums.flat.Region_get_code	tw:js/global	Region#get:code()
+js_code	fixtures.enums.flat.Region_set_code_BaseOrZ	tw:js/global	Region#set:code(BaseOrZ)
+js_code	fixtures.enums.flat.region_Base	tw:js/global	region(Base)
+js_code	fixtures.enums.flat.region	tw:js/global	region()
 js_code	fixtures.enums.flat.Color_parse_str	tw:js/global	Color.parse(str)
 js_code	fixtures.enums.flat.Color_get_all	tw:js/global	Color.get:all()
 js_code	fixtures.enums.flat.mode_Mode	tw:js/global	mode(Mode)
@@ -55,6 +60,8 @@ js_code	fixtures.enums.flat.unbox_Code	tw:unbox	Code
 js_code	fixtures.enums.flat.box_Code	tw:box	Code
 js_code	fixtures.enums.flat.unbox_RetryC	tw:unbox	RetryC
 js_code	fixtures.enums.flat.box_RetryC	tw:box	RetryC
+js_code	fixtures.enums.flat.unbox_BaseOrZ	tw:unbox	BaseOrZ
+js_code	fixtures.enums.flat.box_BaseOrZ	tw:box	BaseOrZ
 js_code	fixtures.enums.flat.unbox_Mode	tw:unbox	Mode
 js_code	fixtures.enums.flat.box_Mode	tw:box	Mode
 js_code	fixtures.enums.flat.unbox_SpeedHint	tw:unbox	SpeedHint

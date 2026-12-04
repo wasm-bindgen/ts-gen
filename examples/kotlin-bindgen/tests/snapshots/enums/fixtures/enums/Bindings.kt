@@ -3,6 +3,18 @@
 
 package fixtures.enums
 
+external interface Region : JsAny
+
+val Region.code: BaseOrZ?
+    get() {
+        val r0 = fixtures.enums.flat.Region_get_code(this)
+        return (if (r0 == 0) null else BaseOrZ.fromIndex(r0))
+    }
+
+fun Region.setCode(value: BaseOrZ) {
+    fixtures.enums.flat.Region_set_code_BaseOrZ(this, value.index)
+}
+
 external interface CompressionStream : JsAny
 
 external interface DecompressionStream : JsAny
@@ -109,6 +121,19 @@ fun ratio(): Double {
 fun big(n: JsBigInt): JsBigInt {
     val r0 = try { fixtures.enums.flat.big_bigint(n) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<JsBigInt>()
+}
+
+fun Region(): Region {
+    val r0 = fixtures.enums.flat.Region_new()
+    return r0!!.unsafeCast<Region>()
+}
+
+fun region(code: Base) {
+    try { fixtures.enums.flat.region_Base(code.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun region() {
+    try { fixtures.enums.flat.region() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun parse(s: String): Color {
@@ -305,6 +330,17 @@ fun RetryC.toJs(): JsAny {
 fun JsAny.toRetryC(): RetryC {
     val r0 = fixtures.enums.flat.unbox_RetryC(this)
     return RetryC(r0)
+}
+
+/** `BaseOrZ` as its box: its arm's JS value. */
+fun BaseOrZ.toJs(): JsAny {
+    return fixtures.enums.flat.box_BaseOrZ(this.index)!!
+}
+
+/** The `BaseOrZ` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toBaseOrZ(): BaseOrZ {
+    val r0 = fixtures.enums.flat.unbox_BaseOrZ(this)
+    return BaseOrZ.fromIndex(r0)
 }
 
 /** `Mode` as its box: its arm's JS value. */
@@ -577,6 +613,16 @@ value class RetryC(val value: Int) {
         val V1 = RetryC(1)
         val V2 = RetryC(2)
         val V3 = RetryC(3)
+    }
+}
+
+enum class BaseOrZ(val index: Int) {
+    A(1),
+    B(2),
+    Z(3);
+
+    companion object {
+        fun fromIndex(index: Int): BaseOrZ = entries.first { it.index == index }
     }
 }
 
