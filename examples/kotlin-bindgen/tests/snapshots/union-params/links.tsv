@@ -37,7 +37,7 @@ js_code	fixtures.union_params.flat.Filter_new	tw:js/global	Filter.new()
 js_code	fixtures.union_params.flat.Filter_get_eq	tw:js/global	Filter#get:eq()
 js_code	fixtures.union_params.flat.ret_f64	tw:ret	f64
 js_code	fixtures.union_params.flat.ret_i32	tw:ret	i32
-js_code	fixtures.union_params.flat.Filter_set_eq_ExcludeScalarStringArray	tw:js/global	Filter#set:eq(ExcludeScalarStringArray!)
+js_code	fixtures.union_params.flat.Filter_set_eq_ExcludeScalarStringArray	tw:js/global	Filter#set:eq(ExcludeScalarStringArray)
 js_code	fixtures.union_params.flat.Filter_get_ne	tw:js/global	Filter#get:ne()
 js_code	fixtures.union_params.flat.Filter_set_ne_ExcludeScalarStringArray	tw:js/global	Filter#set:ne(ExcludeScalarStringArray)
 js_code	fixtures.union_params.flat.Box_get_value	tw:js/global	Box#get:value()

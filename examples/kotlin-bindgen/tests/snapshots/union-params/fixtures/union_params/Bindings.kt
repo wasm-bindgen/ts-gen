@@ -102,7 +102,7 @@ fun Universal.setCache(value: Boolean) {
 
 external interface Filter : JsAny
 
-var Filter.eq: ExcludeScalarStringArray?
+val Filter.eq: ExcludeScalarStringArray?
     get() {
         val r0 = fixtures.union_params.flat.Filter_get_eq(this)
         val s1 = fixtures.union_params.flat.ret_externref()
@@ -110,10 +110,15 @@ var Filter.eq: ExcludeScalarStringArray?
         val s3 = fixtures.union_params.flat.ret_i32()
         return decodeExcludeScalarStringArray(r0, s1, s2, s3)
     }
-    set(value) {
-        val w4 = encodeExcludeScalarStringArray(value)
-        fixtures.union_params.flat.Filter_set_eq_ExcludeScalarStringArray(this, w4.arm, w4.s0, w4.s1, w4.s2)
-    }
+
+fun Filter.setEq(value: ExcludeScalarStringArray) {
+    val w0 = encodeExcludeScalarStringArray(value)
+    fixtures.union_params.flat.Filter_set_eq_ExcludeScalarStringArray(this, w0.arm, w0.s0, w0.s1, w0.s2)
+}
+
+fun Filter.setEq(value: String) = setEq(ExcludeScalarStringArray.Str(value))
+fun Filter.setEq(value: Double) = setEq(ExcludeScalarStringArray.F64(value))
+fun Filter.setEq(value: Boolean) = setEq(ExcludeScalarStringArray.Bool(value))
 
 val Filter.ne: ExcludeScalarStringArray?
     get() {
