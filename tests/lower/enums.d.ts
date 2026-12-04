@@ -41,12 +41,65 @@ declare function ratio(): 0.5 | 1;
 declare function big(n: bigint): bigint;
 
 // A property over a literal union and another literal is written as the
-// one enum it reads as, which extends the union's. A parameter keeps the
+// one enum it reads as, which extends the union's, as is one over two
+// literal unions, a variable and a static property. A parameter keeps the
 // literal as a constant.
+type Tail = "y" | "z";
+type Last = "y" | "z";
 interface Region {
   code?: Base | "z";
+  pair?: Base | Tail;
+  // An enum that holds another is the one enum, but a literal the enum
+  // holds merges nothing, and stays a constant beside it, whichever enum
+  // of those literals the property reads as.
+  wide?: Base | More;
+  same?: Base | "a";
+  twin?: Tail | "y";
 }
 declare function region(code: Base | "z"): void;
+declare var zone: Base | "z";
+declare class Zones {
+  static zone: Base | "z";
+}
+
+// What `Exclude` leaves of a literal union is one enum, named for it
+// where it's read and where it's written, whichever comes first:
+// integers, also beside `null`, and an open set.
+type Grade = 0 | 1 | 2 | "auto";
+type Span = "hour" | "minute" | (string & {});
+interface Scale {
+  grade: Exclude<Grade, "auto">;
+  maybe?: Exclude<Grade, "auto"> | null;
+}
+declare class Timer {
+  set span(s: Exclude<Span, "hour">);
+}
+declare function grade(g: Exclude<Grade, "auto">): Exclude<Grade, "auto">;
+declare function spanned(s: Exclude<Span, "hour">): Exclude<Span, "hour">;
+
+// What it leaves beside a boolean is written as a part of that enum: an
+// enum of the use's own, as an anonymous union's is, read first or not.
+type Tone = "soft" | "loud" | true | "off";
+type Rank = 1 | 2 | true | "off";
+type Tint = "warm" | "cool" | (string & {}) | true | 0;
+interface Mix {
+  tone: Exclude<Tone, "off">;
+}
+declare function rank(r: Exclude<Rank, "off">): void;
+declare function ranked(): Exclude<Rank, "off">;
+declare function tint(t: Exclude<Tint, 0>): void;
+declare function tinted(): Exclude<Tint, 0>;
+
+// An `Exclude` spelled as another, over other literals, is its own enum.
+declare namespace Fine {
+  type Grade = 0 | 5 | 10 | "auto";
+  type Span = "hour" | "week" | (string & {});
+}
+interface Marks {
+  grade: Exclude<Fine.Grade, "auto">;
+  span: Exclude<Fine.Span, "hour">;
+}
+declare function marks(g: Exclude<Fine.Grade, "auto">, s: Exclude<Fine.Span, "hour">): void;
 
 // An enum merged with a namespace takes its members as statics.
 declare enum Color {

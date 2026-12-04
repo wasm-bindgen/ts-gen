@@ -243,6 +243,7 @@ impl Lowerer<'_> {
                         name: row,
                         place: info.place.clone(),
                         id: None,
+                        utility: false,
                     };
                     // Another family's row of the same name maps the
                     // element otherwise, so this one is named for its family.

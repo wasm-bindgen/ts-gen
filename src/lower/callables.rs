@@ -1035,26 +1035,24 @@ impl Lowerer<'_> {
         self.arm_leaves(ty, cx, &mut raw);
         let raw: Vec<Leaf> = raw.into_iter().map(|(l, _)| l).collect();
         let mut l = Leaves::of(raw);
-        let named = match ty {
-            TypeRef::Reference {
-                segments,
-                generic_args,
-            } => self.union_alias_name(segments, generic_args, cx),
-            _ => None,
-        };
+        // The name a read gives it, whatever kind of enum it is.
+        let named = self.union_name(ty, cx);
         // `any` holds `null` and `undefined` itself (IR.md §9).
         if l.top {
             return (vec![Arm::Value(abi::Type::Any)], false);
         }
-        // `BodyInit | null` names its enum too, and so does `Exclude<...>`.
+        // Only a reference to a union alias is written out.
         let alias = match ty {
-            TypeRef::Union(u) => self.nullable_alias_name(u.members(), cx),
-            _ => self.evaluated(ty, cx).or_else(|| named.clone()),
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } => self.union_alias_name(segments, generic_args, cx).is_some(),
+            _ => false,
         };
-        if named.is_some() && cx.written_out() && pairs_beside_array(&l.values) {
+        if alias && cx.written_out() && pairs_beside_array(&l.values) {
             self.name_written_out(ty, cx);
         }
-        if let Some((t, union)) = self.union_enum(&l, alias.as_ref(), cx) {
+        if let Some((t, union)) = self.union_enum(&l, named.as_ref(), cx) {
             return (
                 whole(t, l.null, l.undefined, self.opts.strict_nullable),
                 union,
@@ -1062,16 +1060,23 @@ impl Lowerer<'_> {
         }
         // An evaluated union left with one alias (`Exclude<Like, number>`)
         // reads that alias's enum as its one leaf.
-        let union = alias.is_some_and(|n| n.id.is_none())
+        let union = named.as_ref().is_some_and(|n| n.id.is_none())
             && !cx.export
             && l.strs.is_empty()
             && l.nums.is_empty()
             && l.bools.is_empty()
             && matches!(l.values.as_slice(), [v] if self.is_enum(v, &cx.place));
+        // An alias beside `null` names a payload enum only: its literals
+        // stay the use's, as the Rust generator reads them.
+        let named = named.filter(|n| n.id.is_none() || matches!(ty, TypeRef::Reference { .. }));
+        // Literals beside a boolean are a part of the enum a utility names.
+        let whole = named
+            .clone()
+            .filter(|n| n.id.is_some() || l.bools.is_empty());
         let mut arms = Vec::new();
         if l.open {
             let strs = std::mem::take(&mut l.strs);
-            let named = named
+            let named = whole
                 .clone()
                 .filter(|_| l.values.is_empty() && l.nums.is_empty());
             let strs: Vec<Leaf> = strs.into_iter().map(Leaf::Str).collect();
@@ -1082,12 +1087,21 @@ impl Lowerer<'_> {
             l.values.clear();
             l.strs.clear();
         }
-        // A property over string enums and literals is written as the one
-        // enum it reads as.
+        // A property or variable over string enums, and any string
+        // literals, is written as the one enum it reads as. Literals that
+        // one of its own enums holds merge nothing, and stay beside them:
+        // the enum they read as may be another of the same literals.
         let merged = match cx.site {
             Site::Value if !l.open => self.merged_literal(&l, cx),
             _ => None,
         };
+        let literals = |t: &abi::Type| {
+            let mut set = self.literal_set(t, &cx.place)?;
+            set.sort();
+            Some(set)
+        };
+        let held = |t: &abi::Type| l.values.iter().any(|v| literals(v) == literals(t));
+        let merged = merged.filter(|t| l.strs.is_empty() || !held(t));
         if let Some(t) = merged {
             arms.push(Arm::Value(t));
             l.values.clear();
@@ -1098,7 +1112,7 @@ impl Lowerer<'_> {
             1 => arms.push(Arm::Const(abi::Literal::Str(l.strs[0].clone()))),
             _ => {
                 let strs = std::mem::take(&mut l.strs);
-                let named = named
+                let named = whole
                     .clone()
                     .filter(|_| l.values.is_empty() && l.nums.is_empty());
                 arms.push(Arm::Value(self.literal_enum(&strs, cx, named)));
@@ -1111,7 +1125,7 @@ impl Lowerer<'_> {
             }
             nums => match int_literals(nums) {
                 Some(ints) if l.values.is_empty() && arms.is_empty() => {
-                    arms.push(Arm::Value(self.int_enum(&ints, cx, named)))
+                    arms.push(Arm::Value(self.int_enum(&ints, cx, whole)))
                 }
                 _ => {
                     if !l.values.contains(&abi::Type::Scalar(abi::Scalar::F64)) {
@@ -1553,6 +1567,7 @@ impl Lowerer<'_> {
             name,
             place: cx.place.clone(),
             id: None,
+            utility: false,
         };
         match self.synth_enum_with(key, out, extends, cx, named) {
             abi::Type::Named(r) => r.path,

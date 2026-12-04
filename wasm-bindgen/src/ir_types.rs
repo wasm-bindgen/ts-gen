@@ -7,7 +7,7 @@
 //! elsewhere from the parse scope) has no statement, and the callable stays
 //! on the parse.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::{Context, Location, Symbols, Target, TypeDecl};
@@ -70,6 +70,8 @@ pub struct Cx<'a> {
     pub symbols: &'a Symbols<'a>,
     pub ids: &'a HashMap<Location, TypeId>,
     pub locations: &'a HashMap<TypeId, Location>,
+    /// See [`synthesised_names`].
+    pub names: &'a HashMap<Location, String>,
     /// The container the members are declared in.
     pub module: Option<&'a str>,
     pub namespace: Vec<&'a str>,
@@ -841,7 +843,7 @@ fn literals(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
         })
         .collect::<Option<Vec<_>>>()?;
     Some(TypeRef::Reference {
-        segments: vec![SYNTHESISED.into(), loc.path.last()?.clone()],
+        segments: vec![SYNTHESISED.into(), synthesised_name(cx, &loc)?],
         generic_args: members,
     })
 }
@@ -889,6 +891,202 @@ pub(crate) fn ts_segments(path: &abi::Path) -> Vec<String> {
         .collect()
 }
 
+/// The name the model gives an enum the parse doesn't declare. One of a
+/// lib is named as the lib names it.
+fn synthesised_name(cx: &Cx<'_>, loc: &Location) -> Option<String> {
+    cx.names.get(loc).or(loc.path.last()).cloned()
+}
+
+/// The steps of [`synthesised_names`]: each enum's own name where it is
+/// free, then a spelling for the rest.
+#[derive(Clone, Copy)]
+enum Pass {
+    Own,
+    Spell,
+}
+
+/// The model's name for each enum of `ir` that the parse doesn't declare.
+/// The IR names an enum per place (the producer makes one where a union
+/// is read, `Exclude<...>` in a namespace and at the root), where the
+/// model has one set of names, `taken` saying which its declarations
+/// have. So a name has one owner, the root's enum of it, else the first
+/// in the IR, which keeps it where it is free. Another enum of that name
+/// has the owner's name where the two are the same enum, and otherwise
+/// its path. One the producer numbered at the top of a module or the root
+/// (`numbered`) is first the enum it is the same as that had its name
+/// before the number and kept it, the root's union read in a module with
+/// one of its own. One whose path is taken has the name of an enum it is the
+/// same as, if the two were named alike before the producer numbered
+/// either in its place (`numbered`), and failing that a number after the
+/// name it had before the producer's. An alias's enum (`aliases`) is the
+/// alias in the model, and shares no name.
+pub fn synthesised_names(
+    ir: &abi::Ir,
+    libs: &[&abi::Ir],
+    ids: &HashMap<Location, TypeId>,
+    aliases: &HashSet<Location>,
+    numbered: &HashMap<Location, String>,
+    taken: &dyn Fn(&str) -> bool,
+) -> HashMap<Location, String> {
+    fn collect<'a>(
+        module: Option<&str>,
+        ns: &mut Vec<String>,
+        items: &'a [abi::Decl],
+        ids: &HashMap<Location, TypeId>,
+        enums: &mut Vec<(Location, &'a abi::Enum)>,
+    ) {
+        for d in items {
+            match d {
+                abi::Decl::Namespace(n) => {
+                    ns.push(n.name.clone());
+                    collect(module, ns, &n.items, ids, enums);
+                    ns.pop();
+                }
+                abi::Decl::Module(m) => {
+                    collect(Some(&m.spec), &mut Vec::new(), &m.items, ids, enums);
+                }
+                abi::Decl::Enum(e) => {
+                    let mut path = ns.clone();
+                    path.push(e.name.clone());
+                    let loc = Location {
+                        module: module.map(Into::into),
+                        path,
+                    };
+                    if !ids.contains_key(&loc) && enums.iter().all(|(l, _)| *l != loc) {
+                        enums.push((loc, e));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let symbols = Symbols::with_libs(ir, libs);
+    let mut enums = Vec::new();
+    collect(None, &mut Vec::new(), &ir.items, ids, &mut enums);
+    let root = |(loc, _): &(Location, &abi::Enum)| loc.module.is_none() && loc.path.len() == 1;
+    let (roots, rest): (Vec<_>, Vec<_>) = enums.into_iter().partition(root);
+    let enums: Vec<_> = roots.into_iter().chain(rest).collect();
+
+    let mut owners: HashMap<&str, usize> = HashMap::new();
+    for (i, (loc, _)) in enums.iter().enumerate() {
+        if let Some(name) = loc.path.last() {
+            owners.entry(name).or_insert(i);
+        }
+    }
+    let base = |j: usize| {
+        let loc = &enums[j].0;
+        numbered.get(loc).or(loc.path.last())
+    };
+    let mut names: Vec<Option<String>> = vec![None; enums.len()];
+    let mut used: HashSet<String> = HashSet::new();
+    for pass in [Pass::Own, Pass::Spell] {
+        for i in 0..enums.len() {
+            if names[i].is_some() {
+                continue;
+            }
+            let (loc, e) = &enums[i];
+            let owner = loc.path.last().and_then(|n| owners.get(n.as_str()));
+            let owner = owner.copied().unwrap_or(i);
+            let one = |j: usize| {
+                let (other, f) = &enums[j];
+                j != i
+                    && !aliases.contains(loc)
+                    && !aliases.contains(other)
+                    && one_enum(&symbols, (loc, e), (other, f))
+            };
+            let free = |n: &String| !taken(n) && !used.contains(n);
+            // What the producer numbered at the top of a place has no path
+            // to tell it from the enum it was numbered past.
+            let top = loc.path.len() == 1 && numbered.contains_key(loc);
+            let kept = |j: usize| !numbered.contains_key(&enums[j].0) && base(j) == base(i);
+            let first = || (0..enums.len()).find(|&j| kept(j) && one(j));
+            let first = top.then(first).flatten();
+            let shared = first.and_then(|j| names[j].clone());
+            let name = match pass {
+                _ if one(owner) => names[owner].clone(),
+                _ if shared.is_some() => shared,
+                Pass::Own if owner == i && first.is_none() => {
+                    loc.path.last().filter(|n| free(n)).cloned()
+                }
+                Pass::Own => None,
+                Pass::Spell => {
+                    let path = loc.path.concat();
+                    let alike = |j: &usize| names[*j].is_some() && base(*j) == base(i) && one(*j);
+                    let same = (0..enums.len()).find(alike);
+                    let ns = loc.path.split_last().map_or(&[][..], |(_, ns)| ns);
+                    let stem = ns.concat() + base(i).map_or("", String::as_str);
+                    let numbered = || (2..).map(|n| format!("{stem}{n}")).find(free);
+                    match (free(&path), same) {
+                        (true, _) => Some(path),
+                        (false, Some(j)) => names[j].clone(),
+                        (false, None) => numbered(),
+                    }
+                }
+            };
+            used.extend(name.clone());
+            names[i] = name;
+        }
+    }
+    let named = enums.into_iter().zip(names);
+    named.filter_map(|((loc, _), n)| Some((loc, n?))).collect()
+}
+
+/// Where the declaration at `l` is written.
+fn place(l: &Location) -> Context<'_> {
+    let namespace = l.path.split_last().map_or(&[][..], |(_, ns)| ns);
+    Context {
+        module: l.module.as_deref(),
+        namespace: namespace.iter().map(String::as_str).collect(),
+        ..Context::default()
+    }
+}
+
+/// The parsed declarations the arms of the enum at `loc` hold.
+pub fn payloads(
+    symbols: &Symbols<'_>,
+    ids: &HashMap<Location, TypeId>,
+    loc: &Location,
+) -> Vec<TypeId> {
+    let cx = place(loc);
+    let held = |t: &abi::Type| match t {
+        abi::Type::Named(r) => match symbols.resolve(&r.path, &cx) {
+            Some(Target::Decl(l, _)) => ids.get(l).copied(),
+            _ => None,
+        },
+        _ => None,
+    };
+    match symbols.resolve(&loc.absolute(), &Context::default()) {
+        Some(Target::Decl(_, TypeDecl::Enum(e))) => {
+            let arms = e.arms.iter().flat_map(|a| &a.payload);
+            arms.filter_map(held).collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Whether two enums are one: the same arms, naming the same declarations
+/// from either place.
+fn one_enum(symbols: &Symbols<'_>, a: (&Location, &abi::Enum), b: (&Location, &abi::Enum)) -> bool {
+    let ((la, ea), (lb, eb)) = (a, b);
+    let (ca, cb) = (place(la), place(lb));
+    let same = |p: &abi::Path| match (symbols.resolve(p, &ca), symbols.resolve(p, &cb)) {
+        (Some(Target::Decl(x, _)), Some(Target::Decl(y, _))) => x == y,
+        _ => false,
+    };
+    if ea.carrier != eb.carrier || ea.extends != eb.extends || ea.arms != eb.arms {
+        return false;
+    }
+    let mut one = ea.extends.iter().all(&same);
+    for t in ea.arms.iter().flat_map(|a| &a.payload) {
+        t.walk(&mut |t| {
+            if let abi::Type::Named(r) = t {
+                one &= same(&r.path);
+            }
+        });
+    }
+    one
+}
+
 /// A declared class, interface or enum, as the name the parse scope
 /// resolves to the same declaration.
 fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
@@ -901,7 +1099,7 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
         ..Context::default()
     };
     let at_root = match cx.symbols.resolve(path, &root) {
-        Some(Target::Decl(loc, _)) => Some(loc.clone()),
+        Some(Target::Decl(loc, _)) => Some(loc),
         _ => None,
     };
     match cx.symbols.resolve(path, &cx.context())? {
@@ -935,7 +1133,11 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                 return None;
             }
         }
-        Target::Decl(loc, _) if at_root.as_ref().is_some_and(|r| r != loc) => {
+        // An enum the parse doesn't declare shadows none it could name.
+        Target::Decl(loc, decl)
+            if at_root.is_some_and(|r| r != loc)
+                && (cx.ids.contains_key(loc) || !matches!(decl, TypeDecl::Enum(_))) =>
+        {
             return cx.ids.get(loc).map(|&id| declared_ref(id));
         }
         // An alias, back-edges included, as the parse's alias of that name.
@@ -956,8 +1158,15 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
             }
             if !cx.ids.contains_key(loc) && matches!(decl, TypeDecl::Enum(_)) {
                 // The enum of a named union, which the parse reads as its
-                // alias.
-                if let Some(id) = parsed {
+                // alias. A name the parse declares somewhere else, a
+                // module's in the globals too, is none of this enum's.
+                let here = ts_segments(&loc.absolute()).join(".");
+                let here = cx.gctx.resolve_path(cx.scope, &here);
+                let own = |id: &TypeId| {
+                    let module = cx.gctx.get_type(*id).module_context.specifier();
+                    here == Some(*id) && module == loc.module.as_deref()
+                };
+                if let Some(id) = parsed.filter(own) {
                     let alias = matches!(cx.gctx.get_type(id).kind, TypeKind::TypeAlias(_));
                     return alias.then_some(TypeRef::Reference {
                         segments,
@@ -965,7 +1174,7 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                     });
                 }
                 return Some(TypeRef::Reference {
-                    segments: vec![SYNTHESISED.into(), loc.path.last()?.clone()],
+                    segments: vec![SYNTHESISED.into(), synthesised_name(cx, loc)?],
                     generic_args: Vec::new(),
                 });
             }

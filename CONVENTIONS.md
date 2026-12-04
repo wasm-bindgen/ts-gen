@@ -1440,6 +1440,26 @@ pub fn set_level(this: &Options, val: OptionsLevel);
   `set_digits(DigitsKind)` and `set_digits_with_f64(f64)`, where the
   ten literals as separate alternatives would overflow the fan-out limit
   and leave only a `&JsValue` setter.
+* A named literal enum beside more literals reads as one enum of them
+  all, named by its members, and in the IR the property is written as
+  that enum: `country?: Code | "T1"` has `set country(value: CodeOrT1)`,
+  which Rust takes as `set_country(CodeOrT1)` beside
+  `set_country_with_code(Code)`. A parameter has no read to match: it
+  takes `Code` and keeps `"T1"` as a constant. A literal that `Code`
+  already holds (`Code | "US"`) merges nothing, and stays a constant
+  beside `Code` in a property too, whichever enum of `Code`'s literals
+  the property reads as.
+* Two named literal enums are one in the IR the same way:
+  `unit: DateUnit | TimeUnit` has `set unit(value: DateUnitOrTimeUnit)`,
+  where Rust keeps `set_unit(DateUnit)` and
+  `set_unit_with_time_unit(TimeUnit)`. Where one of them holds the
+  other's literals, that one is the IR's enum and Rust has its setter
+  alone: `size: Small | Big` gives only `set_size(Big)`, and
+  `size: Code | Small`, two of the same literals, only `set_size(Code)`.
+* Literals of more than one kind don't merge in the IR, where the setter
+  differs from the getter: `mode` above reads `OptionsModeKind` there and
+  is written as `set mode(value: OptionsMode)`, the enum of `"x" | "y"`,
+  beside a constant `true`.
 * Unions without literal members keep their per-type overloads.
 * Builder methods for optional fields follow their setter.
 
@@ -4553,10 +4573,7 @@ then the property or parameter.
   literals (`RoundingOptions<"year" | "month">` → `YearOrMonth`), as the
   instantiation it names is (`PluralYearOrMonth`), and a union of named
   literal enums by its members (`DateUnit | TimeUnit` →
-  `DateUnitOrTimeUnit`). A property over named literal enums and literals
-  is written as that one enum, as it's read: `country?: Code | "T1"` has
-  the setter `set country(value: CodeOrT1)` in the IR, where a parameter
-  of that type takes `Code` and keeps `"T1"` as a constant.
+  `DateUnitOrTimeUnit`).
 * Rust reads each as the IR names it: two properties of one interface
   holding the same literals are two enums (`Reasoning.summary` is
   `ReasoningSummary` beside `ReasoningGenerateSummary`), as are a
@@ -4605,11 +4622,71 @@ HTMLElementTagNameMap[K]`): it's what the lookup reads as erased (IR.md
 anywhere is its enum, under the alias's own name.
 
 A union named by a union utility keeps
-[the utility's spelling](#type-level-evaluation) where it's read and where
-it's written, so a property's setter takes the enum its getter returns:
-`eq?: Exclude<Value, string[]>` reads and writes
-`ExcludeValueStringArray`, whether or not an anonymous union of the same
-members has an enum of its own.
+[the utility's spelling](#type-level-evaluation) in the IR, where it's
+read and, wherever an anonymous union of its members would be written as
+one enum, where it's written. `eq?: Exclude<Value, string[]>` is
+`get eq(): ExcludeValueStringArray?` and
+`set eq(value: union ExcludeValueStringArray)`, whether or not an
+anonymous union of the same members came first and has an enum of its
+own. What `Exclude` leaves of a literal union is named the same way,
+integers and open sets included. Two utilities that spell one name over
+different members are two enums, the second numbered
+(`ExcludeValueStringArray2`). Names are taken per namespace, so one in
+a namespace over other members than the root's of its name keeps the
+name there (`Fine.ExcludeGradeAuto`).
+
+Rust has one set of names for the enums the IR names per namespace or
+module, a utility's or any other: `Foo | Bar` in a namespace `Shadow`
+with a `Foo` of its own is `Shadow.FooOrBar` in the IR, beside the
+root's `FooOrBar`. A name that is free is the root's enum's, else the
+first's in the IR, and another place's enum of that name is that enum
+where the two are the same. Any other is spelled by its path
+(`FineExcludeGradeAuto`, `ShadowFooOrBar`). A module has no path to
+spell, so what the IR numbers at the top of a module is first the enum
+of its members that kept the name: the root's union read in a module
+beside one of its own, `ExcludeGradeAuto2` there, is the root's
+`ExcludeGradeAuto`. Where a declaration or another enum has an enum's
+spelling, it has the name of an enum of its members that the IR named as
+it did before numbering either in its place, and is numbered on from
+that name if there is none (`FineExcludeGradeAuto2`, a module's own
+`ExcludeGradeAuto2`, the root's `FooOrBar2` beside a declared
+`FooOrBar`). Any other enum whose name or path is free keeps it whatever
+its members, so in a namespace the root's `Exclude` read beside one of
+that name, `Mixed.ExcludeGradeAuto2`, is `MixedExcludeGradeAuto2`, and
+no binding is skipped for its enum's name. One is skipped where the IR's
+enum isn't its union's: two unions in a namespace that spell one name,
+`Foo | Bar` over the root's `Foo` and over a nested namespace's, are one
+enum in the IR, and only the union with that enum's classes is emitted.
+
+An anonymous union that comes after takes the utility's enum, numbered
+or not, as it takes a declared alias's: once
+`flag?: Exclude<Flag.Value, string[]>` is `ExcludeValueStringArray2`,
+`later(x: string | boolean)` is `later(x: union ExcludeValueStringArray2)`.
+Integer literals alone are the exception, after a utility or an alias:
+`later(x: 0 | 1 | 2)` keeps an enum of its own (`LaterX`).
+
+A setter takes the enum its getter returns only there. These are
+written arm by arm, as an anonymous union in their place is:
+
+* An export's setter over a member that isn't a literal. Over literals
+  alone it takes the enum (`set g(value: ExcludeGAuto)`).
+* Arms the bridge can't tell apart: with
+  `type Either = Foo | Bar | string[]`, `fb: Exclude<Either, string[]>`
+  has `set fb(value: Foo)` and `set fb(value: Bar)`.
+* A typed array beside its copy: with
+  `type Bytes = Uint8Array | string | number[]`,
+  `t: Exclude<Bytes, number[]>` has `set t(value: Uint8Array)`,
+  `set t(value: u8[])` and `set t(value: str)`.
+* A lib IR (`--emit-lib`): `set y(value: str)` beside
+  `set y(value: bool)`.
+* Literals of more than one kind, which are written apart whatever names
+  them: with `type Tone = "soft" | "loud" | true | "off"`,
+  `Exclude<Tone, "off">` reads `ExcludeToneOff` and is written as the
+  enum of `"soft" | "loud"`, named for the use, beside a constant `true`.
+
+And the Rust setter of a union with a member that isn't a literal keeps
+its per-type overloads whatever the IR names: `set_eq(&str)`,
+`set_eq_with_f64(f64)` and `set_eq_with_bool(bool)`.
 
 #### When synthesis fires
 

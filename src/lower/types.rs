@@ -361,11 +361,23 @@ pub(crate) struct Named {
     pub place: Place,
     /// The alias, when one names it.
     pub id: Option<TypeId>,
+    /// Named for a union utility's spelling (`Exclude<V, string[]>`), which
+    /// another over other members can share.
+    pub utility: bool,
 }
 
 impl Named {
     pub(crate) fn key(&self) -> String {
         format!("alias:{:?}:{}", self.place, self.name)
+    }
+
+    /// The key of the enum it names over `members`: a utility's spelling
+    /// over other members is another enum.
+    pub(crate) fn key_of(&self, members: &impl std::fmt::Debug) -> String {
+        match self.utility {
+            true => format!("{}:{members:?}", self.key()),
+            false => self.key(),
+        }
     }
 }
 
@@ -786,7 +798,23 @@ impl Lowerer<'_> {
             name: Self::evaluated_name(t),
             place: cx.place.clone(),
             id: None,
+            utility: true,
         })
+    }
+
+    /// The name of the enum `t` is, read or written: a union alias's, also
+    /// beside `null`, or a union utility's.
+    pub(crate) fn union_name(&mut self, t: &TypeRef, cx: &Tcx) -> Option<Named> {
+        match t {
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } => self
+                .evaluated(t, cx)
+                .or_else(|| self.union_alias_name(segments, generic_args, cx)),
+            TypeRef::Union(u) => self.nullable_alias_name(u.members(), cx),
+            _ => None,
+        }
     }
 
     /// `t` as one type. A union alias read whole is its own enum, named
@@ -801,17 +829,7 @@ impl Lowerer<'_> {
             };
             return self.absent(value, &l, read);
         }
-        let named = match t {
-            TypeRef::Reference {
-                segments,
-                generic_args,
-            } => match self.evaluated(t, cx) {
-                Some(n) => Some(n),
-                None => self.union_alias_name(segments, generic_args, cx),
-            },
-            TypeRef::Union(u) => self.nullable_alias_name(u.members(), cx),
-            _ => None,
-        };
+        let named = self.union_name(t, cx);
         // A union alias's enum reads at the alias, then is named from here.
         let mut acx = match &named {
             Some(n) => Tcx {
@@ -991,7 +1009,7 @@ impl Lowerer<'_> {
         let mut sorted = strs.to_vec();
         sorted.sort();
         let (key, named) = match named {
-            Some(n) => (n.key(), n),
+            Some(n) => (n.key_of(&sorted), n),
             None => self.use_enum("lit", &sorted, cx),
         };
         if let Some(t) = self.synth_ref(&key, &cx.place) {
@@ -1289,6 +1307,7 @@ impl Lowerer<'_> {
             name: stems.join("Or"),
             place: cx.place.clone(),
             id: None,
+            utility: false,
         };
         let key = format!("lit:{sorted:?}");
         Some(self.literal_enum_ext(&strs, bases, key, cx, named))
@@ -1300,7 +1319,7 @@ impl Lowerer<'_> {
         let mut sorted = ints.to_vec();
         sorted.sort();
         let (key, named) = match named {
-            Some(n) => (n.key(), n),
+            Some(n) => (n.key_of(&sorted), n),
             None => self.use_enum("int", &sorted, cx),
         };
         if let Some(t) = self.synth_ref(&key, &cx.place) {
@@ -1396,7 +1415,7 @@ impl Lowerer<'_> {
         };
         let used = named.is_none() && literal_set;
         let (key, named) = match named {
-            Some(n) => (n.key(), Some(n)),
+            Some(n) => (n.key_of(&shape), Some(n)),
             None if used => {
                 let (key, named) = self.use_enum("open", &sorted, &at);
                 (key, Some(named))
@@ -1487,6 +1506,7 @@ impl Lowerer<'_> {
                 name,
                 place: home.clone(),
                 id: None,
+                utility: false,
             });
         if named.is_none() && spelled.is_none() {
             self.made.insert(key.clone(), self.anchors.len());
@@ -1553,6 +1573,7 @@ impl Lowerer<'_> {
             name,
             place: cx.place.clone(),
             id: None,
+            utility: false,
         };
         (key, named)
     }
@@ -1626,7 +1647,17 @@ impl Lowerer<'_> {
         };
         let taken = |n: &str| self.taken.contains(n);
         let name = match owned {
-            _ if alias => names::unique(&base, declared),
+            _ if alias => {
+                let name = names::unique(&base, declared);
+                if name != base {
+                    let mut path = place.ns.clone();
+                    path.push(name.clone());
+                    let module = place.module.clone();
+                    let loc = Location { module, path };
+                    self.numbered.insert(loc, base.clone());
+                }
+                name
+            }
             Some(owned) if taken(&base) => {
                 let name = names::unique(&names::escape_type(&owned), taken);
                 self.qualified.push((base.clone(), name.clone()));
@@ -2276,6 +2307,7 @@ impl Lowerer<'_> {
                         .join("Or"),
                     place: cx.place.clone(),
                     id: None,
+                    utility: false,
                 };
                 return self.literal_enum(&strs, cx, Some(named));
             }
@@ -2366,6 +2398,7 @@ impl Lowerer<'_> {
             name,
             place: self.alias_place(id),
             id: Some(id),
+            utility: false,
         })
     }
 

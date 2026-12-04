@@ -41,6 +41,12 @@ pub struct Lowered {
     /// Where each parsed type declaration is in the IR, for generators
     /// that still read the parse alongside it.
     pub locations: HashMap<TypeId, Location>,
+    /// The enums a declared union alias names, which such a generator
+    /// binds as the alias.
+    pub alias_enums: HashSet<Location>,
+    /// The name each enum numbered past another of its name in its place
+    /// had before the number.
+    pub numbered: HashMap<Location, String>,
 }
 
 /// A declaration left out of the IR.
@@ -641,6 +647,8 @@ pub(crate) struct Lowerer<'a> {
     /// declarations lowering makes up, which stay only where the IR names
     /// them.
     made_up: HashSet<(Option<String>, Vec<String>)>,
+    /// See [`Lowered::numbered`].
+    numbered: HashMap<Location, String>,
     /// In lib mode, the enums outside the roots that the output references,
     /// by full path, emitted at their own place after the roots.
     pulled: indexmap::IndexSet<(Option<String>, Vec<String>)>,
@@ -753,6 +761,7 @@ impl<'a> Lowerer<'a> {
             payloads: HashSet::new(),
             alias_enums: HashSet::new(),
             made_up: HashSet::new(),
+            numbered: HashMap::new(),
             pulled: indexmap::IndexSet::new(),
             literals: HashMap::new(),
             anonymous: HashSet::new(),
@@ -1425,6 +1434,8 @@ impl<'a> Lowerer<'a> {
                 .collect(),
             ignored_tags: self.ignored_tags,
             locations,
+            alias_enums: self.alias_enums,
+            numbered: self.numbered,
         }
     }
 

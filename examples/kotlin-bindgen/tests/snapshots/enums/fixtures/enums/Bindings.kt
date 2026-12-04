@@ -15,6 +15,137 @@ fun Region.setCode(value: BaseOrZ) {
     fixtures.enums.flat.Region_set_code_BaseOrZ(this, value.index)
 }
 
+val Region.pair: BaseOrTail?
+    get() {
+        val r0 = fixtures.enums.flat.Region_get_pair(this)
+        return (if (r0 == 0) null else BaseOrTail.fromIndex(r0))
+    }
+
+fun Region.setPair(value: BaseOrTail) {
+    fixtures.enums.flat.Region_set_pair_BaseOrTail(this, value.index)
+}
+
+val Region.wide: More?
+    get() {
+        val r0 = fixtures.enums.flat.Region_get_wide(this)
+        return (if (r0 == 0) null else More.fromIndex(r0))
+    }
+
+fun Region.setWide(value: More) {
+    fixtures.enums.flat.Region_set_wide_More(this, value.index)
+}
+
+val Region.same: Base?
+    get() {
+        val r0 = fixtures.enums.flat.Region_get_same(this)
+        return (if (r0 == 0) null else Base.fromIndex(r0))
+    }
+
+fun Region.setSame(value: Base) {
+    fixtures.enums.flat.Region_set_same_Base(this, value.index)
+}
+
+fun Region.setSameA() {
+    fixtures.enums.flat.Region_set_sameA(this)
+}
+
+val Region.twin: Last?
+    get() {
+        val r0 = fixtures.enums.flat.Region_get_twin(this)
+        return (if (r0 == 0) null else Last.fromIndex(r0))
+    }
+
+fun Region.setTwin(value: Tail) {
+    fixtures.enums.flat.Region_set_twin_Tail(this, value.index)
+}
+
+fun Region.setTwinY() {
+    fixtures.enums.flat.Region_set_twinY(this)
+}
+
+external interface Zones : JsAny
+
+object ZonesStatic {
+    val zone: BaseOrZ
+        get() {
+            val r0 = fixtures.enums.flat.Zones_get_zone()
+            return BaseOrZ.fromIndex(r0)
+        }
+
+    fun setZone(value: BaseOrZ) {
+        fixtures.enums.flat.Zones_set_zone_BaseOrZ(value.index)
+    }
+}
+
+external interface Scale : JsAny
+
+var Scale.grade: ExcludeGradeAuto
+    get() {
+        val r0 = fixtures.enums.flat.Scale_get_grade(this)
+        return ExcludeGradeAuto(r0)
+    }
+    set(value) {
+        fixtures.enums.flat.Scale_set_grade_ExcludeGradeAuto(this, value.value)
+    }
+
+var Scale.maybe: ExcludeGradeAuto?
+    get() {
+        val r0 = fixtures.enums.flat.Scale_get_maybe(this)
+        val s1 = fixtures.enums.flat.ret_i32()
+        return (if (r0 == 0) null else ExcludeGradeAuto(s1))
+    }
+    set(value) {
+        fixtures.enums.flat.Scale_set_maybe_ExcludeGradeAuto(this, (if (value == null) 0 else 1), (value?.let { it.value } ?: 0))
+    }
+
+external interface Timer : JsAny
+
+fun Timer.setSpan(value: ExcludeSpanHour) {
+    val w0 = encodeExcludeSpanHour(value)
+    fixtures.enums.flat.Timer_set_span_ExcludeSpanHour(this, w0.arm, w0.s0)
+}
+
+fun Timer.setSpan(value: JsString) = setSpan(ExcludeSpanHour.Other(value))
+
+external interface Mix : JsAny
+
+val Mix.tone: ExcludeToneOff
+    get() {
+        val r0 = fixtures.enums.flat.Mix_get_tone(this)
+        val s1 = fixtures.enums.flat.ret_i32()
+        return decodeExcludeToneOff(r0, s1)!!
+    }
+
+fun Mix.setTone(value: MixTone) {
+    fixtures.enums.flat.Mix_set_tone_MixTone(this, value.index)
+}
+
+fun Mix.setToneTrue() {
+    fixtures.enums.flat.Mix_set_toneTrue(this)
+}
+
+external interface Marks : JsAny
+
+var Marks.grade: ExcludeGradeAuto2
+    get() {
+        val r0 = fixtures.enums.flat.Marks_get_grade(this)
+        return ExcludeGradeAuto2(r0)
+    }
+    set(value) {
+        fixtures.enums.flat.Marks_set_grade_ExcludeGradeAuto2(this, value.value)
+    }
+
+var Marks.span: ExcludeSpanHour2
+    get() {
+        val r0 = fixtures.enums.flat.Marks_get_span(this)
+        val s1 = fixtures.enums.flat.ret_externref()
+        return decodeExcludeSpanHour2(r0, s1)!!
+    }
+    set(value) {
+        val w2 = encodeExcludeSpanHour2(value)
+        fixtures.enums.flat.Marks_set_span_ExcludeSpanHour2(this, w2.arm, w2.s0)
+    }
+
 external interface CompressionStream : JsAny
 
 external interface DecompressionStream : JsAny
@@ -173,6 +304,84 @@ fun region(code: Base) {
 fun region() {
     try { fixtures.enums.flat.region() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
+
+var zone: BaseOrZ
+    get() {
+        val r0 = fixtures.enums.flat.get_zone()
+        return BaseOrZ.fromIndex(r0)
+    }
+    set(value) {
+        fixtures.enums.flat.set_zone_BaseOrZ(value.index)
+    }
+
+fun Scale(): Scale {
+    val r0 = fixtures.enums.flat.Scale_new()
+    return r0!!.unsafeCast<Scale>()
+}
+
+fun grade(g: ExcludeGradeAuto): ExcludeGradeAuto {
+    val r0 = try { fixtures.enums.flat.grade_ExcludeGradeAuto(g.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return ExcludeGradeAuto(r0)
+}
+
+fun spanned(s: ExcludeSpanHour): ExcludeSpanHour {
+    val w0 = encodeExcludeSpanHour(s)
+    val r1 = try { fixtures.enums.flat.spanned_ExcludeSpanHour(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeExcludeSpanHour(r1, s2)!!
+}
+
+fun spanned(s: JsString): ExcludeSpanHour = spanned(ExcludeSpanHour.Other(s))
+
+fun Mix(): Mix {
+    val r0 = fixtures.enums.flat.Mix_new()
+    return r0!!.unsafeCast<Mix>()
+}
+
+fun rank(r: RankR) {
+    try { fixtures.enums.flat.rank_RankR(r.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun rank() {
+    try { fixtures.enums.flat.rank() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun ranked(): ExcludeRankOff {
+    val r0 = try { fixtures.enums.flat.ranked() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val s1 = fixtures.enums.flat.ret_f64()
+    val s2 = fixtures.enums.flat.ret_i32()
+    return decodeExcludeRankOff(r0, s1, s2)!!
+}
+
+fun tint(t: TintT) {
+    val w0 = encodeTintT(t)
+    try { fixtures.enums.flat.tint_TintT(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun tint(t: JsString) = tint(TintT.Other(t))
+
+fun tint() {
+    try { fixtures.enums.flat.tint() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun tinted(): ExcludeTintV0 {
+    val r0 = try { fixtures.enums.flat.tinted() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val s1 = fixtures.enums.flat.ret_i32()
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeExcludeTintV0(r0, s1, s2)!!
+}
+
+fun Marks(): Marks {
+    val r0 = fixtures.enums.flat.Marks_new()
+    return r0!!.unsafeCast<Marks>()
+}
+
+fun marks(g: ExcludeGradeAuto2, s: ExcludeSpanHour2) {
+    val w0 = encodeExcludeSpanHour2(s)
+    try { fixtures.enums.flat.marks_ExcludeGradeAuto2_ExcludeSpanHour2(g.value, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun marks(g: ExcludeGradeAuto2, s: JsString) = marks(g, ExcludeSpanHour2.Other(s))
 
 fun parse(s: String): Color {
     val r0 = try { fixtures.enums.flat.Color_parse_str(s.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -342,6 +551,28 @@ fun JsAny.toBase(): Base {
     return Base.fromIndex(r0)
 }
 
+/** `Tail` as its box: its arm's JS value. */
+fun Tail.toJs(): JsAny {
+    return fixtures.enums.flat.box_Tail(this.index)!!
+}
+
+/** The `Tail` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTail(): Tail {
+    val r0 = fixtures.enums.flat.unbox_Tail(this)
+    return Tail.fromIndex(r0)
+}
+
+/** `Last` as its box: its arm's JS value. */
+fun Last.toJs(): JsAny {
+    return fixtures.enums.flat.box_Last(this.index)!!
+}
+
+/** The `Last` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLast(): Last {
+    val r0 = fixtures.enums.flat.unbox_Last(this)
+    return Last.fromIndex(r0)
+}
+
 /** `Color` as its box: its arm's JS value. */
 fun Color.toJs(): JsAny {
     return fixtures.enums.flat.box_Color(this.value)!!
@@ -406,6 +637,141 @@ fun BaseOrZ.toJs(): JsAny {
 fun JsAny.toBaseOrZ(): BaseOrZ {
     val r0 = fixtures.enums.flat.unbox_BaseOrZ(this)
     return BaseOrZ.fromIndex(r0)
+}
+
+/** `BaseOrTail` as its box: its arm's JS value. */
+fun BaseOrTail.toJs(): JsAny {
+    return fixtures.enums.flat.box_BaseOrTail(this.index)!!
+}
+
+/** The `BaseOrTail` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toBaseOrTail(): BaseOrTail {
+    val r0 = fixtures.enums.flat.unbox_BaseOrTail(this)
+    return BaseOrTail.fromIndex(r0)
+}
+
+/** `ExcludeGradeAuto` as its box: its arm's JS value. */
+fun ExcludeGradeAuto.toJs(): JsAny {
+    return fixtures.enums.flat.box_ExcludeGradeAuto(this.value)!!
+}
+
+/** The `ExcludeGradeAuto` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeGradeAuto(): ExcludeGradeAuto {
+    val r0 = fixtures.enums.flat.unbox_ExcludeGradeAuto(this)
+    return ExcludeGradeAuto(r0)
+}
+
+/** `ExcludeSpanHour` as its box: its arm's JS value. */
+fun ExcludeSpanHour.toJs(): JsAny {
+    val w0 = encodeExcludeSpanHour(this)
+    return fixtures.enums.flat.box_ExcludeSpanHour(w0.arm, w0.s0)!!
+}
+
+/** The `ExcludeSpanHour` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeSpanHour(): ExcludeSpanHour {
+    val r1 = fixtures.enums.flat.unbox_ExcludeSpanHour(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeExcludeSpanHour(r1, s2)!!
+}
+
+/** `ExcludeToneOff` as its box: its arm's JS value. */
+fun ExcludeToneOff.toJs(): JsAny {
+    val w0 = encodeExcludeToneOff(this)
+    return fixtures.enums.flat.box_ExcludeToneOff(w0.arm, w0.s0)!!
+}
+
+/** The `ExcludeToneOff` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeToneOff(): ExcludeToneOff {
+    val r1 = fixtures.enums.flat.unbox_ExcludeToneOff(this)
+    val s2 = fixtures.enums.flat.ret_i32()
+    return decodeExcludeToneOff(r1, s2)!!
+}
+
+/** `MixTone` as its box: its arm's JS value. */
+fun MixTone.toJs(): JsAny {
+    return fixtures.enums.flat.box_MixTone(this.index)!!
+}
+
+/** The `MixTone` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toMixTone(): MixTone {
+    val r0 = fixtures.enums.flat.unbox_MixTone(this)
+    return MixTone.fromIndex(r0)
+}
+
+/** `RankR` as its box: its arm's JS value. */
+fun RankR.toJs(): JsAny {
+    return fixtures.enums.flat.box_RankR(this.value)!!
+}
+
+/** The `RankR` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toRankR(): RankR {
+    val r0 = fixtures.enums.flat.unbox_RankR(this)
+    return RankR(r0)
+}
+
+/** `ExcludeRankOff` as its box: its arm's JS value. */
+fun ExcludeRankOff.toJs(): JsAny {
+    val w0 = encodeExcludeRankOff(this)
+    return fixtures.enums.flat.box_ExcludeRankOff(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `ExcludeRankOff` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeRankOff(): ExcludeRankOff {
+    val r1 = fixtures.enums.flat.unbox_ExcludeRankOff(this)
+    val s2 = fixtures.enums.flat.ret_f64()
+    val s3 = fixtures.enums.flat.ret_i32()
+    return decodeExcludeRankOff(r1, s2, s3)!!
+}
+
+/** `TintT` as its box: its arm's JS value. */
+fun TintT.toJs(): JsAny {
+    val w0 = encodeTintT(this)
+    return fixtures.enums.flat.box_TintT(w0.arm, w0.s0)!!
+}
+
+/** The `TintT` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTintT(): TintT {
+    val r1 = fixtures.enums.flat.unbox_TintT(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeTintT(r1, s2)!!
+}
+
+/** `ExcludeTintV0` as its box: its arm's JS value. */
+fun ExcludeTintV0.toJs(): JsAny {
+    val w0 = encodeExcludeTintV0(this)
+    return fixtures.enums.flat.box_ExcludeTintV0(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `ExcludeTintV0` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeTintV0(): ExcludeTintV0 {
+    val r1 = fixtures.enums.flat.unbox_ExcludeTintV0(this)
+    val s2 = fixtures.enums.flat.ret_i32()
+    val s3 = fixtures.enums.flat.ret_externref()
+    return decodeExcludeTintV0(r1, s2, s3)!!
+}
+
+/** `ExcludeGradeAuto2` as its box: its arm's JS value. */
+fun ExcludeGradeAuto2.toJs(): JsAny {
+    return fixtures.enums.flat.box_ExcludeGradeAuto2(this.value)!!
+}
+
+/** The `ExcludeGradeAuto2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeGradeAuto2(): ExcludeGradeAuto2 {
+    val r0 = fixtures.enums.flat.unbox_ExcludeGradeAuto2(this)
+    return ExcludeGradeAuto2(r0)
+}
+
+/** `ExcludeSpanHour2` as its box: its arm's JS value. */
+fun ExcludeSpanHour2.toJs(): JsAny {
+    val w0 = encodeExcludeSpanHour2(this)
+    return fixtures.enums.flat.box_ExcludeSpanHour2(w0.arm, w0.s0)!!
+}
+
+/** The `ExcludeSpanHour2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toExcludeSpanHour2(): ExcludeSpanHour2 {
+    val r1 = fixtures.enums.flat.unbox_ExcludeSpanHour2(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeExcludeSpanHour2(r1, s2)!!
 }
 
 /** `Mode` as its box: its arm's JS value. */
@@ -719,6 +1085,24 @@ enum class Base(val index: Int) {
     }
 }
 
+enum class Tail(val index: Int) {
+    Y(3),
+    Z(4);
+
+    companion object {
+        fun fromIndex(index: Int): Tail = entries.first { it.index == index }
+    }
+}
+
+enum class Last(val index: Int) {
+    Y(1),
+    Z(2);
+
+    companion object {
+        fun fromIndex(index: Int): Last = entries.first { it.index == index }
+    }
+}
+
 value class Color(val value: Int) {
     companion object {
         val Red = Color(1)
@@ -769,6 +1153,181 @@ enum class BaseOrZ(val index: Int) {
     companion object {
         fun fromIndex(index: Int): BaseOrZ = entries.first { it.index == index }
     }
+}
+
+enum class BaseOrTail(val index: Int) {
+    A(1),
+    B(2),
+    Y(3),
+    Z(4);
+
+    companion object {
+        fun fromIndex(index: Int): BaseOrTail = entries.first { it.index == index }
+    }
+}
+
+value class ExcludeGradeAuto(val value: Int) {
+    companion object {
+        val V0 = ExcludeGradeAuto(0)
+        val V1 = ExcludeGradeAuto(1)
+        val V2 = ExcludeGradeAuto(2)
+    }
+}
+
+sealed interface ExcludeSpanHour {
+    data object Minute : ExcludeSpanHour
+    data class Other(val value: JsString) : ExcludeSpanHour
+}
+
+class ExcludeSpanHourWire(val arm: Int, val s0: JsAny?)
+
+fun encodeExcludeSpanHour(v: ExcludeSpanHour?): ExcludeSpanHourWire = when (v) {
+    null -> ExcludeSpanHourWire(0, null)
+    ExcludeSpanHour.Minute -> ExcludeSpanHourWire(1, null)
+    is ExcludeSpanHour.Other -> ExcludeSpanHourWire(-1, v.value)
+}
+
+fun decodeExcludeSpanHour(arm: Int, s0: JsAny?): ExcludeSpanHour? = when (arm) {
+    0 -> null
+    1 -> ExcludeSpanHour.Minute
+    -1 -> ExcludeSpanHour.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("ExcludeSpanHour: arm $arm")
+}
+
+sealed interface ExcludeToneOff {
+    data object Soft : ExcludeToneOff
+    data object Loud : ExcludeToneOff
+    data class Bool(val value: Boolean) : ExcludeToneOff
+}
+
+class ExcludeToneOffWire(val arm: Int, val s0: Int)
+
+fun encodeExcludeToneOff(v: ExcludeToneOff?): ExcludeToneOffWire = when (v) {
+    null -> ExcludeToneOffWire(0, 0)
+    ExcludeToneOff.Soft -> ExcludeToneOffWire(1, 0)
+    ExcludeToneOff.Loud -> ExcludeToneOffWire(2, 0)
+    is ExcludeToneOff.Bool -> ExcludeToneOffWire(3, (if (v.value) 1 else 0))
+}
+
+fun decodeExcludeToneOff(arm: Int, s0: Int): ExcludeToneOff? = when (arm) {
+    0 -> null
+    1 -> ExcludeToneOff.Soft
+    2 -> ExcludeToneOff.Loud
+    3 -> ExcludeToneOff.Bool((s0 != 0))
+    else -> throw IllegalStateException("ExcludeToneOff: arm $arm")
+}
+
+enum class MixTone(val index: Int) {
+    Soft(1),
+    Loud(2);
+
+    companion object {
+        fun fromIndex(index: Int): MixTone = entries.first { it.index == index }
+    }
+}
+
+value class RankR(val value: Int) {
+    companion object {
+        val V1 = RankR(1)
+        val V2 = RankR(2)
+    }
+}
+
+sealed interface ExcludeRankOff {
+    data class F64(val value: Double) : ExcludeRankOff
+    data class Bool(val value: Boolean) : ExcludeRankOff
+}
+
+class ExcludeRankOffWire(val arm: Int, val s0: Double, val s1: Int)
+
+fun encodeExcludeRankOff(v: ExcludeRankOff?): ExcludeRankOffWire = when (v) {
+    null -> ExcludeRankOffWire(0, 0.0, 0)
+    is ExcludeRankOff.F64 -> ExcludeRankOffWire(1, v.value, 0)
+    is ExcludeRankOff.Bool -> ExcludeRankOffWire(2, 0.0, (if (v.value) 1 else 0))
+}
+
+fun decodeExcludeRankOff(arm: Int, s0: Double, s1: Int): ExcludeRankOff? = when (arm) {
+    0 -> null
+    1 -> ExcludeRankOff.F64(s0)
+    2 -> ExcludeRankOff.Bool((s1 != 0))
+    else -> throw IllegalStateException("ExcludeRankOff: arm $arm")
+}
+
+sealed interface TintT {
+    data object Warm : TintT
+    data object Cool : TintT
+    data class Other(val value: JsString) : TintT
+}
+
+class TintTWire(val arm: Int, val s0: JsAny?)
+
+fun encodeTintT(v: TintT?): TintTWire = when (v) {
+    null -> TintTWire(0, null)
+    TintT.Warm -> TintTWire(1, null)
+    TintT.Cool -> TintTWire(2, null)
+    is TintT.Other -> TintTWire(-1, v.value)
+}
+
+fun decodeTintT(arm: Int, s0: JsAny?): TintT? = when (arm) {
+    0 -> null
+    1 -> TintT.Warm
+    2 -> TintT.Cool
+    -1 -> TintT.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("TintT: arm $arm")
+}
+
+sealed interface ExcludeTintV0 {
+    data object Warm : ExcludeTintV0
+    data object Cool : ExcludeTintV0
+    data class Bool(val value: Boolean) : ExcludeTintV0
+    data class Other(val value: JsString) : ExcludeTintV0
+}
+
+class ExcludeTintV0Wire(val arm: Int, val s0: Int, val s1: JsAny?)
+
+fun encodeExcludeTintV0(v: ExcludeTintV0?): ExcludeTintV0Wire = when (v) {
+    null -> ExcludeTintV0Wire(0, 0, null)
+    ExcludeTintV0.Warm -> ExcludeTintV0Wire(1, 0, null)
+    ExcludeTintV0.Cool -> ExcludeTintV0Wire(2, 0, null)
+    is ExcludeTintV0.Bool -> ExcludeTintV0Wire(3, (if (v.value) 1 else 0), null)
+    is ExcludeTintV0.Other -> ExcludeTintV0Wire(-1, 0, v.value)
+}
+
+fun decodeExcludeTintV0(arm: Int, s0: Int, s1: JsAny?): ExcludeTintV0? = when (arm) {
+    0 -> null
+    1 -> ExcludeTintV0.Warm
+    2 -> ExcludeTintV0.Cool
+    3 -> ExcludeTintV0.Bool((s0 != 0))
+    -1 -> ExcludeTintV0.Other(s1!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("ExcludeTintV0: arm $arm")
+}
+
+value class ExcludeGradeAuto2(val value: Int) {
+    companion object {
+        val V0 = ExcludeGradeAuto2(0)
+        val V5 = ExcludeGradeAuto2(5)
+        val V10 = ExcludeGradeAuto2(10)
+    }
+}
+
+sealed interface ExcludeSpanHour2 {
+    data object Week : ExcludeSpanHour2
+    data class Other(val value: JsString) : ExcludeSpanHour2
+}
+
+class ExcludeSpanHour2Wire(val arm: Int, val s0: JsAny?)
+
+fun encodeExcludeSpanHour2(v: ExcludeSpanHour2?): ExcludeSpanHour2Wire = when (v) {
+    null -> ExcludeSpanHour2Wire(0, null)
+    ExcludeSpanHour2.Week -> ExcludeSpanHour2Wire(1, null)
+    is ExcludeSpanHour2.Other -> ExcludeSpanHour2Wire(-1, v.value)
+}
+
+fun decodeExcludeSpanHour2(arm: Int, s0: JsAny?): ExcludeSpanHour2? = when (arm) {
+    0 -> null
+    1 -> ExcludeSpanHour2.Week
+    -1 -> ExcludeSpanHour2.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("ExcludeSpanHour2: arm $arm")
 }
 
 sealed interface Mode {

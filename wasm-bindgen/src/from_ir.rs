@@ -22,6 +22,10 @@ pub struct IrDecls {
     ir: abi::Ir,
     locations: HashMap<TypeId, Location>,
     ids: HashMap<Location, TypeId>,
+    /// See [`ir_types::synthesised_names`].
+    names: HashMap<Location, String>,
+    /// The parsed declarations the arms of each enum so named hold.
+    payloads: HashMap<String, Vec<TypeId>>,
     /// What the lowering left out of the IR, and those of its warnings
     /// already repeated.
     unlowered: Vec<ts_gen::lower::Unlowered>,
@@ -37,21 +41,44 @@ impl IrDecls {
         Symbols::with_libs(&self.ir, &[super::std_ir()])
     }
 
-    pub fn new(lowered: ts_gen::lower::Lowered) -> Self {
+    /// `taken` says whether the model has a type of a name already.
+    pub fn new(lowered: ts_gen::lower::Lowered, taken: &dyn Fn(&str) -> bool) -> Self {
         let ids = lowered
             .locations
             .iter()
             .map(|(id, loc)| (loc.clone(), *id))
             .collect();
+        let names = ir_types::synthesised_names(
+            &lowered.ir,
+            &[super::std_ir()],
+            &ids,
+            &lowered.alias_enums,
+            &lowered.numbered,
+            taken,
+        );
+        let mut payloads: HashMap<String, Vec<TypeId>> = HashMap::new();
+        let symbols = Symbols::with_libs(&lowered.ir, &[super::std_ir()]);
+        for (loc, name) in &names {
+            let held = ir_types::payloads(&symbols, &ids, loc);
+            payloads.entry(name.clone()).or_default().extend(held);
+        }
         IrDecls {
             ir: lowered.ir,
             locations: lowered.locations,
             ids,
+            names,
+            payloads,
             unlowered: lowered.unlowered,
             repeated: RefCell::default(),
             mono: false,
             families: Default::default(),
         }
+    }
+
+    /// The parsed declarations the arms of the enum the model names `name`
+    /// hold.
+    pub fn enum_payloads(&self, name: &str) -> &[TypeId] {
+        self.payloads.get(name).map_or(&[], Vec::as_slice)
     }
 
     /// Read associated types per monomorphization, through the traits of
@@ -75,7 +102,6 @@ impl IrDecls {
             return None;
         };
         let segments = super::ir_types::ts_segments(&r.path);
-        let name = segments.last()?;
         if cgctx
             .gctx
             .resolve_path(scope, &segments.join("."))
@@ -97,6 +123,10 @@ impl IrDecls {
         };
         let (loc, TypeDecl::Enum(decl)) = symbols.resolve_decl(&r.path, &cx)? else {
             return None;
+        };
+        let name = match self.names.get(&loc) {
+            Some(name) => name,
+            None => segments.last()?,
         };
         let flat = enums::flatten(
             &symbols,
@@ -614,6 +644,7 @@ impl IrDecls {
             symbols: &symbols,
             ids: &self.ids,
             locations: &self.locations,
+            names: &self.names,
             module,
             namespace,
             tparams: tparams.iter().map(|p| p.name.as_str()).collect(),
