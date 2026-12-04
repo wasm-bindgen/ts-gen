@@ -4,8 +4,10 @@
 //! the one before accepts. A generator ([`gen`]) writes IRs from a
 //! [`Source`] of bytes, and an [`Oracle`] checks one arrow of the chain on
 //! each. A case is a function of its bytes, so a seed replays it and
-//! [`reduce`] shrinks it.
+//! [`reduce`] shrinks it. What they step around, a defect that isn't
+//! fixed yet, is in [`gaps`] and nowhere else.
 
+pub mod gaps;
 pub mod gen;
 pub mod lang;
 pub mod node;
@@ -54,6 +56,10 @@ pub struct Oracle {
 }
 
 pub const ORACLES: &[Oracle] = &[
+    oracle::front::LOWER,
+    oracle::front::SIBLINGS,
+    oracle::front::RUST,
+    oracle::front::RUST_SIBLINGS,
     oracle::text::ROUNDTRIP,
     oracle::text::REPARSE,
     oracle::validate::TOTAL,
@@ -61,8 +67,10 @@ pub const ORACLES: &[Oracle] = &[
     oracle::validate::REJECTS,
     oracle::downstream::LAYOUT,
     oracle::downstream::BRIDGE,
+    oracle::names::NAMES,
     oracle::metamorphic::ORDER,
     oracle::metamorphic::ALIAS,
+    oracle::mono::MONO,
     oracle::metamorphic::SPELLING,
     oracle::runtime::ECHO,
 ];

@@ -3,7 +3,9 @@
 // For each profile it instantiates the bridge over the language module,
 // sends values through `echo` and `make`, and checks that each comes back
 // as it went, that the language saw the same, and that no allocation is
-// left. It answers `ok`, or `fail` and what differed.
+// left; then a value that isn't of the type, which is a `TypeError`. It
+// answers `ok`, or `fail` and what differed. A case's `steps` are those of
+// `src/gaps.rs` that are taken here.
 
 import { createInterface } from "node:readline";
 
@@ -19,6 +21,9 @@ function prng(seed) {
 }
 
 const pick = (rng, xs) => xs[Math.floor(rng() * xs.length)];
+
+// The case's steps.
+let steps = {};
 
 const INTS = {
   i8: [-128, 127],
@@ -81,14 +86,130 @@ function value(shape, rng) {
       return Array.from({ length: pick(rng, [0, 1, 2, 5]) }, () => value(shape.e, rng));
     case "tuple":
       return shape.es.map((e) => value(e, rng));
+    case "box":
+      return value(shape.e, rng);
     case "opt":
-      return rng() < 0.3 ? (shape.null ? null : undefined) : value(shape.e, rng);
+      return rng() < 0.3 ? pick(rng, shape.null ? [null] : [undefined, null]) : value(shape.e, rng);
     case "opt2":
       return pick(rng, [undefined, null, value(shape.e, rng), value(shape.e, rng)]);
-    case "literals":
-      return pick(rng, shape.ls);
+    case "enum": {
+      const arm = pick(rng, shape.arms);
+      if ("lit" in arm) return arm.lit;
+      // The fallback's are the values no other arm takes.
+      if (arm.rest) return pick(rng, ANYS.filter((v) => armOf(shape, v) === arm));
+      return arm.es.length === 1 ? value(arm.es[0], rng) : arm.es.map((e) => value(e, rng));
+    }
   }
   throw new Error(`no values for ${shape.k}`);
+}
+
+// Whether a value passes the test of an arm holding `shape` (IR.md §8):
+// what it is, and not whether it's valid.
+function takes(shape, v) {
+  switch (shape.k) {
+    case "scalar":
+      if (shape.s === "bool") return typeof v === "boolean";
+      if (BIGS[shape.s]) return typeof v === "bigint" || (steps.i64ArmTakesNumber && typeof v === "number");
+      return typeof v === "number";
+    case "str":
+      return typeof v === "string";
+    case "bigint":
+      return typeof v === "bigint";
+    case "any":
+      return true;
+    case "vec":
+      return v instanceof ARRAYS[shape.s];
+    case "arr":
+      return Array.isArray(v);
+    case "tuple":
+      return Array.isArray(v) && v.length === shape.es.length;
+    case "box":
+      return takes(shape.e, v);
+    case "opt":
+      return (shape.null ? v === null : v == null) || takes(shape.e, v);
+    case "opt2":
+      return v == null || takes(shape.e, v);
+    case "enum":
+      return armOf(shape, v) !== undefined;
+  }
+  throw new Error(`no test for ${shape.k}`);
+}
+
+// Whether `v` is the string of a literal arm `shape` reaches.
+function literal(shape, v) {
+  if (shape.k === "enum") return shape.arms.some((a) => ("lit" in a ? a.lit === v : a.es?.length === 1 && literal(a.es[0], v)));
+  return shape.e !== undefined && shape.k !== "arr" && literal(shape.e, v);
+}
+
+// The arm of an enum that takes `v`: a literal's before any other, and the
+// fallback's what is left. The generator writes no two that take one value.
+function armOf(shape, v) {
+  const one = (test) => {
+    const arms = shape.arms.filter(test);
+    if (arms.length > 1) throw new Error(`two arms take ${show(v)}`);
+    return arms[0];
+  };
+  const payload = (a, v) => (a.es.length === 1 ? takes(a.es[0], v) : Array.isArray(v) && v.length === a.es.length);
+  return (
+    one((a) => "lit" in a && a.lit === v) ??
+    one((a) => a.es?.length === 1 && literal(a.es[0], v)) ??
+    one((a) => a.es && payload(a, v)) ??
+    shape.arms.find((a) => a.rest)
+  );
+}
+
+// What a value of `shape` comes back as under the profile `p`. An empty is
+// the one its type writes (IR.md §9): `undefined` for a `T?`, `null` for a
+// `T!`, which an `undefined` it doesn't hold reads as where it's trusted
+// (§10). A box is the value it was (§13), and so are its empties under
+// `box-none = unit`; under `null` a box's `T?!` is its `T?`. A host array
+// is the value it was too (§12).
+function back(shape, v, p) {
+  switch (shape.k) {
+    case "arr":
+      return p.host ? v : v.map((x) => back(shape.e, x, p));
+    case "tuple":
+      return v.map((x, i) => back(shape.es[i], x, p));
+    case "opt":
+      if (shape.null) return v === null || (v === undefined && !takes(shape.e, v)) ? null : back(shape.e, v, p);
+      if (shape.e.k === "box" && p.unit) return v;
+      return v == null ? undefined : back(shape.e, v, p);
+    case "opt2":
+      if (shape.e.k === "box") return p.unit || v != null ? v : undefined;
+      return v == null ? v : back(shape.e, v, p);
+    case "enum": {
+      const arm = armOf(shape, v);
+      if (!arm?.es) return v;
+      return arm.es.length === 1 ? back(arm.es[0], v, p) : v.map((x, i) => back(arm.es[i], x, p));
+    }
+  }
+  return v;
+}
+
+// A value that isn't of `shape`, in one element: an `undefined` where a
+// `T!` holds none (IR.md §10).
+function wrong(shape, rng, p) {
+  switch (shape.k) {
+    case "opt":
+      if (shape.null && !takes(shape.e, undefined)) return [undefined];
+      return wrong(shape.e, rng, p);
+    case "opt2":
+      return wrong(shape.e, rng, p);
+    case "arr": {
+      // One level deep, the element is wrong only as the `T!` itself.
+      const e = shape.e;
+      const itself = e.k === "opt" && e.null && !takes(e.e, undefined);
+      if (steps.hostArrayOneDeep && p.host && !itself) return undefined;
+      const w = wrong(e, rng, p);
+      return w && [w];
+    }
+    case "tuple": {
+      const ws = shape.es.map((e) => wrong(e, rng, p));
+      const at = ws.findIndex((w) => w);
+      return at < 0 ? undefined : [shape.es.map((e, i) => (i === at ? ws[i][0] : value(e, rng)))];
+    }
+  }
+  return undefined;
 }
 
 // The same value: a typed array and an array by their elements, anything
@@ -129,26 +250,46 @@ async function run(variant, shape, seed, rounds) {
   const ex = mod.instantiate(wasm(variant.lang), wasm(variant.bridge)).exports;
   const live = () => [ex["test:live"](), ex["test:bytes"](), ex["test:tlive"]()].join(" ");
   const rng = prng(seed);
-  for (let i = 0; i < rounds; i++) {
-    const v = value(shape, rng);
+  // Sends `v`, which comes back as `want`, or where it isn't of the type
+  // is a `TypeError` when validated: what the export takes unless
+  // validation is off, and what the import gives while it's on (IR.md §10).
+  const send = (v, want, valid) => {
     const before = live();
-    const step = (what, got) => {
-      if (!same(got, v)) throw new Error(`${what} of ${show(v)} is ${show(got)}`);
+    const step = (what, validated, call) => {
+      const fails = !valid && validated;
+      let got;
+      try {
+        got = call();
+      } catch (e) {
+        if (fails && e instanceof TypeError) return false;
+        throw e;
+      }
+      if (fails) throw new Error(`${what} of ${show(v)} is ${show(got)}, not a TypeError`);
+      if (!same(got, want)) throw new Error(`${what} of ${show(v)} is ${show(got)}, not ${show(want)}`);
+      return true;
     };
     seen = [];
-    step("the echo", mod.echo(v));
-    if (seen.length !== 1) throw new Error(`the language observed ${seen.length} values`);
-    step("what the language observed", seen[0]);
+    if (step("the echo", variant.validation !== "off", () => mod.echo(v))) {
+      if (seen.length !== 1) throw new Error(`the language observed ${seen.length} values`);
+      if (!same(seen[0], want)) throw new Error(`the language observed ${show(seen[0])} of ${show(v)}, not ${show(want)}`);
+    }
     next = v;
-    step("the value made", mod.make());
+    step("the value made", variant.validation === "on", () => mod.make());
     if (live() !== before) {
       throw new Error(`${show(v)} left allocations, slots: ${before} before, ${live()} after`);
     }
+  };
+  for (let i = 0; i < rounds; i++) {
+    const v = value(shape, rng);
+    send(v, back(shape, v, variant), true);
   }
+  const w = wrong(shape, rng, variant);
+  if (w) send(w[0], back(shape, w[0], variant), false);
 }
 
 for await (const line of createInterface({ input: process.stdin })) {
-  const { variants, shape, seed, rounds } = JSON.parse(line);
+  const { variants, shape, seed, rounds, steps: taken } = JSON.parse(line);
+  steps = taken ?? {};
   let answer = "ok";
   for (const variant of variants) {
     try {

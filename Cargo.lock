@@ -1153,8 +1153,12 @@ dependencies = [
  "oxc_allocator",
  "oxc_parser",
  "oxc_span",
+ "quote",
+ "syn 2.0.117",
+ "ts-gen",
  "ts-gen-abi",
  "ts-gen-bridge",
+ "ts-gen-wasm-bindgen",
  "wat",
 ]
 

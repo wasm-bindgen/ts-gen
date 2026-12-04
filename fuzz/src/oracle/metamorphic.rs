@@ -12,7 +12,7 @@ use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
 
 use crate::gen::{profile, valid};
-use crate::{stage, Failure, Oracle, Source};
+use crate::{gaps, stage, Failure, Oracle, Source};
 
 pub const ORDER: Oracle = Oracle {
     name: "order-invariant",
@@ -56,7 +56,7 @@ fn surface(ir: &Ir, profile: &Profile) -> Result<BTreeMap<String, String>, Strin
 
 /// Where two renderings part: each from a little before their first
 /// difference.
-fn difference<'a>(a: &'a str, b: &'a str) -> (&'a str, &'a str) {
+pub(crate) fn difference<'a>(a: &'a str, b: &'a str) -> (&'a str, &'a str) {
     let same = a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).count();
     let mut from = same.saturating_sub(60);
     while !a.is_char_boundary(from) {
@@ -119,75 +119,150 @@ fn order(src: &mut Source) -> Result<(), Failure> {
     same(&ir, &edited, &profile, "reordered")
 }
 
-/// Every place a type is written, outermost only.
-fn types(items: &mut [Decl], f: &mut dyn FnMut(&mut Type)) {
-    fn tparams(ps: &mut [TypeParam], f: &mut dyn FnMut(&mut Type)) {
+/// Every place a type is written, outermost only, with the type
+/// parameters in scope there.
+fn types(items: &mut [Decl], f: &mut dyn FnMut(&mut Type, &[String])) {
+    type Visit<'f> = &'f mut dyn FnMut(&mut Type, &[String]);
+    fn names(scope: &[String], ps: &[TypeParam]) -> Vec<String> {
+        let own = ps.iter().map(|p| p.name.clone());
+        scope.iter().cloned().chain(own).collect()
+    }
+    fn tparams(ps: &mut [TypeParam], scope: &[String], f: Visit<'_>) {
         for p in ps {
             match &mut p.bound {
-                Some(Bound::Subtype(t) | Bound::KeyOf(t)) => f(t),
-                Some(Bound::In(ts)) => ts.iter_mut().for_each(&mut *f),
+                Some(Bound::Subtype(t) | Bound::KeyOf(t)) => f(t, scope),
+                Some(Bound::In(ts)) => ts.iter_mut().for_each(|t| f(t, scope)),
                 None => {}
             }
-            p.default.iter_mut().for_each(&mut *f);
+            p.default.iter_mut().for_each(|t| f(t, scope));
         }
     }
-    fn member(m: &mut Member, f: &mut dyn FnMut(&mut Type)) {
-        tparams(&mut m.tparams, f);
-        m.params.iter_mut().for_each(|p| f(&mut p.ty));
-        f(&mut m.result);
+    fn member(m: &mut Member, scope: &[String], f: Visit<'_>) {
+        let scope = names(scope, &m.tparams);
+        tparams(&mut m.tparams, &scope, f);
+        m.params.iter_mut().for_each(|p| f(&mut p.ty, &scope));
+        f(&mut m.result, &scope);
     }
     for d in items {
         match d {
             Decl::Namespace(n) => types(&mut n.items, f),
             Decl::Module(m) => types(&mut m.items, f),
             Decl::Class(c) => {
-                tparams(&mut c.tparams, f);
+                let scope = names(&[], &c.tparams);
+                tparams(&mut c.tparams, &scope, f);
                 for parent in &mut c.extends {
-                    parent.args.iter_mut().for_each(&mut *f);
+                    parent.args.iter_mut().for_each(|t| f(t, &scope));
                 }
                 for a in &mut c.assoc {
                     for (key, t) in &mut a.rows {
-                        f(key);
-                        f(t);
+                        f(key, &scope);
+                        f(t, &scope);
                     }
                 }
-                c.members.iter_mut().for_each(|m| member(m, f));
+                c.members.iter_mut().for_each(|m| member(m, &scope, f));
             }
             Decl::Enum(e) => {
                 for arm in &mut e.arms {
-                    arm.payload.iter_mut().for_each(&mut *f);
+                    arm.payload.iter_mut().for_each(|t| f(t, &[]));
                 }
-                e.members.iter_mut().for_each(|m| member(m, f));
+                e.members.iter_mut().for_each(|m| member(m, &[], f));
             }
-            Decl::Member(m) => member(m, f),
+            Decl::Member(m) => member(m, &[], f),
             Decl::Alias(a) => {
-                tparams(&mut a.tparams, f);
-                f(&mut a.ty);
+                let scope = names(&[], &a.tparams);
+                tparams(&mut a.tparams, &scope, f);
+                f(&mut a.ty, &scope);
             }
         }
     }
 }
 
-/// `t` with each alias reference written out. The generator's names are
-/// each declared once, so an alias is found by its name alone.
-fn written_out(t: &Type, aliases: &BTreeMap<String, Alias>) -> Type {
+/// The alias `r` names, where no type parameter in `scope` has its name
+/// (§4). The generator's declarations each have a name of their own, so an
+/// alias is found by its name alone.
+fn aliased<'a>(
+    r: &TypeRef,
+    aliases: &'a BTreeMap<String, Alias>,
+    scope: &[String],
+) -> Option<&'a Alias> {
+    let name = r.path.segments.last()?;
+    let param = r.path.base == Base::Lexical && r.path.segments.len() == 1 && scope.contains(name);
+    aliases.get(name).filter(|_| !param)
+}
+
+/// IR.md §9's table: `t` under a `?`, or under a `!` when `null`. A `?`
+/// replaces the empties under it, and a `!` over a `?` is `?!`.
+fn under(t: Type, null: bool) -> Type {
+    let (t, undefined) = match t {
+        Type::Nullable(t, true) => match *t {
+            Type::Nullable(t, false) => (*t, true),
+            t => (t, false),
+        },
+        Type::Nullable(t, false) => (*t, true),
+        t => (t, false),
+    };
+    let wrap = |t, null| Type::Nullable(Box::new(t), null);
+    match (null, undefined) {
+        (false, _) => wrap(t, false),
+        (true, false) => wrap(t, true),
+        (true, true) => wrap(wrap(t, false), true),
+    }
+}
+
+/// `t` with each alias reference written out, an empty applying to what
+/// is under it.
+fn written_out(t: &Type, aliases: &BTreeMap<String, Alias>, scope: &[String]) -> Type {
     t.map(&|t| {
-        let Type::Named(r) = t else {
-            return None;
+        let r = match t {
+            Type::Nullable(t, null) => return Some(under(written_out(t, aliases, scope), *null)),
+            Type::Named(r) => r,
+            _ => return None,
         };
-        let a = aliases.get(r.path.segments.last()?)?;
-        let args: Vec<Type> = r.args.iter().map(|t| written_out(t, aliases)).collect();
-        let body = a.ty.map(&|t| match t {
-            Type::Named(r) if r.path.base == Base::Lexical && r.args.is_empty() => {
-                let [name] = r.path.segments.as_slice() else {
-                    return None;
-                };
-                let i = a.tparams.iter().position(|p| p.name == *name)?;
-                args.get(i).cloned()
-            }
-            _ => None,
-        });
-        Some(written_out(&body, aliases))
+        let a = aliased(r, aliases, scope)?;
+        let args: Vec<Type> = r
+            .args
+            .iter()
+            .map(|t| written_out(t, aliases, scope))
+            .collect();
+        let own: Vec<String> = a.tparams.iter().map(|p| p.name.clone()).collect();
+        let body = written_out(&a.ty, aliases, &own);
+        Some(placed(&body, &own, &args, scope))
+    })
+}
+
+/// An alias's `body` where it's used: its `own` parameters as `args`, and
+/// what else it names, which it names from where it's declared, past a
+/// type parameter of the same name in `scope` (§4).
+fn placed(body: &Type, own: &[String], args: &[Type], scope: &[String]) -> Type {
+    let path = |p: &Path| match p.segments.as_slice() {
+        [name] if p.base == Base::Lexical && scope.contains(name) => Path::rooted([name.as_str()]),
+        _ => p.clone(),
+    };
+    let place = |t: &Type| placed(t, own, args, scope);
+    body.map(&|t| match t {
+        Type::Named(r) => {
+            let param = match r.path.segments.as_slice() {
+                [name] if r.path.base == Base::Lexical && r.args.is_empty() => {
+                    own.iter().position(|p| p == name)
+                }
+                _ => None,
+            };
+            Some(match param.and_then(|i| args.get(i)) {
+                Some(arg) => arg.clone(),
+                None => Type::Named(TypeRef {
+                    path: path(&r.path),
+                    args: r.args.iter().map(place).collect(),
+                }),
+            })
+        }
+        Type::Future(value, error) => Some(Type::Future(Box::new(place(value)), path(error))),
+        Type::Fn(f) => Some(Type::Fn(Box::new(FnType {
+            params: f.params.iter().map(place).collect(),
+            rest: f.rest,
+            result: place(&f.result),
+            throws: f.throws.as_ref().map(path),
+        }))),
+        _ => None,
     })
 }
 
@@ -195,19 +270,56 @@ fn alias(src: &mut Source) -> Result<(), Failure> {
     let ir = valid::ir(src);
     let profile = profile::profile(src);
     stage(&text::print(&ir));
+    transparent(&ir, &profile)
+}
+
+/// `ir` means what it does with its aliases written out. A recursive
+/// alias stays: its back-edge has no other spelling (§3).
+fn transparent(ir: &Ir, profile: &Profile) -> Result<(), Failure> {
     let mut edited = ir.clone();
     let mut aliases = BTreeMap::new();
     containers(&mut edited.items, &mut |items| {
-        items.retain(|d| match d {
-            Decl::Alias(a) => {
+        for d in items.iter() {
+            if let Decl::Alias(a) = d {
                 aliases.insert(a.name.clone(), a.clone());
-                false
             }
-            _ => true,
-        })
+        }
     });
-    types(&mut edited.items, &mut |t| *t = written_out(t, &aliases));
-    same(&ir, &edited, &profile, "with its aliases written out")
+    let reaches = |from: &Alias, to: &str| {
+        let (mut seen, mut todo) = (vec![from.name.clone()], vec![from]);
+        while let Some(a) = todo.pop() {
+            let scope: Vec<String> = a.tparams.iter().map(|p| p.name.clone()).collect();
+            let mut found = false;
+            a.ty.walk(&mut |t| {
+                let Type::Named(r) = t else { return };
+                let Some(next) = aliased(r, &aliases, &scope) else {
+                    return;
+                };
+                found |= next.name == to;
+                if !seen.contains(&next.name) {
+                    seen.push(next.name.clone());
+                    todo.push(next);
+                }
+            });
+            if found {
+                return true;
+            }
+        }
+        false
+    };
+    let recursive: Vec<String> = aliases
+        .values()
+        .filter(|a| reaches(a, &a.name))
+        .map(|a| a.name.clone())
+        .collect();
+    aliases.retain(|name, _| !recursive.contains(name));
+    containers(&mut edited.items, &mut |items| {
+        items.retain(|d| !matches!(d, Decl::Alias(a) if aliases.contains_key(&a.name)))
+    });
+    types(&mut edited.items, &mut |t, scope| {
+        *t = written_out(t, &aliases, scope)
+    });
+    same(ir, &edited, profile, "with its aliases written out")
 }
 
 fn spelling(src: &mut Source) -> Result<(), Failure> {
@@ -218,6 +330,9 @@ fn spelling(src: &mut Source) -> Result<(), Failure> {
     for k in keys.members() {
         let m = k.member;
         for t in m.params.iter().map(|p| &p.ty).chain([&m.result]) {
+            if gaps::respelled(&keys, &k.cx, t) {
+                continue;
+            }
             let spelled = keys.ty(t, &k.cx);
             let fail = |m: String| {
                 Failure::new(

@@ -13,10 +13,34 @@
 use ts_gen_abi::ir::*;
 use ts_gen_abi::validate::WELL_KNOWN_SYMBOLS;
 
+use crate::gaps;
 use crate::source::Source;
 
 const NAMESPACE: &str = "ns";
-const MODULE: &str = "node:fuzz";
+
+/// A module's specifier: a host's, or a package's or a path's holding
+/// what a protocol name gives a meaning (§19).
+const MODULES: [&str; 6] = [
+    "node:fuzz",
+    "a,b",
+    "pkg (x)",
+    "<m>",
+    "it's \"q\"",
+    "./m > n.mjs",
+];
+
+/// A map's property names (§13): an identifier, or what the text quotes.
+const KEYS: [&str; 9] = [
+    "small",
+    "a,b",
+    "x(y)",
+    "<k>",
+    "it's",
+    "say \"hi\"",
+    "a b",
+    "a>b",
+    "(c",
+];
 
 pub fn ir(src: &mut Source) -> Ir {
     let mut g = Valid {
@@ -24,10 +48,10 @@ pub fn ir(src: &mut Source) -> Ir {
         world: World::default(),
         next: 0,
         no_alias: false,
-        alias_args: false,
-        alias_body: false,
-        wired: false,
+        at: Within::default(),
         enums_before: None,
+        shadow: Vec::new(),
+        owner: None,
     };
     g.declare();
     g.fill()
@@ -41,22 +65,15 @@ enum Home {
     Module,
 }
 
-impl Home {
-    fn path(self, name: &str) -> Path {
-        match self {
-            Home::Top => Path::new([name]),
-            Home::Namespace => Path::new([NAMESPACE, name]),
-            Home::Module => Path::in_module(MODULE, [name]),
-        }
-    }
-}
-
 struct ClassSig {
     name: String,
     home: Home,
     kind: ClassKind,
     export: bool,
     tparams: Vec<TypeParam>,
+    /// A map: an interface of getters alone, for a key parameter to name
+    /// (§13).
+    map: bool,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -82,19 +99,66 @@ struct EnumSig {
     base: Option<usize>,
 }
 
+/// What an alias's type is.
+#[derive(Clone, Copy, PartialEq)]
+enum Body {
+    /// A string, a scalar, a sequence, a tuple or a class.
+    Value,
+    Fn,
+    Future,
+    /// A function type that reaches the alias itself (§3).
+    Rec,
+}
+
 struct AliasSig {
     name: String,
     home: Home,
     tparams: usize,
+    body: Body,
+    /// The empties over its type: a `?`, and a `!`.
+    empty: (bool, bool),
 }
 
 #[derive(Default)]
 struct World {
+    module: &'static str,
     classes: Vec<ClassSig>,
     enums: Vec<EnumSig>,
     aliases: Vec<AliasSig>,
     /// Payload enums whose arms the bridge can tell apart, for `union`.
     unions: Vec<usize>,
+    /// The maps, by class.
+    maps: Vec<usize>,
+    /// Each instance getter a template can read, with its class.
+    getters: Vec<(usize, String)>,
+    /// Each alias of a class under an empty, with the class.
+    optional: Vec<(usize, usize)>,
+    /// Each recursive alias an enum's arm holds, with the enum.
+    holders: Vec<(usize, usize)>,
+}
+
+impl World {
+    /// The name of every declaration.
+    fn declared(&self) -> Vec<&String> {
+        let classes = self.classes.iter().map(|c| &c.name);
+        let enums = self.enums.iter().map(|e| &e.name);
+        let aliases = self.aliases.iter().map(|a| &a.name);
+        classes.chain(enums).chain(aliases).collect()
+    }
+}
+
+/// What the type being written is inside.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Within {
+    /// An array's element.
+    pub(crate) element: bool,
+    /// A reference's arguments to an alias.
+    pub(crate) alias_args: bool,
+    /// An alias's body.
+    pub(crate) alias_body: bool,
+    /// A type parameter's bound, which a reference to its class repeats
+    /// as an argument, wherever it stands.
+    pub(crate) bound: bool,
 }
 
 /// What a type nested in another may be.
@@ -118,22 +182,18 @@ struct Valid<'s, 'a> {
     src: &'s mut Source<'a>,
     world: World,
     next: u32,
-    /// Inside an alias's body or a reference's arguments to one, where no
-    /// alias is named: a body that names one could recurse, and the
-    /// arguments are in the README's gaps.
+    /// Where no alias is named: inside an alias's body, which could
+    /// recurse through one, and a type that is no nullable.
     no_alias: bool,
-    /// Inside a reference's arguments to an alias, where no payload enum
-    /// is named either: its payloads could name the alias (the README's gaps).
-    alias_args: bool,
-    /// Inside an alias's body, where `?` applies to no type parameter: an
-    /// argument could be `unit`, or have its own (the README's gaps).
-    alias_body: bool,
-    /// Inside an array's element, or an alias's arguments or body, where
-    /// no type is `unit` or a literal type (the README's gaps).
-    wired: bool,
+    at: Within,
     /// Inside an enum's payload, the enums it can name: those declared
     /// before it, so that no enum holds itself.
     enums_before: Option<usize>,
+    /// The type parameters in scope, which a path of one segment names
+    /// before any declaration (§4).
+    shadow: Vec<String>,
+    /// The class being filled.
+    owner: Option<String>,
 }
 
 const VEC_ELEMS: [Scalar; 11] = [
@@ -172,6 +232,17 @@ fn meta() -> Meta {
     Meta::default()
 }
 
+fn param(name: &str, ty: Type) -> Param {
+    Param {
+        name: name.into(),
+        ty,
+        once: false,
+        unshared: false,
+        union: false,
+        span: Span::default(),
+    }
+}
+
 const DOCS: &[&str] = &[
     "A value.",
     "Two\nlines.",
@@ -204,8 +275,60 @@ impl Valid<'_, '_> {
         }
     }
 
+    /// The path to a declaration `name` at `home`, from anywhere.
+    fn path(&self, home: Home, name: &str) -> Path {
+        match home {
+            // A type parameter of the name is nearer (§4), so the path is
+            // written from the root.
+            Home::Top if self.shadow.iter().any(|s| s == name) => Path::rooted([name]),
+            Home::Top => Path::new([name]),
+            Home::Namespace => Path::new([NAMESPACE, name]),
+            Home::Module => Path::in_module(self.world.module, [name]),
+        }
+    }
+
     /// Pass 1: every declaration's name, kind and type parameters.
     fn declare(&mut self) {
+        self.world.module = match self.src.chance(64) {
+            false => MODULES[0],
+            true => self.src.pick(&MODULES[1..]),
+        };
+        for _ in 0..self.src.count(4) {
+            let (shape, base) = self.enum_shape();
+            let sig = EnumSig {
+                name: self.fresh("E"),
+                home: self.home(),
+                shape,
+                base,
+            };
+            self.world.enums.push(sig);
+        }
+        for _ in 0..self.src.count(3) {
+            let body = match self.src.below(8) {
+                0..=3 => Body::Value,
+                4 | 5 => Body::Fn,
+                6 => Body::Future,
+                _ => Body::Rec,
+            };
+            // A recursive alias is a function type itself (§3).
+            let empty = match (body, self.src.below(8)) {
+                (Body::Rec, _) | (_, 0..=4) => (false, false),
+                (_, 5) => (true, false),
+                (_, 6) => (false, true),
+                _ => (true, true),
+            };
+            let sig = AliasSig {
+                name: self.fresh("A"),
+                home: self.home(),
+                tparams: match body {
+                    Body::Rec => 0,
+                    _ => self.src.count(1),
+                },
+                body,
+                empty,
+            };
+            self.world.aliases.push(sig);
+        }
         for _ in 0..self.src.count(4) {
             let kind = match self.src.flip() {
                 false => ClassKind::Class,
@@ -223,25 +346,33 @@ impl Valid<'_, '_> {
                 kind,
                 export,
                 tparams,
+                map: false,
             });
         }
-        for _ in 0..self.src.count(4) {
-            let (shape, base) = self.enum_shape();
-            let sig = EnumSig {
-                name: self.fresh("E"),
+        if self.src.chance(64) {
+            self.world.maps.push(self.world.classes.len());
+            let sig = ClassSig {
+                name: self.fresh("C"),
                 home: self.home(),
-                shape,
-                base,
+                kind: ClassKind::Interface,
+                export: false,
+                tparams: Vec::new(),
+                map: true,
             };
-            self.world.enums.push(sig);
+            self.world.classes.push(sig);
         }
-        for _ in 0..self.src.count(2) {
-            let sig = AliasSig {
-                name: self.fresh("A"),
-                home: self.home(),
-                tparams: self.src.count(1),
-            };
-            self.world.aliases.push(sig);
+    }
+
+    /// The name of a declaration, for a type parameter to take: a path of
+    /// one segment then names the parameter (§4).
+    fn shadowing(&mut self) -> Option<String> {
+        if !self.src.chance(24) {
+            return None;
+        }
+        let names = self.world.declared();
+        match names.is_empty() {
+            true => None,
+            false => Some(self.src.pick(&names).to_string()),
         }
     }
 
@@ -270,19 +401,26 @@ impl Valid<'_, '_> {
     /// Type parameters of a class being declared, bounded only by what's
     /// already declared.
     fn tparams(&mut self) -> Vec<TypeParam> {
-        let names = ["T", "U"];
-        (0..self.src.count(2))
-            .map(|i| {
+        let mut names: Vec<String> = Vec::new();
+        for plain in &["T", "U"][..self.src.count(2)] {
+            let taken = self.shadowing().filter(|n| !names.contains(n));
+            names.push(taken.unwrap_or(plain.to_string()));
+        }
+        self.shadow = names.clone();
+        let params = names
+            .into_iter()
+            .map(|name| {
                 let bound = match self.src.below(5) {
                     0 | 1 => None,
                     2 => Some(Bound::Subtype(Type::Any)),
                     3 if !self.world.classes.is_empty() => {
                         let c = self.src.below(self.world.classes.len());
                         // An alias's body can take the bound as its
-                        // argument, so it has no literal type either.
-                        let outer = std::mem::replace(&mut self.wired, true);
+                        // argument, so it names no alias.
+                        let outer = (self.at.bound, self.no_alias);
+                        (self.at.bound, self.no_alias) = (true, true);
                         let bound = self.class_ref(c, &[]);
-                        self.wired = outer;
+                        (self.at.bound, self.no_alias) = outer;
                         Some(Bound::Subtype(bound))
                     }
                     _ => Some(Bound::In(match self.src.below(3) {
@@ -297,13 +435,16 @@ impl Valid<'_, '_> {
                     (Some(Bound::Subtype(t)), _) => Some(t.clone()),
                     (_, _) => Some(Type::Unit),
                 };
+                let default = gaps::default_past(default, &self.shadow);
                 TypeParam {
-                    name: names[i].into(),
+                    name,
                     bound,
                     default,
                 }
             })
-            .collect()
+            .collect();
+        self.shadow.clear();
+        params
     }
 
     /// The arguments a reference to class `c` gives: one per parameter,
@@ -319,23 +460,120 @@ impl Valid<'_, '_> {
             .map(|b| match b {
                 Some(Bound::In(set)) => self.src.pick(&set).clone(),
                 Some(Bound::Subtype(Type::Any)) => self.object(scope),
-                Some(Bound::Subtype(t)) => t,
+                Some(Bound::Subtype(t)) => self.rescoped(&t),
                 _ => self.nested(Slot::Arg, scope, 1),
             })
             .collect();
         let sig = &self.world.classes[c];
-        named(sig.home.path(&sig.name), args)
+        named(self.path(sig.home, &sig.name), args)
+    }
+
+    /// `t`, written where no type parameter is in scope, as it's named
+    /// from here: past a type parameter of a declaration's name (§4).
+    fn rescoped(&self, t: &Type) -> Type {
+        let path = |p: &Path| match p.segments.as_slice() {
+            [name] if p.base == Base::Lexical && self.shadow.contains(name) => {
+                Path::rooted([name.as_str()])
+            }
+            _ => p.clone(),
+        };
+        let list = |ts: &[Type]| ts.iter().map(|t| self.rescoped(t)).collect();
+        t.map(&|t| match t {
+            Type::Named(r) => Some(named(path(&r.path), list(&r.args))),
+            Type::Future(value, error) => {
+                Some(Type::Future(Box::new(self.rescoped(value)), path(error)))
+            }
+            Type::Fn(f) => Some(Type::Fn(Box::new(FnType {
+                params: list(&f.params),
+                rest: f.rest,
+                result: self.rescoped(&f.result),
+                throws: f.throws.as_ref().map(path),
+            }))),
+            _ => None,
+        })
     }
 
     /// A type every position takes and no rule singles out: not `unit`,
-    /// `buffer` or a nullable.
+    /// `buffer` or a nullable, and so no alias, which can be one.
     fn object(&mut self, scope: &[String]) -> Type {
         match self.src.below(4) {
             0 => Type::Any,
             1 => Type::StrBox,
             2 => Type::Scalar(*self.src.pick(&Scalar::ALL)),
-            _ => self.reference(scope).unwrap_or(Type::Str),
+            _ => {
+                let outer = std::mem::replace(&mut self.no_alias, true);
+                let t = self.reference(scope).unwrap_or(Type::Str);
+                self.no_alias = outer;
+                t
+            }
         }
+    }
+
+    /// A carrier enum (§8), which the bridge tests as its number.
+    fn carrier(&mut self) -> Option<Type> {
+        let upto = self.enums_before.unwrap_or(self.world.enums.len());
+        let carriers: Vec<usize> = (0..upto)
+            .filter(|&e| matches!(self.world.enums[e].shape, Shape::Carrier(_)))
+            .collect();
+        if carriers.is_empty() {
+            return None;
+        }
+        let e = &self.world.enums[*self.src.pick(&carriers)];
+        Some(named(self.path(e.home, &e.name), Vec::new()))
+    }
+
+    /// A type that is one value or a plain reference in every position:
+    /// what an alias's function type takes, and a map's property is.
+    fn simple(&mut self, scope: &[String]) -> Type {
+        match self.src.below(8) {
+            0 => Type::Str,
+            1 => Type::Scalar(*self.src.pick(&Scalar::ALL)),
+            2 => Type::StrBox,
+            3 => Type::Any,
+            4 => Type::Array(Box::new(Type::Str)),
+            5 if !self.world.classes.is_empty() => {
+                let c = self.src.below(self.world.classes.len());
+                self.class_ref(c, scope)
+            }
+            6 => self.carrier().unwrap_or(Type::Scalar(Scalar::Bool)),
+            7 if !scope.is_empty() => Type::named([scope[0].as_str()]),
+            _ => Type::Scalar(Scalar::F64),
+        }
+    }
+
+    /// Whether no alias is named here.
+    fn no_alias(&self) -> bool {
+        self.no_alias || gaps::no_alias(self.at)
+    }
+
+    /// A reference to an alias, where one can be named.
+    fn alias(&mut self, scope: &[String]) -> Option<Type> {
+        if self.no_alias() || self.world.aliases.is_empty() {
+            return None;
+        }
+        let a = self.src.below(self.world.aliases.len());
+        Some(self.alias_ref(a, scope))
+    }
+
+    fn alias_ref(&mut self, a: usize, scope: &[String]) -> Type {
+        // An alias's body may hold a function type over its parameter.
+        let scope = &gaps::unshadowed(scope, &self.world.declared())[..];
+        let n = self.world.aliases[a].tparams;
+        let outer = std::mem::replace(&mut self.at.alias_args, true);
+        let args = (0..n).map(|_| self.nested(Slot::Arg, scope, 1)).collect();
+        self.at.alias_args = outer;
+        let a = &self.world.aliases[a];
+        named(self.path(a.home, &a.name), args)
+    }
+
+    /// Whether `t` names an alias of a function type.
+    fn fn_alias(&self, t: &Type) -> bool {
+        let Type::Named(r) = t else { return false };
+        self.world.aliases.iter().any(|a| {
+            matches!(a.body, Body::Fn | Body::Rec)
+                && a.empty == (false, false)
+                && r.path.segments.last() == Some(&a.name)
+        })
     }
 
     /// A reference to a declaration or a type parameter in scope.
@@ -343,7 +581,7 @@ impl Valid<'_, '_> {
         let (classes, enums, aliases) = (
             self.world.classes.len(),
             self.enums_before.unwrap_or(self.world.enums.len()),
-            match self.no_alias {
+            match self.no_alias() {
                 true => 0,
                 false => self.world.aliases.len(),
             },
@@ -377,26 +615,28 @@ impl Valid<'_, '_> {
             self.class_ref(i, scope)
         } else if i < classes + enums {
             let e = &self.world.enums[i - classes];
-            if self.alias_args && matches!(e.shape, Shape::Payload | Shape::Union) {
+            let payload = matches!(e.shape, Shape::Payload | Shape::Union);
+            if payload && gaps::no_payload_enum(self.at) {
                 return Type::Str;
             }
-            named(e.home.path(&e.name), Vec::new())
+            named(self.path(e.home, &e.name), Vec::new())
         } else if i < classes + enums + aliases {
-            let n = self.world.aliases[i - classes - enums].tparams;
-            let outer = (self.alias_args, self.wired);
-            (self.no_alias, self.alias_args, self.wired) = (true, true, true);
-            let args = (0..n).map(|_| self.nested(Slot::Arg, scope, 1)).collect();
-            self.no_alias = false;
-            (self.alias_args, self.wired) = outer;
-            let a = &self.world.aliases[i - classes - enums];
-            named(a.home.path(&a.name), args)
+            self.alias_ref(i - classes - enums, scope)
         } else {
             Type::named([scope[i - classes - enums - aliases].as_str()])
         }
     }
 
+    fn literal(&mut self) -> Type {
+        Type::Lit(match self.src.below(3) {
+            0 => Literal::Bool(self.src.flip()),
+            1 => Literal::Int(self.src.byte() as i64 - 128),
+            _ => Literal::Str(self.fresh("key")),
+        })
+    }
+
     fn leaf(&mut self, slot: Slot, scope: &[String]) -> Type {
-        match self.src.below(13) {
+        match self.src.below(14) {
             0 => Type::Str,
             1 | 2 => Type::Scalar(*self.src.pick(&Scalar::ALL)),
             3 => Type::Any,
@@ -405,13 +645,13 @@ impl Valid<'_, '_> {
             6 => Type::BigInt,
             7 => Type::BigIntBox,
             8 if slot != Slot::Arg => Type::Buffer,
-            9 if slot != Slot::Elem && !self.wired => Type::Unit,
+            9 if slot != Slot::Elem && !gaps::no_unit(self.at) => Type::Unit,
             10 => Type::UnitBox,
-            11 if slot == Slot::Value && !self.wired => Type::Lit(match self.src.below(3) {
-                0 => Literal::Bool(self.src.flip()),
-                1 => Literal::Int(self.src.byte() as i64 - 128),
-                _ => Literal::Str(self.fresh("key")),
-            }),
+            11 if slot == Slot::Value && !gaps::no_literal(self.at) => self.literal(),
+            12 => match self.carrier() {
+                Some(t) => t,
+                None => self.reference(scope).unwrap_or(Type::Str),
+            },
             _ => self.reference(scope).unwrap_or(Type::Str),
         }
     }
@@ -422,15 +662,15 @@ impl Valid<'_, '_> {
             return self.leaf(slot, scope);
         }
         let d = depth - 1;
-        match self.src.below(16) {
+        match self.src.below(17) {
             0..=6 => self.leaf(slot, scope),
             7 => Type::Vec(Box::new(Type::Scalar(*self.src.pick(&VEC_ELEMS)))),
             8 => Type::VecBox(Box::new(Type::Scalar(*self.src.pick(&VEC_ELEMS)))),
             9 | 10 => {
                 let boxed = self.src.flip();
-                let outer = std::mem::replace(&mut self.wired, true);
+                let outer = std::mem::replace(&mut self.at.element, true);
                 let elem = Box::new(self.nested(Slot::Elem, scope, d));
-                self.wired = outer;
+                self.at.element = outer;
                 match boxed {
                     false => Type::Array(elem),
                     true => Type::ArrBox(elem),
@@ -447,7 +687,11 @@ impl Valid<'_, '_> {
             }
             12 => self.future(scope, d),
             13 => Type::Fn(Box::new(self.function(scope, d))),
-            _ => self.nullable(slot, scope, d),
+            14 | 15 => self.nullable(slot, scope, d),
+            _ => match self.alias(scope) {
+                Some(t) => t,
+                None => self.leaf(slot, scope),
+            },
         }
     }
 
@@ -461,12 +705,11 @@ impl Valid<'_, '_> {
             inner = Type::Str;
         }
         let param = |t: &Type| matches!(t, Type::Named(r) if r.args.is_empty() && scope.contains(&r.path.segments[0]));
-        if self.alias_body && param(&inner) {
+        if gaps::param_takes_no_empty(self.at, param(&inner)) {
             return inner;
         }
         match self.src.below(4) {
-            // `Unit?!` is in the README's gaps.
-            0 if inner != Type::UnitBox => {
+            0 if !gaps::no_both_empties(&inner) => {
                 Type::Nullable(Box::new(Type::Nullable(Box::new(inner), false)), true)
             }
             1 => Type::Nullable(Box::new(inner), true),
@@ -485,6 +728,12 @@ impl Valid<'_, '_> {
     }
 
     fn function(&mut self, scope: &[String], depth: u32) -> FnType {
+        // An alias's own parameter is written out where the alias is named.
+        let scope = match self.at.alias_body {
+            true => scope.to_vec(),
+            false => gaps::unshadowed(scope, &self.world.declared()),
+        };
+        let scope = &scope[..];
         let mut params: Vec<Type> = (0..self.src.count(3))
             .map(|_| self.nested(Slot::Value, scope, depth))
             .collect();
@@ -496,11 +745,14 @@ impl Valid<'_, '_> {
                 true => Type::ArrBox(elem),
             });
         }
+        let result = self.result(scope, depth);
+        let throws = self.throws();
+        let throws = gaps::throws_after(throws, self.fn_alias(&result));
         FnType {
             params,
             rest,
-            result: self.result(scope, depth),
-            throws: self.throws(),
+            result,
+            throws,
         }
     }
 
@@ -511,7 +763,7 @@ impl Valid<'_, '_> {
             .enums
             .iter()
             .filter(|e| e.shape == Shape::Error)
-            .map(|e| e.home.path(&e.name))
+            .map(|e| self.path(e.home, &e.name))
             .collect();
         match self.src.below(6) {
             0..=2 => None,
@@ -565,7 +817,7 @@ impl Valid<'_, '_> {
                 let mut union = false;
                 if role == Role::Import && !self.world.unions.is_empty() && self.src.chance(32) {
                     let e = &self.world.enums[*self.src.pick(&self.world.unions)];
-                    ty = named(e.home.path(&e.name), Vec::new());
+                    ty = named(self.path(e.home, &e.name), Vec::new());
                     if self.src.flip() {
                         ty = Type::Nullable(Box::new(ty), self.src.flip());
                     }
@@ -615,20 +867,122 @@ impl Valid<'_, '_> {
         elems
     }
 
+    /// The type of a parameter a template reads a property of (§7): a
+    /// class, plain, under an empty, or under an alias's.
+    fn through(&mut self, c: usize, scope: &[String]) -> Type {
+        let optional = self.world.optional.iter().find(|(_, class)| *class == c);
+        let alias = optional.map(|(a, _)| *a);
+        let under = |t, null| Type::Nullable(Box::new(t), null);
+        match (self.src.below(4), alias) {
+            (0, _) => self.class_ref(c, scope),
+            (1, _) => under(self.class_ref(c, scope), false),
+            (2, _) | (_, None) => under(self.class_ref(c, scope), true),
+            (_, Some(a)) => self.alias_ref(a, scope),
+        }
+    }
+
+    /// A member keyed by a map's property (§13):
+    /// `read<K in keyof M>(key: K): M[K]`.
+    fn keyed(&mut self, kind: MemberKind, scope: &[String]) -> Member {
+        let outer = std::mem::replace(&mut self.shadow, scope.to_vec());
+        let map = *self.src.pick(&self.world.maps);
+        let map = self.class_ref(map, scope);
+        self.shadow = outer;
+        let key = Type::named(["K"]);
+        let index = Type::Index(Box::new(map.clone()), Box::new(key.clone()));
+        let mut params = vec![param("key", key.clone())];
+        match self.src.below(3) {
+            0 => {}
+            1 => params.push(param("value", index.clone())),
+            _ => {
+                let handler = FnType {
+                    params: vec![index.clone()],
+                    rest: false,
+                    result: match self.src.flip() {
+                        false => Type::Unit,
+                        true => key.clone(),
+                    },
+                    throws: None,
+                };
+                params.push(param("handler", Type::Fn(Box::new(handler))));
+            }
+        }
+        // The key itself is a variant's literal type.
+        let result = match self.src.below(5) {
+            0 => index,
+            1 => Type::Unit,
+            2 => Type::Future(Box::new(index), Path::err()),
+            3 => key,
+            _ => Type::Future(Box::new(key), Path::err()),
+        };
+        Member {
+            meta: meta(),
+            export: false,
+            is_static: false,
+            kind,
+            tparams: vec![TypeParam {
+                name: "K".into(),
+                bound: Some(Bound::KeyOf(map)),
+                default: None,
+            }],
+            params,
+            result,
+            throws: None,
+        }
+    }
+
+    /// An overload of `m` (§7): the same member, keyed apart by a first
+    /// parameter whose test the bridge tells from the other's, as an
+    /// export's dispatch has to.
+    fn overload(&mut self, m: &mut Member) -> Option<Member> {
+        let plain = matches!(m.kind, MemberKind::Method(_)) && m.tparams.is_empty();
+        if !plain || !self.src.chance(32) {
+            return None;
+        }
+        let mut tests = [0, 1, 2, 3, 4];
+        for i in (1..tests.len()).rev() {
+            tests.swap(i, self.src.below(i + 1));
+        }
+        let mut other = m.clone();
+        for (m, test) in [(&mut *m, tests[0]), (&mut other, tests[1])] {
+            let ty = match test {
+                0 => Type::Str,
+                1 => match self.carrier() {
+                    Some(e) if self.src.flip() => e,
+                    _ => Type::Scalar(*self.src.pick(&[Scalar::U8, Scalar::I32, Scalar::F64])),
+                },
+                2 => Type::Scalar(Scalar::Bool),
+                3 => Type::Vec(Box::new(Type::Scalar(*self.src.pick(&VEC_ELEMS)))),
+                _ => Type::Array(Box::new(Type::Str)),
+            };
+            m.params.insert(0, param("d", ty));
+            // A template names each parameter, so the default one stands.
+            m.meta.attrs.js.retain(|e| !matches!(e, JsEntry::Args(_)));
+        }
+        Some(other)
+    }
+
     fn member(&mut self, kind: MemberKind, role: Role, scope: &[String]) -> Member {
+        let method = matches!(kind, MemberKind::Method(_));
+        if method && !self.world.maps.is_empty() && self.src.chance(32) {
+            return self.keyed(kind, scope);
+        }
         let (tparams, mut scope) = match (&kind, self.src.chance(32)) {
-            (MemberKind::Method(_), true) => (
-                vec![TypeParam {
-                    name: "M".into(),
+            (MemberKind::Method(_), true) => {
+                let taken = gaps::not_the_owner(self.shadowing(), self.owner.as_ref());
+                let taken = taken.filter(|n| !scope.contains(n));
+                let m = TypeParam {
+                    name: taken.unwrap_or("M".into()),
                     bound: None,
                     default: None,
-                }],
-                scope.to_vec(),
-            ),
+                };
+                (vec![m], scope.to_vec())
+            }
             _ => (Vec::new(), scope.to_vec()),
         };
         scope.extend(tparams.iter().map(|p| p.name.clone()));
-        let (params, result) = match &kind {
+        let outer = std::mem::replace(&mut self.shadow, scope.clone());
+        let (mut params, result) = match &kind {
             MemberKind::Method(_) => (self.params(role, &scope, 3), self.result(&scope, 3)),
             MemberKind::Get(_) => {
                 let value = match self.result(&scope, 3) {
@@ -640,35 +994,50 @@ impl Valid<'_, '_> {
             MemberKind::Set(_) => {
                 let mut params = self.params(role, &scope, 1);
                 if params.is_empty() {
-                    params.push(Param {
-                        name: "value".into(),
-                        ty: Type::Str,
-                        once: false,
-                        unshared: false,
-                        union: false,
-                        span: Span::default(),
-                    });
+                    params.push(param("value", Type::Str));
                 }
                 (params, Type::Unit)
             }
             MemberKind::New(_) => (self.params(role, &scope, 3), Type::Unit),
         };
+        // A parameter the call reads a property of, and doesn't pass (§7).
+        let mut through = None;
+        let callable = matches!(kind, MemberKind::Method(_) | MemberKind::New(_));
+        let outgoing = role == Role::Import && callable && !self.world.getters.is_empty();
+        if outgoing && self.src.chance(24) {
+            let (c, getter) = self.src.pick(&self.world.getters).clone();
+            let ty = self.through(c, &scope);
+            params.push(param("o", ty));
+            through = Some(Telem::Expr(Expr::Ref {
+                path: vec!["o".into(), getter],
+                call: None,
+            }));
+        }
         let mut entries = Vec::new();
         let renamed = self.src.chance(24);
         if renamed && !matches!(kind, MemberKind::New(_)) {
             entries.push(JsEntry::Name(self.fresh("js")));
         }
-        if !params.is_empty() && self.src.chance(40) {
-            entries.push(JsEntry::Args(match kind {
+        if through.is_some() || !params.is_empty() && self.src.chance(40) {
+            let passed = &params[..params.len() - usize::from(through.is_some())];
+            let mut elems = match kind {
                 // A setter assigns its one value.
                 MemberKind::Set(_) => vec![Telem::Param(params[0].name.clone())],
-                _ => self.args(&params),
-            }));
+                _ => self.args(passed),
+            };
+            if let Some(read) = through {
+                let spread = matches!(elems.last(), Some(Telem::Spread(_)));
+                let at = self.src.below(elems.len() + 1 - usize::from(spread));
+                elems.insert(at, read);
+            }
+            entries.push(JsEntry::Args(elems));
         }
         let mut meta = js(entries);
         if self.src.chance(24) {
             meta.doc = Some(self.src.pick(DOCS).to_string());
         }
+        let throws = self.throws();
+        self.shadow = outer;
         Member {
             meta,
             export: false,
@@ -677,16 +1046,55 @@ impl Valid<'_, '_> {
             tparams,
             params,
             result,
-            throws: self.throws(),
+            throws,
+        }
+    }
+
+    /// A map's properties: getters, by names the text quotes too.
+    fn map(&mut self, c: usize) -> Class {
+        let mut names: Vec<&str> = Vec::new();
+        for _ in 0..1 + self.src.count(2) {
+            let name = *self.src.pick(&KEYS);
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        let members = names
+            .into_iter()
+            .map(|name| Member {
+                meta: meta(),
+                export: false,
+                is_static: false,
+                kind: MemberKind::Get(name.into()),
+                tparams: Vec::new(),
+                params: Vec::new(),
+                result: self.simple(&[]),
+                throws: None,
+            })
+            .collect();
+        Class {
+            meta: meta(),
+            kind: ClassKind::Interface,
+            export: false,
+            name: self.world.classes[c].name.clone(),
+            tparams: Vec::new(),
+            extends: Vec::new(),
+            assoc: Vec::new(),
+            members,
         }
     }
 
     fn class(&mut self, c: usize) -> Class {
         let sig = &self.world.classes[c];
+        if sig.map {
+            return self.map(c);
+        }
         let (kind, export, home) = (sig.kind, sig.export, sig.home);
         let name = sig.name.clone();
         let tparams = sig.tparams.clone();
         let scope: Vec<String> = tparams.iter().map(|p| p.name.clone()).collect();
+        self.shadow = scope.clone();
+        self.owner = Some(name.clone());
         let role = match export {
             true => Role::Export,
             false => Role::Import,
@@ -751,8 +1159,15 @@ impl Valid<'_, '_> {
             if unnamed(&m) && members.iter().any(unnamed) {
                 continue;
             }
+            let other = self.overload(&mut m);
+            if let (MemberKind::Get(name), false) = (&m.kind, m.is_static) {
+                self.world.getters.push((c, name.clone()));
+            }
             members.push(m);
+            members.extend(other);
         }
+        self.shadow.clear();
+        self.owner = None;
         Class {
             meta: meta(),
             kind,
@@ -770,7 +1185,7 @@ impl Valid<'_, '_> {
         let (shape, name) = (sig.shape, sig.name.clone());
         let base = sig.base.map(|b| {
             let b = &self.world.enums[b];
-            b.home.path(&b.name)
+            self.path(b.home, &b.name)
         });
         let mut arms = Vec::new();
         let unit = |g: &mut Self| Arm {
@@ -819,7 +1234,11 @@ impl Valid<'_, '_> {
                 self.enums_before = Some(e);
                 for _ in 0..1 + self.src.count(3) {
                     let payload = (0..1 + self.src.count(1))
-                        .map(|_| self.nested(Slot::Elem, &[], 2))
+                        .map(|_| match self.src.below(16) {
+                            14 => Type::Unit,
+                            15 => self.literal(),
+                            _ => self.nested(Slot::Elem, &[], 2),
+                        })
                         .collect();
                     arms.push(Arm {
                         meta: meta(),
@@ -829,6 +1248,23 @@ impl Valid<'_, '_> {
                     });
                 }
                 self.enums_before = None;
+                // An arm of a recursive alias.
+                let aliases = 0..self.world.aliases.len();
+                let recursive: Vec<usize> = aliases
+                    .filter(|&a| self.world.aliases[a].body == Body::Rec)
+                    .collect();
+                if !recursive.is_empty() && self.src.chance(48) {
+                    let a = *self.src.pick(&recursive);
+                    self.world.holders.push((a, e));
+                    let sig = &self.world.aliases[a];
+                    let payload = vec![named(self.path(sig.home, &sig.name), Vec::new())];
+                    arms.push(Arm {
+                        meta: meta(),
+                        name: self.fresh("Arm"),
+                        payload,
+                        value: None,
+                    });
+                }
             }
             Shape::Union => {
                 let scalar = *self.src.pick(&[Scalar::F64, Scalar::U32, Scalar::I8]);
@@ -944,9 +1380,9 @@ impl Valid<'_, '_> {
                 })
                 .collect();
             let scope: Vec<String> = tparams.iter().map(|p| p.name.clone()).collect();
-            (self.no_alias, self.wired, self.alias_body) = (true, true, true);
-            let ty = self.alias_body(&scope);
-            (self.no_alias, self.wired, self.alias_body) = (false, false, false);
+            (self.no_alias, self.at.alias_body) = (true, true);
+            let ty = self.alias_body(a, &scope);
+            (self.no_alias, self.at.alias_body) = (false, false);
             out.put(
                 home,
                 Decl::Alias(Alias {
@@ -970,15 +1406,21 @@ impl Valid<'_, '_> {
                 1 => MemberKind::Set(n),
                 _ => MemberKind::Method(n),
             };
-            let m = self.member(kind, Role::Import, &[]);
+            let mut m = self.member(kind, Role::Import, &[]);
+            let other = self.overload(&mut m);
             out.put(home, Decl::Member(m));
+            if let Some(other) = other {
+                out.put(home, Decl::Member(other));
+            }
         }
         // The language's exports: functions, and a namespace of them.
         for _ in 0..self.src.count(3) {
             let n = self.fresh("x");
             let mut m = self.member(MemberKind::Method(n), Role::Export, &[]);
             m.export = true;
+            let other = self.overload(&mut m);
             out.top.push(Decl::Member(m));
+            out.top.extend(other.map(Decl::Member));
         }
         let mut exported = Vec::new();
         for _ in 0..self.src.count(2) {
@@ -987,7 +1429,10 @@ impl Valid<'_, '_> {
                 0 => MemberKind::Get(n),
                 _ => MemberKind::Method(n),
             };
-            exported.push(Decl::Member(self.member(kind, Role::Export, &[])));
+            let mut m = self.member(kind, Role::Export, &[]);
+            let other = self.overload(&mut m);
+            exported.push(Decl::Member(m));
+            exported.extend(other.map(Decl::Member));
         }
         let mut items = out.top;
         if !out.namespace.is_empty() {
@@ -1001,7 +1446,7 @@ impl Valid<'_, '_> {
         if !out.module.is_empty() {
             items.push(Decl::Module(Module {
                 meta: meta(),
-                spec: MODULE.into(),
+                spec: self.world.module.into(),
                 items: out.module,
                 exports: (!out.exports.is_empty()).then(|| {
                     let names = out.exports.into_iter();
@@ -1024,9 +1469,46 @@ impl Valid<'_, '_> {
         }
     }
 
-    /// An alias's body goes wherever its reference does, so it's a type
-    /// every position takes, and it names no alias, so none is recursive.
-    fn alias_body(&mut self, scope: &[String]) -> Type {
+    /// An alias's type goes wherever its reference does, so it's one every
+    /// position takes, and it names no other alias.
+    fn alias_body(&mut self, a: usize, scope: &[String]) -> Type {
+        let sig = &self.world.aliases[a];
+        let (body, empty) = (sig.body, sig.empty);
+        let ty = match body {
+            Body::Value => self.value_body(a, scope),
+            Body::Fn => {
+                let params = (0..self.src.count(2)).map(|_| self.simple(scope));
+                let params = params.collect();
+                let result = match self.src.below(3) {
+                    0 => Type::Unit,
+                    _ => self.simple(scope),
+                };
+                Type::Fn(Box::new(FnType {
+                    params,
+                    rest: false,
+                    result,
+                    throws: self.throws(),
+                }))
+            }
+            Body::Future => {
+                let value = match self.src.below(4) {
+                    0 => Type::Unit,
+                    _ => self.simple(scope),
+                };
+                Type::Future(Box::new(value), self.throws().unwrap_or_else(Path::err))
+            }
+            Body::Rec => self.rec_body(a),
+        };
+        let under = |t, null| Type::Nullable(Box::new(t), null);
+        match empty {
+            (false, false) => ty,
+            (true, false) => under(ty, false),
+            (false, true) => under(ty, true),
+            (true, true) => under(under(ty, false), true),
+        }
+    }
+
+    fn value_body(&mut self, a: usize, scope: &[String]) -> Type {
         let classes = self.world.classes.len();
         match self.src.below(6) {
             0 => Type::Str,
@@ -1034,11 +1516,49 @@ impl Valid<'_, '_> {
             2 => Type::Array(Box::new(Type::Str)),
             3 if classes > 0 => {
                 let c = self.src.below(classes);
+                if scope.is_empty() && self.world.aliases[a].empty != (false, false) {
+                    self.world.optional.push((a, c));
+                }
                 self.class_ref(c, scope)
             }
             4 if !scope.is_empty() => Type::ArrBox(Box::new(Type::named([scope[0].as_str()]))),
             _ => Type::Tuple(vec![Type::Scalar(Scalar::U32), Type::Str]),
         }
+    }
+
+    /// A function type that reaches its own alias (§3): by a parameter or
+    /// its result, as it is or inside another type.
+    fn rec_body(&mut self, a: usize) -> Type {
+        let sig = &self.world.aliases[a];
+        let me = named(self.path(sig.home, &sig.name), Vec::new());
+        // An enum whose arm holds the alias reaches it too.
+        let holders = self.world.holders.iter();
+        let holders = holders.filter(|(alias, _)| *alias == a).map(|(_, e)| *e);
+        let holders = gaps::taken_by_alias(holders.collect());
+        let edge = match self.src.below(5 + holders.len()) {
+            0 => me,
+            1 => Type::Array(Box::new(Type::Nullable(Box::new(me), true))),
+            2 => Type::Nullable(Box::new(me), false),
+            3 => Type::Tuple(vec![me, Type::Scalar(Scalar::U8)]),
+            4 => Type::Future(Box::new(me), Path::err()),
+            n => {
+                let e = &self.world.enums[holders[n - 5]];
+                named(self.path(e.home, &e.name), Vec::new())
+            }
+        };
+        let (params, result) = match self.src.below(3) {
+            0 => (vec![edge], Type::Unit),
+            1 => (vec![Type::Str, edge.clone()], edge),
+            _ => (Vec::new(), edge),
+        };
+        let throws = self.throws();
+        let throws = gaps::throws_after(throws, self.fn_alias(&result));
+        Type::Fn(Box::new(FnType {
+            params,
+            rest: false,
+            result,
+            throws,
+        }))
     }
 }
 

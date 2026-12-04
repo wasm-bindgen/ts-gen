@@ -12,7 +12,7 @@ use ts_gen_abi::{json, text};
 use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
-use crate::{lang, stage, Failure, Oracle, Source};
+use crate::{gaps, lang, stage, Failure, Oracle, Source};
 
 pub const LAYOUT: Oracle = Oracle {
     name: "layout-total",
@@ -23,13 +23,13 @@ pub const LAYOUT: Oracle = Oracle {
 
 pub const BRIDGE: Oracle = Oracle {
     name: "bridge-total",
-    about: "a valid IR's bridge generates, or isn't supported yet; its module validates and its glue parses",
+    about: "a valid IR's bridge generates, or refuses it for a listed gap; its module validates and its glue parses",
     check: bridge,
     cost: 20,
 };
 
 /// The case as one text: the profile in comments over the IR.
-fn case(ir: &Ir, profile: &Profile) -> String {
+pub(crate) fn case(ir: &Ir, profile: &Profile) -> String {
     let profile: Vec<String> = profile
         .to_string()
         .lines()
@@ -40,13 +40,12 @@ fn case(ir: &Ir, profile: &Profile) -> String {
 
 /// What a profile doesn't carry, which isn't the IR's fault: a linear
 /// carrier without a memory (§11), and under `results = single` a second
-/// result that isn't a number or an `externref`, or a table of the
-/// language's (§12).
+/// result that isn't a number or an `externref` (§12).
 pub(crate) fn limit(profile: &Profile, message: &str) -> bool {
     let single = profile.results == Results::Single;
     profile.memory.is_none() && message.contains("needs a linear memory")
         || single && message.contains("can't spill")
-        || single && message.contains("it must export `tw:table` (Table)")
+        || gaps::table_is_the_limit(profile, message)
 }
 
 fn layout(src: &mut Source) -> Result<(), Failure> {
@@ -74,6 +73,18 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
     Ok(())
 }
 
+/// An `Unsupported` of the bridge's: the outcome when a listed gap
+/// accounts for it, and a failure otherwise.
+pub(crate) fn refusal(message: String, input: &str) -> Result<Outcome, Failure> {
+    match gaps::refused(&message) {
+        true => Ok(Outcome::Unsupported(message)),
+        false => Err(Failure::new(
+            format!("the bridge refuses a valid IR, and no gap says why\nunsupported: {message}"),
+            input,
+        )),
+    }
+}
+
 /// The export a "must export" error of the bridge asks the language for.
 fn asked(e: &Error) -> Option<&str> {
     let Error::Module(m) = e else {
@@ -99,13 +110,20 @@ fn bridge(src: &mut Source) -> Result<(), Failure> {
 pub fn generate(src: &mut Source) -> Result<Outcome, Failure> {
     let ir = valid::ir(src);
     let profile = profile::profile(src);
-    let input = case(&ir, &profile);
+    // Whether the language takes a keyed member by its mono variants.
+    let mono = src.flip();
+    bridged(&ir, &profile, mono)
+}
+
+/// The bridge of `ir` over its pass-through language module.
+fn bridged(ir: &Ir, profile: &Profile, mono: bool) -> Result<Outcome, Failure> {
+    let input = case(ir, profile);
     stage(&input);
     let mut exports: Vec<String> = Vec::new();
     let bridge = loop {
-        let language = match lang::passthrough(&ir, &profile, &exports) {
+        let language = match lang::passthrough(ir, profile, &exports, mono) {
             Ok(l) => l,
-            Err(e) if limit(&profile, &e.to_string()) => return Ok(Outcome::Limit),
+            Err(e) if limit(profile, &e.to_string()) => return Ok(Outcome::Limit),
             Err(e) => {
                 return Err(Failure::new(
                     format!("the language module has no layout\n{e}"),
@@ -119,10 +137,10 @@ pub fn generate(src: &mut Source) -> Result<Outcome, Failure> {
                 format!("{input}\n{language}"),
             )
         })?;
-        match ts_gen_bridge::generate(&ir, &profile, &language) {
+        match ts_gen_bridge::generate(ir, profile, &language) {
             Ok(b) => break b,
-            Err(Error::Unsupported(m)) => return Ok(Outcome::Unsupported(m)),
-            Err(e) if limit(&profile, &e.to_string()) => return Ok(Outcome::Limit),
+            Err(Error::Unsupported(m)) => return refusal(m, &input),
+            Err(e) if limit(profile, &e.to_string()) => return Ok(Outcome::Limit),
             Err(e) => match asked(&e) {
                 Some(name) if !exports.iter().any(|x| x == name) => exports.push(name.into()),
                 _ => {
@@ -134,13 +152,18 @@ pub fn generate(src: &mut Source) -> Result<Outcome, Failure> {
             },
         }
     };
+    parses(&bridge.js, &input).map(|()| Outcome::Generated)
+}
+
+/// The bridge's glue is a module of JS.
+pub(crate) fn parses(js: &str, input: &str) -> Result<(), Failure> {
     let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, &bridge.js, SourceType::mjs()).parse();
+    let parsed = Parser::new(&allocator, js, SourceType::mjs()).parse();
     match parsed.diagnostics.first() {
-        None => Ok(Outcome::Generated),
+        None => Ok(()),
         Some(e) => Err(Failure::new(
             format!("the glue doesn't parse\n{e}"),
-            format!("{input}\n{}", bridge.js),
+            format!("{input}\n{js}"),
         )),
     }
 }

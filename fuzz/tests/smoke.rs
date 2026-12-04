@@ -130,11 +130,10 @@ fn syntax_covers_the_model() {
 }
 
 /// What the valid generator doesn't build yet, so the stages past
-/// validation aren't fuzzed on it: keyed types (§13), `@js(this)`, which
-/// isn't supported, and the templates past a permutation (§7).
-const NOT_BUILT_VALID: &[&str] = &[
-    "Assoc", "KeyOf", "Index", "This", "Super", "Let", "Cancel", "Fill", "Expr", "Ref",
-];
+/// validation aren't fuzzed on it: associated types (§13), `@js(this)`,
+/// which isn't supported, and the templates past a permutation and a path
+/// through a parameter (§7).
+const NOT_BUILT_VALID: &[&str] = &["Assoc", "This", "Super", "Let", "Cancel", "Fill"];
 
 #[test]
 fn valid_covers_the_model() {
@@ -198,4 +197,318 @@ fn values_echo() {
         ran > 180 && profiles > 500,
         "{ran} ran, under {profiles} profiles"
     );
+}
+
+/// The layouts `gen::valid` reaches: each kind of one, a host value by
+/// what it is, in each position a layout stands in.
+mod reach {
+    use std::collections::BTreeSet;
+
+    use ts_gen_abi::key::{Keys, Role};
+    use ts_gen_abi::layout::{EnumLayout, Host, Kind, Layouts, Pos, Repr};
+    use ts_gen_fuzz::gen::{profile, valid};
+    use ts_gen_fuzz::{gaps, lang, seed_bytes, Source};
+
+    type Cell = (&'static str, &'static str);
+
+    const KINDS: [&str; 19] = [
+        "Unit",
+        "Lit",
+        "Never",
+        "Scalar",
+        "NullScalar",
+        "Str",
+        "Vec",
+        "Array",
+        "Tuple",
+        "Enum",
+        "Host::Class",
+        "Host::Any",
+        "Host::Box",
+        "Host::Future",
+        "Handle",
+        "Fn",
+        "Erased",
+        "View",
+        "Rec",
+    ];
+
+    const POSITIONS: [&str; 10] = [
+        "import parameter",
+        "import result",
+        "export parameter",
+        "export result",
+        "arm payload",
+        "array element",
+        "tuple field",
+        "future value",
+        "callback parameter",
+        "callback result",
+    ];
+
+    /// The cells no valid IR has: `arr<unit>` is invalid, `never` is a
+    /// result or a future's value and a view an import's parameter (§3),
+    /// and a member's own type is laid out from its alias's start, so a
+    /// back-edge only stands inside one.
+    const NEVER_STANDS: &[Cell] = &[
+        ("Unit", "array element"),
+        ("Never", "import parameter"),
+        ("Never", "export parameter"),
+        ("Never", "arm payload"),
+        ("Never", "array element"),
+        ("Never", "tuple field"),
+        ("Never", "callback parameter"),
+        ("View", "import result"),
+        ("View", "export parameter"),
+        ("View", "export result"),
+        ("View", "arm payload"),
+        ("View", "array element"),
+        ("View", "tuple field"),
+        ("View", "future value"),
+        ("View", "callback parameter"),
+        ("View", "callback result"),
+        ("Rec", "import parameter"),
+        ("Rec", "import result"),
+        ("Rec", "export parameter"),
+        ("Rec", "export result"),
+    ];
+
+    fn kind(k: &Kind) -> &'static str {
+        match k {
+            Kind::Unit => "Unit",
+            Kind::Lit(_) => "Lit",
+            Kind::Never => "Never",
+            Kind::Scalar(_) => "Scalar",
+            Kind::NullScalar(..) => "NullScalar",
+            Kind::Str { .. } => "Str",
+            Kind::Vec { .. } => "Vec",
+            Kind::Array { .. } => "Array",
+            Kind::Tuple { .. } => "Tuple",
+            Kind::Enum { .. } => "Enum",
+            Kind::Host { of, .. } => match of {
+                Host::Class { .. } => "Host::Class",
+                Host::Any => "Host::Any",
+                Host::Box(_) => "Host::Box",
+                Host::Future { .. } => "Host::Future",
+            },
+            Kind::Handle { .. } => "Handle",
+            Kind::Fn { .. } => "Fn",
+            Kind::Erased { .. } => "Erased",
+            Kind::View { .. } => "View",
+            Kind::Rec { .. } => "Rec",
+        }
+    }
+
+    fn arms(e: &EnumLayout, depth: usize, out: &mut BTreeSet<Cell>) {
+        for r in e.arms.iter().flat_map(|a| &a.payload) {
+            walk(r, "arm payload", depth, out);
+        }
+    }
+
+    /// `r` at `at`, and what it holds, each where it stands. A back-edge
+    /// is where the walk of a recursive alias ends.
+    fn walk(r: &Repr, at: &'static str, depth: usize, out: &mut BTreeSet<Cell>) {
+        out.insert((kind(&r.kind), at));
+        inside(r, depth, out);
+    }
+
+    fn inside(r: &Repr, depth: usize, out: &mut BTreeSet<Cell>) {
+        let Some(depth) = depth.checked_sub(1) else {
+            return;
+        };
+        match &r.kind {
+            Kind::Array { elem, .. } => walk(elem, "array element", depth, out),
+            Kind::Tuple { elems, .. } => {
+                for e in elems {
+                    walk(e, "tuple field", depth, out);
+                }
+            }
+            Kind::Enum { layout, .. } => arms(layout, depth, out),
+            // A box stands where its value would, so only what the value
+            // holds has a position of its own.
+            Kind::Host {
+                of: Host::Box(value),
+                ..
+            } => inside(value, depth, out),
+            Kind::Host {
+                of: Host::Future { value, error },
+                ..
+            } => {
+                walk(value, "future value", depth, out);
+                arms(error, depth, out);
+            }
+            Kind::Fn { sig, .. } => {
+                for p in &sig.params {
+                    walk(p, "callback parameter", depth, out);
+                }
+                walk(&sig.result, "callback result", depth, out);
+                if let Some(e) = &sig.throws {
+                    arms(e, depth, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn reached() -> BTreeSet<Cell> {
+        let mut out = BTreeSet::new();
+        for seed in 0..2000 {
+            let bytes = seed_bytes(seed);
+            let mut src = Source::new(&bytes);
+            let ir = valid::ir(&mut src);
+            let profile = profile::profile(&mut src);
+            let keys = Keys::new(&ir);
+            let l = Layouts::new(&ir, &profile);
+            for k in keys.members() {
+                let (param, result) = match k.role {
+                    Role::Import(_) => ("import parameter", "import result"),
+                    _ => ("export parameter", "export result"),
+                };
+                // A literal type has a layout in a mono variant only (§13).
+                let variants = lang::keyed_variants(&keys, &k);
+                let variants = variants.iter().map(|(_, targs)| l.member(&k, targs));
+                for sig in variants.chain([l.member(&k, &[])]).flatten() {
+                    for p in sig.params.iter().chain(&sig.results) {
+                        match p.role {
+                            Pos::Param(_) => walk(&p.repr, param, 6, &mut out),
+                            Pos::Result => walk(&p.repr, result, 6, &mut out),
+                            _ => {}
+                        }
+                    }
+                    // A `unit` result has no position.
+                    if sig.results.is_empty() {
+                        out.insert(("Unit", result));
+                    }
+                    if let Some(e) = &sig.throws {
+                        arms(e, 6, &mut out);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The generator's layouts reach every kind in every position it can
+    /// stand in, but for `gaps::not_reached`, so a stage past the layout
+    /// meets each.
+    #[test]
+    fn layouts_reach_every_position() {
+        let reached = reached();
+        let cells = KINDS
+            .iter()
+            .flat_map(|k| POSITIONS.iter().map(move |p| (*k, *p)));
+        let missing: Vec<Cell> = cells
+            .filter(|c| !reached.contains(c) && !NEVER_STANDS.contains(c))
+            .collect();
+        assert_eq!(missing, gaps::not_reached());
+        let stood: Vec<&Cell> = NEVER_STANDS
+            .iter()
+            .filter(|c| reached.contains(c))
+            .collect();
+        assert_eq!(stood, [&("", ""); 0]);
+    }
+}
+
+/// `gen::dts` and the oracles over it check what they say they do.
+mod front {
+    use ts_gen_fuzz::gen::dts::{self, For};
+    use ts_gen_fuzz::oracle::front::{compared, looked_for};
+    use ts_gen_fuzz::{gaps, seed_bytes, Source};
+
+    /// What marks each shape `gen::dts` writes, in a text.
+    const SHAPES: &[&str] = &[
+        "declare class ",
+        "interface ",
+        "declare function ",
+        "declare namespace ",
+        "declare var ",
+        "declare let ",
+        "declare const ",
+        "type T",
+        "<X> = ",
+        "<T> {",
+        "<U>(",
+        "readonly ",
+        "static ",
+        "constructor(",
+        "get p",
+        "set p",
+        "x?: ",
+        "x?(",
+        "?: ",
+        "...rest: ",
+        " | null",
+        " | undefined",
+        " | null | undefined",
+        "null | ",
+        ": any",
+        ": unknown",
+        ": void",
+        ": never",
+        ": null;",
+        ": undefined;",
+        "\"a\" | \"b\"",
+        "[]",
+        ": [",
+        "Array<",
+        "Promise<",
+        "Record<string, ",
+        "Map<string, ",
+        ") => ",
+        "Holder<",
+        "NonNullable<",
+        "Exclude<",
+        "Partial<",
+        "[\"",
+        "/** @tw-nullish */",
+    ];
+
+    fn texts(target: For, write: fn(&mut Source, For) -> String) -> Vec<String> {
+        let text = |seed| write(&mut Source::new(&seed_bytes(seed)), target);
+        (0..2000).map(text).collect()
+    }
+
+    /// The generator writes every shape it's about, for each stage, but
+    /// for `gaps::not_for_rust`, so a step around a gap doesn't leave a
+    /// whole shape unchecked.
+    #[test]
+    fn dts_covers_its_shapes() {
+        let unwritten = |target| {
+            let texts = texts(target, dts::file);
+            let written = |shape: &&&str| !texts.iter().any(|t| t.contains(**shape));
+            let unwritten: Vec<&str> = SHAPES.iter().filter(written).copied().collect();
+            unwritten
+        };
+        assert_eq!(unwritten(For::Ir { strict: false }), [""; 0]);
+        assert_eq!(unwritten(For::Rust), gaps::not_for_rust());
+    }
+
+    /// Most sibling members are written, for each stage: a gap leaves
+    /// out the members it's about, and not the rest.
+    #[test]
+    fn siblings_are_written() {
+        let (default, strict) = (For::Ir { strict: false }, For::Ir { strict: true });
+        for target in [default, strict, For::Rust] {
+            let texts = texts(target, dts::siblings);
+            for member in ["lead_s(", "res_g(", "later(", "nn(", "nul("] {
+                let written = texts.iter().filter(|t| t.contains(member)).count();
+                let most = written > texts.len() / 3;
+                assert!(most, "`{member}` is in {written} texts");
+            }
+        }
+    }
+
+    /// `rust-total` looks for an import of most members, and
+    /// `rust-siblings` has two imports to compare in most texts.
+    #[test]
+    fn rust_is_compared() {
+        let (mut looked, mut pairs) = (0, 0);
+        for seed in 0..40 {
+            let bytes = seed_bytes(seed);
+            looked += looked_for(&dts::file(&mut Source::new(&bytes), For::Rust));
+            pairs += compared(&dts::siblings(&mut Source::new(&bytes), For::Rust));
+        }
+        assert!(looked > 200, "`rust-total` looked for {looked} members");
+        assert!(pairs > 100, "`rust-siblings` compared {pairs} members");
+    }
 }

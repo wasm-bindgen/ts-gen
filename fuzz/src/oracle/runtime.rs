@@ -1,14 +1,14 @@
 //! At run time (IR.md §10 to §13): a value crosses into the language and
 //! back unchanged, whatever the profile carries it as.
 
-use ts_gen_abi::profile::{Profile, Results};
+use ts_gen_abi::profile::{BoxNone, Carrier, Profile, Results, Validation};
 use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
 use ts_gen_bridge::Error;
 
 use crate::gen::{data, profile};
-use crate::oracle::downstream::limit;
-use crate::{lang, node, stage, Failure, Oracle, Source};
+use crate::oracle::downstream::{limit, refusal};
+use crate::{gaps, lang, node, stage, Failure, Oracle, Source};
 
 pub const ECHO: Oracle = Oracle {
     name: "runtime-echo",
@@ -99,7 +99,10 @@ pub fn run(src: &mut Source) -> Result<Outcome, Failure> {
         })?;
         let bridge = match ts_gen_bridge::generate(&case.ir, profile, &language) {
             Ok(b) => b,
-            Err(Error::Unsupported(_)) => continue,
+            Err(Error::Unsupported(m)) => {
+                refusal(m, &printed).map_err(|f| fail(&f.message, String::new()))?;
+                continue;
+            }
             Err(e) if limit(profile, &e.to_string()) => continue,
             Err(e) => return Err(fail("an echo has no bridge", e.to_string())),
         };
@@ -114,8 +117,15 @@ pub fn run(src: &mut Source) -> Result<Outcome, Failure> {
             let _ = std::fs::write(at.join("bridge.wat"), &bridge.wat);
         }
         variants.push(format!(
-            "{{\"name\":{},\"js\":{},\"bridge\":\"{}\",\"lang\":\"{}\"}}",
+            "{{\"name\":{},\"unit\":{},\"host\":{},\"validation\":\"{}\",\"js\":{},\"bridge\":\"{}\",\"lang\":\"{}\"}}",
             js_str(&name),
+            profile.box_none == BoxNone::Unit,
+            profile.array == Carrier::Host,
+            match profile.validation {
+                Validation::On => "on",
+                Validation::Untrusted => "untrusted",
+                Validation::Off => "off",
+            },
             js_str(&bridge.js),
             hex(&bridge.wasm),
             hex(&language)
@@ -125,8 +135,9 @@ pub fn run(src: &mut Source) -> Result<Outcome, Failure> {
         return Ok(Outcome::Skipped);
     }
     let request = format!(
-        "{{\"shape\":{},\"seed\":{seed},\"rounds\":{ROUNDS},\"variants\":[{}]}}",
+        "{{\"shape\":{},\"seed\":{seed},\"rounds\":{ROUNDS},\"steps\":{},\"variants\":[{}]}}",
         case.shape.json(),
+        gaps::runner(),
         variants.join(",")
     );
     match node::run(&request) {

@@ -1,5 +1,6 @@
 //! `ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N]
-//! [--keep-going] [--no-reduce] [--list] [--print syntax|valid]`
+//! [--keep-going] [--no-reduce] [--list] [--print syntax|valid]
+//! [--close ISSUE[,ISSUE...]|all] [--stale]`
 //!
 //! Runs each oracle (all of them by default) over a range of seeds, and
 //! prints each failure with its seed and its reduced input. `--secs` is the
@@ -7,6 +8,9 @@
 //! them. `--keep-going` reports one failure of each kind instead of
 //! stopping at the first.
 //! `--print` writes the IR a generator makes of each seed instead.
+//! `--close` closes the gaps of an issue (`gaps.rs`), so that their steps
+//! aren't taken and the run shows whether the defect is still there, and
+//! `--stale` does so for each gap in turn, for `--secs` each.
 
 use std::collections::BTreeSet;
 use std::process::ExitCode;
@@ -14,11 +18,11 @@ use std::time::{Duration, Instant};
 
 use ts_gen_abi::text;
 use ts_gen_fuzz::gen::{syntax, valid};
-use ts_gen_fuzz::{oracle, run_seed, seed_bytes, Oracle, Source, ORACLES};
+use ts_gen_fuzz::{gaps, oracle, run_seed, seed_bytes, Oracle, Source, ORACLES};
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage: ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N] [--keep-going] [--no-reduce] [--list] [--print syntax|valid]"
+        "usage: ts-gen-fuzz [ORACLE...] [--seeds A..B] [--seed N] [--secs N] [--keep-going] [--no-reduce] [--list] [--print syntax|valid] [--close ISSUE[,ISSUE...]|all] [--stale]"
     );
     ExitCode::from(2)
 }
@@ -27,7 +31,7 @@ fn main() -> ExitCode {
     let mut oracles: Vec<&Oracle> = Vec::new();
     let (mut from, mut to) = (0u64, 10_000u64);
     let mut secs = None;
-    let (mut keep_going, mut shrink, mut ranged) = (false, true, false);
+    let (mut keep_going, mut shrink, mut ranged, mut stale) = (false, true, false, false);
     let mut print = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -63,6 +67,14 @@ fn main() -> ExitCode {
                 Some("valid") => print = Some(valid::ir),
                 _ => return usage(),
             },
+            "--close" => match gaps::close(&args.next().unwrap_or_default()) {
+                Ok(closed) => closed.iter().for_each(|gap| eprintln!("closed: {gap}")),
+                Err(e) => {
+                    eprintln!("{e}");
+                    return usage();
+                }
+            },
+            "--stale" => stale = true,
             "--keep-going" => keep_going = true,
             "--no-reduce" => shrink = false,
             name => match oracle(name) {
@@ -82,6 +94,12 @@ fn main() -> ExitCode {
                 text::print(&generate(&mut Source::new(&bytes)))
             );
         }
+        return ExitCode::SUCCESS;
+    }
+    if stale {
+        std::panic::set_hook(Box::new(|_| {}));
+        let each = secs.unwrap_or(Duration::from_secs(10));
+        gaps::stale(each, |line| println!("{line}"));
         return ExitCode::SUCCESS;
     }
     if oracles.is_empty() {
