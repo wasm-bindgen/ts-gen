@@ -5706,6 +5706,18 @@ pub type Sized_;           // size? (`Sized` is in the prelude)
   way (`PartialOptions`). An inline union that evaluates to literals stays
   inline, so a `"auto" | Plural<U>` field still gets its own
   [`<Field>Kind`](#erased-return-position-unions-become-dynamic-union-enums).
+* **A spelling names by its words.** The characters an identifier can't
+  hold separate the words of a literal, so `NonNullable<"text/plain" |
+  "a.b" | null>` is `NonNullableTextPlainOrABOrNull`. A literal without a
+  word is its symbols spelled out (`"*"` is `Star`), or `Empty`. An
+  argument with no spelling of its own, an inline object, function or
+  tuple type, is the words of its text: `Promise<{ value: string; ms?:
+  number }>` names its dictionary `PromiseValueStringMsNumber`. The name is
+  an identifier however the reference is spelled, so inside a namespace or
+  a `declare module` it names the declaration beside it. Two results whose
+  spellings have the same words are numbered: `Exclude<"b.c" | "d" | "e",
+  "e">` is `ExcludeBCOrDOrEE` and `Exclude<"b-c" | "d" | "e", "e">` is
+  `ExcludeBCOrDOrEE2`.
 * **An argument filling the alias's role replaces it.** A one-argument
   alias name is read as its first PascalCase word, the head, then the
   role its argument plays. When the role's last word is also a word of

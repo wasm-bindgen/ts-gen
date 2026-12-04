@@ -451,20 +451,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   // the bridge: "it must export `tw:call:fn(fn(Cb))`"
   ```
 
-* **A synthesized name that isn't an identifier**
-  ([#311](https://github.com/wasm-bindgen/ts-gen/issues/311)).
-  A text of `gen::dts` has utility types or a namespace, not both. An
-  evaluated type is named for the text it's written as, and inside a
-  namespace the name is read as a path:
-
-  ```ts
-  declare namespace N { function g(a: NonNullable<"a" | "b.c" | null>): void; }
-  // `."NonNullableAOrB.cOrNull"` isn't declared; `ts-gen --ir`: "the IR doesn't validate"
-  declare function f(): Promise<(...rest: Partial<D>[]) => A>;
-  // validates, as `interface "Promise(...rest:Partial<d>[])=>A"`; as a parameter the
-  // Rust generator has "Unresolved type `Promise(...rest:Partial<d>[])=>A`"
-  ```
-
 * **A generic alias's argument that isn't a value**
   ([#312](https://github.com/wasm-bindgen/ts-gen/issues/312)).
   `gen::dts` gives a generic alias an argument with a value, no

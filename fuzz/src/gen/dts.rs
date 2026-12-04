@@ -309,10 +309,6 @@ pub struct Dts<'s, 'a> {
     pub(crate) tparam: Option<&'static str>,
     /// The namespace being written, which qualifies its declarations.
     pub(crate) namespace: Option<String>,
-    /// Whether the text has a utility type, and whether it has a
-    /// namespace.
-    pub(crate) evaluated: bool,
-    pub(crate) namespaced: bool,
     depth: u32,
     next: u32,
 }
@@ -345,8 +341,6 @@ impl<'s, 'a> Dts<'s, 'a> {
             base: [false; BASE.len()],
             tparam: None,
             namespace: None,
-            evaluated: false,
-            namespaced: false,
             depth: 0,
             next: 0,
         }
@@ -659,7 +653,6 @@ impl<'s, 'a> Dts<'s, 'a> {
     }
 
     fn utility(&mut self) -> Ty {
-        self.evaluated = true;
         let kind = self.src.below(4);
         if kind == 3 {
             let d = self.dict();
@@ -706,7 +699,7 @@ impl<'s, 'a> Dts<'s, 'a> {
             1 => self.class_decl(),
             2 => self.interface_decl(),
             3 => self.var_decl(),
-            4 if !gaps::no_namespace(self) => self.namespace_decl(),
+            4 => self.namespace_decl(),
             _ => {
                 self.declare_alias();
                 String::new()
@@ -746,7 +739,6 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     fn namespace_decl(&mut self) -> String {
         let name = self.fresh("N");
-        self.namespaced = true;
         self.namespace = Some(name.clone());
         let mut out = format!("declare namespace {name} {{\n");
         for _ in 0..1 + self.src.count(3) {

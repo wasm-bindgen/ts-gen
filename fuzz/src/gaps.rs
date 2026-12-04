@@ -94,8 +94,6 @@ gaps! {
         ["layout-total", "alias-transparent"];
     RecursiveName: [282], "A recursive alias's name, read back",
         ["names-link", "spelling-reads-back"];
-    SynthesizedName: [311], "A synthesized name that isn't an identifier",
-        ["lower-total", "rust-total"];
     GenericArgNoValue: [312], "A generic alias's argument that isn't a value",
         ["lower-total", "lower-siblings"];
     OverloadName: [313, 314], "An overload's name, taken already",
@@ -433,17 +431,10 @@ fn has_both(g: &Dts, t: &Ty) -> bool {
     arms.null && arms.undefined
 }
 
-/// #311: no utility type in a text with a namespace, where the name
-/// synthesized for an evaluated type is read as a path. #295 to #300,
-/// #320: nor, for Rust, inside a function type that is inside another
-/// type, which skips its member.
+/// #295 to #300, #320: no utility type, for Rust, inside a function type
+/// that is inside another type, which skips its member.
 pub(crate) fn no_utility(g: &Dts) -> bool {
-    g.namespaced && open(Gap::SynthesizedName) || rust(g) && g.nested && open(Gap::RustSkips)
-}
-
-/// #311: and no namespace in a text with a utility type.
-pub(crate) fn no_namespace(g: &Dts) -> bool {
-    g.evaluated && open(Gap::SynthesizedName)
+    rust(g) && g.nested && open(Gap::RustSkips)
 }
 
 /// Whether a generic alias isn't given `arg`.

@@ -1650,3 +1650,36 @@ declare function entries(): FormDataIterator<WeakRef<object>>;";
     );
     assert_eq!(unnamed(&text, src), [""; 0], "{text}");
 }
+
+#[test]
+fn a_type_named_for_its_spelling_is_declared_where_it_is_written() {
+    let text = ir(r#"
+declare class A {}
+interface D { a: A; b?: A }
+declare function g(a: NonNullable<"a" | "b.c" | null>): void;
+declare function f(a: Promise<(...rest: Partial<D>[]) => A>): void;
+declare namespace N {
+  function g(a: NonNullable<"x" | "y/z" | null>): void;
+  interface HelloWorldBinding { get(): Promise<{ value: string; ms?: number }>; }
+}
+declare module "m" {
+  export function g(a: NonNullable<"p" | "q:r" | null>): void;
+}
+"#);
+    assert!(!text.contains(".\""), "a rooted name in\n{text}");
+    assert_lines(
+        &text,
+        &[
+            "g(a: NonNullableAOrBCOrNull) throws;",
+            "f(a: future<fn(...arr<PromiseRestPartialDA>) -> A>) throws;",
+            "enum NonNullableAOrBCOrNull {",
+            "interface PromiseRestPartialDA {",
+            "  g(a: NonNullableXOrYZOrNull) throws;",
+            "    get(): future<PromiseValueStringMsNumber>;",
+            "  enum NonNullableXOrYZOrNull {",
+            "  interface PromiseValueStringMsNumber {",
+            "  g(a: NonNullablePOrQROrNull) throws;",
+            "  enum NonNullablePOrQROrNull {",
+        ],
+    );
+}
