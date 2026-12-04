@@ -6,7 +6,6 @@
 //! formatted Rust source code as a string.
 
 pub mod classes;
-pub mod discriminated_unions;
 pub mod enums;
 pub mod error_enum;
 mod families;
@@ -760,11 +759,18 @@ fn dynamic_union_variant_name(ty: &TypeRef, gctx: &ts_gen_model::context::Global
         T::Number | T::NumberLiteral(_) => "F64".to_string(),
         T::AbiScalar(s) if s.is_safe_integer() => format!("Safe{}", s.rust_ident().to_uppercase()),
         T::AbiScalar(s) => s.rust_ident().to_uppercase(),
-        T::String | T::StringLiteral(_) | T::Template { .. } => "String".to_string(),
+        T::String | T::StringLiteral(_) => "String".to_string(),
         T::BigInt => "BigInt".to_string(),
         T::Void | T::Undefined => "Undefined".to_string(),
         T::Null => "Null".to_string(),
-        T::Any | T::Unknown => "JsValue".to_string(),
+        T::Any
+        | T::Unknown
+        | T::PropertyKey
+        | T::Intersection(_)
+        | T::Mapped(_)
+        | T::Template { .. }
+        | T::ObjectLiteral(_)
+        | T::Unresolved(_) => "JsValue".to_string(),
         T::Object => "Object".to_string(),
         T::Symbol => "Symbol".to_string(),
         // Return-position lowering specialises `ArrayBufferView` to
@@ -785,15 +791,9 @@ fn dynamic_union_variant_name(ty: &TypeRef, gctx: &ts_gen_model::context::Global
             to_pascal_case(segments.last().map(|s| s.as_str()).unwrap_or("Unknown"))
         }
         T::Tuple(_) => "Tuple".to_string(),
-        T::Union(_) | T::PropertyKey => "JsValue".to_string(),
-        T::Intersection(_) => "JsValue".to_string(),
+        T::Union(_) => "JsValue".to_string(),
         T::Function(_) => "Function".to_string(),
-        T::Unresolved(_)
-        | T::Never
-        | T::KeyOf(_)
-        | T::IndexedAccess(..)
-        | T::Mapped(_)
-        | T::ObjectLiteral(_) => "JsValue".to_string(),
+        T::Never | T::KeyOf(_) | T::IndexedAccess(..) => "JsValue".to_string(),
     }
 }
 
@@ -839,14 +839,6 @@ fn generate_declaration(
                 decl.scope_id,
             )),
         },
-        TypeKind::DiscriminatedUnion(d) => {
-            Some(discriminated_unions::generate_discriminated_union(
-                d,
-                &decl.module_context,
-                Some(cgctx),
-                decl.scope_id,
-            ))
-        }
         TypeKind::StringEnum(e) => Some(
             ir_unit_enum(cgctx, id, &e.name, &[]).unwrap_or_else(|| enums::generate_string_enum(e)),
         ),
@@ -854,8 +846,9 @@ fn generate_declaration(
             ir_unit_enum(cgctx, id, &e.name, &[])
                 .unwrap_or_else(|| enums::generate_numeric_enum(e, &[])),
         ),
-        // Evaluated into one of the above once parsing ends.
-        TypeKind::TsEnum(_) => None,
+        TypeKind::DiscriminatedUnion(_) | TypeKind::TsEnum(_) => {
+            unreachable!("not in a model built from the IR")
+        }
         TypeKind::Function(f) => Some(functions::generate_function(
             f,
             &decl.module_context,
@@ -883,43 +876,14 @@ fn generate_declaration(
     }
 }
 
-/// Generate output for a TypeAlias declaration.
-///
-/// - Local alias: `pub type WritableStream = Writable;`
-/// - External re-export: `pub use external_crate::Foo;`
+/// Generate output for a TypeAlias declaration:
+/// `pub type WritableStream = Writable;`
 fn generate_type_alias(
     alias: &ts_gen_model::ir::TypeAliasDecl,
     cgctx: &CodegenContext,
     scope: ScopeId,
     from_module: &ts_gen_model::ir::ModuleContext,
 ) -> TokenStream {
-    if let Some(ref module) = alias.from_module {
-        // External re-export: resolve through external map. The
-        // target name is the bare ident from the alias target if
-        // available, otherwise the alias name itself.
-        let type_name = alias.target.as_ident().unwrap_or(alias.name.as_str());
-        if let Some(rust_path) = cgctx.resolve_external(type_name, module) {
-            let path: syn::Path = syn::parse_str(&rust_path.path).unwrap_or_else(|_| {
-                syn::Path::from(syn::Ident::new("JsValue", proc_macro2::Span::call_site()))
-            });
-            let name = typemap::make_ident(&alias.name);
-            if alias.name == type_name {
-                return quote! { pub use #path; };
-            } else {
-                return quote! { pub use #path as #name; };
-            }
-        }
-        cgctx.warn(format!(
-            "No external mapping for `{}` from \"{module}\" — emitting JsValue alias",
-            type_name,
-        ));
-        let name = typemap::make_ident(&alias.name);
-        return quote! {
-            #[allow(dead_code)]
-            pub type #name = JsValue;
-        };
-    }
-
     // Local alias — only emit if the target resolves to a known type.
     // We only inspect bare references here; generic instantiations
     // and qualified paths flow through to `to_syn_type` unchanged.
@@ -1381,18 +1345,6 @@ fn generate_ns_declaration(
                 decl.scope_id,
             )),
         },
-        TypeKind::DiscriminatedUnion(d) => {
-            // Discriminated unions don't currently support `js_namespace`
-            // (no observed cases in the wild). Emit without the namespace
-            // attribute — if a real case shows up we can thread it
-            // through `ClassConfig::js_namespace` like the others.
-            Some(discriminated_unions::generate_discriminated_union(
-                d,
-                &decl.module_context,
-                Some(cgctx),
-                decl.scope_id,
-            ))
-        }
         TypeKind::Function(f) => Some(functions::generate_function_with_js_namespace(
             f,
             &decl.module_context,
@@ -1408,7 +1360,9 @@ fn generate_ns_declaration(
             ir_unit_enum(cgctx, id, &e.name, js_namespace)
                 .unwrap_or_else(|| enums::generate_numeric_enum(e, js_namespace)),
         ),
-        TypeKind::TsEnum(_) => None,
+        TypeKind::DiscriminatedUnion(_) | TypeKind::TsEnum(_) => {
+            unreachable!("not in a model built from the IR")
+        }
         TypeKind::Variable(v) => Some(functions::generate_variable(
             v,
             &decl.module_context,

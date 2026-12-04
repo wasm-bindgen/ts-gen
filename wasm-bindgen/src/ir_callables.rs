@@ -259,7 +259,6 @@ fn bind(
             return_type: callable.constructs.unwrap_or(&o.return_type),
             body_scope,
             throws: &o.throws,
-            async_modifier: false,
             doc: &o.doc,
         })
         .collect();
@@ -1031,9 +1030,7 @@ fn mentions_mut(t: &TypeRef, f: &mut impl FnMut(&TypeRef) -> bool) {
     match t {
         TypeRef::Union(u) => u.members().iter().for_each(|t| mentions_mut(t, f)),
         TypeRef::Array(t) => mentions_mut(t, f),
-        TypeRef::Tuple(ts) | TypeRef::Intersection(ts) => {
-            ts.iter().for_each(|t| mentions_mut(t, f))
-        }
+        TypeRef::Tuple(ts) => ts.iter().for_each(|t| mentions_mut(t, f)),
         TypeRef::Reference { generic_args, .. } => {
             generic_args.iter().for_each(|t| mentions_mut(t, f))
         }
@@ -1049,7 +1046,7 @@ pub(crate) fn mentions(t: &TypeRef, f: &impl Fn(&TypeRef) -> bool) -> bool {
     f(t) || match t {
         TypeRef::Union(u) => u.members().iter().any(|t| mentions(t, f)),
         TypeRef::Array(t) => mentions(t, f),
-        TypeRef::Tuple(ts) | TypeRef::Intersection(ts) => ts.iter().any(|t| mentions(t, f)),
+        TypeRef::Tuple(ts) => ts.iter().any(|t| mentions(t, f)),
         TypeRef::Reference { generic_args, .. } => generic_args.iter().any(|t| mentions(t, f)),
         TypeRef::Function(sig) => {
             sig.params.iter().any(|p| mentions(&p.type_ref, f)) || mentions(&sig.return_type, f)

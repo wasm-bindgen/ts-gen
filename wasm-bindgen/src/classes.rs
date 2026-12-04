@@ -54,12 +54,10 @@ pub(crate) struct ClassConfig<'a> {
     /// JS namespace path (e.g., `["WebAssembly"]`) for types inside a
     /// namespace, outermost first; empty at the top level.
     js_namespace: Vec<String>,
-    /// Whether this is an abstract class (skip constructor).
-    is_abstract: bool,
     /// Whether a JS constructor of this name exists at runtime, so
     /// `instanceof` can test for it: true for a class (including one merged
-    /// from an interface and its `declare var`), false for an interface or
-    /// a discriminated union, which only describe a shape.
+    /// from an interface and its `declare var`), false for an interface,
+    /// which only describes a shape.
     runtime_class: bool,
     /// Members to generate.
     members: Vec<Member>,
@@ -239,14 +237,10 @@ impl MemberNames {
 }
 
 /// The names a type's generated API takes; see [`member_names`].
-fn generated_names(
-    members: &[Member],
-    is_abstract: bool,
-    dictionary: bool,
-) -> &'static [&'static str] {
+fn generated_names(members: &[Member], dictionary: bool) -> &'static [&'static str] {
     if dictionary {
         &["new", "builder", "build"]
-    } else if !is_abstract && members.iter().any(|m| matches!(m, Member::Constructor(_))) {
+    } else if members.iter().any(|m| matches!(m, Member::Constructor(_))) {
         &["new"]
     } else {
         &[]
@@ -364,12 +358,8 @@ impl<'a> ClassConfig<'a> {
             extends,
             module,
             js_namespace: Vec::new(),
-            is_abstract: decl.is_abstract,
             runtime_class: true,
-            member_names: member_names(
-                &members,
-                generated_names(&members, decl.is_abstract, false),
-            ),
+            member_names: member_names(&members, generated_names(&members, false)),
             members,
             type_params: decl.type_params.clone(),
             cgctx,
@@ -400,9 +390,8 @@ impl<'a> ClassConfig<'a> {
             extends,
             module,
             js_namespace: Vec::new(),
-            is_abstract: false,
             runtime_class: false,
-            member_names: member_names(&members, generated_names(&members, false, dictionary)),
+            member_names: member_names(&members, generated_names(&members, dictionary)),
             members,
             type_params: decl.type_params.clone(),
             cgctx,
@@ -423,44 +412,12 @@ impl<'a> ClassConfig<'a> {
             extends: self.extends.clone(),
             module: self.module.clone(),
             js_namespace: self.js_namespace.clone(),
-            is_abstract: self.is_abstract,
             runtime_class: self.runtime_class,
             members,
             member_names: self.member_names.clone(),
             type_params: self.type_params.clone(),
             cgctx: self.cgctx,
             scope: self.scope,
-        }
-    }
-
-    /// Build a `ClassConfig` from a [`DiscriminatedUnionDecl`]. Members
-    /// are the merged shape — used for the extern block (one getter /
-    /// setter set covering every property across branches).
-    pub(crate) fn from_discriminated_union(
-        decl: &ts_gen_model::ir::DiscriminatedUnionDecl,
-        ctx: &ModuleContext,
-        cgctx: Option<&'a CodegenContext>,
-        _enclosing_scope: ScopeId,
-    ) -> Self {
-        let scope = decl.body_scope;
-        let module = match ctx {
-            ModuleContext::Module(m) => Some(m.clone()),
-            ModuleContext::Global => None,
-        };
-        let members = decl.members.clone();
-        ClassConfig {
-            rust_name: decl.name.clone(),
-            js_name: decl.js_name.clone(),
-            extends: vec![quote! { Object }],
-            module,
-            js_namespace: Vec::new(),
-            is_abstract: false,
-            runtime_class: false,
-            member_names: member_names(&members, generated_names(&members, false, true)),
-            members,
-            type_params: decl.type_params.clone(),
-            cgctx,
-            scope,
         }
     }
 
@@ -1975,7 +1932,7 @@ pub(crate) fn generate_extern_block(config: &ClassConfig) -> TokenStream {
 
     for member in &config.members {
         match member {
-            Member::Constructor(ctor) if !config.is_abstract => {
+            Member::Constructor(ctor) => {
                 constructor_overloads.push(ctor);
             }
             Member::Method(m) => {
@@ -2008,7 +1965,7 @@ pub(crate) fn generate_extern_block(config: &ClassConfig) -> TokenStream {
     let module = config.from_module();
     for member in &config.members {
         match member {
-            Member::Constructor(_) if !config.is_abstract => {
+            Member::Constructor(_) => {
                 if expanded_constructors {
                     continue;
                 }
@@ -2135,10 +2092,7 @@ pub(crate) fn generate_extern_block(config: &ClassConfig) -> TokenStream {
                 names.unreserve(&config.setter_name(MemberKind::StaticProperty, &s.js_name));
                 items.extend(generate_static_setter(config, s, &mut names));
             }
-            Member::IndexSignature(_) | Member::Constructor(_) => {
-                // IndexSignature: not yet supported in codegen
-                // Constructor on abstract class: skip
-            }
+            Member::IndexSignature(_) => unreachable!("not in a model built from the IR"),
         }
     }
 
@@ -2926,7 +2880,7 @@ fn generate_getter(
     let rust_name = names.declare(&candidate, Suffix::Snake);
     let rust_ident = super::typemap::make_ident(&rust_name);
 
-    let lowered_ty = read_type(&getter.type_ref, getter.optional);
+    let lowered_ty = getter.type_ref.clone();
     let form = super::ir_callables::Form::Get;
     let site = ir_site(config, form);
     let lowered_ty = match config
@@ -3179,7 +3133,7 @@ fn generate_static_getter(
     let rust_name = names.declare(&candidate, Suffix::Snake);
     let rust_ident = super::typemap::make_ident(&rust_name);
 
-    let lowered_ty = read_type(&getter.type_ref, getter.optional);
+    let lowered_ty = getter.type_ref.clone();
     let form = super::ir_callables::Form::StaticGet;
     let site = ir_site(config, form);
     let lowered_ty = match config
@@ -3316,17 +3270,6 @@ fn generate_static_setter(
 
 // ─── Helpers ─────────────────────────────────────────────────────────
 
-/// A property's type as read: an optional property may be absent, so its
-/// read admits `undefined` whatever its type says.
-fn read_type(ty: &TypeRef, optional: bool) -> TypeRef {
-    if optional {
-        ty.clone()
-            .with_empties(ts_gen_model::ir::Nullability::Undefined)
-    } else {
-        ty.clone()
-    }
-}
-
 /// Convert concrete params to `fn` parameter token stream.
 /// Classification over the interface's own and inherited members: an
 /// interface declaring nothing of its own but extending dictionaries
@@ -3384,15 +3327,8 @@ fn inherited_members(
             // `extends` inherits instance members only. A class parent's
             // constructor and statics belong to its own JS global, and
             // re-declared on the child they would call the child's name.
-            members.retain(|m| {
-                matches!(
-                    m,
-                    Member::Getter(_)
-                        | Member::Setter(_)
-                        | Member::Method(_)
-                        | Member::IndexSignature(_)
-                )
-            });
+            members
+                .retain(|m| matches!(m, Member::Getter(_) | Member::Setter(_) | Member::Method(_)));
             extend_missing(&mut out.beyond_first, members);
         }
     }

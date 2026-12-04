@@ -388,7 +388,7 @@ pub fn collect_type_params(
                 collect_type_params(m, cgctx, scope, out);
             }
         }
-        TypeRef::Intersection(members) | TypeRef::Tuple(members) => {
+        TypeRef::Tuple(members) => {
             for m in members {
                 collect_type_params(m, cgctx, scope, out);
             }
@@ -422,6 +422,7 @@ pub fn collect_type_params(
         | TypeRef::Never
         | TypeRef::KeyOf(_)
         | TypeRef::IndexedAccess(..)
+        | TypeRef::Intersection(_)
         | TypeRef::Mapped(_)
         | TypeRef::ObjectLiteral(_)
         | TypeRef::Unresolved(_) => {}
@@ -474,8 +475,6 @@ pub struct Overload<'a> {
     ///   one drops `catch` and returns `T` or `Promise<T>`. A constructor
     ///   returns the type bare.
     pub throws: &'a Throws,
-    /// Declared `async`: see [`CallableSpec::call_never_throws`].
-    pub async_modifier: bool,
     /// Its doc comment, attached to each signature it expands to.
     pub doc: &'a Option<String>,
 }
@@ -501,12 +500,12 @@ pub struct CallableSpec<'a> {
 }
 
 impl CallableSpec<'_> {
-    /// Whether calling `overload` never throws synchronously. A builtin or
-    /// global callable, or one declared `async`, reports failure by
-    /// rejecting the promise it returns, so its sync `_promise` form needs
-    /// no `catch`. `@throws` on such a callable describes the rejection.
-    fn call_never_throws(&self, overload: &Overload<'_>) -> bool {
-        overload.async_modifier || self.module.is_builtin_or_global()
+    /// Whether a call never throws synchronously. A builtin or global
+    /// callable reports failure by rejecting the promise it returns, so its
+    /// sync `_promise` form needs no `catch`. `@throws` on such a callable
+    /// describes the rejection.
+    fn call_never_throws(&self) -> bool {
+        self.module.is_builtin_or_global()
     }
 }
 
@@ -702,10 +701,8 @@ pub(crate) fn build_signatures(
                 Some(l) => l.arms[0].1.clone(),
                 None => names.declare(&format!("{primary_name}_promise"), Suffix::Snake),
             };
-            let promise_catches = !nothrow
-                && !spec.call_never_throws(&overload)
-                && fallible
-                && spec.kind.allows_try_variant();
+            let promise_catches =
+                !nothrow && !spec.call_never_throws() && fallible && spec.kind.allows_try_variant();
             out.push(FunctionSignature {
                 rust_name: promise_name,
                 js_name: spec.js_name.to_string(),
@@ -892,7 +889,6 @@ fn is_dictionary_type(ty: &TypeRef, cgctx: &CodegenContext<'_>, scope: ScopeId) 
             ts_gen_model::ir::TypeKind::Interface(i) => {
                 i.classification == ts_gen_model::ir::InterfaceClassification::Dictionary
             }
-            ts_gen_model::ir::TypeKind::DiscriminatedUnion(_) => true,
             _ => false,
         })
 }
@@ -1067,14 +1063,6 @@ fn flatten_into(
             out.push(ty.clone());
             true
         }
-
-        // `PropertyKey` fans out like the union it abbreviates.
-        TypeRef::PropertyKey => flatten_into(
-            &TypeRef::union(TypeRef::property_key_members()),
-            cgctx,
-            scope,
-            out,
-        ),
 
         // Everything else is terminal — generic containers are not
         // distributive (`Array<A | B>` and `Record<K, A | B>` are
@@ -1455,12 +1443,12 @@ fn type_snake_name(ty: &TypeRef) -> String {
         TypeRef::Symbol => "symbol".to_string(),
         TypeRef::Void | TypeRef::Undefined => "undefined".to_string(),
         TypeRef::Null => "null".to_string(),
-        TypeRef::Any | TypeRef::Unknown => "js_value".to_string(),
+        TypeRef::Any => "js_value".to_string(),
         TypeRef::Object => "object".to_string(),
         TypeRef::ArrayBufferView => "typed_array".to_string(),
         ty if is_buffer(ty) => "buffer".to_string(),
         TypeRef::Union(_) if let Some((core, _)) = ty.split_empties() => type_snake_name(&core),
-        TypeRef::Union(_) | TypeRef::PropertyKey => "js_value".to_string(),
+        TypeRef::Union(_) => "js_value".to_string(),
         // Snake-case every segment of a named reference, so `A.X` is
         // `a_x` like its Rust path `a::X`. Type args don't participate in
         // `_with_` suffixes. A synthesised `Array<T>` / `ReadonlyArray<T>`
@@ -2415,7 +2403,6 @@ mod tests {
                     return_type: ret,
                     body_scope: scope,
                     throws: &Throws::None,
-                    async_modifier: false,
                     doc: &None,
                 }],
             },
@@ -2491,7 +2478,6 @@ mod tests {
                     return_type: &TypeRef::generic("Promise", vec![TypeRef::String]),
                     body_scope: scope,
                     throws,
-                    async_modifier: false,
                     doc: &None,
                 }],
             },
@@ -2571,7 +2557,6 @@ mod tests {
                         return_type: &promise_never,
                         body_scope: scope,
                         throws: &Throws::Never,
-                        async_modifier: false,
                         doc: &None,
                     }],
                 },
@@ -2595,30 +2580,21 @@ mod tests {
         let promise = TypeRef::generic("Promise", vec![TypeRef::String]);
         let type_error = Throws::Type(TypeRef::ident("TypeError"));
         let module = |m: &str| ModuleContext::Module(m.into());
-        for (ctx, async_modifier) in [
-            (ModuleContext::Global, false),
-            (module("node:fs"), false),
-            (module("fs"), false),
-            (module("fs/promises"), false),
-            (module("cloudflare:sockets"), false),
-            (module("bun:sqlite"), false),
-            (module("workerd:x"), false),
-            (module("user-lib"), true),
+        for ctx in [
+            ModuleContext::Global,
+            module("node:fs"),
+            module("fs"),
+            module("fs/promises"),
+            module("cloudflare:sockets"),
+            module("bun:sqlite"),
+            module("workerd:x"),
         ] {
             for kind in [SignatureKind::Function, SignatureKind::Method] {
                 for throws in [&Throws::None, &type_error] {
-                    let sigs = expand_fallible_in(
-                        &ctx,
-                        async_modifier,
-                        "op",
-                        &[],
-                        &promise,
-                        kind,
-                        throws,
-                        &mut no_used(),
-                    );
+                    let sigs =
+                        expand_fallible_in(&ctx, "op", &[], &promise, kind, throws, &mut no_used());
                     assert_eq!(sigs[1].rust_name, "op_promise");
-                    assert!(!sigs[1].catch, "{ctx:?} {async_modifier}");
+                    assert!(!sigs[1].catch, "{ctx:?}");
                     assert_eq!(sigs[1].error_type, None);
                     // `@throws` on an async callable types the rejection,
                     // which the `async fn` form keeps carrying.
@@ -2644,7 +2620,6 @@ mod tests {
         ] {
             let sigs = expand_fallible_in(
                 &module(name),
-                false,
                 "op",
                 &[],
                 &promise,
@@ -2799,7 +2774,6 @@ mod tests {
                     return_type: ret,
                     body_scope: scope,
                     throws,
-                    async_modifier: false,
                     doc,
                 }],
             },
@@ -2819,15 +2793,12 @@ mod tests {
         used: &mut LocalScope,
     ) -> Vec<FunctionSignature> {
         let user = ModuleContext::Module("user-lib".into());
-        expand_fallible_in(&user, false, js, params, ret, kind, throws, used)
+        expand_fallible_in(&user, js, params, ret, kind, throws, used)
     }
 
-    /// Like [`expand_fallible`], for a callable in `module`, declared
-    /// `async` or not.
-    #[allow(clippy::too_many_arguments)]
+    /// Like [`expand_fallible`], for a callable in `module`.
     fn expand_fallible_in(
         module: &ModuleContext,
-        async_modifier: bool,
         js: &str,
         params: &[Param],
         ret: &TypeRef,
@@ -2849,7 +2820,6 @@ mod tests {
                     return_type: ret,
                     body_scope: scope,
                     throws,
-                    async_modifier,
                     doc: &None,
                 }],
             },
@@ -2876,7 +2846,6 @@ mod tests {
                 return_type: ret,
                 body_scope: scope,
                 throws: &Throws::None,
-                async_modifier: false,
                 doc,
             })
             .collect();
@@ -3171,7 +3140,6 @@ mod tests {
                         return_type: &promise,
                         body_scope: outer,
                         throws: &Throws::None,
-                        async_modifier: false,
                         doc: &None,
                     },
                     Overload {
@@ -3179,7 +3147,6 @@ mod tests {
                         return_type: &TypeRef::Number,
                         body_scope: inner,
                         throws: &Throws::None,
-                        async_modifier: false,
                         doc: &None,
                     },
                 ],
@@ -3748,7 +3715,6 @@ mod tests {
             return_type,
             body_scope: scope,
             throws: &Throws::None,
-            async_modifier: false,
             doc: &None,
         };
         let sigs = build(

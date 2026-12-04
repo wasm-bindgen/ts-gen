@@ -402,16 +402,21 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
         TypeRef::Boolean => buf.push_str("bool"),
         TypeRef::Number => buf.push_str("num"),
         TypeRef::BigInt => buf.push_str("bigint"),
-        TypeRef::String | TypeRef::Template { .. } => buf.push_str("str"),
+        TypeRef::String => buf.push_str("str"),
         TypeRef::Void => buf.push_str("void"),
         TypeRef::Undefined => buf.push_str("undef"),
         TypeRef::Null => buf.push_str("null"),
-        TypeRef::Any => buf.push_str("any"),
-        TypeRef::Unknown => buf.push_str("unknown"),
+        TypeRef::Any
+        | TypeRef::Unknown
+        | TypeRef::PropertyKey
+        | TypeRef::Intersection(_)
+        | TypeRef::Mapped(_)
+        | TypeRef::Template { .. }
+        | TypeRef::ObjectLiteral(_)
+        | TypeRef::Unresolved(_) => buf.push_str("any"),
         TypeRef::Object => buf.push_str("Object"),
         TypeRef::Symbol => buf.push_str("Symbol"),
         TypeRef::ArrayBufferView => buf.push_str("ArrayBufferView"),
-        TypeRef::PropertyKey => buf.push_str("PropertyKey"),
         TypeRef::TypedSlice(e, _) => write!(buf, "slice:{}", e.typed_array()).unwrap(),
         TypeRef::AbiScalar(s) => buf.push_str(s.as_str()),
         TypeRef::StringLiteral(s) => write!(buf, "lit:{s:?}").unwrap(),
@@ -442,16 +447,6 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
             }
             buf.push('>');
         }
-        TypeRef::Intersection(parts) => {
-            buf.push_str("Intersection<");
-            for (i, p) in parts.iter().enumerate() {
-                if i > 0 {
-                    buf.push('&');
-                }
-                write_type_ref_key(buf, p);
-            }
-            buf.push('>');
-        }
         TypeRef::Reference {
             segments,
             generic_args,
@@ -479,16 +474,8 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
             buf.push_str(")->");
             write_type_ref_key(buf, &sig.return_type);
         }
-        TypeRef::Unresolved(s) => {
-            buf.push('?');
-            buf.push_str(s);
-        }
         // Unevaluated constructs erase, so their spelling is their key.
-        TypeRef::Never
-        | TypeRef::KeyOf(_)
-        | TypeRef::IndexedAccess(..)
-        | TypeRef::Mapped(_)
-        | TypeRef::ObjectLiteral(_) => {
+        TypeRef::Never | TypeRef::KeyOf(_) | TypeRef::IndexedAccess(..) => {
             buf.push('?');
             buf.push_str(&ty.format_ts());
         }
@@ -538,7 +525,6 @@ fn qualify_references(
         },
         ir::TypeRef::Array(inner) => ir::TypeRef::Array(Box::new(q(inner)?)),
         ir::TypeRef::Union(u) => ir::TypeRef::union(all(u.members())?),
-        ir::TypeRef::Intersection(items) => ir::TypeRef::Intersection(all(items)?),
         ir::TypeRef::Tuple(items) => ir::TypeRef::Tuple(all(items)?),
         ir::TypeRef::Function(sig) => ir::TypeRef::Function(ir::FunctionSig {
             params: sig
@@ -754,7 +740,7 @@ impl<'a> CodegenContext<'a> {
         alias: &ir::TypeAliasDecl,
         from_module: &ModuleContext,
     ) -> Option<AliasParams> {
-        if alias.type_params.is_empty() || alias.from_module.is_some() {
+        if alias.type_params.is_empty() {
             return None;
         }
         if let Some(params) = self.alias_params.borrow().get(&alias.body_scope) {
@@ -845,9 +831,9 @@ impl<'a> CodegenContext<'a> {
         Some(out)
     }
 
-    /// The type parameters of the local generic class, interface or
-    /// discriminated union `id`, which its `pub type` declares with
-    /// defaults, and the scope they bind in.
+    /// The type parameters of the local generic class or interface `id`,
+    /// which its `pub type` declares with defaults, and the scope they
+    /// bind in.
     fn declared_params(&self, id: TypeId) -> Option<(&'a [ir::TypeParam], ScopeId)> {
         if !self.local_type_ids.contains(&id) {
             return None;
@@ -855,7 +841,6 @@ impl<'a> CodegenContext<'a> {
         let (type_params, scope) = match &self.gctx.get_type(id).kind {
             TypeKind::Class(c) => (c.type_params.as_slice(), c.body_scope),
             TypeKind::Interface(i) => (i.type_params.as_slice(), i.body_scope),
-            TypeKind::DiscriminatedUnion(d) => (d.type_params.as_slice(), d.body_scope),
             _ => return None,
         };
         (!type_params.is_empty()).then_some((type_params, scope))
@@ -912,8 +897,8 @@ impl<'a> CodegenContext<'a> {
         Some(default)
     }
 
-    /// `args` of a reference to the local generic class, interface or
-    /// discriminated union `id`, without the trailing ones its `pub type`
+    /// `args` of a reference to the local generic class or interface
+    /// `id`, without the trailing ones its `pub type`
     /// declaration defaults to (see [`type_param_default_tokens`]):
     /// `Request<JsValue, JsValue>` is `Request`, and `Foo<JsString,
     /// JsValue>` with `B = JsValue` is `Foo<JsString>`. A default naming an
@@ -941,7 +926,7 @@ impl<'a> CodegenContext<'a> {
     }
 
     /// Generic hoisting for a parameter of type `ty`, used in `scope`: a
-    /// local generic class, interface or discriminated union whose
+    /// local generic class or interface whose
     /// arguments, as written or defaulted, include the top type
     /// `JsValue` (`unknown`, `any`, an erased union) takes a fresh type
     /// parameter there instead, so any instantiation passes without an
@@ -974,7 +959,6 @@ impl<'a> CodegenContext<'a> {
         // the defaults (`f(&Options::new())` needs no annotation).
         let built = match &self.gctx.get_type(id).kind {
             TypeKind::Interface(i) => i.classification == ir::InterfaceClassification::Dictionary,
-            TypeKind::DiscriminatedUnion(_) => true,
             _ => false,
         };
         if built {
@@ -1342,12 +1326,10 @@ impl<'a> CodegenContext<'a> {
     pub(crate) fn name_synthesised_union(&self, union: &TypeRef, scope: ScopeId, name: &str) {
         let read = resolve_union_aliases(union, Some(self), scope);
         let core = read.split_empties().map_or(read, |(core, _)| core);
-        let members = match &core {
-            TypeRef::Union(u) => u.members().to_vec(),
-            TypeRef::PropertyKey => TypeRef::property_key_members(),
-            _ => return,
+        let TypeRef::Union(u) = &core else {
+            return;
         };
-        let key: Vec<String> = members.iter().map(format_type_ref_key).collect();
+        let key: Vec<String> = u.members().iter().map(format_type_ref_key).collect();
         self.name_ir_enum(key, scope, name);
     }
 
@@ -1475,15 +1457,6 @@ impl<'a> CodegenContext<'a> {
         quote! { #(#stmts)* }
     }
 
-    /// Resolve an external type through the external map.
-    pub fn resolve_external(
-        &self,
-        type_name: &str,
-        from_module: &str,
-    ) -> Option<ts_gen_model::external_map::RustPath> {
-        self.gctx.external_map.resolve(type_name, from_module)
-    }
-
     /// Resolve a named type through the scope chain, chasing the full alias chain
     /// until a non-alias terminal type is reached.
     ///
@@ -1538,7 +1511,7 @@ impl<'a> CodegenContext<'a> {
             }
             TypeRef::Array(t) => alike(t),
             TypeRef::Union(u) => u.members().iter().all(alike),
-            TypeRef::Intersection(ts) | TypeRef::Tuple(ts) => ts.iter().all(alike),
+            TypeRef::Tuple(ts) => ts.iter().all(alike),
             TypeRef::Function(sig) => {
                 sig.params.iter().all(|p| alike(&p.type_ref)) && alike(&sig.return_type)
             }
@@ -1564,6 +1537,7 @@ impl<'a> CodegenContext<'a> {
             | TypeRef::Never
             | TypeRef::KeyOf(_)
             | TypeRef::IndexedAccess(..)
+            | TypeRef::Intersection(_)
             | TypeRef::Mapped(_)
             | TypeRef::ObjectLiteral(_)
             | TypeRef::Unresolved(_) => true,
@@ -1670,7 +1644,7 @@ impl<'a> CodegenContext<'a> {
     }
 
     fn compute_union_alias(&self, alias: &ir::TypeAliasDecl) -> Option<UnionAlias> {
-        if !alias.type_params.is_empty() || alias.from_module.is_some() {
+        if !alias.type_params.is_empty() {
             return None;
         }
         self.compute_union(&alias.target, alias.body_scope, &alias.name)
@@ -1922,7 +1896,7 @@ impl<'a> CodegenContext<'a> {
             }
             ir::TypeRef::Array(inner) => vec![&**inner],
             ir::TypeRef::Union(u) => u.members().iter().collect(),
-            ir::TypeRef::Intersection(items) | ir::TypeRef::Tuple(items) => items.iter().collect(),
+            ir::TypeRef::Tuple(items) => items.iter().collect(),
             ir::TypeRef::Function(sig) => sig
                 .params
                 .iter()
@@ -2130,10 +2104,11 @@ impl<'a> CodegenContext<'a> {
         let name = match &decl.kind {
             ir::TypeKind::Class(c) => &c.name,
             ir::TypeKind::Interface(i) => &i.name,
-            ir::TypeKind::DiscriminatedUnion(d) => &d.name,
             ir::TypeKind::StringEnum(e) => &e.name,
             ir::TypeKind::NumericEnum(e) => &e.name,
-            ir::TypeKind::TsEnum(e) => &e.name,
+            ir::TypeKind::DiscriminatedUnion(_) | ir::TypeKind::TsEnum(_) => {
+                unreachable!("not in a model built from the IR")
+            }
             ir::TypeKind::TypeAlias(a) => &a.name,
             ir::TypeKind::Namespace(ns) => {
                 let mut path = mod_path.to_vec();
@@ -2249,17 +2224,6 @@ pub fn to_syn_type(
     scope: ScopeId,
     from_module: &ModuleContext,
 ) -> TokenStream {
-    // `PropertyKey` lowers as the union it abbreviates.
-    if matches!(ty, TypeRef::PropertyKey) {
-        return to_syn_type(
-            &TypeRef::union(TypeRef::property_key_members()),
-            pos,
-            ctx,
-            scope,
-            from_module,
-        );
-    }
-
     // When inner, intercept primitives and nullable early to use JS wrapper forms
     if pos.inner {
         match ty {
@@ -2320,7 +2284,7 @@ pub fn to_syn_type(
         // === Primitives (outer position only reaches here) ===
         TypeRef::Boolean => quote! { bool },
         TypeRef::Number => quote! { f64 },
-        TypeRef::String | TypeRef::Template { .. } => {
+        TypeRef::String => {
             if borrow {
                 quote! { &str }
             } else {
@@ -2331,8 +2295,14 @@ pub fn to_syn_type(
         TypeRef::Void => quote! { () },
         TypeRef::Undefined => maybe_ref(quote! { Undefined }, borrow),
         TypeRef::Null => maybe_ref(quote! { Null }, borrow),
-        TypeRef::Any => maybe_ref(quote! { JsValue }, borrow),
-        TypeRef::Unknown => maybe_ref(quote! { JsValue }, borrow),
+        TypeRef::Any
+        | TypeRef::Unknown
+        | TypeRef::PropertyKey
+        | TypeRef::Intersection(_)
+        | TypeRef::Mapped(_)
+        | TypeRef::Template { .. }
+        | TypeRef::ObjectLiteral(_)
+        | TypeRef::Unresolved(_) => maybe_ref(quote! { JsValue }, borrow),
         TypeRef::Object => maybe_ref(quote! { Object }, borrow),
         TypeRef::Symbol => maybe_ref(quote! { Symbol }, borrow),
         // Always by value; wasm-bindgen converts the JS number.
@@ -2363,7 +2333,6 @@ pub fn to_syn_type(
                 quote! { Uint8Array }
             }
         }
-        TypeRef::PropertyKey => unreachable!("desugared at the top of `to_syn_type`"),
         TypeRef::TypedSlice(elem, _) => {
             if pos.inner {
                 let ident = make_ident(elem.typed_array());
@@ -2462,32 +2431,6 @@ pub fn to_syn_type(
                     "union `{}` has no common supertype, erased to JsValue",
                     ty.format_ts(),
                 ));
-            }
-            maybe_ref(quote! { JsValue }, borrow)
-        }
-        TypeRef::Intersection(members) => {
-            if let Some(bound) = crate::subtyping::glb_intersection(members, ctx, scope) {
-                return to_syn_type(&bound, pos, ctx, scope, from_module);
-            }
-            // The IR reads the first member that names a declared type.
-            let first = members.iter().find(|m| match (m, ctx) {
-                (TypeRef::Reference { segments, .. }, Some(c)) => {
-                    c.gctx.resolve_path(scope, &segments.join(".")).is_some()
-                }
-                _ => false,
-            });
-            if let Some(c) = ctx {
-                c.warn(format!(
-                    "intersection `{}` has no member that subtypes the others, {}",
-                    ty.format_ts(),
-                    match first {
-                        Some(m) => format!("typed as its first member `{}`", m.format_ts()),
-                        None => "erased to JsValue".to_string(),
-                    },
-                ));
-            }
-            if let Some(m) = first {
-                return to_syn_type(m, pos, ctx, scope, from_module);
             }
             maybe_ref(quote! { JsValue }, borrow)
         }
@@ -2685,19 +2628,10 @@ pub fn to_syn_type(
         }
 
         // === Fallback ===
-        TypeRef::Unresolved(desc) => {
-            if let Some(cgctx) = ctx {
-                cgctx.warn(format!("unresolved type `{desc}`, falling back to JsValue"));
-            }
-            maybe_ref(quote! { JsValue }, borrow)
-        }
         // `never` has no value to lower; the rest reach codegen only when
         // `parse::eval` could not evaluate them.
         TypeRef::Never => maybe_ref(quote! { JsValue }, borrow),
-        TypeRef::KeyOf(_)
-        | TypeRef::IndexedAccess(..)
-        | TypeRef::Mapped(_)
-        | TypeRef::ObjectLiteral(_) => {
+        TypeRef::KeyOf(_) | TypeRef::IndexedAccess(..) => {
             if let Some(cgctx) = ctx {
                 cgctx.warn(format!(
                     "unevaluated type `{}`, falling back to JsValue",
@@ -3122,7 +3056,6 @@ fn declared_arity(kind: &TypeKind) -> Option<usize> {
     match kind {
         TypeKind::Class(c) => Some(c.type_params.len()),
         TypeKind::Interface(i) => Some(i.type_params.len()),
-        TypeKind::DiscriminatedUnion(d) => Some(d.type_params.len()),
         TypeKind::TypeAlias(a) => Some(a.type_params.len()),
         _ => None,
     }
@@ -3984,10 +3917,10 @@ fn synthesised_read(
     Some(read_carrier(inner, n, CodegenContext::generic_mono(ctx)))
 }
 
-/// Whether `ty` is `any` or `unknown`, through aliases.
+/// Whether `ty` is `any`, through aliases.
 fn is_top_type(ty: &TypeRef, ctx: Option<&CodegenContext<'_>>, scope: ScopeId) -> bool {
     match ty {
-        TypeRef::Any | TypeRef::Unknown => true,
+        TypeRef::Any => true,
         TypeRef::Reference { .. } if let Some(name) = alias_path(ty) => ctx
             .and_then(|c| c.resolve_alias(&name, scope))
             .is_some_and(|(target, alias_scope)| is_top_type(&target, ctx, alias_scope)),
@@ -4156,13 +4089,8 @@ fn maybe_synthesise_return_union(
     from_module: &ModuleContext,
     anchor: ReturnAnchor<'_>,
 ) -> Option<TokenStream> {
-    let property_key_members;
     let members = match ty {
         TypeRef::Union(u) if u.nullability().is_none() => u.members(),
-        TypeRef::PropertyKey => {
-            property_key_members = TypeRef::property_key_members();
-            &property_key_members
-        }
         _ => return None,
     };
     let cgctx = ctx?;
@@ -4361,7 +4289,7 @@ fn discriminable_arms(
 }
 
 /// Whether `ty` names a declaration emitted as a shape, through any
-/// aliases: an interface or discriminated union this crate declares, which
+/// aliases: an interface this crate declares, which
 /// has no runtime class and is checked with `JsValue::is_object`.
 fn is_shape_ref(ty: &TypeRef, scope: ScopeId, cgctx: &CodegenContext<'_>) -> bool {
     let TypeRef::Reference { segments, .. } = ty else {
@@ -4381,7 +4309,7 @@ fn is_shape_ref(ty: &TypeRef, scope: ScopeId, cgctx: &CodegenContext<'_>) -> boo
         return false;
     }
     match &cgctx.gctx.get_type(id).kind {
-        TypeKind::Interface(_) | TypeKind::DiscriminatedUnion(_) => true,
+        TypeKind::Interface(_) => true,
         TypeKind::TypeAlias(_) if segments.len() == 1 => cgctx
             .resolve_alias(&segments[0], scope)
             .is_some_and(|(target, scope)| is_shape_ref(&target, scope, cgctx)),
@@ -4919,8 +4847,6 @@ mod tests {
         assert_eq!(ret_type(&ty), "Option < String >");
         // The top type stays bare under any empties.
         let ty = TypeRef::Any.with_empties(Nullability::Null);
-        assert_eq!(ret_type(&ty), "JsValue");
-        let ty = TypeRef::Unknown.with_empties(Nullability::Both);
         assert_eq!(ret_type(&ty), "JsValue");
     }
 
@@ -6306,54 +6232,8 @@ mod tests {
     }
 
     #[test]
-    fn an_unrelated_intersection_is_its_first_declared_member() {
-        let src = "declare class Foo {} declare class Bar {}";
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
-        let scope = *module.file_scopes.first().expect("file scope");
-        let ctx = CodegenContext::from_module_full(&module, &gctx, &GenerateOptions::new(), None)
-            .unwrap();
-        let render = |members: Vec<TypeRef>| {
-            to_syn_type(
-                &TypeRef::Intersection(members),
-                TypePosition::ARGUMENT,
-                Some(&ctx),
-                scope,
-                &ModuleContext::Global,
-            )
-            .to_string()
-        };
-        let record = TypeRef::Reference {
-            segments: vec!["Record".into()],
-            generic_args: vec![TypeRef::String, TypeRef::Unknown],
-        };
-        assert_eq!(
-            [
-                render(vec![TypeRef::ident("Foo"), TypeRef::ident("Bar")]),
-                render(vec![record, TypeRef::ident("Bar")]),
-                render(vec![TypeRef::String, TypeRef::Number]),
-            ],
-            ["& Foo", "& Bar", "& JsValue"]
-        );
-        let warnings = ctx.take_diagnostics().render(false);
-        assert!(
-            warnings.contains("typed as its first member `Foo`"),
-            "{warnings}"
-        );
-        assert!(
-            warnings.contains("typed as its first member `Bar`"),
-            "{warnings}"
-        );
-        assert!(
-            warnings.contains(
-                "`string & number` has no member that subtypes the others, erased to JsValue"
-            ),
-            "{warnings}"
-        );
-    }
-
-    #[test]
     fn absent_getters_keep_their_option_around_js_value() {
-        let src = "declare class Foo {} declare class Bar {} type Anything = unknown;";
+        let src = "declare class Foo {} declare class Bar {}";
         let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
         let scope = *module.file_scopes.first().expect("file scope");
         let anchor = ReturnAnchor {
@@ -6361,7 +6241,6 @@ mod tests {
             kind: ReturnAnchorKind::Getter,
             parent: None,
         };
-        let erased = || TypeRef::Intersection(vec![TypeRef::String, TypeRef::Number]);
         let ctx = CodegenContext::from_module_full(&module, &gctx, &GenerateOptions::new(), None)
             .unwrap();
         let read = |members: Vec<TypeRef>| {
@@ -6374,28 +6253,13 @@ mod tests {
             )
             .to_string()
         };
-        // A read erasing to `JsValue` takes the read carrier whichever
-        // empties it admits; the top type holds both empties in-band and
-        // stays bare.
+        // The top type holds both empties in-band and stays bare.
         assert_eq!(
             [
-                read(vec![erased(), TypeRef::Undefined]),
-                read(vec![erased(), TypeRef::Null, TypeRef::Undefined]),
-                read(vec![erased(), TypeRef::Null]),
                 read(vec![TypeRef::Any, TypeRef::Undefined]),
-                read(vec![TypeRef::Unknown, TypeRef::Null, TypeRef::Undefined]),
-                read(vec![TypeRef::ident("Anything"), TypeRef::Undefined]),
                 read(vec![TypeRef::ident("Foo"), TypeRef::Undefined]),
             ],
-            [
-                "Option < JsValue >",
-                "Option < Nullable < JsValue >>",
-                "Option < JsValue >",
-                "JsValue",
-                "JsValue",
-                "JsValue",
-                "Option < Foo >",
-            ]
+            ["JsValue", "Option < Foo >"]
         );
     }
 

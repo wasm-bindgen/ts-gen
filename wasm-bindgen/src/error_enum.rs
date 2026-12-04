@@ -204,7 +204,6 @@ fn is_bindable(path: &str, resolved: Option<TypeId>, ctx: &CodegenContext<'_>) -
 fn shape_kind(kind: &TypeKind) -> Option<&'static str> {
     match kind {
         TypeKind::Interface(_) => Some("an interface"),
-        TypeKind::DiscriminatedUnion(_) => Some("an object type"),
         _ => None,
     }
 }

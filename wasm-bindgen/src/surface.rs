@@ -631,11 +631,12 @@ fn rename_type(kind: &mut TypeKind, name: &str) {
     let own = match kind {
         TypeKind::Class(c) => &mut c.name,
         TypeKind::Interface(i) => &mut i.name,
-        TypeKind::DiscriminatedUnion(d) => &mut d.name,
         TypeKind::TypeAlias(a) => &mut a.name,
         TypeKind::StringEnum(e) => &mut e.name,
         TypeKind::NumericEnum(e) => &mut e.name,
-        TypeKind::TsEnum(e) => &mut e.name,
+        TypeKind::DiscriminatedUnion(_) | TypeKind::TsEnum(_) => {
+            unreachable!("not in a model built from the IR")
+        }
         TypeKind::Function(_) | TypeKind::Variable(_) | TypeKind::Namespace(_) => return,
     };
     *own = name.to_string();
@@ -659,9 +660,6 @@ fn declaration_refs(decl: &TypeDeclaration, out: &mut Vec<(String, ScopeId)>) {
             if let Some(parent) = &c.extends {
                 walk(&parent.type_ref, parent.scope);
             }
-            for ty in &c.implements {
-                walk(ty, c.body_scope);
-            }
             members(&c.members, &mut walk);
         }
         TypeKind::Interface(i) => {
@@ -670,13 +668,6 @@ fn declaration_refs(decl: &TypeDeclaration, out: &mut Vec<(String, ScopeId)>) {
                 walk(&parent.type_ref, parent.scope);
             }
             members(&i.members, &mut walk);
-        }
-        TypeKind::DiscriminatedUnion(d) => {
-            type_params(&d.type_params, d.body_scope, &mut walk);
-            members(&d.members, &mut walk);
-            for branch in &d.branches {
-                members(branch, &mut walk);
-            }
         }
         TypeKind::TypeAlias(a) => {
             type_params(&a.type_params, a.body_scope, &mut walk);
@@ -691,6 +682,7 @@ fn declaration_refs(decl: &TypeDeclaration, out: &mut Vec<(String, ScopeId)>) {
         }
         TypeKind::StringEnum(_)
         | TypeKind::NumericEnum(_)
+        | TypeKind::DiscriminatedUnion(_)
         | TypeKind::TsEnum(_)
         | TypeKind::Namespace(_) => {}
     }
@@ -733,10 +725,7 @@ fn members(members: &[Member], walk: &mut impl FnMut(&TypeRef, ScopeId)) {
             Member::Setter(s) => walk(&s.type_ref, s.scope),
             Member::StaticGetter(g) => walk(&g.type_ref, g.scope),
             Member::StaticSetter(s) => walk(&s.type_ref, s.scope),
-            Member::IndexSignature(i) => {
-                walk(&i.key_type, i.scope);
-                walk(&i.value_type, i.scope);
-            }
+            Member::IndexSignature(_) => unreachable!("not in a model built from the IR"),
             Member::Constructor(c) => {
                 for p in &c.params {
                     walk(&p.type_ref, c.scope);
@@ -786,7 +775,7 @@ fn type_refs(ty: &TypeRef, scope: ScopeId, out: &mut Vec<(String, ScopeId)>) {
                 type_refs(m, scope, out);
             }
         }
-        TypeRef::Intersection(members) | TypeRef::Tuple(members) => {
+        TypeRef::Tuple(members) => {
             for m in members {
                 type_refs(m, scope, out);
             }
@@ -819,6 +808,7 @@ fn type_refs(ty: &TypeRef, scope: ScopeId, out: &mut Vec<(String, ScopeId)>) {
         | TypeRef::Never
         | TypeRef::KeyOf(_)
         | TypeRef::IndexedAccess(..)
+        | TypeRef::Intersection(_)
         | TypeRef::Mapped(_)
         | TypeRef::ObjectLiteral(_)
         | TypeRef::Unresolved(_) => {}
