@@ -10,6 +10,7 @@
 
 use std::fmt::{self, Write as _};
 
+use crate::gaps;
 use crate::source::Source;
 
 /// A TypeScript type, as written.
@@ -68,7 +69,7 @@ impl Ty {
     }
 
     /// `self` with `arg` for the type parameter `X`.
-    fn subst(&self, arg: &Ty) -> Ty {
+    pub(crate) fn subst(&self, arg: &Ty) -> Ty {
         let s = |t: &Ty| t.subst(arg);
         let list = |ts: &[Ty]| ts.iter().map(s).collect();
         match self {
@@ -156,7 +157,7 @@ pub enum Pos {
     Result,
 }
 
-/// Which stage a text is for: each steps around its own gaps.
+/// Which stage a text is for.
 #[derive(Clone, Copy, PartialEq)]
 pub enum For {
     /// The producer, with `--strict-nullable` or without.
@@ -192,16 +193,49 @@ impl Arms {
         self.values.iter().any(Arms::top_word)
     }
 
-    fn top_word(t: &Ty) -> bool {
+    pub(crate) fn top_word(t: &Ty) -> bool {
         matches!(t, Ty::Word("any" | "unknown"))
     }
 }
 
-struct Alias {
-    name: String,
+pub(crate) struct Alias {
+    pub(crate) name: String,
     generic: bool,
-    body: Ty,
+    pub(crate) body: Ty,
 }
+
+/// A type that holds no other.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Leaf {
+    A,
+    Primitive,
+    /// `any` or `unknown`.
+    Top,
+    Null,
+    Undefined,
+    B,
+    /// The type parameter in scope.
+    Param,
+    Literal,
+    Object,
+    Void,
+    Never,
+}
+
+const LEAVES: [Leaf; 12] = [
+    Leaf::A,
+    Leaf::A,
+    Leaf::Primitive,
+    Leaf::Top,
+    Leaf::Null,
+    Leaf::Undefined,
+    Leaf::B,
+    Leaf::Param,
+    Leaf::Literal,
+    Leaf::Object,
+    Leaf::Void,
+    Leaf::Never,
+];
 
 struct Prop {
     name: String,
@@ -249,42 +283,36 @@ pub struct Dts<'s, 'a> {
     pub target: For,
     /// Finished declarations, each after the aliases it names.
     items: Vec<String>,
-    aliases: Vec<Alias>,
+    pub(crate) aliases: Vec<Alias>,
     /// The classes and interfaces declared so far, and whether each takes
     /// an argument.
     classes: Vec<(String, bool)>,
     /// The dictionaries declared so far, the base one first, which
     /// `Partial` and an indexed access read.
     dicts: Vec<Dict>,
-    /// Inside the parameters of a member declared more than once, where
-    /// no alias of a function type is named (the README's gaps).
-    overloaded: bool,
-    /// Inside the argument of `NonNullable` or `Exclude`, where no alias
-    /// is named (the README's gaps).
-    excluding: bool,
+    /// Inside the parameters of a member declared more than once.
+    pub(crate) overloaded: bool,
+    /// Inside the argument of `NonNullable` or `Exclude`.
+    pub(crate) excluding: bool,
     /// Writing a function type's parameters, or an optional method's.
-    function: bool,
-    /// Inside a tuple, where for Rust no alias is named and nothing is
-    /// `any`, `unknown`, a function type or a literal union (the
-    /// README's gaps).
-    tuple: bool,
+    pub(crate) function: bool,
+    /// Inside a tuple.
+    pub(crate) tuple: bool,
     /// How many types the one being written is inside: an alias's body
-    /// counts as one. For Rust a literal union is inside none (the
-    /// README's gaps).
-    inside: u32,
-    /// Inside a function type that is inside another type, where for
-    /// Rust no utility type is written (the README's gaps).
-    nested: bool,
+    /// counts as one.
+    pub(crate) inside: u32,
+    /// Inside a function type that is inside another type.
+    pub(crate) nested: bool,
     /// The `BASE` declarations a type names.
     base: [bool; BASE.len()],
     /// The type parameter in scope.
-    tparam: Option<&'static str>,
+    pub(crate) tparam: Option<&'static str>,
     /// The namespace being written, which qualifies its declarations.
-    namespace: Option<String>,
+    pub(crate) namespace: Option<String>,
     /// Whether the text has a utility type, and whether it has a
-    /// namespace: it has one or the other (the README's gaps).
-    evaluated: bool,
-    namespaced: bool,
+    /// namespace.
+    pub(crate) evaluated: bool,
+    pub(crate) namespaced: bool,
     depth: u32,
     next: u32,
 }
@@ -350,11 +378,9 @@ impl<'s, 'a> Dts<'s, 'a> {
         format!("{prefix}{}", self.next)
     }
 
-    /// A function's name, a member's or a variable's. It doesn't end in
-    /// a digit, as an overload the producer renames does (the README's
-    /// gaps).
+    /// A function's name, a member's or a variable's.
     fn member(&mut self, prefix: &str) -> String {
-        self.fresh(prefix) + "x"
+        gaps::member_name(self.fresh(prefix))
     }
 
     fn base(&mut self, name: &str) -> String {
@@ -400,37 +426,21 @@ impl<'s, 'a> Dts<'s, 'a> {
                 let name = *self.src.pick(&["Record", "Map"]);
                 Ty::Ref(name.into(), vec![Ty::Word("string"), self.ty(Pos::Value)])
             }
-            // For Rust, not in a tuple (the README's gaps).
-            13 if !(self.target == For::Rust && self.tuple) => self.function(),
+            13 if !gaps::no_function(self) => self.function(),
             14 => self.class(),
             15 | 16 => self.alias(),
-            17 if !self.namespaced && !(self.target == For::Rust && self.nested) => self.utility(),
+            17 if !gaps::no_utility(self) => self.utility(),
             18 => {
                 let d = self.dict();
                 let props = &self.dicts[d].props;
                 let key = props[self.src.below(props.len())].name.clone();
                 let t = Ty::Index(Box::new(Ty::named(&self.dicts[d].name)), key);
-                // For Rust, not an optional `any` or `unknown`, not a
-                // literal union, and in a tuple not what a tuple doesn't
-                // hold (the README's gaps).
-                let arms = self.arms(&t);
-                let gap = arms.top() && (arms.null || arms.undefined)
-                    || arms.values.iter().any(|t| matches!(t, Ty::Lit(_)))
-                    || self.tuple
-                        && self.any(&t, &|t| matches!(t, Ty::Fn(..)) || Arms::top_word(t));
-                match self.target == For::Rust && gap {
+                match gaps::index_unread(self, &t) {
                     true => Ty::named("A"),
                     false => t,
                 }
             }
-            // For Rust, only where a member's own type is written, and
-            // not in an overload or under a type parameter (the README's
-            // gaps).
-            _ if self.target == For::Rust
-                && (self.inside > 0 || self.overloaded || self.tparam.is_some()) =>
-            {
-                self.leaf(pos)
-            }
+            _ if gaps::no_literals(self) => self.leaf(pos),
             _ => self.literals(),
         };
         self.inside -= around;
@@ -439,28 +449,23 @@ impl<'s, 'a> Dts<'s, 'a> {
     }
 
     fn leaf(&mut self, pos: Pos) -> Ty {
-        let kind = self.src.below(12);
-        // For Rust, not an empty or a literal alone, not `any` or
-        // `unknown` in a tuple, and not `object` in an overload (the
-        // README's gaps).
-        let gap =
-            matches!(kind, 4 | 5 | 8) || kind == 3 && self.tuple || kind == 9 && self.overloaded;
-        if self.target == For::Rust && gap {
+        let leaf = LEAVES[self.src.below(LEAVES.len())];
+        if gaps::leaf_unread(self, leaf) {
             return Ty::named("A");
         }
-        match kind {
-            0 | 1 => Ty::named("A"),
-            2 => Ty::Word(self.src.pick(PRIMITIVES)),
-            3 => Ty::Word(self.src.pick(&["any", "unknown"])),
-            4 => NULL,
-            5 => UNDEFINED,
-            6 => Ty::named(&self.base("B")),
-            7 => self.tparam.map_or(Ty::named("A"), Ty::Word),
-            8 => Ty::Lit(self.src.pick(LITERALS)),
-            9 => Ty::Word("object"),
-            10 if pos == Pos::Result => Ty::Word("void"),
-            11 if pos == Pos::Result => Ty::Word("never"),
-            _ => Ty::named("A"),
+        match leaf {
+            Leaf::A => Ty::named("A"),
+            Leaf::Primitive => Ty::Word(self.src.pick(PRIMITIVES)),
+            Leaf::Top => Ty::Word(self.src.pick(&["any", "unknown"])),
+            Leaf::Null => NULL,
+            Leaf::Undefined => UNDEFINED,
+            Leaf::B => Ty::named(&self.base("B")),
+            Leaf::Param => self.tparam.map_or(Ty::named("A"), Ty::Word),
+            Leaf::Literal => Ty::Lit(self.src.pick(LITERALS)),
+            Leaf::Object => Ty::Word("object"),
+            Leaf::Void if pos == Pos::Result => Ty::Word("void"),
+            Leaf::Never if pos == Pos::Result => Ty::Word("never"),
+            Leaf::Void | Leaf::Never => Ty::named("A"),
         }
     }
 
@@ -473,16 +478,8 @@ impl<'s, 'a> Dts<'s, 'a> {
             2 => &[NULL, UNDEFINED],
             _ => &[UNDEFINED, NULL],
         };
-        // For Rust, no empty beside `any`, `unknown`, `never` or a
-        // literal, and none in an overload's parameter (the README's
-        // gaps).
-        if self.target == For::Rust {
-            let arms = self.arms(&inner);
-            let literal = arms.values.iter().any(|t| matches!(t, Ty::Lit(_)));
-            let alone = arms.values.is_empty() || arms.top() || literal;
-            if alone || self.overloaded {
-                return inner;
-            }
+        if gaps::takes_no_empty(self, &inner) {
+            return inner;
         }
         if self.src.chance(32) {
             let mut arms = empties.to_vec();
@@ -493,16 +490,14 @@ impl<'s, 'a> Dts<'s, 'a> {
     }
 
     fn literals(&mut self) -> Ty {
-        // For Rust, each cases to an identifier (the README's gaps).
-        let n = LITERALS.len() - 2 * usize::from(self.target == For::Rust);
-        let from = self.src.below(n - 1);
-        let mut arms = vec![Ty::Lit(LITERALS[from]), Ty::Lit(LITERALS[from + 1])];
+        let literals = gaps::cased(self, LITERALS);
+        let from = self.src.below(literals.len() - 1);
+        let mut arms = vec![Ty::Lit(literals[from]), Ty::Lit(literals[from + 1])];
         let empties = self.src.below(4);
-        // For Rust, with no empty (the README's gaps).
-        match empties * usize::from(self.target != For::Rust) {
-            0 => {}
-            1 => arms.push(NULL),
-            2 => arms.push(UNDEFINED),
+        match (gaps::literals_take_no_empty(self), empties) {
+            (true, _) | (_, 0) => {}
+            (_, 1) => arms.push(NULL),
+            (_, 2) => arms.push(UNDEFINED),
             _ => arms.extend([NULL, UNDEFINED]),
         }
         Ty::Union(arms)
@@ -523,14 +518,10 @@ impl<'s, 'a> Dts<'s, 'a> {
         let mut optional = false;
         let mut out = Vec::new();
         for i in 0..self.src.count(3) {
-            // For Rust, a function type's parameters are all required,
-            // and an overload's (the README's gaps).
-            let required = self.target == For::Rust && (self.function || self.overloaded);
+            let required = gaps::required(self);
             optional |= self.src.chance(64) && !required;
             let ty = self.ty(Pos::Value);
-            // For Rust, an overload's parameter has no empty (the README's gaps).
-            let plain = self.target == For::Rust && self.overloaded;
-            let ty = match plain && self.any(&ty, &|t| t.is_empty()) {
+            let ty = match gaps::param_unread(self, &ty) {
                 true => Ty::named("A"),
                 false => ty,
             };
@@ -541,13 +532,7 @@ impl<'s, 'a> Dts<'s, 'a> {
                 ty,
             });
         }
-        // For Rust, no rest after a parameter with both empties, and none
-        // in an overload (the README's gaps).
-        let both = |p: &Param| {
-            let arms = self.arms(&p.ty);
-            arms.null && (arms.undefined || p.optional)
-        };
-        let rest = !(self.target == For::Rust && (self.overloaded || out.iter().any(both)));
+        let rest = !gaps::no_rest(self, &out);
         if self.src.chance(24) && rest {
             out.push(Param {
                 name: "rest".into(),
@@ -566,10 +551,7 @@ impl<'s, 'a> Dts<'s, 'a> {
             0 => (self.base("Holder"), true),
             i => self.classes[i - 1].clone(),
         };
-        // For Rust, a namespace doesn't name its own classes, which it
-        // would by their qualified names (the README's gaps).
-        let ns = self.namespace.as_ref();
-        if self.target == For::Rust && ns.is_some_and(|ns| name.starts_with(&format!("{ns}."))) {
+        if gaps::own_class(self, &name) {
             return Ty::named("A");
         }
         if !generic {
@@ -585,38 +567,18 @@ impl<'s, 'a> Dts<'s, 'a> {
             i if i < n => i,
             _ => self.declare_alias(),
         };
-        // Not under a utility type, for Rust not in a tuple, and an
-        // alias of a function type not in an overload (the README's gaps).
-        let in_tuple = self.target == For::Rust && self.tuple;
-        if self.excluding || in_tuple || self.overloaded && self.function_alias(i) {
+        if gaps::alias_unnamed(self, i) {
             return Ty::named("A");
         }
         let name = self.aliases[i].name.clone();
         if !self.aliases[i].generic {
             return Ty::named(&name);
         }
-        // Not without a value (`null`, `undefined`, `never`), not `any`
-        // or `unknown`, and not with `undefined` (the README's gaps).
         let arg = self.ty(Pos::Value);
-        let arms = self.arms(&arg);
-        // For Rust, with no empty, function type, `any` or `unknown`
-        // either (the README's gaps).
-        let unread = |t: &Ty| {
-            let arms = self.arms(t);
-            arms.null || arms.undefined || arms.top() || matches!(t, Ty::Fn(..))
-        };
-        let unread = self.target == For::Rust && self.any(&arg, &unread);
-        match arms.values.is_empty() || arms.undefined || arms.top() || unread {
+        match gaps::arg_unread(self, &arg) {
             true => Ty::apply(&name, Ty::named("A")),
             false => Ty::apply(&name, arg),
         }
-    }
-
-    /// Whether alias `i` names a function type, itself or through
-    /// another alias or a utility type, which the IR keeps an alias for.
-    fn function_alias(&self, i: usize) -> bool {
-        let arms = self.arms(&self.aliases[i].body);
-        arms.values.iter().any(|t| matches!(t, Ty::Fn(..)))
     }
 
     /// `type T1 = ...;` or `type T1<X> = ...;`, over the aliases before
@@ -626,24 +588,11 @@ impl<'s, 'a> Dts<'s, 'a> {
         self.inside += 1;
         let body = self.scoped(generic.then_some("X"), |g| g.ty(Pos::Value));
         self.inside -= 1;
-        // Not a type an alias is promoted for, and for Rust not one
-        // with an empty (the README's gaps).
-        let arms = self.arms(&body);
-        let both = |t: &Ty| {
-            let arms = self.arms(t);
-            arms.null && arms.undefined
-        };
-        let empty = arms.null || arms.undefined || self.any(&body, &both);
-        // Nor, for Rust, a generic alias's function type.
-        let applied = matches!(&body, Ty::Ref(_, args) if !args.is_empty())
-            && arms.values.iter().any(|t| matches!(t, Ty::Fn(..)));
-        let unread = self.target == For::Rust && (empty || applied);
-        let body = match self.promoted(&body) || unread {
+        let body = match gaps::body_unread(self, &body) {
             true => Ty::named("A"),
             false => body,
         };
-        // A parameter the body doesn't name is left out (the README's gaps).
-        let generic = generic && body.any(|t| *t == Ty::Word("X"));
+        let generic = gaps::keeps_param(generic, &body);
         let name = self.fresh("T");
         let tparams = if generic { "<X>" } else { "" };
         self.items.push(format!("type {name}{tparams} = {body};"));
@@ -653,47 +602,6 @@ impl<'s, 'a> Dts<'s, 'a> {
             body,
         });
         self.aliases.len() - 1
-    }
-
-    /// Whether an alias of `t` is promoted to an interface of its own,
-    /// with no members or with no name: a utility type that leaves a
-    /// class, or a class with an argument that is evaluated.
-    fn promoted(&self, t: &Ty) -> bool {
-        let utility = |name: &str| matches!(name, "NonNullable" | "Exclude" | "Partial");
-        let evaluated = |t: &Ty| match t {
-            Ty::Index(..) => true,
-            Ty::Ref(name, _) => utility(name),
-            _ => false,
-        };
-        let Ty::Ref(name, args) = t else {
-            return false;
-        };
-        match name.as_str() {
-            // Over a `Partial` the alias's interface has the empty name.
-            "NonNullable" | "Exclude" => {
-                let class = |t: &Ty| matches!(t, Ty::Ref(..) | Ty::Word("object"));
-                let partial = |t: &Ty| matches!(t, Ty::Ref(name, _) if name == "Partial");
-                self.arms(t).values.iter().any(class) || self.any(t, &partial)
-            }
-            "Partial" | "Array" | "ReadonlyArray" | "Record" => false,
-            _ => match (self.aliases.iter().find(|a| a.name == *name), args.first()) {
-                (Some(a), Some(arg)) => self.promoted(&a.body.subst(arg)),
-                (Some(a), None) => self.promoted(&a.body),
-                (None, _) => args.iter().any(|t| self.any(t, &evaluated)),
-            },
-        }
-    }
-
-    /// Whether an arm of `t`'s union is an alias with an empty.
-    fn alias_with_empty(&self, t: &Ty) -> bool {
-        match t {
-            Ty::Union(ts) => ts.iter().any(|t| self.alias_with_empty(t)),
-            Ty::Ref(name, _) if self.aliases.iter().any(|a| a.name == *name) => {
-                let arms = self.arms(t);
-                arms.null || arms.undefined
-            }
-            _ => false,
-        }
     }
 
     /// A dictionary's index: the base one, or one this text declares.
@@ -798,7 +706,7 @@ impl<'s, 'a> Dts<'s, 'a> {
             1 => self.class_decl(),
             2 => self.interface_decl(),
             3 => self.var_decl(),
-            4 if !self.evaluated => self.namespace_decl(),
+            4 if !gaps::no_namespace(self) => self.namespace_decl(),
             _ => {
                 self.declare_alias();
                 String::new()
@@ -959,8 +867,7 @@ impl<'s, 'a> Dts<'s, 'a> {
     fn accessors(&mut self) -> String {
         let name = self.member("p");
         let get = self.ty(Pos::Value);
-        // For Rust, no empty beside `any` or `unknown` (the README's gaps).
-        let plain = self.target == For::Rust && self.arms(&get).top();
+        let plain = gaps::setter_takes_no_empty(self, &get);
         let set = match self.src.below(3) {
             0 => get.clone(),
             _ if plain => get.clone(),
@@ -978,9 +885,6 @@ impl<'s, 'a> Dts<'s, 'a> {
 /// writes the type: `_s` through `type S`, `_g` as the argument of
 /// `type G<X> = X`, and `_n`, `_u` and `_b` with `null`, `undefined` and
 /// both.
-///
-/// A member the README's gaps are about isn't written, so what the spec
-/// says of it goes unchecked.
 pub fn siblings(src: &mut Source, target: For) -> String {
     let mut g = Dts::new(src, target);
     let t = g.ty(Pos::Value);
@@ -991,34 +895,10 @@ pub fn siblings(src: &mut Source, target: For) -> String {
         t.clone().or(&[NULL, UNDEFINED]),
     );
     let array = Ty::Array(Box::new(t.clone()));
-    let arms = g.arms(&t);
-    let strict = target == For::Ir { strict: true };
-    let gaps = Gaps {
-        empty: arms.values.is_empty(),
-        literal: arms.literal(),
-        top: arms.top(),
-        never: arms.values.is_empty() && !arms.null && !arms.undefined,
-        undefined: arms.undefined,
-        both: arms.null && arms.undefined,
-        promoted: g.promoted(&t),
-        alias_with_empty: g.alias_with_empty(&t),
-        null_inside: g.any(&t, &|t| *t == NULL),
-        null_out_of_reach: !g.nullish_reaches(&t),
-    };
-    // For Rust, an alias with both empties is declared with one, an
-    // alias of literals makes the union written out a constant per
-    // literal, a `Partial` is a type of its own wherever it's written,
-    // and a promoted alias is declared unknown (the README's gaps).
-    let both = |t: &Ty| {
-        let arms = g.arms(t);
-        arms.null && arms.undefined
-    };
-    let literals = matches!(&t, Ty::Union(ts) if ts.iter().any(|t| matches!(t, Ty::Lit(_))));
-    let partial = |t: &Ty| matches!(t, Ty::Ref(name, _) if name == "Partial");
-    let unread = g.any(&t, &both) || literals || g.any(&t, &partial) || g.promoted(&t);
-    let unread = target == For::Rust && unread;
-    let prop = gaps.readonly(gaps.both);
-    let maybe = gaps.readonly(gaps.both || arms.null && !strict);
+    let written = gaps::Siblings::of(&g, &t);
+    let readonly = |set: bool| if set { "" } else { "readonly " };
+    let prop = readonly(written.set_prop);
+    let maybe = readonly(written.set_maybe);
     let mut members = vec![
         format!("lead(x: {t}, n: number): void;"),
         format!("lead_n(x: {n}, n: number): void;"),
@@ -1034,63 +914,57 @@ pub fn siblings(src: &mut Source, target: For) -> String {
         format!("res_u(): {u};"),
         format!("res_b(): {b};"),
         format!("{prop}prop: {t};"),
-        format!("{}prop_b: {b};", gaps.readonly(true)),
+        format!("{}prop_b: {b};", readonly(written.set_prop_b)),
         format!("{maybe}maybe?: {t};"),
-        format!("{}maybe_n?: {n};", gaps.readonly(!strict || arms.undefined)),
+        format!("{}maybe_n?: {n};", readonly(written.set_maybe_n)),
     ];
     let mut put = |written: bool, member: String| {
         if written {
             members.push(member);
         }
     };
+    put(written.aliased, "lead_s(x: S, n: number): void;".into());
+    put(written.aliased, "last_s(x: S): void;".into());
+    put(written.aliased, "opt_s(x?: S): void;".into());
+    put(written.aliased, "res_s(): S;".into());
+    put(written.aliased, format!("{prop}prop_s: S;"));
+    put(written.aliased, format!("{maybe}maybe_s?: S;"));
     put(
-        gaps.aliases() && !unread,
-        "lead_s(x: S, n: number): void;".into(),
-    );
-    put(gaps.aliases() && !unread, "last_s(x: S): void;".into());
-    put(gaps.aliases() && !unread, "opt_s(x?: S): void;".into());
-    put(gaps.aliases() && !unread, "res_s(): S;".into());
-    put(gaps.aliases() && !unread, format!("{prop}prop_s: S;"));
-    put(gaps.aliases() && !unread, format!("{maybe}maybe_s?: S;"));
-    put(
-        gaps.generic(),
+        written.generic,
         format!("lead_g(x: G<{t}>, n: number): void;"),
     );
+    put(written.generic_last, format!("last_g(x: G<{t}>): void;"));
+    put(written.generic, format!("res_g(): G<{t}>;"));
+    put(written.generic_last, format!("{prop}prop_g: G<{t}>;"));
+    put(written.nested, format!("res_e(): {array};"));
+    put(written.later, format!("later(): Promise<{t}>;"));
     put(
-        gaps.generic() && !gaps.undefined,
-        format!("last_g(x: G<{t}>): void;"),
+        written.nested,
+        format!("elem(x: {array}, n: number): void;"),
     );
-    put(gaps.generic(), format!("res_g(): G<{t}>;"));
     put(
-        gaps.generic() && !gaps.undefined,
-        format!("{prop}prop_g: G<{t}>;"),
-    );
-    put(gaps.nests(), format!("res_e(): {array};"));
-    put(gaps.nests() && !unread, format!("later(): Promise<{t}>;"));
-    put(gaps.nests(), format!("elem(x: {array}, n: number): void;"));
-    put(
-        gaps.nests(),
+        written.nested,
         format!("field(x: [{t}, string], n: number): void;"),
     );
     put(
-        gaps.nests(),
+        written.nested,
         format!("arg(x: Holder<{t}>, n: number): void;"),
     );
     put(
-        gaps.nests(),
+        written.nested,
         format!("cbp(x: (a: {t}) => void, n: number): void;"),
     );
-    put(gaps.nests(), format!("cbr(x: () => {t}, n: number): void;"));
     put(
-        !gaps.empty && !gaps.alias_with_empty,
-        format!("nn(): NonNullable<{n}>;"),
+        written.nested,
+        format!("cbr(x: () => {t}, n: number): void;"),
     );
+    put(written.nn, format!("nn(): NonNullable<{n}>;"));
     put(
-        !gaps.null_out_of_reach,
+        written.nul,
         format!("/** @tw-nullish */ nul(x: {t}, n: number): {t};"),
     );
     put(
-        gaps.aliases() && !gaps.null_inside,
+        written.nul_s,
         "/** @tw-nullish */ nul_s(x: S, n: number): S;".into(),
     );
     g.push(format!("type S = {t};\ntype SN = {n};\ntype G<X> = X;"));
@@ -1101,62 +975,10 @@ pub fn siblings(src: &mut Source, target: For) -> String {
     g.finish()
 }
 
-/// What of the README's gaps the type of [`siblings`] meets, each of
-/// which leaves some members out.
-struct Gaps {
-    /// No value: `null`, `undefined` and `never`, which read as `Any!`
-    /// in one place and `Any?` in another.
-    empty: bool,
-    /// One string literal: a constant argument written out, an enum
-    /// through an alias, and `str` nested.
-    literal: bool,
-    /// `any` or `unknown`, which an empty beside a generic alias marks.
-    top: bool,
-    /// `never`, which an alias reads as `unit`.
-    never: bool,
-    /// An `undefined`, which a generic alias's argument keeps where the
-    /// type written out leaves a parameter or a setter out.
-    undefined: bool,
-    /// A `null` and an `undefined`, which a setter takes as `T?`.
-    both: bool,
-    /// A type an alias is promoted for, to an empty interface.
-    promoted: bool,
-    /// An alias with an empty, which `NonNullable` keeps.
-    alias_with_empty: bool,
-    /// A `null` somewhere in it, which `@tw-nullish` leaves through an
-    /// alias.
-    null_inside: bool,
-    /// A `null` in a tuple, a function type, an indexed access, an alias
-    /// or a utility type, where `@tw-nullish` leaves it.
-    null_out_of_reach: bool,
-}
-
-impl Gaps {
-    /// A property whose setter the gaps are about has none.
-    fn readonly(&self, gap: bool) -> &'static str {
-        match gap {
-            true => "readonly ",
-            false => "",
-        }
-    }
-
-    fn aliases(&self) -> bool {
-        !self.literal && !self.promoted && !self.never
-    }
-
-    fn generic(&self) -> bool {
-        !self.literal && !self.empty && !self.top
-    }
-
-    fn nests(&self) -> bool {
-        !self.literal && !self.empty
-    }
-}
-
 impl Dts<'_, '_> {
     /// Whether `f` holds of a type in `t`, or in an alias or a property
     /// it names.
-    fn any(&self, t: &Ty, f: &dyn Fn(&Ty) -> bool) -> bool {
+    pub(crate) fn any(&self, t: &Ty, f: &dyn Fn(&Ty) -> bool) -> bool {
         t.any(|t| match t {
             Ty::Ref(name, _) => {
                 let alias = self.aliases.iter().find(|a| a.name == *name);
@@ -1171,23 +993,5 @@ impl Dts<'_, '_> {
             }
             t => f(t),
         })
-    }
-
-    /// Whether every `null` of `t` is one `@tw-nullish` collapses: an arm
-    /// of its union, or of an array's element or a type argument.
-    fn nullish_reaches(&self, t: &Ty) -> bool {
-        match t {
-            Ty::Word(_) | Ty::Lit(_) => true,
-            Ty::Union(ts) => ts.iter().all(|t| self.nullish_reaches(t)),
-            Ty::Array(t) => self.nullish_reaches(t),
-            Ty::Ref(name, args) if !self.aliases.iter().any(|a| a.name == *name) => {
-                let utility = matches!(name.as_str(), "NonNullable" | "Exclude" | "Partial");
-                match utility {
-                    true => !self.any(t, &|t| *t == NULL),
-                    false => args.iter().all(|t| self.nullish_reaches(t)),
-                }
-            }
-            t => !self.any(t, &|t| *t == NULL),
-        }
     }
 }

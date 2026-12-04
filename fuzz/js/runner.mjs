@@ -4,7 +4,8 @@
 // sends values through `echo` and `make`, and checks that each comes back
 // as it went, that the language saw the same, and that no allocation is
 // left; then a value that isn't of the type, which is a `TypeError`. It
-// answers `ok`, or `fail` and what differed.
+// answers `ok`, or `fail` and what differed. A case's `steps` are those of
+// `src/gaps.rs` that are taken here.
 
 import { createInterface } from "node:readline";
 
@@ -20,6 +21,9 @@ function prng(seed) {
 }
 
 const pick = (rng, xs) => xs[Math.floor(rng() * xs.length)];
+
+// The case's steps.
+let steps = {};
 
 const INTS = {
   i8: [-128, 127],
@@ -105,8 +109,7 @@ function takes(shape, v) {
   switch (shape.k) {
     case "scalar":
       if (shape.s === "bool") return typeof v === "boolean";
-      // Gap: an `i64` arm's test passes a number too (README, "Gaps").
-      if (BIGS[shape.s]) return typeof v === "bigint" || typeof v === "number";
+      if (BIGS[shape.s]) return typeof v === "bigint" || (steps.i64ArmTakesNumber && typeof v === "number");
       return typeof v === "number";
     case "str":
       return typeof v === "string";
@@ -193,10 +196,10 @@ function wrong(shape, rng, p) {
     case "opt2":
       return wrong(shape.e, rng, p);
     case "arr": {
-      // Gap: a host array's element is validated one test deep (README,
-      // "Gaps"), so only as the `T!` itself.
+      // One level deep, the element is wrong only as the `T!` itself.
       const e = shape.e;
-      if (p.host && !(e.k === "opt" && e.null && !takes(e.e, undefined))) return undefined;
+      const itself = e.k === "opt" && e.null && !takes(e.e, undefined);
+      if (steps.hostArrayOneDeep && p.host && !itself) return undefined;
       const w = wrong(e, rng, p);
       return w && [w];
     }
@@ -285,7 +288,8 @@ async function run(variant, shape, seed, rounds) {
 }
 
 for await (const line of createInterface({ input: process.stdin })) {
-  const { variants, shape, seed, rounds } = JSON.parse(line);
+  const { variants, shape, seed, rounds, steps: taken } = JSON.parse(line);
+  steps = taken ?? {};
   let answer = "ok";
   for (const variant of variants) {
     try {

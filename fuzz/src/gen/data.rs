@@ -13,6 +13,7 @@
 
 use ts_gen_abi::ir::*;
 
+use crate::gaps;
 use crate::source::Source;
 
 /// What JS reads a type's values as.
@@ -113,8 +114,10 @@ impl Shape {
     fn takes(&self, out: &mut Vec<Takes>) {
         match self {
             Shape::Scalar(Scalar::Bool) => out.push(Takes::Bool),
-            // Gap: an `i64` arm's test passes a number too (README, "Gaps").
-            Shape::Scalar(Scalar::I64 | Scalar::U64) => out.extend([Takes::BigInt, Takes::Number]),
+            Shape::Scalar(Scalar::I64 | Scalar::U64) => {
+                out.push(Takes::BigInt);
+                out.extend(gaps::i64_arm_takes_number().then_some(Takes::Number));
+            }
             Shape::BigInt => out.push(Takes::BigInt),
             Shape::Scalar(_) => out.push(Takes::Number),
             Shape::Str => out.push(Takes::Str),
@@ -332,9 +335,9 @@ impl Gen<'_, '_> {
             7 => (Type::Any, Shape::Any),
             8 => self.named(0),
             9 => self.enumeration(),
-            // Gap: the bridge's test of a carrier enum passes no value
-            // (README, "Gaps").
-            _ if self.tested => (Type::Scalar(Scalar::U8), Shape::Scalar(Scalar::U8)),
+            _ if gaps::no_carrier(self.tested) => {
+                (Type::Scalar(Scalar::U8), Shape::Scalar(Scalar::U8))
+            }
             _ => self.carrier(),
         }
     }

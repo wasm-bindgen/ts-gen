@@ -63,7 +63,7 @@ property (§13), and a template may read a property through a parameter
 and the protocol's names nest: commas, brackets, quotes and spaces. It
 writes one IR and no lib (§5), since each oracle validates, lays out and
 bridges one IR alone. `tests/smoke.rs` lists the constructs it doesn't
-build yet, and the kinds of layout its IRs don't reach in each position.
+build yet, and holds its IRs to every kind of layout in each position.
 
 `gen::mutate` is a list of edits that each break one rule, with the error
 the rule earns. A type edit picks its site among every type nested in the
@@ -164,14 +164,35 @@ was in, and the generator isn't narrowed around it.
 
 ## Gaps
 
-Where an oracle found something that isn't fixed yet, the generator steps
-around it, and the step is listed here with the input that shows it.
-Fixing one means deleting its step.
+Where an oracle found something that isn't fixed yet, the fuzzer steps
+around it: a generator doesn't write the shape, or an oracle takes what
+the stage makes of it. Each gap is listed here with the input that shows
+it, and is a `Gap` of `src/gaps.rs`, with its issues. Every step is a
+function of that file, which a generator or an oracle calls where the
+shape would be, and no other file knows of a defect.
+
+A step asks first whether its gap is open, and each is unless the run
+closes it. `--close` takes issues, or `all`, and closes their gaps: the
+shape is written, so the oracles say whether the defect is still there.
+
+```sh
+just fuzz --close 304 validate-accepts      # fails while #304 isn't fixed
+just fuzz --close 304,305 --secs 60
+just fuzz --stale --secs 10                 # each gap closed alone, for ten seconds
+```
+
+`--stale` closes each gap in turn, runs the oracles that find its defect,
+and prints the failure or `no failure`: a defect that is fixed, a step
+wider than its defect, or one the time doesn't reach.
+
+Fixing a defect means deleting its `Gap` and its entry here. The compiler
+then names every step that asked for it, each of which goes too, and a
+`Gap` that no step asks for doesn't compile under `clippy -D warnings`.
+A test holds this list and the `Gap`s to each other, by title and issue.
 
 A bridge that refuses a valid IR (`unsupported: …`) is a failure, unless
-its message has a shape of `oracle::downstream::REFUSALS`, each of which
-names its gap here. Nothing the generators write is refused as not
-supported yet.
+its message has a shape of `gaps::REFUSALS`, each of which names its
+`Gap`. Nothing the generators write is refused as not supported yet.
 
 * **A generic alias applied to itself**
   ([#267](https://github.com/wasm-bindgen/ts-gen/issues/267)).
@@ -518,7 +539,7 @@ supported yet.
   ```
 
 The rest are the producer's and the Rust generator's, found from
-`gen::dts`. Each step there is commented "the README's gaps".
+`gen::dts`.
 
 * **A synthesized name that isn't an identifier**
   ([#311](https://github.com/wasm-bindgen/ts-gen/issues/311)).

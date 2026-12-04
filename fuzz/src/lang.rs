@@ -16,6 +16,8 @@ use ts_gen_abi::profile::{MemoryWidth, Profile, Results};
 use ts_gen_abi::resolve::Context;
 use ts_gen_abi::{protocol, text, union};
 
+use crate::gaps;
+
 /// The allocator and table the bridge's own tests count with.
 const RUNTIME: &str = include_str!("../../bridge/tests/runtime.wat");
 
@@ -135,25 +137,6 @@ pub fn variants(keys: &Keys<'_>, k: &Keyed<'_>) -> Vec<(String, Vec<Type>)> {
         !named
     });
     all
-}
-
-/// Gap: whether the bridge splits a mono key inside `t`, a key's name whose
-/// brackets don't pair: it counts those of a quoted name too (README,
-/// "Gaps").
-fn miscounted(t: &Type) -> bool {
-    let Type::Lit(Literal::Str(name)) = t else {
-        return false;
-    };
-    let mut depth = 0i32;
-    for c in name.chars() {
-        match c {
-            '<' | '(' => depth += 1,
-            '>' | ')' if depth == 0 => return true,
-            '>' | ')' => depth -= 1,
-            _ => {}
-        }
-    }
-    depth != 0
 }
 
 /// The mono variants of `k` over its keys (§13): a member of a class with
@@ -296,8 +279,8 @@ pub fn passthrough(
             import(module, &key, &l.member_as(k, &[], Some(&tys))?.core())?;
         }
         if mono {
-            let split = |(_, targs): &(String, Vec<Type>)| !targs.iter().any(miscounted);
-            for (key, targs) in keyed_variants(&keys, k).into_iter().filter(split) {
+            let taken = |(_, targs): &(String, Vec<Type>)| !gaps::mono_key_splits(targs);
+            for (key, targs) in keyed_variants(&keys, k).into_iter().filter(taken) {
                 import(module, &key, &l.member(k, &targs)?.core())?;
             }
         }
@@ -327,10 +310,7 @@ pub fn passthrough(
             false => Vec::new(),
         };
         // The variants stand in for the member, so all of them or none.
-        if variants
-            .iter()
-            .any(|(_, targs)| targs.iter().any(miscounted))
-        {
+        if variants.iter().any(|(_, t)| gaps::mono_key_splits(t)) {
             variants.clear();
         }
         if variants.is_empty() {

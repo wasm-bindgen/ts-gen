@@ -8,11 +8,11 @@ use ts_gen_abi::ir::Ir;
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::layout::{self, Layouts, Signature};
 use ts_gen_abi::profile::{Profile, Results};
-use ts_gen_abi::{json, protocol, text};
+use ts_gen_abi::{json, text};
 use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
-use crate::{lang, stage, Failure, Oracle, Source};
+use crate::{gaps, lang, stage, Failure, Oracle, Source};
 
 pub const LAYOUT: Oracle = Oracle {
     name: "layout-total",
@@ -40,14 +40,12 @@ pub(crate) fn case(ir: &Ir, profile: &Profile) -> String {
 
 /// What a profile doesn't carry, which isn't the IR's fault: a linear
 /// carrier without a memory (§11), and under `results = single` a second
-/// result that isn't a number or an `externref`, or a table of the
-/// language's (§12).
+/// result that isn't a number or an `externref` (§12).
 pub(crate) fn limit(profile: &Profile, message: &str) -> bool {
     let single = profile.results == Results::Single;
-    let table = format!("it must export `{}` (Table)", profile.name(protocol::TABLE));
     profile.memory.is_none() && message.contains("needs a linear memory")
         || single && message.contains("can't spill")
-        || single && message.contains(&table)
+        || gaps::table_is_the_limit(profile, message)
 }
 
 fn layout(src: &mut Source) -> Result<(), Failure> {
@@ -75,72 +73,13 @@ fn layout(src: &mut Source) -> Result<(), Failure> {
     Ok(())
 }
 
-/// What the bridge refuses of a valid IR, by the shape of its message with
-/// `…` for any text and `#` for an integer, and the title of the README's
-/// gap that accounts for it. A refusal of any other shape is a failure.
-pub(crate) const REFUSALS: &[(&str, &str)] = &[
-    (
-        "`….new…` and `….new…` can't be told apart by their arguments",
-        "Two constructors of an exported class",
-    ),
-    (
-        "`…`: the payload `…` mixes GC and other values inside a linear `T[]`",
-        "A GC value in a linear array's payload",
-    ),
-    ("an arm test for `\"…\"`", "A literal type tested from JS"),
-    ("an arm test for `#`", "A literal type tested from JS"),
-    ("an arm test for `true`", "A literal type tested from JS"),
-    ("an arm test for `false`", "A literal type tested from JS"),
-    (
-        "an arm test for `fn(…`",
-        "A recursive alias where the bridge tests or translates",
-    ),
-    (
-        "an arm test for `(fn(…`",
-        "A recursive alias where the bridge tests or translates",
-    ),
-    (
-        "translating `fn(…`",
-        "A recursive alias where the bridge tests or translates",
-    ),
-    (
-        "translating `(fn(…`",
-        "A recursive alias where the bridge tests or translates",
-    ),
-];
-
-/// Whether `message` is of `shape`: its text, with anything for each `…`,
-/// or an integer for its `#`.
-pub(crate) fn shaped(shape: &str, message: &str) -> bool {
-    if let Some((before, after)) = shape.split_once('#') {
-        let number = message.strip_prefix(before);
-        let number = number.and_then(|m| m.strip_suffix(after));
-        return number.is_some_and(|n| n.parse::<i64>().is_ok());
-    }
-    let mut parts = shape.split('…');
-    let Some(mut rest) = message.strip_prefix(parts.next().unwrap_or("")) else {
-        return false;
-    };
-    let parts: Vec<&str> = parts.collect();
-    let Some((last, middle)) = parts.split_last() else {
-        return rest.is_empty();
-    };
-    for part in middle {
-        match rest.find(part) {
-            Some(at) => rest = &rest[at + part.len()..],
-            None => return false,
-        }
-    }
-    rest.ends_with(last)
-}
-
-/// An `Unsupported` of the bridge's: the outcome when the README accounts
-/// for it, and a failure otherwise.
+/// An `Unsupported` of the bridge's: the outcome when a listed gap
+/// accounts for it, and a failure otherwise.
 pub(crate) fn refusal(message: String, input: &str) -> Result<Outcome, Failure> {
-    match REFUSALS.iter().any(|(shape, _)| shaped(shape, &message)) {
+    match gaps::refused(&message) {
         true => Ok(Outcome::Unsupported(message)),
         false => Err(Failure::new(
-            format!("the bridge refuses a valid IR, and the README doesn't say why\nunsupported: {message}"),
+            format!("the bridge refuses a valid IR, and no gap says why\nunsupported: {message}"),
             input,
         )),
     }
@@ -226,50 +165,5 @@ pub(crate) fn parses(js: &str, input: &str) -> Result<(), Failure> {
             format!("the glue doesn't parse\n{e}"),
             format!("{input}\n{js}"),
         )),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Each refusal the oracles take is a gap the README lists, with its
-    /// issue.
-    #[test]
-    fn refusals_are_listed() {
-        let readme = include_str!("../../README.md");
-        for (shape, gap) in REFUSALS {
-            assert!(
-                readme.contains(&format!("* **{gap}**\n  ([#")),
-                "{shape}: {gap}"
-            );
-        }
-    }
-
-    /// Each gap has an issue, where its step is deleted from.
-    #[test]
-    fn gaps_link_issues() {
-        let readme = include_str!("../../README.md");
-        let gaps = readme.split("\n## Gaps\n").nth(1).unwrap();
-        let mut lines = gaps.lines().peekable();
-        while let Some(line) = lines.next() {
-            if line.starts_with("* **") {
-                let next = lines.peek().copied().unwrap_or_default();
-                assert!(next.starts_with("  ([#"), "{line}");
-            }
-        }
-    }
-
-    #[test]
-    fn shapes_match() {
-        let told = "`C.new()` and `C.new:m()` can't be told apart by their arguments";
-        assert!(shaped(REFUSALS[0].0, told));
-        assert!(!shaped(
-            REFUSALS[0].0,
-            "`f(str)` and `f(Str)` can't be told apart by their arguments"
-        ));
-        assert!(shaped("an arm test for `#`", "an arm test for `-128`"));
-        assert!(!shaped("an arm test for `#`", "an arm test for `Any`"));
-        assert!(!shaped("an arm test for `fn(…`", "an arm test for `Any`"));
     }
 }

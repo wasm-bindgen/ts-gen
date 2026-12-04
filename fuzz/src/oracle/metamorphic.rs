@@ -7,12 +7,12 @@ use ts_gen_abi::ir::*;
 use ts_gen_abi::key::Keys;
 use ts_gen_abi::layout::Layouts;
 use ts_gen_abi::profile::Profile;
-use ts_gen_abi::resolve::{Context, Target};
+use ts_gen_abi::resolve::Context;
 use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
 
 use crate::gen::{profile, valid};
-use crate::{stage, Failure, Oracle, Source};
+use crate::{gaps, stage, Failure, Oracle, Source};
 
 pub const ORDER: Oracle = Oracle {
     name: "order-invariant",
@@ -330,21 +330,7 @@ fn spelling(src: &mut Source) -> Result<(), Failure> {
     for k in keys.members() {
         let m = k.member;
         for t in m.params.iter().map(|p| &p.ty).chain([&m.result]) {
-            // Gap: a recursive alias's spelling reads back as its
-            // unrolling, and a type parameter's as the declaration of its
-            // name (README, "Gaps").
-            let mut gap = false;
-            t.walk(&mut |t| {
-                let Type::Named(r) = t else { return };
-                let symbols = &keys.symbols;
-                let declared = symbols.resolve(&r.path, &Context::default()).is_some();
-                gap |= match symbols.resolve(&r.path, &k.cx) {
-                    Some(Target::TypeParam) => declared,
-                    Some(Target::Decl(loc, _)) => symbols.recursive(loc),
-                    _ => false,
-                };
-            });
-            if gap {
+            if gaps::respelled(&keys, &k.cx, t) {
                 continue;
             }
             let spelled = keys.ty(t, &k.cx);

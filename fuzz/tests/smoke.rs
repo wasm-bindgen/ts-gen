@@ -207,7 +207,7 @@ mod reach {
     use ts_gen_abi::key::{Keys, Role};
     use ts_gen_abi::layout::{EnumLayout, Host, Kind, Layouts, Pos, Repr};
     use ts_gen_fuzz::gen::{profile, valid};
-    use ts_gen_fuzz::{lang, seed_bytes, Source};
+    use ts_gen_fuzz::{gaps, lang, seed_bytes, Source};
 
     type Cell = (&'static str, &'static str);
 
@@ -272,11 +272,6 @@ mod reach {
         ("Rec", "export parameter"),
         ("Rec", "export result"),
     ];
-
-    /// The cells the generator doesn't reach yet, each behind a step of
-    /// the README's gaps: a literal type in an array's element, and an
-    /// enum whose arm holds a recursive alias that takes the enum.
-    const NOT_REACHED: &[Cell] = &[("Lit", "array element"), ("Rec", "arm payload")];
 
     fn kind(k: &Kind) -> &'static str {
         match k {
@@ -394,8 +389,8 @@ mod reach {
     }
 
     /// The generator's layouts reach every kind in every position it can
-    /// stand in, but for `NOT_REACHED`, so a stage past the layout meets
-    /// each.
+    /// stand in, but for `gaps::not_reached`, so a stage past the layout
+    /// meets each.
     #[test]
     fn layouts_reach_every_position() {
         let reached = reached();
@@ -405,7 +400,7 @@ mod reach {
         let missing: Vec<Cell> = cells
             .filter(|c| !reached.contains(c) && !NEVER_STANDS.contains(c))
             .collect();
-        assert_eq!(missing, NOT_REACHED);
+        assert_eq!(missing, gaps::not_reached());
         let stood: Vec<&Cell> = NEVER_STANDS
             .iter()
             .filter(|c| reached.contains(c))
@@ -418,7 +413,7 @@ mod reach {
 mod front {
     use ts_gen_fuzz::gen::dts::{self, For};
     use ts_gen_fuzz::oracle::front::{compared, looked_for};
-    use ts_gen_fuzz::{seed_bytes, Source};
+    use ts_gen_fuzz::{gaps, seed_bytes, Source};
 
     /// What marks each shape `gen::dts` writes, in a text.
     const SHAPES: &[&str] = &[
@@ -468,16 +463,14 @@ mod front {
         "/** @tw-nullish */",
     ];
 
-    /// The shapes no text for Rust has, each for a gap the README lists.
-    const NOT_FOR_RUST: &[&str] = &[": null;", ": undefined;"];
-
     fn texts(target: For, write: fn(&mut Source, For) -> String) -> Vec<String> {
         let text = |seed| write(&mut Source::new(&seed_bytes(seed)), target);
         (0..2000).map(text).collect()
     }
 
-    /// The generator writes every shape it's about, for each stage, so
-    /// a step around a gap doesn't leave a whole shape unchecked.
+    /// The generator writes every shape it's about, for each stage, but
+    /// for `gaps::not_for_rust`, so a step around a gap doesn't leave a
+    /// whole shape unchecked.
     #[test]
     fn dts_covers_its_shapes() {
         let unwritten = |target| {
@@ -487,7 +480,7 @@ mod front {
             unwritten
         };
         assert_eq!(unwritten(For::Ir { strict: false }), [""; 0]);
-        assert_eq!(unwritten(For::Rust), NOT_FOR_RUST);
+        assert_eq!(unwritten(For::Rust), gaps::not_for_rust());
     }
 
     /// Most sibling members are written, for each stage: a gap leaves

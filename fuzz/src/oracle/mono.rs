@@ -18,7 +18,7 @@ use ts_gen_abi::validate::validate;
 use crate::gen::profile;
 use crate::oracle::metamorphic::difference;
 use crate::oracle::names::Named;
-use crate::{stage, Failure, Oracle, Source};
+use crate::{gaps, stage, Failure, Oracle, Source};
 
 pub const MONO: Oracle = Oracle {
     name: "mono-refines",
@@ -337,7 +337,7 @@ fn mono(src: &mut Source) -> Result<(), Failure> {
         if let (Role::Import(module), Ok(core)) = (&k.role, wl.lang_core(&out.core())) {
             let owner: Vec<&str> = k.owner.iter().map(|c| c.name.as_str()).collect();
             let key = keys.member(&owner, k.owner.is_some(), k.member, &given, &k.cx);
-            variants.typed(module, &key, &core.ty);
+            variants.typed(profile.name(module), &key, &core.ty);
         }
         match l.member(k, &[]) {
             Ok(erased) if refined(&erased, &mono) => {}
@@ -471,8 +471,7 @@ struct Generics<'s, 'a> {
     object: Path,
     /// The aliases declared so far, each with its number of parameters.
     aliases: Vec<(String, usize)>,
-    /// Where no alias is named: in an alias's type, and in an alias's
-    /// arguments (the README's gaps).
+    /// Where no alias is named: in an alias's type.
     plain: bool,
 }
 
@@ -527,7 +526,7 @@ impl Generics<'_, '_> {
             _ if self.plain || self.aliases.is_empty() => self.leaf(scope),
             _ => {
                 let (name, n) = self.src.pick(&self.aliases).clone();
-                self.plain = true;
+                self.plain = gaps::no_alias_in_args();
                 let args = (0..n).map(|_| self.ty(scope, d)).collect();
                 self.plain = false;
                 Type::Named(TypeRef {

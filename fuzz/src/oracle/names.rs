@@ -33,7 +33,7 @@ use ts_gen_bridge::Error;
 
 use crate::gen::{profile, valid};
 use crate::oracle::downstream::{case, limit, parses, refusal, Outcome};
-use crate::{lang, stage, Failure, Oracle, Source};
+use crate::{gaps, lang, stage, Failure, Oracle, Source};
 
 pub const NAMES: Oracle = Oracle {
     name: "names-link",
@@ -42,14 +42,14 @@ pub const NAMES: Oracle = Oracle {
     cost: 40,
 };
 
-fn field<'j>(j: &'j Json, key: &str) -> Option<&'j Json> {
+pub(crate) fn field<'j>(j: &'j Json, key: &str) -> Option<&'j Json> {
     match j {
         Json::Obj(fields) => fields.iter().find(|(k, _)| k == key).map(|(_, v)| v),
         _ => None,
     }
 }
 
-fn string<'j>(j: &'j Json, key: &str) -> Option<&'j str> {
+pub(crate) fn string<'j>(j: &'j Json, key: &str) -> Option<&'j str> {
     match field(j, key)? {
         Json::Str(s) => Some(s),
         _ => None,
@@ -85,7 +85,7 @@ fn core(j: &Json) -> Option<Sig> {
 }
 
 /// `j` as an import's `{"module", "name"}`.
-fn import_name(j: &Json) -> Option<(&str, &str)> {
+pub(crate) fn import_name(j: &Json) -> Option<(&str, &str)> {
     match j {
         Json::Obj(fields) if fields.len() == 2 => Some((string(j, "module")?, string(j, "name")?)),
         _ => None,
@@ -125,9 +125,8 @@ pub(crate) struct Named {
     exports: Vec<Export>,
     /// A name the JSON types two ways.
     clash: Option<String>,
-    /// Where the JSON gives an import the bridge doesn't take (the
-    /// README's gaps).
-    gaps: Vec<String>,
+    /// Where the JSON gives an import that is left out.
+    left_out: Vec<String>,
     /// `results = single` (§12): a core type has one result.
     single: bool,
     /// The module is its imports alone: the bridge has taken them all once
@@ -136,70 +135,12 @@ pub(crate) struct Named {
 }
 
 /// Whether `j`, or a layout in it, is one `test` takes.
-fn holds(j: &Json, test: fn(&Json) -> bool) -> bool {
+pub(crate) fn holds(j: &Json, test: fn(&Json) -> bool) -> bool {
     match j {
         Json::Arr(xs) => xs.iter().any(|x| holds(x, test)),
         Json::Obj(fields) => test(j) || fields.iter().any(|(_, v)| holds(v, test)),
         _ => false,
     }
-}
-
-/// The README's gaps: the imports the layout `j` gives that the bridge
-/// doesn't take, each by its path from `j`.
-fn gaps(j: &Json) -> Vec<&'static str> {
-    fn function(j: &Json) -> bool {
-        string(j, "kind") == Some("fn")
-    }
-    fn received(j: &Json) -> bool {
-        function(j) && field(j, "provided") == Some(&Json::Null)
-    }
-    fn erased(j: &Json) -> bool {
-        string(j, "kind") == Some("erased")
-    }
-    fn param(j: &Json) -> bool {
-        erased(j) || string(j, "of") == Some("param")
-    }
-    fn recursive(j: &Json) -> bool {
-        string(j, "kind") == Some("rec")
-    }
-    /// A module's specifier with what `get`'s name is split at.
-    fn split(name: &str) -> bool {
-        let mut quoted = name.split('"').skip(1).step_by(2);
-        quoted.any(|spec| spec.contains([',', '<', '>', '(', ')']))
-    }
-    let inner = |key, test| field(j, key).is_some_and(|v| holds(v, test));
-    let mut out: Vec<&'static str> = Vec::new();
-    match (string(j, "kind"), string(j, "of")) {
-        // Named with a type parameter, which the bridge can't resolve.
-        (Some("fn"), _) if holds(j, erased) => out.extend(["call", "box.import", "unbox.import"]),
-        (Some("host"), Some("box")) if inner("inner", erased) => out.extend(["box", "unbox"]),
-        // Named with a recursive alias, which the bridge reads back as its
-        // unrolling, and so asks a trampoline of that name for.
-        (Some("fn"), _) if holds(j, recursive) => {
-            out.extend(["call", "box.import", "unbox.import"])
-        }
-        (Some("host"), Some("box")) if inner("inner", recursive) => out.extend(["box", "unbox"]),
-        (Some("host"), Some("future")) if inner("value", recursive) => out.push("resolve"),
-        // The language provides a function it boxes or resolves a future
-        // with, where the JSON has the one JS provides, and so no
-        // trampoline.
-        (Some("host"), Some("box")) if inner("inner", received) => out.push("box"),
-        (Some("host"), Some("future")) if inner("value", received) => out.push("resolve"),
-        (Some("enum"), _) if inner("layout", function) => out.push("box.import"),
-        // `resolve` is named on the erasure, and so is the trampoline it
-        // asks for, where the JSON's keeps the type parameter.
-        (Some("host"), Some("future")) if inner("value", function) && inner("value", param) => {
-            out.push("resolve")
-        }
-        _ => {}
-    }
-    // `get<T,E>` is split at a comma or a bracket inside a quoted module
-    // specifier.
-    let get = field(j, "get").and_then(import_name);
-    if get.is_some_and(|(_, name)| split(name)) {
-        out.push("get");
-    }
-    out
 }
 
 impl Named {
@@ -291,7 +232,7 @@ impl Named {
                 for (k, v) in fields {
                     let at = format!("{at}.{k}");
                     match import_name(v) {
-                        Some(_) if self.gaps.contains(&at) => {}
+                        Some(_) if self.left_out.contains(&at) => {}
                         Some(name) => match k.as_str() {
                             "import" | "call" => {
                                 let op = if k == "call" { field(j, "op") } else { Some(j) };
@@ -341,8 +282,8 @@ impl Named {
                 self.export(at, &protocol::drop_export(f), handle(sig));
             }
         }
-        for gap in gaps(j) {
-            self.gaps.push(format!("{at}.{gap}"));
+        for import in gaps::unlinked(j) {
+            self.left_out.push(format!("{at}.{import}"));
         }
         let exported = field(j, "export") == Some(&Json::Bool(true));
         if let (Some("class"), true, Some(path)) = (string(j, "kind"), exported, string(j, "path"))
@@ -608,6 +549,12 @@ fn links(ir: &Ir, profile: &Profile, input: &str) -> Result<Outcome, Failure> {
             input,
         ));
     }
+    for i in &mut named.imports {
+        i.module = gaps::renamed(profile, &i.module);
+    }
+    for x in &mut named.exports {
+        x.name = gaps::renamed(profile, &x.name);
+    }
     named.bridge(ir, profile, input, "written from the lowered JSON")
 }
 
@@ -632,14 +579,6 @@ impl Named {
         input: &str,
         what: &str,
     ) -> Result<Outcome, Failure> {
-        // Gap: the JSON gives a protocol name as its default, where the
-        // bridge takes the profile's (README, "Gaps").
-        for i in &mut self.imports {
-            i.module = profile.name(&i.module).to_string();
-        }
-        for x in &mut self.exports {
-            x.name = profile.name(&x.name).to_string();
-        }
         // Each round but the last takes half the type of an import that
         // is only named.
         for _ in 0..=4 * self.imports.len() {
@@ -771,14 +710,13 @@ impl Shapes<'_, '_> {
             _ => self.value(depth),
         };
         let throws = self.src.chance(48).then(Path::err);
-        // The README's gaps: a `throws` after a result that is an alias of
-        // a function type spells as that function's.
+        // An alias's type may be a function type.
         let alias = matches!(&result, Type::Named(r) if r.path.segments[0] != FOO);
         Type::Fn(Box::new(FnType {
             params,
             rest: false,
             result,
-            throws: throws.filter(|_| !alias),
+            throws: gaps::throws_after(throws, alias),
         }))
     }
 

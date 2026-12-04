@@ -13,6 +13,7 @@
 use ts_gen_abi::ir::*;
 use ts_gen_abi::validate::WELL_KNOWN_SYMBOLS;
 
+use crate::gaps;
 use crate::source::Source;
 
 const NAMESPACE: &str = "ns";
@@ -47,9 +48,7 @@ pub fn ir(src: &mut Source) -> Ir {
         world: World::default(),
         next: 0,
         no_alias: false,
-        alias_args: false,
-        alias_body: false,
-        wired: false,
+        at: Within::default(),
         enums_before: None,
         shadow: Vec::new(),
         owner: None,
@@ -134,6 +133,32 @@ struct World {
     getters: Vec<(usize, String)>,
     /// Each alias of a class under an empty, with the class.
     optional: Vec<(usize, usize)>,
+    /// Each recursive alias an enum's arm holds, with the enum.
+    holders: Vec<(usize, usize)>,
+}
+
+impl World {
+    /// The name of every declaration.
+    fn declared(&self) -> Vec<&String> {
+        let classes = self.classes.iter().map(|c| &c.name);
+        let enums = self.enums.iter().map(|e| &e.name);
+        let aliases = self.aliases.iter().map(|a| &a.name);
+        classes.chain(enums).chain(aliases).collect()
+    }
+}
+
+/// What the type being written is inside.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Within {
+    /// An array's element.
+    pub(crate) element: bool,
+    /// A reference's arguments to an alias.
+    pub(crate) alias_args: bool,
+    /// An alias's body.
+    pub(crate) alias_body: bool,
+    /// A type parameter's bound, which a reference to its class repeats
+    /// as an argument, wherever it stands.
+    pub(crate) bound: bool,
 }
 
 /// What a type nested in another may be.
@@ -157,19 +182,10 @@ struct Valid<'s, 'a> {
     src: &'s mut Source<'a>,
     world: World,
     next: u32,
-    /// Inside an alias's body or a reference's arguments to one, where no
-    /// alias is named: a body that names one could recurse, and the
-    /// arguments are in the README's gaps.
+    /// Where no alias is named: inside an alias's body, which could
+    /// recurse through one, and a type that is no nullable.
     no_alias: bool,
-    /// Inside a reference's arguments to an alias, where no payload enum
-    /// is named either: its payloads could name the alias (the README's gaps).
-    alias_args: bool,
-    /// Inside an alias's body, where `?` applies to no type parameter: an
-    /// argument could be `unit`, or have its own (the README's gaps).
-    alias_body: bool,
-    /// Inside an array's element, or an alias's arguments or body, where
-    /// no type is `unit` or a literal type (the README's gaps).
-    wired: bool,
+    at: Within,
     /// Inside an enum's payload, the enums it can name: those declared
     /// before it, so that no enum holds itself.
     enums_before: Option<usize>,
@@ -353,11 +369,7 @@ impl Valid<'_, '_> {
         if !self.src.chance(24) {
             return None;
         }
-        let w = &self.world;
-        let classes = w.classes.iter().map(|c| &c.name);
-        let enums = w.enums.iter().map(|e| &e.name);
-        let aliases = w.aliases.iter().map(|a| &a.name);
-        let names: Vec<&String> = classes.chain(enums).chain(aliases).collect();
+        let names = self.world.declared();
         match names.is_empty() {
             true => None,
             false => Some(self.src.pick(&names).to_string()),
@@ -404,12 +416,11 @@ impl Valid<'_, '_> {
                     3 if !self.world.classes.is_empty() => {
                         let c = self.src.below(self.world.classes.len());
                         // An alias's body can take the bound as its
-                        // argument, so it has no literal type either, and
-                        // names no alias.
-                        let outer = (self.wired, self.no_alias);
-                        (self.wired, self.no_alias) = (true, true);
+                        // argument, so it names no alias.
+                        let outer = (self.at.bound, self.no_alias);
+                        (self.at.bound, self.no_alias) = (true, true);
                         let bound = self.class_ref(c, &[]);
-                        (self.wired, self.no_alias) = outer;
+                        (self.at.bound, self.no_alias) = outer;
                         Some(Bound::Subtype(bound))
                     }
                     _ => Some(Bound::In(match self.src.below(3) {
@@ -424,21 +435,7 @@ impl Valid<'_, '_> {
                     (Some(Bound::Subtype(t)), _) => Some(t.clone()),
                     (_, _) => Some(Type::Unit),
                 };
-                // Gap: a default that names a declaration from the root is
-                // read as naming the type parameter of its name (README,
-                // "Gaps").
-                let shadowed = |t: &Type| {
-                    let mut found = false;
-                    t.walk(&mut |t| {
-                        let name = match t {
-                            Type::Named(r) => r.path.segments.last(),
-                            _ => None,
-                        };
-                        found |= name.is_some_and(|n| self.shadow.contains(n));
-                    });
-                    found
-                };
-                let default = default.filter(|d| !shadowed(d));
+                let default = gaps::default_past(default, &self.shadow);
                 TypeParam {
                     name,
                     bound,
@@ -544,36 +541,27 @@ impl Valid<'_, '_> {
         }
     }
 
+    /// Whether no alias is named here.
+    fn no_alias(&self) -> bool {
+        self.no_alias || gaps::no_alias(self.at)
+    }
+
     /// A reference to an alias, where one can be named.
     fn alias(&mut self, scope: &[String]) -> Option<Type> {
-        if self.no_alias || self.world.aliases.is_empty() {
+        if self.no_alias() || self.world.aliases.is_empty() {
             return None;
         }
         let a = self.src.below(self.world.aliases.len());
         Some(self.alias_ref(a, scope))
     }
 
-    /// Gap: `scope` without the type parameters named like a declaration.
-    /// A function type over one is spelled as the one over the
-    /// declaration, and both name one trampoline (README, "Gaps").
-    fn unshadowed(&self, scope: &[String]) -> Vec<String> {
-        let w = &self.world;
-        let classes = w.classes.iter().map(|c| &c.name);
-        let enums = w.enums.iter().map(|e| &e.name);
-        let aliases = w.aliases.iter().map(|a| &a.name);
-        let declared: Vec<&String> = classes.chain(enums).chain(aliases).collect();
-        let free = scope.iter().filter(|n| !declared.contains(n));
-        free.cloned().collect()
-    }
-
     fn alias_ref(&mut self, a: usize, scope: &[String]) -> Type {
         // An alias's body may hold a function type over its parameter.
-        let scope = &self.unshadowed(scope)[..];
+        let scope = &gaps::unshadowed(scope, &self.world.declared())[..];
         let n = self.world.aliases[a].tparams;
-        let outer = (self.no_alias, self.alias_args, self.wired);
-        (self.no_alias, self.alias_args, self.wired) = (true, true, true);
+        let outer = std::mem::replace(&mut self.at.alias_args, true);
         let args = (0..n).map(|_| self.nested(Slot::Arg, scope, 1)).collect();
-        (self.no_alias, self.alias_args, self.wired) = outer;
+        self.at.alias_args = outer;
         let a = &self.world.aliases[a];
         named(self.path(a.home, &a.name), args)
     }
@@ -593,7 +581,7 @@ impl Valid<'_, '_> {
         let (classes, enums, aliases) = (
             self.world.classes.len(),
             self.enums_before.unwrap_or(self.world.enums.len()),
-            match self.no_alias {
+            match self.no_alias() {
                 true => 0,
                 false => self.world.aliases.len(),
             },
@@ -627,7 +615,8 @@ impl Valid<'_, '_> {
             self.class_ref(i, scope)
         } else if i < classes + enums {
             let e = &self.world.enums[i - classes];
-            if self.alias_args && matches!(e.shape, Shape::Payload | Shape::Union) {
+            let payload = matches!(e.shape, Shape::Payload | Shape::Union);
+            if payload && gaps::no_payload_enum(self.at) {
                 return Type::Str;
             }
             named(self.path(e.home, &e.name), Vec::new())
@@ -656,9 +645,9 @@ impl Valid<'_, '_> {
             6 => Type::BigInt,
             7 => Type::BigIntBox,
             8 if slot != Slot::Arg => Type::Buffer,
-            9 if slot != Slot::Elem && !self.wired => Type::Unit,
+            9 if slot != Slot::Elem && !gaps::no_unit(self.at) => Type::Unit,
             10 => Type::UnitBox,
-            11 if slot == Slot::Value && !self.wired => self.literal(),
+            11 if slot == Slot::Value && !gaps::no_literal(self.at) => self.literal(),
             12 => match self.carrier() {
                 Some(t) => t,
                 None => self.reference(scope).unwrap_or(Type::Str),
@@ -679,9 +668,9 @@ impl Valid<'_, '_> {
             8 => Type::VecBox(Box::new(Type::Scalar(*self.src.pick(&VEC_ELEMS)))),
             9 | 10 => {
                 let boxed = self.src.flip();
-                let outer = std::mem::replace(&mut self.wired, true);
+                let outer = std::mem::replace(&mut self.at.element, true);
                 let elem = Box::new(self.nested(Slot::Elem, scope, d));
-                self.wired = outer;
+                self.at.element = outer;
                 match boxed {
                     false => Type::Array(elem),
                     true => Type::ArrBox(elem),
@@ -716,12 +705,11 @@ impl Valid<'_, '_> {
             inner = Type::Str;
         }
         let param = |t: &Type| matches!(t, Type::Named(r) if r.args.is_empty() && scope.contains(&r.path.segments[0]));
-        if self.alias_body && param(&inner) {
+        if gaps::param_takes_no_empty(self.at, param(&inner)) {
             return inner;
         }
         match self.src.below(4) {
-            // `Unit?!` is in the README's gaps.
-            0 if inner != Type::UnitBox => {
+            0 if !gaps::no_both_empties(&inner) => {
                 Type::Nullable(Box::new(Type::Nullable(Box::new(inner), false)), true)
             }
             1 => Type::Nullable(Box::new(inner), true),
@@ -741,9 +729,9 @@ impl Valid<'_, '_> {
 
     fn function(&mut self, scope: &[String], depth: u32) -> FnType {
         // An alias's own parameter is written out where the alias is named.
-        let scope = match self.alias_body {
+        let scope = match self.at.alias_body {
             true => scope.to_vec(),
-            false => self.unshadowed(scope),
+            false => gaps::unshadowed(scope, &self.world.declared()),
         };
         let scope = &scope[..];
         let mut params: Vec<Type> = (0..self.src.count(3))
@@ -758,9 +746,8 @@ impl Valid<'_, '_> {
             });
         }
         let result = self.result(scope, depth);
-        // Gap: a `throws` after a result that is an alias of a function
-        // type spells as that function's (README, "Gaps").
-        let throws = self.throws().filter(|_| !self.fn_alias(&result));
+        let throws = self.throws();
+        let throws = gaps::throws_after(throws, self.fn_alias(&result));
         FnType {
             params,
             rest,
@@ -982,9 +969,7 @@ impl Valid<'_, '_> {
         }
         let (tparams, mut scope) = match (&kind, self.src.chance(32)) {
             (MemberKind::Method(_), true) => {
-                // Gap: a member of a class has no layout under a type
-                // parameter of the class's name (README, "Gaps").
-                let taken = self.shadowing().filter(|n| self.owner.as_ref() != Some(n));
+                let taken = gaps::not_the_owner(self.shadowing(), self.owner.as_ref());
                 let taken = taken.filter(|n| !scope.contains(n));
                 let m = TypeParam {
                     name: taken.unwrap_or("M".into()),
@@ -1270,6 +1255,7 @@ impl Valid<'_, '_> {
                     .collect();
                 if !recursive.is_empty() && self.src.chance(48) {
                     let a = *self.src.pick(&recursive);
+                    self.world.holders.push((a, e));
                     let sig = &self.world.aliases[a];
                     let payload = vec![named(self.path(sig.home, &sig.name), Vec::new())];
                     arms.push(Arm {
@@ -1394,9 +1380,9 @@ impl Valid<'_, '_> {
                 })
                 .collect();
             let scope: Vec<String> = tparams.iter().map(|p| p.name.clone()).collect();
-            (self.no_alias, self.wired, self.alias_body) = (true, true, true);
+            (self.no_alias, self.at.alias_body) = (true, true);
             let ty = self.alias_body(a, &scope);
-            (self.no_alias, self.wired, self.alias_body) = (false, false, false);
+            (self.no_alias, self.at.alias_body) = (false, false);
             out.put(
                 home,
                 Decl::Alias(Alias {
@@ -1545,23 +1531,28 @@ impl Valid<'_, '_> {
     fn rec_body(&mut self, a: usize) -> Type {
         let sig = &self.world.aliases[a];
         let me = named(self.path(sig.home, &sig.name), Vec::new());
-        // Gap: it takes no enum whose arm holds the alias, `fn(E)` over
-        // `enum E { F(Cb); }` (README, "Gaps").
-        let edge = match self.src.below(5) {
+        // An enum whose arm holds the alias reaches it too.
+        let holders = self.world.holders.iter();
+        let holders = holders.filter(|(alias, _)| *alias == a).map(|(_, e)| *e);
+        let holders = gaps::taken_by_alias(holders.collect());
+        let edge = match self.src.below(5 + holders.len()) {
             0 => me,
             1 => Type::Array(Box::new(Type::Nullable(Box::new(me), true))),
             2 => Type::Nullable(Box::new(me), false),
             3 => Type::Tuple(vec![me, Type::Scalar(Scalar::U8)]),
-            _ => Type::Future(Box::new(me), Path::err()),
+            4 => Type::Future(Box::new(me), Path::err()),
+            n => {
+                let e = &self.world.enums[holders[n - 5]];
+                named(self.path(e.home, &e.name), Vec::new())
+            }
         };
         let (params, result) = match self.src.below(3) {
             0 => (vec![edge], Type::Unit),
             1 => (vec![Type::Str, edge.clone()], edge),
             _ => (Vec::new(), edge),
         };
-        // Gap: a `throws` after a result that is an alias of a function
-        // type (README, "Gaps").
-        let throws = self.throws().filter(|_| !self.fn_alias(&result));
+        let throws = self.throws();
+        let throws = gaps::throws_after(throws, self.fn_alias(&result));
         Type::Fn(Box::new(FnType {
             params,
             rest: false,

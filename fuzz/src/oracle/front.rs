@@ -17,7 +17,7 @@ use ts_gen_abi::text;
 use ts_gen_abi::validate::validate;
 
 use crate::gen::dts::{self, For};
-use crate::{stage, Failure, Oracle, Source};
+use crate::{gaps, stage, Failure, Oracle, Source};
 
 pub const LOWER: Oracle = Oracle {
     name: "lower-total",
@@ -800,9 +800,7 @@ impl Bindings {
 
 /// The members of `dts`'s IR that have no import in `rust`: one with as
 /// many parameters, or any at all where the member passes constants. A
-/// dictionary's `new` is written in Rust, and a variable is a `static`,
-/// which nothing sets. A type the producer names for where it's written
-/// has a name of the generator's own, and isn't looked for.
+/// dictionary's `new` is written in Rust.
 ///
 /// Gives how many members it looked for, too.
 fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failure> {
@@ -821,7 +819,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
             let declares = |kind: &str| !declaring(dts, &format!("{kind} {name}")).is_empty();
             declares("class") || declares("interface")
         };
-        if owner.is_some_and(|name| !declared(name)) {
+        if owner.is_some_and(|name| gaps::owner_unlooked(declared(name))) {
             continue;
         }
         let form = match m.kind {
@@ -831,7 +829,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
             MemberKind::New(_) => Form::New,
         };
         let written = m.meta.attrs.js.contains(&JsEntry::Object);
-        if written || form == Form::Set && owner.is_none() {
+        if written || gaps::setter_unlooked(form == Form::Set && owner.is_none()) {
             continue;
         }
         let name = match form {
