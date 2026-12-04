@@ -5917,13 +5917,36 @@ export class Counter extends DurableObject {
   `A | B | Promise<A | B>`, `T | null | Promise<T | null>`,
   `T | undefined | Promise<T | undefined>`, and `void | Promise<void>`,
   whose `void` is `undefined` as in any union. It is written out, or named
-  by a type alias the inputs declare, at its type arguments
-  (`Awaitable<number>` above).
+  by a type alias at its type arguments (`Awaitable<number>` above). The
+  alias is one an input declares: a `type` in the `--provides` file itself
+  declares nothing, and isn't seen.
 * Every other result is provided as declared: a `Promise<T>` alone, one
   with no promise in it, and a union whose other members aren't its one
   promise's type. `Promise<A> | Promise<B>`, `A | Promise<B>` and
   `A | B | Promise<A>` keep every member, and so does `T | PromiseLike<T>`:
-  only `Promise` is taken for the promise.
+  only `Promise` is taken for the promise. Left as declared too:
+  * Members that are the promise's type only once resolved. They are
+    compared as written: `true | false | Promise<boolean>`,
+    `A | B | Promise<AB>` for `type AB = A | B`, function types whose
+    parameter names differ, and `(A & B) | Promise<B & A>` don't match.
+  * An alias that isn't the whole result: `Awaitable<T> | null` is not
+    expanded.
+  * An alias that names a type which means something else, or isn't
+    visible, where the result is written. The promise is read there, so
+    for `type Aw = Thing | Promise<Thing>` in a namespace or module with
+    its own `Thing`, a result `NS.Aw` stays the alias, unless the
+    `--provides` file's `Thing` is that same one. An alias the shape is
+    reached through is such a name: for
+    `export type Chain = Awaitable<number>` in a module that declares
+    `Awaitable`, a file that imports `Chain` alone keeps it as declared,
+    and one that imports `Awaitable` too has `future<f64>`. A type
+    parameter's default is one of the alias's names whether or not the
+    result gives the argument.
+  * An alias over a type with no evaluated form (`typeof x`, a conditional
+    type, `keyof T` of a type parameter), wherever it's declared.
+  * An alias whose default names an earlier parameter
+    (`type Aw<T, U = T> = T | Promise<U>`): the default is not
+    substituted, so `Aw<Response>` doesn't match.
 * The rule is a call result's alone. A property of an exported class keeps
   its declared type, as its getter's result and its setter's parameter: it
   has no call for JS to await, and a writable one hands back the value JS
@@ -5972,7 +5995,9 @@ lists them for workers-types. The kinds are:
     unevaluated intersection), a recursive alias, an empty tuple, a lib
     type outside the `with` libs, a type declared outside the input, and
     a value named as a type.
-  * Type parameters of a generic `--provides` class.
+  * Type parameters of a generic `--provides` class, in its instance
+    members and its base. A method's own type parameter of the same name
+    is kept, and a static member is outside them.
 * **Narrowed**
   * An intersection with no member that is every other (`Derived` of
     `Base & Derived`) reads as its first named member alone.

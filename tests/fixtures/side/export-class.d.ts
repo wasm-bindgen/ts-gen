@@ -6,6 +6,8 @@ export declare class Counter extends DurableObject {
   label: string | null;
   fetch(request: Request): Response | Promise<Response>;
   alarm(): void | Promise<void>;
+  find(key: string): Response | null | Promise<Response | null>;
+  reset(): Awaitable<number>;
   static restore(id: string): Counter;
 }
 

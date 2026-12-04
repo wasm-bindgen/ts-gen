@@ -2,7 +2,7 @@
 // The IR's exports, under their keys, over the app's functions.
 
 import { Future } from 'zena:async';
-import { DurableObjectState, Env, ErrArm, ErrException, Request, Response, __tw_promise } from "./export-class.zena";
+import { DurableObjectState, Env, ErrArm, ErrException, Request, Response, __tw_promise, __tw_promise_null } from "./export-class.zena";
 import { Counter, Registry, rename, version } from "./app.zena";
 
 @export("Counter.new(DurableObjectState,Env)", "tw, throws:err")
@@ -62,6 +62,21 @@ export function __export_Counter_alarm(this_: externref, handle: anyref): extern
   let self_ = (handle as Counter);
   let result: Future<void> = self_.alarm();
   return __tw_promise<void>(result);
+}
+
+@export("Counter#find(str)", "tw")
+export function __export_Counter_find(this_: externref, handle: anyref, key_0: String): externref {
+  let self_ = (handle as Counter);
+  let key: String = key_0;
+  let result: Future<Response | null> = self_.find(key);
+  return __tw_promise_null<Response | null, Response>(result);
+}
+
+@export("Counter#reset()", "tw")
+export function __export_Counter_reset(this_: externref, handle: anyref): externref {
+  let self_ = (handle as Counter);
+  let result: Future<f64> = self_.reset();
+  return __tw_promise<f64>(result);
 }
 
 @export("Counter.restore(str)", "tw, throws:err")

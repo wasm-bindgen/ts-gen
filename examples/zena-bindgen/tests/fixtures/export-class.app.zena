@@ -32,6 +32,15 @@ export class Counter {
 
   async alarm(): Future<void> {}
 
+  async find(key: String): Future<Response | null> {
+    return null;
+  }
+
+  async reset(): Future<f64> {
+    this.#n = 0.0;
+    return this.#n;
+  }
+
   // An imported base's internals need a real `new`, so a factory
   // constructs through JS (`tw:new`), which makes the wrapper.
   static restore(id: String): Counter {

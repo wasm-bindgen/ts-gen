@@ -194,6 +194,10 @@ impl Lowerer<'_> {
         let mut cx = Tcx::owned(c.body_scope, &place, &c.js_name, &c.name);
         cx.this = Some(abi::Type::named([c.name.as_str()]));
         cx.export = true;
+        // A static is outside the class's type parameters, so a name of
+        // theirs is left as written there: the IR's declaration of that
+        // name, or one that isn't declared.
+        let statics = cx.clone();
         cx.subst = std::rc::Rc::new(
             c.type_params
                 .iter()
@@ -207,7 +211,11 @@ impl Lowerer<'_> {
             .collect();
         let mut out = Vec::new();
         for m in &c.members {
-            self.member(m, &cx, &mut out);
+            let is_static = matches!(
+                m,
+                Member::StaticMethod(_) | Member::StaticGetter(_) | Member::StaticSetter(_)
+            );
+            self.member(m, if is_static { &statics } else { &cx }, &mut out);
         }
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let members: Vec<abi::Member> = out.into_iter().map(|o| o.member).collect();
@@ -1307,22 +1315,29 @@ impl Lowerer<'_> {
             // A type parameter that types the rest parameter is the rest's
             // tuple, which the IR reads as its array bound.
             let rest = rest_tparam(tparams, sig.params);
-            let cx = match rest {
-                Some(p) => {
-                    let mut subst = (*cx.subst).clone();
+            // The callable's own type parameter hides an outer one of its
+            // name.
+            let hidden = tparams.iter().any(|p| cx.subst.contains_key(&p.name));
+            let cx = if rest.is_some() || hidden {
+                let mut subst = (*cx.subst).clone();
+                for p in tparams {
+                    subst.remove(&p.name);
+                }
+                if let Some(p) = rest {
                     let bound = p.constraint.as_ref().expect("an array bound");
                     let t = match self.ty(bound, cx) {
                         t @ abi::Type::Array(_) => t,
                         _ => abi::Type::Array(Box::new(abi::Type::Any)),
                     };
                     subst.insert(p.name.clone(), t);
-                    ctor_cx = Tcx {
-                        subst: std::rc::Rc::new(subst),
-                        ..cx.clone()
-                    };
-                    &ctor_cx
                 }
-                None => cx,
+                ctor_cx = Tcx {
+                    subst: std::rc::Rc::new(subst),
+                    ..cx.clone()
+                };
+                &ctor_cx
+            } else {
+                cx
             };
             let kept: Vec<TypeParam> = tparams
                 .iter()
