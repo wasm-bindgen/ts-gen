@@ -285,6 +285,13 @@
     (call $tput (table.get $tw (local.get $b))))
   (func (export "tisnull") (param $b i32) (result i32)
     (ref.is_null (table.get $tw (local.get $b))))
+  ;; `copy`: `src`'s `n` references into `dst`'s, which are the language's.
+  (func (export "tcopy") (param $d i32) (param $s i32) (param $n i32)
+    (local $a i32) (local $z i32)
+    (if (i32.eqz (local.get $n)) (then (return)))
+    (if (i32.eq (local.get $n) (i32.const 1))
+      (then (table.set $tw (local.get $d) (table.get $tw (local.get $s))))
+      (else (table.copy $tw $tw (local.get $d) (local.get $s) (local.get $n)))))
   ;; A slot's reference, freeing the slot.
   (func $ttake (export "ttake") (param $b i32) (result externref)
     (local $v externref) (local $a i32)

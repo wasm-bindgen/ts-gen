@@ -316,6 +316,22 @@
     (call $tput (table.get $tw (local.get $b))))
   (func (export "tisnull") (param $b i32) (result i32)
     (ref.is_null (table.get $tw (local.get $b))))
+  ;; `copy`: `src`'s `n` references into `dst`'s, which are the language's.
+  (func (export "tcopy") (param $d i32) (param $s i32) (param $n i32)
+    (local $a i32) (local $z i32)
+    (if (i32.eqz (local.get $n)) (then (return)))
+    (if (i32.or (i32.lt_u (local.get $d) (i32.const 132)) (i32.gt_u (local.get $d) (global.get $tcap))) (then unreachable))
+    (if (i32.gt_u (local.get $n) (i32.sub (global.get $tcap) (local.get $d))) (then unreachable))
+    (local.set $a (i32.add (global.get $rb) (i32.mul (local.get $d) (i32.const 12))))
+    (local.set $z (i32.add (local.get $a) (i32.mul (local.get $n) (i32.const 12))))
+    (block $ok (loop $c
+      (br_if $ok (i32.ge_u (local.get $a) (local.get $z)))
+      (if (i32.ne (i32.load (local.get $a)) (i32.const -1)) (then unreachable))
+      (local.set $a (i32.add (local.get $a) (i32.const 12)))
+      (br $c)))
+    (if (i32.eq (local.get $n) (i32.const 1))
+      (then (table.set $tw (local.get $d) (table.get $tw (local.get $s))))
+      (else (table.copy $tw $tw (local.get $d) (local.get $s) (local.get $n)))))
   ;; A slot's reference, freeing the slot.
   (func $ttake (export "ttake") (param $b i32) (result externref)
     (local $v externref) (local $a i32)

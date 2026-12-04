@@ -2464,6 +2464,7 @@ impl<'a> Layouts<'a> {
             (Some(tw::TABLE), tw::TABLE_ALLOC) => f(vec![I32], vec![I32]),
             (Some(tw::TABLE), tw::TABLE_FREE) => f(vec![I32, I32], vec![]),
             (Some(tw::TABLE), tw::TABLE_DUP | tw::TABLE_IS_NULL) => f(vec![I32], vec![I32]),
+            (Some(tw::TABLE), tw::TABLE_COPY) => f(vec![I32, I32, I32], vec![]),
             (None, tw::LOOP_TICK) => f(vec![I32, I32], vec![I32]),
             (None, tw::LOOP_NEXT_SLEEP) => f(vec![I32], vec![I64]),
             (None, tw::FUTURE_WAKE) => f(vec![I32], vec![]),

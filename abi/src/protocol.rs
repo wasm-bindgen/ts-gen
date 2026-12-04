@@ -72,6 +72,9 @@ pub const TABLE_FREE: &str = "free";
 pub const TABLE_DUP: &str = "dup";
 /// `(i32 slot) -> i32`: whether the slot holds null.
 pub const TABLE_IS_NULL: &str = "is_null";
+/// `(i32 dst, i32 src, i32 n)`: `table.copy`, into slots the language owns,
+/// for one that can't write the table (an `arr<T>`'s reference run).
+pub const TABLE_COPY: &str = "copy";
 pub const TERMINATED: &str = "tw:terminated";
 pub const LOOP_TICK: &str = "tw:loop/tick";
 pub const LOOP_NEXT_SLEEP: &str = "tw:loop/next_sleep";
@@ -167,6 +170,10 @@ pub fn table_dup() -> Import {
 
 pub fn table_is_null() -> Import {
     Import::new(TABLE, TABLE_IS_NULL)
+}
+
+pub fn table_copy() -> Import {
+    Import::new(TABLE, TABLE_COPY)
 }
 
 pub fn is_nullish() -> Import {

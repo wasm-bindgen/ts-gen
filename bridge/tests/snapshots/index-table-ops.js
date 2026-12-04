@@ -321,6 +321,23 @@ function $h1(v, cx) {
   return [x0, n];
 }
 
+function $h2(x0, len) {
+  const n = len;
+  const out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * 1;
+    const t1 = $L.table.get(x + 0);
+    out[i] = (t1 ?? undefined);
+  }
+  return out;
+}
+
+function $h3(x0, len) {
+  if (len === -1 || len === 0) return;
+  const n = len;
+  $L.tfree(x0, n * 1);
+}
+
 function $outgoing(e) {
   if (e instanceof WebAssembly.Exception) {
   }
@@ -396,6 +413,37 @@ const $N0 = {
     }
     throw new TypeError("`nullAt` doesn't match its arguments");
   },
+  extend(...a) {
+    if (a.length >= 1) {
+      $checkLive();
+      const cx = $cx;
+      const cxm = cx.n;
+      try {
+        const t1 = a[0];
+        const t2 = $h1(t1, cx);
+        cx.n = cxm;
+        let r;
+        try {
+          r = $E[3](t2[0], t2[1]);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        const t3 = r[0];
+        const t4 = r[1];
+        try {
+          return $h2(t3, t4);
+        } finally {
+          $h3(t3, t4);
+        }
+      } catch (e) {
+        $release(cx, cxm);
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`extend` doesn't match its arguments");
+  },
 };
 
 export { $N0 as app };
@@ -409,7 +457,7 @@ export function instantiate(language, bridge, imports = {}) {
   $constants($B.ttable, 128);
   const instance = new WebAssembly.Instance(language, {
     ...imports,
-    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull },
+    "tw:table": { table: $B.ttable, stack_base: $B.stack_base, const_base: $B.const_base, heap_base: $B.heap_base, alloc: $B.talloc, free: $B.tfree, dup: $B.tdup, is_null: $B.tisnull, copy: $B.tcopy },
   });
   $X = instance.exports;
   $B.entries.set(0, $X["app.dup(Any?)"]);
@@ -417,6 +465,7 @@ export function instantiate(language, bridge, imports = {}) {
   $B.entries.set(1, $X["app.isNull(Any?)"]);
   $E[1] = $B.x1;
   $E[2] = $X["app.nullAt(arr<Any?>,u32)"];
+  $E[3] = $X["app.extend(arr<Any?>)"];
   $L = new $Lang(instance.exports, { memory: "memory", realloc: "tw:realloc", free: "tw:free" }, false, $B.ttable);
   return instance;
 }

@@ -916,6 +916,7 @@ fixtures! {
     table_stack => "table-stack",
     index_jspi => "index-jspi",
     index_table_ops => "index-table-ops",
+    index_table_ops_unchecked => "index-table-ops-unchecked",
     index_legacy => "index-legacy",
     index_classes => "index-classes",
     index_sequences => "index-sequences",
