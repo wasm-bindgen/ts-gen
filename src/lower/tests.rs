@@ -947,6 +947,241 @@ declare function open(x: Open): void;
     assert!(text.contains("@fallback Other(Str);"), "{text}");
 }
 
+/// The arms of the enum `name` in `text`, as written in it.
+#[track_caller]
+fn enum_arms(text: &str, name: &str) -> Vec<String> {
+    let head = format!("enum {name} ");
+    let mut lines = text.lines().skip_while(|l| !l.starts_with(&head));
+    assert!(lines.next().is_some(), "no `enum {name}` in\n{text}");
+    lines
+        .take_while(|l| *l != "}")
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+#[test]
+fn an_enum_lists_its_arms_as_the_union_is_written() {
+    let text = union_ir(
+        r#"
+type Sized = number | "auto" | Blob;
+interface El {
+  hidden: boolean | "until-found";
+  mixed: Blob | "x" | number | "y";
+  flag: "on" | true | string[] | false;
+}
+declare function b(x: 1 | string): void;
+declare function sized(x: Sized): void;
+"#,
+    );
+    assert_eq!(
+        enum_arms(&text, "ElHiddenKind"),
+        ["Bool(bool);", r#"@js("until-found") UntilFound;"#]
+    );
+    assert_eq!(
+        enum_arms(&text, "ElMixedKind"),
+        [
+            "Blob(Blob);",
+            r#"@js("x") X;"#,
+            "F64(f64);",
+            r#"@js("y") Y;"#
+        ]
+    );
+    // Both boolean literals are one `bool`, where the first is written.
+    assert_eq!(
+        enum_arms(&text, "ElFlagKind"),
+        [r#"@js("on") On;"#, "Bool(bool);", "StrArray(arr<str>);"]
+    );
+    // A widened literal is its primitive's arm, where it's written.
+    assert_eq!(enum_arms(&text, "XKind"), ["F64(f64);", "Str(str);"]);
+    assert_lines(&text, &["b(x: union XKind) throws;"]);
+    assert_eq!(
+        enum_arms(&text, "Sized"),
+        ["F64(f64);", r#"@js("auto") Auto;"#, "Blob(Blob);"]
+    );
+}
+
+#[test]
+fn two_number_arms_read_as_the_first_written() {
+    let (module, gctx) = crate::parse_source(
+        r#"
+interface Tagged { /** @tw-abi u32 */ n: number; }
+declare function first(): 1 | Tagged["n"];
+declare function last(): Tagged["n"] | 1;
+"#,
+        None,
+    )
+    .unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_eq!(enum_arms(&text, "FirstKind"), ["F64(f64);", "U32(u32);"]);
+    assert_eq!(enum_arms(&text, "LastKind"), ["U32(u32);", "F64(f64);"]);
+    // The bridge tests both as numbers, so this is the one read the
+    // place of a widened literal decides.
+    for (member, arm) in [("first", "F64"), ("last", "U32")] {
+        let read = format!("`{member}()`: the result reads");
+        let as_arm = format!("each reads as `{arm}`");
+        assert!(
+            lowered
+                .diagnostics
+                .iter()
+                .any(|d| d.starts_with(&read) && d.ends_with(&as_arm)),
+            "{:#?}",
+            lowered.diagnostics
+        );
+    }
+}
+
+#[test]
+fn a_literal_beside_its_primitive_isnt_an_arm() {
+    let text = union_ir(
+        r#"
+type Count = number | Blob;
+interface El {
+  count: Count;
+  n: 1 | Blob | number;
+  b: true | Blob | false | boolean;
+}
+"#,
+    );
+    // The arm is the primitive's, where the primitive is written, so the
+    // union isn't `Count`, which lists `number` first.
+    assert_eq!(enum_arms(&text, "Count"), ["F64(f64);", "Blob(Blob);"]);
+    assert_eq!(enum_arms(&text, "ElNKind"), ["Blob(Blob);", "F64(f64);"]);
+    assert_eq!(enum_arms(&text, "ElBKind"), ["Blob(Blob);", "Bool(bool);"]);
+}
+
+#[test]
+fn a_union_written_in_another_order_is_another_enum() {
+    let text = union_ir(
+        r#"
+interface El { p: "auto" | Blob; q: Blob | "auto"; r: Blob | "auto"; }
+"#,
+    );
+    assert_eq!(
+        accessors(&text, "p"),
+        "get p(): ElPKind; set p(value: union ElPKind);"
+    );
+    assert_eq!(
+        accessors(&text, "q"),
+        "get q(): BlobOrAuto; set q(value: union BlobOrAuto);"
+    );
+    assert_eq!(
+        accessors(&text, "r"),
+        "get r(): BlobOrAuto; set r(value: union BlobOrAuto);"
+    );
+    assert_eq!(
+        enum_arms(&text, "ElPKind"),
+        [r#"@js("auto") Auto;"#, "Blob(Blob);"]
+    );
+    assert_eq!(
+        enum_arms(&text, "BlobOrAuto"),
+        ["Blob(Blob);", r#"@js("auto") Auto;"#]
+    );
+}
+
+#[test]
+fn an_aliass_arms_keep_their_place_in_a_union_naming_it() {
+    let text = union_ir(
+        r#"
+type Level = "low" | "high";
+type Inner = string | Blob;
+interface El {
+  level: Blob | Level | "off" | "low";
+  nested: number | Inner | boolean;
+}
+"#,
+    );
+    // A literal alias is one arm, and a literal it already holds is still
+    // the union's own, where it's written.
+    assert_eq!(
+        enum_arms(&text, "ElLevelKind"),
+        [
+            "Blob(Blob);",
+            "Level(Level);",
+            r#"@js("off") Off;"#,
+            r#"@js("low") Low;"#
+        ]
+    );
+    assert_eq!(
+        enum_arms(&text, "ElNestedKind"),
+        ["F64(f64);", "Inner(Inner);", "Bool(bool);"]
+    );
+}
+
+#[test]
+fn an_open_sets_fallback_is_its_last_arm() {
+    let text = union_ir(
+        r#"
+interface El { open: string | "a" | Blob | "b"; }
+"#,
+    );
+    assert_eq!(
+        enum_arms(&text, "ElOpenKind"),
+        [
+            r#"@js("a") A;"#,
+            "Blob(Blob);",
+            r#"@js("b") B;"#,
+            "@fallback Other(Str);"
+        ]
+    );
+}
+
+#[test]
+fn a_buffer_is_listed_where_its_first_class_is_written() {
+    let text = union_ir(
+        r#"
+declare class Box<T> { value: T; }
+interface El { tag: "none" | ArrayBufferView | string[] | ArrayBuffer; }
+declare function boxed(): Box<ArrayBufferView | ArrayBuffer>;
+"#,
+    );
+    assert_eq!(
+        enum_arms(&text, "ElTagKind"),
+        [
+            r#"@js("none") None;"#,
+            "Buffer(buffer);",
+            "StrArray(arr<str>);"
+        ]
+    );
+    assert_eq!(
+        enum_arms(&text, "ArrayBufferOrArrayBufferView"),
+        [
+            "ArrayBuffer(ArrayBuffer);",
+            "ArrayBufferView(ArrayBufferView);"
+        ]
+    );
+}
+
+#[test]
+fn a_buffer_alias_beside_its_classes_is_one_buffer() {
+    let text = union_ir(
+        r#"
+type Bytes = ArrayBuffer | ArrayBufferView;
+interface El { data: Bytes | ArrayBufferView | string | ArrayBuffer; }
+declare function whole(): ArrayBuffer | Bytes | ArrayBufferView;
+"#,
+    );
+    assert_eq!(
+        enum_arms(&text, "ElDataKind"),
+        ["Buffer(buffer);", "Str(str);"]
+    );
+    assert_lines(&text, &["whole(): buffer throws;"]);
+}
+
+#[test]
+fn a_throws_enum_tests_a_subclass_before_its_parent() {
+    let text = ir(r#"
+declare class Base {}
+declare class Derived extends Base {}
+/** @throws {Base | Derived} */
+declare function f(): void;
+"#);
+    assert_eq!(
+        enum_arms(&text, "DerivedOrBaseErr"),
+        ["@js(Derived) Derived(Str);", "@js(Base) Base(Str);"]
+    );
+}
+
 #[test]
 fn an_exports_parameter_is_never_union() {
     let text = ir_providing(

@@ -396,6 +396,22 @@ function $h1(v, cx) {
   $fail("ZonedLikeOrDayLike", v);
 }
 
+function $h2(v, cx) {
+  if (v === "off") {
+    return [2, 0];
+  }
+  if (v === "low") {
+    return [3, 0];
+  }
+  if (v === "low") {
+    return [1, 1];
+  }
+  if (v === "high") {
+    return [1, 2];
+  }
+  $fail("LevelOrOff", v);
+}
+
 // ("tw:js/global", "Zoned#get:zone()")
 function $f0(w0_0) {
   const cx = $cx;
@@ -476,12 +492,23 @@ function $f4() {
   }
 }
 
+// ("tw:js/global", "level()")
+function $f5() {
+  const r = globalThis.level();
+  const t1 = $h2(r, null);
+  const t2 = t1[0];
+  const t3 = t1[1];
+  const ra = $ret();
+  ra.i32[0] = t3;
+  return t2;
+}
+
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Zoned);
   $cls1 = $class(globalThis.Day);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { r0: $f0, r2: $f2, r4: $f4 },
+    "tw:glue": { r0: $f0, r2: $f2, r4: $f4, r5: $f5 },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -494,6 +521,7 @@ export function instantiate(language, bridge, imports = {}) {
       "ZonedFields#get:zone()": $B.f2,
       "DayFields#get:day()": $f3,
       "relativeTo()": $B.f4,
+      "level()": $B.f5,
     },
   });
   $X = instance.exports;

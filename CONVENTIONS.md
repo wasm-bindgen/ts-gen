@@ -4562,7 +4562,10 @@ First-seen wins on the bare anchor.
 Its identity is the **ordered member list**, so two erasing unions with
 the same members in the same order share a single synthesised enum
 (and hence a single name). Order matters at runtime — the wasm-bindgen
-dispatch tries variants in source order. Literal discriminants don't
+dispatch tries variants in source order. The IR's enum lists its arms in
+that order too, literals included (IR.md §8), so a name spelled by its
+arms follows it: `32 | "foo"` is `F64OrFoo`, and `Item | "auto"` beside
+`"auto" | Item` is an enum of its own. Literal discriminants don't
 dispatch by order, so where the IR gives two literal unions of the
 same values in different orders one enum, they share it too.
 

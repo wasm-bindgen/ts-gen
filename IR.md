@@ -827,6 +827,36 @@ enum Body {
 | `@js("lit")` | the arm's JS literal (JS ABI only) |
 | `@fallback` | catches anything unmatched; must be last |
 
+The producer lists the arms of an enum it makes for a TypeScript union in
+the order the union writes its members, each once, where it's first
+written:
+
+* A string literal is a unit arm, and a number or boolean literal that
+  widens is its primitive's arm: `boolean | "until-found"` is
+  `Bool(bool); @js("until-found") UntilFound;`, and `1 | string` is
+  `F64(f64); Str(str);`. A literal beside its primitive adds nothing, so
+  the arm is where the primitive is written: `1 | Blob | number` is
+  `Blob(Blob); F64(f64);`.
+* `ArrayBuffer` beside `ArrayBufferView` is one `buffer` arm
+  ([§11](#11-sequences-and-memory)), where the first of the two is
+  written. Where they stay an enum of the two classes, `ArrayBuffer` is
+  its first arm, however they're written.
+* `string` beside string literals is the `@fallback` arm, so it's last.
+* A union of literals alone shares its enum by the set it holds
+  (CONVENTIONS.md: Naming), listed as its first use writes them, after
+  the arms of the literal enums it extends (see Inheritance).
+* A `throws` enum ([§15](#15-exceptions)) isn't listed as written: its
+  class matches are tested as they're listed, so a subclass comes before
+  the class it extends.
+
+A union with a value type, written in another order, is another enum. The
+order gives each arm its index, and is the order a generator lists the
+arms in. What the bridge tests first depends on it only between two arms
+of one kind of test (see Flattened payload enums). A literal's place
+decides a read only beside another number: `1 | Tagged["n"]`, where `n`
+is a `u32`, is `F64(f64); U32(u32);`, which reads every number as `f64`,
+and `Tagged["n"] | 1` reads it as `u32`.
+
 ### Wire shapes, derived from the arms
 
 | arms | wire | JS |

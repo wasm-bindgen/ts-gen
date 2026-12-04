@@ -1,4 +1,5 @@
 // `Ratio`: the literal type `0.5 | 1` widens to `f64`
+// `To`: the literal type `2 | 4` widens to `f64`
 ir 1;
 
 enum Level: i32 {
@@ -95,6 +96,21 @@ interface Canvas {
 
 paint(mode: PaintMode): PaintReturn throws;
 get theme(): Theme;
+
+interface Shape {
+  @js(object)
+  new();
+  get hidden(): ShapeHiddenKind;
+  set hidden(value: union ShapeHiddenKind);
+  get size(): ShapeSizeKind;
+  set size(value: union ShapeSizeKind);
+  get fill(): ShapeFillKind;
+  set fill(value: union ShapeFillKind);
+}
+
+pad(to: union ToKind) throws;
+span(of: union OfKind) throws;
+unspan(of: union OfKind2) throws;
 
 enum AlignWhere {
   @js("start") Start;
@@ -202,6 +218,41 @@ enum Theme {
   @js("dark") Dark;
 }
 
+enum ShapeHiddenKind {
+  Bool(bool);
+  @js("until-found") UntilFound;
+}
+
+enum ShapeSizeKind {
+  F64(f64);
+  @js("auto") Auto;
+  ReadableStream(ReadableStream);
+}
+
+enum ShapeFillKind {
+  @js("none") None;
+  Buffer(buffer);
+  @js("auto") Auto;
+  @fallback Other(Str);
+}
+
+enum ToKind {
+  F64(f64);
+  Str(str);
+}
+
+enum OfKind {
+  ReadableStream(ReadableStream);
+  @js("all") All;
+}
+
+enum OfKind2 {
+  @js("all") All;
+  ReadableStream(ReadableStream);
+}
+
 class ArrayBuffer {}
 
 class ReadableStream {}
+
+interface ArrayBufferView {}

@@ -8,7 +8,7 @@ class Probe {
     this.next = undefined;
   }
 }
-for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "either", "arg", "unit", "time", "gapped"]) {
+for (const m of ["method", "optMethod", "mode", "flags", "optFlags", "small", "body", "optBody", "data", "value", "strict", "maybe", "pick", "wide", "tri", "either", "sized", "count", "index", "arg", "unit", "time", "gapped"]) {
   Probe.prototype[m] = function (v) {
     this.seen.push(v);
     return this.next;
@@ -217,5 +217,21 @@ L.throwsType(() => call("Probe#tri()", true), /Tri/);
 const named = { name: "n" };
 assert.deepEqual(call("Probe#either()", named), [1, named]);
 L.throwsType(() => call("Probe#either()", "n"), /Either/);
+
+// A literal is tested before any other arm, wherever it's declared.
+assert.equal(call("Probe#sized()", "auto")[0], 2);
+assert.deepEqual(call("Probe#sized()", 5).slice(0, 2), [1, 5]);
+L.balanced(() => {
+  const [arm, , ptr, len] = call("Probe#sized()", "wide");
+  assert.equal(arm, 3);
+  assert.equal(L.takeStr(ptr, len), "wide");
+});
+
+// Two numbers run the same test, so the arm listed first takes every
+// number, and the other is never read.
+assert.deepEqual(call("Probe#count()", 7), [1, 7, 0]);
+assert.deepEqual(call("Probe#count()", 1.5), [1, 1.5, 0]);
+assert.deepEqual(call("Probe#index()", 7), [1, 7, 0]);
+L.throwsType(() => call("Probe#index()", 1.5), /u32/);
 
 console.log("ok");
