@@ -26,6 +26,12 @@
 //! the tours beside it, `tour.node.txt` and `tour.workerd.txt`. Without a
 //! workerd the second is skipped locally, and fails under `CI`.
 //!
+//! A twin (IR.md §8) is a fixture's `.tw` with its enums written as the
+//! unions that read as them: `tests/twins/<name>.tw` here and the ABI's
+//! `tests/twin/<name>.tw`. Its bindings are the fixture's snapshot but
+//! for what names a union ([`twin_names`]), and it compiles against the
+//! fixture's `main` and `app`.
+//!
 //! To update snapshots:
 //!
 //! ```sh
@@ -43,6 +49,9 @@ use ts_gen_abi::resolve::Context;
 use wasmparser::{
     AbstractHeapType, CompositeInnerType, HeapType, Parser, Payload, StorageType, SubType, TypeRef,
 };
+
+#[path = "../../../abi/tests/twin/mod.rs"]
+mod twin;
 
 fn crate_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -70,6 +79,53 @@ fn fixtures() -> Vec<(String, PathBuf)> {
         }
     }
     out
+}
+
+/// Each twin, as its fixture's name and path and its own path.
+fn twins() -> Vec<(String, PathBuf, PathBuf)> {
+    let fixtures = fixtures();
+    let mut out = Vec::new();
+    for dir in [
+        crate_root().join("tests/twins"),
+        repo_root().join("abi/tests/twin"),
+    ] {
+        let mut paths: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "tw"))
+            .collect();
+        paths.sort();
+        for p in paths {
+            let name = p.file_stem().unwrap().to_string_lossy().into_owned();
+            let of = fixtures.iter().find(|f| f.0 == name);
+            let of = of.unwrap_or_else(|| panic!("{name} twins no fixture"));
+            out.push((name, of.1.clone(), p));
+        }
+    }
+    out
+}
+
+/// The arm classes a twin's bindings name otherwise than its fixture's,
+/// as `(the twin's, the fixture's)`: a union names an arm by its type.
+fn twin_arms(ir: &Ir, of: &Ir) -> Vec<(String, String)> {
+    let arms = twin::arms(ir, of).into_iter();
+    arms.map(|(e, arm, named)| (format!("{e}{arm}"), format!("{e}{named}")))
+        .collect()
+}
+
+/// A twin's bindings under its fixture's names: its arm classes, and a
+/// union's spelling in a key.
+fn twin_renamed(zena: &str, ir: &Ir, of: &Ir) -> String {
+    let mut names = twin_arms(ir, of);
+    names.extend(twin::names(ir, of));
+    twin::renamed(zena, &names)
+}
+
+/// The fixture's Zena source `path`, naming its arms as the twin does.
+fn twin_source(path: &Path, arms: &[(String, String)]) -> String {
+    let src = std::fs::read_to_string(path).unwrap();
+    arms.iter()
+        .fold(src, |src, (twin, of)| src.replace(of, twin))
 }
 
 /// The libs an IR resolves against: `std`, as `./std.zena`.
@@ -118,6 +174,10 @@ fn assert_snapshot(path: &Path, actual: &str) {
         std::fs::write(path, actual).unwrap();
         return;
     }
+    assert_same(path, actual);
+}
+
+fn assert_same(path: &Path, actual: &str) {
     let expected = std::fs::read_to_string(path).unwrap_or_else(|_| {
         panic!(
             "{} is missing; run `BLESS=1 cargo test -p zena-bindgen`",
@@ -151,16 +211,16 @@ fn assert_snapshot(path: &Path, actual: &str) {
 
 #[test]
 fn snapshots() {
+    let opts = |name: &str| zena_bindgen::Options {
+        entry: Some(zena_bindgen::Entry {
+            bindings: format!("./{name}.zena"),
+            app: "./app.zena".into(),
+        }),
+        ..Default::default()
+    };
     for (name, path) in fixtures() {
         let ir = read_ir(&path);
-        let opts = zena_bindgen::Options {
-            entry: Some(zena_bindgen::Entry {
-                bindings: format!("./{name}.zena"),
-                app: "./app.zena".into(),
-            }),
-            ..Default::default()
-        };
-        let out = generate(&ir, &libs(&ir), &opts);
+        let out = generate(&ir, &libs(&ir), &opts(&name));
         assert_snapshot(
             &crate_root().join(format!("tests/snapshots/{name}.zena")),
             &out.zena,
@@ -169,6 +229,21 @@ fn snapshots() {
         match &out.entry {
             Some(e) if e.contains("@export") => assert_snapshot(&entry, e),
             _ => assert!(!entry.exists(), "{} has no exports", entry.display()),
+        }
+    }
+    if bless() {
+        return;
+    }
+    for (name, of, path) in twins() {
+        let (ir, of) = (read_ir(&path), read_ir(&of));
+        let out = generate(&ir, &libs(&ir), &opts(&name));
+        assert_same(
+            &crate_root().join(format!("tests/snapshots/{name}.zena")),
+            &twin_renamed(&out.zena, &ir, &of),
+        );
+        let entry = crate_root().join(format!("tests/snapshots/{name}.entry.zena"));
+        if entry.exists() {
+            assert_same(&entry, &twin_renamed(&out.entry.unwrap(), &ir, &of));
         }
     }
 }
@@ -750,6 +825,21 @@ fn imports_match() {
             report.insert(format!("{name}.main"), cov);
         }
     }
+    for (name, of, path) in twins() {
+        let ir = read_ir(&path);
+        let cov = check_imports(&zena, &name, &ir, None);
+        report.insert(format!("{name} twin"), cov);
+        let main = of.with_extension("main.zena");
+        if main.exists() {
+            let dir = TempDir::new(&format!("{name}-twin"));
+            let src = twin_source(&main, &twin_arms(&ir, &read_ir(&of)));
+            let main = dir.0.join("main.zena");
+            std::fs::write(&main, src).unwrap();
+            let cov = check_imports(&zena, &name, &ir, Some(&main));
+            assert!(cov.generic > 0, "{name}.main.zena instantiates nothing");
+            report.insert(format!("{name}.main twin"), cov);
+        }
+    }
     let mut names: Vec<_> = report.keys().cloned().collect();
     names.sort();
     for n in names {
@@ -768,12 +858,22 @@ fn exports_match() {
     let Some(zena) = zena() else {
         return;
     };
-    for (name, path) in fixtures() {
-        let app = crate_root().join(format!("tests/fixtures/{name}.app.zena"));
-        if !app.exists() {
-            continue;
-        }
+    let app = |name: &str| {
+        Some(crate_root().join(format!("tests/fixtures/{name}.app.zena"))).filter(|a| a.exists())
+    };
+    let twins = twins().into_iter().map(|(name, of, path)| {
         let ir = read_ir(&path);
+        let arms = twin_arms(&ir, &read_ir(&of));
+        (name, ir, arms)
+    });
+    let fixtures = fixtures().into_iter().map(|(name, path)| {
+        let ir = read_ir(&path);
+        (name, ir, Vec::new())
+    });
+    for (name, ir, arms) in fixtures.chain(twins) {
+        let Some(app) = app(&name) else {
+            continue;
+        };
         let dir = TempDir::new(&format!("{name}-app"));
         let libs = libs(&ir);
         write_libs(&libs, &dir.0);
@@ -789,7 +889,7 @@ fn exports_match() {
             },
         );
         std::fs::write(dir.0.join(format!("{name}.zena")), &out.zena).unwrap();
-        std::fs::copy(&app, dir.0.join("app.zena")).unwrap();
+        std::fs::write(dir.0.join("app.zena"), twin_source(&app, &arms)).unwrap();
         let entry = dir.0.join("main.zena");
         std::fs::write(&entry, out.entry.unwrap()).unwrap();
         let wasm = compile(&zena, &entry, &dir.0.join(format!("{name}.wasm")));

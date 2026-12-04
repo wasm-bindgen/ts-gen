@@ -9,6 +9,8 @@
 
 use ts_gen_abi::ir::{Decl, Ir, Type};
 use ts_gen_abi::key::Keys;
+use ts_gen_abi::layout::{Flow, Kind, Layouts};
+use ts_gen_abi::profile::Profile;
 use ts_gen_abi::resolve::Context;
 
 /// The enums of `of` that `twin` writes as a union, by name, each with
@@ -55,6 +57,37 @@ pub fn names(twin: &Ir, of: &Ir) -> Vec<(String, String)> {
         out.push((u, n));
     }
     out.sort_by_key(|(from, _)| std::cmp::Reverse(from.len()));
+    out
+}
+
+/// The arms `twin`'s unions name otherwise than the enums of `of` state
+/// them, as `(the enum, the union's arm, the enum's)`: a union names an
+/// arm by its type (§8), which a generator with a name for each arm
+/// shows.
+#[allow(dead_code)]
+pub fn arms(twin: &Ir, of: &Ir) -> Vec<(String, String, String)> {
+    let profile = Profile::all_linear();
+    let (lt, lo) = (Layouts::new(twin, &profile), Layouts::new(of, &profile));
+    let mut aliases = Vec::new();
+    unions(&twin.items, &of.items, &mut Vec::new(), &mut aliases);
+    let cx = Context::default();
+    let mut out = Vec::new();
+    for alias in &aliases {
+        let Type::Named(r) = alias else { continue };
+        let Ok(Kind::Enum { layout: t, .. }) = lt.repr(alias, &cx, Flow::ToLang).map(|r| r.kind)
+        else {
+            continue;
+        };
+        let Ok(o) = lo.enum_of(&r.path, &cx, Flow::ToLang) else {
+            continue;
+        };
+        let name = r.path.segments.last().unwrap();
+        for (a, b) in t.arms.iter().zip(&o.arms) {
+            if a.name != b.name {
+                out.push((name.clone(), a.name.clone(), b.name.clone()));
+            }
+        }
+    }
     out
 }
 

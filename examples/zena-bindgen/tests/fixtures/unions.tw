@@ -1,0 +1,51 @@
+ir 1;
+
+class Blob {}
+
+class Stream {}
+
+class Cell<T> {
+  get value(): T;
+}
+
+/// A union no alias names is a type of its arms' names, declared where
+/// it is first read: here `StrOrBlob`, once.
+class Body {
+  read(): str | Blob;
+  maybe(): (str | Blob)?;
+  all(): arr<str | Blob>;
+  held(): Cell<str | Blob>;
+  pair(): Cell<Tuple<str, str | Blob>>;
+}
+
+/// A union names an arm as each use writes it, here `Name`: the type's
+/// arms are the first use's, `Str` and `Blob`.
+type Name = str;
+
+write(chunk: Name | Blob);
+
+/// Two aliases of one union are one type, the first's.
+type Size = f64 | str;
+
+type Length = f64 | str;
+
+size(): Size;
+length(): Length;
+width(): f64 | str;
+
+/// An alias in a union is an arm of its name, and a union of its own.
+type Source = Blob | Stream;
+
+from(source: Source | str);
+into(sink: (Blob | Stream) | str);
+
+/// A union of literals is an enum of them, which lists a literal alias's
+/// in place: `Base | Tail` has four arms.
+type Base = "a" | "b";
+
+type Tail = "y" | "z";
+
+base(): Base;
+tail(): Tail;
+both(): Base | Tail;
+more(): Base | "c";

@@ -1,0 +1,284 @@
+// `tests/lower/enums.tw`, with each enum a union reads as written as the
+// union: one alias a union, where two enums hold the same arms.
+ir 1;
+
+enum Level: i32 {
+  Low = 1;
+  High = 2;
+  Max = .High;
+}
+
+enum Format {
+  @js("text") Text;
+  @js("json") Json;
+  Default = .Text;
+}
+
+@js(name = "Unit")
+enum Unit_ {
+  @js("day") Day;
+  @js("hour") Hour;
+}
+
+namespace Time {
+  add(amount: f64, unit: Unit_) throws;
+  send(body: str | ArrayBuffer | ReadableStream) throws;
+  round<U in (Unit_)>(unit: U): U throws;
+
+  type Body = str | ArrayBuffer | ReadableStream;
+}
+
+level(): Level throws;
+format(f: Format) throws;
+align(where: "start" | "end") throws;
+
+enum Base {
+  @js("a") A;
+  @js("b") B;
+}
+
+more(m: More) throws;
+base(): Base throws;
+code(): 200 | 404 | -1 throws;
+retry(c: RetryC) throws;
+ratio(): f64 throws;
+big(n: bigint): bigint throws;
+
+enum Tail {
+  @js("y") Y = 3;
+  @js("z") Z;
+}
+
+enum Last {
+  @js("y") Y;
+  @js("z") Z;
+}
+
+interface Region {
+  @js(object)
+  new();
+  get code(): BaseOrZ?;
+  set code(value: BaseOrZ);
+  get pair(): BaseOrTail?;
+  set pair(value: BaseOrTail);
+  get wide(): More?;
+  set wide(value: More);
+  get same(): Base?;
+  set same(value: Base);
+  @js(name = "same", args = ("a"))
+  set sameA();
+  get twin(): Last?;
+  set twin(value: Tail);
+  @js(name = "twin", args = ("y"))
+  set twinY();
+}
+
+region(code: Base) throws;
+@js(args = ("z"))
+region() throws;
+get zone(): BaseOrZ;
+set zone(value: BaseOrZ);
+
+class Zones {
+  static get zone(): BaseOrZ;
+  static set zone(value: BaseOrZ);
+}
+
+interface Scale {
+  @js(object)
+  new();
+  get grade(): ExcludeGradeAuto;
+  set grade(value: ExcludeGradeAuto);
+  get maybe(): ExcludeGradeAuto?;
+  set maybe(value: (0 | 1 | 2)!);
+}
+
+class Timer {
+  set span(value: ExcludeSpanHour);
+}
+
+grade(g: ExcludeGradeAuto): ExcludeGradeAuto throws;
+spanned(s: ExcludeSpanHour): ExcludeSpanHour throws;
+
+interface Mix {
+  @js(object)
+  new();
+  get tone(): ExcludeToneOff;
+  set tone(value: MixTone);
+  @js(name = "tone", args = (true))
+  set toneTrue();
+}
+
+rank(r: RankR) throws;
+@js(args = (true))
+rank() throws;
+ranked(): ExcludeRankOff throws;
+tint(t: TintT) throws;
+@js(args = (true))
+tint() throws;
+tinted(): ExcludeTintV0 throws;
+
+interface Marks {
+  @js(object)
+  new();
+  get grade(): ExcludeGradeAuto2;
+  set grade(value: ExcludeGradeAuto2);
+  get span(): ExcludeSpanHour2;
+  set span(value: ExcludeSpanHour2);
+}
+
+marks(g: ExcludeGradeAuto2, s: ExcludeSpanHour2) throws;
+
+enum Color: i32 {
+  Red = 1;
+  Green = 2;
+  static parse(s: str): Color throws;
+  static get all(): arr<Color>;
+}
+
+mode(m: Mode): "fast" | "slow" | Str throws;
+speed(m: Mode) throws;
+speed(m: Mode, hint: SpeedHint) throws;
+tier(): ("lo" | "hi" | f64 | Str)! throws;
+
+class CompressionStream {
+  new(format: CompressionStreamFormat) throws;
+}
+
+class DecompressionStream {
+  new(format: DecompressionStreamFormat) throws;
+  get format(): DecompressionStreamFormat;
+}
+
+interface Canvas {
+  get fit(): CanvasFit;
+  set fit(value: CanvasFit);
+  get crop(): CanvasCrop;
+  set crop(value: CanvasCrop);
+  get quality(): CanvasQuality;
+  set quality(value: CanvasQuality);
+  get hint(): CanvasHint;
+  set hint(value: CanvasHint);
+  draw(fit: CanvasFit, mode: CanvasMode): CanvasDrawReturn throws;
+  clear(mode: CanvasClearMode) throws;
+  clear(mode: CanvasClearMode, quality: CanvasQuality) throws;
+}
+
+paint(mode: PaintMode): PaintReturn throws;
+get theme(): Theme;
+
+interface Shape {
+  @js(object)
+  new();
+  get hidden(): ShapeHiddenKind;
+  set hidden(value: union ShapeHiddenKind);
+  get size(): ShapeSizeKind;
+  set size(value: union f64 | "auto" | ReadableStream);
+  get fill(): ShapeFillKind;
+  set fill(value: union ShapeFillKind);
+}
+
+pad(to: union f64 | str) throws;
+span(of: union OfKind) throws;
+unspan(of: union OfKind2) throws;
+
+type AlignWhere = "start" | "end";
+
+enum More extends Base {
+  @js("c") C;
+}
+
+type Code = 200 | 404 | -1;
+
+type RetryC = 1 | 2 | 3;
+
+enum BaseOrZ extends Base {
+  @js("z") Z;
+}
+
+enum BaseOrTail extends Base, Tail {}
+
+type ExcludeGradeAuto = 0 | 1 | 2;
+
+type ExcludeSpanHour = "minute" | Str;
+
+type ExcludeToneOff = "soft" | "loud" | bool;
+
+type MixTone = "soft" | "loud";
+
+type RankR = 1 | 2;
+
+type ExcludeRankOff = f64 | bool;
+
+type TintT = "warm" | "cool" | Str;
+
+type ExcludeTintV0 = "warm" | "cool" | bool | Str;
+
+type ExcludeGradeAuto2 = 0 | 5 | 10;
+
+type ExcludeSpanHour2 = "week" | Str;
+
+type Mode = "fast" | "slow" | Str;
+
+type SpeedHint = "x" | Str;
+
+type TierKind = "lo" | "hi" | f64 | Str;
+
+type CompressionStreamFormat = "gzip" | "deflate" | "deflate-raw";
+
+enum DecompressionStreamFormat {
+  @js("gzip") Gzip;
+  @js("deflate") Deflate;
+  @js("deflate-raw") DeflateRaw;
+}
+
+type CanvasFit = "cover" | "contain";
+
+enum CanvasCrop {
+  @js("cover") Cover;
+  @js("contain") Contain;
+}
+
+enum CanvasQuality: i32 {
+  V1 = 1;
+  V2 = 2;
+  V3 = 3;
+}
+
+type CanvasHint = "auto" | Str;
+
+type CanvasDrawReturn = "done" | "queued";
+
+type CanvasMode = "fill" | "stroke";
+
+type CanvasClearMode = "all" | "dirty";
+
+enum PaintReturn {
+  @js("done") Done;
+  @js("queued") Queued;
+}
+
+enum PaintMode {
+  @js("fill") Fill;
+  @js("stroke") Stroke;
+}
+
+type Theme = "light" | "dark";
+
+type ShapeHiddenKind = bool | "until-found";
+
+type ShapeSizeKind = f64 | "auto" | ReadableStream;
+
+type ShapeFillKind = "none" | buffer | "auto" | Str;
+
+type ToKind = f64 | str;
+
+type OfKind = ReadableStream | "all";
+
+type OfKind2 = "all" | ReadableStream;
+
+class ArrayBuffer {}
+
+class ReadableStream {}
+
+interface ArrayBufferView {}
