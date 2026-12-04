@@ -20,6 +20,9 @@
   (import "tw:glue" "r18" (func $r18 (param externref) (result externref)))
   (import "tw:glue" "r19" (func $r19 (param externref) (result i32)))
   (import "tw:glue" "r20" (func $r20 (param externref) (result externref)))
+  (import "tw:glue" "r21" (func $r21 (param externref) (result i32)))
+  (import "tw:glue" "r22" (func $r22 (param externref) (result i32)))
+  (import "tw:glue" "r23" (func $r23 (param externref) (result i32)))
   (memory $m (export "memory") 1)
   (table $st (export "table") 0 externref)
   (global (export "hdr") i32 (i32.const 0))
@@ -642,5 +645,66 @@
     local.set $l1
     (local.get $l1)
     (call $tput (local.get $l2))
+  )
+  (func $f21 (export "f21") (param $p0 externref) (result i32 f64 i32 i32)
+    (local $l1 i32)
+    (local.set $l1 (call $r21 (local.get $p0)))
+    local.get $l1
+    (f64.load offset=8 (i32.const 0))
+    (i32.load offset=16 (i32.const 0))
+    (i32.load offset=24 (i32.const 0))
+  )
+  (func $ix21 (export "ix21") (param $p0 i32) (result i32 f64 i32 i32)
+    (local $l1 i32)
+    (local $l2 f64)
+    (local $l3 i32)
+    (local $l4 i32)
+    (call $f21 (table.get $tw (local.get $p0)))
+    local.set $l4
+    local.set $l3
+    local.set $l2
+    local.set $l1
+    (local.get $l1)
+    (local.get $l2)
+    (local.get $l3)
+    (local.get $l4)
+  )
+  (func $f22 (export "f22") (param $p0 externref) (result i32 f64 i32)
+    (local $l1 i32)
+    (local.set $l1 (call $r22 (local.get $p0)))
+    local.get $l1
+    (f64.load offset=8 (i32.const 0))
+    (i32.load offset=16 (i32.const 0))
+  )
+  (func $ix22 (export "ix22") (param $p0 i32) (result i32 f64 i32)
+    (local $l1 i32)
+    (local $l2 f64)
+    (local $l3 i32)
+    (call $f22 (table.get $tw (local.get $p0)))
+    local.set $l3
+    local.set $l2
+    local.set $l1
+    (local.get $l1)
+    (local.get $l2)
+    (local.get $l3)
+  )
+  (func $f23 (export "f23") (param $p0 externref) (result i32 i32 f64)
+    (local $l1 i32)
+    (local.set $l1 (call $r23 (local.get $p0)))
+    local.get $l1
+    (i32.load offset=8 (i32.const 0))
+    (f64.load offset=16 (i32.const 0))
+  )
+  (func $ix23 (export "ix23") (param $p0 i32) (result i32 i32 f64)
+    (local $l1 i32)
+    (local $l2 i32)
+    (local $l3 f64)
+    (call $f23 (table.get $tw (local.get $p0)))
+    local.set $l3
+    local.set $l2
+    local.set $l1
+    (local.get $l1)
+    (local.get $l2)
+    (local.get $l3)
   )
 )

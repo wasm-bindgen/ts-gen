@@ -130,6 +130,14 @@ impl Tcx {
         }
     }
 
+    /// Whether the use is an import's parameter, which a union alias
+    /// whose typed arrays [pair](pairs_beside_array) is written out for. A
+    /// setter's value keeps the alias's enum: Rust binds a setter by the
+    /// type its property declares.
+    pub fn written_out(&self) -> bool {
+        !self.export && matches!(self.site, Site::Param(_))
+    }
+
     /// The parameter `name` of the callable this is.
     pub fn param(&self, name: &str) -> Tcx {
         Tcx {
@@ -199,8 +207,8 @@ pub(crate) struct Leaves {
     /// other string in a `@fallback Other(Str)` arm. `str` isn't in
     /// `values` then.
     pub open: bool,
-    /// The value types and string literals in source order, which a name
-    /// spelled from them follows.
+    /// The value types and literals in source order, which an enum's arms
+    /// and a name spelled from them follow.
     pub order: Vec<Leaf>,
     /// The `ArrayBuffer` and `ArrayBufferView` a `buffer` among `values`
     /// stands for.
@@ -211,7 +219,8 @@ impl Leaves {
     pub fn of(leaves: Vec<Leaf>) -> Leaves {
         let mut l = Leaves::default();
         for leaf in leaves {
-            if matches!(leaf, Leaf::Ty(_) | Leaf::Str(_)) && !l.order.contains(&leaf) {
+            let written = !matches!(leaf, Leaf::Top | Leaf::Null | Leaf::Undefined);
+            if written && !l.order.contains(&leaf) {
                 l.order.push(leaf.clone());
             }
             match leaf {
@@ -271,17 +280,49 @@ impl Leaves {
             return;
         };
         self.handles = vec![self.values[a].clone(), self.values[b].clone()];
-        self.values[a.min(b)] = abi::Type::Buffer;
-        self.values.remove(a.max(b));
-        let mut folded = false;
+        // One `buffer` for the two and for an alias of them, where the
+        // first is written.
         let handles = &self.handles;
-        self.order.retain_mut(|leaf| match leaf {
-            Leaf::Ty(t) if handles.contains(t) => {
-                *t = abi::Type::Buffer;
-                !std::mem::replace(&mut folded, true)
+        let first = |t: &mut abi::Type, folded: &mut bool| {
+            if *t != abi::Type::Buffer && !handles.contains(t) {
+                return true;
             }
+            *t = abi::Type::Buffer;
+            !std::mem::replace(folded, true)
+        };
+        let (mut value, mut written) = (false, false);
+        self.values.retain_mut(|t| first(t, &mut value));
+        self.order.retain_mut(|leaf| match leaf {
+            Leaf::Ty(t) => first(t, &mut written),
             _ => true,
         });
+    }
+
+    /// The arms of the union's enum, as written: each literal it keeps and
+    /// each value type where it's first written, a literal that widens as
+    /// its primitive. A literal beside its primitive isn't an arm.
+    fn arms(&self) -> Vec<Leaf> {
+        let mut out: Vec<Leaf> = Vec::new();
+        for leaf in &self.order {
+            let arm = match leaf {
+                Leaf::Num(_) => Leaf::Ty(abi::Type::Scalar(abi::Scalar::F64)),
+                Leaf::Bool(_) => Leaf::Ty(abi::Type::Scalar(abi::Scalar::Bool)),
+                leaf => leaf.clone(),
+            };
+            if arm != *leaf && self.order.contains(&arm) {
+                continue;
+            }
+            let kept = match &arm {
+                Leaf::Ty(t) => self.values.contains(t),
+                Leaf::Str(s) => self.strs.contains(s),
+                _ => false,
+            };
+            if kept && !out.contains(&arm) {
+                out.push(arm);
+            }
+        }
+        debug_assert_eq!(out.len(), self.values.len() + self.strs.len());
+        out
     }
 
     /// Whether the union is a `buffer` and nothing else.
@@ -499,12 +540,24 @@ impl Lowerer<'_> {
 
     /// The leaves of `t`, through unions and aliases.
     pub(crate) fn leaves(&mut self, t: &TypeRef, cx: &Tcx, out: &mut Vec<(Leaf, Tcx)>) {
+        self.leaves_as(t, cx, false, out)
+    }
+
+    /// The leaves of a parameter or a setter's value. An import's
+    /// parameter is written, so also through a nested union alias whose
+    /// typed arrays [pair](pairs_beside_array): it is written as the union
+    /// written out.
+    pub(crate) fn arm_leaves(&mut self, t: &TypeRef, cx: &Tcx, out: &mut Vec<(Leaf, Tcx)>) {
+        self.leaves_as(t, cx, cx.written_out(), out)
+    }
+
+    fn leaves_as(&mut self, t: &TypeRef, cx: &Tcx, written: bool, out: &mut Vec<(Leaf, Tcx)>) {
         match t {
             TypeRef::Union(u) => {
                 for m in u.members() {
-                    match self.nested_alias(m, cx) {
+                    match self.nested_alias(m, cx, written) {
                         Some(ls) => out.extend(ls.into_iter().map(|l| (l, cx.clone()))),
-                        None => self.leaves(m, cx, out),
+                        None => self.leaves_as(m, cx, written, out),
                     }
                 }
             }
@@ -524,7 +577,7 @@ impl Lowerer<'_> {
                 segments,
                 generic_args,
             } if self.utility(segments).is_some() => {
-                self.utility_leaves(segments, generic_args, cx, out)
+                self.utility_leaves(segments, generic_args, cx, written, out)
             }
             TypeRef::Reference { segments, .. }
                 if self
@@ -538,10 +591,13 @@ impl Lowerer<'_> {
                 segments,
                 generic_args,
             } => match self.alias(segments, generic_args, cx) {
-                Some((target, acx)) => self.leaves(&target, &acx, out),
+                Some((target, acx)) => self.leaves_as(&target, &acx, written, out),
                 None => {
                     let t = self.ty(t, cx);
-                    out.push((Leaf::Ty(t), cx.clone()));
+                    match written.then(|| self.lib_leaves(&t, cx)).flatten() {
+                        Some(ls) => out.extend(ls.into_iter().map(|l| (l, cx.clone()))),
+                        None => out.push((Leaf::Ty(t), cx.clone())),
+                    }
                 }
             },
             _ => {
@@ -554,8 +610,8 @@ impl Lowerer<'_> {
     /// The enum of a union alias `m` names as an arm of a larger union, which
     /// nests whole (IR.md §8), and the alias's `null` and `undefined`, which
     /// join the parent's. A literal alias's literals join the parent's own
-    /// instead.
-    fn nested_alias(&mut self, m: &TypeRef, cx: &Tcx) -> Option<Vec<Leaf>> {
+    /// instead, and a `written` one whose typed arrays pair doesn't nest.
+    fn nested_alias(&mut self, m: &TypeRef, cx: &Tcx, written: bool) -> Option<Vec<Leaf>> {
         let TypeRef::Reference {
             segments,
             generic_args,
@@ -568,12 +624,19 @@ impl Lowerer<'_> {
         }
         self.union_alias_name(segments, generic_args, cx)?;
         let mut raw = Vec::new();
-        self.leaves(m, cx, &mut raw);
+        self.leaves_as(m, cx, written, &mut raw);
         if !raw
             .iter()
             .any(|(l, _)| matches!(l, Leaf::Ty(_) | Leaf::Top))
         {
             return None;
+        }
+        if written {
+            let leaves = raw.iter().map(|(l, _)| l.clone()).collect();
+            if pairs_beside_array(&Leaves::of(leaves).values) {
+                self.name_written_out(m, cx);
+                return None;
+            }
         }
         let mut t = self.join_type(m, cx, Read::Inner).0;
         while let abi::Type::Nullable(inner, _) = t {
@@ -584,6 +647,48 @@ impl Lowerer<'_> {
             .map(|(l, _)| l)
             .filter(|l| matches!(l, Leaf::Null | Leaf::Undefined));
         Some(std::iter::once(Leaf::Ty(t)).chain(empties).collect())
+    }
+
+    /// Declares the enum of the union alias `t` that a write reads
+    /// through: the alias is still declared, for a read to name, and for
+    /// an input against a lib of it.
+    pub(crate) fn name_written_out(&mut self, t: &TypeRef, cx: &Tcx) {
+        self.join_type(t, cx, Read::Inner);
+    }
+
+    /// The leaves of the `with` lib enum `t` names, where the lib wrote its
+    /// alias out ([`pairs_beside_array`]): the input writes it out too.
+    fn lib_leaves(&mut self, t: &abi::Type, cx: &Tcx) -> Option<Vec<Leaf>> {
+        let abi::Type::Named(r) = t else {
+            return None;
+        };
+        if !self.is_lib_enum(t, &cx.place) {
+            return None;
+        }
+        let mut leaves = self.lib_written.get(&r.path.segments.join("."))?.clone();
+        for leaf in &mut leaves {
+            let Leaf::Ty(t) = leaf else { continue };
+            t.walk(&mut |t| {
+                let abi::Type::Named(r) = t else { return };
+                if let Some((lib, ..)) = self.lib_types.get(&r.path.segments.join(".")) {
+                    self.with_used.insert(lib.clone());
+                }
+            });
+            *t = self.lib_type(t, &cx.place);
+        }
+        Some(leaves)
+    }
+
+    /// A `with` lib's type, its paths rooted, as the input names it at
+    /// `from`.
+    fn lib_type(&self, t: &abi::Type, from: &Place) -> abi::Type {
+        t.map(&|t| match t {
+            abi::Type::Named(r) => Some(abi::Type::Named(abi::TypeRef {
+                path: self.global_path(r.path.segments.clone(), from),
+                args: r.args.iter().map(|a| self.lib_type(a, from)).collect(),
+            })),
+            _ => None,
+        })
     }
 
     /// The lib union utility `segments` names, unless the input declares
@@ -610,12 +715,13 @@ impl Lowerer<'_> {
         segments: &[String],
         args: &[TypeRef],
         cx: &Tcx,
+        written: bool,
         out: &mut Vec<(Leaf, Tcx)>,
     ) {
         let flat = |this: &mut Self, t: Option<&TypeRef>| -> Vec<Leaf> {
             let mut raw = Vec::new();
             if let Some(t) = t {
-                this.leaves(t, cx, &mut raw);
+                this.leaves_as(t, cx, written, &mut raw);
             }
             raw.into_iter()
                 .flat_map(|(l, _)| match &l {
@@ -831,7 +937,7 @@ impl Lowerer<'_> {
             }
         }
         if l.open {
-            let value = self.payload_enum(&l.strs, &l.values, true, cx, named);
+            let value = self.payload_enum(&l.arms(), true, cx, named);
             return self.absent(value, &l, read);
         }
         if let Some(value) = named.as_ref().and_then(|n| self.named_literal(n, &l, cx)) {
@@ -854,7 +960,7 @@ impl Lowerer<'_> {
                 T::Str
             }
             (0, _) => self.literal_enum(&l.strs, cx, named),
-            _ => self.payload_enum(&l.strs, &l.values, false, cx, named),
+            _ => self.payload_enum(&l.arms(), false, cx, named),
         };
         self.absent(value, &l, read)
     }
@@ -1241,19 +1347,33 @@ impl Lowerer<'_> {
         }
     }
 
-    /// A payload enum over a union's value types, after a unit arm per
-    /// literal beside them, keyed by the member that declares it (#194).
-    /// An `open` set ends in `@fallback Other(Str)`, for any other string;
-    /// an unnamed one of literals alone is named and shared as a literal
-    /// enum is.
+    /// A payload enum over a union's `written` literals and value types,
+    /// an arm for each in that order, keyed by the member that declares it
+    /// (#194). An `open` set ends in `@fallback Other(Str)`, for any other
+    /// string; an unnamed one of literals alone is named and shared as a
+    /// literal enum is.
     pub(crate) fn payload_enum(
         &mut self,
-        strs: &[String],
-        values: &[abi::Type],
+        written: &[Leaf],
         open: bool,
         cx: &Tcx,
         named: Option<Named>,
     ) -> abi::Type {
+        let mut strs: Vec<String> = Vec::new();
+        let mut values: Vec<abi::Type> = Vec::new();
+        let mut members: Vec<String> = Vec::new();
+        for leaf in written {
+            match leaf {
+                Leaf::Str(s) => strs.push(s.clone()),
+                Leaf::Ty(t) => values.push(t.clone()),
+                _ => continue,
+            }
+            members.push(match leaf {
+                Leaf::Ty(t) => print_type(t),
+                leaf => format!("{leaf:?}"),
+            });
+        }
+        let (strs, values) = (strs.as_slice(), values.as_slice());
         let mut sorted = strs.to_vec();
         sorted.sort();
         let printed: Vec<String> = values.iter().map(print_type).collect();
@@ -1267,7 +1387,7 @@ impl Lowerer<'_> {
             false => cx.place.clone(),
         };
         let kind = if open { "open" } else { "pay" };
-        let shape = format!("{kind}:{home:?}:{printed:?}:{strs:?}");
+        let shape = format!("{kind}:{home:?}:{members:?}");
         let at = Tcx {
             place: home.clone(),
             ..cx.clone()
@@ -1310,10 +1430,15 @@ impl Lowerer<'_> {
             self.open_sets.entry(sorted).or_insert_with(|| key.clone());
         }
         let mut arms: Vec<abi::Arm> = Vec::new();
-        for s in strs {
-            push_literal(&mut arms, s);
-        }
-        for v in values {
+        for leaf in written {
+            let v = match leaf {
+                Leaf::Str(s) => {
+                    push_literal(&mut arms, s);
+                    continue;
+                }
+                Leaf::Ty(v) => v,
+                _ => continue,
+            };
             let name = names::unique(&names::arm_name(v), |n| arms.iter().any(|a| a.name == n));
             arms.push(abi::Arm {
                 meta: abi::Meta::default(),
@@ -2919,6 +3044,18 @@ pub(crate) fn pair_typed_arrays(values: Vec<abi::Type>) -> Vec<abi::Type> {
         out.retain(|v| *v != T::Array(Box::new(T::Scalar(array))));
     }
     out
+}
+
+/// Whether a union alias of the written `values` is written as the union
+/// written out: they hold a typed array that pairs, beside an array, which
+/// already keeps the alias from being passed whole. A `Float16Array`
+/// keeps the alias its enum: Rust has no `f16` slice to bind its copy by.
+pub(crate) fn pairs_beside_array(values: &[abi::Type]) -> bool {
+    let paired = pair_typed_arrays(values.to_vec());
+    let half = abi::Type::Vec(Box::new(abi::Type::Scalar(abi::Scalar::F16)));
+    values.iter().any(|v| matches!(v, abi::Type::Array(_)))
+        && paired != values
+        && !paired.contains(&half)
 }
 
 /// Whether the TS spelling `ts` names the identifier `name`.

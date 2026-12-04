@@ -105,3 +105,71 @@ external fun write_f64_f32(p0: Double, p1: JsAny?)
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun write_f64_f32_2(p0: Double, p1: JsAny?)
 
+/** tw:js/global uniform(f64,Float32Array) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun uniform_f64_Float32Array(p0: Double, p1: JsAny?)
+
+/** tw:js/global uniform(f64,f32[]) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun uniform_f64_f32(p0: Double, p1: JsAny?)
+
+/** tw:js/global uniformMaybe(Float32Array!) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun uniformMaybe_Float32Array(p0: JsAny?)
+
+/** tw:js/global uniformMaybe(f32[]) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun uniformMaybe_f32(p0: JsAny?)
+
+/** tw:js/global uniformMaybe(Float32Array!,f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun uniformMaybe_Float32Array_f64(p0: JsAny?, p1: Double)
+
+/** tw:js/global uniformMaybe(f32[],f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun uniformMaybe_f32_f64(p0: JsAny?, p1: Double)
+
+/** tw:js/global label(Float32Array) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun label_Float32Array(p0: JsAny?)
+
+/** tw:js/global label(f32[]) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun label_f32(p0: JsAny?)
+
+/** tw:js/global label(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun label_str(p0: JsAny?)
+
+/** tw:js/global current() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun current(): Int
+
+/** tw:js/global Uniforms.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_new(): JsAny?
+
+/** tw:js/global Uniforms#set:weights(Float32List) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_set_weights_Float32List(p0: JsAny?, p1: Int, p2: JsAny?)
+
+/** tw:js/global Uniforms#get:weights() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_get_weights(p0: JsAny?): Int
+
+/** tw:js/global Uniforms#get:bias() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_get_bias(p0: JsAny?): Int
+
+/** tw:js/global Uniforms#set:bias(Float32List) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_set_bias_Float32List(p0: JsAny?, p1: Int, p2: JsAny?)
+
+/** tw:unbox Float32List */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Float32List(p0: JsAny?): Int
+
+/** tw:box Float32List */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Float32List(p0: Int, p1: JsAny?): JsAny?
+

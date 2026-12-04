@@ -87,3 +87,16 @@ interface Canvas {
 }
 declare function paint(mode: "fill" | "stroke"): "done" | "queued";
 declare const theme: "light" | "dark";
+
+// A union's enum lists its arms as the union is written: a literal where
+// it's written, a literal that widens as its primitive, a `buffer` where
+// the first of its classes is, and an open set's `string` as the
+// fallback, last. The same members in another order are another enum.
+interface Shape {
+  hidden: boolean | "until-found";
+  size: number | "auto" | ReadableStream;
+  fill: "none" | ArrayBufferView | string | ArrayBuffer | "auto";
+}
+declare function pad(to: 2 | 4 | string): void;
+declare function span(of: ReadableStream | "all"): void;
+declare function unspan(of: "all" | ReadableStream): void;

@@ -51,7 +51,7 @@ impl NoErasure {
 extern "C" {
     #[doc = " The awaited value is a top-level return: the enum is synthesised."]
     #[wasm_bindgen(catch, js_name = "fetchValue")]
-    pub async fn fetch_value() -> Result<FooOrF64, JsValue>;
+    pub async fn fetch_value() -> Result<F64OrFoo, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -75,7 +75,7 @@ extern "C" {
 extern "C" {
     #[doc = " As does an awaited one."]
     #[wasm_bindgen(catch, js_name = "fetchMaybe")]
-    pub async fn fetch_maybe() -> Result<Option<FooOrF64>, JsValue>;
+    pub async fn fetch_maybe() -> Result<Option<F64OrFoo>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -98,7 +98,7 @@ pub enum NoErasureVariant {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FooOrF64 {
+pub enum F64OrFoo {
     F64(f64),
     Foo = "foo",
 }

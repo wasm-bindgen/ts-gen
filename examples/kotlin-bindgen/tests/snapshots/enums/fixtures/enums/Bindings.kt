@@ -78,9 +78,47 @@ fun Canvas.clear(mode: CanvasClearMode, quality: CanvasQuality) {
     try { fixtures.enums.flat.Canvas_clear_CanvasClearMode_CanvasQuality(this, mode.index, quality.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
+external interface Shape : JsAny
+
+var Shape.hidden: ShapeHiddenKind
+    get() {
+        val r0 = fixtures.enums.flat.Shape_get_hidden(this)
+        val s1 = fixtures.enums.flat.ret_i32()
+        return decodeShapeHiddenKind(r0, s1)!!
+    }
+    set(value) {
+        val w2 = encodeShapeHiddenKind(value)
+        fixtures.enums.flat.Shape_set_hidden_ShapeHiddenKind(this, w2.arm, w2.s0)
+    }
+
+var Shape.size: ShapeSizeKind
+    get() {
+        val r0 = fixtures.enums.flat.Shape_get_size(this)
+        val s1 = fixtures.enums.flat.ret_f64()
+        val s2 = fixtures.enums.flat.ret_externref()
+        return decodeShapeSizeKind(r0, s1, s2)!!
+    }
+    set(value) {
+        val w3 = encodeShapeSizeKind(value)
+        fixtures.enums.flat.Shape_set_size_ShapeSizeKind(this, w3.arm, w3.s0, w3.s1)
+    }
+
+var Shape.fill: ShapeFillKind
+    get() {
+        val r0 = fixtures.enums.flat.Shape_get_fill(this)
+        val s1 = fixtures.enums.flat.ret_externref()
+        return decodeShapeFillKind(r0, s1)!!
+    }
+    set(value) {
+        val w2 = encodeShapeFillKind(value)
+        fixtures.enums.flat.Shape_set_fill_ShapeFillKind(this, w2.arm, w2.s0)
+    }
+
 external interface ArrayBuffer : JsAny
 
 external interface ReadableStream : JsAny
+
+external interface ArrayBufferView : JsAny
 
 fun level(): Level {
     val r0 = try { fixtures.enums.flat.level() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -199,6 +237,33 @@ val theme: Theme
         val r0 = fixtures.enums.flat.get_theme()
         return Theme.fromIndex(r0)
     }
+
+fun Shape(): Shape {
+    val r0 = fixtures.enums.flat.Shape_new()
+    return r0!!.unsafeCast<Shape>()
+}
+
+fun pad(to: ToKind) {
+    val w0 = encodeToKind(to)
+    try { fixtures.enums.flat.pad_ToKind(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun pad(to: Double) = pad(ToKind.F64(to))
+fun pad(to: String) = pad(ToKind.Str(to))
+
+fun span(of: OfKind) {
+    val w0 = encodeOfKind(of)
+    try { fixtures.enums.flat.span_OfKind(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun span(of: ReadableStream) = span(OfKind.ReadableStream(of))
+
+fun unspan(of: OfKind2) {
+    val w0 = encodeOfKind2(of)
+    try { fixtures.enums.flat.unspan_OfKind2(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun unspan(of: ReadableStream) = unspan(OfKind2.ReadableStream(of))
 
 object Time {
     fun add(amount: Double, unit: Unit_) {
@@ -517,6 +582,86 @@ fun JsAny.toTheme(): Theme {
     return Theme.fromIndex(r0)
 }
 
+/** `ShapeHiddenKind` as its box: its arm's JS value. */
+fun ShapeHiddenKind.toJs(): JsAny {
+    val w0 = encodeShapeHiddenKind(this)
+    return fixtures.enums.flat.box_ShapeHiddenKind(w0.arm, w0.s0)!!
+}
+
+/** The `ShapeHiddenKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toShapeHiddenKind(): ShapeHiddenKind {
+    val r1 = fixtures.enums.flat.unbox_ShapeHiddenKind(this)
+    val s2 = fixtures.enums.flat.ret_i32()
+    return decodeShapeHiddenKind(r1, s2)!!
+}
+
+/** `ShapeSizeKind` as its box: its arm's JS value. */
+fun ShapeSizeKind.toJs(): JsAny {
+    val w0 = encodeShapeSizeKind(this)
+    return fixtures.enums.flat.box_ShapeSizeKind(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `ShapeSizeKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toShapeSizeKind(): ShapeSizeKind {
+    val r1 = fixtures.enums.flat.unbox_ShapeSizeKind(this)
+    val s2 = fixtures.enums.flat.ret_f64()
+    val s3 = fixtures.enums.flat.ret_externref()
+    return decodeShapeSizeKind(r1, s2, s3)!!
+}
+
+/** `ShapeFillKind` as its box: its arm's JS value. */
+fun ShapeFillKind.toJs(): JsAny {
+    val w0 = encodeShapeFillKind(this)
+    return fixtures.enums.flat.box_ShapeFillKind(w0.arm, w0.s0)!!
+}
+
+/** The `ShapeFillKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toShapeFillKind(): ShapeFillKind {
+    val r1 = fixtures.enums.flat.unbox_ShapeFillKind(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeShapeFillKind(r1, s2)!!
+}
+
+/** `ToKind` as its box: its arm's JS value. */
+fun ToKind.toJs(): JsAny {
+    val w0 = encodeToKind(this)
+    return fixtures.enums.flat.box_ToKind(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `ToKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toToKind(): ToKind {
+    val r1 = fixtures.enums.flat.unbox_ToKind(this)
+    val s2 = fixtures.enums.flat.ret_f64()
+    val s3 = fixtures.enums.flat.ret_externref()
+    return decodeToKind(r1, s2, s3)!!
+}
+
+/** `OfKind` as its box: its arm's JS value. */
+fun OfKind.toJs(): JsAny {
+    val w0 = encodeOfKind(this)
+    return fixtures.enums.flat.box_OfKind(w0.arm, w0.s0)!!
+}
+
+/** The `OfKind` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOfKind(): OfKind {
+    val r1 = fixtures.enums.flat.unbox_OfKind(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeOfKind(r1, s2)!!
+}
+
+/** `OfKind2` as its box: its arm's JS value. */
+fun OfKind2.toJs(): JsAny {
+    val w0 = encodeOfKind2(this)
+    return fixtures.enums.flat.box_OfKind2(w0.arm, w0.s0)!!
+}
+
+/** The `OfKind2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOfKind2(): OfKind2 {
+    val r1 = fixtures.enums.flat.unbox_OfKind2(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeOfKind2(r1, s2)!!
+}
+
 value class Level(val value: Int) {
     companion object {
         val Low = Level(1)
@@ -813,6 +958,135 @@ enum class Theme(val index: Int) {
     companion object {
         fun fromIndex(index: Int): Theme = entries.first { it.index == index }
     }
+}
+
+sealed interface ShapeHiddenKind {
+    data class Bool(val value: Boolean) : ShapeHiddenKind
+    data object UntilFound : ShapeHiddenKind
+}
+
+class ShapeHiddenKindWire(val arm: Int, val s0: Int)
+
+fun encodeShapeHiddenKind(v: ShapeHiddenKind?): ShapeHiddenKindWire = when (v) {
+    null -> ShapeHiddenKindWire(0, 0)
+    is ShapeHiddenKind.Bool -> ShapeHiddenKindWire(1, (if (v.value) 1 else 0))
+    ShapeHiddenKind.UntilFound -> ShapeHiddenKindWire(2, 0)
+}
+
+fun decodeShapeHiddenKind(arm: Int, s0: Int): ShapeHiddenKind? = when (arm) {
+    0 -> null
+    1 -> ShapeHiddenKind.Bool((s0 != 0))
+    2 -> ShapeHiddenKind.UntilFound
+    else -> throw IllegalStateException("ShapeHiddenKind: arm $arm")
+}
+
+sealed interface ShapeSizeKind {
+    data class F64(val value: Double) : ShapeSizeKind
+    data object Auto : ShapeSizeKind
+    data class ReadableStream(val value: fixtures.enums.ReadableStream) : ShapeSizeKind
+}
+
+class ShapeSizeKindWire(val arm: Int, val s0: Double, val s1: JsAny?)
+
+fun encodeShapeSizeKind(v: ShapeSizeKind?): ShapeSizeKindWire = when (v) {
+    null -> ShapeSizeKindWire(0, 0.0, null)
+    is ShapeSizeKind.F64 -> ShapeSizeKindWire(1, v.value, null)
+    ShapeSizeKind.Auto -> ShapeSizeKindWire(2, 0.0, null)
+    is ShapeSizeKind.ReadableStream -> ShapeSizeKindWire(3, 0.0, v.value)
+}
+
+fun decodeShapeSizeKind(arm: Int, s0: Double, s1: JsAny?): ShapeSizeKind? = when (arm) {
+    0 -> null
+    1 -> ShapeSizeKind.F64(s0)
+    2 -> ShapeSizeKind.Auto
+    3 -> ShapeSizeKind.ReadableStream(s1!!.unsafeCast<ReadableStream>())
+    else -> throw IllegalStateException("ShapeSizeKind: arm $arm")
+}
+
+sealed interface ShapeFillKind {
+    data object None : ShapeFillKind
+    data class Buffer(val value: ByteArray) : ShapeFillKind
+    data object Auto : ShapeFillKind
+    data class Other(val value: JsString) : ShapeFillKind
+}
+
+class ShapeFillKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeShapeFillKind(v: ShapeFillKind?): ShapeFillKindWire = when (v) {
+    null -> ShapeFillKindWire(0, null)
+    ShapeFillKind.None -> ShapeFillKindWire(1, null)
+    is ShapeFillKind.Buffer -> ShapeFillKindWire(2, tsgen.runtime.typedArray("Uint8Array", v.value))
+    ShapeFillKind.Auto -> ShapeFillKindWire(3, null)
+    is ShapeFillKind.Other -> ShapeFillKindWire(-1, v.value)
+}
+
+fun decodeShapeFillKind(arm: Int, s0: JsAny?): ShapeFillKind? = when (arm) {
+    0 -> null
+    1 -> ShapeFillKind.None
+    2 -> ShapeFillKind.Buffer(tsgen.runtime.byteArray(s0!!))
+    3 -> ShapeFillKind.Auto
+    -1 -> ShapeFillKind.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("ShapeFillKind: arm $arm")
+}
+
+sealed interface ToKind {
+    data class F64(val value: Double) : ToKind
+    data class Str(val value: String) : ToKind
+}
+
+class ToKindWire(val arm: Int, val s0: Double, val s1: JsAny?)
+
+fun encodeToKind(v: ToKind?): ToKindWire = when (v) {
+    null -> ToKindWire(0, 0.0, null)
+    is ToKind.F64 -> ToKindWire(1, v.value, null)
+    is ToKind.Str -> ToKindWire(2, 0.0, v.value.toJsString())
+}
+
+fun decodeToKind(arm: Int, s0: Double, s1: JsAny?): ToKind? = when (arm) {
+    0 -> null
+    1 -> ToKind.F64(s0)
+    2 -> ToKind.Str(s1!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("ToKind: arm $arm")
+}
+
+sealed interface OfKind {
+    data class ReadableStream(val value: fixtures.enums.ReadableStream) : OfKind
+    data object All : OfKind
+}
+
+class OfKindWire(val arm: Int, val s0: JsAny?)
+
+fun encodeOfKind(v: OfKind?): OfKindWire = when (v) {
+    null -> OfKindWire(0, null)
+    is OfKind.ReadableStream -> OfKindWire(1, v.value)
+    OfKind.All -> OfKindWire(2, null)
+}
+
+fun decodeOfKind(arm: Int, s0: JsAny?): OfKind? = when (arm) {
+    0 -> null
+    1 -> OfKind.ReadableStream(s0!!.unsafeCast<ReadableStream>())
+    2 -> OfKind.All
+    else -> throw IllegalStateException("OfKind: arm $arm")
+}
+
+sealed interface OfKind2 {
+    data object All : OfKind2
+    data class ReadableStream(val value: fixtures.enums.ReadableStream) : OfKind2
+}
+
+class OfKind2Wire(val arm: Int, val s0: JsAny?)
+
+fun encodeOfKind2(v: OfKind2?): OfKind2Wire = when (v) {
+    null -> OfKind2Wire(0, null)
+    OfKind2.All -> OfKind2Wire(1, null)
+    is OfKind2.ReadableStream -> OfKind2Wire(2, v.value)
+}
+
+fun decodeOfKind2(arm: Int, s0: JsAny?): OfKind2? = when (arm) {
+    0 -> null
+    1 -> OfKind2.All
+    2 -> OfKind2.ReadableStream(s0!!.unsafeCast<ReadableStream>())
+    else -> throw IllegalStateException("OfKind2: arm $arm")
 }
 
 sealed interface Err {

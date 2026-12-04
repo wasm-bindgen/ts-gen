@@ -741,8 +741,11 @@ fn tour(mode: &str, recorded: &str) {
 /// parameter is a vararg, a task waits for a callback, an enum's function
 /// arm is a Kotlin lambda, a future of a type parameter settles, host
 /// type arguments stay typed, a fulfilled future whose value is no `T`
-/// throws from `await` as its rejection enum, and a cancelled future
-/// rejects as its call does.
+/// throws from `await` as its rejection enum, a cancelled future
+/// rejects as its call does, and a Kotlin lambda is given where no
+/// parameter takes it: as an arm of an enum's box (`WebAssembly`'s
+/// `ImportValue`), in a callback's result, in an `Arr`, and as the value
+/// an export's future resolves with.
 #[test]
 fn kotlin_runtime() {
     if skipped(true) {
@@ -760,8 +763,120 @@ fn kotlin_runtime() {
          box nones: undefined undefined,null\nasync callback: 15\nmade: made!\n\
          bytes: 256\nhinted: 28\nwords: AB\njoin: a-b3\ncallback: soon\nlisten: a!nb\nattempt: attempted\n\
          generic: word 42 1\nmistaken: a TypeError, a TypeError\n\
-         cancelled: rejected (stopped)\nspill empty: true\n"
+         cancelled: rejected (stopped)\nimports: 42\nreply: 21 text\n\
+         boxed callbacks: ab,Ba\nresolved callback: n4\nspill empty: true\n"
     );
+}
+
+/// Sets `"error"` in place of what the language gives: an enum
+/// declaration's `boxed`, a box's `boxed` and a future's `resolved`.
+fn without_given(j: &mut Json, error: &str) {
+    match j {
+        Json::Obj(o) => {
+            let key = match (s(get(o, "kind")).as_str(), s(get(o, "of")).as_str()) {
+                ("enum", _) if get(o, "layout").is_some() => Some("boxed"),
+                ("host", "box") => Some("boxed"),
+                ("host", "future") => Some("resolved"),
+                _ => None,
+            };
+            if let Some(key) = key {
+                o.retain(|(k, _)| k != key);
+                let e = Json::Obj(vec![("error".into(), Json::Str(error.into()))]);
+                o.push((key.into(), e));
+            }
+            o.iter_mut().for_each(|(_, v)| without_given(v, error));
+        }
+        Json::Arr(xs) => xs.iter_mut().for_each(|x| without_given(x, error)),
+        _ => {}
+    }
+}
+
+/// What the generator writes for `lowered` under `target/kotlin-test/<name>`:
+/// the members it leaves out, and the typed bindings.
+fn generated(name: &str, lowered: &Json) -> (BTreeSet<String>, String) {
+    let generator = generator();
+    let dir = work().join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("lowered.json");
+    std::fs::write(&input, lowered.pretty()).unwrap();
+    let out = Command::new(&generator)
+        .arg(&input)
+        .arg(dir.join("out"))
+        .args(["--package", "given"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let read = |f: &str| std::fs::read_to_string(dir.join("out").join(f)).unwrap_or_default();
+    (
+        read("skipped.txt").lines().map(Into::into).collect(),
+        read("given/Bindings.kt"),
+    )
+}
+
+fn lowered(ir: &str) -> Json {
+    let ir = ts_gen_abi::text::parse(ir).unwrap();
+    ts_gen_abi::validate::validate(&ir).unwrap();
+    json::lower(&ir, &kotlin_profile())
+}
+
+/// Where `boxed` or `resolved` holds an `error`, the operation has no
+/// layout: the enum's encoder and its box, the member that passes the box
+/// and the export that resolves the future are left out, with its message.
+#[test]
+fn kotlin_given_error() {
+    if skipped(false) {
+        return;
+    }
+    let mut lowered = lowered(
+        "ir 1;\n\nenum TimerHandler {\n  Str(str);\n  Fn(fn() -> Any);\n}\n\n\
+         listeners(p: Arr<fn()>);\n\nexport tail(): future<fn()>;\n",
+    );
+    without_given(&mut lowered, "no layout here");
+    let (skipped, bindings) = generated("given-error", &lowered);
+    let want: BTreeSet<String> = ["listeners(Arr<fn()>)", "tail()", "box TimerHandler"]
+        .iter()
+        .map(|k| format!("{k}: no layout here"))
+        .collect();
+    assert_eq!(skipped, want);
+    assert!(
+        bindings.contains(
+            "is TimerHandler.Fn -> throw UnsupportedOperationException(\"no layout here\")"
+        ),
+        "{bindings}"
+    );
+    assert!(!bindings.contains("fun listeners("), "{bindings}");
+    assert!(!bindings.contains("TimerHandler.toJs()"), "{bindings}");
+}
+
+/// An arm holds its value as JS gives it. A function that returns a
+/// future is a `suspend` function where Kotlin provides it, another type,
+/// so that arm isn't passed to JS: workers-types' `TailEventHandlerType`.
+/// The enum's other arms are.
+#[test]
+fn kotlin_arm_held_as_js_gives() {
+    if skipped(false) {
+        return;
+    }
+    let lowered = lowered(
+        "ir 1;\n\nnamespace TailStream {\n  interface TailEvent {}\n\n  interface TailEventHandlerObject {}\n\n  \
+         enum TailEventHandlerType {\n    TailEventHandler(fn(TailEvent) -> future<unit>?);\n    \
+         TailEventHandlerObject(TailEventHandlerObject);\n  }\n}\n",
+    );
+    let (skipped, bindings) = generated("arm-held", &lowered);
+    assert_eq!(skipped, BTreeSet::new());
+    for arm in [
+        "is TailEventHandlerType.TailEventHandler -> throw UnsupportedOperationException(\
+         \"`fn(TailStream.TailEvent)->future<unit>?` is `(TailEvent) -> tsgen.runtime.Future<Unit>?` from JS, \
+         and `suspend (TailEvent) -> Unit` from Kotlin\")",
+        "is TailEventHandlerType.TailEventHandlerObject -> TailEventHandlerTypeWire(2, v.value)",
+    ] {
+        assert!(bindings.contains(arm), "{bindings}");
+    }
 }
 
 /// `kotlin-bindgen link`: the imports the links files list are renamed,

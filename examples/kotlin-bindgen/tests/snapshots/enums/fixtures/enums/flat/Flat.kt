@@ -171,6 +171,50 @@ external fun paint_PaintMode(p0: Int): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_theme(): Int
 
+/** tw:js/global Shape.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Shape_new(): JsAny?
+
+/** tw:ret i32 */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun ret_i32(): Int
+
+/** tw:js/global Shape#set:hidden(ShapeHiddenKind) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shape_set_hidden_ShapeHiddenKind(p0: JsAny?, p1: Int, p2: Int)
+
+/** tw:js/global Shape#get:hidden() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shape_get_hidden(p0: JsAny?): Int
+
+/** tw:js/global Shape#set:size(ShapeSizeKind) */
+@JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shape_set_size_ShapeSizeKind(p0: JsAny?, p1: Int, p2: Double, p3: JsAny?)
+
+/** tw:js/global Shape#get:size() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shape_get_size(p0: JsAny?): Int
+
+/** tw:js/global Shape#set:fill(ShapeFillKind) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shape_set_fill_ShapeFillKind(p0: JsAny?, p1: Int, p2: JsAny?)
+
+/** tw:js/global Shape#get:fill() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Shape_get_fill(p0: JsAny?): Int
+
+/** tw:js/global pad(ToKind) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun pad_ToKind(p0: Int, p1: Double, p2: JsAny?)
+
+/** tw:js/global span(OfKind) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun span_OfKind(p0: Int, p1: JsAny?)
+
+/** tw:js/global unspan(OfKind2) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun unspan_OfKind2(p0: Int, p1: JsAny?)
+
 /** tw:unbox Level */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Level(p0: JsAny?): Int
@@ -378,4 +422,52 @@ external fun unbox_Theme(p0: JsAny?): Int
 /** tw:box Theme */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Theme(p0: Int): JsAny?
+
+/** tw:unbox ShapeHiddenKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_ShapeHiddenKind(p0: JsAny?): Int
+
+/** tw:box ShapeHiddenKind */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ShapeHiddenKind(p0: Int, p1: Int): JsAny?
+
+/** tw:unbox ShapeSizeKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_ShapeSizeKind(p0: JsAny?): Int
+
+/** tw:box ShapeSizeKind */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ShapeSizeKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
+
+/** tw:unbox ShapeFillKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_ShapeFillKind(p0: JsAny?): Int
+
+/** tw:box ShapeFillKind */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ShapeFillKind(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox ToKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_ToKind(p0: JsAny?): Int
+
+/** tw:box ToKind */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_ToKind(p0: Int, p1: Double, p2: JsAny?): JsAny?
+
+/** tw:unbox OfKind */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_OfKind(p0: JsAny?): Int
+
+/** tw:box OfKind */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_OfKind(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox OfKind2 */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_OfKind2(p0: JsAny?): Int
+
+/** tw:box OfKind2 */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_OfKind2(p0: Int, p1: JsAny?): JsAny?
 

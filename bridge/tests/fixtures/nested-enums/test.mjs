@@ -3,7 +3,7 @@ import { assert, lang, bridge } from "./harness.mjs";
 class Zoned {}
 class Day {}
 let next;
-Object.assign(globalThis, { Zoned, Day, relativeTo: () => next });
+Object.assign(globalThis, { Zoned, Day, relativeTo: () => next, level: () => next });
 
 const { instantiate } = await bridge();
 const fs = await import("node:fs");
@@ -30,5 +30,16 @@ L.balanced(() => {
   assert.equal(L.takeStr(p, len), "2020-01-01");
 });
 L.throwsType(() => pick(5), /ZonedLikeOrDayLike/);
+
+// The enum's own literals are tested before a nested enum's, wherever
+// they're declared.
+const level = (v) => {
+  next = v;
+  return L.call("level()");
+};
+assert.deepEqual(level("low"), [3, 0]);
+assert.deepEqual(level("off"), [2, 0]);
+assert.deepEqual(level("high"), [1, 2]);
+L.throwsType(() => level("mid"), /LevelOrOff/);
 
 console.log("ok");

@@ -1031,7 +1031,8 @@ fn future_instantiations(zena: &str) -> Vec<&str> {
 
 /// Zena spells `T | null` and `Option<T>` as `T?`, so no operation of a
 /// `future<T!>` is named by either, in any position: only the `future<T?>`
-/// is. As a type argument a `future<T!>` has no spelling, and is skipped.
+/// is. As a type argument a `future<T!>` is the box of the class that
+/// spells the `T!`.
 #[test]
 fn null_future_is_not_spelled_optional() {
     let ir: Ir = ts_gen_abi::text::parse(
@@ -1069,8 +1070,147 @@ fn null_future_is_not_spelled_optional() {
         .filter(|t| t.ends_with(" | null") || t.starts_with("Option<"))
         .collect();
     assert_eq!(at, ["ArrayBuffer | null"], "a `T!` is spelled `T?`");
-    let skipped: Vec<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
-    assert_eq!(skipped, ["held()"]);
+    assert_eq!(out.skipped, [], "a `future<T!>` skips members");
+    let held = "export function held(): Holder<FutureBox<ArrayBufferNull>> {";
+    assert!(out.zena.contains(held), "no `{held}`");
+}
+
+/// Zena spells `T | null` as `T?`, so a `T!` type argument is a class
+/// spelled `T!`: its members and its future's operations aren't named as a
+/// `T?`'s are. The map is workers-types' `KVNamespace#get(keys, "text")`,
+/// a `Promise<Map<string, string | null>>`. A type parameter's default is
+/// a type argument too. Where no class spells it, a scalar's or a type
+/// parameter's, the member is skipped.
+#[test]
+fn null_type_argument_is_not_spelled_optional() {
+    let ir: Ir = ts_gen_abi::text::parse(
+        "ir 1;\n\
+         class A {}\n\
+         class Holder<T> { get(): T; }\n\
+         class Slot<T = A!> { get(): T; }\n\
+         heldA(): Holder<A!>;\n\
+         heldOpt(): Holder<A?>;\n\
+         heldNumber(): Holder<F64!>;\n\
+         class Map<K, V> {\n  get(key: K): V?;\n}\n\
+         interface KVNamespace {\n  \
+         getText(key: arr<str>): future<Map<Str, Str!>>;\n  \
+         getJson<ExpectedValue = Any>(key: arr<str>): future<Map<Str, ExpectedValue!>>;\n}\n",
+    )
+    .unwrap();
+    let out = generate(&ir, &[], &zena_bindgen::Options::default());
+    for line in [
+        "@spelling(\"A!\")\nexport extension class ANull on (A | null) {",
+        "export function heldA(): Holder<ANull> {",
+        "export function heldOpt(): Holder<A | null> {",
+        "export extension class Slot<T = ANull> on externref {",
+        "@spelling(\"str!\")\nexport extension class StrNull on (externref | null) {",
+        "  getText(key: FixedArray<String>): Future<Map<String, StrNull>> {",
+        "    return __tw_await<Map<String, StrNull>>(r0 as externref);",
+    ] {
+        assert!(out.zena.contains(line), "no `{line}`");
+    }
+    let skipped: Vec<(&str, &str)> = out
+        .skipped
+        .iter()
+        .map(|s| (s.key.as_str(), s.reason.as_str()))
+        .collect();
+    assert_eq!(
+        skipped,
+        [
+            (
+                "KVNamespace#getJson(arr<str>)",
+                "a `T!` over a type parameter as a type argument, which Zena spells `T?`"
+            ),
+            (
+                "heldNumber()",
+                "a scalar's `T!` as a type argument, which no Zena type lays out"
+            ),
+        ]
+    );
+}
+
+/// The imports of `tests/fixtures/<name>.main.zena` compiled against the
+/// fixture's bindings, by module and name.
+fn main_imports(zena: &(PathBuf, PathBuf), name: &str) -> BTreeSet<(String, String)> {
+    let fixtures = crate_root().join("tests/fixtures");
+    let ir = read_ir(&fixtures.join(format!("{name}.tw")));
+    let dir = TempDir::new(&format!("{name}-names"));
+    let out = generate(&ir, &[], &zena_bindgen::Options::default());
+    std::fs::write(dir.0.join(format!("{name}.zena")), &out.zena).unwrap();
+    let entry = dir.0.join(format!("{name}.main.zena"));
+    std::fs::copy(fixtures.join(format!("{name}.main.zena")), &entry).unwrap();
+    let wasm = compile(zena, &entry, &dir.0.join(format!("{name}.wasm")));
+    imports(&wasm)
+        .into_iter()
+        .map(|(module, field, _)| (module, field))
+        .collect()
+}
+
+/// A member and a future operation over a `T!` type argument are imported
+/// at the `T!`, and those over a `T?` at the `T?`.
+#[test]
+fn null_type_argument_names_its_imports() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    let imports = main_imports(&zena, "null-args");
+    let named: Vec<&str> = imports
+        .iter()
+        .map(|(_, field)| field.as_str())
+        .filter(|field| {
+            ["Holder#get<", "Map#get<", "get<"]
+                .iter()
+                .any(|p| field.starts_with(p))
+        })
+        .collect();
+    assert_eq!(
+        named,
+        [
+            "get<A!>",
+            "get<Map<str,str!>>",
+            "Holder#get<A!>()",
+            "Holder#get<A?>()",
+            "Holder#get<Any!>()",
+            "Holder#get<Holder<A!>!>()",
+            "Holder#get<future<A!>>()",
+            "Map#get<str,str!>(K)",
+        ]
+    );
+}
+
+/// A `T!` type argument reads `null` alone as its none and writes its none
+/// as `null`, where a `T?` reads `undefined` too and writes `undefined`.
+#[test]
+fn null_type_argument_crosses_as_null() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(
+            &zena,
+            "null-args",
+            &["nullArgument", "optionalArgument", "nullWritten"]
+        ),
+        "nullArgument: none, an A, err's TypeError\n\
+         optionalArgument: none, none, an A\n\
+         nullWritten: null, undefined\n"
+    );
+}
+
+/// The values of workers-types' `Promise<Map<string, string | null>>` are
+/// `str!`: a stored `null` is a callback's none, `get` reads it as it does
+/// a missing key (its `V?` is a `str?`), a none is stored as `null`, and a
+/// stored `undefined` isn't a value.
+#[test]
+fn null_map_values_cross_as_null() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "null-args", &["nullValues", "undefinedValue"]),
+        "nullValues: held=held absent=none held, no value; text, null\n\
+         undefinedValue: err's TypeError\n"
+    );
 }
 
 /// A `future<Any>` awaits to `null` or its value, `undefined` among them,

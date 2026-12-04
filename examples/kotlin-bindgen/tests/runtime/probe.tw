@@ -14,8 +14,33 @@ enum Listener {
   Name(str);
 }
 
+enum Reply {
+  Call(fn(u32) -> u32);
+  Text(str);
+}
+
 class Shelf<T> {
   first(): T;
+}
+
+interface Record<V> {
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+namespace WebAssembly {
+  class Memory {
+  }
+
+  enum ExportValue {
+    Fn(fn() -> Any);
+    Memory(Memory);
+  }
+
+  enum ImportValue {
+    ExportValue(ExportValue);
+    F64(f64);
+  }
 }
 
 class AbortSignal {
@@ -50,6 +75,10 @@ namespace ext {
   wrongBusy(): future<str, ProbeError>;
   @js(let c = AbortController.new(), args = (c.signal), cancel = c.abort)
   hang(): future<str>;
+  imports(): Record<WebAssembly.ImportValue>;
+  instantiate(imports: Record<WebAssembly.ImportValue>): str;
+  ask(f: fn(str) -> Reply, x: str): str;
+  each(fs: Arr<fn(str, str) -> str>, x: str): str;
 }
 
 export class Counter {
@@ -85,4 +114,8 @@ export namespace probe {
   generic(): future<str>;
   mistaken(): future<str>;
   cancelled(): future<str>;
+  imports(): str;
+  reply(): str;
+  boxedCallbacks(): str;
+  resolvedCallback(): future<fn(u32) -> str>;
 }

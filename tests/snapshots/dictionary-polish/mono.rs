@@ -245,6 +245,35 @@ pub mod polish {
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Outcome<T = JsValue>;
+        #[wasm_bindgen(method, getter)]
+        pub fn done<T>(this: &Outcome<T>) -> bool;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_done<T>(this: &Outcome<T>, val: bool);
+        #[wasm_bindgen(method, getter)]
+        pub fn value<T>(this: &Outcome<T>) -> Option<T>
+        where
+            Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_value<T>(this: &Outcome<T>, val: T)
+        where
+            T: ::wasm_bindgen::convert::IntoWasmAbi;
+    }
+    impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Outcome<T> {
+        #[doc = " Construct with `done: true`."]
+        pub fn new(value: Option<T>) -> Outcome<T> {
+            let inner: Outcome<T> = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_done(true);
+            if let Some(val) = value {
+                inner.set_value(val);
+            }
+            inner
+        }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Transition;
         #[wasm_bindgen(method, getter)]
         pub fn direction(this: &Transition) -> TransitionDirection;
