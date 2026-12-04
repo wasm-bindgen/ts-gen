@@ -78,7 +78,8 @@ impl ProvidedFn {
 }
 
 /// A class the module provides: `export declare class` in a provides file,
-/// realized by the bridge as a JS class (IR.md §17).
+/// realized by the bridge as a JS class (IR.md §17). A method's result is
+/// recorded as [`ProvidedFn::return_type`] is.
 #[derive(Clone, Debug)]
 pub struct ProvidedClass {
     pub decl: ClassDecl,
@@ -449,9 +450,12 @@ fn function_type(
     }
 }
 
-/// `T | Promise<T>` is provided as `Promise<T>`; `Promise<T>` and plain
-/// types pass through. `void | Promise<void>` arrives as the promise
-/// with an `undefined` arm, since `void` coalesces like `undefined`.
+/// The result of a provided function or class method: `T | Promise<T>` is
+/// provided as `Promise<T>`, where the union is the one promise and its
+/// own `T`. Any other type passes through, a union of other promises
+/// (`Promise<A> | Promise<B>`, `A | Promise<B>`) included.
+/// `void | Promise<void>` arrives as the promise with an `undefined` arm,
+/// since `void` coalesces like `undefined`.
 fn normalise_result(ret: TypeRef) -> TypeRef {
     if let Some((inner, Nullability::Undefined)) = ret.split_empties() {
         if inner.as_generic_head("Promise") == Some(&[TypeRef::Void][..]) {
@@ -462,18 +466,18 @@ fn normalise_result(ret: TypeRef) -> TypeRef {
         return ret;
     };
     let members = union.members();
-    let promise = members
+    let mut promises = members.iter().filter_map(|m| m.as_generic_head("Promise"));
+    let (Some(args), None) = (promises.next(), promises.next()) else {
+        return ret;
+    };
+    let args = args.to_vec();
+    if members
         .iter()
-        .find_map(|m| m.as_generic_head("Promise").map(|a| a.to_vec()));
-    match promise {
-        Some(args)
-            if members
-                .iter()
-                .all(|m| m.as_generic_head("Promise").is_some() || Some(m) == args.first()) =>
-        {
-            TypeRef::generic("Promise", args)
-        }
-        _ => ret,
+        .all(|m| m.as_generic_head("Promise").is_some() || Some(m) == args.first())
+    {
+        TypeRef::generic("Promise", args)
+    } else {
+        ret
     }
 }
 
@@ -703,7 +707,7 @@ impl Walker<'_, '_> {
             },
         );
         self.gctx.diagnostics = diag;
-        let Some(decl) = decl else {
+        let Some(mut decl) = decl else {
             bail!("--provides: an exported class needs a name");
         };
         if !synth.is_empty() {
@@ -711,6 +715,15 @@ impl Walker<'_, '_> {
                 "--provides: class {}: inline object types are not supported; declare an interface",
                 decl.name
             );
+        }
+        // A property keeps its type: it has no call for JS to await, and
+        // a writable one hands back the value JS set.
+        for m in &mut decl.members {
+            match m {
+                Member::Method(m) => m.return_type = normalise_result(m.return_type.clone()),
+                Member::StaticMethod(m) => m.return_type = normalise_result(m.return_type.clone()),
+                _ => {}
+            }
         }
         Ok(decl)
     }
@@ -959,7 +972,7 @@ mod tests {
         Ok((fns.fns, gctx))
     }
 
-    fn with_file(src: &str) -> Result<(Vec<ProvidedFn>, GlobalContext)> {
+    fn file(src: &str) -> String {
         let dir = std::env::temp_dir().join(format!("ts-gen-provides-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(format!("{:x}.d.ts", {
@@ -969,7 +982,11 @@ mod tests {
             h.finish()
         }));
         std::fs::write(&path, src).unwrap();
-        with_spec(path.to_str().unwrap())
+        path.to_str().unwrap().to_string()
+    }
+
+    fn with_file(src: &str) -> Result<(Vec<ProvidedFn>, GlobalContext)> {
+        with_spec(&file(src))
     }
 
     fn paths(fns: &[ProvidedFn]) -> Vec<String> {
@@ -1123,6 +1140,76 @@ mod tests {
             "{:?}",
             fns[3].doc
         );
+    }
+
+    #[test]
+    fn file_class_methods_return_the_promise() {
+        let (module, mut gctx) = crate::parse_source(WORKER, None).unwrap();
+        let spec = file(
+            r#"
+            export declare class Counter {
+                fetch(request: Request): Response | Promise<Response>;
+                alarm(): void | Promise<void>;
+                static open(name: string): Counter | Promise<Counter>;
+                static reset(): void | Promise<void>;
+                size(): number;
+                readonly last: Response | Promise<Response>;
+            }
+            "#,
+        );
+        let provides = resolve(&spec, &module, &mut gctx).unwrap();
+        let types: Vec<(&str, String)> = provides.classes[0]
+            .decl
+            .members
+            .iter()
+            .map(|m| match m {
+                Member::Method(m) => (m.js_name.as_str(), m.return_type.format_ts()),
+                Member::StaticMethod(m) => (m.js_name.as_str(), m.return_type.format_ts()),
+                Member::Getter(g) => (g.js_name.as_str(), g.type_ref.format_ts()),
+                other => panic!("unexpected {}", member_kind(other)),
+            })
+            .collect();
+        assert_eq!(
+            types,
+            [
+                ("fetch", "Promise<Response>".to_string()),
+                ("alarm", "Promise<void>".to_string()),
+                ("open", "Promise<Counter>".to_string()),
+                ("reset", "Promise<void>".to_string()),
+                ("size", "number".to_string()),
+                // A property keeps its type.
+                ("last", "Response | Promise<Response>".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_union_of_other_promises_is_provided_as_declared() {
+        let (module, mut gctx) = crate::parse_source(WORKER, None).unwrap();
+        let spec = file(
+            r#"
+            export function two(): Promise<Response> | Promise<string>;
+            export function other(): Response | Promise<string>;
+            export declare class Counter {
+                two(): Promise<Response> | Promise<string>;
+                static other(): Response | Promise<string>;
+            }
+            "#,
+        );
+        let provides = resolve(&spec, &module, &mut gctx).unwrap();
+        let mut types: Vec<String> = provides
+            .fns
+            .iter()
+            .map(|f| f.return_type.format_ts())
+            .collect();
+        types.extend(provides.classes[0].decl.members.iter().map(|m| match m {
+            Member::Method(m) => m.return_type.format_ts(),
+            Member::StaticMethod(m) => m.return_type.format_ts(),
+            other => panic!("unexpected {}", member_kind(other)),
+        }));
+        let two = "Promise<Response> | Promise<string>";
+        let other = "Response | Promise<string>";
+        assert_eq!(types, [two, other, two, other]);
     }
 
     #[test]

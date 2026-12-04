@@ -4,7 +4,8 @@ export declare class Counter extends DurableObject {
   increment(by: number): Promise<number>;
   readonly count: number;
   label: string | null;
-  fetch(request: Request): Promise<Response>;
+  fetch(request: Request): Response | Promise<Response>;
+  alarm(): void | Promise<void>;
   static restore(id: string): Counter;
 }
 

@@ -30,6 +30,8 @@ export class Counter {
     return (request as externref) as Response;
   }
 
+  async alarm(): Future<void> {}
+
   // An imported base's internals need a real `new`, so a factory
   // constructs through JS (`tw:new`), which makes the wrapper.
   static restore(id: String): Counter {

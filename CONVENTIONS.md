@@ -49,6 +49,7 @@ in sync with the snapshot fixtures (`tests/fixtures/*.d.ts` paired with
 * [Multiple-context name resolution](#multiple-context-name-resolution)
 * [Duplicate identifiers](#duplicate-identifiers)
 * [External type mapping and web platform defaults](#external-type-mapping-and-web-platform-defaults)
+* [`--provides` results](#--provides-results)
 * [IR lowering warnings](#ir-lowering-warnings)
 
 ---
@@ -5763,6 +5764,59 @@ Under [per-monomorphization](#in-scope-generic-type-parameters) the single
 locale takes `impl JsStringLike` and the list `&[impl JsStringLike]`, as
 every `string` and `string[]` argument does, and the locale before options
 `Option<&str>`.
+
+## `--provides` results
+
+`--provides` states what the module provides to JS, which the IR producer
+(`src/lower`) lowers to exports ([IR.md §17](IR.md#17-exports)): a `.d.ts`
+whose exports are the module's, or `Name[.member,...]`, an input interface
+the default export implements. It shapes the IR, so the Rust generator
+doesn't take it.
+
+A result declared `T | Promise<T>` is provided as `Promise<T>`, and
+`void | Promise<void>` as `Promise<void>`. The module is the one producing
+the value, JS awaits either, and so the provider may always return the
+promise. It's one rule for every result the module provides: that of a
+function, of a member of an exported object (the default export's `fetch`),
+and of an instance or static method of an exported class.
+
+```ts
+export declare function version(): string | Promise<string>;
+
+export declare class Counter extends DurableObject {
+  constructor(ctx: DurableObjectState, env: Env);
+  fetch(request: Request): Response | Promise<Response>;
+  alarm(): void | Promise<void>;
+  static open(name: string): Counter | Promise<Counter>;
+}
+```
+
+```
+export version(): future<str>;
+
+export class Counter extends DurableObject {
+  new(ctx: DurableObjectState, env: Env) throws;
+  fetch(request: Request): future<Response>;
+  alarm(): future<unit>;
+  static open(name: str): future<Counter>;
+}
+```
+
+* The union is exactly one `Promise<T>` and that promise's own `T` beside
+  it, `void` or `undefined` for a `Promise<void>`. Every other result is
+  provided as written: a `Promise<T>` alone, one with no promise in it, and
+  a union of other promises, so `Promise<A> | Promise<B>` and
+  `A | Promise<B>` keep both types.
+* `T` is one member of the union: `A | B | Promise<A | B>` and
+  `T | null | Promise<T | null>` aren't of this shape, and are provided as
+  written.
+* The rule is a call result's alone. A property of an exported class keeps
+  its declared type, as its getter's result and its setter's parameter: it
+  has no call for JS to await, and a writable one hands back the value JS
+  set. A parameter keeps its type too, being a value JS passes.
+* It applies only to what `--provides` names. Everywhere else, in an
+  import's result or a function type's, `T | Promise<T>` stays an enum
+  with a `Future` arm, and `void | Promise<void>` a `future<unit>?`.
 
 ## IR lowering warnings
 
