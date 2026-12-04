@@ -61,7 +61,8 @@ enum Pending<'a> {
     Alias(&'a abi::Alias),
     Enum(&'a abi::Enum),
     Union(&'a abi::Enum),
-    Constructs(Vec<(&'a abi::Class, &'a abi::Member)>),
+    /// Each with the place of its class, which its types are written in.
+    Constructs(Vec<(&'a abi::Class, &'a abi::Member, Place)>),
     Function(Vec<&'a abi::Member>),
     Variable(&'a abi::Member, bool),
 }
@@ -96,6 +97,10 @@ struct Builder<'a> {
     /// parameter takes whole. Which of the IR's enums the producer invented
     /// is not in the IR.
     unions: HashSet<Location>,
+    /// Each `module` block's place and export list.
+    modules: Vec<(Place, Option<&'a [abi::ExportName]>)>,
+    /// The construct signatures of a variable another place declares.
+    foreign: Vec<(&'a abi::Class, &'a abi::Member, Place)>,
 }
 
 /// Build the model of `ir`, which resolves against `libs`.
@@ -124,6 +129,8 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         file,
         imports: Default::default(),
         unions: HashSet::new(),
+        modules: Vec::new(),
+        foreign: Vec::new(),
     };
     let mut taken = HashSet::new();
     taken_whole(&ir.items, &Context::default(), &b.symbols, &mut taken);
@@ -156,6 +163,7 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
                 scope,
                 exports: scope,
             };
+            b.modules.push((place.clone(), m.exports.as_deref()));
             let ids = b.declare(&m.items, &place, m.exports.as_deref(), &mut HashMap::new());
             module.types.extend(ids);
             at += 1;
@@ -169,6 +177,7 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         module.types.extend(ids);
         at += run;
     }
+    module.types.extend(b.declare_foreign());
     b.bind_params();
     b.fill();
     for (scope, name, id) in b.imports.take() {
@@ -404,28 +413,15 @@ impl<'a> Builder<'a> {
                             continue;
                         };
                         let here = space.is_empty() || space == &place.ns[..];
+                        if matches!(path.base, abi::Base::Module(_)) && space.is_empty() {
+                            self.foreign.push((c, m, place.clone()));
+                            continue;
+                        }
                         if path.base != abi::Base::Lexical || !here {
                             continue;
                         }
-                        let key = format!("var {value}");
-                        if let Some(&at) = values.get(&key) {
-                            if let Pending::Constructs(cs) = &mut self.slots[at].pending {
-                                cs.push((c, m));
-                            }
-                            continue;
-                        }
-                        let id = self.placeholder(value, place, &None);
-                        self.gctx.declare(place.scope, value, id);
-                        self.export(place, value, exports, false);
-                        let body = self.gctx.create_child_scope(place.scope);
-                        values.insert(key, self.slots.len());
-                        self.slots.push(Slot {
-                            id,
-                            place: place.clone(),
-                            body,
-                            pending: Pending::Constructs(vec![(c, m)]),
-                        });
-                        out.push(id);
+                        let construct = (c, m, place.clone());
+                        out.extend(self.construct_of(value, construct, place, exports, values));
                     }
                 }
                 abi::Decl::Alias(a) => {
@@ -473,6 +469,62 @@ impl<'a> Builder<'a> {
                 abi::Decl::Member(m) if m.export => {}
                 abi::Decl::Member(m) => self.value(m, place, exports, values, &mut out),
             }
+        }
+        out
+    }
+
+    /// The construct signature `construct` of the variable `value` of
+    /// `place`, whose id it gives where it's the variable's first.
+    fn construct_of(
+        &mut self,
+        value: &str,
+        construct: (&'a abi::Class, &'a abi::Member, Place),
+        place: &Place,
+        exports: Option<&[abi::ExportName]>,
+        values: &mut HashMap<String, usize>,
+    ) -> Option<TypeId> {
+        let key = format!("var {value}");
+        if let Some(&at) = values.get(&key) {
+            if let Pending::Constructs(cs) = &mut self.slots[at].pending {
+                cs.push(construct);
+            }
+            return None;
+        }
+        let id = self.placeholder(value, place, &None);
+        self.gctx.declare(place.scope, value, id);
+        self.export(place, value, exports, false);
+        let body = self.gctx.create_child_scope(place.scope);
+        values.insert(key, self.slots.len());
+        self.slots.push(Slot {
+            id,
+            place: place.clone(),
+            body,
+            pending: Pending::Constructs(vec![construct]),
+        });
+        Some(id)
+    }
+
+    /// Declare the variables whose construct signatures a class of another
+    /// place states: `@js(new = "spec".Value)`, in the module's first block.
+    fn declare_foreign(&mut self) -> Vec<TypeId> {
+        let mut out = Vec::new();
+        let mut values = HashMap::new();
+        for construct in std::mem::take(&mut self.foreign) {
+            let Some(path) = construct.1.meta.attrs.js.new_value() else {
+                continue;
+            };
+            let (abi::Base::Module(spec), [value]) = (&path.base, &path.segments[..]) else {
+                continue;
+            };
+            let block = self
+                .modules
+                .iter()
+                .find(|(p, _)| p.module.as_ref() == Some(spec));
+            let Some((place, exports)) = block.cloned() else {
+                continue;
+            };
+            let values = values.entry(spec.clone()).or_default();
+            out.extend(self.construct_of(value, construct, &place, exports, values));
         }
         out
     }
@@ -727,7 +779,7 @@ impl<'a> Builder<'a> {
                 }
                 Pending::Constructs(cs) => {
                     let cs = cs.clone();
-                    self.constructs(&cs, &cx, body)
+                    self.constructs(&cs, &place, body)
                 }
                 Pending::Function(ms) => {
                     let ms = ms.clone();
@@ -796,8 +848,8 @@ impl<'a> Builder<'a> {
     /// The variable whose construct signatures `@js(new = …)` members name.
     fn constructs(
         &mut self,
-        cs: &[(&'a abi::Class, &'a abi::Member)],
-        cx: &Context<'_>,
+        cs: &[(&'a abi::Class, &'a abi::Member, Place)],
+        place: &Place,
         body: ScopeId,
     ) -> TypeKind {
         let js_name = match cs[0].1.meta.attrs.js.new_value() {
@@ -805,10 +857,21 @@ impl<'a> Builder<'a> {
             None => String::new(),
         };
         let mut constructs = Vec::new();
-        for (c, m) in cs {
+        for (c, m, declared) in cs {
             let scope = self.gctx.create_child_scope(body);
             let all: Vec<abi::TypeParam> = c.tparams.iter().chain(&m.tparams).cloned().collect();
+            let cx = self.cx(declared);
             let mcx = cx.with_tparams(&all);
+            // A class of another place is named by its declaration.
+            let class = match self.ids.get(&declared.loc(&c.name)) {
+                Some(id) if declared.scope != place.scope => {
+                    vec![
+                        ts_gen_model::context::DECLARED.into(),
+                        id.index().to_string(),
+                    ]
+                }
+                _ => vec![js_name_of(&c.meta, &c.name).to_string()],
+            };
             let mut type_params = self.type_params(&all, &mcx, scope);
             self.gctx
                 .scopes
@@ -827,7 +890,7 @@ impl<'a> Builder<'a> {
                 type_params,
                 params: self.params(m, &mcx, scope),
                 return_type: TypeRef::Reference {
-                    segments: vec![js_name_of(&c.meta, &c.name).to_string()],
+                    segments: class,
                     generic_args,
                 },
                 overloads: Vec::new(),
@@ -1640,5 +1703,33 @@ mod tests {
             .map(|id| model.gctx.get_type(*id).kind.name())
             .collect();
         assert_eq!(names, ["Approximate", "maker"]);
+    }
+
+    #[test]
+    fn a_constructor_variable_of_another_place_is_declared_there() {
+        let model = built(
+            "ir 1;\nnamespace Rpc {\n  interface Stub<T> {\n    @js(new = \"m\".RpcStub)\n    new(value: T) throws;\n    get value(): T;\n  }\n}\nmodule \"m\" {\n  ping() throws;\n  export { RpcStub, ping };\n}\n",
+        );
+        let arena = model.gctx.type_arena();
+        let found = arena.iter().find(|d| d.kind.name() == "rpc_stub");
+        let decl = found.expect("the variable is declared");
+        assert_eq!(decl.module_context, ModuleContext::Module("m".into()));
+        let TypeKind::Variable(v) = &decl.kind else {
+            panic!("`RpcStub` is a variable")
+        };
+        let [construct] = &v.constructs[..] else {
+            panic!("one construct signature, not {:?}", v.constructs)
+        };
+        let TypeRef::Reference { segments, .. } = &construct.return_type else {
+            panic!("the constructor returns the interface")
+        };
+        let returned = model
+            .gctx
+            .resolve_path(construct.body_scope, &segments.join("."));
+        let returned = returned.map(|id| model.gctx.get_type(id).kind.name());
+        assert_eq!(returned, Some("Stub"));
+        assert!(
+            matches!(&construct.params[..], [p] if matches!(&p.type_ref, TypeRef::Reference { segments, .. } if segments == &["T"]))
+        );
     }
 }
