@@ -341,8 +341,8 @@ the element.
 
 ### `--strict-nullable`
 
-`--strict-nullable` (`GenerateOptions::strict_nullable(true)`) is the
-producer's: it lowers `T | null | undefined` and `x?: T | null` to `T?!`
+`--strict-nullable` (library: `ts_gen::lower::Options::strict_nullable`)
+is the producer's: it lowers `T | null | undefined` and `x?: T | null` to `T?!`
 rather than `T?` (see [the table above](#optional-and-nullable-types)).
 Rust reads the IR it is given, so the flag changes exactly the positions
 admitting both empties, and every name besides their `null` arms:
