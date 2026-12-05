@@ -1344,58 +1344,71 @@ impl<'a> Validator<'a> {
     }
 
     /// Whether a property of type `p` holds a `v` (§7): `p` itself, `p`
-    /// less its empties, or one arm of its union. A constant is its
-    /// literal type, and `null` the empty it is.
+    /// less its empties, or arms of its union. A constant is its literal
+    /// type, and `null` the empty it is.
     fn holds(&self, p: &Type, v: &Type, cx: &Context<'_>) -> bool {
-        let (bare, pu, pn) = self.symbols.empties(p, cx);
-        let p = self.symbols.head(&bare, cx);
-        let (v, vu, vn) = match v {
-            Type::Lit(Literal::Null) => (None, false, true),
-            v => {
-                let (v, vu, vn) = self.symbols.empties(v, cx);
-                (Some(v), vu, vn)
-            }
-        };
-        match &p {
-            Type::Any | Type::Index(..) => return true,
+        let (p, pu, pn) = self.symbols.empties(p, cx);
+        // What holds any value holds an empty one too.
+        if self.within(&p, &Type::Any, cx, 0) {
+            return true;
+        }
+        if *v == Type::Lit(Literal::Null) {
+            return pn;
+        }
+        let (v, vu, vn) = self.symbols.empties(v, cx);
+        (pu || !vu) && (pn || !vn) && self.within(&p, &v, cx, 0)
+    }
+
+    /// Whether a `v` is a `p`, each less its empties: `p` itself, the
+    /// copy of the typed array it is (§11), or arms of the union it is,
+    /// one or the union of several, a nested union's as its own.
+    fn within(&self, p: &Type, v: &Type, cx: &Context<'_>, depth: usize) -> bool {
+        let same = match (self.symbols.head(p, cx), v) {
+            (Type::Any | Type::Index(..), _) => true,
             // A type parameter, or a name a fragment leaves opaque.
-            Type::Named(r)
+            (Type::Named(r), _)
                 if !matches!(
                     self.symbols.resolve(&r.path, cx),
                     Some(Target::Decl(..) | Target::Err)
                 ) =>
             {
-                return true
+                true
             }
-            _ => {}
-        }
-        let arm = |a: &Type| match (self.symbols.head(a, cx), v.as_ref()) {
-            (_, None) => true,
-            (Type::Str | Type::StrBox, Some(Type::Lit(Literal::Str(_)))) => true,
-            (Type::Scalar(s) | Type::ScalarBox(s), Some(Type::Lit(Literal::Bool(_)))) => {
+            (Type::Str | Type::StrBox, Type::Lit(Literal::Str(_))) => true,
+            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Bool(_))) => {
                 s == Scalar::Bool
             }
-            (Type::Scalar(s) | Type::ScalarBox(s), Some(Type::Lit(Literal::Int(_)))) => {
-                s != Scalar::Bool
+            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
+            (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
+                let class = r.path.segments.last().map(String::as_str);
+                matches!(**e, Type::Scalar(s) if s.typed_array() == class)
             }
             // As written: a recursive alias spells its own back edge.
-            (_, Some(v)) => self.keys.ty(a, cx) == self.keys.ty(v, cx),
+            _ => self.keys.ty(p, cx) == self.keys.ty(v, cx),
         };
-        // The arms of the enum `p` names, or of the one its union reads as.
-        let arms = crate::union::with_flat(&self.symbols, &p, cx, |f| {
-            let carrier = match f.shape {
-                Shape::Carrier(s) => Some(Type::Scalar(s)),
-                _ => None,
-            };
-            let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().map(String::from);
-            let units = f.arms.iter().filter_map(unit);
-            let units = units.map(|s| Type::Lit(Literal::Str(s)));
-            let payloads = crate::union::payloads(&self.symbols, f);
-            let arms = payloads.into_iter().chain(units).chain(carrier);
-            arms.collect::<Vec<Type>>()
-        });
-        let arms = arms.flatten().unwrap_or_default();
-        (pu || !vu) && (pn || !vn) && (arm(&bare) || arms.iter().any(arm))
+        // A recursive union reaches itself.
+        if same || depth > 8 {
+            return same;
+        }
+        // The arms of the enum `t` names, or of the one its union reads as.
+        let arms = |t: &Type| {
+            let arms = crate::union::with_flat(&self.symbols, t, cx, |f| {
+                let carrier = match f.shape {
+                    Shape::Carrier(s) => Some(Type::Scalar(s)),
+                    _ => None,
+                };
+                let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().map(String::from);
+                let units = f.arms.iter().filter_map(unit);
+                let units = units.map(|s| Type::Lit(Literal::Str(s)));
+                let payloads = crate::union::payloads(&self.symbols, f);
+                let arms = payloads.into_iter().chain(units).chain(carrier);
+                arms.collect::<Vec<Type>>()
+            });
+            arms.flatten().unwrap_or_default()
+        };
+        let vs = arms(v);
+        arms(p).iter().any(|a| self.within(a, v, cx, depth + 1))
+            || !vs.is_empty() && vs.iter().all(|v| self.within(p, v, cx, depth + 1))
     }
 
     /// An expression in an incoming template matches by `===`, so it's a

@@ -980,7 +980,10 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
   the fill is `{ "kebab-case" = v }`, and `kebabCase` names no property.
   A field is set once. Its value is one of:
   * a parameter, of a type the property holds: the property's type, that
-    type less its empties, or one arm of its union;
+    type less its empties, or arms of its union, one or a union of
+    several, with those of a union that is its arm. A typed array's
+    class holds its copy too ([§11](#11-sequences-and-memory)), so
+    `get body(): str | Uint8Array` holds a `u8[]`;
   * a constant the property holds: `kind = "a"` under
     `get kind(): "a" | "b"`, `true` for a `bool`, `null` for a `T!`;
   * any other expression, a `let`, a path or a nested fill, checked as

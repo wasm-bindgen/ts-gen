@@ -864,6 +864,30 @@ interface U {
         "interface D { @js(object = { v = n }) new(n: bool); get v(): str | f64; }",
         "the property `v` is `str|f64`, which doesn't hold `n: bool`",
     );
+    // Several of its arms are held as the union of them, in place or
+    // through an alias, and a typed array as the copy of it.
+    ok("type Code = \"a\" | \"b\";
+type Floats = Float32Array | arr<f64>;
+class Float32Array {}
+class Uint8Array {}
+interface S {
+  @js(object = { mode = mode, code = code, some = some, bytes = bytes, weights = weights })
+  new(mode: \"x\" | \"y\", code: Code, some: str | f64, bytes: u8[], weights: f32[]);
+  get mode(): bool | \"x\" | \"y\";
+  get code(): Code | f64;
+  get some(): str | f64 | Floats;
+  get bytes(): str | Uint8Array;
+  get weights(): Floats;
+}");
+    bad(
+        "interface D { @js(object = { v = n }) new(n: \"a\" | \"c\"); get v(): \"a\" | \"b\" | f64; }",
+        "the property `v` is `\"a\"|\"b\"|f64`, which doesn't hold `n: \"a\"|\"c\"`",
+    );
+    bad(
+        "class Uint8Array {}
+interface D { @js(object = { v = n }) new(n: u16[]); get v(): Uint8Array; }",
+        "the property `v` is `Uint8Array`, which doesn't hold `n: u16[]`",
+    );
     // A setter alone is no property (§13).
     bad(
         "interface D { @js(object = { a = a }) new(a: str); set a(v: str); }",
