@@ -20,5 +20,5 @@ fn discriminated_union_enum_compile() {
     ok.set_code(V200OrV404::N404);
 
     let _: Payload = Payload::new_text("hi");
-    let _: Payload = Payload::new_binary_with_array_buffer(&ArrayBuffer::new(1));
+    let _: Payload = Payload::new_binary(&ArrayBuffer::new(1));
 }

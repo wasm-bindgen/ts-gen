@@ -5,7 +5,7 @@
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::setter_matches_getter_mono::{
-    AutoOrF64, BoolOrXOrY, CeilOrFloor, DigitsOptions, RequiredDigits, Toggle,
+    AutoOrF64, BoolOrXOrY, CeilOrFloor, DigitsOptions, RequiredDigits, Toggle, XOrY,
 };
 
 fn is_f64(kind: Option<AutoOrF64>, expected: f64) -> bool {
@@ -34,13 +34,10 @@ fn mixed_literal_enum_round_trips() {
     assert!(is_f64(copy.fractional_second_digits(), 9.0));
 
     assert!(matches!(
-        RequiredDigits::new(AutoOrF64::Auto).digits(),
+        RequiredDigits::new_auto().digits(),
         AutoOrF64::Auto
     ));
-    assert!(is_f64(
-        Some(RequiredDigits::new_with_f64(2.0).digits()),
-        2.0
-    ));
+    assert!(is_f64(Some(RequiredDigits::new(2.0).digits()), 2.0));
 
     let toggle = Toggle::new_true();
     assert!(matches!(toggle.mode(), BoolOrXOrY::Bool(true)));
@@ -64,7 +61,7 @@ fn synthesised_enum_derives() {
     options.set_rounding_mode(mode);
     assert_eq!(options.rounding_mode(), Some(mode));
 
-    let toggle = Toggle::new(BoolOrXOrY::X);
+    let toggle = Toggle::new(XOrY::X);
     let mode = toggle.mode();
     toggle.set_mode(mode.clone());
     assert_eq!(format!("{mode:?}"), "X");

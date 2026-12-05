@@ -10,16 +10,16 @@ use ts_gen_integration_tests::mixed_literal_factory::{
 // accepts, and round-trip the getter's value.
 #[allow(dead_code)]
 fn mixed_literal_factory_compile() {
-    let bool_or_strings = BoolOrStrings::new(BoolOrXOrY::Y);
+    let bool_or_strings = BoolOrStrings::new(XOrY::Y);
     bool_or_strings.set_mode_with_bool(true);
     bool_or_strings.set_mode(BoolOrXOrY::X);
     bool_or_strings.set_mode(bool_or_strings.mode());
 
-    let number_or_strings = NumberOrStrings::new(F64OrXOrY::X);
+    let number_or_strings = NumberOrStrings::new(XOrY::X);
     number_or_strings.set_mode_with_f64(0.0);
     number_or_strings.set_mode(F64OrXOrY::Y);
 
-    let mixed = Mixed::new_with_f64(2.0);
+    let mixed = Mixed::new(2.0);
     mixed.set_mode(XOrYOrF64OrBool::X);
     mixed.set_mode_with_f64(1.0);
     mixed.set_mode_with_bool(false);
