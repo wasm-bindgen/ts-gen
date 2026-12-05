@@ -29,7 +29,7 @@ use ts_gen_model::util::naming::{LocalScope, Suffix};
 
 /// Heads [`lower_reference`] maps to `js_sys` containers rather than to
 /// a declaration of the same name.
-const DEDICATED_HEADS: &[&str] = &[
+pub(crate) const DEDICATED_HEADS: &[&str] = &[
     "Promise",
     "PromiseLike",
     "Set",

@@ -82,7 +82,6 @@ struct Builder<'a> {
     /// The enums being read as their arms.
     reading: std::cell::RefCell<Vec<Location>>,
     /// The classes the producer declared for lib types the input names.
-    stubs: HashSet<*const abi::Class>,
     /// See [`union_aliases`].
     aliases: HashMap<String, Location>,
     /// The scope every `module` block's is a child of.
@@ -96,9 +95,16 @@ struct Builder<'a> {
     foreign: Vec<(&'a abi::Class, &'a abi::Member, Place)>,
 }
 
-/// Build the model of `ir`, which resolves against `libs`.
-pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
+/// Build the model of `ir`, which resolves against `libs`, with the
+/// `--external` mappings `externals` adds.
+pub fn build(
+    ir: &abi::Ir,
+    libs: &[&abi::Ir],
+    lib_name: Option<&str>,
+    externals: impl FnOnce(&mut ts_gen_model::external_map::ExternalMap),
+) -> Model {
     let mut gctx = GlobalContext::new();
+    externals(&mut gctx.external_map);
     let mut module = Module::new(&mut gctx, lib_name);
     let file = gctx.create_child_scope(module.global_scope);
     module.file_scopes.push(file);
@@ -113,7 +119,6 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         ids: HashMap::new(),
         slots: Vec::new(),
         reading: Default::default(),
-        stubs: stubs(&ir.items),
         file,
         imports: Default::default(),
         modules: Vec::new(),
@@ -166,27 +171,6 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         locations: b.locations,
         values: b.values,
     }
-}
-
-/// The trailing memberless classes of the top level: the producer declares
-/// one for each lib type the input names and no lib declares.
-fn stubs(items: &[abi::Decl]) -> HashSet<*const abi::Class> {
-    let bare = |c: &abi::Class| {
-        c.members.is_empty()
-            && c.extends.is_empty()
-            && c.assoc.is_empty()
-            && c.meta.doc.is_none()
-            && c.meta.attrs == abi::Attrs::default()
-            && !c.export
-    };
-    items
-        .iter()
-        .rev()
-        .map_while(|d| match d {
-            abi::Decl::Class(c) if bare(c) => Some(c as *const abi::Class),
-            _ => None,
-        })
-        .collect()
 }
 
 /// An interface of `@js(index)` access alone, which the model reads as a
@@ -261,6 +245,29 @@ impl<'a> Builder<'a> {
         unit(&flat).then(|| unit_kind(name, &flat, pm::EnumSource::Alias))
     }
 
+    /// Whether the top-level `c` stands for a lib type: the producer
+    /// declares a memberless class for each name the input declares
+    /// nowhere, which nothing in the IR tells from a declared one, so it is
+    /// a lib's where a builtin, a `js_sys` container or an `--external`
+    /// mapping has the name.
+    fn stub(&self, c: &abi::Class, place: &Place) -> bool {
+        let bare = c.members.is_empty()
+            && c.extends.is_empty()
+            && c.assoc.is_empty()
+            && c.meta.doc.is_none()
+            && c.meta.attrs == abi::Attrs::default()
+            && !c.export;
+        let builtin = |id| self.gctx.builtin_type_ids.contains(&id);
+        bare && (self
+            .gctx
+            .scopes
+            .resolve(place.scope, &c.name)
+            .is_some_and(builtin)
+            || ts_gen_model::external_map::JS_SYS_RESERVED.contains(&c.name.as_str())
+            || super::typemap::DEDICATED_HEADS.contains(&c.name.as_str())
+            || self.gctx.external_map.resolve_type(&c.name).is_some())
+    }
+
     /// Declare `items` in `place`, giving their ids in order.
     fn declare(
         &mut self,
@@ -273,7 +280,7 @@ impl<'a> Builder<'a> {
             match d {
                 abi::Decl::Module(_) => {}
                 abi::Decl::Class(c) => {
-                    if self.stubs.contains(&(c as *const _)) && place.module.is_none() {
+                    if place.module.is_none() && place.ns.is_empty() && self.stub(c, place) {
                         continue;
                     }
                     if place.module.is_none()
@@ -1455,6 +1462,7 @@ mod tests {
             &ts_gen_abi::text::parse(src).expect("the IR parses"),
             &[],
             None,
+            |_| {},
         )
     }
 

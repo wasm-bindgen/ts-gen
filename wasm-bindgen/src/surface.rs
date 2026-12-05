@@ -558,7 +558,7 @@ mod tests {
     /// forms of each declaration named, by its model name or its JS name.
     fn with<R>(src: &str, exports: &[ExportSpec], f: impl FnOnce(&Surface<'_>, &Model) -> R) -> R {
         let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
-        let model = super::super::model::build(&ir, &[crate::std_ir()], None);
+        let model = super::super::model::build(&ir, &[crate::std_ir()], None, |_| {});
         let options = GenerateOptions::new().exports(exports.iter().cloned().collect());
         f(&Surface::build(&model, &ir, &options), &model)
     }
@@ -796,7 +796,7 @@ enum Wide { @js("day") Day; @js("week") Week; }
 "#;
         let emitted = |mono: bool| {
             let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
-            let model = super::super::model::build(&ir, &[crate::std_ir()], None);
+            let model = super::super::model::build(&ir, &[crate::std_ir()], None, |_| {});
             let options = GenerateOptions::new().experimental_generic_mono(mono);
             let surface = Surface::build(&model, &ir, &options);
             ["Hour", "Day", "Wide"].map(|name| !forms(&surface, &model, name).is_empty())

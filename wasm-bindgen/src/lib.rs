@@ -461,8 +461,7 @@ fn tokens_from_ir(
     options: &GenerateOptions,
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
     let ir = model::erased(&keyed, &[std_ir()]);
-    let mut model = model::build(&ir, &[std_ir()], lib_name);
-    externals(&mut model.gctx.external_map);
+    let model = model::build(&ir, &[std_ir()], lib_name, externals);
     let (module, gctx) = (&model.module, &model.gctx);
     let surface = surface::Surface::build(&model, &ir, options);
     let emitted = surface.emitted();
@@ -1378,6 +1377,24 @@ mod tests {
         let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
         let (rust, _) = super::generate_from_ir(ir, None, |_| {}, options).expect("generates");
         rust.split_whitespace().collect()
+    }
+
+    #[test]
+    fn a_memberless_class_is_declared_wherever_it_stands() {
+        let options = super::GenerateOptions::default();
+        let last = rust("ir 1;\nmake(): Empty throws;\nclass Empty {}\n", &options);
+        let first = rust("ir 1;\nclass Empty {}\nmake(): Empty throws;\n", &options);
+        for out in [&last, &first] {
+            assert!(out.contains("pubtypeEmpty;"), "{out}");
+            assert!(out.contains("pubfnmake()->Empty;"), "{out}");
+            assert!(!out.contains("JsValueasEmpty"), "{out}");
+        }
+        // One a lib has is that lib's type, and has no declaration.
+        let lib = rust("ir 1;\nmake(): Date throws;\nclass Date {}\n", &options);
+        assert!(
+            lib.contains("pubfnmake()->Date;") && !lib.contains("pubtypeDate;"),
+            "{lib}"
+        );
     }
 
     #[test]
