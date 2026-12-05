@@ -1223,7 +1223,8 @@ impl<'a> CodegenContext<'a> {
     }
 
     /// The name of a union written as `members`: its arms' names, as the
-    /// IR's shared helper names them (`StrOrBlob`, `CodeOrT1`).
+    /// IR's shared helper names them (`StrOrBlob`, `CodeOrT1`, and
+    /// `FastOrSlow` for `"fast" | "slow" | string`).
     pub(crate) fn union_name(&self, members: &[TypeRef], scope: ScopeId) -> String {
         use ts_gen_abi::ir::Type;
         let buffer = |m: &Type| *m == Type::named(["ArrayBuffer"]);
@@ -1246,7 +1247,12 @@ impl<'a> CodegenContext<'a> {
             arms[at] = Type::Buffer;
             arms.retain(|m| !view(m));
         }
-        ts_gen_abi::naming::union_name(arms.iter().map(ts_gen_abi::naming::arm_name))
+        let strings = arms
+            .iter()
+            .any(|m| matches!(m, Type::Lit(ts_gen_abi::ir::Literal::Str(_))));
+        let names: Vec<String> = arms.iter().map(ts_gen_abi::naming::arm_name).collect();
+        let fallback = arms.iter().map(|m| strings && *m == Type::Str);
+        ts_gen_abi::naming::enum_name(names.iter().map(String::as_str).zip(fallback))
     }
 
     /// `t` as the IR type [`ts_gen_abi::naming`] names it by.
@@ -1349,12 +1355,14 @@ impl<'a> CodegenContext<'a> {
 
     /// The string literals `members` read as, where each is one or an
     /// alias of them and they aren't the one alias: a union of literals
-    /// alone lists those of each alias it names in its place.
+    /// alone lists those of each alias it names in its place. An absent
+    /// arm stays beside them.
     fn spliced(&self, members: &[TypeRef], scope: ScopeId) -> Option<Vec<TypeRef>> {
+        let absent = |m: &TypeRef| matches!(m, TypeRef::Null | TypeRef::Undefined);
         let mut out: Vec<TypeRef> = Vec::new();
         for m in members {
             let literals = match m {
-                TypeRef::StringLiteral(_) => vec![m.clone()],
+                m if absent(m) || matches!(m, TypeRef::StringLiteral(_)) => vec![m.clone()],
                 m => match self.enum_kind(m, scope)? {
                     TypeKind::StringEnum(e) if e.source == ir::EnumSource::Alias => e
                         .variants
@@ -1370,10 +1378,9 @@ impl<'a> CodegenContext<'a> {
                 }
             }
         }
-        let named = members
-            .iter()
-            .any(|m| !matches!(m, TypeRef::StringLiteral(_)));
-        (named && members.len() > 1).then_some(out)
+        let present = || members.iter().filter(|m| !absent(m));
+        let named = present().any(|m| !matches!(m, TypeRef::StringLiteral(_)));
+        (named && present().count() > 1).then_some(out)
     }
 
     /// Whether `name` is a synthesised dynamic-union enum.
@@ -1383,27 +1390,6 @@ impl<'a> CodegenContext<'a> {
             .by_key
             .values()
             .any(|info| info.rust_name == name)
-    }
-
-    /// The literals the synthesised enum `ty` keeps as unit variants, each
-    /// with its variant's name.
-    pub(crate) fn literal_variants(&self, ty: &TypeRef) -> Option<Vec<(TypeRef, String)>> {
-        let name = ty.as_ident()?;
-        let members = {
-            let reg = self.dynamic_unions.borrow();
-            let info = reg.by_key.values().find(|info| info.rust_name == name)?;
-            info.members.clone()
-        };
-        let integers = is_integer_literal_union(&members);
-        let open = members.contains(&TypeRef::String);
-        let unit = |m: &TypeRef| match m {
-            TypeRef::StringLiteral(_) => !open,
-            TypeRef::NumberLiteral(_) => integers,
-            _ => false,
-        };
-        let names = crate::dynamic_union_variant_names(&members, self.gctx);
-        let kept = members.into_iter().zip(names).filter(|(m, _)| unit(m));
-        Some(kept.collect()).filter(|kept: &Vec<_>| !kept.is_empty())
     }
 
     /// Generate `use` statements for all external type aliases.

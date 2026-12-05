@@ -339,28 +339,45 @@ impl IrDecls {
         )
     }
 
-    /// The field `js_name` reads at `site`: whether its getter can read
-    /// `undefined`, which leaves the field optional, and the getter's doc.
+    /// The doc of the getter of the field `js_name` at `site`, when the IR
+    /// declares it.
     pub fn field(
         &self,
         gctx: &ts_gen_model::context::GlobalContext,
         site: &ir_callables::Site<'_>,
         js_name: &str,
         scope: ts_gen_model::scope::ScopeId,
-    ) -> Option<(bool, Option<String>)> {
-        fn omittable(t: &abi::Type) -> bool {
-            match t {
-                abi::Type::Nullable(_, false) => true,
-                abi::Type::Nullable(t, true) => omittable(t),
-                _ => false,
-            }
-        }
+    ) -> Option<Option<String>> {
         self.members(gctx, site, js_name, scope, &[], |_, members| {
             let [m] = &members[..] else {
                 return None;
             };
-            Some((omittable(&m.result), m.meta.doc.clone()))
+            Some(m.meta.doc.clone())
         })
+    }
+
+    /// The constructors of plain objects at `site`, of the class with each
+    /// `field` they fill: a site names a class by its public name or by
+    /// its own, which another of the module may share.
+    pub fn object_constructors(
+        &self,
+        gctx: &ts_gen_model::context::GlobalContext,
+        site: &ir_callables::Site<'_>,
+        scope: ts_gen_model::scope::ScopeId,
+        field: &dyn Fn(&str) -> bool,
+    ) -> Vec<ObjectNew> {
+        let site = ir_callables::Site {
+            form: ir_callables::Form::Constructor,
+            ..*site
+        };
+        let stated = |_: &ir_types::Cx<'_>, members: Vec<&abi::Member>| {
+            let constructors: Vec<ObjectNew> =
+                members.iter().filter_map(|m| object_new(m)).collect();
+            let fields = |c: &ObjectNew| c.fields.iter().all(|(f, _)| field(f));
+            constructors.iter().all(fields).then_some(constructors)
+        };
+        self.members(gctx, &site, "", scope, &[], stated)
+            .unwrap_or_default()
     }
 
     /// What each accessor `js_name` at `site` reads or writes: one per
@@ -389,24 +406,6 @@ impl IrDecls {
             }
             Some((ts, !cx.erased.is_empty()))
         })
-    }
-
-    /// The literals of the named enums a setter of `js_name` at `site`
-    /// takes as themselves.
-    pub fn base_literals(
-        &self,
-        gctx: &ts_gen_model::context::GlobalContext,
-        site: &ir_callables::Site<'_>,
-        js_name: &str,
-        scope: ts_gen_model::scope::ScopeId,
-    ) -> Vec<ts_gen_model::ir::TypeRef> {
-        let held = |cx: &ir_types::Cx<'_>, members: Vec<&abi::Member>| {
-            let members = null_arms(members);
-            let bases = members.iter().flat_map(|(m, _)| ir_types::bases(cx, m));
-            Some(bases.flat_map(|(_, held)| held).collect())
-        };
-        self.members(gctx, site, js_name, scope, &[], held)
-            .unwrap_or_default()
     }
 
     /// Whether the IR declares a member binding `js_name` at `site`.
@@ -517,6 +516,7 @@ impl IrDecls {
         let mut assoc: &[abi::Assoc] = &[];
         let mut module = site.module;
         let mut instance = Vec::new();
+        let filled;
         let (namespace, members): (Vec<&str>, Vec<&abi::Member>) = match site.form {
             Form::Function | Form::Variable => {
                 match self.container(site.module, site.path).map(|items| {
@@ -590,7 +590,14 @@ impl IrDecls {
                     })
                 });
                 let namespace = self.namespace(module, &loc.path[..loc.path.len() - 1])?;
-                (namespace, class.members.iter().filter(binds).collect())
+                let members = match site.form {
+                    Form::Fill => {
+                        filled = fill_setters(class, js_name);
+                        filled.iter().collect()
+                    }
+                    _ => class.members.iter().filter(binds).collect(),
+                };
+                (namespace, members)
             }
         };
         let cx = ir_types::Cx {
@@ -710,6 +717,91 @@ impl IrDecls {
 }
 
 /// The JS literal of a string enum arm.
+/// A constructor of a plain object, `@js(object = { … }) new name(…)`.
+#[derive(Default)]
+pub struct ObjectNew {
+    /// The branch it makes: `inline` of `new inline(…)`.
+    pub name: Option<String>,
+    /// Each field it sets, in the order of its fill, with the literal it
+    /// writes there, or `None` for the argument it takes. A field whose
+    /// argument can be `undefined` is left out, for a builder to set.
+    pub fields: Vec<(String, Option<ts_gen_model::ir::TypeRef>)>,
+}
+
+fn object_new(m: &abi::Member) -> Option<ObjectNew> {
+    let abi::Expr::Fill { over: None, fields } = m.meta.attrs.js.object()? else {
+        return None;
+    };
+    let param = |x: &abi::Expr| {
+        m.params
+            .iter()
+            .find(|p| Some(p.name.as_str()) == x.as_name())
+    };
+    let fields = fields
+        .iter()
+        .filter(|(_, x)| !param(x).is_some_and(|p| undefinable(&p.ty)))
+        .map(|(f, x)| match x {
+            abi::Expr::Lit(l) => Some((f.clone(), Some(ir_types::literal_type(l)))),
+            x => param(x).map(|_| (f.clone(), None)),
+        })
+        .collect::<Option<_>>()?;
+    Some(ObjectNew {
+        name: m.kind.name().map(Into::into),
+        fields,
+    })
+}
+
+/// Whether a value of `t` can be `undefined`.
+fn undefinable(t: &abi::Type) -> bool {
+    match t {
+        abi::Type::Nullable(_, false) => true,
+        abi::Type::Nullable(t, true) => undefinable(t),
+        _ => false,
+    }
+}
+
+/// The write of the field `js_name` each object constructor of `class`
+/// makes of an argument, where the class declares no setter of it: a
+/// `readonly` property's, which only its constructors set.
+fn fill_setters(class: &abi::Class, js_name: &str) -> Vec<abi::Member> {
+    let set = |m: &abi::Member| matches!(m.kind, abi::MemberKind::Set(_));
+    if class
+        .members
+        .iter()
+        .any(|m| set(m) && ir_types::is_named(m, js_name))
+    {
+        return Vec::new();
+    }
+    let mut out: Vec<abi::Member> = Vec::new();
+    for m in &class.members {
+        let Some(abi::Expr::Fill { over: None, fields }) = m.meta.attrs.js.object() else {
+            continue;
+        };
+        let written = fields.iter().filter(|(f, _)| f == js_name);
+        let params = written.filter_map(|(_, x)| {
+            m.params
+                .iter()
+                .find(|p| Some(p.name.as_str()) == x.as_name())
+        });
+        for p in params.filter(|p| !undefinable(&p.ty)) {
+            let setter = abi::Member {
+                meta: abi::Meta::default(),
+                kind: abi::MemberKind::Set(js_name.to_string()),
+                params: vec![abi::Param {
+                    name: "value".into(),
+                    ..p.clone()
+                }],
+                result: abi::Type::Unit,
+                ..m.clone()
+            };
+            if !out.contains(&setter) {
+                out.push(setter);
+            }
+        }
+    }
+    out
+}
+
 fn literal(arm: &abi::Arm) -> Option<&str> {
     arm.meta.attrs.js.iter().find_map(|e| match e {
         abi::JsEntry::Literal(s) => Some(s.as_str()),

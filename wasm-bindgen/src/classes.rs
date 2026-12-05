@@ -1051,18 +1051,12 @@ pub fn generate_dictionary_extern(
 /// A dictionary's field, as the IR states it.
 struct Field<'a> {
     js_name: &'a str,
-    /// Whether its getter can read `undefined`.
-    optional: bool,
     /// The getter's doc.
     doc: Option<String>,
     /// Whether the IR declares a setter of it.
     writable: bool,
-    /// What its setters write: each constant, and each arm of an enum
-    /// naming literals beside any other string (`"user" | string`).
-    written: Vec<TypeRef>,
-    /// The literals of the named enums its setters take as themselves.
-    declared: Vec<TypeRef>,
-    /// The bindings of its setters, as the extern block emits them.
+    /// The bindings of its setters, as the extern block emits them, or of
+    /// the writes its constructors make where it has no setter.
     setters: Vec<FunctionSignature>,
 }
 
@@ -1097,27 +1091,22 @@ fn dictionary_fields<'a>(config: &'a ClassConfig) -> Vec<Field<'a>> {
     let sites: Vec<Site<'_>> = sites.collect();
     let field = |g: &'a GetterMember| {
         let stated = |&site| Some((site, ir.field(cgctx.gctx, &site, &g.js_name, g.scope)?));
-        let (site, (optional, doc)) = sites.iter().find_map(stated)?;
+        let (site, doc) = sites.iter().find_map(stated)?;
         let set = Site {
             form: Form::Set,
             ..site
         };
-        let kind = MemberKind::Property;
-        let mut names = LocalScope::default();
-        let written = ir.accessors(cgctx.gctx, &set, &g.js_name, g.scope);
-        let written = written.map_or_else(Vec::new, |(written, _)| written);
-        let open = |t: TypeRef| match &t {
-            TypeRef::Union(u) if u.members().contains(&TypeRef::String) => u.members().to_vec(),
-            _ => vec![t],
+        let writable = ir.declares(cgctx.gctx, &set, &g.js_name, g.scope);
+        let form = match writable {
+            true => Form::Set,
+            false => Form::Fill,
         };
+        let mut names = LocalScope::default();
         Some(Field {
             js_name: &g.js_name,
-            optional,
             doc,
-            writable: ir.declares(cgctx.gctx, &set, &g.js_name, g.scope),
-            written: written.into_iter().flat_map(open).collect(),
-            declared: ir.base_literals(cgctx.gctx, &set, &g.js_name, g.scope),
-            setters: setter_signatures(config, kind, &g.js_name, g.scope, false, &mut names),
+            writable,
+            setters: setter_signatures(config, form, &g.js_name, g.scope, false, &mut names),
         })
     };
     config
@@ -1130,9 +1119,24 @@ fn dictionary_fields<'a>(config: &'a ClassConfig) -> Vec<Field<'a>> {
         .collect()
 }
 
-/// The most arms of one field that each name a factory, above which the
-/// field is an argument.
-const LITERAL_FACTORY_LIMIT: usize = 9;
+/// The constructors of the plain object `config` describes: the IR's, or
+/// one filling nothing where it states none.
+fn object_constructors(config: &ClassConfig) -> Vec<super::from_ir::ObjectNew> {
+    let stated = || {
+        let cgctx = config.cgctx?;
+        let site = ir_site(config, super::ir_callables::Form::Constructor)?;
+        let ir = cgctx.ir.as_ref()?;
+        let field = |name: &str| {
+            let reads = |m: &Member| matches!(m, Member::Getter(g) if g.js_name == name);
+            config.members.iter().any(reads)
+        };
+        Some(ir.object_constructors(cgctx.gctx, &site, config.scope, &field))
+    };
+    match stated() {
+        Some(constructors) if !constructors.is_empty() => constructors,
+        _ => vec![Default::default()],
+    }
+}
 
 /// Generate a Rust `impl` block with `new()` and `builder()` for a
 /// dictionary interface, from the fields the IR states: a required field is
@@ -1167,10 +1171,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
     let builder_name = quote! { #builder_name_ident #type_args };
 
     let fields = dictionary_fields(config);
-    // A field without a setter is readonly, which means the type is not
-    // constructible via setters — skip the builder entirely and only emit
-    // a bare `new()`.
-    let has_readonly = fields.iter().any(|f| !f.writable);
+    let constructors = object_constructors(config);
     // A factory whose arguments leave a type parameter open makes the
     // default instantiation, and its `_typed` twin any other.
     let generic = !config.type_params.is_empty();
@@ -1188,49 +1189,23 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             }
         }
     };
-    if has_readonly {
-        let all_optional = fields.iter().all(|f| f.optional);
-        let default_impl = all_optional.then_some(&default_impl);
-        let plain = generic.then(|| {
-            let (decl, args) = config.open_instantiation(&[]);
-            quote! {
-                impl #decl #rust_type_ident #args {
-                    #[allow(clippy::new_without_default)]
-                    pub fn new() -> Self {
-                        Self::#bare_new()
-                    }
-                }
-            }
-        });
-        return quote! {
-            impl #type_decl #rust_type {
-                #[allow(clippy::new_without_default)]
-                pub fn #bare_new() -> #rust_type {
-                    #[allow(unused_unsafe)]
-                    unsafe { JsValue::from(js_sys::Object::new()).unchecked_into() }
-                }
-            }
-            #plain
-            #default_impl
-        };
-    }
 
-    let (optional, required): (Vec<&Field>, Vec<&Field>) = fields.iter().partition(|f| f.optional);
-
-    // When every property is required, the builder type is dead weight: it
-    // would carry only `pub fn build(self) -> Foo` with nothing to chain,
-    // so we suppress it. `new(reqs)` still gets emitted but inlines the
-    // construction directly. See the dictionary-builder convention in
-    // `CONVENTIONS.md` for the rule.
+    // A builder sets the fields a constructor leaves unset. Without any,
+    // the builder type is dead weight: it would carry only
+    // `pub fn build(self) -> Foo` with nothing to chain. See the
+    // dictionary-builder convention in `CONVENTIONS.md` for the rule.
+    let filled = |f: &Field| {
+        let fills = |c: &super::from_ir::ObjectNew| c.fields.iter().any(|(n, _)| n == f.js_name);
+        constructors.iter().all(fills)
+    };
+    let optional: Vec<&Field> = fields.iter().filter(|f| f.writable && !filled(f)).collect();
     let emit_builder = !optional.is_empty();
 
-    // Per required field, its *options*: one per binding of its setters.
-    // Each becomes one cell in the cartesian product across fields. A
-    // constant the binding passes, or a variant of the enum it takes, is
-    // picked by the function name (`new_inline`) rather than passed.
+    // Per field a constructor fills, its *options*: the literal the fill
+    // writes, or one per binding of its setters for an argument. Each
+    // becomes one cell in the cartesian product across fields.
     enum FieldOption {
-        /// A literal baked into the body. No param contributed; the suffix
-        /// part is the literal value.
+        /// A literal baked into the body. No param contributed.
         Literal {
             /// JS field name (`disposition`) — used for the doc bullet.
             field_js_name: String,
@@ -1239,8 +1214,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             /// rendered into the bullet as
             /// `` `disposition: "inline"` ``.
             literal_display: String,
-            suffix: String,
-            /// The setter call's receiver-less form: `set_x(Kind::A)`.
+            /// The setter call's receiver-less form: `set_x("a")`.
             call: TokenStream,
         },
         /// Free-form value: contributes a normal positional parameter. A
@@ -1253,139 +1227,103 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             setter_ident: syn::Ident,
         },
     }
-    struct FieldDim {
-        options: Vec<FieldOption>,
-    }
 
-    let literal_option = |f: &Field, literal: &TypeRef, call: TokenStream| {
-        let (literal_display, suffix) = match literal {
+    // The setters only the factories call: of a `readonly` field, and of a
+    // literal no setter takes as its primitive (a branch's discriminator,
+    // which the public setter takes by its enum).
+    let mut private: Vec<(String, TokenStream)> = Vec::new();
+    let this_generics = config.type_generics_args();
+    let fn_generics = render_generic_bounds(&config.type_param_bounds());
+    for f in fields.iter().filter(|f| !f.writable) {
+        for item in setter_items(config, f.js_name, &f.setters, false) {
+            private.push((String::new(), item));
+        }
+    }
+    let mut literal_option = |f: &Field, literal: &TypeRef| {
+        let (literal_display, value, primitive, ty, word) = match literal {
             TypeRef::NumberLiteral(n) => (
                 n.to_string(),
-                ts_gen_model::util::naming::number_literal_snake(*n),
+                super::inline_wrappers::number(*n),
+                TypeRef::Number,
+                quote! { f64 },
+                "f64",
             ),
-            TypeRef::BooleanLiteral(b) => (b.to_string(), b.to_string()),
-            TypeRef::StringLiteral(s) => (format!("\"{s}\""), to_snake_case(s)),
+            TypeRef::BooleanLiteral(b) => (
+                b.to_string(),
+                quote! { #b },
+                TypeRef::Boolean,
+                quote! { bool },
+                "bool",
+            ),
+            TypeRef::StringLiteral(s) => (
+                format!("\"{s}\""),
+                quote! { #s },
+                TypeRef::String,
+                quote! { &str },
+                "str",
+            ),
+            TypeRef::Null => (
+                "null".to_string(),
+                quote! { &::wasm_bindgen::JsValue::NULL },
+                TypeRef::Null,
+                quote! { &::wasm_bindgen::JsValue },
+                "null",
+            ),
             _ => return None,
+        };
+        let takes = |sig: &&FunctionSignature| matches!(&sig.params[..], [p] if p.type_ref.without_undefined() == primitive);
+        let call = match f.setters.iter().find(takes) {
+            Some(sig) => {
+                let setter = super::typemap::make_ident(&sig.rust_name);
+                // A `null` arm's setter passes `null` itself.
+                let value = (primitive != TypeRef::Null).then_some(value);
+                quote! { #setter(#value) }
+            }
+            None => {
+                let name = config.setter_name(MemberKind::Property, f.js_name);
+                let name = format!("__{name}_{word}");
+                let setter = super::typemap::make_ident(&name);
+                if !private.iter().any(|(n, _)| *n == name) {
+                    let js_name = f.js_name;
+                    let item = quote! {
+                        #[wasm_bindgen(method, setter, js_name = #js_name)]
+                        fn #setter #fn_generics (this: &#rust_type_ident #this_generics, val: #ty);
+                    };
+                    private.push((name, item));
+                }
+                quote! { #setter(#value) }
+            }
         };
         Some(FieldOption::Literal {
             field_js_name: f.js_name.to_string(),
             field_doc: f.doc.clone(),
             literal_display,
-            suffix: format!("_{suffix}"),
             call,
         })
     };
-    // The options of one binding of a field's setters.
-    let options_of = |f: &Field, sig: &FunctionSignature| -> Vec<FieldOption> {
-        let setter_ident = super::typemap::make_ident(&sig.rust_name);
-        let Some(value) = sig.params.first() else {
-            return Vec::new();
-        };
-        // A literal a synthesised enum keeps is passed by its variant, but
-        // one an enum the source declares holds, which a binding beside
-        // this one takes as an argument.
-        let taken = value.type_ref.without_undefined();
-        let variants = config
-            .cgctx
-            .and_then(|c| c.literal_variants(&taken))
-            .filter(|variants| variants.len() <= LITERAL_FACTORY_LIMIT);
-        if let Some(variants) = variants {
-            let ty = match taken.as_ident() {
-                Some(name) => {
-                    let ident = super::typemap::make_ident(name);
-                    quote! { #ident }
-                }
-                None => super::typemap::to_syn_type(
-                    &taken,
-                    TypePosition::RETURN,
-                    config.cgctx,
-                    sig.body_scope,
-                    &config.from_module(),
-                ),
-            };
-            let option = |(literal, variant): &(TypeRef, String)| {
-                let variant = super::typemap::make_ident(variant);
-                literal_option(f, literal, quote! { #setter_ident(#ty::#variant) })
-            };
-            let own = variants.iter().filter(|(l, _)| !f.declared.contains(l));
-            return own.filter_map(option).collect();
-        }
-        // A literal the IR writes as a constant, or names beside any other
-        // string, is passed as itself, before any other value of its type.
-        let primitive = |l: &TypeRef| match l {
-            TypeRef::StringLiteral(_) => TypeRef::String,
-            TypeRef::NumberLiteral(_) => TypeRef::Number,
-            TypeRef::BooleanLiteral(_) => TypeRef::Boolean,
-            l => l.clone(),
-        };
-        let passed = |l: &&TypeRef| **l != taken && primitive(l) == taken;
-        let literals = f.written.iter().filter(passed);
-        let literal = |l: &TypeRef| {
-            let value = match l {
-                TypeRef::StringLiteral(s) => quote! { #s },
-                TypeRef::BooleanLiteral(b) => quote! { #b },
-                TypeRef::NumberLiteral(n) => super::inline_wrappers::number(*n),
-                _ => return None,
-            };
-            literal_option(f, l, quote! { #setter_ident(#value) })
-        };
-        let mut options: Vec<FieldOption> = literals.filter_map(literal).collect();
-        if options.len() >= LITERAL_FACTORY_LIMIT {
-            options.clear();
-        }
-        if !options.is_empty() && !f.written.contains(&taken) {
-            return options;
-        }
-        options.push(FieldOption::Value {
+    let value_option = |f: &Field, sig: &FunctionSignature| {
+        Some(FieldOption::Value {
             field_doc: f.doc.clone(),
             param: ConcreteParam {
                 name: config.member_base(MemberKind::Property, f.js_name),
-                ..value.clone()
+                ..sig.params.first()?.clone()
             },
             scope: sig.body_scope,
-            setter_ident,
-        });
-        options
+            setter_ident: super::typemap::make_ident(&sig.rust_name),
+        })
     };
 
-    // The cartesian product axes of the required fields, or the name of
-    // one without a setter binding, which no factory can set.
-    let mut field_dims: Vec<FieldDim> = Vec::new();
-    for f in &required {
-        let options: Vec<FieldOption> = f.setters.iter().flat_map(|s| options_of(f, s)).collect();
-        if options.is_empty() {
-            if let Some(c) = config.cgctx {
-                let at = match ir_site(config, super::ir_callables::Form::Set) {
-                    Some(site) => {
-                        let module = site.module.map(|m| format!("{m}:")).unwrap_or_default();
-                        format!("{module}{}", site.path.join("."))
-                    }
-                    None => config.js_name.clone(),
-                };
-                c.warn(format!(
-                    "`{at}.{}`: a required field without a setter; `new` and \
-                     `builder` skipped",
-                    f.js_name
-                ));
-            }
-            // No factory can build it, so it has no builder either.
-            return quote! {};
-        }
-        field_dims.push(FieldDim { options });
-    }
-
-    // For each combo: collect the value params (literals contribute
-    // only to the suffix, not to the param list) plus the markdown
-    // bullets that document this variant. Literal bullets render the
-    // baked-in value; value bullets read off the field's doc.
+    // For each combo: collect the value params (literals contribute no
+    // param) plus the markdown bullets that document this variant. Literal
+    // bullets render the baked-in value; value bullets read off the
+    // field's doc.
     struct ComboPlan {
-        literal_suffix: String,
         value_params: Vec<ConcreteParam>,
         value_scopes: Vec<ScopeId>,
         init_calls: Vec<TokenStream>,
         arg_idents: Vec<syn::Ident>,
         /// Lines like `` `disposition: "inline"`: <getter doc> `` that
-        /// describe the literal discriminants baked into this variant.
+        /// describe the literals baked into this variant.
         literal_doc_bullets: Vec<String>,
         /// Lines like `` `from`: <getter doc> `` describing the
         /// caller-provided fields.
@@ -1403,15 +1341,50 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
     // parameters its arguments mention.
     let mut open_variants: Vec<(Vec<String>, Vec<TokenStream>)> = Vec::new();
     let mut emitted_names: HashSet<String> = HashSet::new();
-    // Required fields whose literal names a factory. Without optional
-    // fields, the factories still get a builder, which can set these.
-    let mut literal_choice_fields: HashSet<String> = HashSet::new();
+    // Whether a factory takes no argument, which `Default` calls.
+    let mut bare = false;
 
-    {
-        // Each field's option count before the combo cap below truncates
-        // it: whether a literal names the variant depends on the field
-        // offering a choice, not on how many options survive the cap.
-        let dim_option_counts: Vec<usize> = field_dims.iter().map(|d| d.options.len()).collect();
+    for constructor in &constructors {
+        // A branch's constructor is named for its literal (`new_inline`).
+        let branch = match constructor.name.as_deref() {
+            Some(name) => match name.parse::<f64>() {
+                Ok(n) => format!("_{}", ts_gen_model::util::naming::number_literal_snake(n)),
+                Err(_) => format!("_{}", to_snake_case(name)),
+            },
+            None => String::new(),
+        };
+        // The cartesian product axes of the fields it fills, or the name
+        // of one no binding sets.
+        let mut field_dims: Vec<Vec<FieldOption>> = Vec::new();
+        for (name, literal) in &constructor.fields {
+            let field = fields.iter().find(|f| f.js_name == name);
+            let options: Vec<FieldOption> = match (field, literal) {
+                (Some(f), Some(literal)) => literal_option(f, literal).into_iter().collect(),
+                (Some(f), None) => {
+                    let options = f.setters.iter().filter_map(|s| value_option(f, s));
+                    options.collect()
+                }
+                (None, _) => Vec::new(),
+            };
+            if options.is_empty() {
+                if let Some(c) = config.cgctx {
+                    let at = match ir_site(config, super::ir_callables::Form::Set) {
+                        Some(site) => {
+                            let module = site.module.map(|m| format!("{m}:")).unwrap_or_default();
+                            format!("{module}{}", site.path.join("."))
+                        }
+                        None => config.js_name.clone(),
+                    };
+                    c.warn(format!(
+                        "`{at}.{name}`: a required field without a setter; `new` and \
+                         `builder` skipped",
+                    ));
+                }
+                // No factory can build it, so it has no builder either.
+                return quote! {};
+            }
+            field_dims.push(options);
+        }
 
         // Cap the dict-factory cartesian. The product across
         // required fields can blow up (a 13-required-field dict
@@ -1419,11 +1392,11 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
         // this cap — workers-types' `AIGatewayHeaders`).
         // Above the cap, every field's options collapse to its
         // single idiomatic-LUB Value option so the cartesian
-        // degenerates to one combo per literal-prefix group.
+        // degenerates to one combo.
         const DICT_FACTORY_COMBO_LIMIT: usize = 64;
-        let combo_count: usize = dim_option_counts
+        let combo_count: usize = field_dims
             .iter()
-            .fold(1usize, |a, &n| a.saturating_mul(n));
+            .fold(1usize, |a, d| a.saturating_mul(d.len()));
         if combo_count > DICT_FACTORY_COMBO_LIMIT {
             if let Some(c) = config.cgctx {
                 c.warn(format!(
@@ -1440,34 +1413,28 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
                 // alternatives are dropped — the wrapper builder's
                 // fluent setters still expose them on a per-field
                 // basis, no combinatorial cost there.
-                dim.options.truncate(1);
+                dim.truncate(1);
             }
         }
 
         // Cartesian product across field dimensions → list of combos
         // (each is a Vec<&FieldOption>).
-        let combos: Vec<Vec<&FieldOption>> = if field_dims.is_empty() {
-            vec![vec![]]
-        } else {
-            let mut acc: Vec<Vec<&FieldOption>> = vec![vec![]];
-            for dim in &field_dims {
-                acc = acc
-                    .into_iter()
-                    .flat_map(|prefix| {
-                        dim.options.iter().map(move |opt| {
-                            let mut next = prefix.clone();
-                            next.push(opt);
-                            next
-                        })
+        let mut combos: Vec<Vec<&FieldOption>> = vec![vec![]];
+        for dim in &field_dims {
+            combos = combos
+                .into_iter()
+                .flat_map(|prefix| {
+                    dim.iter().map(move |opt| {
+                        let mut next = prefix.clone();
+                        next.push(opt);
+                        next
                     })
-                    .collect();
-            }
-            acc
-        };
+                })
+                .collect();
+        }
 
         let mut plans: Vec<ComboPlan> = Vec::with_capacity(combos.len());
         for combo in &combos {
-            let mut literal_suffix = String::new();
             let mut value_params: Vec<ConcreteParam> = Vec::new();
             let mut value_scopes: Vec<ScopeId> = Vec::new();
             let mut init_calls: Vec<TokenStream> = Vec::new();
@@ -1476,22 +1443,14 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             let mut provided_doc_bullets: Vec<String> = Vec::new();
             let mut inlined: Vec<String> = Vec::new();
             let mut inlined_documented = false;
-            for (dim_index, opt) in combo.iter().enumerate() {
+            for opt in combo {
                 match opt {
                     FieldOption::Literal {
                         field_js_name,
                         field_doc,
                         literal_display,
-                        suffix,
                         call,
                     } => {
-                        // A field with a single literal option offers no
-                        // choice, so it is baked in without naming the
-                        // variant after it (`new`, not `new_0_none__`).
-                        if dim_option_counts[dim_index] > 1 {
-                            literal_suffix.push_str(suffix);
-                            literal_choice_fields.insert(field_js_name.clone());
-                        }
                         init_calls.push(quote! { inner.#call; });
                         let bullet_head = format!("`{field_js_name}: {literal_display}`");
                         inlined.push(bullet_head.clone());
@@ -1533,7 +1492,6 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
                 }
             }
             plans.push(ComboPlan {
-                literal_suffix,
                 value_params,
                 value_scopes,
                 init_calls,
@@ -1545,39 +1503,19 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             });
         }
 
-        // Without optional fields, factories its literals name still get
-        // a builder, whose methods set those fields.
-        let pass_emit_builder = emit_builder || plans.iter().any(|p| !p.literal_suffix.is_empty());
-
-        // Compute `_with_X[_and_Y]` suffixes ONLY across combos sharing
-        // the same literal prefix. Combos with distinct literal prefixes
-        // are already disambiguated by the prefix.
-        let mut value_suffixes: Vec<String> = vec![String::new(); plans.len()];
-        let mut by_prefix: HashMap<String, Vec<usize>> = HashMap::new();
-        for (i, p) in plans.iter().enumerate() {
-            by_prefix
-                .entry(p.literal_suffix.clone())
-                .or_default()
-                .push(i);
-        }
-        for indices in by_prefix.values() {
-            let group_params: Vec<Vec<ConcreteParam>> = indices
-                .iter()
-                .map(|&i| plans[i].value_params.clone())
-                .collect();
-            let group_suffixes = crate::signatures::compute_suffixes(&group_params);
-            for (suffix, &i) in group_suffixes.iter().zip(indices) {
-                value_suffixes[i] = suffix.clone();
-            }
-        }
+        // The `_with_X[_and_Y]` suffixes of the branch's combos.
+        let group_params: Vec<Vec<ConcreteParam>> =
+            plans.iter().map(|p| p.value_params.clone()).collect();
+        let value_suffixes = crate::signatures::compute_suffixes(&group_params);
 
         for (plan, value_suffix) in plans.iter().zip(&value_suffixes) {
-            let full_suffix = format!("{}{}", plan.literal_suffix, value_suffix);
+            let full_suffix = format!("{branch}{value_suffix}");
             // Dedup combos that produce the same final name (e.g. when
             // a discriminator collapse plus a value collapse converge).
             if !emitted_names.insert(full_suffix.clone()) {
                 continue;
             }
+            bare |= full_suffix.is_empty() && plan.arg_idents.is_empty();
             let (value_params, value_scopes): (Vec<ConcreteParam>, Vec<ScopeId>) = plan
                 .value_params
                 .iter()
@@ -1668,7 +1606,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             let new_doc = doc_attr("Construct");
             let builder_doc = doc_attr("Start a builder");
 
-            if pass_emit_builder {
+            if emit_builder {
                 // `builder*` returns the wrapper struct so callers can
                 // chain setters; `new*` is just
                 // `<Type>::<builder>(reqs).build()`.
@@ -1775,16 +1713,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
     // are intentionally absent — they're only settable through `builder`.
     // (Empty when `!emit_builder`, since there's nothing to chain.)
     let mut builder_methods: Vec<TokenStream> = Vec::new();
-    let kept_builder = !emit_builder && !builder_variants.is_empty();
-    let builder_fields: Vec<&Field> = if kept_builder {
-        fields
-            .iter()
-            .filter(|f| literal_choice_fields.contains(f.js_name))
-            .collect()
-    } else {
-        optional.clone()
-    };
-    for f in &builder_fields {
+    for f in &optional {
         let base = config.member_base(MemberKind::Property, f.js_name);
         let setter_name = config.setter_name(MemberKind::Property, f.js_name);
         for sig in &f.setters {
@@ -1836,7 +1765,17 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
         }
     }
 
-    let default_impl = required.is_empty().then_some(default_impl);
+    let default_impl = bare.then_some(default_impl);
+    let private = (!private.is_empty()).then(|| {
+        let attr = CodegenContext::extern_attr(config.cgctx, config.module.as_deref());
+        let items = private.iter().map(|(_, item)| item);
+        quote! {
+            #attr
+            extern "C" {
+                #(#items)*
+            }
+        }
+    });
     let open_impls = open_variants.iter().map(|(mentioned, variants)| {
         let (decl, args) = config.open_instantiation(mentioned);
         quote! {
@@ -1845,7 +1784,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             }
         }
     });
-    if emit_builder || kept_builder {
+    if emit_builder {
         quote! {
             impl #type_decl #rust_type {
                 #(#new_variants)*
@@ -1853,6 +1792,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             }
             #(#open_impls)*
             #default_impl
+            #private
 
             pub struct #builder_name_ident #builder_struct_decl {
                 inner: #rust_type,
@@ -1881,6 +1821,7 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
             }
             #(#open_impls)*
             #default_impl
+            #private
         }
     }
 }
@@ -2991,16 +2932,16 @@ fn getter_js_string_variant(
 /// `set` overloads of it.
 fn setter_signatures(
     config: &ClassConfig,
-    kind: MemberKind,
+    form: super::ir_callables::Form,
     js_name: &str,
     scope: ScopeId,
     warn: bool,
     names: &mut LocalScope,
 ) -> Vec<FunctionSignature> {
     use super::ir_callables::{Callable, Form, Setter};
-    let (form, signature) = match kind {
-        MemberKind::StaticProperty => (Form::StaticSet, SignatureKind::StaticSetter),
-        _ => (Form::Set, SignatureKind::Setter),
+    let (kind, signature) = match form {
+        Form::StaticSet => (MemberKind::StaticProperty, SignatureKind::StaticSetter),
+        _ => (MemberKind::Property, SignatureKind::Setter),
     };
     let site = ir_site(config, form);
     // A parent's, at this type's instantiation of it, which the parent's
@@ -3046,11 +2987,29 @@ fn generate_setter(
     setter: &SetterMember,
     names: &mut LocalScope,
 ) -> Vec<TokenStream> {
-    let this_type = super::typemap::make_ident(&config.effective_rust_name());
-    let kind = MemberKind::Property;
-    let sigs = setter_signatures(config, kind, &setter.js_name, setter.scope, true, names);
+    use super::ir_callables::Form;
+    let sigs = setter_signatures(
+        config,
+        Form::Set,
+        &setter.js_name,
+        setter.scope,
+        true,
+        names,
+    );
+    setter_items(config, &setter.js_name, &sigs, true)
+}
 
+/// The extern items of an instance setter's bindings: `public`, or for
+/// the factories of its dictionary alone.
+fn setter_items(
+    config: &ClassConfig,
+    js_name: &str,
+    sigs: &[FunctionSignature],
+    public: bool,
+) -> Vec<TokenStream> {
+    let this_type = super::typemap::make_ident(&config.effective_rust_name());
     let this_generics = config.type_generics_args();
+    let vis = public.then(|| quote! { pub });
     sigs.iter()
         .map(|sig| {
             let rust_ident = super::typemap::make_ident(&sig.rust_name);
@@ -3077,8 +3036,7 @@ fn generate_setter(
             let fn_generics = render_generic_bounds(&bounds);
 
             let mut wb_parts: Vec<TokenStream> = vec![quote! { method }, quote! { setter }];
-            if super::typemap::needs_js_name(&rust_ident, &format!("set_{}", setter.js_name)) {
-                let js_name = &setter.js_name;
+            if super::typemap::needs_js_name(&rust_ident, &format!("set_{js_name}")) {
                 wb_parts.push(quote! { js_name = #js_name });
             }
 
@@ -3086,7 +3044,7 @@ fn generate_setter(
             quote! {
                 #doc
                 #[wasm_bindgen(#(#wb_parts),*)]
-                pub fn #rust_ident #fn_generics (this: &#this_type #this_generics, #extern_params);
+                #vis fn #rust_ident #fn_generics (this: &#this_type #this_generics, #extern_params);
             }
         })
         .collect()
@@ -3190,8 +3148,8 @@ fn generate_static_setter(
     names: &mut LocalScope,
 ) -> Vec<TokenStream> {
     let class_ident = super::typemap::make_ident(&config.effective_rust_name());
-    let kind = MemberKind::StaticProperty;
-    let sigs = setter_signatures(config, kind, &setter.js_name, setter.scope, true, names);
+    let form = super::ir_callables::Form::StaticSet;
+    let sigs = setter_signatures(config, form, &setter.js_name, setter.scope, true, names);
 
     sigs.iter()
         .map(|sig| {

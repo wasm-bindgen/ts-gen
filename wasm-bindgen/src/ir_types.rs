@@ -760,7 +760,7 @@ fn constant_write(m: &abi::Member) -> Option<TypeRef> {
 }
 
 /// A constant as the parse's literal type.
-fn literal_type(l: &abi::Literal) -> TypeRef {
+pub fn literal_type(l: &abi::Literal) -> TypeRef {
     match l {
         abi::Literal::Str(s) => TypeRef::StringLiteral(s.clone()),
         abi::Literal::Int(n) => TypeRef::NumberLiteral(*n as f64),

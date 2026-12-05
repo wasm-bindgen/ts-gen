@@ -32,6 +32,9 @@ pub enum Form {
     StaticGet,
     Set,
     StaticSet,
+    /// The write of a field its class declares no setter of, which an
+    /// object constructor makes of an argument.
+    Fill,
 }
 
 /// Where a callable's IR overloads are declared.
@@ -1204,8 +1207,7 @@ mod tests {
     fn a_list_argument_of_the_literals_its_result_reads_takes_the_results_enum() {
         let src = "declare function levels(values: (1 | 2)[]): (1 | 2)[];";
         let code = bound_mono(src);
-        let stated =
-            "pub fn levels(values: &[LevelsReturn]) -> Result<Vec<LevelsReturn>, JsValue>;";
+        let stated = "pub fn levels(values: &[V1OrV2]) -> Result<Vec<V1OrV2>, JsValue>;";
         assert!(code.contains(stated), "{code}");
     }
 
@@ -1270,7 +1272,7 @@ mod tests {
 
     #[test]
     fn a_setter_of_an_enum_extending_another_takes_that_enum_too() {
-        // `enum CodeOrT1 extends Code` in the IR.
+        // `set country(value: Code | "T1")` in the IR.
         let src = r#"
             type Code = "AA" | "BB";
             interface Props { country?: Code | "T1"; format: Code | "error" }
@@ -1279,8 +1281,8 @@ mod tests {
         for stated in [
             "pub fn set_country(this: &Props, val: CodeOrT1);",
             "pub fn set_country_with_code(this: &Props, val: Code);",
-            "pub fn new(format: Code) -> Props",
-            "pub fn new_error() -> Props",
+            "pub fn new(format: CodeOrError) -> Props",
+            "pub fn new_with_code(format: Code) -> Props",
         ] {
             assert!(code.contains(stated), "{stated}\n{code}");
         }
@@ -1289,7 +1291,7 @@ mod tests {
     #[test]
     fn a_setter_takes_a_literal_as_its_getter_reads_it() {
         // `set buffer(Float64Array)` and `set buffer(f64[])`, a `null` arm,
-        // `set mode(OptsMode)` beside `@js(name = "mode", args = (true))
+        // `set mode("x" | "y")` beside `@js(name = "mode", args = (true))
         // set modeTrue()`, and a lone `set kindBytes()`.
         let src = r#"
             interface Opts {
@@ -1307,24 +1309,24 @@ mod tests {
             r#"pub fn set_buffer_with_slice(this: &Opts, #[wasm_bindgen(slice = "copy")] val: &[f64]);"#,
             "pub fn set_label(this: &Opts, val: &str);",
             "pub fn set_label_with_null(&self)",
-            "pub fn mode(this: &Opts) -> Option<OptsModeKind>;",
-            "pub fn set_mode(this: &Opts, val: OptsModeKind);",
+            "pub fn mode(this: &Opts) -> Option<BoolOrXOrY>;",
+            "pub fn set_mode(this: &Opts, val: BoolOrXOrY);",
             "pub fn set_mode_with_bool(this: &Opts, val: bool);",
-            "pub fn digits(this: &Opts) -> Option<OptsDigitsKind>;",
-            "pub fn set_digits(this: &Opts, val: OptsDigitsKind);",
+            "pub fn digits(this: &Opts) -> Option<AutoOrF64>;",
+            "pub fn set_digits(this: &Opts, val: AutoOrF64);",
             "pub fn set_digits_with_f64(this: &Opts, val: f64);",
-            "pub fn set_either(this: &Opts, val: OptsEitherKind);",
+            "pub fn set_either(this: &Opts, val: AOrF64);",
             "pub fn set_either_with_f64(this: &Opts, val: f64);",
             "pub fn set_kind(this: &Opts, val: &str);",
             "pub fn new() -> Opts",
             r#"inner.set_kind("bytes");"#,
-            "pub fn mode(self, val: OptsModeKind) -> Self",
+            "pub fn mode(self, val: BoolOrXOrY) -> Self",
             "pub fn mode_with_bool(self, val: bool) -> Self",
-            "pub fn digits(self, val: OptsDigitsKind) -> Self",
+            "pub fn digits(self, val: AutoOrF64) -> Self",
         ] {
             assert!(code.contains(stated), "{stated}\n{code}");
         }
-        assert!(!code.contains("enum OptsMode "), "{code}");
+        assert!(!code.contains("enum XOrY "), "{code}");
     }
 
     #[test]
@@ -1348,10 +1350,9 @@ mod tests {
     }
 
     #[test]
-    fn a_factory_takes_its_fields_from_the_irs_setters() {
-        // A getter reading `undefined` leaves its field to the builder; an
-        // enum of literals names a factory per arm, as does a literal
-        // beside any other string.
+    fn a_factory_takes_the_fields_its_constructor_fills() {
+        // `new(name: str, maybe: str?, role: "user" | Str, kind: "a" | "b")`:
+        // an argument that can be `undefined` is left to the builder.
         let src = r#"
             interface P {
                 name: string;
@@ -1362,10 +1363,9 @@ mod tests {
         "#;
         let code = bound(src);
         for stated in [
-            "pub fn new_user_a(name: &str) -> P",
-            "pub fn new_b(name: &str, role: &str) -> P",
-            r#"inner.set_role("user");"#,
-            "inner.set_kind(PKind::A);",
+            "pub fn new(name: &str, role: &str, kind: AOrB) -> P",
+            "inner.set_role(role);",
+            "inner.set_kind(kind);",
             "pub fn maybe(self, val: &str) -> Self",
         ] {
             assert!(code.contains(stated), "{stated}\n{code}");
@@ -1374,8 +1374,40 @@ mod tests {
     }
 
     #[test]
+    fn a_factory_fills_a_constant_and_a_field_without_a_setter() {
+        // `@js(object = { kind = "a", id = id }) new a(id: str)`: the
+        // public setter of `kind` takes its enum, and `id` has none.
+        let src = r#"
+            type Code = 200 | 404;
+            type Shape =
+                | { kind: "a"; readonly id: string; code: Code }
+                | { kind: "b"; size: number; code: Code };
+        "#;
+        for code in [bound(src), bound_mono(src)] {
+            for stated in [
+                "pub fn set_kind(this: &Shape, val: AOrB);",
+                "fn __set_kind_str(this: &Shape, val: &str);",
+                r#"inner.__set_kind_str("a");"#,
+                "inner.set_id(id);",
+                "inner.set_code(code);",
+                "pub fn set_code(this: &Shape, val: Code);",
+                "code: Code) -> Shape",
+            ] {
+                assert!(code.contains(stated), "{stated}\n{code}");
+            }
+            assert!(code.contains("pub fn new_a(id: "), "{code}");
+            assert!(
+                code.contains("pub fn new_b(size: f64, code: Code) -> Shape"),
+                "{code}"
+            );
+            assert!(!code.contains("pub fn set_id("), "{code}");
+            assert!(!code.contains("fn id(self"), "{code}");
+        }
+    }
+
+    #[test]
     fn a_setter_takes_a_literal_its_getters_enum_widens_as_its_primitive() {
-        // `set otherP()` and `set other1()`, read as `enum L { P, F64(f64) }`.
+        // `set otherP()` and `set other1()`, read as `enum POrF64 { P, F64(f64) }`.
         let src = r#"
             type L = "p" | 1;
             interface X { other: L }
@@ -1383,14 +1415,12 @@ mod tests {
         "#;
         let code = bound(src);
         for stated in [
-            "pub fn set_other(this: &X, val: OtherKind);",
+            "pub fn set_other(this: &X, val: POrF64);",
             "pub fn set_other_with_f64(this: &X, val: f64);",
-            "pub fn set_only(val: OnlyKind);",
+            "pub fn set_only(val: AOrF64);",
             "pub fn set_only_with_f64(val: f64);",
-            "pub fn new_p() -> X",
-            "pub fn new_1() -> X",
-            "inner.set_other(OtherKind::P);",
-            "inner.set_other_with_f64(1.0);",
+            "pub fn new() -> X",
+            "pub fn other(self, val: POrF64) -> Self",
         ] {
             assert!(code.contains(stated), "{stated}\n{code}");
         }
@@ -1398,7 +1428,7 @@ mod tests {
 
     #[test]
     fn a_setter_takes_the_enum_its_enums_alias_extends() {
-        // `enum Code2OrT1 extends Code2`, and `enum Code2 extends Code`.
+        // `set code(value: Code2 | "T1")`, where `type Code2 = Code | "CC"`.
         let src = r#"
             type Code = "AA" | "BB";
             type Code2 = Code | "CC";
@@ -1408,26 +1438,13 @@ mod tests {
         for stated in [
             "pub fn set_code(this: &W, val: Code2OrT1);",
             "pub fn set_code_with_code(this: &W, val: Code);",
-            "pub fn new_cc() -> W",
-            "pub fn new_t1() -> W",
-            "pub fn new(code: Code) -> W",
+            "pub fn new(code: Code2OrT1) -> W",
+            "pub fn new_with_code(code: Code) -> W",
         ] {
             assert!(code.contains(stated), "{stated}\n{code}");
         }
         assert!(!code.contains("&JsValue"), "{code}");
         assert!(!code.contains("fn new_aa"), "{code}");
-    }
-
-    #[test]
-    fn a_field_of_more_arms_than_the_limit_is_an_argument() {
-        let src = r#"
-            interface Nine { k: "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" }
-            interface Ten { k: "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" }
-        "#;
-        let code = bound(src);
-        assert!(code.contains("pub fn new_i() -> Nine"), "{code}");
-        assert!(code.contains("pub fn new(k: TenK) -> Ten"), "{code}");
-        assert!(!code.contains("pub fn new_j() -> Ten"), "{code}");
     }
 
     /// The public bindings of the callable `name`, but its `try_` forms.
@@ -1508,9 +1525,9 @@ mod tests {
     }
 
     #[test]
-    fn an_enum_rust_declares_no_type_for_binds_per_arm() {
+    fn a_generic_alias_of_a_union_binds_per_arm() {
         // The IR takes each whole, as the enum of its arms; Rust has no
-        // enum for a generic alias or for one with an intersection arm.
+        // enum for a generic alias, and takes any other by its own.
         let src = r#"
             interface Fields { a?: number }
             interface More { b?: number }
@@ -1520,15 +1537,17 @@ mod tests {
             declare function inter(x: Inter): void;
             declare function later(x: Wrapped | undefined, y: string): void;
         "#;
-        for code in [bound(src), bound_mono(src)] {
+        let (plain, mono) = (bound(src), bound_mono(src));
+        let whole = "pub fn inter(x: impl ::core::convert::Into<Inter>)";
+        assert!(plain.contains(whole), "{plain}");
+        assert!(mono.contains("pub fn inter(x: impl Inter)"), "{mono}");
+        for code in [plain, mono] {
             assert_eq!(bindings(&code, "wrapped"), ["wrapped", "wrapped_with_more"]);
-            assert_eq!(bindings(&code, "inter"), ["inter", "inter_with_str"]);
             assert!(code.contains("pub fn wrapped(x: &Fields)"), "{code}");
             assert!(
                 code.contains("pub fn wrapped_with_more(x: &More)"),
                 "{code}"
             );
-            assert!(code.contains("pub fn inter(x: &Fields)"), "{code}");
             assert!(
                 code.contains("pub fn later(x: Option<&Fields>, y: "),
                 "{code}"
