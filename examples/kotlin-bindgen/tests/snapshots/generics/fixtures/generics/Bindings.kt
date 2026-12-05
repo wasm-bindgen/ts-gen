@@ -23,9 +23,9 @@ fun Shape.area(): Double {
 }
 
 /**
- * `PluralUnits` reads as `Plural`: `Units` is erased to `DateUnitOrTimeUnit`, its first row.
- * `PluralizeUnits` reads as `Pluralize`: `Units` is erased to `DateUnitOrTimeUnit`, its first row.
- * `LargestUnit` reads as `LargestUnitDateUnitOrTimeUnit`: `Units` is erased to `DateUnitOrTimeUnit`, its first row.
+ * `PluralUnits` reads as `"years"|"months"|"days"|"hours"|"minutes"|"seconds"`: `Units` is erased to `"year"|"month"|"day"|"hour"|"minute"|"second"`, its first row.
+ * `PluralizeUnits` reads as `"year"|"month"|"day"|"hour"|"minute"|"second"|"years"|"months"|"days"|"hours"|"minutes"|"seconds"`: `Units` is erased to `"year"|"month"|"day"|"hour"|"minute"|"second"`, its first row.
+ * `LargestUnit` reads as `"auto"|"year"|"month"|"day"|"hour"|"minute"|"second"|"years"|"months"|"days"|"hours"|"minutes"|"seconds"`: `Units` is erased to `"year"|"month"|"day"|"hour"|"minute"|"second"`, its first row.
  */
 external interface RoundingOptions<Units : JsAny?> : JsAny
 
@@ -68,13 +68,13 @@ var <Units : JsAny?> RoundingOptions<Units>.unit: Pluralize?
         fixtures.generics.flat.RoundingOptions_set_unit_PluralizeUnits(this, (value?.index ?: 0))
     }
 
-val <Units : JsAny?> RoundingOptions<Units>.largestUnit: LargestUnitDateUnitOrTimeUnit?
+val <Units : JsAny?> RoundingOptions<Units>.largestUnit: AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds?
     get() {
         val r0 = fixtures.generics.flat.RoundingOptions_get_largestUnit(this)
-        return (if (r0 == 0) null else LargestUnitDateUnitOrTimeUnit.fromIndex(r0))
+        return (if (r0 == 0) null else AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds.fromIndex(r0))
     }
 
-fun <Units : JsAny?> RoundingOptions<Units>.setLargestUnit(value: LargestUnitDateUnitOrTimeUnit) {
+fun <Units : JsAny?> RoundingOptions<Units>.setLargestUnit(value: AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds) {
     fixtures.generics.flat.RoundingOptions_set_largestUnit_LargestUnit(this, value.index)
 }
 
@@ -109,9 +109,10 @@ val <R : JsAny?> Done<R>.result: R
 
 external interface Stepper<T : JsAny?, R : JsAny?> : JsAny
 
-fun <T : JsAny?, R : JsAny?> Stepper<T, R>.next(): JsAny? {
+fun <T : JsAny?, R : JsAny?> Stepper<T, R>.next(): StepOrDone {
     val r0 = try { fixtures.generics.flat.Stepper_next(this) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return r0
+    val s1 = fixtures.generics.flat.ret_externref()
+    return decodeStepOrDone(r0, s1)!!
 }
 
 external interface Store : JsAny
@@ -140,7 +141,7 @@ fun <S : JsAny?> Stepped<S>.setStep(value: S) {
 }
 
 /**
- * `LargestUnit` reads as `LargestUnitHourOrWeek`: `U` is erased to `HourOrWeek`, its first row.
+ * `LargestUnit` reads as `"auto"|"hour"|"week"`: `U` is erased to `"hour"|"week"`, its first row.
  */
 external interface Spanning<U : JsAny?> : JsAny
 
@@ -154,13 +155,13 @@ fun <U : JsAny?> Spanning<U>.setSmallestUnit(value: U) {
     fixtures.generics.flat.Spanning_set_smallestUnit_U(this, value)
 }
 
-val <U : JsAny?> Spanning<U>.largestUnit: LargestUnitHourOrWeek?
+val <U : JsAny?> Spanning<U>.largestUnit: AutoOrHourOrWeek?
     get() {
         val r0 = fixtures.generics.flat.Spanning_get_largestUnit(this)
-        return (if (r0 == 0) null else LargestUnitHourOrWeek.fromIndex(r0))
+        return (if (r0 == 0) null else AutoOrHourOrWeek.fromIndex(r0))
     }
 
-fun <U : JsAny?> Spanning<U>.setLargestUnit(value: LargestUnitHourOrWeek) {
+fun <U : JsAny?> Spanning<U>.setLargestUnit(value: AutoOrHourOrWeek) {
     fixtures.generics.flat.Spanning_set_largestUnit_LargestUnit(this, value.index)
 }
 
@@ -361,11 +362,11 @@ fun Ai.run(model: String, inputs: TextModelInputsOrImageModelInputs): tsgen.runt
 fun Ai.run(model: String, inputs: TextModelInputs): tsgen.runtime.Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs> = run(model, TextModelInputsOrImageModelInputs.TextModelInputs(inputs))
 fun Ai.run(model: String, inputs: ImageModelInputs): tsgen.runtime.Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs> = run(model, TextModelInputsOrImageModelInputs.ImageModelInputs(inputs))
 
-fun Ai.size(key: String): F64OrStr2 {
+fun Ai.size(key: String): F64OrStr {
     val r0 = try { fixtures.generics.flat.Ai_size_K(this, key.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.generics.flat.ret_f64()
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeF64OrStr2(r0, s1, s2)!!
+    return decodeF64OrStr(r0, s1, s2)!!
 }
 
 fun Ai.sizes(): F64OrStr {
@@ -471,11 +472,11 @@ fun untilTime(options: RoundingOptions<*>) {
 }
 
 fun untilAny(options: RoundingOptions<*>) {
-    try { fixtures.generics.flat.untilAny_RoundingOptions_DateUnitOrTimeUnit(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.generics.flat.untilAny_RoundingOptions_DateUnit_TimeUnit(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun untilMonth(options: RoundingOptions<*>) {
-    try { fixtures.generics.flat.untilMonth_RoundingOptions_YearOrMonth(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.generics.flat.untilMonth_RoundingOptions_year_month(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun untilHour(options: RoundingOptions<*>) {
@@ -483,7 +484,7 @@ fun untilHour(options: RoundingOptions<*>) {
 }
 
 fun untilDay(options: RoundingOptions<*>) {
-    try { fixtures.generics.flat.untilDay_RoundingOptions_DayOrTimeUnit(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.generics.flat.untilDay_RoundingOptions_TimeUnit_day(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun format(): String {
@@ -500,22 +501,22 @@ fun format(locales: LocalesArgument): String {
 fun format(locales: String): String = format(LocalesArgument.Str(locales))
 fun format(locales: List<String>): String = format(LocalesArgument.StrArray(locales))
 
-fun <Units : JsAny?> RoundToOptions(): RoundToOptions<Units> {
-    val r0 = fixtures.generics.flat.RoundToOptions_new()
+fun <Units : JsAny?> RoundToOptions(smallestUnit: Units): RoundToOptions<Units> {
+    val r0 = fixtures.generics.flat.RoundToOptions_new_Units(smallestUnit)
     return r0!!.unsafeCast<RoundToOptions<Units>>()
 }
 
 fun round(options: RoundToOptions<*>) {
-    try { fixtures.generics.flat.round_RoundToOptions_MonthOrDay(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.generics.flat.round_RoundToOptions_month_day(options) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun <T : JsAny?> Step(): Step<T> {
-    val r0 = fixtures.generics.flat.Step_new()
+fun <T : JsAny?> Step(value: T): Step<T> {
+    val r0 = fixtures.generics.flat.Step_new_T(value)
     return r0!!.unsafeCast<Step<T>>()
 }
 
-fun <R : JsAny?> Done(): Done<R> {
-    val r0 = fixtures.generics.flat.Done_new()
+fun <R : JsAny?> Done(result: R): Done<R> {
+    val r0 = fixtures.generics.flat.Done_new_R(result)
     return r0!!.unsafeCast<Done<R>>()
 }
 
@@ -545,7 +546,7 @@ fun <U : JsAny?> Spanning(): Spanning<U> {
 }
 
 fun step(options: Stepped<*>, span: Spanning<*>) {
-    try { fixtures.generics.flat.step_Stepped_HourOrMinute_Spanning_HourOrWeek(options, span) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    try { fixtures.generics.flat.step_Stepped_hour_minute_Spanning_hour_week(options, span) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun spanHour(span: Spanning<*>) {
@@ -557,12 +558,12 @@ fun Gauge(): Gauge {
     return r0!!.unsafeCast<Gauge>()
 }
 
-fun SignalMap(): SignalMap {
-    val r0 = fixtures.generics.flat.SignalMap_new()
+fun SignalMap(start: Signal, halt: Halt): SignalMap {
+    val r0 = fixtures.generics.flat.SignalMap_new_Signal_Halt(start, halt)
     return r0!!.unsafeCast<SignalMap>()
 }
 
-fun listen(type: String, handler: (SignalOrHalt2) -> Unit) {
+fun listen(type: String, handler: (SignalOrHalt) -> Unit) {
     try { fixtures.generics.flat.listen_K_fn_SignalMap_K(type.toJsString(), handler.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
@@ -576,8 +577,8 @@ fun <T : JsAny?> Cell(value: T): Cell<T> {
     return r0!!.unsafeCast<Cell<T>>()
 }
 
-fun WebSocketEventMap(): WebSocketEventMap {
-    val r0 = fixtures.generics.flat.WebSocketEventMap_new()
+fun WebSocketEventMap(message: MessageEvent, close: CloseEvent): WebSocketEventMap {
+    val r0 = fixtures.generics.flat.WebSocketEventMap_new_MessageEvent_CloseEvent(message, close)
     return r0!!.unsafeCast<WebSocketEventMap>()
 }
 
@@ -591,7 +592,7 @@ fun WebSocket(url: String): WebSocket {
     return r0!!.unsafeCast<WebSocket>()
 }
 
-fun addEventListener(type: String, handler: (MessageEventOrCloseEvent2) -> Unit) {
+fun addEventListener(type: String, handler: (MessageEventOrCloseEvent) -> Unit) {
     try { fixtures.generics.flat.addEventListener_Type_fn_WebSocketEventMap_Type(type.toJsString(), handler.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
@@ -599,13 +600,13 @@ fun addEventListener(type: String, handler: EventListenerObject<*>) {
     try { fixtures.generics.flat.addEventListener_Type_EventListenerObject_WebSocketEventMap_Type(type.toJsString(), handler) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun TextModel(): TextModel {
-    val r0 = fixtures.generics.flat.TextModel_new()
+fun TextModel(inputs: TextModelInputs, postProcessedOutputs: TextModelPostProcessedOutputs): TextModel {
+    val r0 = fixtures.generics.flat.TextModel_new_TextModelInputs_TextModelPostProcessedOutputs(inputs, postProcessedOutputs)
     return r0!!.unsafeCast<TextModel>()
 }
 
-fun ImageModel(): ImageModel {
-    val r0 = fixtures.generics.flat.ImageModel_new()
+fun ImageModel(inputs: ImageModelInputs, postProcessedOutputs: ImageModelPostProcessedOutputs): ImageModel {
+    val r0 = fixtures.generics.flat.ImageModel_new_ImageModelInputs_ImageModelPostProcessedOutputs(inputs, postProcessedOutputs)
     return r0!!.unsafeCast<ImageModel>()
 }
 
@@ -614,28 +615,28 @@ fun AiModelList(): AiModelList {
     return r0!!.unsafeCast<AiModelList>()
 }
 
-fun Sizes(): Sizes {
-    val r0 = fixtures.generics.flat.Sizes_new()
+fun Sizes(width: Double, label: String): Sizes {
+    val r0 = fixtures.generics.flat.Sizes_new_f64_str(width, label.toJsString())
     return r0!!.unsafeCast<Sizes>()
 }
 
-fun TextModelInputs(): TextModelInputs {
-    val r0 = fixtures.generics.flat.TextModelInputs_new()
+fun TextModelInputs(prompt: String): TextModelInputs {
+    val r0 = fixtures.generics.flat.TextModelInputs_new_str(prompt.toJsString())
     return r0!!.unsafeCast<TextModelInputs>()
 }
 
-fun TextModelPostProcessedOutputs(): TextModelPostProcessedOutputs {
-    val r0 = fixtures.generics.flat.TextModelPostProcessedOutputs_new()
+fun TextModelPostProcessedOutputs(text: String): TextModelPostProcessedOutputs {
+    val r0 = fixtures.generics.flat.TextModelPostProcessedOutputs_new_str(text.toJsString())
     return r0!!.unsafeCast<TextModelPostProcessedOutputs>()
 }
 
-fun ImageModelInputs(): ImageModelInputs {
-    val r0 = fixtures.generics.flat.ImageModelInputs_new()
+fun ImageModelInputs(image: List<Double>): ImageModelInputs {
+    val r0 = fixtures.generics.flat.ImageModelInputs_new_arr_f64(image.map { it.toJsNumber() }.toJsArray())
     return r0!!.unsafeCast<ImageModelInputs>()
 }
 
-fun ImageModelPostProcessedOutputs(): ImageModelPostProcessedOutputs {
-    val r0 = fixtures.generics.flat.ImageModelPostProcessedOutputs_new()
+fun ImageModelPostProcessedOutputs(label: String): ImageModelPostProcessedOutputs {
+    val r0 = fixtures.generics.flat.ImageModelPostProcessedOutputs_new_str(label.toJsString())
     return r0!!.unsafeCast<ImageModelPostProcessedOutputs>()
 }
 
@@ -696,39 +697,6 @@ fun JsAny.toLocalesArgument(): LocalesArgument {
     return decodeLocalesArgument(r1, s2)!!
 }
 
-/** `DateUnitOrTimeUnit` as its box: its arm's JS value. */
-fun DateUnitOrTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_DateUnitOrTimeUnit(this.index)!!
-}
-
-/** The `DateUnitOrTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toDateUnitOrTimeUnit(): DateUnitOrTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_DateUnitOrTimeUnit(this)
-    return DateUnitOrTimeUnit.fromIndex(r0)
-}
-
-/** `ExcludeTimeUnitHour` as its box: its arm's JS value. */
-fun ExcludeTimeUnitHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_ExcludeTimeUnitHour(this.index)!!
-}
-
-/** The `ExcludeTimeUnitHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeTimeUnitHour(): ExcludeTimeUnitHour {
-    val r0 = fixtures.generics.flat.unbox_ExcludeTimeUnitHour(this)
-    return ExcludeTimeUnitHour.fromIndex(r0)
-}
-
-/** `YearOrMonth` as its box: its arm's JS value. */
-fun YearOrMonth.toJs(): JsAny {
-    return fixtures.generics.flat.box_YearOrMonth(this.index)!!
-}
-
-/** The `YearOrMonth` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toYearOrMonth(): YearOrMonth {
-    val r0 = fixtures.generics.flat.unbox_YearOrMonth(this)
-    return YearOrMonth.fromIndex(r0)
-}
-
 /** `Hour` as its box: its arm's JS value. */
 fun Hour.toJs(): JsAny {
     return fixtures.generics.flat.box_Hour(this.index)!!
@@ -740,424 +708,63 @@ fun JsAny.toHour(): Hour {
     return Hour.fromIndex(r0)
 }
 
-/** `DayOrTimeUnit` as its box: its arm's JS value. */
-fun DayOrTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_DayOrTimeUnit(this.index)!!
+/** `Hours` as its box: its arm's JS value. */
+fun Hours.toJs(): JsAny {
+    return fixtures.generics.flat.box_Hours(this.index)!!
 }
 
-/** The `DayOrTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toDayOrTimeUnit(): DayOrTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_DayOrTimeUnit(this)
-    return DayOrTimeUnit.fromIndex(r0)
+/** The `Hours` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toHours(): Hours {
+    val r0 = fixtures.generics.flat.unbox_Hours(this)
+    return Hours.fromIndex(r0)
 }
 
-/** `MonthOrDay` as its box: its arm's JS value. */
-fun MonthOrDay.toJs(): JsAny {
-    return fixtures.generics.flat.box_MonthOrDay(this.index)!!
+/** `AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds` as its box: its arm's JS value. */
+fun AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds.toJs(): JsAny {
+    return fixtures.generics.flat.box_auto_Pluralize(this.index)!!
 }
 
-/** The `MonthOrDay` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toMonthOrDay(): MonthOrDay {
-    val r0 = fixtures.generics.flat.unbox_MonthOrDay(this)
-    return MonthOrDay.fromIndex(r0)
+/** The `AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(): AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds {
+    val r0 = fixtures.generics.flat.unbox_auto_Pluralize(this)
+    return AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds.fromIndex(r0)
 }
 
-/** `HourOrMinute` as its box: its arm's JS value. */
-fun HourOrMinute.toJs(): JsAny {
-    return fixtures.generics.flat.box_HourOrMinute(this.index)!!
+/** `AutoOrHourOrWeek` as its box: its arm's JS value. */
+fun AutoOrHourOrWeek.toJs(): JsAny {
+    return fixtures.generics.flat.box_auto_hour_week(this.index)!!
 }
 
-/** The `HourOrMinute` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toHourOrMinute(): HourOrMinute {
-    val r0 = fixtures.generics.flat.unbox_HourOrMinute(this)
-    return HourOrMinute.fromIndex(r0)
-}
-
-/** `HourOrWeek` as its box: its arm's JS value. */
-fun HourOrWeek.toJs(): JsAny {
-    return fixtures.generics.flat.box_HourOrWeek(this.index)!!
-}
-
-/** The `HourOrWeek` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toHourOrWeek(): HourOrWeek {
-    val r0 = fixtures.generics.flat.unbox_HourOrWeek(this)
-    return HourOrWeek.fromIndex(r0)
+/** The `AutoOrHourOrWeek` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAutoOrHourOrWeek(): AutoOrHourOrWeek {
+    val r0 = fixtures.generics.flat.unbox_auto_hour_week(this)
+    return AutoOrHourOrWeek.fromIndex(r0)
 }
 
 /** `SignalOrHalt` as its box: its arm's JS value. */
 fun SignalOrHalt.toJs(): JsAny {
     val w0 = encodeSignalOrHalt(this)
-    return fixtures.generics.flat.box_SignalOrHalt(w0.arm, w0.s0)!!
+    return fixtures.generics.flat.box_Signal_Halt(w0.arm, w0.s0)!!
 }
 
 /** The `SignalOrHalt` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toSignalOrHalt(): SignalOrHalt {
-    val r1 = fixtures.generics.flat.unbox_SignalOrHalt(this)
+    val r1 = fixtures.generics.flat.unbox_Signal_Halt(this)
     val s2 = fixtures.generics.flat.ret_externref()
     return decodeSignalOrHalt(r1, s2)!!
-}
-
-/** `EventListenerOrEventListenerObject` as its box: its arm's JS value. */
-fun EventListenerOrEventListenerObject.toJs(): JsAny {
-    val w0 = encodeEventListenerOrEventListenerObject(this)
-    return fixtures.generics.flat.box_EventListenerOrEventListenerObject(w0.arm, w0.s0)!!
-}
-
-/** The `EventListenerOrEventListenerObject` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toEventListenerOrEventListenerObject(): EventListenerOrEventListenerObject {
-    val r1 = fixtures.generics.flat.unbox_EventListenerOrEventListenerObject(this)
-    val s2 = fixtures.generics.flat.ret_externref()
-    return decodeEventListenerOrEventListenerObject(r1, s2)!!
 }
 
 /** `MessageEventOrCloseEvent` as its box: its arm's JS value. */
 fun MessageEventOrCloseEvent.toJs(): JsAny {
     val w0 = encodeMessageEventOrCloseEvent(this)
-    return fixtures.generics.flat.box_MessageEventOrCloseEvent(w0.arm, w0.s0)!!
+    return fixtures.generics.flat.box_MessageEvent_CloseEvent(w0.arm, w0.s0)!!
 }
 
 /** The `MessageEventOrCloseEvent` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toMessageEventOrCloseEvent(): MessageEventOrCloseEvent {
-    val r1 = fixtures.generics.flat.unbox_MessageEventOrCloseEvent(this)
-    val s2 = fixtures.generics.flat.ret_externref()
-    return decodeMessageEventOrCloseEvent(r1, s2)!!
-}
-
-/** `F64OrStr` as its box: its arm's JS value. */
-fun F64OrStr.toJs(): JsAny {
-    val w0 = encodeF64OrStr(this)
-    return fixtures.generics.flat.box_F64OrStr(w0.arm, w0.s0, w0.s1)!!
-}
-
-/** The `F64OrStr` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toF64OrStr(): F64OrStr {
-    val r1 = fixtures.generics.flat.unbox_F64OrStr(this)
-    val s2 = fixtures.generics.flat.ret_f64()
-    val s3 = fixtures.generics.flat.ret_externref()
-    return decodeF64OrStr(r1, s2, s3)!!
-}
-
-/** `PluralExcludeTimeUnitHour` as its box: its arm's JS value. */
-fun PluralExcludeTimeUnitHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralExcludeTimeUnitHour(this.index)!!
-}
-
-/** The `PluralExcludeTimeUnitHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralExcludeTimeUnitHour(): PluralExcludeTimeUnitHour {
-    val r0 = fixtures.generics.flat.unbox_PluralExcludeTimeUnitHour(this)
-    return PluralExcludeTimeUnitHour.fromIndex(r0)
-}
-
-/** `PluralDateUnit` as its box: its arm's JS value. */
-fun PluralDateUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralDateUnit(this.index)!!
-}
-
-/** The `PluralDateUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralDateUnit(): PluralDateUnit {
-    val r0 = fixtures.generics.flat.unbox_PluralDateUnit(this)
-    return PluralDateUnit.fromIndex(r0)
-}
-
-/** `PluralTimeUnit` as its box: its arm's JS value. */
-fun PluralTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralTimeUnit(this.index)!!
-}
-
-/** The `PluralTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralTimeUnit(): PluralTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_PluralTimeUnit(this)
-    return PluralTimeUnit.fromIndex(r0)
-}
-
-/** `PluralYearOrMonth` as its box: its arm's JS value. */
-fun PluralYearOrMonth.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralYearOrMonth(this.index)!!
-}
-
-/** The `PluralYearOrMonth` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralYearOrMonth(): PluralYearOrMonth {
-    val r0 = fixtures.generics.flat.unbox_PluralYearOrMonth(this)
-    return PluralYearOrMonth.fromIndex(r0)
-}
-
-/** `PluralHour` as its box: its arm's JS value. */
-fun PluralHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralHour(this.index)!!
-}
-
-/** The `PluralHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralHour(): PluralHour {
-    val r0 = fixtures.generics.flat.unbox_PluralHour(this)
-    return PluralHour.fromIndex(r0)
-}
-
-/** `PluralDayOrTimeUnit` as its box: its arm's JS value. */
-fun PluralDayOrTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralDayOrTimeUnit(this.index)!!
-}
-
-/** The `PluralDayOrTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralDayOrTimeUnit(): PluralDayOrTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_PluralDayOrTimeUnit(this)
-    return PluralDayOrTimeUnit.fromIndex(r0)
-}
-
-/** `PluralMonthOrDay` as its box: its arm's JS value. */
-fun PluralMonthOrDay.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralMonthOrDay(this.index)!!
-}
-
-/** The `PluralMonthOrDay` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralMonthOrDay(): PluralMonthOrDay {
-    val r0 = fixtures.generics.flat.unbox_PluralMonthOrDay(this)
-    return PluralMonthOrDay.fromIndex(r0)
-}
-
-/** `PluralHourOrMinute` as its box: its arm's JS value. */
-fun PluralHourOrMinute.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralHourOrMinute(this.index)!!
-}
-
-/** The `PluralHourOrMinute` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralHourOrMinute(): PluralHourOrMinute {
-    val r0 = fixtures.generics.flat.unbox_PluralHourOrMinute(this)
-    return PluralHourOrMinute.fromIndex(r0)
-}
-
-/** `PluralizeExcludeTimeUnitHour` as its box: its arm's JS value. */
-fun PluralizeExcludeTimeUnitHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeExcludeTimeUnitHour(this.index)!!
-}
-
-/** The `PluralizeExcludeTimeUnitHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeExcludeTimeUnitHour(): PluralizeExcludeTimeUnitHour {
-    val r0 = fixtures.generics.flat.unbox_PluralizeExcludeTimeUnitHour(this)
-    return PluralizeExcludeTimeUnitHour.fromIndex(r0)
-}
-
-/** `PluralizeDateUnit` as its box: its arm's JS value. */
-fun PluralizeDateUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeDateUnit(this.index)!!
-}
-
-/** The `PluralizeDateUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeDateUnit(): PluralizeDateUnit {
-    val r0 = fixtures.generics.flat.unbox_PluralizeDateUnit(this)
-    return PluralizeDateUnit.fromIndex(r0)
-}
-
-/** `PluralizeTimeUnit` as its box: its arm's JS value. */
-fun PluralizeTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeTimeUnit(this.index)!!
-}
-
-/** The `PluralizeTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeTimeUnit(): PluralizeTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_PluralizeTimeUnit(this)
-    return PluralizeTimeUnit.fromIndex(r0)
-}
-
-/** `PluralizeYearOrMonth` as its box: its arm's JS value. */
-fun PluralizeYearOrMonth.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeYearOrMonth(this.index)!!
-}
-
-/** The `PluralizeYearOrMonth` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeYearOrMonth(): PluralizeYearOrMonth {
-    val r0 = fixtures.generics.flat.unbox_PluralizeYearOrMonth(this)
-    return PluralizeYearOrMonth.fromIndex(r0)
-}
-
-/** `PluralizeHour` as its box: its arm's JS value. */
-fun PluralizeHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeHour(this.index)!!
-}
-
-/** The `PluralizeHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeHour(): PluralizeHour {
-    val r0 = fixtures.generics.flat.unbox_PluralizeHour(this)
-    return PluralizeHour.fromIndex(r0)
-}
-
-/** `PluralizeDayOrTimeUnit` as its box: its arm's JS value. */
-fun PluralizeDayOrTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeDayOrTimeUnit(this.index)!!
-}
-
-/** The `PluralizeDayOrTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeDayOrTimeUnit(): PluralizeDayOrTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_PluralizeDayOrTimeUnit(this)
-    return PluralizeDayOrTimeUnit.fromIndex(r0)
-}
-
-/** `PluralizeMonthOrDay` as its box: its arm's JS value. */
-fun PluralizeMonthOrDay.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeMonthOrDay(this.index)!!
-}
-
-/** The `PluralizeMonthOrDay` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeMonthOrDay(): PluralizeMonthOrDay {
-    val r0 = fixtures.generics.flat.unbox_PluralizeMonthOrDay(this)
-    return PluralizeMonthOrDay.fromIndex(r0)
-}
-
-/** `PluralizeHourOrMinute` as its box: its arm's JS value. */
-fun PluralizeHourOrMinute.toJs(): JsAny {
-    return fixtures.generics.flat.box_PluralizeHourOrMinute(this.index)!!
-}
-
-/** The `PluralizeHourOrMinute` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPluralizeHourOrMinute(): PluralizeHourOrMinute {
-    val r0 = fixtures.generics.flat.unbox_PluralizeHourOrMinute(this)
-    return PluralizeHourOrMinute.fromIndex(r0)
-}
-
-/** `LargestUnitDateUnitOrTimeUnit` as its box: its arm's JS value. */
-fun LargestUnitDateUnitOrTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitDateUnitOrTimeUnit(this.index)!!
-}
-
-/** The `LargestUnitDateUnitOrTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitDateUnitOrTimeUnit(): LargestUnitDateUnitOrTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitDateUnitOrTimeUnit(this)
-    return LargestUnitDateUnitOrTimeUnit.fromIndex(r0)
-}
-
-/** `LargestUnitExcludeTimeUnitHour` as its box: its arm's JS value. */
-fun LargestUnitExcludeTimeUnitHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitExcludeTimeUnitHour(this.index)!!
-}
-
-/** The `LargestUnitExcludeTimeUnitHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitExcludeTimeUnitHour(): LargestUnitExcludeTimeUnitHour {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitExcludeTimeUnitHour(this)
-    return LargestUnitExcludeTimeUnitHour.fromIndex(r0)
-}
-
-/** `LargestUnitDateUnit` as its box: its arm's JS value. */
-fun LargestUnitDateUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitDateUnit(this.index)!!
-}
-
-/** The `LargestUnitDateUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitDateUnit(): LargestUnitDateUnit {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitDateUnit(this)
-    return LargestUnitDateUnit.fromIndex(r0)
-}
-
-/** `LargestUnitTimeUnit` as its box: its arm's JS value. */
-fun LargestUnitTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitTimeUnit(this.index)!!
-}
-
-/** The `LargestUnitTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitTimeUnit(): LargestUnitTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitTimeUnit(this)
-    return LargestUnitTimeUnit.fromIndex(r0)
-}
-
-/** `LargestUnitYearOrMonth` as its box: its arm's JS value. */
-fun LargestUnitYearOrMonth.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitYearOrMonth(this.index)!!
-}
-
-/** The `LargestUnitYearOrMonth` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitYearOrMonth(): LargestUnitYearOrMonth {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitYearOrMonth(this)
-    return LargestUnitYearOrMonth.fromIndex(r0)
-}
-
-/** `LargestUnitHour` as its box: its arm's JS value. */
-fun LargestUnitHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitHour(this.index)!!
-}
-
-/** The `LargestUnitHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitHour(): LargestUnitHour {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitHour(this)
-    return LargestUnitHour.fromIndex(r0)
-}
-
-/** `LargestUnitDayOrTimeUnit` as its box: its arm's JS value. */
-fun LargestUnitDayOrTimeUnit.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitDayOrTimeUnit(this.index)!!
-}
-
-/** The `LargestUnitDayOrTimeUnit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitDayOrTimeUnit(): LargestUnitDayOrTimeUnit {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitDayOrTimeUnit(this)
-    return LargestUnitDayOrTimeUnit.fromIndex(r0)
-}
-
-/** `LargestUnitMonthOrDay` as its box: its arm's JS value. */
-fun LargestUnitMonthOrDay.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitMonthOrDay(this.index)!!
-}
-
-/** The `LargestUnitMonthOrDay` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitMonthOrDay(): LargestUnitMonthOrDay {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitMonthOrDay(this)
-    return LargestUnitMonthOrDay.fromIndex(r0)
-}
-
-/** `LargestUnitHourOrMinute` as its box: its arm's JS value. */
-fun LargestUnitHourOrMinute.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitHourOrMinute(this.index)!!
-}
-
-/** The `LargestUnitHourOrMinute` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitHourOrMinute(): LargestUnitHourOrMinute {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitHourOrMinute(this)
-    return LargestUnitHourOrMinute.fromIndex(r0)
-}
-
-/** `LargestUnitHourOrWeek` as its box: its arm's JS value. */
-fun LargestUnitHourOrWeek.toJs(): JsAny {
-    return fixtures.generics.flat.box_LargestUnitHourOrWeek(this.index)!!
-}
-
-/** The `LargestUnitHourOrWeek` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLargestUnitHourOrWeek(): LargestUnitHourOrWeek {
-    val r0 = fixtures.generics.flat.unbox_LargestUnitHourOrWeek(this)
-    return LargestUnitHourOrWeek.fromIndex(r0)
-}
-
-/** `SpanningLargestUnitHour` as its box: its arm's JS value. */
-fun SpanningLargestUnitHour.toJs(): JsAny {
-    return fixtures.generics.flat.box_SpanningLargestUnitHour(this.index)!!
-}
-
-/** The `SpanningLargestUnitHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSpanningLargestUnitHour(): SpanningLargestUnitHour {
-    val r0 = fixtures.generics.flat.unbox_SpanningLargestUnitHour(this)
-    return SpanningLargestUnitHour.fromIndex(r0)
-}
-
-/** `SignalOrHalt2` as its box: its arm's JS value. */
-fun SignalOrHalt2.toJs(): JsAny {
-    val w0 = encodeSignalOrHalt2(this)
-    return fixtures.generics.flat.box_Signal_Halt(w0.arm, w0.s0)!!
-}
-
-/** The `SignalOrHalt2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSignalOrHalt2(): SignalOrHalt2 {
-    val r1 = fixtures.generics.flat.unbox_Signal_Halt(this)
-    val s2 = fixtures.generics.flat.ret_externref()
-    return decodeSignalOrHalt2(r1, s2)!!
-}
-
-/** `MessageEventOrCloseEvent2` as its box: its arm's JS value. */
-fun MessageEventOrCloseEvent2.toJs(): JsAny {
-    val w0 = encodeMessageEventOrCloseEvent2(this)
-    return fixtures.generics.flat.box_MessageEvent_CloseEvent(w0.arm, w0.s0)!!
-}
-
-/** The `MessageEventOrCloseEvent2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toMessageEventOrCloseEvent2(): MessageEventOrCloseEvent2 {
     val r1 = fixtures.generics.flat.unbox_MessageEvent_CloseEvent(this)
     val s2 = fixtures.generics.flat.ret_externref()
-    return decodeMessageEventOrCloseEvent2(r1, s2)!!
+    return decodeMessageEventOrCloseEvent(r1, s2)!!
 }
 
 /** `TextModelInputsOrImageModelInputs` as its box: its arm's JS value. */
@@ -1186,18 +793,18 @@ fun JsAny.toTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(): Tex
     return decodeTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(r1, s2)!!
 }
 
-/** `F64OrStr2` as its box: its arm's JS value. */
-fun F64OrStr2.toJs(): JsAny {
-    val w0 = encodeF64OrStr2(this)
+/** `F64OrStr` as its box: its arm's JS value. */
+fun F64OrStr.toJs(): JsAny {
+    val w0 = encodeF64OrStr(this)
     return fixtures.generics.flat.box_f64_str(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `F64OrStr2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toF64OrStr2(): F64OrStr2 {
+/** The `F64OrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toF64OrStr(): F64OrStr {
     val r1 = fixtures.generics.flat.unbox_f64_str(this)
     val s2 = fixtures.generics.flat.ret_f64()
     val s3 = fixtures.generics.flat.ret_externref()
-    return decodeF64OrStr2(r1, s2, s3)!!
+    return decodeF64OrStr(r1, s2, s3)!!
 }
 
 enum class DateUnit(val index: Int) {
@@ -1211,9 +818,9 @@ enum class DateUnit(val index: Int) {
 }
 
 enum class TimeUnit(val index: Int) {
-    Hour(4),
-    Minute(5),
-    Second(6);
+    Hour(1),
+    Minute(2),
+    Second(3);
 
     companion object {
         fun fromIndex(index: Int): TimeUnit = entries.first { it.index == index }
@@ -1272,37 +879,6 @@ fun decodeLocalesArgument(arm: Int, s0: JsAny?): LocalesArgument? = when (arm) {
     else -> throw IllegalStateException("LocalesArgument: arm $arm")
 }
 
-enum class DateUnitOrTimeUnit(val index: Int) {
-    Year(1),
-    Month(2),
-    Day(3),
-    Hour(4),
-    Minute(5),
-    Second(6);
-
-    companion object {
-        fun fromIndex(index: Int): DateUnitOrTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class ExcludeTimeUnitHour(val index: Int) {
-    Minute(1),
-    Second(2);
-
-    companion object {
-        fun fromIndex(index: Int): ExcludeTimeUnitHour = entries.first { it.index == index }
-    }
-}
-
-enum class YearOrMonth(val index: Int) {
-    Year(1),
-    Month(2);
-
-    companion object {
-        fun fromIndex(index: Int): YearOrMonth = entries.first { it.index == index }
-    }
-}
-
 enum class Hour(val index: Int) {
     Hour(1);
 
@@ -1311,431 +887,11 @@ enum class Hour(val index: Int) {
     }
 }
 
-enum class DayOrTimeUnit(val index: Int) {
-    Hour(4),
-    Minute(5),
-    Second(6),
-    Day(7);
-
-    companion object {
-        fun fromIndex(index: Int): DayOrTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class MonthOrDay(val index: Int) {
-    Month(1),
-    Day(2);
-
-    companion object {
-        fun fromIndex(index: Int): MonthOrDay = entries.first { it.index == index }
-    }
-}
-
-enum class HourOrMinute(val index: Int) {
-    Hour(1),
-    Minute(2);
-
-    companion object {
-        fun fromIndex(index: Int): HourOrMinute = entries.first { it.index == index }
-    }
-}
-
-enum class HourOrWeek(val index: Int) {
-    Hour(1),
-    Week(2);
-
-    companion object {
-        fun fromIndex(index: Int): HourOrWeek = entries.first { it.index == index }
-    }
-}
-
-sealed interface SignalOrHalt {
-    data class Signal(val value: fixtures.generics.Signal) : SignalOrHalt
-    data class Halt(val value: fixtures.generics.Halt) : SignalOrHalt
-}
-
-class SignalOrHaltWire(val arm: Int, val s0: JsAny?)
-
-fun encodeSignalOrHalt(v: SignalOrHalt?): SignalOrHaltWire = when (v) {
-    null -> SignalOrHaltWire(0, null)
-    is SignalOrHalt.Signal -> SignalOrHaltWire(1, v.value)
-    is SignalOrHalt.Halt -> SignalOrHaltWire(2, v.value)
-}
-
-fun decodeSignalOrHalt(arm: Int, s0: JsAny?): SignalOrHalt? = when (arm) {
-    0 -> null
-    1 -> SignalOrHalt.Signal(s0!!.unsafeCast<Signal>())
-    2 -> SignalOrHalt.Halt(s0!!.unsafeCast<Halt>())
-    else -> throw IllegalStateException("SignalOrHalt: arm $arm")
-}
-
-sealed interface EventListenerOrEventListenerObject {
-    data class EventListener(val value: (fixtures.generics.Event) -> Unit) : EventListenerOrEventListenerObject
-    data class EventListenerObject(val value: fixtures.generics.EventListenerObject<out fixtures.generics.Event>) : EventListenerOrEventListenerObject
-}
-
-class EventListenerOrEventListenerObjectWire(val arm: Int, val s0: JsAny?)
-
-fun encodeEventListenerOrEventListenerObject(v: EventListenerOrEventListenerObject?): EventListenerOrEventListenerObjectWire = when (v) {
-    null -> EventListenerOrEventListenerObjectWire(0, null)
-    is EventListenerOrEventListenerObject.EventListener -> EventListenerOrEventListenerObjectWire(1, v.value.toJsReference())
-    is EventListenerOrEventListenerObject.EventListenerObject -> EventListenerOrEventListenerObjectWire(2, v.value)
-}
-
-fun decodeEventListenerOrEventListenerObject(arm: Int, s0: JsAny?): EventListenerOrEventListenerObject? = when (arm) {
-    0 -> null
-    1 -> EventListenerOrEventListenerObject.EventListener(s0!!.let { f -> { a0: Event -> fixtures.generics.flat.call_fn_Event(f, a0) } })
-    2 -> EventListenerOrEventListenerObject.EventListenerObject(s0!!.unsafeCast<EventListenerObject<Event>>())
-    else -> throw IllegalStateException("EventListenerOrEventListenerObject: arm $arm")
-}
-
-sealed interface MessageEventOrCloseEvent {
-    data class MessageEvent(val value: fixtures.generics.MessageEvent) : MessageEventOrCloseEvent
-    data class CloseEvent(val value: fixtures.generics.CloseEvent) : MessageEventOrCloseEvent
-}
-
-class MessageEventOrCloseEventWire(val arm: Int, val s0: JsAny?)
-
-fun encodeMessageEventOrCloseEvent(v: MessageEventOrCloseEvent?): MessageEventOrCloseEventWire = when (v) {
-    null -> MessageEventOrCloseEventWire(0, null)
-    is MessageEventOrCloseEvent.MessageEvent -> MessageEventOrCloseEventWire(1, v.value)
-    is MessageEventOrCloseEvent.CloseEvent -> MessageEventOrCloseEventWire(2, v.value)
-}
-
-fun decodeMessageEventOrCloseEvent(arm: Int, s0: JsAny?): MessageEventOrCloseEvent? = when (arm) {
-    0 -> null
-    1 -> MessageEventOrCloseEvent.MessageEvent(s0!!.unsafeCast<MessageEvent>())
-    2 -> MessageEventOrCloseEvent.CloseEvent(s0!!.unsafeCast<CloseEvent>())
-    else -> throw IllegalStateException("MessageEventOrCloseEvent: arm $arm")
-}
-
-sealed interface F64OrStr {
-    data class F64(val value: Double) : F64OrStr
-    data class Str(val value: String) : F64OrStr
-}
-
-class F64OrStrWire(val arm: Int, val s0: Double, val s1: JsAny?)
-
-fun encodeF64OrStr(v: F64OrStr?): F64OrStrWire = when (v) {
-    null -> F64OrStrWire(0, 0.0, null)
-    is F64OrStr.F64 -> F64OrStrWire(1, v.value, null)
-    is F64OrStr.Str -> F64OrStrWire(2, 0.0, v.value.toJsString())
-}
-
-fun decodeF64OrStr(arm: Int, s0: Double, s1: JsAny?): F64OrStr? = when (arm) {
-    0 -> null
-    1 -> F64OrStr.F64(s0)
-    2 -> F64OrStr.Str(s1!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("F64OrStr: arm $arm")
-}
-
-enum class PluralExcludeTimeUnitHour(val index: Int) {
-    Minutes(1),
-    Seconds(2);
-
-    companion object {
-        fun fromIndex(index: Int): PluralExcludeTimeUnitHour = entries.first { it.index == index }
-    }
-}
-
-enum class PluralDateUnit(val index: Int) {
-    Years(1),
-    Months(2),
-    Days(3);
-
-    companion object {
-        fun fromIndex(index: Int): PluralDateUnit = entries.first { it.index == index }
-    }
-}
-
-enum class PluralTimeUnit(val index: Int) {
-    Hours(1),
-    Minutes(2),
-    Seconds(3);
-
-    companion object {
-        fun fromIndex(index: Int): PluralTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class PluralYearOrMonth(val index: Int) {
-    Years(1),
-    Months(2);
-
-    companion object {
-        fun fromIndex(index: Int): PluralYearOrMonth = entries.first { it.index == index }
-    }
-}
-
-enum class PluralHour(val index: Int) {
+enum class Hours(val index: Int) {
     Hours(1);
 
     companion object {
-        fun fromIndex(index: Int): PluralHour = entries.first { it.index == index }
-    }
-}
-
-enum class PluralDayOrTimeUnit(val index: Int) {
-    Days(1),
-    Hours(2),
-    Minutes(3),
-    Seconds(4);
-
-    companion object {
-        fun fromIndex(index: Int): PluralDayOrTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class PluralMonthOrDay(val index: Int) {
-    Months(1),
-    Days(2);
-
-    companion object {
-        fun fromIndex(index: Int): PluralMonthOrDay = entries.first { it.index == index }
-    }
-}
-
-enum class PluralHourOrMinute(val index: Int) {
-    Hours(1),
-    Minutes(2);
-
-    companion object {
-        fun fromIndex(index: Int): PluralHourOrMinute = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeExcludeTimeUnitHour(val index: Int) {
-    Minute(1),
-    Second(2),
-    Minutes(3),
-    Seconds(4);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeExcludeTimeUnitHour = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeDateUnit(val index: Int) {
-    Year(1),
-    Month(2),
-    Day(3),
-    Years(4),
-    Months(5),
-    Days(6);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeDateUnit = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeTimeUnit(val index: Int) {
-    Hour(1),
-    Minute(2),
-    Second(3),
-    Hours(4),
-    Minutes(5),
-    Seconds(6);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeYearOrMonth(val index: Int) {
-    Year(1),
-    Month(2),
-    Years(3),
-    Months(4);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeYearOrMonth = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeHour(val index: Int) {
-    Hour(1),
-    Hours(2);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeHour = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeDayOrTimeUnit(val index: Int) {
-    Day(1),
-    Hour(2),
-    Minute(3),
-    Second(4),
-    Days(5),
-    Hours(6),
-    Minutes(7),
-    Seconds(8);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeDayOrTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeMonthOrDay(val index: Int) {
-    Month(1),
-    Day(2),
-    Months(3),
-    Days(4);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeMonthOrDay = entries.first { it.index == index }
-    }
-}
-
-enum class PluralizeHourOrMinute(val index: Int) {
-    Hour(1),
-    Minute(2),
-    Hours(3),
-    Minutes(4);
-
-    companion object {
-        fun fromIndex(index: Int): PluralizeHourOrMinute = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitDateUnitOrTimeUnit(val index: Int) {
-    Auto(1),
-    Year(2),
-    Month(3),
-    Day(4),
-    Hour(5),
-    Minute(6),
-    Second(7),
-    Years(8),
-    Months(9),
-    Days(10),
-    Hours(11),
-    Minutes(12),
-    Seconds(13);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitDateUnitOrTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitExcludeTimeUnitHour(val index: Int) {
-    Auto(1),
-    Minute(2),
-    Second(3),
-    Minutes(4),
-    Seconds(5);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitExcludeTimeUnitHour = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitDateUnit(val index: Int) {
-    Auto(1),
-    Year(2),
-    Month(3),
-    Day(4),
-    Years(5),
-    Months(6),
-    Days(7);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitDateUnit = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitTimeUnit(val index: Int) {
-    Auto(1),
-    Hour(2),
-    Minute(3),
-    Second(4),
-    Hours(5),
-    Minutes(6),
-    Seconds(7);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitYearOrMonth(val index: Int) {
-    Auto(1),
-    Year(2),
-    Month(3),
-    Years(4),
-    Months(5);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitYearOrMonth = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitHour(val index: Int) {
-    Auto(1),
-    Hour(2),
-    Hours(3);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitHour = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitDayOrTimeUnit(val index: Int) {
-    Auto(1),
-    Day(2),
-    Hour(3),
-    Minute(4),
-    Second(5),
-    Days(6),
-    Hours(7),
-    Minutes(8),
-    Seconds(9);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitDayOrTimeUnit = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitMonthOrDay(val index: Int) {
-    Auto(1),
-    Month(2),
-    Day(3),
-    Months(4),
-    Days(5);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitMonthOrDay = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitHourOrMinute(val index: Int) {
-    Auto(1),
-    Hour(2),
-    Minute(3),
-    Hours(4),
-    Minutes(5);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitHourOrMinute = entries.first { it.index == index }
-    }
-}
-
-enum class LargestUnitHourOrWeek(val index: Int) {
-    Auto(1),
-    Hour(2),
-    Week(3);
-
-    companion object {
-        fun fromIndex(index: Int): LargestUnitHourOrWeek = entries.first { it.index == index }
-    }
-}
-
-enum class SpanningLargestUnitHour(val index: Int) {
-    Auto(1),
-    Hour(2);
-
-    companion object {
-        fun fromIndex(index: Int): SpanningLargestUnitHour = entries.first { it.index == index }
+        fun fromIndex(index: Int): Hours = entries.first { it.index == index }
     }
 }
 
@@ -1759,44 +915,94 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     else -> throw IllegalStateException("Err: arm $arm")
 }
 
-sealed interface SignalOrHalt2 {
-    data class Signal(val value: fixtures.generics.Signal) : SignalOrHalt2
-    data class Halt(val value: fixtures.generics.Halt) : SignalOrHalt2
+enum class AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds(val index: Int) {
+    Auto(1),
+    Year(2),
+    Month(3),
+    Day(4),
+    Hour(5),
+    Minute(6),
+    Second(7),
+    Years(8),
+    Months(9),
+    Days(10),
+    Hours(11),
+    Minutes(12),
+    Seconds(13);
+
+    companion object {
+        fun fromIndex(index: Int): AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds = entries.first { it.index == index }
+    }
 }
 
-class SignalOrHalt2Wire(val arm: Int, val s0: JsAny?)
-
-fun encodeSignalOrHalt2(v: SignalOrHalt2?): SignalOrHalt2Wire = when (v) {
-    null -> SignalOrHalt2Wire(0, null)
-    is SignalOrHalt2.Signal -> SignalOrHalt2Wire(1, v.value)
-    is SignalOrHalt2.Halt -> SignalOrHalt2Wire(2, v.value)
+sealed interface StepOrDone {
+    data class Step(val value: fixtures.generics.Step<*>) : StepOrDone
+    data class Done(val value: fixtures.generics.Done<*>) : StepOrDone
 }
 
-fun decodeSignalOrHalt2(arm: Int, s0: JsAny?): SignalOrHalt2? = when (arm) {
+class StepOrDoneWire(val arm: Int, val s0: JsAny?)
+
+fun encodeStepOrDone(v: StepOrDone?): StepOrDoneWire = when (v) {
+    null -> StepOrDoneWire(0, null)
+    is StepOrDone.Step -> StepOrDoneWire(1, v.value)
+    is StepOrDone.Done -> StepOrDoneWire(2, v.value)
+}
+
+fun decodeStepOrDone(arm: Int, s0: JsAny?): StepOrDone? = when (arm) {
     0 -> null
-    1 -> SignalOrHalt2.Signal(s0!!.unsafeCast<Signal>())
-    2 -> SignalOrHalt2.Halt(s0!!.unsafeCast<Halt>())
-    else -> throw IllegalStateException("SignalOrHalt2: arm $arm")
+    1 -> StepOrDone.Step(s0!!.unsafeCast<Step<JsAny?>>())
+    2 -> StepOrDone.Done(s0!!.unsafeCast<Done<JsAny?>>())
+    else -> throw IllegalStateException("StepOrDone: arm $arm")
 }
 
-sealed interface MessageEventOrCloseEvent2 {
-    data class MessageEvent(val value: fixtures.generics.MessageEvent) : MessageEventOrCloseEvent2
-    data class CloseEvent(val value: fixtures.generics.CloseEvent) : MessageEventOrCloseEvent2
+enum class AutoOrHourOrWeek(val index: Int) {
+    Auto(1),
+    Hour(2),
+    Week(3);
+
+    companion object {
+        fun fromIndex(index: Int): AutoOrHourOrWeek = entries.first { it.index == index }
+    }
 }
 
-class MessageEventOrCloseEvent2Wire(val arm: Int, val s0: JsAny?)
-
-fun encodeMessageEventOrCloseEvent2(v: MessageEventOrCloseEvent2?): MessageEventOrCloseEvent2Wire = when (v) {
-    null -> MessageEventOrCloseEvent2Wire(0, null)
-    is MessageEventOrCloseEvent2.MessageEvent -> MessageEventOrCloseEvent2Wire(1, v.value)
-    is MessageEventOrCloseEvent2.CloseEvent -> MessageEventOrCloseEvent2Wire(2, v.value)
+sealed interface SignalOrHalt {
+    data class Signal(val value: fixtures.generics.Signal) : SignalOrHalt
+    data class Halt(val value: fixtures.generics.Halt) : SignalOrHalt
 }
 
-fun decodeMessageEventOrCloseEvent2(arm: Int, s0: JsAny?): MessageEventOrCloseEvent2? = when (arm) {
+class SignalOrHaltWire(val arm: Int, val s0: JsAny?)
+
+fun encodeSignalOrHalt(v: SignalOrHalt?): SignalOrHaltWire = when (v) {
+    null -> SignalOrHaltWire(0, null)
+    is SignalOrHalt.Signal -> SignalOrHaltWire(1, v.value)
+    is SignalOrHalt.Halt -> SignalOrHaltWire(2, v.value)
+}
+
+fun decodeSignalOrHalt(arm: Int, s0: JsAny?): SignalOrHalt? = when (arm) {
     0 -> null
-    1 -> MessageEventOrCloseEvent2.MessageEvent(s0!!.unsafeCast<MessageEvent>())
-    2 -> MessageEventOrCloseEvent2.CloseEvent(s0!!.unsafeCast<CloseEvent>())
-    else -> throw IllegalStateException("MessageEventOrCloseEvent2: arm $arm")
+    1 -> SignalOrHalt.Signal(s0!!.unsafeCast<Signal>())
+    2 -> SignalOrHalt.Halt(s0!!.unsafeCast<Halt>())
+    else -> throw IllegalStateException("SignalOrHalt: arm $arm")
+}
+
+sealed interface MessageEventOrCloseEvent {
+    data class MessageEvent(val value: fixtures.generics.MessageEvent) : MessageEventOrCloseEvent
+    data class CloseEvent(val value: fixtures.generics.CloseEvent) : MessageEventOrCloseEvent
+}
+
+class MessageEventOrCloseEventWire(val arm: Int, val s0: JsAny?)
+
+fun encodeMessageEventOrCloseEvent(v: MessageEventOrCloseEvent?): MessageEventOrCloseEventWire = when (v) {
+    null -> MessageEventOrCloseEventWire(0, null)
+    is MessageEventOrCloseEvent.MessageEvent -> MessageEventOrCloseEventWire(1, v.value)
+    is MessageEventOrCloseEvent.CloseEvent -> MessageEventOrCloseEventWire(2, v.value)
+}
+
+fun decodeMessageEventOrCloseEvent(arm: Int, s0: JsAny?): MessageEventOrCloseEvent? = when (arm) {
+    0 -> null
+    1 -> MessageEventOrCloseEvent.MessageEvent(s0!!.unsafeCast<MessageEvent>())
+    2 -> MessageEventOrCloseEvent.CloseEvent(s0!!.unsafeCast<CloseEvent>())
+    else -> throw IllegalStateException("MessageEventOrCloseEvent: arm $arm")
 }
 
 sealed interface TextModelInputsOrImageModelInputs {
@@ -1839,24 +1045,24 @@ fun decodeTextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(arm: Int
     else -> throw IllegalStateException("TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs: arm $arm")
 }
 
-sealed interface F64OrStr2 {
-    data class F64(val value: Double) : F64OrStr2
-    data class Str(val value: String) : F64OrStr2
+sealed interface F64OrStr {
+    data class F64(val value: Double) : F64OrStr
+    data class Str(val value: String) : F64OrStr
 }
 
-class F64OrStr2Wire(val arm: Int, val s0: Double, val s1: JsAny?)
+class F64OrStrWire(val arm: Int, val s0: Double, val s1: JsAny?)
 
-fun encodeF64OrStr2(v: F64OrStr2?): F64OrStr2Wire = when (v) {
-    null -> F64OrStr2Wire(0, 0.0, null)
-    is F64OrStr2.F64 -> F64OrStr2Wire(1, v.value, null)
-    is F64OrStr2.Str -> F64OrStr2Wire(2, 0.0, v.value.toJsString())
+fun encodeF64OrStr(v: F64OrStr?): F64OrStrWire = when (v) {
+    null -> F64OrStrWire(0, 0.0, null)
+    is F64OrStr.F64 -> F64OrStrWire(1, v.value, null)
+    is F64OrStr.Str -> F64OrStrWire(2, 0.0, v.value.toJsString())
 }
 
-fun decodeF64OrStr2(arm: Int, s0: Double, s1: JsAny?): F64OrStr2? = when (arm) {
+fun decodeF64OrStr(arm: Int, s0: Double, s1: JsAny?): F64OrStr? = when (arm) {
     0 -> null
-    1 -> F64OrStr2.F64(s0)
-    2 -> F64OrStr2.Str(s1!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("F64OrStr2: arm $arm")
+    1 -> F64OrStr.F64(s0)
+    2 -> F64OrStr.Str(s1!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("F64OrStr: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

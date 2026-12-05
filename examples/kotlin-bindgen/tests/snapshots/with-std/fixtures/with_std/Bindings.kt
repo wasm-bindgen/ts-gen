@@ -107,8 +107,8 @@ fun Entry(): Entry {
     return r0!!.unsafeCast<Entry>()
 }
 
-fun Error(): Error {
-    val r0 = fixtures.with_std.flat.Error_new()
+fun Error(code: Double): Error {
+    val r0 = fixtures.with_std.flat.Error_new_f64(code)
     return r0!!.unsafeCast<Error>()
 }
 
@@ -117,13 +117,20 @@ fun fail(reason: String): Error {
     return r2!!.unsafeCast<Error>()
 }
 
-fun FormatSettings(): FormatSettings {
-    val r0 = fixtures.with_std.flat.FormatSettings_new()
-    return r0!!.unsafeCast<FormatSettings>()
+fun FormatSettings(required: LocalesArgument?, nullable: LocalesArgument?): FormatSettings {
+    val w0 = encodeLocalesArgument(required)
+    val w1 = encodeLocalesArgument(nullable)
+    val r2 = fixtures.with_std.flat.FormatSettings_new_Intl_LocalesArgument_Intl_LocalesArgument(w0.arm, w0.s0, w1.arm, w1.s0)
+    return r2!!.unsafeCast<FormatSettings>()
 }
 
-fun display(style: fixtures.std.NumberFormatOptionsCompactDisplay) {
-    try { fixtures.with_std.flat.display_Intl_NumberFormatOptionsCompactDisplay(style.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun FormatSettings(required: String, nullable: LocalesArgument?): FormatSettings = FormatSettings(LocalesArgument.Str(required), nullable)
+fun FormatSettings(required: List<String>, nullable: LocalesArgument?): FormatSettings = FormatSettings(LocalesArgument.StrArray(required), nullable)
+fun FormatSettings(required: LocalesArgument?, nullable: String): FormatSettings = FormatSettings(required, LocalesArgument.Str(nullable))
+fun FormatSettings(required: LocalesArgument?, nullable: List<String>): FormatSettings = FormatSettings(required, LocalesArgument.StrArray(nullable))
+
+fun display(style: LongOrShort) {
+    try { fixtures.with_std.flat.display_long_short(style.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun store(s: Store<*>): tsgen.runtime.Future<Nothing> {
@@ -136,14 +143,14 @@ fun describe(s: fixtures.std.Symbol): String {
     return r0!!.unsafeCast<JsString>().toString()
 }
 
-fun keyOf(k: KKind) {
-    val w0 = encodeKKind(k)
-    try { fixtures.with_std.flat.keyOf_KKind(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun keyOf(k: StrOrF64OrSymbol) {
+    val w0 = encodeStrOrF64OrSymbol(k)
+    try { fixtures.with_std.flat.keyOf_str_f64_Symbol(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun keyOf(k: String) = keyOf(KKind.Str(k))
-fun keyOf(k: Double) = keyOf(KKind.F64(k))
-fun keyOf(k: fixtures.std.Symbol) = keyOf(KKind.Symbol(k))
+fun keyOf(k: String) = keyOf(StrOrF64OrSymbol.Str(k))
+fun keyOf(k: Double) = keyOf(StrOrF64OrSymbol.F64(k))
+fun keyOf(k: fixtures.std.Symbol) = keyOf(StrOrF64OrSymbol.Symbol(k))
 
 val tag: fixtures.std.Symbol
     get() {
@@ -164,18 +171,29 @@ fun JsAny.toLocalesArgument(): LocalesArgument {
     return decodeLocalesArgument(r1, s2)!!
 }
 
-/** `KKind` as its box: its arm's JS value. */
-fun KKind.toJs(): JsAny {
-    val w0 = encodeKKind(this)
-    return fixtures.with_std.flat.box_KKind(w0.arm, w0.s0, w0.s1)!!
+/** `LongOrShort` as its box: its arm's JS value. */
+fun LongOrShort.toJs(): JsAny {
+    return fixtures.with_std.flat.box_long_short(this.index)!!
 }
 
-/** The `KKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toKKind(): KKind {
-    val r1 = fixtures.with_std.flat.unbox_KKind(this)
+/** The `LongOrShort` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLongOrShort(): LongOrShort {
+    val r0 = fixtures.with_std.flat.unbox_long_short(this)
+    return LongOrShort.fromIndex(r0)
+}
+
+/** `StrOrF64OrSymbol` as its box: its arm's JS value. */
+fun StrOrF64OrSymbol.toJs(): JsAny {
+    val w0 = encodeStrOrF64OrSymbol(this)
+    return fixtures.with_std.flat.box_str_f64_Symbol(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `StrOrF64OrSymbol` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStrOrF64OrSymbol(): StrOrF64OrSymbol {
+    val r1 = fixtures.with_std.flat.unbox_str_f64_Symbol(this)
     val s2 = fixtures.with_std.flat.ret_externref()
     val s3 = fixtures.with_std.flat.ret_f64()
-    return decodeKKind(r1, s2, s3)!!
+    return decodeStrOrF64OrSymbol(r1, s2, s3)!!
 }
 
 sealed interface LocalesArgument {
@@ -198,29 +216,6 @@ fun decodeLocalesArgument(arm: Int, s0: JsAny?): LocalesArgument? = when (arm) {
     else -> throw IllegalStateException("LocalesArgument: arm $arm")
 }
 
-sealed interface KKind {
-    data class Str(val value: String) : KKind
-    data class F64(val value: Double) : KKind
-    data class Symbol(val value: fixtures.std.Symbol) : KKind
-}
-
-class KKindWire(val arm: Int, val s0: JsAny?, val s1: Double)
-
-fun encodeKKind(v: KKind?): KKindWire = when (v) {
-    null -> KKindWire(0, null, 0.0)
-    is KKind.Str -> KKindWire(1, v.value.toJsString(), 0.0)
-    is KKind.F64 -> KKindWire(2, null, v.value)
-    is KKind.Symbol -> KKindWire(3, v.value, 0.0)
-}
-
-fun decodeKKind(arm: Int, s0: JsAny?, s1: Double): KKind? = when (arm) {
-    0 -> null
-    1 -> KKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> KKind.F64(s1)
-    3 -> KKind.Symbol(s0!!.unsafeCast<fixtures.std.Symbol>())
-    else -> throw IllegalStateException("KKind: arm $arm")
-}
-
 sealed interface Err {
     data class TypeError(val value: JsString) : Err
     data class Error(val value: JsString) : Err
@@ -239,6 +234,38 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
+}
+
+enum class LongOrShort(val index: Int) {
+    Long(1),
+    Short(2);
+
+    companion object {
+        fun fromIndex(index: Int): LongOrShort = entries.first { it.index == index }
+    }
+}
+
+sealed interface StrOrF64OrSymbol {
+    data class Str(val value: String) : StrOrF64OrSymbol
+    data class F64(val value: Double) : StrOrF64OrSymbol
+    data class Symbol(val value: fixtures.std.Symbol) : StrOrF64OrSymbol
+}
+
+class StrOrF64OrSymbolWire(val arm: Int, val s0: JsAny?, val s1: Double)
+
+fun encodeStrOrF64OrSymbol(v: StrOrF64OrSymbol?): StrOrF64OrSymbolWire = when (v) {
+    null -> StrOrF64OrSymbolWire(0, null, 0.0)
+    is StrOrF64OrSymbol.Str -> StrOrF64OrSymbolWire(1, v.value.toJsString(), 0.0)
+    is StrOrF64OrSymbol.F64 -> StrOrF64OrSymbolWire(2, null, v.value)
+    is StrOrF64OrSymbol.Symbol -> StrOrF64OrSymbolWire(3, v.value, 0.0)
+}
+
+fun decodeStrOrF64OrSymbol(arm: Int, s0: JsAny?, s1: Double): StrOrF64OrSymbol? = when (arm) {
+    0 -> null
+    1 -> StrOrF64OrSymbol.Str(s0!!.unsafeCast<JsString>().toString())
+    2 -> StrOrF64OrSymbol.F64(s1)
+    3 -> StrOrF64OrSymbol.Symbol(s0!!.unsafeCast<fixtures.std.Symbol>())
+    else -> throw IllegalStateException("StrOrF64OrSymbol: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

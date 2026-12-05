@@ -248,8 +248,8 @@ fun leadOpt(x: String?, y: Double) {
     try { fixtures.nullability_strict.flat.leadOpt_str_f64(w0.arm, w0.s0, y) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Bag(): Bag {
-    val r0 = fixtures.nullability_strict.flat.Bag_new()
+fun Bag(value: JsAny?, nullable: JsAny?): Bag {
+    val r0 = fixtures.nullability_strict.flat.Bag_new_Any_Any(value, nullable)
     return r0!!.unsafeCast<Bag>()
 }
 
@@ -277,9 +277,10 @@ fun listen(cb: (String?, JsAny?) -> Unit) {
     try { fixtures.nullability_strict.flat.listen_fn_str_Any(cb.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Props(): Props {
-    val r0 = fixtures.nullability_strict.flat.Props_new()
-    return r0!!.unsafeCast<Props>()
+fun Props(reqNull: Signal?, reqUndef: Signal?, reqBoth: Signal?): Props {
+    val w0 = encodeNested_Signal(reqBoth)
+    val r1 = fixtures.nullability_strict.flat.Props_new_Signal_Signal_Signal(reqNull, reqUndef, w0.arm, w0.s0)
+    return r1!!.unsafeCast<Props>()
 }
 
 /** A `future<str!>` that runs `block` as a task and settles with its outcome. */
@@ -289,6 +290,11 @@ fun futureOfStr(block: suspend () -> String?): tsgen.runtime.Future<String?> {
     tsgen.runtime.Loop.main.launch({ block() }) { o -> o.fold({ r -> fixtures.nullability_strict.flat.future_resolve_str(resolver, r?.toJsString()) }, { e -> rejectErr(resolver, e) }) }
     return tsgen.runtime.Future<String?>(future!!, { f -> val r5 = try { fixtures.nullability_strict.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s6 = fixtures.nullability_strict.flat.ret_externref(); if (r5 == 0) null else tsgen.runtime.Fulfilled(s6?.unsafeCast<JsString>()?.toString()) }, { f -> futureErrorErr(f) })
 }
+
+class Nested_SignalWire(val arm: Int, val s0: JsAny?)
+
+fun encodeNested_Signal(v: Signal?): Nested_SignalWire =
+    Nested_SignalWire(2, v)
 
 fun decodeNested_Signal(arm: Int, s0: JsAny?): Signal? = when (arm) {
     1 -> null

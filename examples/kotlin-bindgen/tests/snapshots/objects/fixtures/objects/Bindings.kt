@@ -443,13 +443,13 @@ fun <V : JsAny?> Record<V>.setAt(key: String, value: V) {
 
 external interface Object : JsAny
 
-fun Upload(): Upload {
-    val r0 = fixtures.objects.flat.Upload_new()
+fun Upload(headers: Record<out JsString>, parts: List<UploadParts>, hooks: Object, extra: Object): Upload {
+    val r0 = fixtures.objects.flat.Upload_new_Record_Str_arr_UploadParts_Object_Object(headers, parts.toJsArray(), hooks, extra)
     return r0!!.unsafeCast<Upload>()
 }
 
-fun <T : JsAny?> Slot(): Slot<T> {
-    val r0 = fixtures.objects.flat.Slot_new()
+fun <T : JsAny?> Slot(inner: SlotInner<out T>): Slot<T> {
+    val r0 = fixtures.objects.flat.Slot_new_SlotInner_T(inner)
     return r0!!.unsafeCast<Slot<T>>()
 }
 
@@ -472,38 +472,38 @@ fun search(s: Search, t: Streaming, h: PartialHeaders2) {
     try { fixtures.objects.flat.search_Search_Streaming_PartialHeaders2(s, t, h) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Outline(): Outline {
-    val r0 = fixtures.objects.flat.Outline_new()
+fun Outline(id: String): Outline {
+    val r0 = fixtures.objects.flat.Outline_new_str(id.toJsString())
     return r0!!.unsafeCast<Outline>()
 }
 
-fun Circle(): Circle {
-    val r0 = fixtures.objects.flat.Circle_new()
+fun Circle(id: String, radius: Double): Circle {
+    val r0 = fixtures.objects.flat.Circle_new_str_f64(id.toJsString(), radius)
     return r0!!.unsafeCast<Circle>()
 }
 
-fun Label(): Label {
-    val r0 = fixtures.objects.flat.Label_new()
+fun Label(text: String): Label {
+    val r0 = fixtures.objects.flat.Label_new_str(text.toJsString())
     return r0!!.unsafeCast<Label>()
 }
 
-fun ListingItem(): ListingItem {
-    val r0 = fixtures.objects.flat.ListingItem_new()
+fun ListingItem(id: String): ListingItem {
+    val r0 = fixtures.objects.flat.ListingItem_new_str(id.toJsString())
     return r0!!.unsafeCast<ListingItem>()
 }
 
-fun ShapeObject(): ShapeObject {
-    val r0 = fixtures.objects.flat.ShapeObject_new()
+fun ShapeObject(radius: Double): ShapeObject {
+    val r0 = fixtures.objects.flat.ShapeObject_new_f64(radius)
     return r0!!.unsafeCast<ShapeObject>()
 }
 
-fun BorderColor(): BorderColor {
-    val r0 = fixtures.objects.flat.BorderColor_new()
+fun BorderColor(color: String): BorderColor {
+    val r0 = fixtures.objects.flat.BorderColor_new_str(color.toJsString())
     return r0!!.unsafeCast<BorderColor>()
 }
 
-fun BorderTop(): BorderTop {
-    val r0 = fixtures.objects.flat.BorderTop_new()
+fun BorderTop(top: Double, left: Double): BorderTop {
+    val r0 = fixtures.objects.flat.BorderTop_new_f64_f64(top, left)
     return r0!!.unsafeCast<BorderTop>()
 }
 
@@ -517,18 +517,18 @@ fun CollectionOpMap(): CollectionOpMap {
     return r0!!.unsafeCast<CollectionOpMap>()
 }
 
-fun UploadRetry(): UploadRetry {
-    val r0 = fixtures.objects.flat.UploadRetry_new()
+fun UploadRetry(count: Double): UploadRetry {
+    val r0 = fixtures.objects.flat.UploadRetry_new_f64(count)
     return r0!!.unsafeCast<UploadRetry>()
 }
 
-fun UploadParts(): UploadParts {
-    val r0 = fixtures.objects.flat.UploadParts_new()
+fun UploadParts(name: String, size: Double): UploadParts {
+    val r0 = fixtures.objects.flat.UploadParts_new_str_f64(name.toJsString(), size)
     return r0!!.unsafeCast<UploadParts>()
 }
 
-fun <T : JsAny?> SlotInner(): SlotInner<T> {
-    val r0 = fixtures.objects.flat.SlotInner_new()
+fun <T : JsAny?> SlotInner(value: T): SlotInner<T> {
+    val r0 = fixtures.objects.flat.SlotInner_new_T(value)
     return r0!!.unsafeCast<SlotInner<T>>()
 }
 

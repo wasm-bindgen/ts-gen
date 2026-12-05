@@ -25,8 +25,8 @@ fun DurableObject.fetch(request: Request): ResponseOrFuture {
     return decodeResponseOrFuture(r2, s3)!!
 }
 
-fun DurableObjectState(): DurableObjectState {
-    val r0 = fixtures.export_class.flat.DurableObjectState_new()
+fun DurableObjectState(id: String): DurableObjectState {
+    val r0 = fixtures.export_class.flat.DurableObjectState_new_str(id.toJsString())
     return r0!!.unsafeCast<DurableObjectState>()
 }
 

@@ -36,13 +36,13 @@ var Z.c: Double
         fixtures.builtin_heads.flat.Outer_f64_Z_set_c_f64(this, value)
     }
 
-fun X(): X {
-    val r0 = fixtures.builtin_heads.flat.str_X_new()
+fun X(a: Double): X {
+    val r0 = fixtures.builtin_heads.flat.str_X_new_f64(a)
     return r0!!.unsafeCast<X>()
 }
 
-fun Y(): Y {
-    val r0 = fixtures.builtin_heads.flat.mut_Y_new()
+fun Y(b: Double): Y {
+    val r0 = fixtures.builtin_heads.flat.mut_Y_new_f64(b)
     return r0!!.unsafeCast<Y>()
 }
 
@@ -50,8 +50,8 @@ fun take(x: X, y: Y) {
     try { fixtures.builtin_heads.flat.take_str_X_mut_Y(x, y) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Z(): Z {
-    val r0 = fixtures.builtin_heads.flat.Outer_f64_Z_new()
+fun Z(c: Double): Z {
+    val r0 = fixtures.builtin_heads.flat.Outer_f64_Z_new_f64(c)
     return r0!!.unsafeCast<Z>()
 }
 

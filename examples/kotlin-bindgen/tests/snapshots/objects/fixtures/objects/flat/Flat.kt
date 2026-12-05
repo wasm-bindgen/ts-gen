@@ -3,9 +3,9 @@
 
 package fixtures.objects.flat
 
-/** tw:js/global Upload.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Upload_new(): JsAny?
+/** tw:js/global Upload.new(Record<Str>,arr<UploadParts>,Object,Object) */
+@JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
+external fun Upload_new_Record_Str_arr_UploadParts_Object_Object(p0: JsAny?, p1: JsAny?, p2: JsAny?, p3: JsAny?): JsAny?
 
 /** tw:js/global Upload#get:retry() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -43,9 +43,9 @@ external fun Upload_set_extra_Object(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Upload_get_extra(p0: JsAny?): JsAny?
 
-/** tw:js/global Slot.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Slot_new(): JsAny?
+/** tw:js/global Slot.new(SlotInner<T>) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Slot_new_SlotInner_T(p0: JsAny?): JsAny?
 
 /** tw:js/global Slot#set:inner(SlotInner<T>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -127,9 +127,9 @@ external fun Headers2_set_x_custom_cost_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun search_Search_Streaming_PartialHeaders2(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
-/** tw:js/global Outline.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Outline_new(): JsAny?
+/** tw:js/global Outline.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Outline_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Outline#set:id(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -139,9 +139,9 @@ external fun Outline_set_id_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Outline_get_id(p0: JsAny?): JsAny?
 
-/** tw:js/global Circle.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Circle_new(): JsAny?
+/** tw:js/global Circle.new(str,f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Circle_new_str_f64(p0: JsAny?, p1: Double): JsAny?
 
 /** tw:js/global Circle#set:radius(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -151,9 +151,9 @@ external fun Circle_set_radius_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Circle_get_radius(p0: JsAny?): Double
 
-/** tw:js/global Label.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Label_new(): JsAny?
+/** tw:js/global Label.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Label_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Label#set:text(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -195,9 +195,9 @@ external fun Board_put_Circle(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Board_put_Circle_Label(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
 
-/** tw:js/global ListingItem.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun ListingItem_new(): JsAny?
+/** tw:js/global ListingItem.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun ListingItem_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global ListingItem#set:id(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -207,9 +207,9 @@ external fun ListingItem_set_id_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun ListingItem_get_id(p0: JsAny?): JsAny?
 
-/** tw:js/global ShapeObject.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun ShapeObject_new(): JsAny?
+/** tw:js/global ShapeObject.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun ShapeObject_new_f64(p0: Double): JsAny?
 
 /** tw:js/global ShapeObject#set:radius(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -219,9 +219,9 @@ external fun ShapeObject_set_radius_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun ShapeObject_get_radius(p0: JsAny?): Double
 
-/** tw:js/global BorderColor.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun BorderColor_new(): JsAny?
+/** tw:js/global BorderColor.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun BorderColor_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global BorderColor#set:color(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -231,9 +231,9 @@ external fun BorderColor_set_color_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun BorderColor_get_color(p0: JsAny?): JsAny?
 
-/** tw:js/global BorderTop.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun BorderTop_new(): JsAny?
+/** tw:js/global BorderTop.new(f64,f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun BorderTop_new_f64_f64(p0: Double, p1: Double): JsAny?
 
 /** tw:js/global BorderTop#set:top(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -291,9 +291,9 @@ external fun CollectionOpMap_get_nin(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun CollectionOpMap_set_nin_arr_str(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global UploadRetry.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun UploadRetry_new(): JsAny?
+/** tw:js/global UploadRetry.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun UploadRetry_new_f64(p0: Double): JsAny?
 
 /** tw:js/global UploadRetry#set:count(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -315,9 +315,9 @@ external fun UploadRetry_get_delay(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun UploadRetry_set_delay_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global UploadParts.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun UploadParts_new(): JsAny?
+/** tw:js/global UploadParts.new(str,f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun UploadParts_new_str_f64(p0: JsAny?, p1: Double): JsAny?
 
 /** tw:js/global UploadParts#set:name(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -335,9 +335,9 @@ external fun UploadParts_set_size_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun UploadParts_get_size(p0: JsAny?): Double
 
-/** tw:js/global SlotInner.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun SlotInner_new(): JsAny?
+/** tw:js/global SlotInner.new(T) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun SlotInner_new_T(p0: JsAny?): JsAny?
 
 /** tw:js/global SlotInner#set:value(T) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

@@ -16,8 +16,8 @@ fun trampoline_fn_Any_Any(p0: JsAny?, p1: JsAny?): JsAny? {
 @JsExport
 @JsName("tw:call:fn(Signal|Halt)")
 fun trampoline_fn_Signal_Halt(p0: JsAny?, p1: Int, p2: JsAny?) {
-    val f = p0!!.unsafeCast<JsReference<(SignalOrHalt2) -> Unit>>().get()
-    f(decodeSignalOrHalt2(p1, p2)!!)
+    val f = p0!!.unsafeCast<JsReference<(SignalOrHalt) -> Unit>>().get()
+    f(decodeSignalOrHalt(p1, p2)!!)
 }
 
 @JsExport
@@ -30,8 +30,8 @@ fun trampoline_fn_Event(p0: JsAny?, p1: JsAny?) {
 @JsExport
 @JsName("tw:call:fn(MessageEvent|CloseEvent)")
 fun trampoline_fn_MessageEvent_CloseEvent(p0: JsAny?, p1: Int, p2: JsAny?) {
-    val f = p0!!.unsafeCast<JsReference<(MessageEventOrCloseEvent2) -> Unit>>().get()
-    f(decodeMessageEventOrCloseEvent2(p1, p2)!!)
+    val f = p0!!.unsafeCast<JsReference<(MessageEventOrCloseEvent) -> Unit>>().get()
+    f(decodeMessageEventOrCloseEvent(p1, p2)!!)
 }
 
 /** A `fn(Any)->Any` as its box: a JS function calling it. */
@@ -41,10 +41,10 @@ fun ((JsAny?) -> JsAny?).toJs(): JsAny = fixtures.generics.flat.box_fn_Any_Any(t
 fun JsAny.toFnJsAnyOptToJsAnyOpt(): (JsAny?) -> JsAny? = fixtures.generics.flat.unbox_fn_Any_Any(this)!!.unsafeCast<JsReference<(JsAny?) -> JsAny?>>().get()
 
 /** A `fn(Signal|Halt)` as its box: a JS function calling it. */
-fun ((SignalOrHalt2) -> Unit).toJs(): JsAny = fixtures.generics.flat.box_fn_Signal_Halt(this.toJsReference())!!
+fun ((SignalOrHalt) -> Unit).toJs(): JsAny = fixtures.generics.flat.box_fn_Signal_Halt(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */
-fun JsAny.toFnSignalOrHalt2ToUnit(): (SignalOrHalt2) -> Unit = fixtures.generics.flat.unbox_fn_Signal_Halt(this)!!.unsafeCast<JsReference<(SignalOrHalt2) -> Unit>>().get()
+fun JsAny.toFnSignalOrHaltToUnit(): (SignalOrHalt) -> Unit = fixtures.generics.flat.unbox_fn_Signal_Halt(this)!!.unsafeCast<JsReference<(SignalOrHalt) -> Unit>>().get()
 
 /** A `fn(Event)` as its box: a JS function calling it. */
 fun ((Event) -> Unit).toJs(): JsAny = fixtures.generics.flat.box_fn_Event(this.toJsReference())!!
@@ -53,8 +53,8 @@ fun ((Event) -> Unit).toJs(): JsAny = fixtures.generics.flat.box_fn_Event(this.t
 fun JsAny.toFnEventToUnit(): (Event) -> Unit = fixtures.generics.flat.unbox_fn_Event(this)!!.unsafeCast<JsReference<(Event) -> Unit>>().get()
 
 /** A `fn(MessageEvent|CloseEvent)` as its box: a JS function calling it. */
-fun ((MessageEventOrCloseEvent2) -> Unit).toJs(): JsAny = fixtures.generics.flat.box_fn_MessageEvent_CloseEvent(this.toJsReference())!!
+fun ((MessageEventOrCloseEvent) -> Unit).toJs(): JsAny = fixtures.generics.flat.box_fn_MessageEvent_CloseEvent(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */
-fun JsAny.toFnMessageEventOrCloseEvent2ToUnit(): (MessageEventOrCloseEvent2) -> Unit = fixtures.generics.flat.unbox_fn_MessageEvent_CloseEvent(this)!!.unsafeCast<JsReference<(MessageEventOrCloseEvent2) -> Unit>>().get()
+fun JsAny.toFnMessageEventOrCloseEventToUnit(): (MessageEventOrCloseEvent) -> Unit = fixtures.generics.flat.unbox_fn_MessageEvent_CloseEvent(this)!!.unsafeCast<JsReference<(MessageEventOrCloseEvent) -> Unit>>().get()
 

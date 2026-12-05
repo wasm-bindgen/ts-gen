@@ -23,9 +23,9 @@ external fun err_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
 
-/** tw:js/global Env#lookup(Record<EnvHeadersKind>) */
+/** tw:js/global Env#lookup(Record<str|arr<str>>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Env_lookup_Record_EnvHeadersKind(p0: JsAny?, p1: JsAny?): JsAny?
+external fun Env_lookup_Record_str_arr_str(p0: JsAny?, p1: JsAny?): JsAny?
 
 /** tw:js/global Env#configure(EnvOptions) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -90,12 +90,4 @@ external fun NumberRecord_at_u32(p0: JsAny?, p1: Int): JsAny?
 /** tw:js/global NumberRecord#setAt(u32,V) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun NumberRecord_setAt_u32_V(p0: JsAny?, p1: Int, p2: JsAny?)
-
-/** tw:unbox EnvHeadersKind */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_EnvHeadersKind(p0: JsAny?): Int
-
-/** tw:box EnvHeadersKind */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_EnvHeadersKind(p0: Int, p1: JsAny?): JsAny?
 

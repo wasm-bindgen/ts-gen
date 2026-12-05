@@ -73,8 +73,8 @@ fun read(): StrOrArrayBufferOrF64 {
     return decodeStrOrArrayBufferOrF64(r0, s1, s2)!!
 }
 
-fun Entry(): Entry {
-    val r0 = fixtures.modules.flat.Entry_new()
+fun Entry(key: String): Entry {
+    val r0 = fixtures.modules.flat.Entry_new_str(key.toJsString())
     return r0!!.unsafeCast<Entry>()
 }
 
@@ -92,8 +92,8 @@ fun connect(store: Store) {
     try { fixtures.modules.flat.connect_store_Store(store) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Local(): Local {
-    val r0 = fixtures.modules.flat.Local_new()
+fun Local(x: Double): Local {
+    val r0 = fixtures.modules.flat.Local_new_f64(x)
     return r0!!.unsafeCast<Local>()
 }
 
@@ -111,8 +111,8 @@ fun step(config: StepConfig) {
     try { fixtures.modules.flat.step_steps_StepConfig(config) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun StepConfigRetries(): StepConfigRetries {
-    val r0 = fixtures.modules.flat.StepConfigRetries_new()
+fun StepConfigRetries(limit: Double): StepConfigRetries {
+    val r0 = fixtures.modules.flat.StepConfigRetries_new_f64(limit)
     return r0!!.unsafeCast<StepConfigRetries>()
 }
 

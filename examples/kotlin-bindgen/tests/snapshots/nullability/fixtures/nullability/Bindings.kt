@@ -240,8 +240,8 @@ fun leadOpt(x: String?, y: Double) {
     try { fixtures.nullability.flat.leadOpt_str_f64(x?.toJsString(), y) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Bag(): Bag {
-    val r0 = fixtures.nullability.flat.Bag_new()
+fun Bag(value: JsAny?, nullable: JsAny?): Bag {
+    val r0 = fixtures.nullability.flat.Bag_new_Any_Any(value, nullable)
     return r0!!.unsafeCast<Bag>()
 }
 
@@ -269,8 +269,8 @@ fun listen(cb: (String?, JsAny?) -> Unit) {
     try { fixtures.nullability.flat.listen_fn_str_Any(cb.toJsReference()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Props(): Props {
-    val r0 = fixtures.nullability.flat.Props_new()
+fun Props(reqNull: Signal?, reqUndef: Signal?, reqBoth: Signal?): Props {
+    val r0 = fixtures.nullability.flat.Props_new_Signal_Signal_Signal(reqNull, reqUndef, reqBoth)
     return r0!!.unsafeCast<Props>()
 }
 

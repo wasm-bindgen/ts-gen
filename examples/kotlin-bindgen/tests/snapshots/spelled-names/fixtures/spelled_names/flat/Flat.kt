@@ -3,9 +3,9 @@
 
 package fixtures.spelled_names.flat
 
-/** tw:js/global D.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun D_new(): JsAny?
+/** tw:js/global D.new(A) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun D_new_A(p0: JsAny?): JsAny?
 
 /** tw:js/global D#set:a(A) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -107,9 +107,9 @@ external fun get_N_PromiseValueStringAtNumber(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun N_Binding_get(p0: JsAny?): JsAny?
 
-/** tw:js/global N.PromiseValueStringAtNumber.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun N_PromiseValueStringAtNumber_new(): JsAny?
+/** tw:js/global N.PromiseValueStringAtNumber.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun N_PromiseValueStringAtNumber_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global N.PromiseValueStringAtNumber#set:value(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -151,9 +151,9 @@ external fun PartialD_get_b(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PartialD_set_b_A(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global PromiseValueStringMsNumber.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun PromiseValueStringMsNumber_new(): JsAny?
+/** tw:js/global PromiseValueStringMsNumber.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun PromiseValueStringMsNumber_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global PromiseValueStringMsNumber#set:value(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

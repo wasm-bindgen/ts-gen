@@ -75,6 +75,34 @@ external fun both(): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun more(): Int
 
+/**
+ * One literal beside any other string is named with it, `MinuteOrStr`:
+ * a type's name is none of its arms'.
+ */
+/** tw:js/global unit() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun unit(): Int
+
+/** tw:js/global Req.new(Req<Incoming<Any>|Init,Incoming<Props>|Init>|str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Req_new_Req_Incoming_Any_Init_Incoming_Props_Init_str(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:js/global Step#get:value() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Step_get_value(p0: JsAny?): JsAny?
+
+/** tw:js/global Done#get:value() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Done_get_value(p0: JsAny?): JsAny?
+
+/** tw:js/global Stepper#next() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Stepper_next(p0: JsAny?): Int
+
+/** tw:js/global span("day"|Str,Hour,Week,Year) */
+@JsFun("(p0, p1, p2, p3, p4, p5) => { throw new Error('ts-gen: unlinked import') }")
+external fun span_Day_Hour_Week_Year(p0: Int, p1: JsAny?, p2: Int, p3: JsAny?, p4: Int, p5: Int): Int
+
 /** tw:unbox f64|str */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Size(p0: JsAny?): Int
@@ -106,6 +134,38 @@ external fun unbox_Tail(p0: JsAny?): Int
 /** tw:box "y"|"z" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Tail(p0: Int): JsAny?
+
+/** tw:unbox "day"|Str */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Day(p0: JsAny?): Int
+
+/** tw:box "day"|Str */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Day(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox Hour */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Hour(p0: JsAny?): Int
+
+/** tw:box Hour */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Hour(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox Week */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Week(p0: JsAny?): Int
+
+/** tw:box Week */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Week(p0: Int): JsAny?
+
+/** tw:unbox Year */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Year(p0: JsAny?): Int
+
+/** tw:box Year */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Year(p0: Int): JsAny?
 
 /** tw:unbox str|Blob */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -142,4 +202,20 @@ external fun unbox_Base_c(p0: JsAny?): Int
 /** tw:box "a"|"b"|"c" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Base_c(p0: Int): JsAny?
+
+/** tw:unbox "minute"|Str */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_minute_Str(p0: JsAny?): Int
+
+/** tw:box "minute"|Str */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_minute_Str(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox Req<Incoming<Any>|Init,Incoming<Props>|Init>|str */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_Req_Incoming_Any_Init_Incoming_Props_Init_str(p0: JsAny?): Int
+
+/** tw:box Req<Incoming<Any>|Init,Incoming<Props>|Init>|str */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Req_Incoming_Any_Init_Incoming_Props_Init_str(p0: Int, p1: JsAny?): JsAny?
 

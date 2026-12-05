@@ -314,8 +314,8 @@ fun middle(a: String, b: Double?, c: String) {
     try { fixtures.overloads.flat.middle_str_f64_str(a.toJsString(), (if (b == null) 0 else 1), (b ?: 0.0), c.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Point(): Point {
-    val r0 = fixtures.overloads.flat.Point_new()
+fun Point(x: Double, y: Double): Point {
+    val r0 = fixtures.overloads.flat.Point_new_f64_f64(x, y)
     return r0!!.unsafeCast<Point>()
 }
 
@@ -329,13 +329,13 @@ fun StoreReader(): StoreReader {
     return r0!!.unsafeCast<StoreReader>()
 }
 
-fun StoreOptions(): StoreOptions {
-    val r0 = fixtures.overloads.flat.StoreOptions_new()
+fun StoreOptions(onlyIf: String): StoreOptions {
+    val r0 = fixtures.overloads.flat.StoreOptions_new_str(onlyIf.toJsString())
     return r0!!.unsafeCast<StoreOptions>()
 }
 
-fun StoreWriteOptions(): StoreWriteOptions {
-    val r0 = fixtures.overloads.flat.StoreWriteOptions_new()
+fun StoreWriteOptions(ttl: Double): StoreWriteOptions {
+    val r0 = fixtures.overloads.flat.StoreWriteOptions_new_f64(ttl)
     return r0!!.unsafeCast<StoreWriteOptions>()
 }
 

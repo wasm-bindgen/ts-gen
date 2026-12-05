@@ -111,8 +111,8 @@ fun PromiseValueStringMsNumber.setMs(value: Double) {
     fixtures.spelled_names.flat.PromiseValueStringMsNumber_set_ms_f64(this, value)
 }
 
-fun D(): D {
-    val r0 = fixtures.spelled_names.flat.D_new()
+fun D(a: A): D {
+    val r0 = fixtures.spelled_names.flat.D_new_A(a)
     return r0!!.unsafeCast<D>()
 }
 
@@ -139,8 +139,8 @@ fun pair(a: tsgen.runtime.Future<Pair<PartialD, String>>) {
 
 fun pair(a: suspend () -> Pair<PartialD, String>) = pair(futureOf_PartialD_str(a))
 
-fun PromiseValueStringAtNumber(): PromiseValueStringAtNumber {
-    val r0 = fixtures.spelled_names.flat.N_PromiseValueStringAtNumber_new()
+fun PromiseValueStringAtNumber(value: String): PromiseValueStringAtNumber {
+    val r0 = fixtures.spelled_names.flat.N_PromiseValueStringAtNumber_new_str(value.toJsString())
     return r0!!.unsafeCast<PromiseValueStringAtNumber>()
 }
 
@@ -149,8 +149,8 @@ fun PartialD(): PartialD {
     return r0!!.unsafeCast<PartialD>()
 }
 
-fun PromiseValueStringMsNumber(): PromiseValueStringMsNumber {
-    val r0 = fixtures.spelled_names.flat.PromiseValueStringMsNumber_new()
+fun PromiseValueStringMsNumber(value: String): PromiseValueStringMsNumber {
+    val r0 = fixtures.spelled_names.flat.PromiseValueStringMsNumber_new_str(value.toJsString())
     return r0!!.unsafeCast<PromiseValueStringMsNumber>()
 }
 

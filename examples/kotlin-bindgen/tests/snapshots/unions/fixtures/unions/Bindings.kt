@@ -52,6 +52,43 @@ fun Body.pair(): Cell<JsArray<JsAny?>> {
     return r0!!.unsafeCast<Cell<JsArray<JsAny?>>>()
 }
 
+/**
+ * A generic alias as its own argument spells one way where the union is
+ * read and another where its name is: they are one type, `ReqOrStr`.
+ */
+external interface Incoming<H : JsAny?> : JsAny
+
+external interface Init : JsAny
+
+external interface Req<H : JsAny?, P : JsAny?> : JsAny
+
+/**
+ * A union over a class's type parameters is one type over them.
+ */
+external interface Step<T : JsAny?> : JsAny
+
+val <T : JsAny?> Step<T>.value: T
+    get() {
+        val r0 = fixtures.unions.flat.Step_get_value(this)
+        return (r0 as T)
+    }
+
+external interface Done<R : JsAny?> : JsAny
+
+val <R : JsAny?> Done<R>.value: R
+    get() {
+        val r0 = fixtures.unions.flat.Done_get_value(this)
+        return (r0 as R)
+    }
+
+external interface Stepper<T : JsAny?, R : JsAny?> : JsAny
+
+fun <T : JsAny?, R : JsAny?> Stepper<T, R>.next(): StepOrDone {
+    val r0 = fixtures.unions.flat.Stepper_next(this)
+    val s1 = fixtures.unions.flat.ret_externref()
+    return decodeStepOrDone(r0, s1)!!
+}
+
 fun write(chunk: StrOrBlob) {
     val w0 = encodeStrOrBlob(chunk)
     fixtures.unions.flat.write_str_Blob(w0.arm, w0.s0)
@@ -117,6 +154,36 @@ fun more(): AOrBOrC {
     return AOrBOrC.fromIndex(r0)
 }
 
+/**
+ * One literal beside any other string is named with it, `MinuteOrStr`:
+ * a type's name is none of its arms'.
+ */
+fun unit(): MinuteOrStr {
+    val r0 = fixtures.unions.flat.unit()
+    val s1 = fixtures.unions.flat.ret_externref()
+    return decodeMinuteOrStr(r0, s1)!!
+}
+
+fun <H : JsAny?, P : JsAny?> Req(input: ReqOrStr): Req<H, P> {
+    val w0 = encodeReqOrStr(input)
+    val r1 = fixtures.unions.flat.Req_new_Req_Incoming_Any_Init_Incoming_Props_Init_str(w0.arm, w0.s0)
+    return r1!!.unsafeCast<Req<H, P>>()
+}
+
+fun <H : JsAny?, P : JsAny?> Req(input: Req<*, *>): Req<H, P> = Req<H, P>(ReqOrStr.Req(input))
+fun <H : JsAny?, P : JsAny?> Req(input: String): Req<H, P> = Req<H, P>(ReqOrStr.Str(input))
+
+fun span(d: Day, h: Hour, w: Week, y: Year): Day {
+    val w0 = encodeDay(d)
+    val w1 = encodeHour(h)
+    val r2 = fixtures.unions.flat.span_Day_Hour_Week_Year(w0.arm, w0.s0, w1.arm, w1.s0, w.index, y.value)
+    val s3 = fixtures.unions.flat.ret_externref()
+    return decodeDay(r2, s3)!!
+}
+
+fun span(d: JsString, h: Hour, w: Week, y: Year): Day = span(Day.Other(d), h, w, y)
+fun span(d: Day, h: JsString, w: Week, y: Year): Day = span(d, Hour.Other(h), w, y)
+
 /** `Size` as its box: its arm's JS value. */
 fun Size.toJs(): JsAny {
     val w0 = encodeSize(this)
@@ -166,6 +233,54 @@ fun JsAny.toTail(): Tail {
     return Tail.fromIndex(r0)
 }
 
+/** `Day` as its box: its arm's JS value. */
+fun Day.toJs(): JsAny {
+    val w0 = encodeDay(this)
+    return fixtures.unions.flat.box_Day(w0.arm, w0.s0)!!
+}
+
+/** The `Day` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDay(): Day {
+    val r1 = fixtures.unions.flat.unbox_Day(this)
+    val s2 = fixtures.unions.flat.ret_externref()
+    return decodeDay(r1, s2)!!
+}
+
+/** `Hour` as its box: its arm's JS value. */
+fun Hour.toJs(): JsAny {
+    val w0 = encodeHour(this)
+    return fixtures.unions.flat.box_Hour(w0.arm, w0.s0)!!
+}
+
+/** The `Hour` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toHour(): Hour {
+    val r1 = fixtures.unions.flat.unbox_Hour(this)
+    val s2 = fixtures.unions.flat.ret_externref()
+    return decodeHour(r1, s2)!!
+}
+
+/** `Week` as its box: its arm's JS value. */
+fun Week.toJs(): JsAny {
+    return fixtures.unions.flat.box_Week(this.index)!!
+}
+
+/** The `Week` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toWeek(): Week {
+    val r0 = fixtures.unions.flat.unbox_Week(this)
+    return Week.fromIndex(r0)
+}
+
+/** `Year` as its box: its arm's JS value. */
+fun Year.toJs(): JsAny {
+    return fixtures.unions.flat.box_Year(this.value)!!
+}
+
+/** The `Year` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toYear(): Year {
+    val r0 = fixtures.unions.flat.unbox_Year(this)
+    return Year(r0)
+}
+
 /** `StrOrBlob` as its box: its arm's JS value. */
 fun StrOrBlob.toJs(): JsAny {
     val w0 = encodeStrOrBlob(this)
@@ -213,6 +328,32 @@ fun AOrBOrC.toJs(): JsAny {
 fun JsAny.toAOrBOrC(): AOrBOrC {
     val r0 = fixtures.unions.flat.unbox_Base_c(this)
     return AOrBOrC.fromIndex(r0)
+}
+
+/** `MinuteOrStr` as its box: its arm's JS value. */
+fun MinuteOrStr.toJs(): JsAny {
+    val w0 = encodeMinuteOrStr(this)
+    return fixtures.unions.flat.box_minute_Str(w0.arm, w0.s0)!!
+}
+
+/** The `MinuteOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toMinuteOrStr(): MinuteOrStr {
+    val r1 = fixtures.unions.flat.unbox_minute_Str(this)
+    val s2 = fixtures.unions.flat.ret_externref()
+    return decodeMinuteOrStr(r1, s2)!!
+}
+
+/** `ReqOrStr` as its box: its arm's JS value. */
+fun ReqOrStr.toJs(): JsAny {
+    val w0 = encodeReqOrStr(this)
+    return fixtures.unions.flat.box_Req_Incoming_Any_Init_Incoming_Props_Init_str(w0.arm, w0.s0)!!
+}
+
+/** The `ReqOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toReqOrStr(): ReqOrStr {
+    val r1 = fixtures.unions.flat.unbox_Req_Incoming_Any_Init_Incoming_Props_Init_str(this)
+    val s2 = fixtures.unions.flat.ret_externref()
+    return decodeReqOrStr(r1, s2)!!
 }
 
 sealed interface Size {
@@ -273,6 +414,62 @@ enum class Tail(val index: Int) {
     }
 }
 
+sealed interface Day {
+    data object Day : fixtures.unions.Day
+    data class Other(val value: JsString) : fixtures.unions.Day
+}
+
+class DayWire(val arm: Int, val s0: JsAny?)
+
+fun encodeDay(v: Day?): DayWire = when (v) {
+    null -> DayWire(0, null)
+    Day.Day -> DayWire(1, null)
+    is Day.Other -> DayWire(-1, v.value)
+}
+
+fun decodeDay(arm: Int, s0: JsAny?): Day? = when (arm) {
+    0 -> null
+    1 -> Day.Day
+    -1 -> Day.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("Day: arm $arm")
+}
+
+sealed interface Hour {
+    data object Hour : fixtures.unions.Hour
+    data class Other(val value: JsString) : fixtures.unions.Hour
+}
+
+class HourWire(val arm: Int, val s0: JsAny?)
+
+fun encodeHour(v: Hour?): HourWire = when (v) {
+    null -> HourWire(0, null)
+    Hour.Hour -> HourWire(1, null)
+    is Hour.Other -> HourWire(-1, v.value)
+}
+
+fun decodeHour(arm: Int, s0: JsAny?): Hour? = when (arm) {
+    0 -> null
+    1 -> Hour.Hour
+    -1 -> Hour.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("Hour: arm $arm")
+}
+
+enum class Week(val index: Int) {
+    Week(1),
+    Month(2);
+
+    companion object {
+        fun fromIndex(index: Int): Week = entries.first { it.index == index }
+    }
+}
+
+value class Year(val value: Int) {
+    companion object {
+        val Year = Year(1)
+        val Decade = Year(10)
+    }
+}
+
 sealed interface StrOrBlob {
     data class Str(val value: String) : StrOrBlob
     data class Blob(val value: fixtures.unions.Blob) : StrOrBlob
@@ -302,7 +499,7 @@ class SourceOrStrWire(val arm: Int, val s0: Int, val s1: JsAny?)
 
 fun encodeSourceOrStr(v: SourceOrStr?): SourceOrStrWire = when (v) {
     null -> SourceOrStrWire(0, 0, null)
-    is SourceOrStr.Source -> { val w1 = encodeSource(v.value); SourceOrStrWire(1, w1.arm, w1.s0) }
+    is SourceOrStr.Source -> { val w3 = encodeSource(v.value); SourceOrStrWire(1, w3.arm, w3.s0) }
     is SourceOrStr.Str -> SourceOrStrWire(2, 0, v.value.toJsString())
 }
 
@@ -332,5 +529,65 @@ enum class AOrBOrC(val index: Int) {
     companion object {
         fun fromIndex(index: Int): AOrBOrC = entries.first { it.index == index }
     }
+}
+
+sealed interface MinuteOrStr {
+    data object Minute : MinuteOrStr
+    data class Other(val value: JsString) : MinuteOrStr
+}
+
+class MinuteOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeMinuteOrStr(v: MinuteOrStr?): MinuteOrStrWire = when (v) {
+    null -> MinuteOrStrWire(0, null)
+    MinuteOrStr.Minute -> MinuteOrStrWire(1, null)
+    is MinuteOrStr.Other -> MinuteOrStrWire(-1, v.value)
+}
+
+fun decodeMinuteOrStr(arm: Int, s0: JsAny?): MinuteOrStr? = when (arm) {
+    0 -> null
+    1 -> MinuteOrStr.Minute
+    -1 -> MinuteOrStr.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("MinuteOrStr: arm $arm")
+}
+
+sealed interface ReqOrStr {
+    data class Req(val value: fixtures.unions.Req<*, *>) : ReqOrStr
+    data class Str(val value: String) : ReqOrStr
+}
+
+class ReqOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeReqOrStr(v: ReqOrStr?): ReqOrStrWire = when (v) {
+    null -> ReqOrStrWire(0, null)
+    is ReqOrStr.Req -> ReqOrStrWire(1, v.value)
+    is ReqOrStr.Str -> ReqOrStrWire(2, v.value.toJsString())
+}
+
+fun decodeReqOrStr(arm: Int, s0: JsAny?): ReqOrStr? = when (arm) {
+    0 -> null
+    1 -> ReqOrStr.Req(s0!!.unsafeCast<Req<JsAny?, JsAny?>>())
+    2 -> ReqOrStr.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("ReqOrStr: arm $arm")
+}
+
+sealed interface StepOrDone {
+    data class Step(val value: fixtures.unions.Step<*>) : StepOrDone
+    data class Done(val value: fixtures.unions.Done<*>) : StepOrDone
+}
+
+class StepOrDoneWire(val arm: Int, val s0: JsAny?)
+
+fun encodeStepOrDone(v: StepOrDone?): StepOrDoneWire = when (v) {
+    null -> StepOrDoneWire(0, null)
+    is StepOrDone.Step -> StepOrDoneWire(1, v.value)
+    is StepOrDone.Done -> StepOrDoneWire(2, v.value)
+}
+
+fun decodeStepOrDone(arm: Int, s0: JsAny?): StepOrDone? = when (arm) {
+    0 -> null
+    1 -> StepOrDone.Step(s0!!.unsafeCast<Step<JsAny?>>())
+    2 -> StepOrDone.Done(s0!!.unsafeCast<Done<JsAny?>>())
+    else -> throw IllegalStateException("StepOrDone: arm $arm")
 }
 

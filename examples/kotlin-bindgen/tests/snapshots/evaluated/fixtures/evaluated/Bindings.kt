@@ -362,8 +362,8 @@ fun PartialScored.setLabel(value: String) {
     fixtures.evaluated.flat.PartialScored_set_label_str(this, value.toJsString())
 }
 
-fun D(): D {
-    val r0 = fixtures.evaluated.flat.D_new()
+fun D(a: A): D {
+    val r0 = fixtures.evaluated.flat.D_new_A(a)
     return r0!!.unsafeCast<D>()
 }
 
@@ -381,8 +381,8 @@ fun h(): tsgen.runtime.Future<PartialD> {
     return tsgen.runtime.Future<PartialD>(r0!!, { f -> val r1 = try { fixtures.evaluated.flat.get_PartialD(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.evaluated.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<PartialD>()) }, { f -> futureErrorErr(f) })
 }
 
-fun Options(): Options {
-    val r0 = fixtures.evaluated.flat.Options_new()
+fun Options(name: String, fixed: Boolean): Options {
+    val r0 = fixtures.evaluated.flat.Options_new_str_bool(name.toJsString(), (if (fixed) 1 else 0))
     return r0!!.unsafeCast<Options>()
 }
 
@@ -394,13 +394,13 @@ fun pick(y: OmitOptionsFixed, z: Strict) {
     try { fixtures.evaluated.flat.pick_OmitOptionsFixed_Strict(y, z) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Strict(): Strict {
-    val r0 = fixtures.evaluated.flat.Strict_new()
+fun Strict(name: String, size: Double, fixed: Boolean): Strict {
+    val r0 = fixtures.evaluated.flat.Strict_new_str_f64_bool(name.toJsString(), size, (if (fixed) 1 else 0))
     return r0!!.unsafeCast<Strict>()
 }
 
-fun I(): I {
-    val r0 = fixtures.evaluated.flat.I_new()
+fun I(p: List<PartialD>, inline: List<IInline>, q: A): I {
+    val r0 = fixtures.evaluated.flat.I_new_arr_PartialD_arr_IInline_A(p.toJsArray(), inline.toJsArray(), q)
     return r0!!.unsafeCast<I>()
 }
 
@@ -414,13 +414,13 @@ fun early(): A {
     return r0!!.unsafeCast<A>()
 }
 
-fun Late(): Late {
-    val r0 = fixtures.evaluated.flat.Late_new()
+fun Late(p: List<PartialD>, inline: List<LateInline>, q: A): Late {
+    val r0 = fixtures.evaluated.flat.Late_new_arr_PartialD_arr_LateInline_A(p.toJsArray(), inline.toJsArray(), q)
     return r0!!.unsafeCast<Late>()
 }
 
-fun <T : JsAny?> Box(): Box<T> {
-    val r0 = fixtures.evaluated.flat.Box_new()
+fun <T : JsAny?> Box(p: List<BoxP<out T>>, q: BoxQ<out T>): Box<T> {
+    val r0 = fixtures.evaluated.flat.Box_new_arr_BoxP_T_BoxQ_T(p.toJsArray(), q)
     return r0!!.unsafeCast<Box<T>>()
 }
 
@@ -434,8 +434,8 @@ fun keys(): POrQ {
     return POrQ.fromIndex(r0)
 }
 
-fun Scored(): Scored {
-    val r0 = fixtures.evaluated.flat.Scored_new()
+fun Scored(score: Double, label: String): Scored {
+    val r0 = fixtures.evaluated.flat.Scored_new_f64_str(score, label.toJsString())
     return r0!!.unsafeCast<Scored>()
 }
 
@@ -458,33 +458,33 @@ fun AiObjectDetectionOutputItem(): AiObjectDetectionOutputItem {
     return r0!!.unsafeCast<AiObjectDetectionOutputItem>()
 }
 
-fun OmitOptionsFixed(): OmitOptionsFixed {
-    val r0 = fixtures.evaluated.flat.OmitOptionsFixed_new()
+fun OmitOptionsFixed(name: String): OmitOptionsFixed {
+    val r0 = fixtures.evaluated.flat.OmitOptionsFixed_new_str(name.toJsString())
     return r0!!.unsafeCast<OmitOptionsFixed>()
 }
 
-fun IInline(): IInline {
-    val r0 = fixtures.evaluated.flat.IInline_new()
+fun IInline(x: String): IInline {
+    val r0 = fixtures.evaluated.flat.IInline_new_str(x.toJsString())
     return r0!!.unsafeCast<IInline>()
 }
 
-fun LateInline(): LateInline {
-    val r0 = fixtures.evaluated.flat.LateInline_new()
+fun LateInline(x: String): LateInline {
+    val r0 = fixtures.evaluated.flat.LateInline_new_str(x.toJsString())
     return r0!!.unsafeCast<LateInline>()
 }
 
-fun <T : JsAny?> BoxP(): BoxP<T> {
-    val r0 = fixtures.evaluated.flat.BoxP_new()
+fun <T : JsAny?> BoxP(v: T): BoxP<T> {
+    val r0 = fixtures.evaluated.flat.BoxP_new_T(v)
     return r0!!.unsafeCast<BoxP<T>>()
 }
 
-fun <T : JsAny?> BoxQ(): BoxQ<T> {
-    val r0 = fixtures.evaluated.flat.BoxQ_new()
+fun <T : JsAny?> BoxQ(w: T): BoxQ<T> {
+    val r0 = fixtures.evaluated.flat.BoxQ_new_T(w)
     return r0!!.unsafeCast<BoxQ<T>>()
 }
 
-fun BoxQ2(): BoxQ2 {
-    val r0 = fixtures.evaluated.flat.BoxQ2_new()
+fun BoxQ2(w: String): BoxQ2 {
+    val r0 = fixtures.evaluated.flat.BoxQ2_new_str(w.toJsString())
     return r0!!.unsafeCast<BoxQ2>()
 }
 

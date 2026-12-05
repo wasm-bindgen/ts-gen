@@ -3,9 +3,9 @@
 
 package fixtures.containers.flat
 
-/** tw:js/global Outer.Inner.Leaf.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Outer_Inner_Leaf_new(): JsAny?
+/** tw:js/global Outer.Inner.Leaf.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Outer_Inner_Leaf_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Outer.Inner.Leaf#get:id() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

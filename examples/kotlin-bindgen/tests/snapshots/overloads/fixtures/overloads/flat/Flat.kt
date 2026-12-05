@@ -115,9 +115,9 @@ external fun tupleRest_fn_arr_Any_f64_arr_Any(p0: JsAny?, p1: Int, p2: Double, p
 @JsFun("(p0, p1, p2, p3) => { throw new Error('ts-gen: unlinked import') }")
 external fun middle_str_f64_str(p0: JsAny?, p1: Int, p2: Double, p3: JsAny?)
 
-/** tw:js/global Point.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Point_new(): JsAny?
+/** tw:js/global Point.new(f64,f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Point_new_f64_f64(p0: Double, p1: Double): JsAny?
 
 /** tw:js/global Point#set:x(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -247,9 +247,9 @@ external fun StoreReader_get_size(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun StoreReader_set_size_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global StoreOptions.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun StoreOptions_new(): JsAny?
+/** tw:js/global StoreOptions.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun StoreOptions_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global StoreOptions#set:onlyIf(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -259,9 +259,9 @@ external fun StoreOptions_set_onlyIf_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun StoreOptions_get_onlyIf(p0: JsAny?): JsAny?
 
-/** tw:js/global StoreWriteOptions.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun StoreWriteOptions_new(): JsAny?
+/** tw:js/global StoreWriteOptions.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun StoreWriteOptions_new_f64(p0: Double): JsAny?
 
 /** tw:js/global StoreWriteOptions#set:ttl(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
