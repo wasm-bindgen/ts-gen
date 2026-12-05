@@ -1,4 +1,5 @@
-js_code	fixtures.with_std.flat.Entry_new	tw:js/global	Entry.new()
+js_code	fixtures.with_std.flat.Entry_new_Date_Map_Str_F64_Uint8Array_RegExp_WeakRef_Entry	tw:js/global	Entry.new(Date,Map<Str,F64>,Uint8Array,RegExp!,WeakRef<Entry>)
+js_code	fixtures.with_std.flat.Entry_new_Date_Map_Str_F64_u8_RegExp_WeakRef_Entry	tw:js/global	Entry.new(Date,Map<Str,F64>,u8[],RegExp!,WeakRef<Entry>)
 js_code	fixtures.with_std.flat.Entry_get_created	tw:js/global	Entry#get:created()
 js_code	fixtures.with_std.flat.Entry_get_tags	tw:js/global	Entry#get:tags()
 js_code	fixtures.with_std.flat.Entry_get_body	tw:js/global	Entry#get:body()

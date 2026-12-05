@@ -40,6 +40,7 @@ js_code	fixtures.enums.flat.Scale_set_maybe_0_1_2	tw:js/global	Scale#set:maybe((
 js_code	fixtures.enums.flat.Timer_set_span_minute_Str	tw:js/global	Timer#set:span("minute"|Str)
 js_code	fixtures.enums.flat.grade_0_1_2	tw:js/global	grade(0|1|2)
 js_code	fixtures.enums.flat.spanned_minute_Str	tw:js/global	spanned("minute"|Str)
+js_code	fixtures.enums.flat.Mix_new_soft_loud	tw:js/global	Mix.new("soft"|"loud")
 js_code	fixtures.enums.flat.Mix_new	tw:js/global	Mix.new()
 js_code	fixtures.enums.flat.Mix_get_tone	tw:js/global	Mix#get:tone()
 js_code	fixtures.enums.flat.Mix_set_tone_soft_loud	tw:js/global	Mix#set:tone("soft"|"loud")
@@ -133,10 +134,10 @@ js_code	fixtures.enums.flat.unbox_0_1_2	tw:unbox	0|1|2
 js_code	fixtures.enums.flat.box_0_1_2	tw:box	0|1|2
 js_code	fixtures.enums.flat.unbox_minute_Str	tw:unbox	"minute"|Str
 js_code	fixtures.enums.flat.box_minute_Str	tw:box	"minute"|Str
-js_code	fixtures.enums.flat.unbox_soft_loud_bool	tw:unbox	"soft"|"loud"|bool
-js_code	fixtures.enums.flat.box_soft_loud_bool	tw:box	"soft"|"loud"|bool
 js_code	fixtures.enums.flat.unbox_soft_loud	tw:unbox	"soft"|"loud"
 js_code	fixtures.enums.flat.box_soft_loud	tw:box	"soft"|"loud"
+js_code	fixtures.enums.flat.unbox_soft_loud_bool	tw:unbox	"soft"|"loud"|bool
+js_code	fixtures.enums.flat.box_soft_loud_bool	tw:box	"soft"|"loud"|bool
 js_code	fixtures.enums.flat.unbox_1_2	tw:unbox	1|2
 js_code	fixtures.enums.flat.box_1_2	tw:box	1|2
 js_code	fixtures.enums.flat.unbox_f64_bool	tw:unbox	f64|bool

@@ -3,9 +3,13 @@
 
 package fixtures.with_std.flat
 
-/** tw:js/global Entry.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Entry_new(): JsAny?
+/** tw:js/global Entry.new(Date,Map<Str,F64>,Uint8Array,RegExp!,WeakRef<Entry>) */
+@JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
+external fun Entry_new_Date_Map_Str_F64_Uint8Array_RegExp_WeakRef_Entry(p0: JsAny?, p1: JsAny?, p2: JsAny?, p3: JsAny?, p4: JsAny?): JsAny?
+
+/** tw:js/global Entry.new(Date,Map<Str,F64>,u8[],RegExp!,WeakRef<Entry>) */
+@JsFun("(p0, p1, p2, p3, p4) => { throw new Error('ts-gen: unlinked import') }")
+external fun Entry_new_Date_Map_Str_F64_u8_RegExp_WeakRef_Entry(p0: JsAny?, p1: JsAny?, p2: JsAny?, p3: JsAny?, p4: JsAny?): JsAny?
 
 /** tw:js/global Entry#get:created() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

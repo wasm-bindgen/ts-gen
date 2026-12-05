@@ -3,6 +3,8 @@
 
 package fixtures.object_constructors
 
+typealias Middle = Mid<out JsString>
+
 external interface Keep : JsAny
 
 var Keep.a: String
@@ -98,6 +100,17 @@ var Leaf.note: String
     }
     set(value) {
         fixtures.object_constructors.flat.Leaf_set_note_str(this, value.toJsString())
+    }
+
+external interface Twig : Mid<JsString>
+
+var Twig.tip: Boolean
+    get() {
+        val r0 = fixtures.object_constructors.flat.Twig_get_tip(this)
+        return (r0 != 0)
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Twig_set_tip_bool(this, (if (value) 1 else 0))
     }
 
 external interface Reader : JsAny
@@ -330,6 +343,76 @@ fun Either.setToWithEmail(value: Email) {
 
 fun Either.setToAll() {
     fixtures.object_constructors.flat.Either_set_toAll(this)
+}
+
+external interface Mixed : JsAny
+
+val Mixed.mode: BoolOrXOrY
+    get() {
+        val r0 = fixtures.object_constructors.flat.Mixed_get_mode(this)
+        val s1 = fixtures.object_constructors.flat.ret_i32()
+        return decodeBoolOrXOrY(r0, s1)!!
+    }
+
+fun Mixed.setMode(value: XOrY) {
+    fixtures.object_constructors.flat.Mixed_set_mode_x_y(this, value.index)
+}
+
+fun Mixed.setModeTrue() {
+    fixtures.object_constructors.flat.Mixed_set_modeTrue(this)
+}
+
+external interface Sized : JsAny
+
+val Sized.size: PxOrEmOrF64
+    get() {
+        val r0 = fixtures.object_constructors.flat.Sized_get_size(this)
+        val s1 = fixtures.object_constructors.flat.ret_f64()
+        return decodePxOrEmOrF64(r0, s1)!!
+    }
+
+fun Sized.setSize(value: Size) {
+    fixtures.object_constructors.flat.Sized_set_size_Size(this, value.index)
+}
+
+fun Sized.setSize(value: Double) {
+    fixtures.object_constructors.flat.Sized_set_size_f64(this, value)
+}
+
+external interface Bytes : JsAny
+
+var Bytes.bytes: Uint8Array
+    get() {
+        val r0 = fixtures.object_constructors.flat.Bytes_get_bytes(this)
+        return r0!!.unsafeCast<Uint8Array>()
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Bytes_set_bytes_Uint8Array(this, value)
+    }
+
+fun Bytes.setBytes(value: ByteArray) {
+    fixtures.object_constructors.flat.Bytes_set_bytes_u8(this, tsgen.runtime.typedArray("Uint8Array", value))
+}
+
+external interface Cleared : JsAny
+
+var Cleared.label: String?
+    get() {
+        val r0 = fixtures.object_constructors.flat.Cleared_get_label(this)
+        return r0?.unsafeCast<JsString>()?.toString()
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Cleared_set_label_str(this, value?.toJsString())
+    }
+
+val Cleared.cleared: JsAny?
+    get() {
+        val r0 = fixtures.object_constructors.flat.Cleared_get_cleared(this)
+        return r0
+    }
+
+fun Cleared.setCleared() {
+    fixtures.object_constructors.flat.Cleared_set_cleared(this)
 }
 
 external interface AlarmInvocationInfo : JsAny
@@ -613,23 +696,6 @@ var Header.content_type: String
         fixtures.object_constructors.flat.Header_set_content_type_str(this, value.toJsString())
     }
 
-external interface Mixed : JsAny
-
-val Mixed.mode: BoolOrXOrY
-    get() {
-        val r0 = fixtures.object_constructors.flat.Mixed_get_mode(this)
-        val s1 = fixtures.object_constructors.flat.ret_i32()
-        return decodeBoolOrXOrY(r0, s1)!!
-    }
-
-fun Mixed.setMode(value: XOrY) {
-    fixtures.object_constructors.flat.Mixed_set_mode_x_y(this, value.index)
-}
-
-fun Mixed.setModeTrue() {
-    fixtures.object_constructors.flat.Mixed_set_modeTrue(this)
-}
-
 external interface Open : JsAny
 
 var Open.name: String
@@ -650,19 +716,16 @@ fun Open.setAt(key: String, value: JsAny?) {
     fixtures.object_constructors.flat.Open_setAt_str_Any(this, key.toJsString(), value)
 }
 
-external interface Bytes : JsAny
+external interface Styled : JsAny
 
-var Bytes.bytes: Uint8Array
+val Styled.style: Address
     get() {
-        val r0 = fixtures.object_constructors.flat.Bytes_get_bytes(this)
-        return r0!!.unsafeCast<Uint8Array>()
-    }
-    set(value) {
-        fixtures.object_constructors.flat.Bytes_set_bytes_Uint8Array(this, value)
+        val r0 = fixtures.object_constructors.flat.Styled_get_style(this)
+        return r0!!.unsafeCast<Address>()
     }
 
-fun Bytes.setBytes(value: ByteArray) {
-    fixtures.object_constructors.flat.Bytes_set_bytes_u8(this, tsgen.runtime.typedArray("Uint8Array", value))
+fun Styled.setStyle(value: String) {
+    fixtures.object_constructors.flat.Styled_set_style_str(this, value.toJsString())
 }
 
 external interface Tagged : JsAny
@@ -713,9 +776,9 @@ fun CostCostTotal.setTotal(value: Double) {
 
 external interface Date : JsAny
 
-external interface ArrayBuffer : JsAny
-
 external interface Uint8Array : JsAny
+
+external interface ArrayBuffer : JsAny
 
 fun Keep(a: String, b: String?, d: String?): Keep {
     val r0 = fixtures.object_constructors.flat.Keep_new_str_str_str(a.toJsString(), b?.toJsString(), d?.toJsString())
@@ -740,6 +803,11 @@ fun <T : JsAny?> Mid(id: Double, value: T): Mid<T> {
 fun Leaf(id: Double, value: JsString, note: String): Leaf {
     val r0 = fixtures.object_constructors.flat.Leaf_new_f64_Str_str(id, value, note.toJsString())
     return r0!!.unsafeCast<Leaf>()
+}
+
+fun Twig(id: Double, value: JsString, tip: Boolean): Twig {
+    val r0 = fixtures.object_constructors.flat.Twig_new_f64_Str_bool(id, value, (if (tip) 1 else 0))
+    return r0!!.unsafeCast<Twig>()
 }
 
 fun Reader(size: Double): Reader {
@@ -827,6 +895,41 @@ fun Either(): Either {
     return r0!!.unsafeCast<Either>()
 }
 
+fun Mixed(mode: XOrY): Mixed {
+    val r0 = fixtures.object_constructors.flat.Mixed_new_x_y(mode.index)
+    return r0!!.unsafeCast<Mixed>()
+}
+
+fun Mixed(): Mixed {
+    val r0 = fixtures.object_constructors.flat.Mixed_new()
+    return r0!!.unsafeCast<Mixed>()
+}
+
+fun Sized(size: Size): Sized {
+    val r0 = fixtures.object_constructors.flat.Sized_new_Size(size.index)
+    return r0!!.unsafeCast<Sized>()
+}
+
+fun Sized(size: Double): Sized {
+    val r0 = fixtures.object_constructors.flat.Sized_new_f64(size)
+    return r0!!.unsafeCast<Sized>()
+}
+
+fun Bytes(bytes: Uint8Array): Bytes {
+    val r0 = fixtures.object_constructors.flat.Bytes_new_Uint8Array(bytes)
+    return r0!!.unsafeCast<Bytes>()
+}
+
+fun Bytes(bytes: ByteArray): Bytes {
+    val r0 = fixtures.object_constructors.flat.Bytes_new_u8(tsgen.runtime.typedArray("Uint8Array", bytes))
+    return r0!!.unsafeCast<Bytes>()
+}
+
+fun Cleared(label: String?): Cleared {
+    val r0 = fixtures.object_constructors.flat.Cleared_new_str(label?.toJsString())
+    return r0!!.unsafeCast<Cleared>()
+}
+
 fun AlarmInvocationInfo(isRetry: Boolean, retryCount: Double, scheduledTime: Double): AlarmInvocationInfo {
     val r0 = fixtures.object_constructors.flat.AlarmInvocationInfo_new_bool_f64_f64((if (isRetry) 1 else 0), retryCount, scheduledTime)
     return r0!!.unsafeCast<AlarmInvocationInfo>()
@@ -842,19 +945,14 @@ fun Header(): Header {
     return r0!!.unsafeCast<Header>()
 }
 
-fun Mixed(): Mixed {
-    val r0 = fixtures.object_constructors.flat.Mixed_new()
-    return r0!!.unsafeCast<Mixed>()
-}
-
 fun Open(): Open {
     val r0 = fixtures.object_constructors.flat.Open_new()
     return r0!!.unsafeCast<Open>()
 }
 
-fun Bytes(): Bytes {
-    val r0 = fixtures.object_constructors.flat.Bytes_new()
-    return r0!!.unsafeCast<Bytes>()
+fun Styled(): Styled {
+    val r0 = fixtures.object_constructors.flat.Styled_new()
+    return r0!!.unsafeCast<Styled>()
 }
 
 fun Tagged(): Tagged {
@@ -1014,6 +1112,43 @@ fun JsAny.toAddressOrEmailOrAll(): AddressOrEmailOrAll {
     return decodeAddressOrEmailOrAll(r1, s2)!!
 }
 
+/** `XOrY` as its box: its arm's JS value. */
+fun XOrY.toJs(): JsAny {
+    return fixtures.object_constructors.flat.box_x_y(this.index)!!
+}
+
+/** The `XOrY` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toXOrY(): XOrY {
+    val r0 = fixtures.object_constructors.flat.unbox_x_y(this)
+    return XOrY.fromIndex(r0)
+}
+
+/** `BoolOrXOrY` as its box: its arm's JS value. */
+fun BoolOrXOrY.toJs(): JsAny {
+    val w0 = encodeBoolOrXOrY(this)
+    return fixtures.object_constructors.flat.box_bool_x_y(w0.arm, w0.s0)!!
+}
+
+/** The `BoolOrXOrY` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toBoolOrXOrY(): BoolOrXOrY {
+    val r1 = fixtures.object_constructors.flat.unbox_bool_x_y(this)
+    val s2 = fixtures.object_constructors.flat.ret_i32()
+    return decodeBoolOrXOrY(r1, s2)!!
+}
+
+/** `PxOrEmOrF64` as its box: its arm's JS value. */
+fun PxOrEmOrF64.toJs(): JsAny {
+    val w0 = encodePxOrEmOrF64(this)
+    return fixtures.object_constructors.flat.box_Size_f64(w0.arm, w0.s0)!!
+}
+
+/** The `PxOrEmOrF64` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPxOrEmOrF64(): PxOrEmOrF64 {
+    val r1 = fixtures.object_constructors.flat.unbox_Size_f64(this)
+    val s2 = fixtures.object_constructors.flat.ret_f64()
+    return decodePxOrEmOrF64(r1, s2)!!
+}
+
 /** `AOrB` as its box: its arm's JS value. */
 fun AOrB.toJs(): JsAny {
     return fixtures.object_constructors.flat.box_a_b(this.index)!!
@@ -1080,30 +1215,6 @@ fun LowOrHigh.toJs(): JsAny {
 fun JsAny.toLowOrHigh(): LowOrHigh {
     val r0 = fixtures.object_constructors.flat.unbox_low_high(this)
     return LowOrHigh.fromIndex(r0)
-}
-
-/** `BoolOrXOrY` as its box: its arm's JS value. */
-fun BoolOrXOrY.toJs(): JsAny {
-    val w0 = encodeBoolOrXOrY(this)
-    return fixtures.object_constructors.flat.box_bool_x_y(w0.arm, w0.s0)!!
-}
-
-/** The `BoolOrXOrY` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBoolOrXOrY(): BoolOrXOrY {
-    val r1 = fixtures.object_constructors.flat.unbox_bool_x_y(this)
-    val s2 = fixtures.object_constructors.flat.ret_i32()
-    return decodeBoolOrXOrY(r1, s2)!!
-}
-
-/** `XOrY` as its box: its arm's JS value. */
-fun XOrY.toJs(): JsAny {
-    return fixtures.object_constructors.flat.box_x_y(this.index)!!
-}
-
-/** The `XOrY` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toXOrY(): XOrY {
-    val r0 = fixtures.object_constructors.flat.unbox_x_y(this)
-    return XOrY.fromIndex(r0)
 }
 
 enum class Size(val index: Int) {
@@ -1282,6 +1393,61 @@ fun decodeAddressOrEmailOrAll(arm: Int, s0: JsAny?): AddressOrEmailOrAll? = when
     else -> throw IllegalStateException("AddressOrEmailOrAll: arm $arm")
 }
 
+enum class XOrY(val index: Int) {
+    X(1),
+    Y(2);
+
+    companion object {
+        fun fromIndex(index: Int): XOrY = entries.first { it.index == index }
+    }
+}
+
+sealed interface BoolOrXOrY {
+    data class Bool(val value: Boolean) : BoolOrXOrY
+    data object X : BoolOrXOrY
+    data object Y : BoolOrXOrY
+}
+
+class BoolOrXOrYWire(val arm: Int, val s0: Int)
+
+fun encodeBoolOrXOrY(v: BoolOrXOrY?): BoolOrXOrYWire = when (v) {
+    null -> BoolOrXOrYWire(0, 0)
+    is BoolOrXOrY.Bool -> BoolOrXOrYWire(1, (if (v.value) 1 else 0))
+    BoolOrXOrY.X -> BoolOrXOrYWire(2, 0)
+    BoolOrXOrY.Y -> BoolOrXOrYWire(3, 0)
+}
+
+fun decodeBoolOrXOrY(arm: Int, s0: Int): BoolOrXOrY? = when (arm) {
+    0 -> null
+    1 -> BoolOrXOrY.Bool((s0 != 0))
+    2 -> BoolOrXOrY.X
+    3 -> BoolOrXOrY.Y
+    else -> throw IllegalStateException("BoolOrXOrY: arm $arm")
+}
+
+sealed interface PxOrEmOrF64 {
+    data object Px : PxOrEmOrF64
+    data object Em : PxOrEmOrF64
+    data class F64(val value: Double) : PxOrEmOrF64
+}
+
+class PxOrEmOrF64Wire(val arm: Int, val s0: Double)
+
+fun encodePxOrEmOrF64(v: PxOrEmOrF64?): PxOrEmOrF64Wire = when (v) {
+    null -> PxOrEmOrF64Wire(0, 0.0)
+    PxOrEmOrF64.Px -> PxOrEmOrF64Wire(1, 0.0)
+    PxOrEmOrF64.Em -> PxOrEmOrF64Wire(2, 0.0)
+    is PxOrEmOrF64.F64 -> PxOrEmOrF64Wire(3, v.value)
+}
+
+fun decodePxOrEmOrF64(arm: Int, s0: Double): PxOrEmOrF64? = when (arm) {
+    0 -> null
+    1 -> PxOrEmOrF64.Px
+    2 -> PxOrEmOrF64.Em
+    3 -> PxOrEmOrF64.F64(s0)
+    else -> throw IllegalStateException("PxOrEmOrF64: arm $arm")
+}
+
 enum class AOrB(val index: Int) {
     A(1),
     B(2);
@@ -1343,38 +1509,6 @@ enum class LowOrHigh(val index: Int) {
 
     companion object {
         fun fromIndex(index: Int): LowOrHigh = entries.first { it.index == index }
-    }
-}
-
-sealed interface BoolOrXOrY {
-    data class Bool(val value: Boolean) : BoolOrXOrY
-    data object X : BoolOrXOrY
-    data object Y : BoolOrXOrY
-}
-
-class BoolOrXOrYWire(val arm: Int, val s0: Int)
-
-fun encodeBoolOrXOrY(v: BoolOrXOrY?): BoolOrXOrYWire = when (v) {
-    null -> BoolOrXOrYWire(0, 0)
-    is BoolOrXOrY.Bool -> BoolOrXOrYWire(1, (if (v.value) 1 else 0))
-    BoolOrXOrY.X -> BoolOrXOrYWire(2, 0)
-    BoolOrXOrY.Y -> BoolOrXOrYWire(3, 0)
-}
-
-fun decodeBoolOrXOrY(arm: Int, s0: Int): BoolOrXOrY? = when (arm) {
-    0 -> null
-    1 -> BoolOrXOrY.Bool((s0 != 0))
-    2 -> BoolOrXOrY.X
-    3 -> BoolOrXOrY.Y
-    else -> throw IllegalStateException("BoolOrXOrY: arm $arm")
-}
-
-enum class XOrY(val index: Int) {
-    X(1),
-    Y(2);
-
-    companion object {
-        fun fromIndex(index: Int): XOrY = entries.first { it.index == index }
     }
 }
 

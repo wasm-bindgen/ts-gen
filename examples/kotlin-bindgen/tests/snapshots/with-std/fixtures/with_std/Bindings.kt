@@ -102,8 +102,13 @@ fun <T : JsAny?> FormDataIterator<T>.iterator(): FormDataIterator<T> {
 
 external interface WeakRef<T : JsAny?> : JsAny
 
-fun Entry(): Entry {
-    val r0 = fixtures.with_std.flat.Entry_new()
+fun Entry(created: fixtures.std.Date, tags: fixtures.std.Map<out JsString, out JsNumber>, body: fixtures.std.Uint8Array, pattern: fixtures.std.RegExp?, other: WeakRef<out Entry>): Entry {
+    val r0 = fixtures.with_std.flat.Entry_new_Date_Map_Str_F64_Uint8Array_RegExp_WeakRef_Entry(created, tags, body, pattern, other)
+    return r0!!.unsafeCast<Entry>()
+}
+
+fun Entry(created: fixtures.std.Date, tags: fixtures.std.Map<out JsString, out JsNumber>, body: ByteArray, pattern: fixtures.std.RegExp?, other: WeakRef<out Entry>): Entry {
+    val r0 = fixtures.with_std.flat.Entry_new_Date_Map_Str_F64_u8_RegExp_WeakRef_Entry(created, tags, tsgen.runtime.typedArray("Uint8Array", body), pattern, other)
     return r0!!.unsafeCast<Entry>()
 }
 

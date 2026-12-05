@@ -191,8 +191,13 @@ fun current(): Float32List {
     return decodeFloat32List(r0, s1)!!
 }
 
-fun Uniforms(): Uniforms {
-    val r0 = fixtures.sequences.flat.Uniforms_new()
+fun Uniforms(weights: Float32Array): Uniforms {
+    val r0 = fixtures.sequences.flat.Uniforms_new_Float32Array(weights)
+    return r0!!.unsafeCast<Uniforms>()
+}
+
+fun Uniforms(weights: FloatArray): Uniforms {
+    val r0 = fixtures.sequences.flat.Uniforms_new_f32(tsgen.runtime.typedArray("Float32Array", weights))
     return r0!!.unsafeCast<Uniforms>()
 }
 

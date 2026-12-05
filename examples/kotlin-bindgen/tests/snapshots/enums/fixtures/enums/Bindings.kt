@@ -337,6 +337,11 @@ fun spanned(s: MinuteOrStr): MinuteOrStr {
 
 fun spanned(s: JsString): MinuteOrStr = spanned(MinuteOrStr.Other(s))
 
+fun Mix(tone: SoftOrLoud): Mix {
+    val r0 = fixtures.enums.flat.Mix_new_soft_loud(tone.index)
+    return r0!!.unsafeCast<Mix>()
+}
+
 fun Mix(): Mix {
     val r0 = fixtures.enums.flat.Mix_new()
     return r0!!.unsafeCast<Mix>()
@@ -773,6 +778,17 @@ fun JsAny.toMinuteOrStr(): MinuteOrStr {
     return decodeMinuteOrStr(r1, s2)!!
 }
 
+/** `SoftOrLoud` as its box: its arm's JS value. */
+fun SoftOrLoud.toJs(): JsAny {
+    return fixtures.enums.flat.box_soft_loud(this.index)!!
+}
+
+/** The `SoftOrLoud` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSoftOrLoud(): SoftOrLoud {
+    val r0 = fixtures.enums.flat.unbox_soft_loud(this)
+    return SoftOrLoud.fromIndex(r0)
+}
+
 /** `SoftOrLoudOrBool` as its box: its arm's JS value. */
 fun SoftOrLoudOrBool.toJs(): JsAny {
     val w0 = encodeSoftOrLoudOrBool(this)
@@ -784,17 +800,6 @@ fun JsAny.toSoftOrLoudOrBool(): SoftOrLoudOrBool {
     val r1 = fixtures.enums.flat.unbox_soft_loud_bool(this)
     val s2 = fixtures.enums.flat.ret_i32()
     return decodeSoftOrLoudOrBool(r1, s2)!!
-}
-
-/** `SoftOrLoud` as its box: its arm's JS value. */
-fun SoftOrLoud.toJs(): JsAny {
-    return fixtures.enums.flat.box_soft_loud(this.index)!!
-}
-
-/** The `SoftOrLoud` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSoftOrLoud(): SoftOrLoud {
-    val r0 = fixtures.enums.flat.unbox_soft_loud(this)
-    return SoftOrLoud.fromIndex(r0)
 }
 
 /** `V1OrV2` as its box: its arm's JS value. */
@@ -1403,6 +1408,15 @@ fun decodeMinuteOrStr(arm: Int, s0: JsAny?): MinuteOrStr? = when (arm) {
     else -> throw IllegalStateException("MinuteOrStr: arm $arm")
 }
 
+enum class SoftOrLoud(val index: Int) {
+    Soft(1),
+    Loud(2);
+
+    companion object {
+        fun fromIndex(index: Int): SoftOrLoud = entries.first { it.index == index }
+    }
+}
+
 sealed interface SoftOrLoudOrBool {
     data object Soft : SoftOrLoudOrBool
     data object Loud : SoftOrLoudOrBool
@@ -1424,15 +1438,6 @@ fun decodeSoftOrLoudOrBool(arm: Int, s0: Int): SoftOrLoudOrBool? = when (arm) {
     2 -> SoftOrLoudOrBool.Loud
     3 -> SoftOrLoudOrBool.Bool((s0 != 0))
     else -> throw IllegalStateException("SoftOrLoudOrBool: arm $arm")
-}
-
-enum class SoftOrLoud(val index: Int) {
-    Soft(1),
-    Loud(2);
-
-    companion object {
-        fun fromIndex(index: Int): SoftOrLoud = entries.first { it.index == index }
-    }
 }
 
 value class V1OrV2(val value: Int) {

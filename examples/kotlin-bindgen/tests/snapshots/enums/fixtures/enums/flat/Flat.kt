@@ -171,6 +171,10 @@ external fun grade_0_1_2(p0: Int): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun spanned_minute_Str(p0: Int, p1: JsAny?): Int
 
+/** tw:js/global Mix.new("soft"|"loud") */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Mix_new_soft_loud(p0: Int): JsAny?
+
 /** tw:js/global Mix.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Mix_new(): JsAny?
@@ -543,14 +547,6 @@ external fun unbox_minute_Str(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_minute_Str(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox "soft"|"loud"|bool */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_soft_loud_bool(p0: JsAny?): Int
-
-/** tw:box "soft"|"loud"|bool */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_soft_loud_bool(p0: Int, p1: Int): JsAny?
-
 /** tw:unbox "soft"|"loud" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_soft_loud(p0: JsAny?): Int
@@ -558,6 +554,14 @@ external fun unbox_soft_loud(p0: JsAny?): Int
 /** tw:box "soft"|"loud" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_soft_loud(p0: Int): JsAny?
+
+/** tw:unbox "soft"|"loud"|bool */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_soft_loud_bool(p0: JsAny?): Int
+
+/** tw:box "soft"|"loud"|bool */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_soft_loud_bool(p0: Int, p1: Int): JsAny?
 
 /** tw:unbox 1|2 */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

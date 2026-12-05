@@ -145,9 +145,13 @@ external fun label_str(p0: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun current(): Int
 
-/** tw:js/global Uniforms.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Uniforms_new(): JsAny?
+/** tw:js/global Uniforms.new(Float32Array) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_new_Float32Array(p0: JsAny?): JsAny?
+
+/** tw:js/global Uniforms.new(f32[]) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Uniforms_new_f32(p0: JsAny?): JsAny?
 
 /** tw:js/global Uniforms#get:weights() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
