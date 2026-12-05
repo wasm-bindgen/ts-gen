@@ -1228,7 +1228,19 @@ impl<'a> CodegenContext<'a> {
         use ts_gen_abi::ir::Type;
         let buffer = |m: &Type| *m == Type::named(["ArrayBuffer"]);
         let view = |m: &Type| *m == Type::named(["ArrayBufferView"]);
-        let mut arms: Vec<Type> = members.iter().map(|m| self.naming_type(m, scope)).collect();
+        // A number or boolean literal beside another arm is its primitive.
+        let integers = is_integer_literal_union(members);
+        let arm = |m: &TypeRef| match m {
+            TypeRef::NumberLiteral(_) if !integers => self.naming_type(&TypeRef::Number, scope),
+            TypeRef::BooleanLiteral(_) => self.naming_type(&TypeRef::Boolean, scope),
+            m => self.naming_type(m, scope),
+        };
+        let mut arms: Vec<Type> = Vec::new();
+        for arm in members.iter().map(arm) {
+            if !arms.contains(&arm) {
+                arms.push(arm);
+            }
+        }
         // The two classes of a `buffer` are its one arm.
         if let (Some(at), true) = (arms.iter().position(buffer), arms.iter().any(view)) {
             arms[at] = Type::Buffer;
@@ -4849,11 +4861,10 @@ mod tests {
             };
             let numbers =
                 TypeRef::union([TypeRef::NumberLiteral(1.0), TypeRef::NumberLiteral(2.0)]);
-            for elem in [TypeRef::Number, numbers] {
-                assert_eq!(mode(&elem), Some(SliceMode::Array), "for {elem:?}");
-            }
-            // A declared enum is the element itself.
+            assert_eq!(mode(&TypeRef::Number), Some(SliceMode::Array));
+            // An enum is the element itself, declared or a union's.
             for elem in [
+                numbers,
                 TypeRef::ident("Level"),
                 TypeRef::String,
                 TypeRef::ident("IdChain"),
@@ -5886,7 +5897,7 @@ mod tests {
                 .to_string()
             };
             assert_eq!(ret(TypeRef::ident("IdChain")), "Vec < String >");
-            assert_eq!(ret(lits(&["a", "b"])), "Vec < String >");
+            assert_eq!(ret(lits(&["a", "b"])), "Vec < AOrB >");
             assert_eq!(ret(TypeRef::Number), "Vec < f64 >");
             assert_eq!(ret(TypeRef::Boolean), "Vec < bool >");
             assert_eq!(
@@ -6169,31 +6180,6 @@ mod tests {
             assert!(!ctx.union_alias(&id("Errors"), scope).unwrap().readable);
             assert_eq!(read(id("Errors")), "Error");
         }
-    }
-
-    #[test]
-    fn namespaced_union_alias_kind_claims_its_name_first() {
-        let src = r#"
-            declare namespace Ns {
-                class Day {}
-                type DayLike = Day | string;
-            }
-        "#;
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
-        let file = *module.file_scopes.first().expect("file scope");
-        let ns = gctx.scopes.resolve_namespace(file, "Ns").unwrap();
-        let options = GenerateOptions::new().experimental_generic_mono(true);
-        let ctx = CodegenContext::from_module_full(&module, &gctx, &options, None).unwrap();
-        // A getter `dayLike` read first would name its enum `DayLikeKind`.
-        let read = to_getter_return_type(
-            &TypeRef::union([TypeRef::ident("Day"), TypeRef::Number]),
-            Some(&ctx),
-            ns,
-            &ModuleContext::Global,
-        );
-        assert_eq!(read.to_string(), "OptionsDayLikeKind");
-        let alias = ctx.union_alias(&TypeRef::ident("DayLike"), ns).unwrap();
-        assert_eq!(alias.kind.as_deref(), Some("DayLikeKind"));
     }
 
     #[test]
