@@ -60,7 +60,6 @@ enum Pending<'a> {
     Class(&'a abi::Class),
     Alias(&'a abi::Alias),
     Enum(&'a abi::Enum),
-    Union(&'a abi::Enum),
     /// Each with the place of its class, which its types are written in.
     Constructs(Vec<(&'a abi::Class, &'a abi::Member, Place)>),
     Function(Vec<&'a abi::Member>),
@@ -93,10 +92,6 @@ struct Builder<'a> {
     /// Names bound in a module for declarations of another, as an import
     /// binds them.
     imports: std::cell::RefCell<Vec<(ScopeId, String, TypeId)>>,
-    /// The enums with payloads to declare, as a union alias is: those a
-    /// parameter takes whole. Which of the IR's enums the producer invented
-    /// is not in the IR.
-    unions: HashSet<Location>,
     /// Each `module` block's place and export list.
     modules: Vec<(Place, Option<&'a [abi::ExportName]>)>,
     /// The construct signatures of a variable another place declares.
@@ -128,13 +123,9 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         renamed: HashSet::new(),
         file,
         imports: Default::default(),
-        unions: HashSet::new(),
         modules: Vec::new(),
         foreign: Vec::new(),
     };
-    let mut taken = HashSet::new();
-    taken_whole(&ir.items, &Context::default(), &b.symbols, &mut taken);
-    b.unions = taken;
     let globals = Place {
         module: None,
         ns: Vec::new(),
@@ -187,58 +178,6 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         module,
         gctx: b.gctx,
         locations: b.locations,
-    }
-}
-
-/// The enums a parameter takes whole, rather than per arm.
-fn taken_whole<'a>(
-    items: &'a [abi::Decl],
-    cx: &Context<'a>,
-    symbols: &Symbols<'_>,
-    out: &mut HashSet<Location>,
-) {
-    for d in items {
-        match d {
-            abi::Decl::Class(c) => {
-                let cx = cx.with_class(c);
-                for m in &c.members {
-                    taken_by(m, &cx, symbols, out);
-                }
-            }
-            abi::Decl::Member(m) => taken_by(m, cx, symbols, out),
-            abi::Decl::Namespace(n) => {
-                let mut inner = cx.clone();
-                inner.namespace.push(&n.name);
-                taken_whole(&n.items, &inner, symbols, out);
-            }
-            abi::Decl::Module(m) => {
-                let inner = Context {
-                    module: Some(&m.spec),
-                    ..Context::default()
-                };
-                taken_whole(&m.items, &inner, symbols, out);
-            }
-            _ => {}
-        }
-    }
-}
-
-fn taken_by<'a>(
-    m: &'a abi::Member,
-    cx: &Context<'a>,
-    symbols: &Symbols<'_>,
-    out: &mut HashSet<Location>,
-) {
-    let cx = cx.with_tparams(&m.tparams);
-    for p in m.params.iter().filter(|p| !p.union) {
-        p.ty.walk(&mut |t| {
-            let abi::Type::Named(r) = t else {
-                return;
-            };
-            if let Some(Target::Decl(loc, TypeDecl::Enum(_))) = symbols.resolve(&r.path, &cx) {
-                out.insert(loc.clone());
-            }
-        });
     }
 }
 
@@ -443,18 +382,14 @@ impl<'a> Builder<'a> {
                         out.extend(self.namespace(space, &[], &e.members, place, exports));
                     }
                     let loc = place.loc(&e.name);
-                    let unit = self.unit(&loc, e);
-                    if !unit && !self.unions.contains(&loc) {
+                    // One with payloads is read as the union of its arms.
+                    if !self.unit(&loc, e) {
                         continue;
                     }
                     let name = js_name_of(&e.meta, &e.name);
                     let id = self.placeholder(name, place, &e.meta.doc);
                     self.bind(place, name, id, exports);
-                    let pending = match unit {
-                        true => Pending::Enum(e),
-                        false => Pending::Union(e),
-                    };
-                    self.slot(id, place, &e.name, place.scope, pending);
+                    self.slot(id, place, &e.name, place.scope, Pending::Enum(e));
                     out.push(id);
                 }
                 abi::Decl::Namespace(n) => {
@@ -780,16 +715,6 @@ impl<'a> Builder<'a> {
                 Pending::Enum(e) => {
                     let e = *e;
                     self.unit_enum(e, &place)
-                }
-                Pending::Union(e) => {
-                    let e = *e;
-                    TypeKind::TypeAlias(pm::TypeAliasDecl {
-                        name: js_name_of(&e.meta, &e.name).to_string(),
-                        type_params: Vec::new(),
-                        target: self.arms(&place.loc(&e.name), None, e, body),
-                        from_module: None,
-                        body_scope: body,
-                    })
                 }
                 Pending::Constructs(cs) => {
                     let cs = cs.clone();
