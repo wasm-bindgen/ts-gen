@@ -1484,9 +1484,11 @@ class Gen(
             }
             else -> {
                 out.append("sealed interface $name {\n")
+                // An arm of the type's own name hides it in its body.
+                val base = if (l.arms.any { q(sanitize(it.name)) == name }) "$pkg.$name" else name
                 for (a in l.arms) {
                     val an = q(sanitize(a.name))
-                    if (a.payload.isEmpty()) out.append("    data object $an : $name\n")
+                    if (a.payload.isEmpty()) out.append("    data object $an : $base\n")
                     else {
                         qual = "$pkg."
                         val to = givenArm(a)
@@ -1501,7 +1503,7 @@ class Gen(
                         } finally {
                             qual = ""
                         }
-                        out.append("    data class $an(${fields.joinToString()}) : $name\n")
+                        out.append("    data class $an(${fields.joinToString()}) : $base\n")
                     }
                 }
                 out.append("}\n\n")
