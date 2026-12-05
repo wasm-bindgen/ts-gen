@@ -3801,8 +3801,17 @@ fn has_mono_js_string_return_impl(
             has_mono_js_string_return_impl(&inner, ctx, s, visited)
         }
         t => local_generic_args(t, ctx, peeled_scope).is_some_and(|args| {
+            // Literals instantiating a parameter are their enum, which the
+            // IR's reading of them names.
+            let literals = |arg: &TypeRef| {
+                let read = resolve_union_aliases(arg, Some(ctx), peeled_scope);
+                let literal = |m: &TypeRef| matches!(m, TypeRef::StringLiteral(_));
+                ctx.ir.is_some()
+                    && matches!(&read, TypeRef::Union(u) if u.members().iter().all(literal))
+            };
             args.iter().any(|arg| {
-                has_mono_js_string_return_impl(arg, ctx, peeled_scope, &mut visited.clone())
+                !literals(arg)
+                    && has_mono_js_string_return_impl(arg, ctx, peeled_scope, &mut visited.clone())
             })
         }),
     }

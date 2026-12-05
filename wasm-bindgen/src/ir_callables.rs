@@ -973,12 +973,17 @@ mod tests {
         let src = r#"
             type M = "a" | "b";
             interface B<T> { v: T }
-            interface X { f(b: B<"c" | "d">): void; h(b: B<M | "e">): void }
+            interface X { f(b: B<"c" | "d">): void; h(b: B<M | "e">): void; g(): B<"c" | "d"> }
         "#;
         let mono = bound_mono(src);
-        for stated in ["b: &B<COrD>", "b: &B<AOrBOrE>"] {
+        for stated in [
+            "b: &B<COrD>",
+            "b: &B<AOrBOrE>",
+            "-> Result<B<COrD>, JsValue>",
+        ] {
             assert!(mono.contains(stated), "{stated}\n{mono}");
         }
+        assert!(!mono.contains("fn g_js_string"), "{mono}");
         let default = bound(src);
         assert_eq!(default.matches("b: &B<JsString>").count(), 4, "{default}");
     }
