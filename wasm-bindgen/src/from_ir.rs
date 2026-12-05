@@ -1,8 +1,7 @@
 //! Rust bindings from the ts-gen IR (`IR.md`).
 //!
-//! The IR the producer lowers is the generator's input. Declaration kinds
-//! move over one at a time: a kind handled here is emitted from its IR
-//! declaration, and every other kind still reads the parse.
+//! The IR the producer lowers is the generator's only input: each
+//! declaration is emitted from its IR declaration.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
