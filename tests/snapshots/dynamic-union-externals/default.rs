@@ -6,8 +6,6 @@ use ::web_sys::Worker;
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-use JsValue as Widget;
 #[wasm_bindgen(module = "dynamic-union-externals")]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -21,6 +19,12 @@ extern "C" {
     pub fn widget(this: &Foo) -> WidgetOrF64;
     #[wasm_bindgen(method, catch, js_name = "widget")]
     pub fn try_widget(this: &Foo) -> Result<WidgetOrF64, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Widget;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

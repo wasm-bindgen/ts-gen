@@ -18,16 +18,6 @@ use ::web_sys::WritableStream;
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-use JsValue as DurableObjectState;
-#[allow(dead_code)]
-use JsValue as Navigator;
-#[allow(dead_code)]
-use JsValue as RequestInfo;
-#[allow(dead_code)]
-use JsValue as RequestInit;
-#[allow(dead_code)]
-use JsValue as ServiceWorkerGlobalScope;
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -578,6 +568,36 @@ pub mod cloudflare {
             }
         }
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type DurableObjectState;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type RequestInfo;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type RequestInit;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Navigator;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ServiceWorkerGlobalScope;
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
