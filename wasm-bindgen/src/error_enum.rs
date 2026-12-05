@@ -482,7 +482,7 @@ mod tests {
             gctx.external_map.add_mapping(mapping);
         }
         let options = GenerateOptions::new().error_enum("JsException");
-        let surface = Surface::build(&module, &gctx, &options);
+        let surface = Surface::whole(&module, &gctx);
         let ctx =
             CodegenContext::from_module_full(&module, &gctx, &options, Some(&surface)).unwrap();
         let names = collect_throws_names(&module.types, &surface);

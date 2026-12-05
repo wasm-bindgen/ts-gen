@@ -427,17 +427,10 @@ fn generate_tokens(
         ..Default::default()
     };
     let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
-    // The IR's globals are one root, which any input file names.
-    let mut options = options.clone();
-    let globals = |spec| match spec {
-        ExportSpec::File(_) => ExportSpec::File(model::GLOBALS.into()),
-        spec => spec,
-    };
-    options.exports = options.exports.into_iter().map(globals).collect();
     let externals =
         |map: &mut ts_gen_model::external_map::ExternalMap| *map = gctx.external_map.clone();
     let lib_name = module.lib_name.as_deref();
-    let (tokens, mut diagnostics) = tokens_from_ir(lowered.ir, lib_name, externals, &options)?;
+    let (tokens, mut diagnostics) = tokens_from_ir(lowered.ir, lib_name, externals, options)?;
     // The producer's warnings of what it left out, printed here only while
     // this entry lowers.
     let mut said = HashSet::new();
@@ -470,18 +463,9 @@ fn tokens_from_ir(
     let ir = model::erased(&keyed, &[std_ir()]);
     let mut model = model::build(&ir, &[std_ir()], lib_name);
     externals(&mut model.gctx.external_map);
-    let ir = from_ir::IrDecls::new(ir, model.locations);
-    tokens_from(&model.module, &model.gctx, ir, keyed, options)
-}
-
-fn tokens_from(
-    module: &Module,
-    gctx: &ts_gen_model::context::GlobalContext,
-    mut ir: from_ir::IrDecls,
-    keyed: ts_gen_abi::ir::Ir,
-    options: &GenerateOptions,
-) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
-    let surface = surface::Surface::build(module, gctx, options);
+    let (module, gctx) = (&model.module, &model.gctx);
+    let surface = surface::Surface::build(&model, &ir, options);
+    let mut ir = from_ir::IrDecls::new(ir, model.locations.clone());
     let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
     if options.experimental_generic_mono {
         ir.monomorphize();
@@ -555,8 +539,8 @@ fn tokens_from(
     });
 
     for name in &surface.missing {
-        cgctx.error(format!(
-            "`--export {name}`: no declaration named `{name}` in the input files"
+        cgctx.warn(format!(
+            "`--export {name}`: no module or declaration named `{name}` in the input files"
         ));
     }
 
@@ -1273,6 +1257,11 @@ impl<'d> ModTree<'d> {
                     path.push(name.clone());
                     let members = self.children[name].generate(path, cgctx);
                     path.pop();
+                    // One whose declarations all bind elsewhere: an alias
+                    // read as its type.
+                    if members.iter().all(TokenStream::is_empty) {
+                        continue;
+                    }
                     let ident = typemap::make_ident(name);
                     // Members name `js_sys` types, globals and the file's
                     // external aliases bare, exactly like top-level items.

@@ -1,22 +1,21 @@
 //! The output surface: what the generated bindings expose.
 //!
-//! It is built by iterating export maps, never by asking whether a
-//! declaration is exported. The roots are the selected files' globals and
-//! the selected modules; each export of a root (public name → local
-//! binding → declaration) is emitted under its public name. A declaration
-//! a signature reaches but no root exports is emitted as a type only, so
-//! every reference in the output has a declaration to name.
-//!
-//! A declaration root (`--export Request`) selects one export of every
-//! root, so a consumer can take part of a single large file.
+//! What is emitted is what the roots hold in the IR ([`surface`]): its
+//! globals, the selected modules and the selected declarations
+//! (`--export Request`), each whole, and as a type every declaration their
+//! signatures reach, so every reference in the output has a declaration to
+//! name. A declaration is emitted under the names its module exports it by.
 
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
-use ts_gen_model::context::{GlobalContext, TypeId};
-use ts_gen_model::ir::{Member, Module, ModuleContext, Root, TypeDeclaration, TypeKind, TypeRef};
-use ts_gen_model::scope::{Binding, ScopeId};
+use ts_gen_abi::ir as abi;
+use ts_gen_abi::resolve::Location;
+use ts_gen_abi::surface::{self, Held, Root};
+use ts_gen_model::context::TypeId;
+use ts_gen_model::ir::{Member, TypeDeclaration, TypeKind, TypeRef};
 
+use super::model::Model;
 use super::{ExportSpec, GenerateOptions};
 
 /// The declarations emitted, by id, each in the forms it is emitted in: a
@@ -26,58 +25,86 @@ pub struct Surface<'d> {
     names: HashMap<TypeId, Vec<String>>,
     mod_names: HashMap<TypeId, String>,
     type_names: HashMap<TypeId, String>,
-    /// Declaration roots no root exports.
+    /// The `--export` roots that name nothing in the IR.
     pub missing: Vec<String>,
 }
 
 impl<'d> Surface<'d> {
-    /// Select the roots from `options` and build their surface. No
-    /// selection means every input file's globals.
-    pub fn build(module: &Module, gctx: &'d GlobalContext, options: &GenerateOptions) -> Self {
-        let externalised = super::typemap::externalised_modules(module, gctx);
+    /// The surface `options` selects of `model`, built from `ir`. No
+    /// selection means the IR's globals.
+    pub fn build(model: &'d Model, ir: &abi::Ir, options: &GenerateOptions) -> Self {
+        let gctx = &model.gctx;
+        let externalised = super::typemap::externalised_modules(&model.module, gctx);
+        let root = |spec: &ExportSpec| match spec {
+            ExportSpec::File(_) => Some(Root::Global),
+            ExportSpec::Module(m) => (!externalised.contains(m)).then(|| Root::Module(m.clone())),
+            ExportSpec::Decl(path) => Some(Root::Decl(abi::Path::new(path.split('.')))),
+        };
+        let mut roots: Vec<Root> = options.exports.iter().filter_map(root).collect();
+        if options.exports.is_empty() {
+            roots.push(Root::Global);
+        }
+        // Reach stops at a module `--external` maps, as at a lib.
+        let mut ir = Cow::Borrowed(ir);
+        if !externalised.is_empty() {
+            let mapped =
+                |d: &abi::Decl| matches!(d, abi::Decl::Module(m) if externalised.contains(&m.spec));
+            ir.to_mut().items.retain(|d| !mapped(d));
+        }
+        let held = surface::surface(&ir, &[super::std_ir()], &roots);
         let mut builder = Builder {
-            gctx,
-            module,
-            externalised: &externalised,
-            universe: HashSet::new(),
+            model,
+            ir: &ir,
+            held: &held,
             parents: HashMap::new(),
             items: HashMap::new(),
             names: HashMap::new(),
-            queue: Vec::new(),
         };
-        builder.index(&module.types, None);
-        let all = options.exports.is_empty();
-        for (path, root) in &module.file_roots {
-            if all || options.exports.contains(&ExportSpec::File(path.clone())) {
-                builder.root(*root);
-            }
+        for &id in &model.module.types {
+            builder.emit(id, None);
         }
-        for (specifier, root) in &module.module_roots {
-            if !externalised.contains(specifier)
-                && options
-                    .exports
-                    .contains(&ExportSpec::Module(specifier.clone()))
-            {
-                builder.root(*root);
-            }
-        }
-        let mut missing = Vec::new();
-        for spec in &options.exports {
-            if let ExportSpec::Decl(path) = spec {
-                if !builder.select(path) {
-                    missing.push(path.clone());
-                }
-            }
-        }
-        builder.close();
         let mod_names = builder.name_namespaces();
         let type_names = builder.name_types();
+        let mut missing: Vec<String> = held
+            .missing()
+            .iter()
+            .map(|root| match root {
+                Root::Module(spec) => spec.clone(),
+                Root::Decl(path) => path.segments.join("."),
+                Root::Ir | Root::Global => unreachable!("holds whatever the IR has"),
+            })
+            .collect();
+        missing.sort();
         Surface {
             items: builder.items,
             names: builder.names,
             mod_names,
             type_names,
             missing,
+        }
+    }
+
+    /// Every declaration of a parsed `module`, as declared.
+    #[cfg(test)]
+    pub fn whole(
+        module: &ts_gen_model::ir::Module,
+        gctx: &'d ts_gen_model::context::GlobalContext,
+    ) -> Self {
+        let mut items = HashMap::new();
+        let mut ids = module.types.clone();
+        while let Some(id) = ids.pop() {
+            let decl = gctx.get_type(id);
+            if let TypeKind::Namespace(ns) = &decl.kind {
+                ids.extend(&ns.declarations);
+            }
+            items.insert(id, vec![Cow::Borrowed(decl)]);
+        }
+        Surface {
+            items,
+            names: HashMap::new(),
+            mod_names: HashMap::new(),
+            type_names: HashMap::new(),
+            missing: Vec::new(),
         }
     }
 
@@ -99,10 +126,10 @@ impl<'d> Surface<'d> {
         self.items.get(&id).map_or(&[], Vec::as_slice)
     }
 
-    /// The public names a type is exported under, in export order; empty
-    /// for a value, which has a form per name instead, and for a type only
-    /// a signature reaches. A namespace's are those its own container
-    /// exports it under, whether or not that container is a root.
+    /// The public names a type or namespace is exported under, `default`
+    /// last: those its module's export list gives a top-level declaration
+    /// of a block, whether or not the module is a root, and its own
+    /// anywhere else. Empty for a value, which has a form per name instead.
     pub fn names(&self, id: TypeId) -> &[String] {
         self.names.get(&id).map_or(&[], Vec::as_slice)
     }
@@ -141,379 +168,133 @@ impl<'d> Surface<'d> {
 }
 
 struct Builder<'a, 'd> {
-    gctx: &'d GlobalContext,
-    module: &'a Module,
-    externalised: &'a HashSet<String>,
-    /// The input declarations, namespace members included: nothing else is
-    /// emitted.
-    universe: HashSet<TypeId>,
-    /// Each namespace member's namespace.
+    model: &'d Model,
+    ir: &'a abi::Ir,
+    held: &'a surface::Surface,
+    /// Each emitted namespace member's namespace.
     parents: HashMap<TypeId, TypeId>,
     items: HashMap<TypeId, Vec<Cow<'d, TypeDeclaration>>>,
     names: HashMap<TypeId, Vec<String>>,
-    /// Emitted declarations whose signatures are still to be followed.
-    queue: Vec<TypeId>,
 }
 
 impl<'d> Builder<'_, 'd> {
-    fn index(&mut self, ids: &[TypeId], parent: Option<TypeId>) {
-        for &id in ids {
-            self.universe.insert(id);
-            if let Some(parent) = parent {
-                self.parents.insert(id, parent);
-            }
-            if let TypeKind::Namespace(ns) = &self.gctx.get_type(id).kind {
-                self.index(&ns.declarations, Some(id));
-            }
-        }
-    }
-
-    fn emittable(&self, id: TypeId) -> bool {
-        self.universe.contains(&id)
-            && self
-                .gctx
-                .get_type(id)
-                .module_context
-                .specifier()
-                .is_none_or(|m| !self.externalised.contains(m))
-    }
-
-    /// Emit every export of `root` under its public name. The declarations
-    /// an export refers to are those binding its local name; a binding from
-    /// outside the block, such as an import, is re-exported through the
-    /// alias the export declares.
-    fn root(&mut self, root: Root) {
-        let gctx = self.gctx;
-        let mut entries: Vec<_> = gctx.exports.bindings(root.exports).collect();
-        // A default export takes the local's Rust name only when no named
-        // export of the same declaration does.
-        entries.sort_by_key(|&(public, _, _)| public == "default");
-        for (public, local, bindings) in entries {
-            // A generic alias every use instantiates is named by none of
-            // them; a signature that still names it reaches it, and
-            // `--export` can select it.
-            let ids = gctx.declarations(bound_in(root, bindings), local);
-            if !ids.is_empty() && ids.iter().all(|&id| gctx.is_type_level_only(id)) {
-                continue;
-            }
-            self.entry(root, public, local, bindings);
-        }
-    }
-
-    /// Emit the export `public` of `root`, bound to `local` in `bindings`.
-    fn entry(&mut self, root: Root, public: &str, local: &str, bindings: ScopeId) {
-        let gctx = self.gctx;
-        let bindings = bound_in(root, bindings);
-        let ids = gctx.declarations(bindings, local);
-        if ids.is_empty() {
-            let target = TypeRef::ident(local.to_string());
-            for &id in gctx.declarations(bindings, public) {
-                if matches!(&gctx.get_type(id).kind, TypeKind::TypeAlias(a) if a.target == target) {
-                    self.export(id, public, public);
+    /// Emit `id`, a member of the namespace `parent`, in the forms the
+    /// surface holds it in. Returns whether it holds any.
+    fn emit(&mut self, id: TypeId, parent: Option<TypeId>) -> bool {
+        let gctx = &self.model.gctx;
+        let decl = gctx.get_type(id);
+        let forms = match &decl.kind {
+            // A namespace is the path to what it holds.
+            TypeKind::Namespace(ns) => {
+                let held = ns.declarations.iter().filter(|&&m| self.emit(m, Some(id)));
+                if held.count() == 0 {
+                    return false;
                 }
+                let names = self.exported(&self.model.values[&id], &ns.name);
+                self.names.insert(id, names);
+                vec![Cow::Borrowed(decl)]
             }
-        }
-        for &id in ids {
-            self.export(id, public, local);
-        }
-    }
-
-    /// Emit the export `path` of every root that is not externalised,
-    /// selected or not, as if its root were selected with only that export
-    /// in it. A dotted path goes through a namespace's exports, and the
-    /// namespaces come along as the `pub mod` path to it. Returns whether
-    /// any root exports it.
-    fn select(&mut self, path: &str) -> bool {
-        let roots: Vec<Root> = self
-            .module
-            .file_roots
-            .iter()
-            .map(|(_, root)| *root)
-            .chain(
-                self.module
-                    .module_roots
-                    .iter()
-                    .filter(|(specifier, _)| !self.externalised.contains(specifier))
-                    .map(|(_, root)| *root),
-            )
-            .collect();
-        let mut found = false;
-        for root in roots {
-            found |= self.select_in(root, path);
-        }
-        found
-    }
-
-    fn select_in(&mut self, root: Root, path: &str) -> bool {
-        let gctx = self.gctx;
-        let (public, rest) = match path.split_once('.') {
-            Some((head, rest)) => (head, Some(rest)),
-            None => (path, None),
-        };
-        let Some((local, bindings)) = gctx.exports.binding(root.exports, public) else {
-            return false;
-        };
-        let Some(rest) = rest else {
-            self.entry(root, public, local, bindings);
-            for &id in gctx.declarations(bound_in(root, bindings), local) {
-                self.contain(id);
-            }
-            return true;
-        };
-        let mut found = false;
-        for &id in gctx.declarations(bound_in(root, bindings), local) {
-            if let TypeKind::Namespace(ns) = &gctx.get_type(id).kind {
-                let members = Root {
-                    exports: ns.child_scope,
-                    bindings: ns.child_scope,
+            TypeKind::Function(_) | TypeKind::Variable(_) => {
+                let loc = &self.model.values[&id];
+                let Some(decl) = self.value(decl, loc) else {
+                    return false;
                 };
-                found |= self.select_in(members, rest);
+                let js_name = match &decl.kind {
+                    TypeKind::Variable(v) => &v.js_name,
+                    TypeKind::Function(f) => &f.js_name,
+                    _ => unreachable!(),
+                };
+                let names = self.exported(loc, js_name);
+                export_value(decl, &names)
             }
-        }
-        found
-    }
-
-    /// Emit the namespaces enclosing the emitted `id` as the `pub mod` path
-    /// to it.
-    fn contain(&mut self, id: TypeId) {
-        if !self.items.contains_key(&id) {
-            return;
-        }
-        let mut parent = self.parents.get(&id).copied();
-        while let Some(ns) = parent {
-            self.items
-                .entry(ns)
-                .or_insert_with(|| vec![Cow::Borrowed(self.gctx.get_type(ns))]);
-            parent = self.parents.get(&ns).copied();
-        }
-    }
-
-    /// Emit `id`, the declaration binding `local`, as the export `public`.
-    fn export(&mut self, id: TypeId, public: &str, local: &str) {
-        if !self.emittable(id) {
-            return;
-        }
-        let decl = self.gctx.get_type(id);
-        let first = !self.items.contains_key(&id);
-        match &decl.kind {
-            TypeKind::Function(_) | TypeKind::Variable(_) => self.export_value(id, decl, public),
-            _ => self.export_type(id, decl, public, local),
-        }
-        if first {
-            self.queue.push(id);
-            if let TypeKind::Namespace(ns) = &decl.kind {
-                self.root(Root {
-                    exports: ns.child_scope,
-                    bindings: ns.child_scope,
-                });
-            }
-        }
-    }
-
-    /// A function or variable has a form per public name, bound by it.
-    fn export_value(&mut self, id: TypeId, decl: &'d TypeDeclaration, public: &str) {
-        let forms = self.items.entry(id).or_default();
-        let rust_name = |local: &str| {
-            let name = public_rust_name(local, public);
-            let taken = forms.iter().any(|d| match &d.kind {
-                TypeKind::Function(f) => f.name == name,
-                TypeKind::Variable(v) => v.name == name,
-                _ => false,
-            });
-            if taken {
-                ts_gen_model::util::naming::to_snake_case(public)
-            } else {
-                name
+            _ => {
+                let loc = &self.model.locations[&id];
+                let Some(held) = self.held.ty(loc) else {
+                    return false;
+                };
+                let names = self.exported(loc, decl.kind.name());
+                let forms = export_type(decl, held, &names);
+                self.names.insert(id, names);
+                forms
             }
         };
-        let form = match &decl.kind {
-            TypeKind::Function(f) if f.js_name != public => Cow::Owned(TypeDeclaration {
-                kind: TypeKind::Function(ts_gen_model::ir::FunctionDecl {
-                    name: rust_name(&f.js_name),
-                    js_name: public.to_string(),
-                    ..f.clone()
-                }),
-                ..decl.clone()
-            }),
-            TypeKind::Variable(v) if v.js_name != public => Cow::Owned(TypeDeclaration {
-                kind: TypeKind::Variable(ts_gen_model::ir::VariableDecl {
-                    name: rust_name(&v.js_name),
-                    js_name: public.to_string(),
-                    ..v.clone()
-                }),
-                ..decl.clone()
-            }),
-            _ => Cow::Borrowed(decl),
+        self.items.insert(id, forms);
+        self.parents.extend(parent.map(|parent| (id, parent)));
+        true
+    }
+
+    /// The function or variable `decl`, stated at `loc`, as far as it is
+    /// held: an enum's static with its enum's value, and a variable's
+    /// construct signature with its class's (`@js(new = ...)`).
+    fn value(&self, decl: &'d TypeDeclaration, loc: &Location) -> Option<Cow<'d, TypeDeclaration>> {
+        let gctx = &self.model.gctx;
+        let whole = |loc: &Location| self.held.ty(loc) == Some(Held::Whole);
+        let owner = Location {
+            module: loc.module.clone(),
+            path: loc.path[..loc.path.len() - 1].to_vec(),
         };
-        let js_name = |d: &TypeDeclaration| match &d.kind {
-            TypeKind::Function(f) => Some(f.js_name.clone()),
-            TypeKind::Variable(v) => Some(v.js_name.clone()),
+        let constructs = match &decl.kind {
+            TypeKind::Variable(v) if !v.constructs.is_empty() => &v.constructs,
+            _ => return (self.held.value(loc) || whole(&owner)).then_some(Cow::Borrowed(decl)),
+        };
+        let class = |f: &ts_gen_model::ir::FunctionDecl| match &f.return_type {
+            TypeRef::Reference { segments, .. } => {
+                let id = gctx.resolve_path(f.body_scope, &segments.join("."));
+                id.and_then(|id| self.model.locations.get(&id))
+            }
             _ => None,
         };
-        if forms.iter().all(|f| js_name(f) != js_name(&form)) {
-            forms.push(form);
+        let kept = constructs.iter().filter(|f| class(f).is_some_and(whole));
+        let kept: Vec<_> = kept.cloned().collect();
+        if kept.len() == constructs.len() {
+            return Some(Cow::Borrowed(decl));
         }
+        let mut decl = decl.clone();
+        if let TypeKind::Variable(v) = &mut decl.kind {
+            v.constructs = kept;
+        }
+        let any = matches!(&decl.kind, TypeKind::Variable(v) if !v.constructs.is_empty());
+        any.then_some(Cow::Owned(decl))
     }
 
-    /// A type is emitted once, under its own Rust name. A class binds by
-    /// its own name when exported under it, else by its first public name;
-    /// a namespace likewise (see [`Surface::js_name`]). Each other public
-    /// name but `default`, which has no name of its own, aliases it.
-    fn export_type(&mut self, id: TypeId, decl: &'d TypeDeclaration, public: &str, local: &str) {
-        let names = self.names.entry(id).or_default();
-        if names.iter().any(|n| n == public) {
-            return;
-        }
-        names.push(public.to_string());
-        let first_name = names.len() == 1;
-        let forms = self.items.entry(id).or_default();
-        if forms.is_empty() {
-            forms.push(Cow::Borrowed(decl));
-        }
-        if let TypeKind::Class(c) = &decl.kind {
-            let bound = matches!(&forms[0].kind, TypeKind::Class(f) if f.js_name == public);
-            if (first_name || public == c.name) && !bound {
-                if let TypeKind::Class(f) = &mut forms[0].to_mut().kind {
-                    f.js_name = public.to_string();
-                }
-            }
-        }
-        if matches!(decl.kind, TypeKind::Namespace(_))
-            || public == "default"
-            || decl.kind.name() == public
-        {
-            return;
-        }
-        forms.push(Cow::Owned(TypeDeclaration {
-            kind: TypeKind::TypeAlias(ts_gen_model::ir::TypeAliasDecl {
-                name: public.to_string(),
-                type_params: vec![],
-                target: TypeRef::ident(local.to_string()),
-                from_module: None,
-                body_scope: decl.scope_id,
-            }),
-            module_context: decl.module_context.clone(),
-            doc: None,
-            scope_id: decl.scope_id,
-        }));
-    }
-
-    /// Emit `id`, reached through a signature, as a type: a class without
-    /// its constructor and statics, which bind through the class's import.
-    /// Values never enter this way. Its namespaces come along as `pub mod`
-    /// paths holding only what is emitted.
-    fn reach(&mut self, id: TypeId) {
-        if self.items.contains_key(&id) || !self.emittable(id) {
-            return;
-        }
-        let decl = self.gctx.get_type(id);
-        let form = match &decl.kind {
-            TypeKind::Class(c) => {
-                let mut c = c.clone();
-                c.members.retain(|m| {
-                    !matches!(
-                        m,
-                        Member::Constructor(_)
-                            | Member::StaticGetter(_)
-                            | Member::StaticSetter(_)
-                            | Member::StaticMethod(_)
-                    )
-                });
-                Cow::Owned(TypeDeclaration {
-                    kind: TypeKind::Class(c),
-                    ..decl.clone()
-                })
-            }
-            TypeKind::Interface(_)
-            | TypeKind::TypeAlias(_)
-            | TypeKind::DiscriminatedUnion(_)
-            | TypeKind::StringEnum(_)
-            | TypeKind::NumericEnum(_)
-            | TypeKind::TsEnum(_) => Cow::Borrowed(decl),
-            TypeKind::Function(_) | TypeKind::Variable(_) | TypeKind::Namespace(_) => return,
+    /// The names the declaration at `loc`, whose own is `own`, is exported
+    /// under: see [`Surface::names`].
+    fn exported(&self, loc: &Location, own: &str) -> Vec<String> {
+        let (Some(spec), [name]) = (&loc.module, &loc.path[..]) else {
+            return vec![own.to_string()];
         };
-        self.items.insert(id, vec![form]);
-        self.queue.push(id);
-        self.contain(id);
+        let mut names = self.held.exported_as(loc).to_vec();
+        // The value a constructor runs is no declaration: its list names it.
+        if names.is_empty() {
+            let lists = self.ir.items.iter().filter_map(|d| match d {
+                abi::Decl::Module(m) if m.spec == *spec => m.exports.as_ref(),
+                _ => None,
+            });
+            let entries = lists.flatten().filter(|e| e.name == *name);
+            names.extend(entries.map(|e| e.public().to_string()));
+        }
+        names.sort_by_key(|n| n == "default");
+        names
     }
 
-    /// Name each emitted namespace by the exports of its own container, a
-    /// module or namespace, whichever roots are selected, and give each its
-    /// `pub mod` name. As in TypeScript a container's exports and locals
-    /// are separate, but Rust has one namespace: the exported namespaces
-    /// and their aliases take their names, and one not exported by name (a
-    /// local or the default export) takes a suffix where its name is taken.
-    fn name_namespaces(&mut self) -> HashMap<TypeId, String> {
-        let gctx = self.gctx;
-        let mut namespaces: Vec<TypeId> = self
-            .items
-            .keys()
-            .copied()
-            .filter(|&id| matches!(gctx.get_type(id).kind, TypeKind::Namespace(_)))
-            .collect();
-        namespaces.sort_by_key(|id| id.index());
-        // A namespace's container: its namespace, or its module's top level.
-        type Container = (Option<TypeId>, ModuleContext);
-        let mut containers: Vec<(Container, Vec<TypeId>)> = Vec::new();
-        for &id in &namespaces {
-            let parent = self.parents.get(&id).copied();
-            let context = gctx.get_type(id).module_context.clone();
-            let roots: Vec<Root> = match parent.map(|p| &gctx.get_type(p).kind) {
-                Some(TypeKind::Namespace(ns)) => vec![Root {
-                    exports: ns.child_scope,
-                    bindings: ns.child_scope,
-                }],
-                Some(_) => vec![],
-                None => self
-                    .module
-                    .module_roots
-                    .iter()
-                    .filter(|(specifier, _)| context.specifier() == Some(specifier.as_str()))
-                    .map(|(_, root)| *root)
-                    .collect(),
-            };
-            if parent.is_some() || context.specifier().is_some() {
-                let mut names: Vec<String> = Vec::new();
-                for root in roots {
-                    for (public, local, bindings) in gctx.exports.bindings(root.exports) {
-                        let bindings = if bindings == root.exports {
-                            root.bindings
-                        } else {
-                            bindings
-                        };
-                        if gctx.declarations(bindings, local).contains(&id)
-                            && !names.iter().any(|n| n == public)
-                        {
-                            names.push(public.to_string());
-                        }
-                    }
-                }
-                names.sort_by_key(|n| n == "default");
-                self.names.insert(id, names);
-            }
-            let key = (parent, context);
-            match containers.iter_mut().find(|(k, _)| *k == key) {
-                Some((_, ids)) => ids.push(id),
-                None => containers.push((key, vec![id])),
-            }
-        }
+    /// Give each emitted namespace its `pub mod` name. A container's
+    /// exports and locals are separate in TypeScript, but Rust has one
+    /// namespace: the exported namespaces and their aliases take their
+    /// names, and one not exported by name (a local or the default export)
+    /// takes a suffix where its name is taken.
+    fn name_namespaces(&self) -> HashMap<TypeId, String> {
+        let gctx = &self.model.gctx;
+        let own = |id: TypeId| gctx.get_type(id).kind.name();
         let mut mod_names = HashMap::new();
-        for (_, ids) in containers {
+        for ids in self.containers(|kind| matches!(kind, TypeKind::Namespace(_))) {
             let mut taken = ts_gen_model::util::naming::LocalScope::default();
-            let own = |id: TypeId| match &gctx.get_type(id).kind {
-                TypeKind::Namespace(ns) => ns.name.clone(),
-                _ => unreachable!(),
-            };
-            let (exported, local): (Vec<_>, Vec<_>) = ids.into_iter().partition(|id| {
-                self.names
-                    .get(id)
-                    .is_some_and(|names| names.iter().any(|n| n != "default"))
-            });
+            let by_name = |id: &TypeId| self.names[id].iter().any(|n| n != "default");
+            let (exported, local): (Vec<_>, Vec<_>) = ids.into_iter().partition(by_name);
             // Exported namespaces whose Rust names coincide (`Ns` and `ns`)
             // share a module, which holds their distinct bindings.
             for id in exported {
                 let names = &self.names[&id];
-                let name = exported_mod_name(names, &own(id));
+                let name = exported_mod_name(names, own(id));
                 taken.claim(name.clone());
                 for public in names.iter().filter(|&p| p != "default") {
                     taken.claim(ts_gen_model::util::naming::to_snake_case(public));
@@ -522,7 +303,7 @@ impl<'d> Builder<'_, 'd> {
             }
             for id in local {
                 let name = taken.declare(
-                    &ts_gen_model::util::naming::to_snake_case(&own(id)),
+                    &ts_gen_model::util::naming::to_snake_case(own(id)),
                     ts_gen_model::util::naming::Suffix::Snake,
                 );
                 mod_names.insert(id, name);
@@ -531,38 +312,23 @@ impl<'d> Builder<'_, 'd> {
         mod_names
     }
 
-    /// Rename each emitted type its container doesn't export, which only a
-    /// signature reaches, whose name an exported type of the container has
-    /// (a block's local `interface H` beside another block's exported `H`).
+    /// Rename each emitted type its module doesn't export whose name an
+    /// exported type of the module has, or an earlier local (a block's
+    /// local `interface H` beside another block's exported `H`).
     fn name_types(&mut self) -> HashMap<TypeId, String> {
-        let gctx = self.gctx;
-        let mut types: Vec<TypeId> = self
-            .items
-            .keys()
-            .copied()
-            .filter(|&id| {
-                !matches!(
-                    gctx.get_type(id).kind,
-                    TypeKind::Namespace(_) | TypeKind::Function(_) | TypeKind::Variable(_)
-                )
-            })
-            .collect();
-        types.sort_by_key(|id| id.index());
-        let mut containers: HashMap<(Option<TypeId>, ModuleContext), Vec<TypeId>> = HashMap::new();
-        for id in types {
-            let key = (
-                self.parents.get(&id).copied(),
-                gctx.get_type(id).module_context.clone(),
-            );
-            containers.entry(key).or_default().push(id);
-        }
+        let gctx = &self.model.gctx;
         let own = |id: TypeId| gctx.get_type(id).kind.name();
+        let is_type = |kind: &TypeKind| {
+            !matches!(
+                kind,
+                TypeKind::Namespace(_) | TypeKind::Function(_) | TypeKind::Variable(_)
+            )
+        };
         let mut renamed = HashMap::new();
-        for ids in containers.into_values() {
+        for ids in self.containers(is_type) {
             let mut taken = ts_gen_model::util::naming::LocalScope::default();
-            let (exported, local): (Vec<_>, Vec<_>) = ids
-                .into_iter()
-                .partition(|id| self.names.get(id).is_some_and(|n| !n.is_empty()));
+            let (exported, local): (Vec<_>, Vec<_>) =
+                ids.into_iter().partition(|id| !self.names[id].is_empty());
             for id in exported {
                 taken.claim(own(id));
                 for public in self.names[&id].iter().filter(|&p| p != "default") {
@@ -582,33 +348,129 @@ impl<'d> Builder<'_, 'd> {
         renamed
     }
 
-    /// Follow the signatures of everything emitted to the declarations
-    /// they name.
-    fn close(&mut self) {
-        while let Some(id) = self.queue.pop() {
-            let decl = self.items[&id][0].clone();
-            let mut refs = Vec::new();
-            declaration_refs(&decl, &mut refs);
-            for (name, scope) in refs {
-                if let Some(target) = self.resolve(&name, scope) {
-                    self.reach(target);
-                }
+    /// The emitted declarations of a kind `of` accepts, in declaration
+    /// order, by container: a namespace, or a module's top level.
+    fn containers(&self, of: impl Fn(&TypeKind) -> bool) -> Vec<Vec<TypeId>> {
+        let gctx = &self.model.gctx;
+        let mut ids: Vec<TypeId> = self.items.keys().copied().collect();
+        ids.retain(|&id| of(&gctx.get_type(id).kind));
+        ids.sort_by_key(|id| id.index());
+        let mut containers = HashMap::new();
+        for id in ids {
+            let parent = self.parents.get(&id).copied();
+            let key = (parent, &gctx.get_type(id).module_context);
+            containers.entry(key).or_insert_with(Vec::new).push(id);
+        }
+        containers.into_values().collect()
+    }
+}
+
+/// The forms of the type `decl`, held as `held` and exported as `names`:
+/// itself, under its own Rust name, and an alias per other public name but
+/// `default`, which has no name of its own. A class binds by its own name
+/// when exported under it, else by its first public name. One held as a
+/// type is without its constructors and statics, which bind through its
+/// JS value.
+fn export_type<'d>(
+    decl: &'d TypeDeclaration,
+    held: Held,
+    names: &[String],
+) -> Vec<Cow<'d, TypeDeclaration>> {
+    let mut form = Cow::Borrowed(decl);
+    let value = |m: &Member| {
+        matches!(
+            m,
+            Member::Constructor(_)
+                | Member::StaticGetter(_)
+                | Member::StaticSetter(_)
+                | Member::StaticMethod(_)
+        )
+    };
+    let members = match &decl.kind {
+        TypeKind::Class(c) => &c.members[..],
+        TypeKind::Interface(i) => &i.members[..],
+        _ => &[],
+    };
+    if held == Held::Type && members.iter().any(value) {
+        match &mut form.to_mut().kind {
+            TypeKind::Class(c) => c.members.retain(|m| !value(m)),
+            TypeKind::Interface(i) => i.members.retain(|m| !value(m)),
+            _ => {}
+        }
+    }
+    let own = decl.kind.name();
+    if let (TypeKind::Class(c), Some(first)) = (&decl.kind, names.first()) {
+        if c.js_name != *first && !names.iter().any(|n| n == own) {
+            if let TypeKind::Class(c) = &mut form.to_mut().kind {
+                c.js_name = first.clone();
             }
         }
     }
-
-    /// Resolve a type name as codegen does, from its use site only.
-    fn resolve(&self, name: &str, scope: ScopeId) -> Option<TypeId> {
-        let gctx = self.gctx;
-        let head = name.split('.').next().unwrap_or(name);
-        if matches!(
-            gctx.scopes.resolve_binding(scope, head),
-            Some(Binding::TypeParam)
-        ) {
-            return None;
-        }
-        gctx.resolve_path(scope, name)
+    let mut forms = vec![form];
+    for public in names.iter().filter(|&p| p != "default" && p != own) {
+        forms.push(Cow::Owned(TypeDeclaration {
+            kind: TypeKind::TypeAlias(ts_gen_model::ir::TypeAliasDecl {
+                name: public.clone(),
+                type_params: vec![],
+                target: TypeRef::ident(own.to_string()),
+                from_module: None,
+                body_scope: decl.scope_id,
+            }),
+            module_context: decl.module_context.clone(),
+            doc: None,
+            scope_id: decl.scope_id,
+        }));
     }
+    forms
+}
+
+/// The forms of the function or variable `decl` exported as `names`: one
+/// per name, which it binds by, and itself where a root names one its
+/// module doesn't list.
+fn export_value<'d>(
+    decl: Cow<'d, TypeDeclaration>,
+    names: &[String],
+) -> Vec<Cow<'d, TypeDeclaration>> {
+    let mut forms: Vec<Cow<'d, TypeDeclaration>> = Vec::new();
+    for public in names {
+        let rust_name = |local: &str| {
+            let name = public_rust_name(local, public);
+            let taken = forms.iter().any(|d| match &d.kind {
+                TypeKind::Function(f) => f.name == name,
+                TypeKind::Variable(v) => v.name == name,
+                _ => false,
+            });
+            if taken {
+                ts_gen_model::util::naming::to_snake_case(public)
+            } else {
+                name
+            }
+        };
+        let form = match &decl.kind {
+            TypeKind::Function(f) if f.js_name != *public => Cow::Owned(TypeDeclaration {
+                kind: TypeKind::Function(ts_gen_model::ir::FunctionDecl {
+                    name: rust_name(&f.js_name),
+                    js_name: public.clone(),
+                    ..f.clone()
+                }),
+                ..(*decl).clone()
+            }),
+            TypeKind::Variable(v) if v.js_name != *public => Cow::Owned(TypeDeclaration {
+                kind: TypeKind::Variable(ts_gen_model::ir::VariableDecl {
+                    name: rust_name(&v.js_name),
+                    js_name: public.clone(),
+                    ..v.clone()
+                }),
+                ..(*decl).clone()
+            }),
+            _ => decl.clone(),
+        };
+        forms.push(form);
+    }
+    if forms.is_empty() {
+        forms.push(decl);
+    }
+    forms
 }
 
 /// The `pub mod` name of a namespace whose own name is `own`, exported as
@@ -626,7 +488,6 @@ fn public_rust_name(local: &str, public: &str) -> String {
     ts_gen_model::util::naming::to_snake_case(ts_gen_model::util::naming::rust_name(local, public))
 }
 
-/// Every type name `decl` refers to, with the scope it is resolved from.
 fn rename_type(kind: &mut TypeKind, name: &str) {
     let own = match kind {
         TypeKind::Class(c) => &mut c.name,
@@ -642,399 +503,239 @@ fn rename_type(kind: &mut TypeKind, name: &str) {
     *own = name.to_string();
 }
 
-/// The scope an export of `root` bound in `bindings` resolves its local in:
-/// the root's own bindings for an entry of its export map's own scope.
-fn bound_in(root: Root, bindings: ScopeId) -> ScopeId {
-    if bindings == root.exports {
-        root.bindings
-    } else {
-        bindings
-    }
-}
-
-fn declaration_refs(decl: &TypeDeclaration, out: &mut Vec<(String, ScopeId)>) {
-    let mut walk = |ty: &TypeRef, scope: ScopeId| type_refs(ty, scope, out);
-    match &decl.kind {
-        TypeKind::Class(c) => {
-            type_params(&c.type_params, c.body_scope, &mut walk);
-            if let Some(parent) = &c.extends {
-                walk(&parent.type_ref, parent.scope);
-            }
-            members(&c.members, &mut walk);
-        }
-        TypeKind::Interface(i) => {
-            type_params(&i.type_params, i.body_scope, &mut walk);
-            for parent in &i.extends {
-                walk(&parent.type_ref, parent.scope);
-            }
-            members(&i.members, &mut walk);
-        }
-        TypeKind::TypeAlias(a) => {
-            type_params(&a.type_params, a.body_scope, &mut walk);
-            walk(&a.target, a.body_scope);
-        }
-        TypeKind::Function(f) => function(f, &mut walk),
-        TypeKind::Variable(v) => {
-            walk(&v.type_ref, decl.scope_id);
-            for f in &v.constructs {
-                function(f, &mut walk);
-            }
-        }
-        TypeKind::StringEnum(_)
-        | TypeKind::NumericEnum(_)
-        | TypeKind::DiscriminatedUnion(_)
-        | TypeKind::TsEnum(_)
-        | TypeKind::Namespace(_) => {}
-    }
-}
-
-fn function(f: &ts_gen_model::ir::FunctionDecl, walk: &mut impl FnMut(&TypeRef, ScopeId)) {
-    type_params(&f.type_params, f.body_scope, walk);
-    for p in &f.params {
-        walk(&p.type_ref, f.body_scope);
-    }
-    walk(&f.return_type, f.body_scope);
-    for o in &f.overloads {
-        type_params(&o.type_params, o.body_scope, walk);
-        for p in &o.params {
-            walk(&p.type_ref, o.body_scope);
-        }
-        walk(&o.return_type, o.body_scope);
-    }
-    if let Some(ty) = f.throws.as_type() {
-        walk(ty, f.body_scope);
-    }
-}
-
-fn type_params(
-    params: &[ts_gen_model::ir::TypeParam],
-    scope: ScopeId,
-    walk: &mut impl FnMut(&TypeRef, ScopeId),
-) {
-    for p in params {
-        for ty in p.constraint.iter().chain(&p.default) {
-            walk(ty, scope);
-        }
-    }
-}
-
-fn members(members: &[Member], walk: &mut impl FnMut(&TypeRef, ScopeId)) {
-    for m in members {
-        match m {
-            Member::Getter(g) => walk(&g.type_ref, g.scope),
-            Member::Setter(s) => walk(&s.type_ref, s.scope),
-            Member::StaticGetter(g) => walk(&g.type_ref, g.scope),
-            Member::StaticSetter(s) => walk(&s.type_ref, s.scope),
-            Member::IndexSignature(_) => unreachable!("not in a model built from the IR"),
-            Member::Constructor(c) => {
-                for p in &c.params {
-                    walk(&p.type_ref, c.scope);
-                }
-                if let Some(ty) = c.throws.as_type() {
-                    walk(ty, c.scope);
-                }
-            }
-            Member::Method(m) => {
-                type_params(&m.type_params, m.body_scope, walk);
-                for p in &m.params {
-                    walk(&p.type_ref, m.body_scope);
-                }
-                walk(&m.return_type, m.body_scope);
-                if let Some(ty) = m.throws.as_type() {
-                    walk(ty, m.body_scope);
-                }
-            }
-            Member::StaticMethod(m) => {
-                type_params(&m.type_params, m.body_scope, walk);
-                for p in &m.params {
-                    walk(&p.type_ref, m.body_scope);
-                }
-                walk(&m.return_type, m.body_scope);
-                if let Some(ty) = m.throws.as_type() {
-                    walk(ty, m.body_scope);
-                }
-            }
-        }
-    }
-}
-
-fn type_refs(ty: &TypeRef, scope: ScopeId, out: &mut Vec<(String, ScopeId)>) {
-    match ty {
-        TypeRef::Reference {
-            segments,
-            generic_args,
-        } => {
-            out.push((segments.join("."), scope));
-            for arg in generic_args {
-                type_refs(arg, scope, out);
-            }
-        }
-        TypeRef::Array(inner) => type_refs(inner, scope, out),
-        TypeRef::Union(u) => {
-            for m in u.members() {
-                type_refs(m, scope, out);
-            }
-        }
-        TypeRef::Tuple(members) => {
-            for m in members {
-                type_refs(m, scope, out);
-            }
-        }
-        TypeRef::Function(sig) => {
-            for p in &sig.params {
-                type_refs(&p.type_ref, scope, out);
-            }
-            type_refs(&sig.return_type, scope, out);
-        }
-        TypeRef::Boolean
-        | TypeRef::Number
-        | TypeRef::String
-        | TypeRef::Template { .. }
-        | TypeRef::BigInt
-        | TypeRef::Void
-        | TypeRef::Undefined
-        | TypeRef::Null
-        | TypeRef::Any
-        | TypeRef::Unknown
-        | TypeRef::Object
-        | TypeRef::Symbol
-        | TypeRef::ArrayBufferView
-        | TypeRef::PropertyKey
-        | TypeRef::TypedSlice(..)
-        | TypeRef::AbiScalar(_)
-        | TypeRef::StringLiteral(_)
-        | TypeRef::NumberLiteral(_)
-        | TypeRef::BooleanLiteral(_)
-        | TypeRef::Never
-        | TypeRef::KeyOf(_)
-        | TypeRef::IndexedAccess(..)
-        | TypeRef::Intersection(_)
-        | TypeRef::Mapped(_)
-        | TypeRef::ObjectLiteral(_)
-        | TypeRef::Unresolved(_) => {}
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn surface_of<'d>(module: &Module, gctx: &'d GlobalContext, specifier: &str) -> Surface<'d> {
-        let exports = HashSet::from([ExportSpec::Module(specifier.to_string())]);
-        Surface::build(module, gctx, &GenerateOptions::new().exports(exports))
+    /// The surface `exports` select of the IR `src`, read by `f` with the
+    /// forms of each declaration named, by its model name or its JS name.
+    fn with<R>(src: &str, exports: &[ExportSpec], f: impl FnOnce(&Surface<'_>, &Model) -> R) -> R {
+        let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
+        let model = super::super::model::build(&ir, &[crate::std_ir()], None);
+        let options = GenerateOptions::new().exports(exports.iter().cloned().collect());
+        f(&Surface::build(&model, &ir, &options), &model)
     }
 
-    /// Every declaration of the input, namespace members included, by name.
-    fn find(module: &Module, gctx: &GlobalContext, name: &str) -> TypeId {
-        let mut stack = module.types.clone();
-        while let Some(id) = stack.pop() {
-            let kind = &gctx.get_type(id).kind;
-            let bound = match kind {
-                TypeKind::Function(f) => &f.js_name,
-                TypeKind::Variable(v) => &v.js_name,
-                kind => kind.name(),
-            };
-            if bound == name {
-                return id;
-            }
-            if let TypeKind::Namespace(ns) = kind {
-                stack.extend(&ns.declarations);
-            }
-        }
-        panic!("no declaration {name}");
+    fn module(spec: &str) -> ExportSpec {
+        ExportSpec::Module(spec.to_string())
+    }
+
+    fn decl(path: &str) -> ExportSpec {
+        ExportSpec::Decl(path.to_string())
+    }
+
+    /// The forms of every declaration of `model` named `name`, each as its
+    /// kind and the name it binds by.
+    fn forms(surface: &Surface<'_>, model: &Model, name: &str) -> Vec<String> {
+        let named = |kind: &TypeKind| match kind {
+            TypeKind::Function(f) => f.js_name == name,
+            TypeKind::Variable(v) => v.js_name == name,
+            kind => kind.name() == name,
+        };
+        let ids = model.gctx.iter_types().filter(|(_, d)| named(&d.kind));
+        let forms = ids.flat_map(|(id, _)| surface.get(id));
+        forms
+            .map(|d| match &d.kind {
+                TypeKind::Class(c) => format!("class {} = {}", c.name, c.js_name),
+                TypeKind::Interface(i) => format!("interface {}", i.name),
+                TypeKind::TypeAlias(a) => format!("type {}", a.name),
+                TypeKind::Function(f) => format!("fn {} = {}", f.name, f.js_name),
+                TypeKind::Variable(v) => format!("var {} = {}", v.name, v.js_name),
+                TypeKind::Namespace(n) => format!("namespace {}", n.name),
+                kind => format!("enum {}", kind.name()),
+            })
+            .collect()
     }
 
     #[test]
     fn signatures_reach_types_but_not_values() {
-        let src = r#"
-            declare class K { constructor(); static make(): K; k(): void; }
-            interface Opts { o: string }
-            type Alias = Opts;
-            interface Unused {}
-            type UnusedAlias = string;
-            declare function hidden(): void;
-            declare const v: number;
-            declare namespace NS { interface Inner {} function nf(): void; }
-            export declare function f(k: K, a: Alias, i: NS.Inner): void;
-            export {};
-        "#;
-        let (module, gctx) = ts_gen::parse_source(src, Some("m")).unwrap();
-        let surface = surface_of(&module, &gctx, "m");
-        let emitted = |name| !surface.get(find(&module, &gctx, name)).is_empty();
-        for name in ["f", "K", "Alias", "Opts", "NS", "Inner"] {
-            assert!(emitted(name), "{name}");
-        }
-        for name in ["Unused", "UnusedAlias", "hidden", "v", "nf"] {
-            assert!(!emitted(name), "{name}");
-        }
-        let TypeKind::Class(k) = &surface.get(find(&module, &gctx, "K"))[0].kind else {
-            panic!("K is a class");
-        };
-        assert!(k.members.iter().all(|m| matches!(m, Member::Method(_))));
-    }
-
-    #[test]
-    fn declaration_roots_select_one_export_of_any_root() {
-        let src = r#"
-            interface Opts { o: string }
-            interface Unused {}
-            declare function f(o: Opts): void;
-            declare function g(): void;
-            declare namespace NS { interface Inner {} interface Other {} }
-            declare module "m" {
-                function connect(): void;
-                function other(): void;
+        let src = r#"ir 1;
+class K { new() throws; static make(): K throws; k() throws; }
+hidden() throws;
+namespace NS { interface Inner {} nf() throws; }
+module "m" {
+  interface Opts { get o(): str; }
+  type Alias = Opts;
+  interface Unused {}
+  type UnusedAlias = str;
+  f(k: K, a: Alias, i: NS.Inner) throws;
+  export { f };
+}
+"#;
+        with(src, &[module("m")], |surface, model| {
+            let emitted = |name| !forms(surface, model, name).is_empty();
+            for name in ["f", "K", "Alias", "Opts", "NS", "Inner"] {
+                assert!(emitted(name), "{name}");
             }
-        "#;
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
-        let exports = ["f", "NS.Inner", "connect", "Nope"]
-            .map(|name| ExportSpec::Decl(name.to_string()))
-            .into_iter()
-            .collect();
-        let surface = Surface::build(&module, &gctx, &GenerateOptions::new().exports(exports));
-        let emitted = |name| !surface.get(find(&module, &gctx, name)).is_empty();
-        for name in ["f", "Opts", "NS", "Inner", "connect"] {
-            assert!(emitted(name), "{name}");
-        }
-        for name in ["Unused", "g", "Other", "other"] {
-            assert!(!emitted(name), "{name}");
-        }
-        assert_eq!(surface.missing, ["Nope"]);
+            for name in ["Unused", "UnusedAlias", "hidden", "nf"] {
+                assert!(!emitted(name), "{name}");
+            }
+            let (id, _) = model
+                .gctx
+                .iter_types()
+                .find(|(_, d)| d.kind.name() == "K")
+                .unwrap();
+            let TypeKind::Class(k) = &surface.get(id)[0].kind else {
+                panic!("K is a class");
+            };
+            assert!(k.members.iter().all(|m| matches!(m, Member::Method(_))));
+        });
     }
 
     #[test]
-    fn types_bind_by_their_export() {
-        let src = r#"
-            interface Foo { internal: number }
-            interface _Bar { b: number }
-            declare namespace _N { function f(): void; }
-            declare class _C {}
-            declare class _D {}
-            export { _Bar as Foo, _N as N1, _N as N2, _C as C1, _C, _C as C2, _D as D };
-        "#;
-        let (module, gctx) = ts_gen::parse_source(src, Some("m")).unwrap();
-        let surface = surface_of(&module, &gctx, "m");
-        let id = |name| find(&module, &gctx, name);
-        // A local declaration sharing a public name is not that export.
-        assert!(surface.get(id("Foo")).is_empty());
-        assert_eq!(surface.names(id("_Bar")), ["Foo"]);
-        assert_eq!(surface.js_name(id("_N"), "_N"), "N1");
-        assert_eq!(surface.mod_name(id("_N"), "_N"), "n1");
-        // A class binds by its own name when exported under it, and each
-        // other public name aliases it.
-        let class_and_aliases = |name| -> Vec<String> {
-            surface
-                .get(id(name))
-                .iter()
-                .map(|d| match &d.kind {
-                    TypeKind::Class(c) => c.js_name.clone(),
-                    TypeKind::TypeAlias(a) => format!("type {}", a.name),
-                    _ => panic!("a class or alias"),
-                })
-                .collect()
-        };
-        assert_eq!(class_and_aliases("_C"), ["_C", "type C1", "type C2"]);
-        assert_eq!(class_and_aliases("_D"), ["D", "type D"]);
+    fn declaration_roots_select_one_declaration_of_any_place() {
+        let src = r#"ir 1;
+interface Opts { get o(): str; }
+interface Unused {}
+f(o: Opts) throws;
+g() throws;
+namespace NS { interface Inner {} interface Other {} }
+module "m" {
+  connect() throws;
+  other() throws;
+  export { connect, other };
+}
+"#;
+        let roots = ["f", "NS.Inner", "connect", "Nope"].map(decl);
+        with(src, &roots, |surface, model| {
+            let emitted = |name| !forms(surface, model, name).is_empty();
+            for name in ["f", "Opts", "NS", "Inner", "connect"] {
+                assert!(emitted(name), "{name}");
+            }
+            for name in ["Unused", "g", "Other", "other"] {
+                assert!(!emitted(name), "{name}");
+            }
+            assert_eq!(surface.missing, ["Nope"]);
+        });
+        with(src, &[module("absent")], |surface, _| {
+            assert_eq!(surface.missing, ["absent"]);
+        });
+    }
+
+    #[test]
+    fn a_type_has_an_alias_per_other_name_its_module_exports_it_under() {
+        let src = r#"ir 1;
+module "m" {
+  interface _Foo { bar() throws; }
+  class _C { new() throws; }
+  class _D { new() throws; }
+  export { _Foo as Foo, _Foo as Bar, _C as C1, _C, _C as C2, _D as D, _D as default };
+}
+"#;
+        with(src, &[module("m")], |surface, model| {
+            let forms = |name| forms(surface, model, name);
+            assert_eq!(forms("_Foo"), ["interface _Foo", "type Foo", "type Bar"]);
+            // A class binds by its own name when exported under it.
+            assert_eq!(forms("_C"), ["class _C = _C", "type C1", "type C2"]);
+            assert_eq!(forms("_D"), ["class _D = D", "type D"]);
+        });
+    }
+
+    #[test]
+    fn the_exported_of_two_types_of_one_js_name_keeps_it() {
+        let src = r#"ir 1;
+module "lh" {
+  interface H { get x(): f64; }
+  u(h: H) throws;
+  @js(name = "H")
+  interface H2 { get y(): f64; }
+  v(h: H2) throws;
+  export { u, v, H2 as H };
+}
+"#;
+        with(src, &[module("lh")], |surface, model| {
+            // The local is numbered, as a type its module doesn't export is.
+            assert_eq!(forms(surface, model, "H"), ["interface H2", "interface H"]);
+            let getter = |name: &str| {
+                let mut found = model.gctx.iter_types().flat_map(|(id, _)| surface.get(id));
+                let found = found.find(|d| d.kind.name() == name);
+                match &found.expect("emitted").kind {
+                    TypeKind::Interface(i) => match &i.members[..] {
+                        [Member::Getter(g)] => g.js_name.clone(),
+                        _ => panic!("one getter"),
+                    },
+                    _ => panic!("an interface"),
+                }
+            };
+            assert_eq!((getter("H"), getter("H2")), ("y".into(), "x".into()));
+        });
     }
 
     #[test]
     fn namespaces_take_their_module_name_from_the_export() {
-        let src = r#"
-            declare function make(): void;
-            declare namespace make { function helper(): void; }
-            declare function own(): void;
-            declare namespace own { function helper(): void; }
-            declare namespace D { function f(): void; }
-            declare namespace Hidden { interface T {} }
-            export declare function f(t: Hidden.T): void;
-            export { make as create, own, own as other, D as default };
-        "#;
-        let (module, gctx) = ts_gen::parse_source(src, Some("m")).unwrap();
-        let surface = surface_of(&module, &gctx, "m");
-        let id = |name| {
-            let mut stack = module.types.clone();
-            while let Some(id) = stack.pop() {
-                if let TypeKind::Namespace(ns) = &gctx.get_type(id).kind {
-                    if ns.name == name {
-                        return id;
-                    }
-                    stack.extend(&ns.declarations);
-                }
-            }
-            panic!("no namespace {name}");
-        };
-        assert_eq!(surface.mod_name(id("make"), "make"), "create");
-        assert_eq!(surface.mod_name(id("own"), "own"), "own");
-        // `default` is no name of its own, and a namespace only a signature
-        // reaches has no public name.
-        assert_eq!(surface.mod_name(id("D"), "D"), "d");
-        assert_eq!(surface.mod_name(id("Hidden"), "Hidden"), "hidden");
+        let src = r#"ir 1;
+module "m" {
+  make() throws;
+  namespace make { helper() throws; }
+  own() throws;
+  namespace own { helper() throws; }
+  namespace D { f() throws; }
+  namespace Hidden { interface T {} }
+  namespace Unused { interface T {} }
+  f(t: Hidden.T) throws;
+  export { make as create, own, own as other, D as default, f };
+}
+"#;
+        with(src, &[module("m")], |surface, model| {
+            let id = |name| {
+                let named = |d: &TypeDeclaration| matches!(&d.kind, TypeKind::Namespace(n) if n.name == name);
+                let found = model.gctx.iter_types().find(|(_, d)| named(d));
+                found.expect("a namespace").0
+            };
+            assert_eq!(surface.mod_name(id("make"), "make"), "create");
+            assert_eq!(surface.js_name(id("make"), "make"), "create");
+            assert_eq!(surface.mod_name(id("own"), "own"), "own");
+            assert_eq!(surface.names(id("own")), ["own", "other"]);
+            // `default` is no name of its own, and a namespace only a
+            // signature reaches has no public name.
+            assert_eq!(surface.mod_name(id("D"), "D"), "d");
+            assert_eq!(surface.mod_name(id("Hidden"), "Hidden"), "hidden");
+            assert!(surface.get(id("Unused")).is_empty());
+        });
     }
 
     #[test]
     fn values_are_emitted_under_each_public_name() {
-        /// The (Rust name, JS name) pairs `name` is bound under.
-        fn forms(src: &str, name: &str) -> Vec<(String, String)> {
-            let (module, gctx) = ts_gen::parse_source(src, Some("m")).unwrap();
-            let surface = surface_of(&module, &gctx, "m");
-            surface
-                .get(find(&module, &gctx, name))
-                .iter()
-                .map(|d| match &d.kind {
-                    TypeKind::Function(f) => (f.name.clone(), f.js_name.clone()),
-                    _ => panic!("a function"),
-                })
-                .collect()
-        }
-        let pairs = |p: &[(&str, &str)]| -> Vec<(String, String)> {
-            p.iter().map(|&(a, b)| (a.into(), b.into())).collect()
-        };
-        let src = r#"
-            declare function _helper(): void;
-            export { _helper as a, _helper as b, _helper as default };
-        "#;
-        assert_eq!(
-            forms(src, "_helper"),
-            pairs(&[("a", "a"), ("b", "b"), ("helper", "default")])
-        );
-        // A default export has no name of its own, so it keeps the local
-        // one, and its local name is not exported.
-        assert_eq!(
-            forms("export default function f(): void;", "f"),
-            pairs(&[("f", "default")])
-        );
+        let src = r#"ir 1;
+module "m" {
+  _helper() throws;
+  export { _helper as a, _helper as b, _helper as default };
+}
+"#;
+        with(src, &[module("m")], |surface, model| {
+            assert_eq!(
+                forms(surface, model, "_helper"),
+                ["fn a = a", "fn b = b", "fn helper = default"]
+            );
+        });
     }
 
-    /// `--export m` emits what every file adds to the namespace `m` assigns.
     #[test]
-    fn an_assigned_namespace_is_emitted_across_files() {
-        let dir = std::env::temp_dir().join(format!("ts-gen-assigned-ns-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let files = [
-            r#"
-                declare namespace S { function one(): void; }
-                declare module "m" { export = S; }
-            "#,
-            "declare namespace S { class Two {} }",
-        ];
-        let paths: Vec<_> = files
-            .iter()
-            .enumerate()
-            .map(|(i, src)| {
-                let path = dir.join(format!("f{i}.d.ts"));
-                std::fs::write(&path, src).unwrap();
-                path
-            })
-            .collect();
-        let result = ts_gen::parse(&paths, None);
-        std::fs::remove_dir_all(&dir).unwrap();
-        let (module, gctx) = result.unwrap();
-        let surface = surface_of(&module, &gctx, "m");
-        for name in ["one", "Two"] {
-            assert!(
-                !surface.get(find(&module, &gctx, name)).is_empty(),
-                "{name}"
-            );
-        }
+    fn a_value_bound_through_a_type_is_held_with_it_whole() {
+        let src = r#"ir 1;
+enum Level: i32 {
+  Low = 0;
+  static parse(s: str): Level throws;
+}
+interface Made {
+  @js(new = Make)
+  new(n: f64) throws;
+  get n(): f64;
+}
+module "m" {
+  f(l: Level, m: Made) throws;
+  export { f };
+}
+"#;
+        with(src, &[], |surface, model| {
+            assert_eq!(forms(surface, model, "parse"), ["fn parse = parse"]);
+            assert_eq!(forms(surface, model, "Make"), ["var make = Make"]);
+        });
+        with(src, &[module("m")], |surface, model| {
+            assert_eq!(forms(surface, model, "Level"), ["enum Level"]);
+            assert_eq!(forms(surface, model, "Made"), ["interface Made"]);
+            assert!(forms(surface, model, "parse").is_empty());
+            assert!(forms(surface, model, "Make").is_empty());
+        });
     }
 }

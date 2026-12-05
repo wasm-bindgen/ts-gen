@@ -17,15 +17,14 @@ use ts_gen_model::scope::ScopeId;
 
 use super::ir_types::{self, union_aliases, union_key};
 
-/// A model, and where each of its declarations is in the IR.
+/// A model, and where each of its declarations is in the IR: its types,
+/// and its functions, variables and namespaces.
 pub struct Model {
     pub module: Module,
     pub gctx: GlobalContext,
     pub locations: HashMap<TypeId, Location>,
+    pub values: HashMap<TypeId, Location>,
 }
-
-/// The path the IR's globals are exported as, for [`super::ExportSpec::File`].
-pub const GLOBALS: &str = "<ir>";
 
 /// Where declarations are being read: a module block or the globals, and
 /// the namespaces inside it.
@@ -33,9 +32,8 @@ pub const GLOBALS: &str = "<ir>";
 struct Place {
     module: Option<String>,
     ns: Vec<String>,
-    /// The scope its names bind in, and the key of its exports.
+    /// The scope its names bind in.
     scope: ScopeId,
-    exports: ScopeId,
 }
 
 impl Place {
@@ -78,15 +76,13 @@ struct Builder<'a> {
     own: Symbols<'a>,
     gctx: GlobalContext,
     locations: HashMap<TypeId, Location>,
+    values: HashMap<TypeId, Location>,
     ids: HashMap<Location, TypeId>,
     slots: Vec<Slot<'a>>,
     /// The enums being read as their arms.
     reading: std::cell::RefCell<Vec<Location>>,
     /// The classes the producer declared for lib types the input names.
     stubs: HashSet<*const abi::Class>,
-    /// The classes named as the IR names them, their JS name being another
-    /// declaration's too.
-    renamed: HashSet<*const abi::Class>,
     /// See [`union_aliases`].
     aliases: HashMap<String, Location>,
     /// The scope every `module` block's is a child of.
@@ -94,8 +90,8 @@ struct Builder<'a> {
     /// Names bound in a module for declarations of another, as an import
     /// binds them.
     imports: std::cell::RefCell<Vec<(ScopeId, String, TypeId)>>,
-    /// Each `module` block's place and export list.
-    modules: Vec<(Place, Option<&'a [abi::ExportName]>)>,
+    /// Each `module` block's place.
+    modules: Vec<Place>,
     /// The construct signatures of a variable another place declares.
     foreign: Vec<(&'a abi::Class, &'a abi::Member, Place)>,
 }
@@ -106,13 +102,6 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
     let mut module = Module::new(&mut gctx, lib_name);
     let file = gctx.create_child_scope(module.global_scope);
     module.file_scopes.push(file);
-    module.file_roots.push((
-        GLOBALS.into(),
-        pm::Root {
-            exports: file,
-            bindings: module.global_scope,
-        },
-    ));
     let symbols = Symbols::with_libs(ir, libs);
     let mut b = Builder {
         aliases: union_aliases(ir, &symbols),
@@ -120,11 +109,11 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         own: Symbols::new(ir),
         gctx,
         locations: HashMap::new(),
+        values: HashMap::new(),
         ids: HashMap::new(),
         slots: Vec::new(),
         reading: Default::default(),
         stubs: stubs(&ir.items),
-        renamed: HashSet::new(),
         file,
         imports: Default::default(),
         modules: Vec::new(),
@@ -134,7 +123,6 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         module: None,
         ns: Vec::new(),
         scope: module.global_scope,
-        exports: file,
     };
     // Each run of globals and each `module` block, in the IR's order.
     let mut values = HashMap::new();
@@ -147,19 +135,13 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
                 .entry(m.spec.clone())
                 .or_default()
                 .push(scope);
-            let root = pm::Root {
-                exports: scope,
-                bindings: scope,
-            };
-            module.module_roots.push((m.spec.clone(), root));
             let place = Place {
                 module: Some(m.spec.clone()),
                 ns: Vec::new(),
                 scope,
-                exports: scope,
             };
-            b.modules.push((place.clone(), m.exports.as_deref()));
-            let ids = b.declare(&m.items, &place, m.exports.as_deref(), &mut HashMap::new());
+            b.modules.push(place.clone());
+            let ids = b.declare(&m.items, &place, &mut HashMap::new());
             module.types.extend(ids);
             at += 1;
             continue;
@@ -168,7 +150,7 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
             .iter()
             .take_while(|d| !matches!(d, abi::Decl::Module(_)))
             .count();
-        let ids = b.declare(&ir.items[at..at + run], &globals, None, &mut values);
+        let ids = b.declare(&ir.items[at..at + run], &globals, &mut values);
         module.types.extend(ids);
         at += run;
     }
@@ -182,6 +164,7 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
         module,
         gctx: b.gctx,
         locations: b.locations,
+        values: b.values,
     }
 }
 
@@ -244,34 +227,11 @@ impl<'a> Builder<'a> {
         })
     }
 
-    /// Bind `name` as the type `id` of `place`, exported as itself unless
-    /// the export list names it otherwise.
-    fn bind(&mut self, place: &Place, name: &str, id: TypeId, exports: Option<&[abi::ExportName]>) {
+    /// Bind `name` as the type `id` of `place`, which a path through its
+    /// namespace reaches.
+    fn bind(&mut self, place: &Place, name: &str, id: TypeId) {
         self.gctx.scopes.insert(place.scope, name.to_string(), id);
-        self.gctx.declare(place.scope, name, id);
-        self.export(place, name, exports, true);
-    }
-
-    fn export(
-        &mut self,
-        place: &Place,
-        name: &str,
-        exports: Option<&[abi::ExportName]>,
-        type_only: bool,
-    ) {
-        let listed: Vec<&abi::ExportName> = exports
-            .into_iter()
-            .flatten()
-            .filter(|e| e.name == name)
-            .collect();
-        for e in &listed {
-            let public = e.alias.as_deref().unwrap_or(&e.name);
-            self.gctx.exports.insert(place.exports, public, name);
-        }
-        // A list names values alone: a type is exported as itself.
-        if listed.is_empty() && (exports.is_none() || type_only) {
-            self.gctx.exports.insert(place.exports, name, name);
-        }
+        self.gctx.exports.insert(place.scope, name, name);
     }
 
     /// Whether `decl` is an enum of unit arms Rust declares: of literals, or
@@ -306,7 +266,6 @@ impl<'a> Builder<'a> {
         &mut self,
         items: &'a [abi::Decl],
         place: &Place,
-        exports: Option<&[abi::ExportName]>,
         values: &mut HashMap<String, usize>,
     ) -> Vec<TypeId> {
         let mut out = Vec::new();
@@ -324,27 +283,9 @@ impl<'a> Builder<'a> {
                     {
                         continue;
                     }
-                    let mut name = js_name_of(&c.meta, &c.name);
-                    // Two declarations the IR names apart and JS names alike,
-                    // a module's local type beside its exported one.
-                    let shared = name != c.name
-                        && items.iter().any(|other| match other {
-                            abi::Decl::Class(o) => {
-                                !std::ptr::eq(o, c) && js_name_of(&o.meta, &o.name) == name
-                            }
-                            abi::Decl::Enum(o) => js_name_of(&o.meta, &o.name) == name,
-                            abi::Decl::Alias(o) => js_name_of(&o.meta, &o.name) == name,
-                            _ => false,
-                        });
-                    if shared {
-                        self.renamed.insert(c as *const _);
-                        name = &c.name;
-                    }
+                    let name = js_name_of(&c.meta, &c.name);
                     let id = self.placeholder(name, place, &c.meta.doc);
-                    let has_value = c.kind == abi::ClassKind::Class;
-                    self.gctx.scopes.insert(place.scope, name.to_string(), id);
-                    self.gctx.declare(place.scope, name, id);
-                    self.export(place, name, exports, !has_value);
+                    self.bind(place, name, id);
                     let body = self.gctx.create_child_scope(place.scope);
                     self.slot(id, place, &c.name, body, Pending::Class(c));
                     out.push(id);
@@ -365,13 +306,13 @@ impl<'a> Builder<'a> {
                             continue;
                         }
                         let construct = (c, m, place.clone());
-                        out.extend(self.construct_of(value, construct, place, exports, values));
+                        out.extend(self.construct_of(value, construct, place, values));
                     }
                 }
                 abi::Decl::Alias(a) => {
                     let name = js_name_of(&a.meta, &a.name);
                     let id = self.placeholder(name, place, &a.meta.doc);
-                    self.bind(place, name, id, exports);
+                    self.bind(place, name, id);
                     let body = self.gctx.create_child_scope(place.scope);
                     self.slot(id, place, &a.name, body, Pending::Alias(a));
                     out.push(id);
@@ -383,7 +324,7 @@ impl<'a> Builder<'a> {
                     if !e.members.is_empty() && !merged {
                         let name = js_name_of(&e.meta, &e.name);
                         let space = (name, e.name.as_str(), &None);
-                        out.extend(self.namespace(space, &[], &e.members, place, exports));
+                        out.extend(self.namespace(space, &[], &e.members, place));
                     }
                     let loc = place.loc(&e.name);
                     // One with payloads is read as the union of its arms.
@@ -392,7 +333,7 @@ impl<'a> Builder<'a> {
                     }
                     let name = js_name_of(&e.meta, &e.name);
                     let id = self.placeholder(name, place, &e.meta.doc);
-                    self.bind(place, name, id, exports);
+                    self.bind(place, name, id);
                     self.slot(id, place, &e.name, place.scope, Pending::Enum(e));
                     out.push(id);
                 }
@@ -415,10 +356,10 @@ impl<'a> Builder<'a> {
                     }
                     let space = (name, n.name.as_str(), &n.meta.doc);
                     let statics = statics.unwrap_or_default();
-                    out.extend(self.namespace(space, &n.items, statics, place, exports));
+                    out.extend(self.namespace(space, &n.items, statics, place));
                 }
                 abi::Decl::Member(m) if m.export => {}
-                abi::Decl::Member(m) => self.value(m, place, exports, values, &mut out),
+                abi::Decl::Member(m) => self.value(m, place, values, &mut out),
             }
         }
         out
@@ -431,7 +372,6 @@ impl<'a> Builder<'a> {
         value: &str,
         construct: (&'a abi::Class, &'a abi::Member, Place),
         place: &Place,
-        exports: Option<&[abi::ExportName]>,
         values: &mut HashMap<String, usize>,
     ) -> Option<TypeId> {
         let key = format!("var {value}");
@@ -442,8 +382,7 @@ impl<'a> Builder<'a> {
             return None;
         }
         let id = self.placeholder(value, place, &None);
-        self.gctx.declare(place.scope, value, id);
-        self.export(place, value, exports, false);
+        self.values.insert(id, place.loc(value));
         let body = self.gctx.create_child_scope(place.scope);
         values.insert(key, self.slots.len());
         self.slots.push(Slot {
@@ -467,15 +406,12 @@ impl<'a> Builder<'a> {
             let (abi::Base::Module(spec), [value]) = (&path.base, &path.segments[..]) else {
                 continue;
             };
-            let block = self
-                .modules
-                .iter()
-                .find(|(p, _)| p.module.as_ref() == Some(spec));
-            let Some((place, exports)) = block.cloned() else {
+            let mut blocks = self.modules.iter();
+            let Some(place) = blocks.find(|p| p.module.as_ref() == Some(spec)).cloned() else {
                 continue;
             };
             let values = values.entry(spec.clone()).or_default();
-            out.extend(self.construct_of(value, construct, &place, exports, values));
+            out.extend(self.construct_of(value, construct, &place, values));
         }
         out
     }
@@ -488,7 +424,6 @@ impl<'a> Builder<'a> {
         items: &'a [abi::Decl],
         statics: &'a [abi::Member],
         place: &Place,
-        exports: Option<&[abi::ExportName]>,
     ) -> Option<TypeId> {
         let child = match self.gctx.scopes.get(place.scope).namespace(name) {
             Some(child) => child,
@@ -503,12 +438,11 @@ impl<'a> Builder<'a> {
             module: place.module.clone(),
             ns,
             scope: child,
-            exports: child,
         };
         let mut values = HashMap::new();
-        let mut declarations = self.declare(items, &inner, None, &mut values);
+        let mut declarations = self.declare(items, &inner, &mut values);
         for m in statics {
-            self.value(m, &inner, None, &mut values, &mut declarations);
+            self.value(m, &inner, &mut values, &mut declarations);
         }
         // One holding nothing to declare: a lib's, for a union of its types.
         if declarations.is_empty() {
@@ -524,9 +458,8 @@ impl<'a> Builder<'a> {
             doc: doc.clone(),
             scope_id: place.scope,
         });
-        self.gctx.declare(place.scope, name, id);
-        // A module's export list names the namespaces it exports.
-        self.export(place, name, exports, false);
+        self.gctx.exports.insert(place.scope, name, name);
+        self.values.insert(id, place.loc(ir_name));
         Some(id)
     }
 
@@ -536,7 +469,6 @@ impl<'a> Builder<'a> {
         &mut self,
         m: &'a abi::Member,
         place: &Place,
-        exports: Option<&[abi::ExportName]>,
         values: &mut HashMap<String, usize>,
         out: &mut Vec<TypeId>,
     ) {
@@ -558,8 +490,8 @@ impl<'a> Builder<'a> {
             return;
         }
         let id = self.placeholder(name, place, &m.meta.doc);
-        self.gctx.declare(place.scope, name, id);
-        self.export(place, name, exports, false);
+        self.values
+            .insert(id, place.loc(m.kind.name().unwrap_or(name)));
         let body = self.gctx.create_child_scope(place.scope);
         values.insert(key, self.slots.len());
         let pending = match pending {
@@ -921,10 +853,7 @@ impl<'a> Builder<'a> {
     ) -> TypeKind {
         let cx = cx.with_class(c);
         let js_name = js_name_of(&c.meta, &c.name).to_string();
-        let name = match self.renamed.contains(&(c as *const _)) {
-            true => c.name.clone(),
-            false => js_name.clone(),
-        };
+        let name = js_name.clone();
         let type_params = self.kept_params(&c.tparams, &cx, body);
         let extends: Vec<pm::Heritage> = c
             .extends
@@ -1622,29 +1551,6 @@ mod tests {
         );
         assert_eq!(methods(&model, "Pages"), ["[Symbol.asyncIterator]"]);
         assert_eq!(methods(&model, "Stream"), ["cancel"]);
-    }
-
-    #[test]
-    fn two_declarations_of_one_js_name_keep_the_irs_names() {
-        let model = built(
-            "ir 1;\nmodule \"lh\" {\n  interface H {\n    get x(): f64;\n  }\n\n  @js(name = \"H\")\n  interface H2 {\n    get y(): f64;\n  }\n\n  u(h: H) throws;\n  v(h: H2) throws;\n\n  export { u, v };\n}\n",
-        );
-        let arena = model.gctx.type_arena().iter();
-        let named = arena.filter_map(|d| match &d.kind {
-            TypeKind::Interface(i) if i.js_name == "H" => Some(i.name.as_str()),
-            _ => None,
-        });
-        assert_eq!(named.collect::<Vec<_>>(), ["H", "H2"]);
-    }
-
-    #[test]
-    fn a_modules_unlisted_namespace_is_not_exported() {
-        let model = built(
-            "ir 1;\nmodule \"col\" {\n  namespace N {\n    f() throws;\n  }\n\n  namespace M {\n    h() throws;\n  }\n\n  g() throws;\n\n  export { N as M, g };\n}\n",
-        );
-        let (_, root) = &model.module.module_roots[0];
-        assert_eq!(model.gctx.exports.local_name(root.exports, "M"), Some("N"));
-        assert_eq!(model.gctx.exports.local_name(root.exports, "N"), None);
     }
 
     #[test]

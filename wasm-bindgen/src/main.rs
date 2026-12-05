@@ -342,13 +342,11 @@ fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
             _ => None,
         })
         .collect();
-    // The IR's globals are one root, which any file names.
-    let globals =
-        || ts_gen_wasm_bindgen::ExportSpec::File(ts_gen_wasm_bindgen::model::GLOBALS.into());
     let mut exports = std::collections::HashSet::new();
     for spec in &cli.export {
+        // The IR's globals are one root, which any file names.
         if PathBuf::from(spec).exists() {
-            exports.insert(globals());
+            exports.insert(ts_gen_wasm_bindgen::ExportSpec::File(spec.into()));
         } else if !modules.contains(&spec.as_str())
             && cli.lib_name.as_deref() != Some(spec.as_str())
             && is_declaration_name(spec)
@@ -357,9 +355,6 @@ fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
         } else {
             exports.insert(ts_gen_wasm_bindgen::ExportSpec::Module(spec.clone()));
         }
-    }
-    if cli.export.is_empty() {
-        exports.insert(globals());
     }
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .errors_as_error(cli.errors_as_error)
