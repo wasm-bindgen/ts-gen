@@ -1055,7 +1055,9 @@ The producer writes these from a dictionary's `.d.ts`:
   ```
 
   and `payload: string | Uint8Array` is `new(payload: str)`,
-  `new(payload: Uint8Array)` and `new(payload: u8[])`.
+  `new(payload: Uint8Array)` and `new(payload: u8[])`. A required
+  property of empties alone has no setter that takes a value, and is a
+  constant: `cleared: null | undefined` is `cleared = null`.
 * **A required `readonly` property is a parameter with no setter.**
   `readonly` forbids assigning the property once the object is made, not
   filling it in the object that makes it. `interface AlarmInvocationInfo

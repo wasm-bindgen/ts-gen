@@ -198,6 +198,16 @@ interface Bytes {
   set bytes(value: u8[]);
 }
 
+interface Cleared {
+  @js(object = { label = label, cleared = null })
+  new(label: str!);
+  get label(): str!;
+  set label(value: str!);
+  get cleared(): Any?;
+  @js(args = (null))
+  set cleared();
+}
+
 interface AlarmInvocationInfo {
   @js(object = { isRetry = isRetry, retryCount = retryCount, scheduledTime = scheduledTime })
   new(isRetry: bool, retryCount: f64, scheduledTime: f64);

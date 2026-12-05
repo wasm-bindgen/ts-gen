@@ -2518,7 +2518,7 @@ fn holds_literal(p: &abi::Type, arms: &[abi::Type], v: &abi::Literal) -> bool {
         _ => false,
     };
     match v {
-        L::Null => null,
+        L::Null => null || p == T::Any,
         _ => arms.iter().any(arm),
     }
 }

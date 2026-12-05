@@ -2606,6 +2606,15 @@ interface Retries { delay: Duration | (() => void) }"#);
 }
 
 #[test]
+fn a_required_property_of_empties_alone_is_no_parameter() {
+    let text = ir("interface Settings { required: string | undefined; nullable: string | null; empties: null | undefined }");
+    assert_eq!(
+        constructors(&text, "Settings"),
+        ["@js(object = { required = required, nullable = nullable, empties = null }) new(required: str?, nullable: str!);"]
+    );
+}
+
+#[test]
 fn a_required_property_of_literals_is_a_parameter_of_their_union() {
     let text = ir(r#"
 interface AgentMemoryMessage { role: "system" | "user" | "assistant"; content: string; timestamp?: Date }

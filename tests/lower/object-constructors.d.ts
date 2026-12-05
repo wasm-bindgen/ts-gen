@@ -83,8 +83,8 @@ interface Either {
   to: Address | Email | "all";
 }
 // So is a part of the union its getter reads: some of its literals beside
-// one the getter widens, an arm that is an alias, and a typed array as
-// its copy too.
+// one the getter widens, an arm that is an alias, a typed array as its
+// copy too, and `null` where it holds nothing else.
 interface Mixed {
   mode: true | "x" | "y";
 }
@@ -93,6 +93,10 @@ interface Sized {
 }
 interface Bytes {
   bytes: Uint8Array;
+}
+interface Cleared {
+  label: string | null;
+  cleared: null | undefined;
 }
 
 // `readonly` forbids assigning a property, not filling it: a required
