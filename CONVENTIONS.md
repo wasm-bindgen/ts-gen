@@ -6460,10 +6460,8 @@ lists them for workers-types. The kinds are:
     * a required property no parameter can name (`"content-type"`,
       `[Symbol.iterator]`);
     * a required property whose setter writes what its getter doesn't
-      read: a typed array written as `u8[]`, an arm that is an alias of
-      literals, or some of the arms of a union that holds a literal its
-      getter widens (`mode: true | "x" | "y"` reads `bool | "x" | "y"`
-      and is written as `"x" | "y"`, or as `true`);
+      read (`get style(): CSSStyleDeclaration` beside `set style(cssText:
+      string)`);
     * an index signature beside the properties;
     * a parent that isn't a dictionary interface of the input (a class, a
       lib type, a union alias), or one given fewer type arguments than

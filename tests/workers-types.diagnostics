@@ -155,7 +155,6 @@ ir: `InputOptions`: `indexed access type` has no IR type and reads as `Any`
 ir: `Ai.run.InputOptions extends indexed access type`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `Ai.Run`: `conditional type` has no IR type and reads as `Any`
 ir: `AIGatewayHeaders`: it has an index signature, so `new()` builds the empty object and requires nothing
-ir: `AIGatewayUniversalRequest`: its required `provider` is written as `AIGatewayProviders`, which isn't its `AIGatewayProviders | str` or an arm of it, so `new()` builds the empty object and requires nothing
 ir: `AutoRagAiSearchRequestStreaming.Stream`: the literal type `true` widens to `bool`
 ir: `AutoRagSearchResponse.Object`: the literal type `"vector_store.search_results.page"` widens to `str`
 ir: `BasicImageTransformations.Segment`: the literal type `"foreground"` widens to `str`
@@ -194,7 +193,6 @@ ir: `ImageTransform.Segment`: the literal type `"foreground"` widens to `str`
 ir: `ImageInputOptions.Encoding`: the literal type `"base64"` widens to `str`
 ir: `ImageUploadOptions.Encoding`: the literal type `"base64"` widens to `str`
 ir: `ImageTransformationOutputOptions.Encoding`: the literal type `"base64"` widens to `str`
-ir: `PubSubMessage`: its required `payload` is written as `u8[]`, which isn't its `str | Uint8Array` or an arm of it, so `new()` builds the empty object and requires nothing
 ir: `RPCSTUBBRAND`: the literal type `"__RPC_STUB_BRAND"` widens to `str`
 ir: `RPCTARGETBRAND`: the literal type `"__RPC_TARGET_BRAND"` widens to `str`
 ir: `WORKERENTRYPOINTBRAND`: the literal type `"__WORKER_ENTRYPOINT_BRAND"` widens to `str`
@@ -246,7 +244,6 @@ ir: `StreamDiagnostic.Type`: the literal type `"streamDiagnostic"` widens to `st
 ir: `Return.Type`: the literal type `"return"` widens to `str`
 ir: `Attributes.Type`: the literal type `"attributes"` widens to `str`
 ir: `TailEvent.Event extends EventType`: only a class, interface or enum bounds a type parameter, so it is unbounded
-ir: `VectorizeVector`: its required `values` is written as `VectorFloatArray`, which isn't its `VectorFloatArray | arr<f64>` or an arm of it, so `new()` builds the empty object and requires nothing
 ir: `PartialKvNamespaceGetOptionsUndefined.type: undefined` holds no value, so it is not lowered
 ir: `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls.Type`: the literal type `"function"` widens to `str`
 ir: `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls.Type`: the literal type `"function"` widens to `str`

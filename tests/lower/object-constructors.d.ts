@@ -82,6 +82,18 @@ interface Disposition {
 interface Either {
   to: Address | Email | "all";
 }
+// So is a part of the union its getter reads: some of its literals beside
+// one the getter widens, an arm that is an alias, and a typed array as
+// its copy too.
+interface Mixed {
+  mode: true | "x" | "y";
+}
+interface Sized {
+  size: Size | number;
+}
+interface Bytes {
+  bytes: Uint8Array;
+}
 
 // `readonly` forbids assigning a property, not filling it: a required
 // read-only property is a parameter with a getter and no setter, and an
@@ -116,19 +128,16 @@ type Shape = { kind: "a"; level: "low" | "high" } | { kind: "b" };
 
 // What IR.md leaves open is the empty object: a property a parameter
 // can't name, an index signature, a setter that writes what the getter
-// doesn't read (a literal the getter widens beside its union), and two
-// properties that tell branches apart.
+// doesn't read, and two properties that tell branches apart.
 interface Header {
   "content-type": string;
-}
-interface Mixed {
-  mode: true | "x" | "y";
 }
 interface Open {
   name: string;
   [key: string]: unknown;
 }
-interface Bytes {
-  bytes: Uint8Array;
+interface Styled {
+  get style(): Address;
+  set style(text: string);
 }
 type Tagged = { kind: "a"; type: "x" } | { kind: "b"; type: "y" };

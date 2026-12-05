@@ -2494,17 +2494,19 @@ fn fields<'m>(members: &'m [Member], read: &'m [Member], cx: &Tcx) -> Vec<Field<
     members.iter().filter_map(field).collect()
 }
 
-/// Whether a property read as `p` holds a `v` (IR.md §7): `p` itself, `p`
-/// less its empties, or one arm of its union.
-fn holds(p: &abi::Type, v: &abi::Type) -> bool {
+/// Whether a property read as `p`, a union of `arms`, holds a `v` of the
+/// arms `vs` (IR.md §7): `p` itself, `p` less its empties, or arms of its
+/// union.
+fn holds(p: &abi::Type, arms: &[abi::Type], v: &abi::Type, vs: &[abi::Type]) -> bool {
     let (p, pu, pn) = split_empties(p.clone());
     let (v, vu, vn) = split_empties(v.clone());
-    let arm = matches!(&p, abi::Type::Union(arms) if arms.contains(&v));
-    (pu || !vu) && (pn || !vn) && (p == v || p == abi::Type::Any || arm)
+    let held = p == v || p == abi::Type::Any || vs.iter().all(|v| arms.contains(v));
+    (pu || !vu) && (pn || !vn) && held
 }
 
-/// Whether a property read as `p` holds the constant `v`.
-fn holds_literal(p: &abi::Type, v: &abi::Literal) -> bool {
+/// Whether a property read as `p`, a union of `arms`, holds the constant
+/// `v`.
+fn holds_literal(p: &abi::Type, arms: &[abi::Type], v: &abi::Literal) -> bool {
     use abi::{Literal as L, Scalar, Type as T};
     let (p, _, null) = split_empties(p.clone());
     let arm = |a: &T| match (a, v) {
@@ -2515,10 +2517,9 @@ fn holds_literal(p: &abi::Type, v: &abi::Literal) -> bool {
         (T::Scalar(s) | T::ScalarBox(s), L::Int(_)) => *s != Scalar::Bool,
         _ => false,
     };
-    match (&p, v) {
-        (_, L::Null) => null,
-        (T::Union(arms), _) => arms.iter().any(arm),
-        _ => arm(&p),
+    match v {
+        L::Null => null,
+        _ => arms.iter().any(arm),
     }
 }
 
@@ -2600,6 +2601,21 @@ impl<'a> Lowerer<'a> {
         Ok(out)
     }
 
+    /// The arms of `t`, read at `from`: a union's, each set of string
+    /// literals as its literals (IR.md §8), or `t` alone.
+    fn arms_of(&self, t: &abi::Type, from: &Place) -> Vec<abi::Type> {
+        let arms = match t {
+            abi::Type::Union(arms) => arms.as_slice(),
+            t => std::slice::from_ref(t),
+        };
+        let lit = |s| abi::Type::Lit(abi::Literal::Str(s));
+        let arm = |a: &abi::Type| match self.literal_set(a, from) {
+            Some(set) => set.into_iter().map(lit).collect(),
+            None => vec![a.clone()],
+        };
+        arms.iter().flat_map(arm).collect()
+    }
+
     /// The object constructors of a dictionary (IR.md §7): one set of
     /// properties per branch, a discriminated union's named for the literal
     /// its `discriminant` holds. Where the properties can't be listed, or
@@ -2674,14 +2690,20 @@ impl<'a> Lowerer<'a> {
             let rcx = f.cx.at(f.read.scope).anchored(js);
             let (read, js_null) = self.result(&f.read.type_ref, &rcx, f.read.optional);
             let read = if js_null { with_null(read) } else { read };
-            // An arm naming a union is read as that union's arms.
-            let whole = split_empties(read.clone()).0;
+            // Its arms as they're written, through an alias of them, and
+            // each typed array's copy (IR.md §11).
+            let mut own = Vec::new();
+            self.arm_leaves(&f.read.type_ref, &rcx.set(), &mut own);
+            let own = Leaves::of(own.into_iter().map(|(l, _)| l).collect());
+            let (own, _) = self.join(own.value(), &rcx, Read::Inner);
+            let mut own = self.arms_of(&own, &rcx.place);
+            own.extend(pair_typed_arrays(own.clone()));
             let held = |a: &Arm| match a {
                 Arm::Value(t) => {
-                    let arm = split_empties(t.clone()).0;
-                    holds(&read, t) && (arm == whole || !self.is_enum(&arm, &rcx.place))
+                    let arms = self.arms_of(&split_empties(t.clone()).0, &rcx.place);
+                    holds(&read, &own, t, &arms)
                 }
-                Arm::Const(l) => holds_literal(&read, l),
+                Arm::Const(l) => holds_literal(&read, &own, l),
                 Arm::Undefined => true,
             };
             if let Some(a) = arms.iter().find(|a| !held(a)) {

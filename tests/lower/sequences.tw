@@ -1,4 +1,3 @@
-// `Uniforms`: its required `weights` is written as `Float32Array`, which isn't its `Float32List` or an arm of it, so `new()` builds the empty object and requires nothing
 ir 1;
 
 digest(data: Uint8Array): Uint8Array throws;
@@ -42,8 +41,10 @@ label(value: str) throws;
 current(): Float32List throws;
 
 interface Uniforms {
-  @js(object)
-  new();
+  @js(object = { weights = weights })
+  new(weights: Float32Array);
+  @js(object = { weights = weights })
+  new(weights: f32[]);
   get weights(): Float32List;
   set weights(value: Float32Array);
   set weights(value: f32[]);

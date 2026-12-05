@@ -1,10 +1,9 @@
 // `Reader.Mode`: the literal type `"byob"` widens to `str`
 // `Sealed.seal: never` holds no value, so it is not lowered
-// `Header`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Mixed.Mode`: the literal type `true` widens to `bool`
-// `Mixed`: its required `mode` is written as `"x" | "y"`, which isn't its `bool | "x" | "y"` or an arm of it, so `new()` builds the empty object and requires nothing
+// `Header`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Open`: it has an index signature, so `new()` builds the empty object and requires nothing
-// `Bytes`: its required `bytes` is written as `u8[]`, which isn't its `Uint8Array` or an arm of it, so `new()` builds the empty object and requires nothing
+// `Styled`: its required `style` is written as `str`, which isn't its `Address` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Tagged`: more than one property tells its branches apart, so `new()` builds the empty object and requires nothing
 // `Cost#get:cost()`: the result reads `CostCostPer | CostCostTotal | str`, whose arms `CostCostPer` and `CostCostTotal` can't be told apart (an object): each reads as `CostCostPer`
 // `Either#get:to()`: the result reads `Address | Email | "all"`, whose arms `Address` and `Email` can't be told apart (an object): each reads as `Address`
@@ -168,6 +167,37 @@ interface Either {
   set toAll();
 }
 
+interface Mixed {
+  @js(object = { mode = mode })
+  new(mode: "x" | "y");
+  @js(object = { mode = true })
+  new();
+  get mode(): bool | "x" | "y";
+  set mode(value: "x" | "y");
+  @js(name = "mode", args = (true))
+  set modeTrue();
+}
+
+interface Sized {
+  @js(object = { size = size })
+  new(size: Size);
+  @js(object = { size = size })
+  new(size: f64);
+  get size(): Size | f64;
+  set size(value: Size);
+  set size(value: f64);
+}
+
+interface Bytes {
+  @js(object = { bytes = bytes })
+  new(bytes: Uint8Array);
+  @js(object = { bytes = bytes })
+  new(bytes: u8[]);
+  get bytes(): Uint8Array;
+  set bytes(value: Uint8Array);
+  set bytes(value: u8[]);
+}
+
 interface AlarmInvocationInfo {
   @js(object = { isRetry = isRetry, retryCount = retryCount, scheduledTime = scheduledTime })
   new(isRetry: bool, retryCount: f64, scheduledTime: f64);
@@ -262,15 +292,6 @@ interface Header {
   set "content-type"(value: str);
 }
 
-interface Mixed {
-  @js(object)
-  new();
-  get mode(): bool | "x" | "y";
-  set mode(value: "x" | "y");
-  @js(name = "mode", args = (true))
-  set modeTrue();
-}
-
 interface Open {
   @js(object)
   new();
@@ -282,12 +303,11 @@ interface Open {
   setAt(key: str, value: Any);
 }
 
-interface Bytes {
+interface Styled {
   @js(object)
   new();
-  get bytes(): Uint8Array;
-  set bytes(value: Uint8Array);
-  set bytes(value: u8[]);
+  get style(): Address;
+  set style(value: str);
 }
 
 interface Tagged {
@@ -315,6 +335,6 @@ interface CostCostTotal {
 
 class Date {}
 
-class ArrayBuffer {}
-
 class Uint8Array {}
+
+class ArrayBuffer {}

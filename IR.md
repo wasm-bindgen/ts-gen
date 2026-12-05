@@ -1042,6 +1042,20 @@ The producer writes these from a dictionary's `.d.ts`:
   The literals are the parameter's type however many they are, written
   in place or named by an alias (`new(level: Level, name: str)`), and in
   a branch of a discriminated union too: `new a(level: "low" | "high")`.
+* **A required property its setter writes by overload has a constructor
+  per overload**, each taking what that setter takes, or filling the
+  constant it passes. `mode: true | "x" | "y"`, read as `bool | "x" |
+  "y"`, is
+
+  ```
+  @js(object = { mode = mode })
+  new(mode: "x" | "y");
+  @js(object = { mode = true })
+  new();
+  ```
+
+  and `payload: string | Uint8Array` is `new(payload: str)`,
+  `new(payload: Uint8Array)` and `new(payload: u8[])`.
 * **A required `readonly` property is a parameter with no setter.**
   `readonly` forbids assigning the property once the object is made, not
   filling it in the object that makes it. `interface AlarmInvocationInfo

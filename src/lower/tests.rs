@@ -2474,9 +2474,8 @@ fn what_ir_md_leaves_open_of_a_dictionary_is_the_empty_object() {
             "D",
         ),
         // A setter writing what the getter doesn't read.
-        ("interface D { bytes: Uint8Array }", "D"),
         (
-            r#"type Level = "low" | "high"; interface D { level: Level | number }"#,
+            "interface Style { text: string } interface D { get style(): Style; set style(text: string) }",
             "D",
         ),
     ];
@@ -2520,12 +2519,89 @@ type Result = { readonly ok: true; readonly value: string } | { readonly ok: fal
     let setters: Vec<&str> = text.lines().filter(|l| l.contains(" set ")).collect();
     assert_eq!(setters, ["  set name(value: str);"]);
     // It's written as a setter would write it.
-    let src = "interface D { readonly bytes: Uint8Array }";
-    assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"]);
-    let (module, gctx) = crate::parse_source(src, None).unwrap();
     assert_eq!(
-        lower(&module, &gctx).diagnostics,
-        ["`D`: its required `bytes` is written as `u8[]`, which isn't its `Uint8Array` or an arm of it, so `new()` builds the empty object and requires nothing"]
+        constructors(&ir("interface D { readonly bytes: Uint8Array }"), "D"),
+        [
+            "@js(object = { bytes = bytes }) new(bytes: Uint8Array);",
+            "@js(object = { bytes = bytes }) new(bytes: u8[]);",
+        ]
+    );
+}
+
+#[test]
+fn a_required_property_is_built_from_each_arm_its_setter_writes() {
+    // A typed array is written as itself and as its copy.
+    let text = ir("
+type Float32List = Float32Array | number[];
+type Floats = Float32Array | Float64Array;
+interface Bytes { bytes: Uint8Array }
+interface Message { payload: string | Uint8Array }
+interface Uniforms { weights: Float32List }
+interface Vector { values: Floats | number[] }");
+    assert_eq!(
+        constructors(&text, "Bytes"),
+        [
+            "@js(object = { bytes = bytes }) new(bytes: Uint8Array);",
+            "@js(object = { bytes = bytes }) new(bytes: u8[]);",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Message"),
+        [
+            "@js(object = { payload = payload }) new(payload: str);",
+            "@js(object = { payload = payload }) new(payload: Uint8Array);",
+            "@js(object = { payload = payload }) new(payload: u8[]);",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Uniforms"),
+        [
+            "@js(object = { weights = weights }) new(weights: Float32Array);",
+            "@js(object = { weights = weights }) new(weights: f32[]);",
+        ]
+    );
+    // An arm that is a union alias is written as the alias.
+    assert_eq!(
+        constructors(&text, "Vector"),
+        [
+            "@js(object = { values = values }) new(values: Floats);",
+            "@js(object = { values = values }) new(values: arr<f64>);",
+        ]
+    );
+    let text = ir(r#"
+type Code = "a" | "b";
+type Duration = string | number;
+interface Repeated { code: Code | "a" }
+interface Boxed { code: Code | 1 }
+interface Open { provider: Code | string }
+interface Retries { delay: Duration | (() => void) }"#);
+    assert_eq!(
+        constructors(&text, "Repeated"),
+        [
+            "@js(object = { code = code }) new(code: Code);",
+            r#"@js(object = { code = "a" }) new();"#,
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Boxed"),
+        [
+            "@js(object = { code = code }) new(code: Code);",
+            "@js(object = { code = 1 }) new();",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Open"),
+        [
+            "@js(object = { provider = provider }) new(provider: Code);",
+            "@js(object = { provider = provider }) new(provider: str);",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Retries"),
+        [
+            "@js(object = { delay = delay }) new(delay: Duration);",
+            "@js(object = { delay = delay }) new(delay: fn());",
+        ]
     );
 }
 
@@ -2602,18 +2678,31 @@ interface Either { v: A | B | "x" }"#);
             r#"@js(object = { v = "x" }) new();"#,
         ]
     );
-    // An overload of some of the arms its getter reads isn't a
-    // parameter the property holds, and two constants alone share a key.
-    let unsettled = [
-        (
-            r#"interface D { mode: true | "x" | "y" }"#,
-            r#"its required `mode` is written as `"x" | "y"`, which isn't its `bool | "x" | "y"` or an arm of it"#,
-        ),
-        (
-            r#"interface D { v: "a" | 1 }"#,
-            "two of its constructors would share a key",
-        ),
-    ];
+    // An overload of some of the arms its getter reads is a parameter
+    // of their union.
+    let text = ir(
+        r#"interface Toggle { mode: true | "x" | "y" } interface Mixed { mode: "x" | "y" | 1 | 2 | false }"#,
+    );
+    assert_eq!(
+        constructors(&text, "Toggle"),
+        [
+            r#"@js(object = { mode = mode }) new(mode: "x" | "y");"#,
+            "@js(object = { mode = true }) new();",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Mixed"),
+        [
+            "@js(object = { mode = mode }) new(mode: f64);",
+            r#"@js(object = { mode = mode }) new(mode: "x" | "y");"#,
+            "@js(object = { mode = false }) new();",
+        ]
+    );
+    // Two constants alone share a key.
+    let unsettled = [(
+        r#"interface D { v: "a" | 1 }"#,
+        "two of its constructors would share a key",
+    )];
     for (src, why) in unsettled {
         assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"], "{src}");
         let (module, gctx) = crate::parse_source(src, None).unwrap();

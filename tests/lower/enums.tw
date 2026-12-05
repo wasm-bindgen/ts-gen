@@ -1,6 +1,5 @@
 // `Ratio`: the literal type `0.5 | 1` widens to `f64`
 // `Mix.Tone`: the literal type `true` widens to `bool`
-// `Mix`: its required `tone` is written as `"soft" | "loud"`, which isn't its `"soft" | "loud" | bool` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Ranked`: the literal type `1 | 2` widens to `f64`
 // `Ranked`: the literal type `true` widens to `bool`
 // `Tinted`: the literal type `true` widens to `bool`
@@ -100,7 +99,9 @@ grade(g: 0 | 1 | 2): 0 | 1 | 2 throws;
 spanned(s: "minute" | Str): "minute" | Str throws;
 
 interface Mix {
-  @js(object)
+  @js(object = { tone = tone })
+  new(tone: "soft" | "loud");
+  @js(object = { tone = true })
   new();
   get tone(): "soft" | "loud" | bool;
   set tone(value: "soft" | "loud");
