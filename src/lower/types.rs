@@ -2142,18 +2142,16 @@ impl Lowerer<'_> {
     ) -> HashMap<String, abi::Type> {
         let mut map = (*cx.subst).clone();
         for (i, p) in params.iter().enumerate() {
+            let one = decl.is_some_and(|(place, name)| {
+                let k = params[..i]
+                    .iter()
+                    .filter(|p| !self.dropped(p, scope))
+                    .count();
+                self.lit_args
+                    .contains_key(&(place.clone(), name.to_string(), k))
+            });
             let t = match (args.get(i), &p.default) {
-                (Some(a), _) => {
-                    let one = decl.is_some_and(|(place, name)| {
-                        let k = params[..i]
-                            .iter()
-                            .filter(|p| !self.dropped(p, scope))
-                            .count();
-                        self.lit_args
-                            .contains_key(&(place.clone(), name.to_string(), k))
-                    });
-                    self.type_arg(a, one, cx)
-                }
+                (Some(a), _) => self.type_arg(a, one, cx),
                 // A default may name the parameters before it.
                 (None, Some(d)) => {
                     let dcx = Tcx {
@@ -2161,7 +2159,20 @@ impl Lowerer<'_> {
                         subst: Rc::new(map.clone()),
                         ..cx.clone()
                     };
-                    self.type_arg(d, false, &dcx)
+                    let lone = one.then(|| self.lone_string(d, &dcx)).flatten();
+                    match (lone, decl) {
+                        // The declaration's default, under one key: the
+                        // enum where the declaration is, not the use.
+                        (Some(s), Some((place, _))) => {
+                            let at = Tcx {
+                                place: place.clone(),
+                                ..dcx
+                            };
+                            let t = self.lone_literal(&s, &at);
+                            self.rebase(&t, place, &cx.place)
+                        }
+                        _ => self.type_arg(d, one, &dcx),
+                    }
                 }
                 (None, None) => abi::Type::Any,
             };

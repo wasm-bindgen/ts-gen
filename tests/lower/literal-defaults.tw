@@ -1,0 +1,107 @@
+ir 1;
+
+interface Opts<U in ("a" | "b", A, B) = A> {
+  @js(object = { value = value })
+  new(value: U);
+  get value(): U;
+  set value(value: U);
+}
+
+use(o: Opts<A>) throws;
+useA(o: Opts<A>) throws;
+useB(o: Opts<B>) throws;
+
+interface Level<L in ("low" | "high", Low) = Low> {
+  @js(object = { level = level })
+  new(level: L);
+  get level(): L;
+  set level(value: L);
+}
+
+level(l: Level<Low>) throws;
+
+interface Both<U in ("a" | "b") = "a" | "b"> {
+  @js(object = { value = value })
+  new(value: U);
+  get value(): U;
+  set value(value: U);
+}
+
+both(o: Both<"a" | "b">) throws;
+
+interface Some<U in ("a" | "b" | "c", "a" | "b") = "a" | "b"> {
+  @js(object = { value = value })
+  new(value: U);
+  get value(): U;
+  set value(value: U);
+}
+
+some(o: Some<"a" | "b">) throws;
+
+interface Unused<U in ("x" | "y", Y) = Y> {
+  @js(object = { value = value })
+  new(value: U);
+  get value(): U;
+  set value(value: U);
+}
+
+interface UnusedSome<U in ("x" | "y" | "z", "y" | "z") = "y" | "z"> {
+  @js(object = { value = value })
+  new(value: U);
+  get value(): U;
+  set value(value: U);
+}
+
+interface Count {
+  @js(object = { value = value })
+  new(value: f64);
+  get value(): f64;
+  set value(value: f64);
+}
+
+count(c: Count) throws;
+
+interface Plain<T = Str> {
+  @js(object = { value = value })
+  new(value: T);
+  get value(): T;
+  set value(value: T);
+}
+
+plain(p: Plain<Str>) throws;
+
+namespace Units {
+  interface Span<U in ("day" | "week", Day, .Day) = Day> {
+    @js(object = { unit = unit })
+    new(unit: U);
+    get unit(): U;
+    set unit(value: U);
+  }
+
+  enum Day {
+    @js("day") Day;
+  }
+}
+
+span(s: Units.Span<Units.Day>) throws;
+spanDay(s: Units.Span<Day>) throws;
+
+enum A {
+  @js("a") A;
+}
+
+enum B {
+  @js("b") B;
+}
+
+enum Low {
+  @js("low") Low;
+}
+
+enum Y {
+  @js("y") Y;
+}
+
+enum Day {
+  @js("day") Day;
+}

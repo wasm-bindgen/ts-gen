@@ -518,10 +518,20 @@ impl Lowerer<'_> {
                     ts.clone()
                 })
             });
-            let default = p
-                .default
-                .as_ref()
-                .map(|d| boxed(self.type_arg(d, false, &cx.anchored(&p.name))));
+            let lit = decl
+                .map(|ir| (place.clone(), ir.to_string(), k))
+                .filter(|key| self.lit_args.contains_key(key));
+            let default = p.default.as_ref().map(|d| {
+                let t = self.type_arg(d, lit.is_some(), &cx.anchored(&p.name));
+                // The default is an instantiation, whether or not a use
+                // leaves the argument out.
+                if let Some(key) = lit {
+                    if self.literal_set(&t, place).is_some() && !self.in_bound(&key, &t) {
+                        self.lit_args.entry(key).or_default().push(t.clone());
+                    }
+                }
+                boxed(t)
+            });
             out.push(abi::TypeParam {
                 name: p.name.clone(),
                 bound: match configured {
