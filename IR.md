@@ -398,6 +398,20 @@ a namespace of aliases alone, as a type export (§5). Where a declared
 alias shadows a name (§4), a path to the outer declaration is written
 qualified or rooted, as past any other declaration.
 
+Outside a `module` block no list names the exports, so there the producer
+declares a type exported under another name as an alias of that name,
+with the type's parameters: at the root for a file read as a script, and
+in the namespace for one a namespace exports. `export { Writable as
+WritableStream }` beside `interface Writable` is `type WritableStream =
+Writable;`, and `export { Box as Kiste }` is `type Kiste<T> = Box<T>;`.
+It is left out as a written alias is. A name exported as itself and a
+value declare none.
+
+TypeScript doesn't bring an export's name into scope, and the alias
+does. So where a namespace's `export { IRange as Range }` is `type Range
+= IRange;` beside a global `Range`, a member of the namespace that names
+the global writes it rooted: `at(r: .Range): IRange;`.
+
 ## 4. Names and containers
 
 * The IR name is the JS name, verbatim. Names the producer synthesizes are
@@ -443,6 +457,9 @@ namespace foo {
 
 gives the imports `foo()` and `foo.baz()`. A class or enum merged with a
 namespace folds the namespace's members into its statics.
+
+A namespace has no export list: a type it exports under another name is
+an alias in it (§3).
 
 ### Paths
 
@@ -564,6 +581,8 @@ module "cloudflare:workers" {
   wherever a signature outside the block reaches it. A generator binding
   the module declares it without exporting it. A block without a list
   exports nothing.
+* Only a `module` block has a list. A type the root or a namespace
+  exports under another name is an alias there (§3).
 * A local has no JS value, so it's reachable only through its instance
   members (`#`). It's a validation error for it to be a `class` (whose
   `("tw:instanceof", ...)` and result checks need the value), to have

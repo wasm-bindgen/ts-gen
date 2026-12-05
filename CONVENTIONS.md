@@ -5753,6 +5753,12 @@ namespace exported under its own name as well keeps it.
 
   A `Local` declared outside the exporting block (an import) is left alone
   and only aliased.
+
+  A file read as a script and a namespace have no export list in the IR,
+  so there the IR declares a type's other public name as the alias itself
+  (IR.md §3): `export { Writable as WritableStream }` is `type
+  WritableStream = Writable;`, which Rust emits as `pub type
+  WritableStream = Writable;`.
 * `export { X as Y } from "...";` (with source) → registered as an import
   from the named module.
 * `export default class C`, `export default function f` and `export
@@ -6529,6 +6535,9 @@ lists them for workers-types. The kinds are:
     no use declares, or names a function alias that is itself dropped,
     or when another declaration has its name. Its uses still read
     through it.
+  * The alias of a type exported under another name (`export { Local as
+    Public }` in a script or a namespace, IR.md §3), for the same
+    reasons.
   * A value named as a type alias, where both are one class: `declare
     var SVGMatrix: typeof DOMMatrix` beside `type SVGMatrix = DOMMatrix`.
     The IR keeps the alias, which names the class, and the value has no
