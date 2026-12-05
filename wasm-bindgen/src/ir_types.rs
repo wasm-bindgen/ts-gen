@@ -906,7 +906,7 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
 /// What tells a union of `arms`, written in `cx`, from every other
 /// (IR.md §8): its arms as they read, in order, each declaration by its
 /// absolute path.
-fn union_key(symbols: &Symbols<'_>, arms: &[abi::Type], cx: &Context<'_>) -> String {
+pub(crate) fn union_key(symbols: &Symbols<'_>, arms: &[abi::Type], cx: &Context<'_>) -> String {
     let (arms, ..) = symbols.union(arms, cx);
     let absolute = |t: &abi::Type| symbols.absolute(t, cx, &HashMap::new());
     ts_gen_abi::text::print_type(&abi::Type::Union(arms.iter().map(absolute).collect()))
@@ -1078,7 +1078,7 @@ fn quiet<T>(cx: &Cx<'_>, f: impl FnOnce() -> Option<T>) -> Option<T> {
     r
 }
 
-fn declared_ref(id: ts_gen_model::context::TypeId) -> TypeRef {
+pub(crate) fn declared_ref(id: ts_gen_model::context::TypeId) -> TypeRef {
     TypeRef::Reference {
         segments: vec![DECLARED.into(), id.index().to_string()],
         generic_args: Vec::new(),

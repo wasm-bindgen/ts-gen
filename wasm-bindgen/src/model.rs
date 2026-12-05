@@ -15,7 +15,7 @@ use ts_gen_model::ir as pm;
 use ts_gen_model::ir::{Module, ModuleContext, TypeDeclaration, TypeKind, TypeRef};
 use ts_gen_model::scope::ScopeId;
 
-use super::ir_types;
+use super::ir_types::{self, union_aliases, union_key};
 
 /// A model, and where each of its declarations is in the IR.
 pub struct Model {
@@ -87,6 +87,8 @@ struct Builder<'a> {
     /// The classes named as the IR names them, their JS name being another
     /// declaration's too.
     renamed: HashSet<*const abi::Class>,
+    /// See [`union_aliases`].
+    aliases: HashMap<String, Location>,
     /// The scope every `module` block's is a child of.
     file: ScopeId,
     /// Names bound in a module for declarations of another, as an import
@@ -111,8 +113,10 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
             bindings: module.global_scope,
         },
     ));
+    let symbols = Symbols::with_libs(ir, libs);
     let mut b = Builder {
-        symbols: Symbols::with_libs(ir, libs),
+        aliases: union_aliases(ir, &symbols),
+        symbols,
         own: Symbols::new(ir),
         gctx,
         locations: HashMap::new(),
@@ -706,7 +710,13 @@ impl<'a> Builder<'a> {
                         TypeKind::TypeAlias(pm::TypeAliasDecl {
                             name: js_name_of(&a.meta, &a.name).to_string(),
                             type_params: self.kept_params(&a.tparams, &cx, body),
-                            target: self.raise(&a.ty, &cx, body),
+                            target: match &a.ty {
+                                // Its own union is what it declares.
+                                abi::Type::Union(arms) => {
+                                    TypeRef::union(arms.iter().map(|t| self.raise(t, &cx, body)))
+                                }
+                                t => self.raise(t, &cx, body),
+                            },
                             from_module: None,
                             body_scope: body,
                         })
@@ -1107,7 +1117,15 @@ impl<'a> Builder<'a> {
             T::Scalar(s) | T::ScalarBox(s) => scalar(*s),
             T::BigInt | T::BigIntBox => TypeRef::BigInt,
             T::Buffer => TypeRef::union([TypeRef::ident("ArrayBuffer"), TypeRef::ArrayBufferView]),
-            T::Union(arms) => TypeRef::union(arms.iter().map(r)),
+            // A union an alias declares is that alias, wherever it is written.
+            T::Union(arms) => match self.aliases.get(&union_key(&self.symbols, arms, cx)) {
+                Some(alias) => {
+                    let path = alias.absolute();
+                    let args = Vec::new();
+                    r(&T::Named(abi::TypeRef { path, args }))
+                }
+                None => TypeRef::union(arms.iter().map(r)),
+            },
             T::View { elem, .. } if **elem == T::Buffer => {
                 TypeRef::TypedSlice(pm::TypedArrayElement::U8, pm::SharedMemory::Accepted)
             }

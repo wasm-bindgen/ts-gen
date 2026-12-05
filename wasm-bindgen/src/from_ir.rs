@@ -104,6 +104,13 @@ impl IrDecls {
             let unit = flat.shape == Shape::Unit;
             unit.then(|| flat.arms.iter().map(literal).collect::<Option<Vec<_>>>())?
         };
+        // A union an alias declares is that alias.
+        if let abi::Type::Union(arms) = t {
+            let alias = self.aliases.get(&ir_types::union_key(&symbols, arms, &cx));
+            if let Some(&id) = alias.and_then(|loc| self.ids.get(loc)) {
+                return Some(ir_types::declared_ref(id));
+            }
+        }
         let literals = match t {
             abi::Type::Lit(abi::Literal::Str(s)) => vec![TypeRef::StringLiteral(s.clone())],
             t => ts_gen_abi::union::with_flat(&symbols, t, &cx, literals)???,

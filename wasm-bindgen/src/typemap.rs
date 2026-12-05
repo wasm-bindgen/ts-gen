@@ -3286,7 +3286,12 @@ fn family_literal_arg(
     if !ir.family_param(id, &params.get(index)?.name) {
         return None;
     }
-    let members = match arg {
+    // The literals of an alias the argument names are its own.
+    let read = match arg {
+        TypeRef::Union(_) => resolve_union_aliases(arg, Some(c), scope),
+        arg => arg.clone(),
+    };
+    let members = match &read {
         TypeRef::Union(u) => u.members(),
         arg => std::slice::from_ref(arg),
     };

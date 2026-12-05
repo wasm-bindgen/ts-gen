@@ -673,10 +673,18 @@ impl<'a> ClassConfig<'a> {
                     #(#assoc)*
                 }
             });
+            // An argument written as the union an alias declares is the
+            // alias's enum, which another argument may name.
+            let mut implemented = Vec::new();
             for (arg, rows) in &t.impls {
                 let Some(arg) = self.ir_enum(arg) else {
                     continue;
                 };
+                let arg = lower(&arg);
+                if implemented.contains(&arg.to_string()) {
+                    continue;
+                }
+                implemented.push(arg.to_string());
                 let rows: Option<Vec<TokenStream>> = rows
                     .iter()
                     .map(|(a, row)| {
@@ -688,7 +696,6 @@ impl<'a> ClassConfig<'a> {
                 let Some(rows) = rows else {
                     continue;
                 };
-                let arg = lower(&arg);
                 out.push(quote! {
                     impl #name for #arg {
                         #(#rows)*
