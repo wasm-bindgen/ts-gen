@@ -25,6 +25,11 @@ interface Mid<T> extends Base {
 interface Leaf extends Mid<string> {
   note: string;
 }
+// A parent named through an alias is the interface the alias names.
+type Middle = Mid<string>;
+interface Twig extends Middle {
+  tip: boolean;
+}
 
 interface Reader {
   mode: "byob";

@@ -52,6 +52,13 @@ interface Leaf extends Mid<Str> {
   set note(value: str);
 }
 
+interface Twig extends Mid<Str> {
+  @js(object = { id = id, value = value, tip = tip })
+  new(id: f64, value: Str, tip: bool);
+  get tip(): bool;
+  set tip(value: bool);
+}
+
 interface Reader {
   @js(object = { mode = "byob", size = size })
   new(size: f64);
@@ -342,6 +349,8 @@ interface CostCostTotal {
   get total(): f64?;
   set total(value: f64);
 }
+
+type Middle = Mid<Str>;
 
 class Date {}
 

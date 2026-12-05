@@ -311,13 +311,31 @@ impl Lowerer<'_> {
             InterfaceClassification::Dictionary => true,
             _ if !i.members.is_empty() || i.extends.is_empty() || depth > 16 => false,
             _ => i.extends.iter().all(|h| {
-                let TypeRef::Reference { segments, .. } = &h.type_ref else {
-                    return false;
-                };
                 let cx = Tcx::new(h.scope, &Place::default(), "");
-                self.resolve_id(segments, &cx)
+                self.parent_id(&h.type_ref, &cx)
                     .is_some_and(|p| self.is_dictionary(p, depth + 1))
             }),
+        }
+    }
+
+    /// The declaration a parent names, through the aliases of it (`type
+    /// BaseAlias = Base`).
+    fn parent_id(&self, t: &TypeRef, cx: &Tcx) -> Option<TypeId> {
+        let TypeRef::Reference { segments, .. } = t else {
+            return None;
+        };
+        let id = self.resolve_id(segments, cx)?;
+        match &self.gctx.get_type(id).kind {
+            TypeKind::TypeAlias(a) if a.type_params.is_empty() && !cx.aliases.contains(&id) => {
+                let mut aliases = (*cx.aliases).clone();
+                aliases.push(id);
+                let cx = Tcx {
+                    aliases: std::rc::Rc::new(aliases),
+                    ..cx.at(a.body_scope)
+                };
+                self.parent_id(&a.target, &cx)
+            }
+            _ => Some(id),
         }
     }
 
@@ -2554,10 +2572,7 @@ impl<'a> Lowerer<'a> {
         let mut out: Vec<Field<'a>> = Vec::new();
         for h in &i.extends {
             let hcx = cx.at(h.scope);
-            let parent = match &h.type_ref {
-                TypeRef::Reference { segments, .. } => self.resolve_id(segments, &hcx),
-                _ => None,
-            };
+            let parent = self.parent_id(&h.type_ref, &hcx);
             let parent = parent.zip(self.parent(&h.type_ref, &hcx));
             let parent = parent.and_then(|(pid, r)| match &gctx.get_type(pid).kind {
                 TypeKind::Interface(p) => Some((pid, p, r)),

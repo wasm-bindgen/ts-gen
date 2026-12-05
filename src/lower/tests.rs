@@ -2392,6 +2392,32 @@ interface Alone extends Base {}");
 }
 
 #[test]
+fn a_parent_named_through_an_alias_gives_its_properties() {
+    let text = ir("
+interface Base { id: string }
+interface Wide<T> { value: T }
+type BaseAlias = Base;
+type Again = BaseAlias;
+type Strings = Wide<string>;
+type ViaBaseAlias = Again & { w: string };
+interface ViaStrings extends Strings { n: number }
+interface Alone extends BaseAlias {}");
+    assert_lines(&text, &["interface ViaBaseAlias extends Base {"]);
+    assert_eq!(
+        constructors(&text, "ViaBaseAlias"),
+        ["@js(object = { id = id, w = w }) new(id: str, w: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "ViaStrings"),
+        ["@js(object = { value = value, n = n }) new(value: Str, n: f64);"]
+    );
+    assert_eq!(
+        constructors(&text, "Alone"),
+        ["@js(object = { id = id }) new(id: str);"]
+    );
+}
+
+#[test]
 fn a_required_property_of_one_literal_is_a_constant_of_the_fill() {
     let text =
         ir(r#"interface Reader { mode: "byob"; size: number; on: true; code: 7; none: null }"#);
