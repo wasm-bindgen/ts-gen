@@ -421,17 +421,12 @@ fn generate_tokens(
     options: &GenerateOptions,
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
     // The input's lib types resolve against std (`with std`).
-    let lower = |keyed: bool| {
-        let opts = ts_gen::lower::Options {
-            with: vec![std_ir().clone()],
-            strict_nullable: options.strict_nullable,
-            keyed,
-            ..Default::default()
-        };
-        ts_gen::lower::lower_with(module, gctx, &opts)
+    let opts = ts_gen::lower::Options {
+        with: vec![std_ir().clone()],
+        strict_nullable: options.strict_nullable,
+        ..Default::default()
     };
-    let lowered = lower(false);
-    let keyed = lower(true).ir;
+    let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
     // The IR's globals are one root, which any input file names.
     let mut options = options.clone();
     let globals = |spec| match spec {
@@ -443,7 +438,7 @@ fn generate_tokens(
         |map: &mut ts_gen_model::external_map::ExternalMap| *map = gctx.external_map.clone();
     let lib_name = module.lib_name.as_deref();
     let (tokens, mut diagnostics) =
-        tokens_from_ir(lowered.ir, Some(keyed), lib_name, externals, &options)?;
+        tokens_from_ir(lowered.ir, lib_name, externals, &options)?;
     // The producer's warnings of what it left out, printed here only while
     // this entry lowers.
     let mut said = HashSet::new();
@@ -455,32 +450,25 @@ fn generate_tokens(
     Ok((tokens, diagnostics))
 }
 
-/// Generate Rust source from an IR alone: `ir` as an erasing reading has
-/// its keys, and `keyed` with them as written. With no `keyed`, `ir` has
-/// them as written, and is erased here. `externals` sets up the external
-/// map.
+/// Generate Rust source from an IR alone, its keys as written.
+/// `externals` sets up the external map.
 pub fn generate_from_ir(
     ir: ts_gen_abi::ir::Ir,
-    keyed: Option<ts_gen_abi::ir::Ir>,
     lib_name: Option<&str>,
     externals: impl FnOnce(&mut ts_gen_model::external_map::ExternalMap),
     options: &GenerateOptions,
 ) -> anyhow::Result<(String, DiagnosticCollector)> {
-    let (tokens, diagnostics) = tokens_from_ir(ir, keyed, lib_name, externals, options)?;
+    let (tokens, diagnostics) = tokens_from_ir(ir, lib_name, externals, options)?;
     Ok((format_tokens(tokens, options)?, diagnostics))
 }
 
 fn tokens_from_ir(
-    ir: ts_gen_abi::ir::Ir,
-    keyed: Option<ts_gen_abi::ir::Ir>,
+    keyed: ts_gen_abi::ir::Ir,
     lib_name: Option<&str>,
     externals: impl FnOnce(&mut ts_gen_model::external_map::ExternalMap),
     options: &GenerateOptions,
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
-    let (ir, keyed) = match keyed {
-        Some(keyed) => (ir, keyed),
-        None => (model::erased(&ir, &[std_ir()]), ir),
-    };
+    let ir = model::erased(&keyed, &[std_ir()]);
     let mut model = model::build(&ir, &[std_ir()], lib_name);
     externals(&mut model.gctx.external_map);
     let lowered = ts_gen::lower::Lowered {

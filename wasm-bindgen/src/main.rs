@@ -318,8 +318,7 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-/// Generate from an IR alone: `path`, and beside it `<stem>.keyed.tw` with
-/// its keys as written, when there is one.
+/// Generate from an IR alone.
 fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
     let dts_only = [
         ("--annotate", !cli.annotate.is_empty()),
@@ -335,8 +334,6 @@ fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
         ts_gen_abi::text::parse(&src).map_err(|e| anyhow!("{}: {e}", path.display()))
     };
     let ir = read(path)?;
-    let keyed = path.with_extension("keyed.tw");
-    let keyed = keyed.is_file().then(|| read(&keyed)).transpose()?;
     let modules: Vec<&str> = ir
         .items
         .iter()
@@ -378,7 +375,6 @@ fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
     }
     let (rust_source, diagnostics) = ts_gen_wasm_bindgen::generate_from_ir(
         ir,
-        keyed,
         cli.lib_name.as_deref(),
         |externals| {
             if cli.no_web_sys {
