@@ -37,43 +37,26 @@ pub mod uses {
         }
     }
     impl Held {
-        pub fn new() -> Held {
-            Self::builder().build()
+        pub fn new(code: super::codes::Code) -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code(code);
+            inner
         }
-        pub fn builder() -> HeldBuilder {
-            HeldBuilder {
-                inner: JsCast::unchecked_into(js_sys::Object::new()),
-            }
+        pub fn new_with_null() -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code_with_null();
+            inner
         }
-    }
-    impl Default for Held {
-        fn default() -> Self {
-            Self::new()
+        pub fn new_with_f64(code: f64) -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code_with_f64(code);
+            inner
         }
-    }
-    pub struct HeldBuilder {
-        inner: Held,
-    }
-    impl HeldBuilder {
-        pub fn code(self, val: super::codes::Code) -> Self {
-            self.inner.set_code(val);
-            self
-        }
-        pub fn code_with_null(self) -> Self {
-            self.inner.set_code_with_null();
-            self
-        }
-        pub fn code_with_f64(self, val: f64) -> Self {
-            self.inner.set_code_with_f64(val);
-            self
-        }
-        pub fn build(self) -> Held {
-            self.inner
-        }
-    }
-    impl From<Held> for HeldBuilder {
-        fn from(inner: Held) -> Self {
-            Self { inner }
+        #[doc = " Construct with `code: 1`."]
+        pub fn new_1() -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code_with_f64(1.0);
+            inner
         }
     }
     #[allow(dead_code)]

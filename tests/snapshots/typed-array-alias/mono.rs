@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-use JsValue as Float16Array;
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -115,32 +113,27 @@ impl Uniforms {
     }
 }
 impl Uniforms {
-    pub fn new() -> Uniforms {
-        Self::builder().build()
+    pub fn new(weights: &Float32Array) -> Uniforms {
+        Self::builder(weights).build()
     }
-    pub fn builder() -> UniformsBuilder {
-        UniformsBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
+    pub fn new_with_slice(weights: &[f32]) -> Uniforms {
+        Self::builder_with_slice(weights).build()
     }
-}
-impl Default for Uniforms {
-    fn default() -> Self {
-        Self::new()
+    pub fn builder(weights: &Float32Array) -> UniformsBuilder {
+        let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_weights(weights);
+        UniformsBuilder { inner }
+    }
+    pub fn builder_with_slice(weights: &[f32]) -> UniformsBuilder {
+        let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_weights_with_slice(weights);
+        UniformsBuilder { inner }
     }
 }
 pub struct UniformsBuilder {
     inner: Uniforms,
 }
 impl UniformsBuilder {
-    pub fn weights(self, val: &Float32Array) -> Self {
-        self.inner.set_weights(val);
-        self
-    }
-    pub fn weights_with_slice(self, val: &[f32]) -> Self {
-        self.inner.set_weights_with_slice(val);
-        self
-    }
     pub fn bias(self, val: &Float32Array) -> Self {
         self.inner.set_bias(val);
         self
@@ -179,6 +172,12 @@ extern "C" {
     pub fn set_values_with_slice(this: &Program, #[wasm_bindgen(slice = "copy")] val: &[f32]);
     #[wasm_bindgen(method, getter)]
     pub fn values(this: &Program) -> Float32List;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Float16Array;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]

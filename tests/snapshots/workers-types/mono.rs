@@ -39888,51 +39888,31 @@ extern "C" {
     pub fn set_query(this: &AIGatewayUniversalRequest, val: &JsValue);
 }
 impl AIGatewayUniversalRequest {
-    pub fn new() -> AIGatewayUniversalRequest {
-        Self::builder().build()
+    pub fn new(
+        provider: AIGatewayProviders,
+        endpoint: impl ::wasm_bindgen::JsStringLike,
+        headers: &PartialAiGatewayHeaders,
+        query: &JsValue,
+    ) -> AIGatewayUniversalRequest {
+        let inner: AIGatewayUniversalRequest = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_provider(provider);
+        inner.set_endpoint(endpoint);
+        inner.set_headers(headers);
+        inner.set_query(query);
+        inner
     }
-    pub fn builder() -> AIGatewayUniversalRequestBuilder {
-        AIGatewayUniversalRequestBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for AIGatewayUniversalRequest {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct AIGatewayUniversalRequestBuilder {
-    inner: AIGatewayUniversalRequest,
-}
-impl AIGatewayUniversalRequestBuilder {
-    pub fn provider(self, val: AIGatewayProviders) -> Self {
-        self.inner.set_provider(val);
-        self
-    }
-    pub fn provider_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_provider_with_str(val);
-        self
-    }
-    pub fn endpoint(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_endpoint(val);
-        self
-    }
-    pub fn headers(self, val: &PartialAiGatewayHeaders) -> Self {
-        self.inner.set_headers(val);
-        self
-    }
-    pub fn query(self, val: &JsValue) -> Self {
-        self.inner.set_query(val);
-        self
-    }
-    pub fn build(self) -> AIGatewayUniversalRequest {
-        self.inner
-    }
-}
-impl From<AIGatewayUniversalRequest> for AIGatewayUniversalRequestBuilder {
-    fn from(inner: AIGatewayUniversalRequest) -> Self {
-        Self { inner }
+    pub fn new_with_str(
+        provider: impl ::wasm_bindgen::JsStringLike,
+        endpoint: impl ::wasm_bindgen::JsStringLike,
+        headers: &PartialAiGatewayHeaders,
+        query: &JsValue,
+    ) -> AIGatewayUniversalRequest {
+        let inner: AIGatewayUniversalRequest = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_provider_with_str(provider);
+        inner.set_endpoint(endpoint);
+        inner.set_headers(headers);
+        inner.set_query(query);
+        inner
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -46951,44 +46931,86 @@ extern "C" {
     pub fn set_payload_with_slice(this: &PubSubMessage, #[wasm_bindgen(slice = "copy")] val: &[u8]);
 }
 impl PubSubMessage {
-    pub fn new() -> PubSubMessage {
-        Self::builder().build()
+    pub fn new(
+        mid: f64,
+        broker: impl ::wasm_bindgen::JsStringLike,
+        topic: impl ::wasm_bindgen::JsStringLike,
+        client_id: impl ::wasm_bindgen::JsStringLike,
+        received_at: f64,
+        content_type: impl ::wasm_bindgen::JsStringLike,
+        payload_format_indicator: f64,
+        payload: impl ::wasm_bindgen::JsStringLike,
+    ) -> PubSubMessage {
+        let inner: PubSubMessage = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mid(mid);
+        inner.set_broker(broker);
+        inner.set_topic(topic);
+        inner.set_client_id(client_id);
+        inner.set_received_at(received_at);
+        inner.set_content_type(content_type);
+        inner.set_payload_format_indicator(payload_format_indicator);
+        inner.set_payload(payload);
+        inner
     }
-    pub fn builder() -> PubSubMessageBuilder {
-        PubSubMessageBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
+    pub fn new_with_uint8_array(
+        mid: f64,
+        broker: impl ::wasm_bindgen::JsStringLike,
+        topic: impl ::wasm_bindgen::JsStringLike,
+        client_id: impl ::wasm_bindgen::JsStringLike,
+        received_at: f64,
+        content_type: impl ::wasm_bindgen::JsStringLike,
+        payload_format_indicator: f64,
+        payload: &Uint8Array,
+    ) -> PubSubMessage {
+        let inner: PubSubMessage = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mid(mid);
+        inner.set_broker(broker);
+        inner.set_topic(topic);
+        inner.set_client_id(client_id);
+        inner.set_received_at(received_at);
+        inner.set_content_type(content_type);
+        inner.set_payload_format_indicator(payload_format_indicator);
+        inner.set_payload_with_uint8_array(payload);
+        inner
+    }
+    pub fn new_with_slice(
+        mid: f64,
+        broker: impl ::wasm_bindgen::JsStringLike,
+        topic: impl ::wasm_bindgen::JsStringLike,
+        client_id: impl ::wasm_bindgen::JsStringLike,
+        received_at: f64,
+        content_type: impl ::wasm_bindgen::JsStringLike,
+        payload_format_indicator: f64,
+        payload: &[u8],
+    ) -> PubSubMessage {
+        let inner: PubSubMessage = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mid(mid);
+        inner.set_broker(broker);
+        inner.set_topic(topic);
+        inner.set_client_id(client_id);
+        inner.set_received_at(received_at);
+        inner.set_content_type(content_type);
+        inner.set_payload_format_indicator(payload_format_indicator);
+        inner.set_payload_with_slice(payload);
+        inner
     }
 }
-impl Default for PubSubMessage {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct PubSubMessageBuilder {
-    inner: PubSubMessage,
-}
-impl PubSubMessageBuilder {
-    pub fn payload(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_payload(val);
-        self
-    }
-    pub fn payload_with_uint8_array(self, val: &Uint8Array) -> Self {
-        self.inner.set_payload_with_uint8_array(val);
-        self
-    }
-    pub fn payload_with_slice(self, val: &[u8]) -> Self {
-        self.inner.set_payload_with_slice(val);
-        self
-    }
-    pub fn build(self) -> PubSubMessage {
-        self.inner
-    }
-}
-impl From<PubSubMessage> for PubSubMessageBuilder {
-    fn from(inner: PubSubMessage) -> Self {
-        Self { inner }
-    }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_mid(this: &PubSubMessage, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_broker(this: &PubSubMessage, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter)]
+    fn set_topic(this: &PubSubMessage, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "clientId")]
+    fn set_client_id(this: &PubSubMessage, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "receivedAt")]
+    fn set_received_at(this: &PubSubMessage, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "contentType")]
+    fn set_content_type(this: &PubSubMessage, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "payloadFormatIndicator")]
+    fn set_payload_format_indicator(this: &PubSubMessage, val: f64);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -52360,36 +52382,49 @@ extern "C" {
     pub fn set_metadata(this: &VectorizeVector, val: &Object);
 }
 impl VectorizeVector {
-    pub fn new() -> VectorizeVector {
-        Self::builder().build()
+    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
+    #[doc = " * `values` - The vector values"]
+    pub fn new(
+        id: impl ::wasm_bindgen::JsStringLike,
+        values: impl VectorFloatArray,
+    ) -> VectorizeVector {
+        Self::builder(id, values).build()
     }
-    pub fn builder() -> VectorizeVectorBuilder {
-        VectorizeVectorBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
+    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
+    #[doc = " * `values` - The vector values"]
+    pub fn new_with_slice(
+        id: impl ::wasm_bindgen::JsStringLike,
+        values: &[f64],
+    ) -> VectorizeVector {
+        Self::builder_with_slice(id, values).build()
     }
-}
-impl Default for VectorizeVector {
-    fn default() -> Self {
-        Self::new()
+    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
+    #[doc = " * `values` - The vector values"]
+    pub fn builder(
+        id: impl ::wasm_bindgen::JsStringLike,
+        values: impl VectorFloatArray,
+    ) -> VectorizeVectorBuilder {
+        let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
+        inner.set_values(values);
+        VectorizeVectorBuilder { inner }
+    }
+    #[doc = " * `id` - The ID for the vector. This can be user-defined, and must be unique. It should uniquely identify the object, and is best set based on the ID of what the vector represents."]
+    #[doc = " * `values` - The vector values"]
+    pub fn builder_with_slice(
+        id: impl ::wasm_bindgen::JsStringLike,
+        values: &[f64],
+    ) -> VectorizeVectorBuilder {
+        let inner: VectorizeVector = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
+        inner.set_values_with_slice(values);
+        VectorizeVectorBuilder { inner }
     }
 }
 pub struct VectorizeVectorBuilder {
     inner: VectorizeVector,
 }
 impl VectorizeVectorBuilder {
-    pub fn id(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_id(val);
-        self
-    }
-    pub fn values(self, val: impl VectorFloatArray) -> Self {
-        self.inner.set_values(val);
-        self
-    }
-    pub fn values_with_slice(self, val: &[f64]) -> Self {
-        self.inner.set_values_with_slice(val);
-        self
-    }
     pub fn namespace(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_namespace(val);
         self
