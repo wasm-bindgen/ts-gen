@@ -422,7 +422,7 @@ fn a_union_reads_as_the_enum_of_its_arms() {
         ),
         (
             r#""other" | Str"#,
-            r#"enum Other { @js("other") Other; @fallback Other2(Str); }"#,
+            r#"enum OtherOrStr { @js("other") Other; @fallback Other2(Str); }"#,
         ),
         // Any other `Str` or `str` is an arm of its own.
         (
@@ -826,4 +826,36 @@ fn a_union_lowers_with_its_name_and_its_box() {
         assert_ne!(at(u, op), &Json::Null);
         assert_eq!(renamed(at(u, op)), at(body, op).pretty(), "{op}");
     }
+}
+
+/// The `i`th parameter of the member whose key starts with `key`, in the lowered JSON.
+fn lowered_param(src: &str, key: &str, i: usize) -> Json {
+    let ir = parse(src);
+    let j = json::lower(&ir, &Profile::parse("all-host").unwrap());
+    let Json::Arr(members) = at(&j, "members") else {
+        panic!()
+    };
+    let m = members
+        .iter()
+        .find(|m| matches!(at(m, "key"), Json::Str(k) if k.starts_with(key)))
+        .unwrap_or_else(|| panic!("no {key}"));
+    let Json::Arr(params) = at(at(m, "sig"), "params") else {
+        panic!("{}", m.pretty())
+    };
+    at(&params[i], "repr").clone()
+}
+
+#[test]
+fn a_union_is_named_by_none_of_its_arms() {
+    let u = lowered_param("f(unit: \"minute\" | Str);", "f(", 0);
+    let e = at(&u, "enum");
+    let Json::Arr(arms) = at(e, "arms") else {
+        panic!()
+    };
+    let arms: Vec<&Json> = arms.iter().map(|a| at(a, "name")).collect();
+    assert_eq!(
+        arms,
+        [&Json::Str("Minute".into()), &Json::Str("Other".into())]
+    );
+    assert_eq!(at(e, "name"), &Json::Str("MinuteOrStr".into()));
 }

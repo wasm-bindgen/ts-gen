@@ -252,6 +252,17 @@ pub fn union_name<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> String {
     names.join("Or")
 }
 
+/// The name of a union's type, of its arms' names: `StrOrBlob`. The arm
+/// for every other string doesn't name (`FastOrSlow`), unless one arm
+/// alone would, a type's name being none of its arms': `MinuteOrStr`.
+pub fn enum_name<'a>(arms: impl IntoIterator<Item = (&'a str, bool)>) -> String {
+    let (other, named): (Vec<_>, Vec<_>) = arms.into_iter().partition(|(_, fallback)| *fallback);
+    match (&named[..], other.is_empty()) {
+        ([(one, _)], false) => union_name([one, "Str"]),
+        _ => union_name(named.iter().map(|(name, _)| name)),
+    }
+}
+
 /// PascalCase over the words of `s`: `flagKey` → `FlagKey`, `deflate-raw`
 /// → `DeflateRaw`, `node:buffer` → `NodeBuffer`.
 pub fn pascal(s: &str) -> String {

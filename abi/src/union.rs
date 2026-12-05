@@ -77,10 +77,10 @@ pub fn decl(arms: &[Type]) -> Result<Enum, String> {
         });
         out.push(arm);
     }
-    let named = out.iter().filter(|a| !a.meta.attrs.fallback);
+    let named = out.iter().map(|a| (a.name.as_str(), a.meta.attrs.fallback));
     Ok(Enum {
         meta: Meta::default(),
-        name: naming::union_name(named.map(|a| a.name.as_str())),
+        name: naming::enum_name(named),
         carrier: ints.as_deref().map(int_carrier),
         extends: Vec::new(),
         arms: out,

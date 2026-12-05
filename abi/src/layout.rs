@@ -569,8 +569,7 @@ impl EnumLayout {
     /// A name for a union's enum, of its arms' ([`crate::naming`]):
     /// `StrOrBlob`. An alias a use names it through has its own.
     pub fn union_name(&self) -> String {
-        let named = self.arms.iter().filter(|a| !a.fallback);
-        crate::naming::union_name(named.map(|a| a.name.as_str()))
+        crate::naming::enum_name(self.arms.iter().map(|a| (a.name.as_str(), a.fallback)))
     }
 }
 
