@@ -22779,7 +22779,9 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_response_format(this: &AiTextGenerationInput, val: &AiTextGenerationResponseFormat);
     #[wasm_bindgen(method, getter)]
-    pub fn tools(this: &AiTextGenerationInput) -> Option<AiTextGenerationToolInputArrayOr2More>;
+    pub fn tools(
+        this: &AiTextGenerationInput,
+    ) -> Option<AiTextGenerationToolInputArrayOrAiTextGenerationToolLegacyInputArrayOr1More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_tools(this: &AiTextGenerationInput, val: &[AiTextGenerationToolInput]);
     #[wasm_bindgen(method, setter, js_name = "tools")]
@@ -56014,7 +56016,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
-    ) -> Option<StrOr2More>;
+    ) -> Option<StrOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContentArrayOr1More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
@@ -58370,7 +58372,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
-    ) -> Option<StrOr2More2>;
+    ) -> Option<StrOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentArrayOr1More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
@@ -59590,7 +59592,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
-    ) -> Option<StrOr2More3>;
+    ) -> Option<StrOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentArrayOr1More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
@@ -60108,7 +60110,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
-    ) -> Option<StrOr2More4>;
+    ) -> Option<StrOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentArrayOr1More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
@@ -68163,7 +68165,7 @@ pub enum FunctionOrStr {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiTextGenerationToolInputArrayOr2More {
+pub enum AiTextGenerationToolInputArrayOrAiTextGenerationToolLegacyInputArrayOr1More {
     VecOfAiTextGenerationToolInput(Vec<AiTextGenerationToolInput>),
     VecOfAiTextGenerationToolLegacyInput(Vec<AiTextGenerationToolLegacyInput>),
     Object(Object),
@@ -69081,7 +69083,7 @@ pub enum ObjectOrStr {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOr2More {
+pub enum StrOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContentArrayOr1More {
     String(String),
     VecOfAiCfMetaLlama3211BVisionInstructMessagesMessagesContent(
         Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>,
@@ -69105,7 +69107,7 @@ pub enum StrOrAiCfQwenQwq32BMessagesMessagesContentArrayOr1More {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOr2More2 {
+pub enum StrOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentArrayOr1More {
     String(String),
     VecOfAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
         Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
@@ -69124,7 +69126,7 @@ pub enum StrOrAiCfGoogleGemma312BItMessagesMessagesContentArray {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOr2More3 {
+pub enum StrOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentArrayOr1More {
     String(String),
     VecOfAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(
         Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>,
@@ -69135,7 +69137,7 @@ pub enum StrOr2More3 {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOr2More4 {
+pub enum StrOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentArrayOr1More {
     String(String),
     VecOfAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
         Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,

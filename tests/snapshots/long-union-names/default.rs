@@ -124,26 +124,28 @@ extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Message;
-    #[doc = " A first arm within the kept length stands alone before the count."]
+    #[doc = " The first two arms are kept, whatever their length."]
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &Message) -> StrOr2More;
-    #[doc = " A first arm longer than the kept length is kept whole."]
-    #[wasm_bindgen(method, getter)]
-    pub fn part(this: &Message) -> WorkersAiTextGenerationMessagesContentPartImageUrlOr3More;
-    #[doc = " With one short arm after it the count would be no shorter."]
+    pub fn content(
+        this: &Message,
+    ) -> StrOrWorkersAiTextGenerationMessagesContentPartImageUrlOr1More;
+    # [doc = " So are two long ones, where the count is shorter than the rest."] # [wasm_bindgen (method , getter)] pub fn part (this : & Message) -> WorkersAiTextGenerationMessagesContentPartImageUrlOrWorkersAiTextGenerationMessagesContentPartInputAudioOr2More ;
+    #[doc = " Two arms are spelled whole."]
     #[wasm_bindgen(method, getter)]
     pub fn image(
         this: &Message,
     ) -> WorkersAiTextGenerationMessagesContentPartImageUrlWithDetailOrStr;
+    # [doc = " As are three, where the count would be no shorter than the last."] # [wasm_bindgen (method , getter)] pub fn audio (this : & Message) -> WorkersAiTextGenerationMessagesContentPartInputAudioOrWorkersAiTextGenerationMessagesContentPartImageUrlOrStr ;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn content() -> StrOr2More;
+    pub fn content() -> StrOrWorkersAiTextGenerationMessagesContentPartImageUrlOr1More;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "content")]
-    pub fn try_content() -> Result<StrOr2More, JsValue>;
+    pub fn try_content(
+    ) -> Result<StrOrWorkersAiTextGenerationMessagesContentPartImageUrlOr1More, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -354,7 +356,7 @@ pub enum ReceivedOrEstuaryOrScouseOrGeordieOrBrummieOr5More {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum StrOr2More {
+pub enum StrOrWorkersAiTextGenerationMessagesContentPartImageUrlOr1More {
     String(String),
     WorkersAiTextGenerationMessagesContentPartImageUrl(
         WorkersAiTextGenerationMessagesContentPartImageUrl,
@@ -365,7 +367,8 @@ pub enum StrOr2More {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum WorkersAiTextGenerationMessagesContentPartImageUrlOr3More {
+pub enum WorkersAiTextGenerationMessagesContentPartImageUrlOrWorkersAiTextGenerationMessagesContentPartInputAudioOr2More
+{
     WorkersAiTextGenerationMessagesContentPartImageUrl(
         WorkersAiTextGenerationMessagesContentPartImageUrl,
     ),
@@ -380,6 +383,18 @@ pub enum WorkersAiTextGenerationMessagesContentPartImageUrlOr3More {
 pub enum WorkersAiTextGenerationMessagesContentPartImageUrlWithDetailOrStr {
     WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail(
         WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail,
+    ),
+    String(String),
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum WorkersAiTextGenerationMessagesContentPartInputAudioOrWorkersAiTextGenerationMessagesContentPartImageUrlOrStr
+{
+    WorkersAiTextGenerationMessagesContentPartInputAudio(
+        WorkersAiTextGenerationMessagesContentPartInputAudio,
+    ),
+    WorkersAiTextGenerationMessagesContentPartImageUrl(
+        WorkersAiTextGenerationMessagesContentPartImageUrl,
     ),
     String(String),
 }
