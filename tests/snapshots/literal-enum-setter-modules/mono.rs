@@ -47,11 +47,6 @@ pub mod uses {
             inner.set_code_with_null();
             inner
         }
-        pub fn new_with_f64(code: f64) -> Held {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(code);
-            inner
-        }
         #[doc = " Construct with `code: 1`."]
         pub fn new_1() -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());

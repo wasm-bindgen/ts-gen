@@ -172,22 +172,8 @@ impl Payload {
         inner.set_data(data);
         inner
     }
-    #[doc = " Construct with `kind: \"text\"`."]
-    pub fn new_text_with_array_buffer(data: &ArrayBuffer) -> Payload {
-        let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.__set_kind_str("text");
-        inner.set_data_with_array_buffer(data);
-        inner
-    }
     #[doc = " Construct with `kind: \"binary\"`."]
-    pub fn new_binary(data: impl ::wasm_bindgen::JsStringLike) -> Payload {
-        let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.__set_kind_str("binary");
-        inner.set_data(data);
-        inner
-    }
-    #[doc = " Construct with `kind: \"binary\"`."]
-    pub fn new_binary_with_array_buffer(data: &ArrayBuffer) -> Payload {
+    pub fn new_binary(data: &ArrayBuffer) -> Payload {
         let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
         inner.__set_kind_str("binary");
         inner.set_data_with_array_buffer(data);

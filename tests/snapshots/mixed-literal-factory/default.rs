@@ -17,14 +17,9 @@ extern "C" {
     pub fn set_mode_with_bool(this: &BoolOrStrings, val: bool);
 }
 impl BoolOrStrings {
-    pub fn new(mode: BoolOrXOrY) -> BoolOrStrings {
+    pub fn new(mode: XOrY) -> BoolOrStrings {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(mode);
-        inner
-    }
-    pub fn new_with_bool(mode: bool) -> BoolOrStrings {
-        let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_bool(mode);
+        inner.__set_mode(mode);
         inner
     }
     #[doc = " Construct with `mode: true`."]
@@ -33,6 +28,11 @@ impl BoolOrStrings {
         inner.set_mode_with_bool(true);
         inner
     }
+}
+#[wasm_bindgen(module = "mixed-literal-factory")]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &BoolOrStrings, val: XOrY);
 }
 #[wasm_bindgen(module = "mixed-literal-factory")]
 extern "C" {
@@ -47,14 +47,9 @@ extern "C" {
     pub fn set_mode_with_f64(this: &NumberOrStrings, val: f64);
 }
 impl NumberOrStrings {
-    pub fn new(mode: F64OrXOrY) -> NumberOrStrings {
+    pub fn new(mode: XOrY) -> NumberOrStrings {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(mode);
-        inner
-    }
-    pub fn new_with_f64(mode: f64) -> NumberOrStrings {
-        let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(mode);
+        inner.__set_mode(mode);
         inner
     }
     #[doc = " Construct with `mode: 0`."]
@@ -63,6 +58,11 @@ impl NumberOrStrings {
         inner.set_mode_with_f64(0.0);
         inner
     }
+}
+#[wasm_bindgen(module = "mixed-literal-factory")]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &NumberOrStrings, val: XOrY);
 }
 #[wasm_bindgen(module = "mixed-literal-factory")]
 extern "C" {
@@ -79,19 +79,14 @@ extern "C" {
     pub fn set_mode_with_bool(this: &Mixed, val: bool);
 }
 impl Mixed {
-    pub fn new(mode: XOrYOrF64OrBool) -> Mixed {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(mode);
-        inner
-    }
-    pub fn new_with_f64(mode: f64) -> Mixed {
+    pub fn new(mode: f64) -> Mixed {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode_with_f64(mode);
         inner
     }
-    pub fn new_with_bool(mode: bool) -> Mixed {
+    pub fn new_with_x_or_y(mode: XOrY) -> Mixed {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_bool(mode);
+        inner.__set_mode(mode);
         inner
     }
     #[doc = " Construct with `mode: false`."]
@@ -100,6 +95,11 @@ impl Mixed {
         inner.set_mode_with_bool(false);
         inner
     }
+}
+#[wasm_bindgen(module = "mixed-literal-factory")]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &Mixed, val: XOrY);
 }
 #[wasm_bindgen(module = "mixed-literal-factory")]
 extern "C" {
@@ -185,6 +185,12 @@ pub enum BoolOrXOrY {
     Y = "y",
 }
 #[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum XOrY {
+    X = "x",
+    Y = "y",
+}
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum F64OrXOrY {
     F64(f64),
@@ -211,10 +217,4 @@ pub enum V0OrV1OrV2 {
 pub enum XOrStr {
     X = "x",
     String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum XOrY {
-    X = "x",
-    Y = "y",
 }

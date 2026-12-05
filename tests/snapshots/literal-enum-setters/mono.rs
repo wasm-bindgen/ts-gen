@@ -40,11 +40,6 @@ impl Repeated {
         inner.set_code(code);
         inner
     }
-    pub fn new_with_str(code: impl ::wasm_bindgen::JsStringLike) -> Repeated {
-        let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code_with_str(code);
-        inner
-    }
     #[doc = " Construct with `code: \"a\"`."]
     pub fn new_a() -> Repeated {
         let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
@@ -82,11 +77,6 @@ impl Twinned {
         inner.set_tone(tone);
         inner
     }
-    pub fn new_with_str(tone: impl ::wasm_bindgen::JsStringLike) -> Twinned {
-        let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_tone_with_str(tone);
-        inner
-    }
     #[doc = " Construct with `tone: \"low\"`."]
     pub fn new_low() -> Twinned {
         let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
@@ -110,11 +100,6 @@ impl Aliased {
     pub fn new(code: Code) -> Aliased {
         let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_code(code);
-        inner
-    }
-    pub fn new_with_str(code: impl ::wasm_bindgen::JsStringLike) -> Aliased {
-        let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code_with_str(code);
         inner
     }
     #[doc = " Construct with `code: \"a\"`."]
@@ -149,11 +134,6 @@ pub mod inner {
         pub fn new(code: Code) -> Aliased {
             let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
-            inner
-        }
-        pub fn new_with_str(code: impl ::wasm_bindgen::JsStringLike) -> Aliased {
-            let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_str(code);
             inner
         }
         #[doc = " Construct with `code: \"x\"`."]
@@ -227,33 +207,17 @@ pub mod inner {
         pub fn new_with_null(code: Code) -> Boxed {
             Self::builder_with_null(code).build()
         }
-        pub fn new_with_code_and_f64(code: Code, maybe: f64) -> Boxed {
-            Self::builder_with_code_and_f64(code, maybe).build()
-        }
-        pub fn new_with_f64_and_code(code: f64, maybe: Code) -> Boxed {
-            Self::builder_with_f64_and_code(code, maybe).build()
-        }
-        pub fn new_with_f64_and_null(code: f64) -> Boxed {
-            Self::builder_with_f64_and_null(code).build()
-        }
-        pub fn new_with_f64_and_f64(code: f64, maybe: f64) -> Boxed {
-            Self::builder_with_f64_and_f64(code, maybe).build()
-        }
         #[doc = " Construct with `maybe: 1`."]
         pub fn new_1(code: Code) -> Boxed {
             Self::builder_1(code).build()
         }
-        #[doc = " Construct with `maybe: 1`."]
-        pub fn new_with_f64(code: f64) -> Boxed {
-            Self::builder_with_f64(code).build()
+        #[doc = " Construct with `code: 1`."]
+        pub fn new_1_with_maybe(maybe: Code) -> Boxed {
+            Self::builder_1_with_maybe(maybe).build()
         }
         #[doc = " Construct with `code: 1`."]
         pub fn new_1_with_null() -> Boxed {
             Self::builder_1_with_null().build()
-        }
-        #[doc = " Construct with `code: 1`."]
-        pub fn new_1_with_f64(maybe: f64) -> Boxed {
-            Self::builder_1_with_f64(maybe).build()
         }
         #[doc = " Construct with `code: 1` and `maybe: 1`."]
         pub fn new_1_1() -> Boxed {
@@ -271,30 +235,6 @@ pub mod inner {
             inner.set_maybe_with_null();
             BoxedBuilder { inner }
         }
-        pub fn builder_with_code_and_f64(code: Code, maybe: f64) -> BoxedBuilder {
-            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code(code);
-            inner.set_maybe_with_f64(maybe);
-            BoxedBuilder { inner }
-        }
-        pub fn builder_with_f64_and_code(code: f64, maybe: Code) -> BoxedBuilder {
-            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(code);
-            inner.set_maybe(maybe);
-            BoxedBuilder { inner }
-        }
-        pub fn builder_with_f64_and_null(code: f64) -> BoxedBuilder {
-            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(code);
-            inner.set_maybe_with_null();
-            BoxedBuilder { inner }
-        }
-        pub fn builder_with_f64_and_f64(code: f64, maybe: f64) -> BoxedBuilder {
-            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(code);
-            inner.set_maybe_with_f64(maybe);
-            BoxedBuilder { inner }
-        }
         #[doc = " Start a builder with `maybe: 1`."]
         pub fn builder_1(code: Code) -> BoxedBuilder {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
@@ -302,11 +242,11 @@ pub mod inner {
             inner.set_maybe_with_f64(1.0);
             BoxedBuilder { inner }
         }
-        #[doc = " Start a builder with `maybe: 1`."]
-        pub fn builder_with_f64(code: f64) -> BoxedBuilder {
+        #[doc = " Start a builder with `code: 1`."]
+        pub fn builder_1_with_maybe(maybe: Code) -> BoxedBuilder {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(code);
-            inner.set_maybe_with_f64(1.0);
+            inner.set_code_with_f64(1.0);
+            inner.set_maybe(maybe);
             BoxedBuilder { inner }
         }
         #[doc = " Start a builder with `code: 1`."]
@@ -314,13 +254,6 @@ pub mod inner {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code_with_f64(1.0);
             inner.set_maybe_with_null();
-            BoxedBuilder { inner }
-        }
-        #[doc = " Start a builder with `code: 1`."]
-        pub fn builder_1_with_f64(maybe: f64) -> BoxedBuilder {
-            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(1.0);
-            inner.set_maybe_with_f64(maybe);
             BoxedBuilder { inner }
         }
         #[doc = " Start a builder with `code: 1` and `maybe: 1`."]
@@ -415,11 +348,6 @@ pub mod inner {
         pub fn new(code: deep::Code) -> Nested {
             let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
-            inner
-        }
-        pub fn new_with_f64(code: f64) -> Nested {
-            let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(code);
             inner
         }
         #[doc = " Construct with `code: 1`."]

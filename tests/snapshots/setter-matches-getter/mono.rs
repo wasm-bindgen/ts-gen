@@ -73,12 +73,7 @@ extern "C" {
     pub fn set_digits_with_f64(this: &RequiredDigits, val: f64);
 }
 impl RequiredDigits {
-    pub fn new(digits: AutoOrF64) -> RequiredDigits {
-        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits(digits);
-        inner
-    }
-    pub fn new_with_f64(digits: f64) -> RequiredDigits {
+    pub fn new(digits: f64) -> RequiredDigits {
         let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_digits_with_f64(digits);
         inner
@@ -108,14 +103,9 @@ extern "C" {
     pub fn set_mode_with_bool(this: &Toggle, val: bool);
 }
 impl Toggle {
-    pub fn new(mode: BoolOrXOrY) -> Toggle {
+    pub fn new(mode: XOrY) -> Toggle {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(mode);
-        inner
-    }
-    pub fn new_with_bool(mode: bool) -> Toggle {
-        let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_bool(mode);
+        inner.__set_mode(mode);
         inner
     }
     #[doc = " Construct with `mode: true`."]
@@ -124,6 +114,11 @@ impl Toggle {
         inner.set_mode_with_bool(true);
         inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &Toggle, val: XOrY);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -219,6 +214,12 @@ pub enum CeilOrFloor {
 #[derive(Clone, Debug)]
 pub enum BoolOrXOrY {
     Bool(bool),
+    X = "x",
+    Y = "y",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum XOrY {
     X = "x",
     Y = "y",
 }
