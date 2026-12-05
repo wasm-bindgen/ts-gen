@@ -2597,9 +2597,12 @@ companions), each named for its two arm types, and
   and `type L = "p" | 1` is `enum L { P = "p", F64(f64) }`. The first
   such alias in declaration order names the enum, a later alias of the
   same union is a Rust alias of it (`pub type B = A;`), and the union
-  written in place reads as it too. The enum keeps the alias's name per
-  monomorphization, with no trait, and a parameter typed by the alias
-  still expands per arm.
+  written in place reads as it too. An alias the output leaves out names
+  no enum: where a module declares the alias and `--export` selects
+  neither the module nor a declaration that names the alias, the union
+  written in place is the enum of its arms. The enum keeps the alias's
+  name per monomorphization, with no trait, and a parameter typed by the
+  alias still expands per arm.
 * **Variants and conversions.** Variants and payloads are a
   [dynamic union](#variant-kinds-and-naming)'s: a string arm is
   `String(String)`, `number` and `boolean` are `F64(f64)` and
