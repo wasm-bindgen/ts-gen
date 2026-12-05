@@ -437,8 +437,7 @@ fn generate_tokens(
     let externals =
         |map: &mut ts_gen_model::external_map::ExternalMap| *map = gctx.external_map.clone();
     let lib_name = module.lib_name.as_deref();
-    let (tokens, mut diagnostics) =
-        tokens_from_ir(lowered.ir, lib_name, externals, &options)?;
+    let (tokens, mut diagnostics) = tokens_from_ir(lowered.ir, lib_name, externals, &options)?;
     // The producer's warnings of what it left out, printed here only while
     // this entry lowers.
     let mut said = HashSet::new();

@@ -486,20 +486,6 @@ fn bound(cx: &Cx<'_>, p: &abi::TypeParam, own: &[abi::TypeParam]) -> Option<Type
     ty(cx, t)
 }
 
-/// The arms of the enum at `path`, its bases' first.
-fn enum_arms<'a>(cx: &Cx<'a>, path: &abi::Path) -> Option<Vec<&'a abi::Arm>> {
-    let (loc, TypeDecl::Enum(decl)) = cx.symbols.resolve_decl(path, &cx.context())? else {
-        return None;
-    };
-    let this = ts_gen_abi::enums::EnumRef {
-        loc: Some(loc),
-        lib: cx.symbols.lib_of(path, &cx.context()),
-        decl,
-    };
-    let flat = ts_gen_abi::enums::flatten(cx.symbols, this).ok()?;
-    Some(flat.arms.iter().map(|a| a.arm).collect())
-}
-
 /// The types a binding per arm takes for `p`, where Rust expands it: a
 /// `union` parameter's arms, each its literal or its one payload's type,
 /// or the classes and bytes of a `buffer` without per-monomorphization.
@@ -514,48 +500,47 @@ fn arms(cx: &Cx<'_>, p: &abi::Param, omittable: bool) -> Option<Option<Vec<TypeR
     };
     let arms = match t {
         abi::Type::Buffer if !cx.mono => buffer_arms(cx)?,
-        abi::Type::Named(r) if p.union => payload_arms(cx, p, r)?,
+        _ if p.union => union_arms(cx, p)?,
         _ => return Some(None),
     };
     Some(Some(omitted(arms, optional, omittable)))
 }
 
-/// The arms of the enum the IR synthesised for `p`, which takes it whole,
-/// as [`arms`] has a `union` parameter's.
+/// The arms of the union alias `p` takes whole, as [`arms`] has a `union`
+/// parameter's, which bind where Rust declares no type for the alias.
 fn taken_arms(cx: &Cx<'_>, p: &abi::Param, omittable: bool) -> Option<Vec<TypeRef>> {
     let (t, optional) = match &p.ty {
         abi::Type::Nullable(t, false) => (&**t, true),
         t => (t, false),
     };
-    let abi::Type::Named(r) = t else {
-        return None;
-    };
-    let (loc, TypeDecl::Enum(_)) = cx.symbols.resolve_decl(&r.path, &cx.context())? else {
-        return None;
-    };
-    if p.union || cx.ids.contains_key(&loc) {
+    if p.union || !matches!(t, abi::Type::Named(_)) {
         return None;
     }
-    let arms = quiet(cx, || payload_arms(cx, p, r))?;
+    let arms = quiet(cx, || union_arms(cx, p))?;
     Some(omitted(arms, optional, omittable))
 }
 
-/// The type each arm of the payload enum `r` stands for: its literal, or
-/// its one payload's.
-fn payload_arms(cx: &Cx<'_>, p: &abi::Param, r: &abi::TypeRef) -> Option<Vec<TypeRef>> {
+/// The type each arm of the union `p` takes stands for (IR.md §7): its
+/// literal, or its one payload's.
+fn union_arms(cx: &Cx<'_>, p: &abi::Param) -> Option<Vec<TypeRef>> {
     let unstated = || format!("the `union` parameter `{}`", p.name);
-    let Some(arms) = enum_arms(cx, &r.path) else {
-        return cx.unstated(unstated);
-    };
-    let arms = arms.iter().map(|a| match &a.payload[..] {
-        [] => literal(a)
-            .map(|l| vec![l])
-            .or_else(|| cx.unstated(unstated)),
+    let arm = |a: &ts_gen_abi::enums::FlatArm<'_>| match &a.arm.payload[..] {
+        [] => literal(a.arm).map(|l| vec![l]),
         [abi::Type::Buffer] if !cx.mono => buffer_arms(cx),
-        [p] => Some(vec![ty(cx, p)?]),
+        [t] => {
+            let t = cx.symbols.absolute(t, &a.context(), &HashMap::new());
+            Some(vec![ty(cx, &t)?])
+        }
+        _ => None,
+    };
+    let each = |flat: &ts_gen_abi::enums::Flat<'_>| {
+        let arms = flat.arms.iter().map(arm);
+        Some(arms.collect::<Option<Vec<_>>>()?.concat())
+    };
+    match ts_gen_abi::union::with_flat(cx.symbols, &p.ty, &cx.context(), each) {
+        Some(Some(Some(arms))) => Some(arms),
         _ => cx.unstated(unstated),
-    });
-    Some(arms.collect::<Option<Vec<_>>>()?.concat())
+    }
 }
 
 /// `arms` with the `undefined` an `optional` parameter passes.
@@ -695,40 +680,63 @@ pub fn accessor(cx: &Cx<'_>, m: &abi::Member) -> Option<TypeRef> {
     }
 }
 
-/// The named enums the enum a setter writes extends (`enum CodeOrT1
-/// extends Code`), each of which it takes as itself too, and the literals
-/// they hold. One that extends another in turn is an alias of a union
-/// (`type Code2 = Code | "CC"`), which stands for what it extends.
+/// The union aliases of string literals alone a setter's union names
+/// (`Code | "T1"`), each of which it takes as itself too, and the literals
+/// they hold. One that names another in turn (`type Code2 = Code | "CC"`)
+/// stands for what it names.
 pub fn bases(cx: &Cx<'_>, m: &abi::Member) -> Vec<(TypeRef, Vec<TypeRef>)> {
+    let context = cx.context();
+    let literals = |r: &abi::TypeRef| {
+        let (arms, ..) = cx.symbols.union(&[abi::Type::Named(r.clone())], &context);
+        let strings = arms.iter().map(|t| match t {
+            abi::Type::Lit(abi::Literal::Str(s)) => Some(TypeRef::StringLiteral(s.clone())),
+            _ => None,
+        });
+        strings
+            .collect::<Option<Vec<_>>>()
+            .filter(|all| all.len() > 1)
+    };
     // Bounded, since a chain of aliases can be circular.
-    fn leaves<'a>(cx: &Cx<'a>, path: &'a abi::Path, depth: u8, out: &mut Vec<&'a abi::Path>) {
-        match cx.symbols.resolve_decl(path, &cx.context()) {
-            Some((_, TypeDecl::Enum(e))) if !e.extends.is_empty() && depth < 32 => {
-                e.extends.iter().for_each(|b| leaves(cx, b, depth + 1, out))
+    fn leaves(
+        cx: &Cx<'_>,
+        arms: &[abi::Type],
+        set: &dyn Fn(&abi::TypeRef) -> bool,
+        depth: u8,
+        out: &mut Vec<abi::TypeRef>,
+    ) {
+        for arm in arms {
+            let abi::Type::Named(r) = arm else {
+                continue;
+            };
+            if !set(r) {
+                continue;
             }
-            _ => out.push(path),
+            let inner = match cx.symbols.unfold(r, &cx.context()) {
+                Some((_, abi::Type::Union(inner))) if depth < 32 => inner,
+                _ => Vec::new(),
+            };
+            let before = out.len();
+            leaves(cx, &inner, set, depth + 1, out);
+            if out.len() == before {
+                out.push(r.clone());
+            }
         }
     }
     let (abi::MemberKind::Set(_), [p]) = (&m.kind, &m.params[..]) else {
         return Vec::new();
     };
-    let abi::Type::Named(r) = &p.ty else {
+    let abi::Type::Union(arms) = &p.ty else {
         return Vec::new();
     };
-    let Some((loc, TypeDecl::Enum(e))) = cx.symbols.resolve_decl(&r.path, &cx.context()) else {
-        return Vec::new();
+    let mut named = Vec::new();
+    leaves(cx, arms, &|r| literals(r).is_some(), 0, &mut named);
+    let base = |r: &abi::TypeRef| {
+        Some((
+            quiet(cx, || ty(cx, &abi::Type::Named(r.clone())))?,
+            literals(r)?,
+        ))
     };
-    if cx.ids.contains_key(&loc) {
-        return Vec::new();
-    }
-    let mut paths = Vec::new();
-    e.extends.iter().for_each(|b| leaves(cx, b, 0, &mut paths));
-    let base = |b: &abi::Path| {
-        let t = quiet(cx, || named(cx, b)).filter(|t| synthesised(t).is_none())?;
-        let arms = enum_arms(cx, b).unwrap_or_default();
-        Some((t, arms.into_iter().filter_map(literal).collect()))
-    };
-    paths.into_iter().filter_map(base).collect()
+    named.iter().filter_map(base).collect()
 }
 
 /// The literal a setter of a constant arm writes, `@js(name = "kind",
@@ -886,7 +894,9 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
                 generic_args,
             }
         }
-        T::Union(arms) => TypeRef::union(arms.iter().map(|t| ty(cx, t)).collect::<Option<Vec<_>>>()?),
+        T::Union(arms) => {
+            TypeRef::union(arms.iter().map(|t| ty(cx, t)).collect::<Option<Vec<_>>>()?)
+        }
         T::Lit(l) => literal_type(l),
         _ => return cx.unstated(unstated),
     })
