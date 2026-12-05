@@ -272,9 +272,9 @@ impl IrDecls {
         Some(out)
     }
 
-    /// The overloads of the callable `js_name` at `site`, stated in the
-    /// signature model. `None` when any can't be, for [`Self::why`], or
-    /// the IR declares none.
+    /// The overloads of the callable `js_name` at `site` that the
+    /// signature model states. `None` when none can be, or the IR declares
+    /// none; [`Self::why`] has the first that couldn't be.
     pub fn callable(
         &self,
         gctx: &ts_gen_model::context::GlobalContext,
@@ -284,21 +284,28 @@ impl IrDecls {
         bound: &[ts_gen_model::scope::ScopeId],
     ) -> Option<Vec<ir_types::Overload>> {
         self.members(gctx, site, js_name, scope, bound, |cx, members| {
-            let overloads: Vec<_> = members
-                .iter()
-                .flat_map(|m| {
-                    let omittable = omittable(&members, m);
-                    let arms = expand((*m).clone(), Vec::new()).into_iter();
-                    arms.map(move |(m, nulls)| (m, nulls, omittable.clone()))
-                })
-                .map(|(m, nulls, omittable)| ir_types::overload(cx, &m, &nulls, &omittable))
-                .collect::<Option<_>>()?;
+            let arms = members.iter().flat_map(|m| {
+                let omittable = omittable(&members, m);
+                let arms = expand((*m).clone(), Vec::new()).into_iter();
+                arms.map(move |(m, nulls)| (m, nulls, omittable.clone()))
+            });
+            // An overload that can't be stated leaves the others bound,
+            // and the first such is what `why` reports.
+            let mut unstated = None;
+            let mut overloads = Vec::new();
+            for (m, nulls, omittable) in arms {
+                cx.why.replace(None);
+                match ir_types::overload(cx, &m, &nulls, &omittable) {
+                    Some(overload) => overloads.push(overload),
+                    None => unstated = unstated.or(cx.why.take()),
+                }
+            }
+            cx.why.replace(unstated);
             (!overloads.is_empty()).then_some(overloads)
         })
     }
 
-    /// The construct the members last read couldn't be stated for, if
-    /// that is why they weren't.
+    /// The construct a member last read couldn't be stated for.
     pub fn why(&self) -> Option<String> {
         self.why.borrow().clone()
     }

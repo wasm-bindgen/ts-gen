@@ -145,13 +145,14 @@ fn bind(
         }
         return Vec::new();
     };
+    // An accessor is named with its form, as its getter is.
+    let at = || match setter {
+        Some(_) => format!("`{}` ({:?})", site.at(callable.js_name), site.form),
+        None => format!("`{}`", site.at(callable.js_name)),
+    };
     let skip = |reason: Option<String>| {
         if warns {
-            // An accessor is named with its form, as its getter is.
-            let at = match setter {
-                Some(_) => format!("`{}` ({:?})", site.at(callable.js_name), site.form),
-                None => format!("`{}`", site.at(callable.js_name)),
-            };
+            let at = at();
             cgctx.warn(match reason {
                 Some(reason) => format!("{at}: no binding for {reason}; skipped"),
                 None => format!("{at}: the IR declares no such member; skipped"),
@@ -161,7 +162,14 @@ fn bind(
     };
     let stated = match setter.and_then(|s| s.writes) {
         Some(t) => Some(vec![super::ir_types::Overload::writing(t.clone())]),
-        None => ir.callable(cgctx.gctx, &site, callable.js_name, scope, callable.scopes),
+        None => {
+            let stated = ir.callable(cgctx.gctx, &site, callable.js_name, scope, callable.scopes);
+            if let (Some(_), Some(reason), true) = (&stated, ir.why(), warns) {
+                let at = at();
+                cgctx.warn(format!("{at}: no binding for {reason}; overload skipped"));
+            }
+            stated
+        }
     };
     let Some(mut overloads) = stated else {
         return skip(ir.why());
@@ -923,6 +931,23 @@ mod tests {
         generate_with_diagnostics(&module, &gctx, &options)
             .unwrap()
             .0
+    }
+
+    #[test]
+    fn an_overload_that_cant_be_stated_leaves_the_others_bound() {
+        let ir = "ir 1;\n\nclass K {\n  m(a: f64);\n  @js(name = \"m\", this = target)\n  \
+                  mOn(target: K, a: f64);\n}\n";
+        let ir = ts_gen_abi::text::parse(ir).unwrap();
+        let options = GenerateOptions::new();
+        let (code, diagnostics) = crate::generate_from_ir(ir, None, |_| {}, &options).unwrap();
+        assert!(code.contains("pub fn m(this: &K, a: f64);"), "{code}");
+        let warnings: Vec<&str> = diagnostics
+            .diagnostics
+            .iter()
+            .map(|d| d.message.as_str())
+            .collect();
+        let skipped = "`K.m`: no binding for `@js(this)`; overload skipped";
+        assert_eq!(warnings, [skipped]);
     }
 
     #[test]
