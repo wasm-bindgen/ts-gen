@@ -11,7 +11,7 @@ use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
-use super::{names, LitParam, Lowerer, Place, Stating};
+use super::{names, LitParam, Lowerer, Place, Rename, Stating};
 use crate::context::TypeId;
 use crate::ir::{
     EnumSource, FunctionSig, StringEnumDecl, TypeAliasDecl, TypeKind, TypeParam, TypeRef,
@@ -954,7 +954,7 @@ impl Lowerer<'_> {
         // and the builtin `Intl.LocalesArgument` is declared where named.
         let written = self.written_alias(id) && self.alias_places.contains_key(&id);
         let stated = (written || self.gctx.builtin_type_ids.contains(&id))
-            && !self.left_out.contains_key(&id);
+            && !self.left_out.aliases.contains_key(&id);
         if !stated || self.alias_taken(&key) {
             return None;
         }
@@ -1762,7 +1762,7 @@ impl Lowerer<'_> {
     fn state_kept(&mut self, id: TypeId) -> Result<String, String> {
         let alias = self.alias_decl(id);
         let (alias, target) = (alias.name.clone(), alias.target.format_ts());
-        if let Some(warning) = self.left_out.get(&id) {
+        if let Some(warning) = self.left_out.aliases.get(&id) {
             return Err(warning.clone());
         }
         if self.alias_taken(&self.alias_key(id)) {
@@ -1828,7 +1828,7 @@ impl Lowerer<'_> {
         if self.keeps_alias(id) {
             return self.state_kept(id).err();
         }
-        if let Some(warning) = self.left_out.get(&id) {
+        if let Some(warning) = self.left_out.aliases.get(&id) {
             return Some(warning.clone());
         }
         let alias = alias.clone();
@@ -1888,6 +1888,131 @@ impl Lowerer<'_> {
         };
         self.forget(own);
         why.map(|why| not_lowered(&alias.name, &why))
+    }
+
+    /// Record each type the export map `exports`, a script's or a
+    /// namespace's at `place`, has under another name than its block does.
+    pub(crate) fn index_renames(&mut self, exports: ScopeId, place: &Place) {
+        let gctx = self.gctx;
+        for (public, local, scope) in gctx.exports.bindings(exports) {
+            // `default` is an export's name, and no type's.
+            let named = public != "default" && ts_gen_abi::text::is_ident(public);
+            if public == local || !named {
+                continue;
+            }
+            let Some(target) = self.renamed_type(local, scope) else {
+                continue;
+            };
+            let rename = Rename {
+                place: place.clone(),
+                public: public.to_string(),
+                local: local.to_string(),
+                scope,
+                target,
+            };
+            let key = rename.key();
+            let root = (self.opts.lib.as_ref())
+                .is_none_or(|lib| key.0.is_none() && lib.roots.contains(&key.1.join(".")));
+            if !root || self.renames.iter().any(|r| r.key() == key) {
+                continue;
+            }
+            if !self.left_out.renames.contains_key(&key) {
+                self.aliased.insert(key);
+            }
+            self.renames.push(rename);
+        }
+    }
+
+    /// The type declaration the name `local` reads as in `scope`. A value
+    /// or a namespace is no type to alias.
+    fn renamed_type(&self, local: &str, scope: ScopeId) -> Option<TypeId> {
+        let Some(Binding::Declared(id)) = self.gctx.scopes.resolve_binding(scope, local) else {
+            return None;
+        };
+        match &self.gctx.get_type(id).kind {
+            // One literal alone declares nothing to rename (IR.md §13).
+            TypeKind::StringEnum(e) if undeclared(e) => None,
+            TypeKind::Class(_)
+            | TypeKind::Interface(_)
+            | TypeKind::DiscriminatedUnion(_)
+            | TypeKind::StringEnum(_)
+            | TypeKind::NumericEnum(_)
+            | TypeKind::TypeAlias(_) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// Declare the alias of a [`Rename`], as [`Self::declare_alias`] does
+    /// one the input writes: the type its local name reads as where it's
+    /// exported, with the type's own parameters open.
+    pub(crate) fn declare_rename(&mut self, rename: &Rename) -> Option<String> {
+        let key = rename.key();
+        if let Some(warning) = self.left_out.renames.get(&key) {
+            return Some(warning.clone());
+        }
+        let left_out = |why: &str| {
+            let Rename { local, public, .. } = rename;
+            format!("`export {{ {local} as {public} }}`: {why}, so the alias is not lowered")
+        };
+        // A use that named it declared it, by the stub the parse has for
+        // a re-export of a declaration outside the block.
+        let stated = |id: &TypeId| !self.written_alias(*id) && self.alias_key(*id) == key;
+        if self.kept.keys().any(stated) {
+            return None;
+        }
+        if self.alias_taken(&key) {
+            return Some(left_out("another declaration has its name"));
+        }
+        let (params, body) = match &self.gctx.get_type(rename.target).kind {
+            TypeKind::Class(c) => (c.type_params.clone(), c.body_scope),
+            TypeKind::Interface(i) => (i.type_params.clone(), i.body_scope),
+            TypeKind::DiscriminatedUnion(d) => (d.type_params.clone(), d.body_scope),
+            TypeKind::TypeAlias(a) => (a.type_params.clone(), a.body_scope),
+            _ => (Vec::new(), rename.scope),
+        };
+        // The parameters are in scope in the type alone.
+        let scope = match params.is_empty() {
+            true => rename.scope,
+            false => body,
+        };
+        let cx = Tcx::new(scope, &rename.place, &rename.public);
+        let segments = [rename.local.clone()];
+        if self.resolve_id(&segments, &cx) != Some(rename.target) {
+            return Some(left_out(&format!(
+                "the generic `{}` has another name where it's declared",
+                rename.local
+            )));
+        }
+        let args: Vec<TypeRef> = params.iter().map(|p| TypeRef::ident(&p.name)).collect();
+        let kept: Vec<TypeParam> = (params.into_iter())
+            .filter(|p| !self.dropped(p, scope))
+            .collect();
+        let ((ty, tparams), own) = self.stating(|l| {
+            let tparams = l.alias_tparams(&kept, &cx);
+            (l.reference(&segments, &args, &cx), tparams)
+        });
+        let why = match (&own.lacks, &ty) {
+            (Some(what), _) => format!("`{}` takes {what}, which no use declares", rename.local),
+            (_, abi::Type::Unit) => format!("`{}` holds no value", rename.local),
+            (_, abi::Type::Any) if !own.warnings.is_empty() => {
+                format!("`{}` has no IR type", rename.local)
+            }
+            _ => {
+                self.settle(own);
+                self.declared.insert(key);
+                let alias = abi::Alias {
+                    meta: abi::Meta::default(),
+                    name: names::escape_type(&rename.public),
+                    tparams,
+                    ty,
+                };
+                let synth = &mut self.container(&rename.place).synth;
+                synth.push(abi::Decl::Alias(alias));
+                return None;
+            }
+        };
+        self.forget(own);
+        Some(left_out(&why))
     }
 
     /// A type argument, or a parameter's constraint. With `one`, for a

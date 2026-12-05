@@ -3127,3 +3127,222 @@ declare function entries(): Entries<string>;";
     assert!(!ts_gen_abi::text::print(&lowered.ir).contains("BuiltinIteratorReturn"));
     assert_eq!(lowered.diagnostics, Vec::<String>::new());
 }
+
+/// A file read as a script has no export list, so a type it exports
+/// under another name is an alias of that name at the root (IR.md §3).
+#[test]
+fn a_script_states_a_type_exported_under_another_name() {
+    let text = ir(r#"
+interface Writable { write(data: string): boolean }
+declare class C { x: number }
+type U = string | number;
+type Id = string;
+interface Box<T, D = string> { value: T; other: D }
+export { Writable as WritableStream, C as D, U as V, Id as Key, Box as Kiste };
+"#);
+    assert_lines(
+        &text,
+        &[
+            "interface Writable {",
+            "type WritableStream = Writable;",
+            "type D = C;",
+            "type U = str | f64;",
+            "type V = U;",
+            "type Key = str;",
+            "type Kiste<T, D = str> = Box<T, D>;",
+        ],
+    );
+}
+
+/// A namespace has no export list either: the alias is declared in it,
+/// and names the type from there.
+#[test]
+fn a_namespace_states_a_type_exported_under_another_name() {
+    let text = ir(r#"
+declare namespace ns {
+  interface I { y: number }
+  export { I as J };
+  export function use(i: I): void;
+}
+"#);
+    assert_lines(&text, &["  type J = I;", "  use(i: I) throws;"]);
+
+    // One the namespace doesn't declare, under the name it has outside:
+    // the alias shadows it there, so a path to it is written past the
+    // alias (IR.md §4), the alias's own too.
+    let src = r#"
+declare class Position { lineNumber: number; }
+type editor_main_Position = Position;
+declare namespace editor_main {
+  export { editor_main_Position as Position };
+  export function at(p: Position): Position;
+}
+export { editor_main as m };
+"#;
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &[
+            "  at(p: .Position): .Position throws;",
+            "  type Position = .Position;",
+            "type editor_main_Position = Position;",
+        ],
+    );
+    let (module, gctx) = crate::parse_source(src, Some("lib")).unwrap();
+    let text = printed(&lower(&module, &gctx));
+    assert_lines(
+        &text,
+        &[
+            "    at(p: \"lib\".Position): \"lib\".Position throws;",
+            "    type Position = \"lib\".Position;",
+            "  type editor_main_Position = Position;",
+            "  export { editor_main as m };",
+        ],
+    );
+
+    // A use that names a function alias by the export declares it there,
+    // once.
+    let src = r#"
+type ns_Handler = (e: string) => void;
+declare namespace ns {
+  export { ns_Handler as Handler };
+  export function on(h: Handler): void;
+}
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_lines(
+        &text,
+        &["  on(h: Handler) throws;", "  type Handler = ns_Handler;"],
+    );
+    assert_eq!(text.matches("type Handler").count(), 1, "{text}");
+    assert_eq!(lowered.diagnostics, Vec::<String>::new());
+}
+
+/// The alias is all a rename adds: a name exported as itself, a value,
+/// and a name a `module` block exports, which its list carries (IR.md
+/// §5), state none.
+#[test]
+fn only_a_type_renamed_without_an_export_list_is_an_alias() {
+    let text = ir(r#"
+interface Same { a: number }
+declare function foo(): void;
+declare const k: number;
+declare namespace ns {
+  interface Inner { b: number }
+  function bar(): void;
+  export { Inner, Inner as Inner, Inner as default, bar as baz, foo as outer };
+}
+export { Same, Same as Same, foo as renamed, k as kk, ns as other };
+"#);
+    assert!(!text.contains("type "), "{text}");
+    for name in ["renamed", "kk", "other", "baz", "outer"] {
+        assert!(!text.contains(name), "{text}");
+    }
+
+    let text = ir(r#"
+declare module "m" {
+  interface _Foo { a: number }
+  export { _Foo as Foo };
+}
+"#);
+    assert_lines(&text, &["  export { _Foo as Foo };"]);
+    assert!(!text.contains("type "), "{text}");
+
+    let src = "interface Writable { a: number }\nexport { Writable as WritableStream };\n";
+    let (module, gctx) = crate::parse_source(src, Some("m")).unwrap();
+    let text = printed(&lower(&module, &gctx));
+    assert_lines(&text, &["  export { Writable as WritableStream };"]);
+    assert!(!text.contains("type "), "{text}");
+}
+
+/// An alias takes no other declaration's name: a rename to one is
+/// reported and left out, and what named the other declaration still
+/// does.
+#[test]
+fn a_rename_to_a_taken_name_is_left_out() {
+    let left_out = |local: &str, public: &str| {
+        format!(
+            "`export {{ {local} as {public} }}`: another declaration has its name, so the alias is not lowered"
+        )
+    };
+    // `WritableStream` isn't in scope by the export, so `pipe` names the
+    // lib's.
+    let src = r#"
+interface Writable { a: number }
+declare function pipe(to: WritableStream): void;
+export { Writable as WritableStream };
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert!(!text.contains("type "), "{text}");
+    assert_lines(&text, &["pipe(to: WritableStream) throws;"]);
+    let warning = left_out("Writable", "WritableStream");
+    assert!(lowered.diagnostics.contains(&warning), "{text}");
+
+    // Left out, it shadows nothing: the outer `B` is the plain name, as
+    // it is not beside the alias `other` declares.
+    let src = r#"
+interface B { o: number }
+declare namespace ns {
+  interface A { a: number }
+  interface B { b: number }
+  export { A as B };
+  export function inner(b: B): void;
+}
+declare namespace other {
+  interface C { c: number }
+  export { C as B };
+  export function past(b: B): void;
+}
+declare namespace third {
+  type Nothing = never;
+  export { Nothing as B };
+  export function outer(b: B): void;
+}
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_lines(
+        &text,
+        &[
+            "  inner(b: B) throws;",
+            "  past(b: .B) throws;",
+            "  type B = C;",
+            "  outer(b: B) throws;",
+        ],
+    );
+    assert_eq!(text.matches("type ").count(), 1, "{text}");
+    let nothing =
+        "`export { Nothing as B }`: `Nothing` holds no value, so the alias is not lowered";
+    for warning in [left_out("A", "B"), nothing.to_string()] {
+        assert!(lowered.diagnostics.contains(&warning), "{warning}\n{text}");
+    }
+}
+
+/// A name the namespace exports a type under is not in scope in it, as
+/// TypeScript has it: what its members name by it is written past the
+/// alias.
+#[test]
+fn a_renamed_type_shadows_nothing_its_namespace_names() {
+    let text = ir(r#"
+interface Outer { o: number }
+declare namespace ns {
+  interface Thing { t: number }
+  interface Other { u: number }
+  export { Thing as Outer, Other as Date };
+  export function use(o: Outer, t: Thing, d: Date): void;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  use(o: .Outer, t: Thing, d: .Date) throws;",
+            "  type Outer = Thing;",
+            "  type Date = Other;",
+        ],
+    );
+}

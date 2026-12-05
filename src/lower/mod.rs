@@ -140,7 +140,7 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
     // A path is written before the aliases are declared, around each one
     // that would shadow its name. An alias left out shadows nothing after
     // all, so lowering starts over without it.
-    let mut left_out = HashMap::new();
+    let mut left_out = LeftOut::default();
     loop {
         let mut l = Lowerer::new(module, gctx, opts, &left_out);
         l.index();
@@ -154,10 +154,11 @@ pub fn lower_with(module: &Module, gctx: &GlobalContext, opts: &Options) -> Lowe
         l.emit_pulled();
         l.provide();
         let shadowing = l.state_aliases();
-        if shadowing.is_empty() {
+        if shadowing.aliases.is_empty() && shadowing.renames.is_empty() {
             return l.finish();
         }
-        left_out.extend(shadowing);
+        left_out.aliases.extend(shadowing.aliases);
+        left_out.renames.extend(shadowing.renames);
     }
 }
 
@@ -514,6 +515,38 @@ fn literal_alias(e: &crate::ir::StringEnumDecl) -> Option<abi::Type> {
         .then(|| abi::Type::Union(set.iter().map(lit).collect()))
 }
 
+/// A type a file read as a script, or a namespace, exports under another
+/// name than its block has it by (`export { Writable as WritableStream }`).
+/// Neither has an export list to name it, so the name is an alias of the
+/// type, declared where it's exported (IR.md §3).
+pub(crate) struct Rename {
+    pub place: Place,
+    /// The name it's exported under.
+    pub public: String,
+    /// The name its block has it by, which reads as `target` in `scope`.
+    pub local: String,
+    pub scope: ScopeId,
+    pub target: TypeId,
+}
+
+impl Rename {
+    /// The full path of its alias.
+    pub(crate) fn key(&self) -> (Option<String>, Vec<String>) {
+        let mut path = self.place.ns.clone();
+        path.push(names::escape_type(&self.public));
+        (self.place.module.clone(), path)
+    }
+}
+
+/// The aliases an earlier lowering left out after writing paths around
+/// them, each with its warning: one the input writes by its id, and a
+/// [`Rename`]'s by its full path.
+#[derive(Default)]
+pub(crate) struct LeftOut {
+    pub aliases: HashMap<TypeId, String>,
+    pub renames: HashMap<(Option<String>, Vec<String>), String>,
+}
+
 /// A type declaration's IR identity.
 #[derive(Clone, Debug)]
 pub(crate) struct DeclInfo {
@@ -577,9 +610,10 @@ pub(crate) struct Lowerer<'a> {
     /// Their full paths, which a path to another declaration mustn't
     /// resolve to.
     aliased: HashSet<(Option<String>, Vec<String>)>,
-    /// The aliases an earlier lowering left out after writing paths
-    /// around them, each with its warning.
-    left_out: &'a HashMap<TypeId, String>,
+    left_out: &'a LeftOut,
+    /// The types exported under another name with no export list to say
+    /// so, each declared as an alias after the input's own.
+    renames: Vec<Rename>,
     /// Set while an alias's own type is lowered for its declaration.
     stating: Option<Stating>,
     /// The values that are the class a type alias of their name states
@@ -676,7 +710,7 @@ impl<'a> Lowerer<'a> {
         module: &'a Module,
         gctx: &'a GlobalContext,
         opts: &'a Options,
-        left_out: &'a HashMap<TypeId, String>,
+        left_out: &'a LeftOut,
     ) -> Self {
         let lib_types = lib_types(&opts.with);
         Lowerer {
@@ -694,6 +728,7 @@ impl<'a> Lowerer<'a> {
             aliases: Vec::new(),
             aliased: HashSet::new(),
             left_out,
+            renames: Vec::new(),
             stating: None,
             class_values: Vec::new(),
             classes: HashSet::new(),
@@ -850,6 +885,9 @@ impl<'a> Lowerer<'a> {
             let place = Place::of(&self.gctx.get_type(id).module_context);
             self.index_decl(id, &place);
         }
+        for (_, root) in &self.module.file_roots {
+            self.index_renames(root.exports, &Place::default());
+        }
     }
 
     fn index_decl(&mut self, id: TypeId, place: &Place) {
@@ -860,6 +898,7 @@ impl<'a> Lowerer<'a> {
                 for &child in &ns.declarations {
                     self.index_decl(child, &inner);
                 }
+                self.index_renames(ns.child_scope, &inner);
                 return;
             }
             TypeKind::Class(c) => &c.js_name,
@@ -870,7 +909,8 @@ impl<'a> Lowerer<'a> {
             TypeKind::TsEnum(e) => &e.name,
             TypeKind::TypeAlias(_) => {
                 self.alias_places.insert(id, place.clone());
-                if self.written_alias(id) && self.is_root(id) && !self.left_out.contains_key(&id) {
+                let left_out = self.left_out.aliases.contains_key(&id);
+                if self.written_alias(id) && self.is_root(id) && !left_out {
                     self.aliased.insert(self.alias_key(id));
                 }
                 return;
@@ -1133,19 +1173,27 @@ impl<'a> Lowerer<'a> {
     /// Declare the aliases, now that every use is lowered and every other
     /// name is settled. Returns each alias left out that a path was
     /// written around, with its warning.
-    fn state_aliases(&mut self) -> HashMap<TypeId, String> {
+    fn state_aliases(&mut self) -> LeftOut {
         self.finish_assoc();
-        let mut left = HashMap::new();
+        let mut left = LeftOut::default();
         for id in std::mem::take(&mut self.aliases) {
             if let Some(warning) = self.declare_alias(id) {
                 self.warn(warning.clone());
-                left.insert(id, warning);
+                left.aliases.insert(id, warning);
             }
         }
-        left.retain(|&id, _| {
-            let key = self.alias_key(id);
-            self.aliased.contains(&key) && !self.declared.contains(&key) && self.shadows(&key)
-        });
+        for rename in std::mem::take(&mut self.renames) {
+            if let Some(warning) = self.declare_rename(&rename) {
+                self.warn(warning.clone());
+                left.renames.insert(rename.key(), warning);
+            }
+        }
+        let shadowing = |l: &Self, key: &(Option<String>, Vec<String>)| {
+            l.aliased.contains(key) && !l.declared.contains(key) && l.shadows(key)
+        };
+        left.aliases
+            .retain(|&id, _| shadowing(self, &self.alias_key(id)));
+        left.renames.retain(|key, _| shadowing(self, key));
         for (id, place) in std::mem::take(&mut self.class_values) {
             self.class_value(id, &place);
         }
