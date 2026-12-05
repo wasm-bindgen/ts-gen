@@ -752,11 +752,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundingOptions<Units>,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven>;
+        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundingOptions<Units>,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundingOptions<Units> {
@@ -796,7 +796,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -855,7 +855,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -876,11 +876,14 @@ pub mod temporal {
         # [wasm_bindgen (extends = RoundingOptions , extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type RoundingOptionsWithLargestUnit<Units: ::wasm_bindgen::JsGeneric = JsValue>;
-        # [wasm_bindgen (method , getter , js_name = "largestUnit")] pub fn largest_unit < Units : :: wasm_bindgen :: JsGeneric > (this : & RoundingOptionsWithLargestUnit < Units >) -> Option < AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrYearsOrMonthsOrWeeksOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds > ;
+        #[wasm_bindgen(method, getter, js_name = "largestUnit")]
+        pub fn largest_unit<Units: ::wasm_bindgen::JsGeneric>(
+            this: &RoundingOptionsWithLargestUnit<Units>,
+        ) -> Option<AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More>;
         #[wasm_bindgen(method, setter, js_name = "largestUnit")]
         pub fn set_largest_unit<Units: ::wasm_bindgen::JsGeneric>(
             this: &RoundingOptionsWithLargestUnit<Units>,
-            val : AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrYearsOrMonthsOrWeeksOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            val: AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> RoundingOptionsWithLargestUnit<Units> {
@@ -920,15 +923,12 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn largest_unit(
-            self,
-            val : AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrYearsOrMonthsOrWeeksOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
-        ) -> Self {
+        pub fn largest_unit(self, val: AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More) -> Self {
             self.inner.set_largest_unit(val);
             self
         }
@@ -960,11 +960,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptions<Units>,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven>;
+        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode<Units: ::wasm_bindgen::JsGeneric>(
             this: &ToStringRoundingOptions<Units>,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         );
     }
     impl<Units: ::wasm_bindgen::JsGeneric> ToStringRoundingOptions<Units> {
@@ -1000,7 +1000,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -1073,7 +1073,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -2029,7 +2029,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -2225,7 +2225,7 @@ pub mod temporal {
         #[wasm_bindgen(method)]
         pub fn round(
             this: &PlainTime,
-            round_to : HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More,
         ) -> PlainTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2233,7 +2233,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &PlainTime,
-            round_to : HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More,
         ) -> Result<PlainTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2562,11 +2562,11 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode(
             this: &PlainDateTimeToStringOptions,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven>;
+        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode(
             this: &PlainDateTimeToStringOptions,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         );
         #[wasm_bindgen(method, getter, js_name = "fractionalSecondDigits")]
         pub fn fractional_second_digits(this: &PlainDateTimeToStringOptions) -> Option<AutoOrF64>;
@@ -2604,7 +2604,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -2929,7 +2929,7 @@ pub mod temporal {
         #[wasm_bindgen(method)]
         pub fn round(
             this: &PlainDateTime,
-            round_to : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> PlainDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -2937,7 +2937,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &PlainDateTime,
-            round_to : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> Result<PlainDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -3452,7 +3452,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -3785,7 +3785,7 @@ pub mod temporal {
         #[wasm_bindgen(method)]
         pub fn round(
             this: &ZonedDateTime,
-            round_to : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> ZonedDateTime;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -3793,7 +3793,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &ZonedDateTime,
-            round_to : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> Result<ZonedDateTime, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4346,17 +4346,20 @@ pub mod temporal {
         #[wasm_bindgen(method, getter, js_name = "roundingMode")]
         pub fn rounding_mode(
             this: &DurationRoundingOptions,
-        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven>;
+        ) -> Option<CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More>;
         #[wasm_bindgen(method, setter, js_name = "roundingMode")]
         pub fn set_rounding_mode(
             this: &DurationRoundingOptions,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         );
-        # [wasm_bindgen (method , getter , js_name = "largestUnit")] pub fn largest_unit (this : & DurationRoundingOptions) -> Option < AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrYearsOrMonthsOrWeeksOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds > ;
+        #[wasm_bindgen(method, getter, js_name = "largestUnit")]
+        pub fn largest_unit(
+            this: &DurationRoundingOptions,
+        ) -> Option<AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More>;
         #[wasm_bindgen(method, setter, js_name = "largestUnit")]
         pub fn set_largest_unit(
             this: &DurationRoundingOptions,
-            val : AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrYearsOrMonthsOrWeeksOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            val: AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More,
         );
     }
     impl DurationRoundingOptions {
@@ -4399,15 +4402,12 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
         }
-        pub fn largest_unit(
-            self,
-            val : AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrYearsOrMonthsOrWeeksOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
-        ) -> Self {
+        pub fn largest_unit(self, val: AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More) -> Self {
             self.inner.set_largest_unit(val);
             self
         }
@@ -4451,7 +4451,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -4721,7 +4721,7 @@ pub mod temporal {
         #[wasm_bindgen(method)]
         pub fn round(
             this: &Duration,
-            round_to : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> Duration;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4729,7 +4729,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &Duration,
-            round_to : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> Result<Duration, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4755,7 +4755,7 @@ pub mod temporal {
         #[wasm_bindgen(method)]
         pub fn total(
             this: &Duration,
-            total_of : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            total_of: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> f64;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -4763,7 +4763,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "total")]
         pub fn try_total(
             this: &Duration,
-            total_of : DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            total_of: DayOrHourOrMinuteOrSecondOrMillisecondOr9More,
         ) -> Result<f64, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -5012,7 +5012,7 @@ pub mod temporal {
         }
         pub fn rounding_mode(
             self,
-            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven,
+            val: CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More,
         ) -> Self {
             self.inner.set_rounding_mode(val);
             self
@@ -5128,7 +5128,7 @@ pub mod temporal {
         #[wasm_bindgen(method)]
         pub fn round(
             this: &Instant,
-            round_to : HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More,
         ) -> Instant;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -5136,7 +5136,7 @@ pub mod temporal {
         #[wasm_bindgen(method, catch, js_name = "round")]
         pub fn try_round(
             this: &Instant,
-            round_to : HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds,
+            round_to: HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More,
         ) -> Result<Instant, RangeError>;
         #[doc = " ## Errors"]
         #[doc = ""]
@@ -7375,7 +7375,7 @@ pub enum NextOrPrevious {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncOrHalfEven {
+pub enum CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOr3More {
     Ceil = "ceil",
     Floor = "floor",
     Expand = "expand",
@@ -7388,8 +7388,7 @@ pub enum CeilOrFloorOrExpandOrTruncOrHalfCeilOrHalfFloorOrHalfExpandOrHalfTruncO
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrYearsOrMonthsOrWeeksOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds
-{
+pub enum AutoOrYearOrMonthOrWeekOrDayOrHourOrMinuteOr14More {
     Auto = "auto",
     Year = "year",
     Month = "month",
@@ -7428,8 +7427,7 @@ pub enum AutoOrAlwaysOrNeverOrCritical {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds
-{
+pub enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More {
     Hour = "hour",
     Minute = "minute",
     Second = "second",
@@ -7445,8 +7443,7 @@ pub enum HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinu
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds
-{
+pub enum DayOrHourOrMinuteOrSecondOrMillisecondOr9More {
     Day = "day",
     Hour = "hour",
     Minute = "minute",

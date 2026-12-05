@@ -3239,9 +3239,7 @@ pub mod tail_stream {
         #[wasm_bindgen(method, getter)]
         pub fn name(this: &Attribute) -> String;
         #[wasm_bindgen(method, getter)]
-        pub fn value(
-            this: &Attribute,
-        ) -> StrOrStrArrayOrBoolOrBoolArrayOrF64OrF64ArrayOrBigIntOrBigIntArray;
+        pub fn value(this: &Attribute) -> StrOrStrArrayOrBoolOrBoolArrayOrF64OrF64ArrayOr2More;
     }
     impl Attribute {
         pub fn new(name: &str, value: &str) -> Attribute {
@@ -25486,9 +25484,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_response_format(this: &AiTextGenerationInput, val: &AiTextGenerationResponseFormat);
     #[wasm_bindgen(method, getter)]
-    pub fn tools(
-        this: &AiTextGenerationInput,
-    ) -> Option<AiTextGenerationToolInputArrayOrAiTextGenerationToolLegacyInputArrayOrObject>;
+    pub fn tools(this: &AiTextGenerationInput) -> Option<AiTextGenerationToolInputArrayOr2More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_tools(this: &AiTextGenerationInput, val: &[AiTextGenerationToolInput]);
     #[wasm_bindgen(method, setter, js_name = "tools")]
@@ -27262,11 +27258,12 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ResponseError;
-    # [wasm_bindgen (method , getter)] pub fn code (this : & ResponseError) -> ServerErrorOrRateLimitExceededOrInvalidPromptOrVectorStoreTimeoutOrInvalidImageOrInvalidImageFormatOrInvalidBase64ImageOrInvalidImageUrlOrImageTooLargeOrImageTooSmallOrImageParseErrorOrImageContentPolicyViolationOrInvalidImageModeOrImageFileTooLargeOrUnsupportedImageMediaTypeOrEmptyImageFileOrFailedToDownloadImageOrImageFileNotFound ;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &ResponseError) -> ServerErrorOrRateLimitExceededOrInvalidPromptOr15More;
     #[wasm_bindgen(method, setter)]
     pub fn set_code(
         this: &ResponseError,
-        val : ServerErrorOrRateLimitExceededOrInvalidPromptOrVectorStoreTimeoutOrInvalidImageOrInvalidImageFormatOrInvalidBase64ImageOrInvalidImageUrlOrImageTooLargeOrImageTooSmallOrImageParseErrorOrImageContentPolicyViolationOrInvalidImageModeOrImageFileTooLargeOrUnsupportedImageMediaTypeOrEmptyImageFileOrFailedToDownloadImageOrImageFileNotFound,
+        val: ServerErrorOrRateLimitExceededOrInvalidPromptOr15More,
     );
     #[wasm_bindgen(method, getter)]
     pub fn message(this: &ResponseError) -> String;
@@ -27275,7 +27272,7 @@ extern "C" {
 }
 impl ResponseError {
     pub fn new(
-        code : ServerErrorOrRateLimitExceededOrInvalidPromptOrVectorStoreTimeoutOrInvalidImageOrInvalidImageFormatOrInvalidBase64ImageOrInvalidImageUrlOrImageTooLargeOrImageTooSmallOrImageParseErrorOrImageContentPolicyViolationOrInvalidImageModeOrImageFileTooLargeOrUnsupportedImageMediaTypeOrEmptyImageFileOrFailedToDownloadImageOrImageFileNotFound,
+        code: ServerErrorOrRateLimitExceededOrInvalidPromptOr15More,
         message: &str,
     ) -> ResponseError {
         let inner: ResponseError = JsCast::unchecked_into(js_sys::Object::new());
@@ -37174,13 +37171,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn speaker(
         this: &Ai_Cf_Deepgram_Aura_1_Input,
-    ) -> Option<
-        AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOrLunaOrZeusOrPerseusOrHeliosOrHeraOrStella,
-    >;
+    ) -> Option<AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_speaker(
         this: &Ai_Cf_Deepgram_Aura_1_Input,
-        val : AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOrLunaOrZeusOrPerseusOrHeliosOrHeraOrStella,
+        val: AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More,
     );
     #[doc = " Encoding of the output audio."]
     #[wasm_bindgen(method, getter)]
@@ -37229,10 +37224,7 @@ pub struct Ai_Cf_Deepgram_Aura_1_InputBuilder {
     inner: Ai_Cf_Deepgram_Aura_1_Input,
 }
 impl Ai_Cf_Deepgram_Aura_1_InputBuilder {
-    pub fn speaker(
-        self,
-        val : AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOrLunaOrZeusOrPerseusOrHeliosOrHeraOrStella,
-    ) -> Self {
+    pub fn speaker(self, val: AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More) -> Self {
         self.inner.set_speaker(val);
         self
     }
@@ -37290,11 +37282,15 @@ extern "C" {
         this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input,
         val: &[String],
     );
-    # [doc = " Target language to translate to"] # [wasm_bindgen (method , getter)] pub fn target_language (this : & Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input) -> AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOrDoiDevaOrEngLatnOrGomDevaOrGonDevaOrGujGujrOrHinDevaOrHneDevaOrKanKndaOrKasArabOrKasDevaOrKhaLatnOrLusLatnOrMagDevaOrMaiDevaOrMalMlymOrMarDevaOrMniBengOrMniMteiOrNpiDevaOrOryOryaOrPanGuruOrSanDevaOrSatOlckOrSndArabOrSndDevaOrTamTamlOrTelTeluOrUrdArabOrUnrDeva ;
+    #[doc = " Target language to translate to"]
+    #[wasm_bindgen(method, getter)]
+    pub fn target_language(
+        this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input,
+    ) -> AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More;
     #[wasm_bindgen(method, setter)]
     pub fn set_target_language(
         this: &Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input,
-        val : AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOrDoiDevaOrEngLatnOrGomDevaOrGonDevaOrGujGujrOrHinDevaOrHneDevaOrKanKndaOrKasArabOrKasDevaOrKhaLatnOrLusLatnOrMagDevaOrMaiDevaOrMalMlymOrMarDevaOrMniBengOrMniMteiOrNpiDevaOrOryOryaOrPanGuruOrSanDevaOrSatOlckOrSndArabOrSndDevaOrTamTamlOrTelTeluOrUrdArabOrUnrDeva,
+        val: AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More,
     );
 }
 impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
@@ -37302,7 +37298,7 @@ impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
     #[doc = " * `target_language` - Target language to translate to"]
     pub fn new(
         text: &str,
-        target_language : AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOrDoiDevaOrEngLatnOrGomDevaOrGonDevaOrGujGujrOrHinDevaOrHneDevaOrKanKndaOrKasArabOrKasDevaOrKhaLatnOrLusLatnOrMagDevaOrMaiDevaOrMalMlymOrMarDevaOrMniBengOrMniMteiOrNpiDevaOrOryOryaOrPanGuruOrSanDevaOrSatOlckOrSndArabOrSndDevaOrTamTamlOrTelTeluOrUrdArabOrUnrDeva,
+        target_language: AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More,
     ) -> Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
         let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -37314,7 +37310,7 @@ impl Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
     #[doc = " * `target_language` - Target language to translate to"]
     pub fn new_with_slice(
         text: &[String],
-        target_language : AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOrDoiDevaOrEngLatnOrGomDevaOrGonDevaOrGujGujrOrHinDevaOrHneDevaOrKanKndaOrKasArabOrKasDevaOrKhaLatnOrLusLatnOrMagDevaOrMaiDevaOrMalMlymOrMarDevaOrMniBengOrMniMteiOrNpiDevaOrOryOryaOrPanGuruOrSanDevaOrSatOlckOrSndArabOrSndDevaOrTamTamlOrTelTeluOrUrdArabOrUnrDeva,
+        target_language: AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More,
     ) -> Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input {
         let inner: Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B_Input =
             JsCast::unchecked_into(js_sys::Object::new());
@@ -39068,11 +39064,15 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Ai_Cf_Deepgram_Aura_2_En_Input;
-    # [doc = " Speaker used to produce the audio."] # [wasm_bindgen (method , getter)] pub fn speaker (this : & Ai_Cf_Deepgram_Aura_2_En_Input) -> Option < AmaltheaOrAndromedaOrApolloOrArcasOrAriesOrAsteriaOrAthenaOrAtlasOrAuroraOrCallistaOrCoraOrCordeliaOrDeliaOrDracoOrElectraOrHarmoniaOrHelenaOrHeraOrHermesOrHyperionOrIrisOrJanusOrJunoOrJupiterOrLunaOrMarsOrMinervaOrNeptuneOrOdysseusOrOpheliaOrOrionOrOrpheusOrPandoraOrPhoebeOrPlutoOrSaturnOrThaliaOrTheiaOrVestaOrZeus > ;
+    #[doc = " Speaker used to produce the audio."]
+    #[wasm_bindgen(method, getter)]
+    pub fn speaker(
+        this: &Ai_Cf_Deepgram_Aura_2_En_Input,
+    ) -> Option<AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_speaker(
         this: &Ai_Cf_Deepgram_Aura_2_En_Input,
-        val : AmaltheaOrAndromedaOrApolloOrArcasOrAriesOrAsteriaOrAthenaOrAtlasOrAuroraOrCallistaOrCoraOrCordeliaOrDeliaOrDracoOrElectraOrHarmoniaOrHelenaOrHeraOrHermesOrHyperionOrIrisOrJanusOrJunoOrJupiterOrLunaOrMarsOrMinervaOrNeptuneOrOdysseusOrOpheliaOrOrionOrOrpheusOrPandoraOrPhoebeOrPlutoOrSaturnOrThaliaOrTheiaOrVestaOrZeus,
+        val: AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More,
     );
     #[doc = " Encoding of the output audio."]
     #[wasm_bindgen(method, getter)]
@@ -39121,10 +39121,7 @@ pub struct Ai_Cf_Deepgram_Aura_2_En_InputBuilder {
     inner: Ai_Cf_Deepgram_Aura_2_En_Input,
 }
 impl Ai_Cf_Deepgram_Aura_2_En_InputBuilder {
-    pub fn speaker(
-        self,
-        val : AmaltheaOrAndromedaOrApolloOrArcasOrAriesOrAsteriaOrAthenaOrAtlasOrAuroraOrCallistaOrCoraOrCordeliaOrDeliaOrDracoOrElectraOrHarmoniaOrHelenaOrHeraOrHermesOrHyperionOrIrisOrJanusOrJunoOrJupiterOrLunaOrMarsOrMinervaOrNeptuneOrOdysseusOrOpheliaOrOrionOrOrpheusOrPandoraOrPhoebeOrPlutoOrSaturnOrThaliaOrTheiaOrVestaOrZeus,
-    ) -> Self {
+    pub fn speaker(self, val: AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More) -> Self {
         self.inner.set_speaker(val);
         self
     }
@@ -39176,11 +39173,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn speaker(
         this: &Ai_Cf_Deepgram_Aura_2_Es_Input,
-    ) -> Option<SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOrAquilaOrSelenaOrEstrellaOrJavier>;
+    ) -> Option<SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_speaker(
         this: &Ai_Cf_Deepgram_Aura_2_Es_Input,
-        val: SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOrAquilaOrSelenaOrEstrellaOrJavier,
+        val: SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More,
     );
     #[doc = " Encoding of the output audio."]
     #[wasm_bindgen(method, getter)]
@@ -39229,10 +39226,7 @@ pub struct Ai_Cf_Deepgram_Aura_2_Es_InputBuilder {
     inner: Ai_Cf_Deepgram_Aura_2_Es_Input,
 }
 impl Ai_Cf_Deepgram_Aura_2_Es_InputBuilder {
-    pub fn speaker(
-        self,
-        val: SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOrAquilaOrSelenaOrEstrellaOrJavier,
-    ) -> Self {
+    pub fn speaker(self, val: SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More) -> Self {
         self.inner.set_speaker(val);
         self
     }
@@ -42208,11 +42202,24 @@ extern "C" {
     pub fn segment(this: &BasicImageTransformations) -> Option<String>;
     #[wasm_bindgen(method, setter)]
     pub fn set_segment(this: &BasicImageTransformations, val: &str);
-    # [doc = " When cropping with fit: \"cover\", this defines the side or point that should"] # [doc = " be left uncropped. The value is either a string"] # [doc = " \"left\", \"right\", \"top\", \"bottom\", \"auto\", or \"center\" (the default),"] # [doc = " or an object {x, y} containing focal point coordinates in the original"] # [doc = " image expressed as fractions ranging from 0.0 (top or left) to 1.0"] # [doc = " (bottom or right), 0.5 being the center. {fit: \"cover\", gravity: \"top\"} will"] # [doc = " crop bottom or left and right sides as necessary, but wonâ€™t crop anything"] # [doc = " from the top. {fit: \"cover\", gravity: {x:0.5, y:0.2}} will crop each side to"] # [doc = " preserve as much as possible around a point at 20% of the height of the"] # [doc = " source image."] # [wasm_bindgen (method , getter)] pub fn gravity (this : & BasicImageTransformations) -> Option < FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrBasicImageTransformationsGravityCoordinates > ;
+    #[doc = " When cropping with fit: \"cover\", this defines the side or point that should"]
+    #[doc = " be left uncropped. The value is either a string"]
+    #[doc = " \"left\", \"right\", \"top\", \"bottom\", \"auto\", or \"center\" (the default),"]
+    #[doc = " or an object {x, y} containing focal point coordinates in the original"]
+    #[doc = " image expressed as fractions ranging from 0.0 (top or left) to 1.0"]
+    #[doc = " (bottom or right), 0.5 being the center. {fit: \"cover\", gravity: \"top\"} will"]
+    #[doc = " crop bottom or left and right sides as necessary, but wonâ€™t crop anything"]
+    #[doc = " from the top. {fit: \"cover\", gravity: {x:0.5, y:0.2}} will crop each side to"]
+    #[doc = " preserve as much as possible around a point at 20% of the height of the"]
+    #[doc = " source image."]
+    #[wasm_bindgen(method, getter)]
+    pub fn gravity(
+        this: &BasicImageTransformations,
+    ) -> Option<FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_gravity(
         this: &BasicImageTransformations,
-        val : FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrBasicImageTransformationsGravityCoordinates,
+        val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More,
     );
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     pub fn set_gravity_with_basic_image_transformations_gravity_coordinates(
@@ -42268,10 +42275,7 @@ impl BasicImageTransformationsBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(
-        self,
-        val : FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrBasicImageTransformationsGravityCoordinates,
-    ) -> Self {
+    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -42617,10 +42621,7 @@ impl RequestInitCfPropertiesImageDrawBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(
-        self,
-        val : FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrBasicImageTransformationsGravityCoordinates,
-    ) -> Self {
+    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -42895,10 +42896,7 @@ impl RequestInitCfPropertiesImageBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(
-        self,
-        val : FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrBasicImageTransformationsGravityCoordinates,
-    ) -> Self {
+    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -44238,11 +44236,17 @@ extern "C" {
     pub fn cert_presented(this: &IncomingRequestCfPropertiesTLSClientAuth) -> String;
     #[wasm_bindgen(method, setter, js_name = "certPresented")]
     pub fn set_cert_presented(this: &IncomingRequestCfPropertiesTLSClientAuth, val: &str);
-    # [doc = " Result of certificate verification."] # [doc = ""] # [doc = " @example \"FAILED:self signed certificate\""] # [wasm_bindgen (method , getter , js_name = "certVerified")] pub fn cert_verified (this : & IncomingRequestCfPropertiesTLSClientAuth) -> SUCCESSOrFAILEDSelfSignedCertificateOrFAILEDUnableToVerifyTheFirstCertificateOrFAILEDCertificateIsNotYetValidOrFAILEDCertificateHasExpiredOrFAILED ;
+    #[doc = " Result of certificate verification."]
+    #[doc = ""]
+    #[doc = " @example \"FAILED:self signed certificate\""]
+    #[wasm_bindgen(method, getter, js_name = "certVerified")]
+    pub fn cert_verified(
+        this: &IncomingRequestCfPropertiesTLSClientAuth,
+    ) -> SUCCESSOrFAILEDSelfSignedCertificateOr4More;
     #[wasm_bindgen(method, setter, js_name = "certVerified")]
     pub fn set_cert_verified(
         this: &IncomingRequestCfPropertiesTLSClientAuth,
-        val : SUCCESSOrFAILEDSelfSignedCertificateOrFAILEDUnableToVerifyTheFirstCertificateOrFAILEDCertificateIsNotYetValidOrFAILEDCertificateHasExpiredOrFAILED,
+        val: SUCCESSOrFAILEDSelfSignedCertificateOr4More,
     );
     #[doc = " The presented certificate's revokation status."]
     #[doc = ""]
@@ -44402,7 +44406,7 @@ impl IncomingRequestCfPropertiesTLSClientAuth {
     #[doc = ""]
     #[doc = " @example \"Dec 22 19:39:00 2018 GMT\""]
     pub fn new(
-        cert_verified : SUCCESSOrFAILEDSelfSignedCertificateOrFAILEDUnableToVerifyTheFirstCertificateOrFAILEDCertificateIsNotYetValidOrFAILEDCertificateHasExpiredOrFAILED,
+        cert_verified: SUCCESSOrFAILEDSelfSignedCertificateOr4More,
         cert_revoked: V1OrV0,
         cert_issuer_dn: &str,
         cert_subject_dn: &str,
@@ -46153,11 +46157,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn gravity(
         this: &ImageTransform,
-    ) -> Option<FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrImageTransformGravity>;
+    ) -> Option<FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2>;
     #[wasm_bindgen(method, setter)]
     pub fn set_gravity(
         this: &ImageTransform,
-        val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrImageTransformGravity,
+        val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2,
     );
     #[wasm_bindgen(method, setter, js_name = "gravity")]
     pub fn set_gravity_with_image_transform_gravity(
@@ -46250,10 +46254,7 @@ impl ImageTransformBuilder {
         self.inner.set_segment(val);
         self
     }
-    pub fn gravity(
-        self,
-        val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrImageTransformGravity,
-    ) -> Self {
+    pub fn gravity(self, val: FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2) -> Self {
         self.inner.set_gravity(val);
         self
     }
@@ -56928,7 +56929,10 @@ extern "C" {
         this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
         val: &str,
     );
-    # [wasm_bindgen (method , getter)] pub fn content (this : & Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages) -> Option < StrOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContentArrayOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContent > ;
+    #[wasm_bindgen(method, getter)]
+    pub fn content(
+        this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages,
+    ) -> Option<StrOr2More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessages, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -58441,9 +58445,7 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn content(
         this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages,
-    ) -> Option<
-        StrOrAiCfQwenQwq32BMessagesMessagesContentArrayOrAiCfQwenQwq32BMessagesMessagesContent,
-    >;
+    ) -> Option<StrOrAiCfQwenQwq32BMessagesMessagesContentArrayOr1More>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(this: &Ai_Cf_Qwen_Qwq_32B_MessagesMessages, val: &str);
     #[wasm_bindgen(method, setter, js_name = "content")]
@@ -58953,7 +58955,10 @@ extern "C" {
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
         val: &str,
     );
-    # [wasm_bindgen (method , getter)] pub fn content (this : & Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages) -> Option < StrOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentArrayOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent > ;
+    #[wasm_bindgen(method, getter)]
+    pub fn content(
+        this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
+    ) -> Option<StrOr2More2>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessages,
@@ -60026,7 +60031,10 @@ extern "C" {
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
         val: &str,
     );
-    # [wasm_bindgen (method , getter)] pub fn content (this : & Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages) -> Option < StrOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentArrayOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent > ;
+    #[wasm_bindgen(method, getter)]
+    pub fn content(
+        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
+    ) -> Option<StrOr2More3>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessages,
@@ -60473,7 +60481,10 @@ extern "C" {
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
         val: &str,
     );
-    # [wasm_bindgen (method , getter)] pub fn content (this : & Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages) -> Option < StrOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentArrayOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent > ;
+    #[wasm_bindgen(method, getter)]
+    pub fn content(
+        this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
+    ) -> Option<StrOr2More4>;
     #[wasm_bindgen(method, setter)]
     pub fn set_content(
         this: &Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessages,
@@ -67140,7 +67151,7 @@ pub enum DebugOrErrorOrInfoOrLogOrWarn {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum StrOrStrArrayOrBoolOrBoolArrayOrF64OrF64ArrayOrBigIntOrBigIntArray {
+pub enum StrOrStrArrayOrBoolOrBoolArrayOrF64OrF64ArrayOr2More {
     String(String),
     VecOfString(Vec<String>),
     Bool(bool),
@@ -67296,7 +67307,7 @@ pub enum FunctionOrStr {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum AiTextGenerationToolInputArrayOrAiTextGenerationToolLegacyInputArrayOrObject {
+pub enum AiTextGenerationToolInputArrayOr2More {
     VecOfAiTextGenerationToolInput(Vec<AiTextGenerationToolInput>),
     VecOfAiTextGenerationToolLegacyInput(Vec<AiTextGenerationToolLegacyInput>),
     Object(Object),
@@ -67363,8 +67374,7 @@ pub enum AutoOrConciseOrDetailed {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ServerErrorOrRateLimitExceededOrInvalidPromptOrVectorStoreTimeoutOrInvalidImageOrInvalidImageFormatOrInvalidBase64ImageOrInvalidImageUrlOrImageTooLargeOrImageTooSmallOrImageParseErrorOrImageContentPolicyViolationOrInvalidImageModeOrImageFileTooLargeOrUnsupportedImageMediaTypeOrEmptyImageFileOrFailedToDownloadImageOrImageFileNotFound
-{
+pub enum ServerErrorOrRateLimitExceededOrInvalidPromptOr15More {
     ServerError = "server_error",
     RateLimitExceeded = "rate_limit_exceeded",
     InvalidPrompt = "invalid_prompt",
@@ -67488,7 +67498,7 @@ pub enum Uint8OrFloat32OrFloat64 {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOrLunaOrZeusOrPerseusOrHeliosOrHeraOrStella {
+pub enum AngusOrAsteriaOrArcasOrOrionOrOrpheusOrAthenaOr6More {
     Angus = "angus",
     Asteria = "asteria",
     Arcas = "arcas",
@@ -67522,8 +67532,7 @@ pub enum NoneOrWavOrOgg {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOrDoiDevaOrEngLatnOrGomDevaOrGonDevaOrGujGujrOrHinDevaOrHneDevaOrKanKndaOrKasArabOrKasDevaOrKhaLatnOrLusLatnOrMagDevaOrMaiDevaOrMalMlymOrMarDevaOrMniBengOrMniMteiOrNpiDevaOrOryOryaOrPanGuruOrSanDevaOrSatOlckOrSndArabOrSndDevaOrTamTamlOrTelTeluOrUrdArabOrUnrDeva
-{
+pub enum AsmBengOrAwaDevaOrBenBengOrBhoDevaOrBrxDevaOr29More {
     AsmBeng = "asm_Beng",
     AwaDeva = "awa_Deva",
     BenBeng = "ben_Beng",
@@ -67576,8 +67585,7 @@ pub enum UpdateOrStartOfTurnOrEagerEndOfTurnOrTurnResumedOrEndOfTurn {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AmaltheaOrAndromedaOrApolloOrArcasOrAriesOrAsteriaOrAthenaOrAtlasOrAuroraOrCallistaOrCoraOrCordeliaOrDeliaOrDracoOrElectraOrHarmoniaOrHelenaOrHeraOrHermesOrHyperionOrIrisOrJanusOrJunoOrJupiterOrLunaOrMarsOrMinervaOrNeptuneOrOdysseusOrOpheliaOrOrionOrOrpheusOrPandoraOrPhoebeOrPlutoOrSaturnOrThaliaOrTheiaOrVestaOrZeus
-{
+pub enum AmaltheaOrAndromedaOrApolloOrArcasOrAriesOr35More {
     Amalthea = "amalthea",
     Andromeda = "andromeda",
     Apollo = "apollo",
@@ -67621,7 +67629,7 @@ pub enum AmaltheaOrAndromedaOrApolloOrArcasOrAriesOrAsteriaOrAthenaOrAtlasOrAuro
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOrAquilaOrSelenaOrEstrellaOrJavier {
+pub enum SirioOrNestorOrCarinaOrCelesteOrAlvaroOrDianaOr4More {
     Sirio = "sirio",
     Nestor = "nestor",
     Carina = "carina",
@@ -67707,8 +67715,7 @@ pub enum ScaleDownOrContainOrCoverOrCropOrPadOrSqueeze {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrBasicImageTransformationsGravityCoordinates
-{
+pub enum FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More {
     Face = "face",
     Left = "left",
     Right = "right",
@@ -68045,8 +68052,7 @@ pub enum Iso3166Alpha2CodeOrT1 {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SUCCESSOrFAILEDSelfSignedCertificateOrFAILEDUnableToVerifyTheFirstCertificateOrFAILEDCertificateIsNotYetValidOrFAILEDCertificateHasExpiredOrFAILED
-{
+pub enum SUCCESSOrFAILEDSelfSignedCertificateOr4More {
     Success = "SUCCESS",
     FailedselfSignedCertificate = "FAILED:self signed certificate",
     FailedunableToVerifyTheFirstCertificate = "FAILED:unable to verify the first certificate",
@@ -68097,7 +68103,7 @@ pub enum ScaleDownOrContainOrPadOrSqueezeOrCoverOrCrop {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOrEntropyOrImageTransformGravity {
+pub enum FaceOrLeftOrRightOrTopOrBottomOrCenterOrAutoOr2More2 {
     Face = "face",
     Left = "left",
     Right = "right",
@@ -68219,8 +68225,7 @@ pub enum ObjectOrStr {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContentArrayOrAiCfMetaLlama3211BVisionInstructMessagesMessagesContent
-{
+pub enum StrOr2More {
     String(String),
     VecOfAiCfMetaLlama3211BVisionInstructMessagesMessagesContent(
         Vec<Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct_MessagesMessagesContent>,
@@ -68237,15 +68242,14 @@ pub enum UserOrAssistant {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOrAiCfQwenQwq32BMessagesMessagesContentArrayOrAiCfQwenQwq32BMessagesMessagesContent {
+pub enum StrOrAiCfQwenQwq32BMessagesMessagesContentArrayOr1More {
     String(String),
     VecOfAiCfQwenQwq32BMessagesMessagesContent(Vec<Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent>),
     AiCfQwenQwq32BMessagesMessagesContent(Ai_Cf_Qwen_Qwq_32B_MessagesMessagesContent),
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContentArrayOrAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent
-{
+pub enum StrOr2More2 {
     String(String),
     VecOfAiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent(
         Vec<Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct_MessagesMessagesContent>,
@@ -68264,8 +68268,7 @@ pub enum StrOrAiCfGoogleGemma312BItMessagesMessagesContentArray {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentArrayOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent
-{
+pub enum StrOr2More3 {
     String(String),
     VecOfAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContent(
         Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_MessagesMessagesContent>,
@@ -68276,8 +68279,7 @@ pub enum StrOrAiCfMetaLlama4Scout17B16EInstructMessagesMessagesContentArrayOrAiC
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum StrOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContentArrayOrAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent
-{
+pub enum StrOr2More4 {
     String(String),
     VecOfAiCfMetaLlama4Scout17B16EInstructMessagesInnerMessagesContent(
         Vec<Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct_Messages_InnerMessagesContent>,

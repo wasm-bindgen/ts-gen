@@ -9,10 +9,10 @@ use ts_gen_integration_tests::temporal_mono::{
         Instant, PlainDateTime, PluralizeUnit, RoundToOptions, RoundingOptions,
         RoundingOptionsUnits, RoundingOptionsWithLargestUnit, TimeUnit,
     },
-    DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds as PluralizeDayOrTimeUnit,
+    DayOrHourOrMinuteOrSecondOrMillisecondOr9More as PluralizeDayOrTimeUnit,
+    HourOrMinuteOrSecondOrMillisecondOrMicrosecondOr7More as PluralizeTimeUnit,
     HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay as DayOrTimeUnit,
-    HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds as PluralizeTimeUnit,
-    YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond as DateUnitOrTimeUnit,
+    YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOr3More as DateUnitOrTimeUnit,
 };
 
 // `Temporal` is a global this fixture doesn't provide, so these are

@@ -1304,7 +1304,8 @@ impl<'a> CodegenContext<'a> {
 
     /// The name of a union written as `members`: its arms' names, as the
     /// IR's shared helper names them (`StrOrBlob`, `CodeOrT1`, and
-    /// `FastOrSlow` for `"fast" | "slow" | string`).
+    /// `FastOrSlow` for `"fast" | "slow" | string`), shortened where long
+    /// ([`arms_name`]).
     pub(crate) fn union_name(&self, members: &[TypeRef], scope: ScopeId) -> String {
         use ts_gen_abi::ir::Type;
         let buffer = |m: &Type| *m == Type::named(["ArrayBuffer"]);
@@ -1332,7 +1333,8 @@ impl<'a> CodegenContext<'a> {
             .any(|m| matches!(m, Type::Lit(ts_gen_abi::ir::Literal::Str(_))));
         let names: Vec<String> = arms.iter().map(ts_gen_abi::naming::arm_name).collect();
         let fallback = arms.iter().map(|m| strings && *m == Type::Str);
-        ts_gen_abi::naming::enum_name(names.iter().map(String::as_str).zip(fallback))
+        let arms: Vec<(&str, bool)> = names.iter().map(String::as_str).zip(fallback).collect();
+        arms_name(&arms)
     }
 
     /// `t` as the IR type [`ts_gen_abi::naming`] names it by.
@@ -2245,6 +2247,40 @@ impl<'a> CodegenContext<'a> {
             }
         }
         unresolved
+    }
+}
+
+/// The longest name a union's arms spell in full, and the length its
+/// leading arms keep in a longer one.
+const ARMS_NAME_LIMIT: usize = 64;
+const ARMS_NAME_KEPT: usize = 48;
+
+/// The name of a union by its arms, each with whether it is the arm for
+/// every other string ([`ts_gen_abi::naming::enum_name`]). A name over
+/// [`ARMS_NAME_LIMIT`] characters keeps its leading arms, the first whatever
+/// its length, and counts the rest (`ConnectingOrNegotiatingOrEstablishedOr2More`).
+fn arms_name(arms: &[(&str, bool)]) -> String {
+    let full = ts_gen_abi::naming::enum_name(arms.iter().copied());
+    let len = |s: &str| s.chars().count();
+    let named: Vec<&str> = arms.iter().filter(|a| !a.1).map(|a| a.0).collect();
+    if len(&full) <= ARMS_NAME_LIMIT || named.len() < 2 {
+        return full;
+    }
+    let mut keep = 1;
+    let mut kept = len(named[0]);
+    for arm in &named[1..] {
+        kept += "Or".len() + len(arm);
+        if kept > ARMS_NAME_KEPT {
+            break;
+        }
+        keep += 1;
+    }
+    let rest = named.len() - keep;
+    let short = format!("{}Or{rest}More", named[..keep].join("Or"));
+    // One long arm and a short one are shorter spelled out.
+    match len(&short) < len(&full) {
+        true => short,
+        false => full,
     }
 }
 
@@ -6138,6 +6174,69 @@ mod tests {
             CodegenContext::extern_attr(None, None).to_string(),
             "# [wasm_bindgen]"
         );
+    }
+
+    #[test]
+    fn long_arm_names_keep_leading_arms_and_count_the_rest() {
+        let name = |arms: &[&str]| {
+            let arms: Vec<(&str, bool)> = arms.iter().map(|a| (*a, false)).collect();
+            arms_name(&arms)
+        };
+        assert_eq!(name(&["Str", "Blob"]), "StrOrBlob");
+
+        // 64 characters stay, 65 don't: the kept arms are within 48.
+        let phases = ["Connecting", "Negotiating", "Established", "Reconnecting"];
+        let at = [&phases[..], &["Disconnected"]].concat();
+        assert_eq!(name(&at).len(), 64);
+        assert_eq!(name(&at), at.join("Or"));
+        let over = [&phases[..], &["Disconnecting"]].concat();
+        assert_eq!(over.join("Or").len(), 65);
+        assert_eq!(name(&over), "ConnectingOrNegotiatingOrEstablishedOr2More");
+
+        let codes = [
+            "ServerError",
+            "RateLimitExceeded",
+            "InvalidPrompt",
+            "VectorStoreTimeout",
+            "InvalidImage",
+            "InvalidImageFormat",
+            "InvalidBase64Image",
+            "InvalidImageUrl",
+            "ImageTooLarge",
+            "ImageTooSmall",
+            "ImageParseError",
+            "ImageContentPolicyViolation",
+            "InvalidImageMode",
+            "ImageFileTooLarge",
+            "UnsupportedImageMediaType",
+            "EmptyImageFile",
+            "FailedToDownloadImage",
+            "ImageFileNotFound",
+        ];
+        assert_eq!(
+            name(&codes),
+            "ServerErrorOrRateLimitExceededOrInvalidPromptOr15More"
+        );
+
+        // The first arm is kept whatever its length.
+        let content = "AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent";
+        let list = format!("{content}Array");
+        assert_eq!(name(&["Str", &list, content]), "StrOr2More");
+        assert_eq!(name(&[&list, content, "Str"]), format!("{list}Or2More"));
+        // A count no shorter than the arms it stands for names nothing.
+        assert_eq!(name(&[&list, "Str"]), format!("{list}OrStr"));
+
+        // The arm for every other string is no arm of the name.
+        let strings = |arms: &[&str]| {
+            let arms = arms.iter().map(|a| (*a, false)).chain([("Str", true)]);
+            arms_name(&arms.collect::<Vec<_>>())
+        };
+        assert_eq!(strings(&["Fast", "Slow"]), "FastOrSlow");
+        assert_eq!(
+            strings(&over),
+            "ConnectingOrNegotiatingOrEstablishedOr2More"
+        );
+        assert_eq!(strings(&[&list]), format!("{list}OrStr"));
     }
 
     #[test]
