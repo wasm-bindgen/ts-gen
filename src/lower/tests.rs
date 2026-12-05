@@ -2318,6 +2318,28 @@ fn an_instantiation_holding_no_value_lowers_as_written_out() {
 }
 
 #[test]
+fn an_in_bound_lists_a_union_once_however_it_is_written() {
+    let text = ir(r#"
+type TimeUnit = "hour" | "minute";
+type Plural<T extends "day" | TimeUnit> = T | { day: "days"; hour: "hours"; minute: "minutes" }[T];
+interface Rounding<U extends "day" | TimeUnit> { smallestUnit?: Plural<U> }
+interface Stepped<S extends "hour" | "minute"> extends Rounding<S> { step?: S }
+declare function time(options: Rounding<TimeUnit>): void;
+declare function again(options: Rounding<Exclude<"day" | TimeUnit, "day">>): void;
+declare function minute(options: Rounding<"minute" | "hour">): void;
+declare function step(options: Stepped<"hour">): void;"#);
+    // The same literals in another order are another union.
+    assert_lines(
+        &text,
+        &[
+            r#"interface Rounding<U in (TimeUnit | "day", TimeUnit, "minute" | "hour", Hour)> {"#,
+            r#"  type PluralU = match U { TimeUnit | "day" => "day" | "hour" | "minute" | "days" | "hours" | "minutes", TimeUnit => "hour" | "minute" | "hours" | "minutes", "minute" | "hour" => "hour" | "minute" | "hours" | "minutes", Hour => "hour" | "hours" };"#,
+            r#"interface Stepped<S in ("hour" | "minute", Hour)> extends Rounding<S> {"#,
+        ],
+    );
+}
+
+#[test]
 fn a_constant_of_symbols_alone_names_its_overload_by_them() {
     let text = ir(r#"
 declare function accept(type: ""): void;

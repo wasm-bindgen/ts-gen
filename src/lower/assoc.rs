@@ -179,9 +179,8 @@ impl Lowerer<'_> {
                 let args = self.lit_args.get(&from).cloned().unwrap_or_default();
                 for t in args {
                     let t = self.rebase(&t, &from.0, &to.0);
-                    let bound = self.lit_args.entry(to.clone()).or_default();
-                    if !bound.contains(&t) {
-                        bound.push(t);
+                    if !self.in_bound(&to, &t) {
+                        self.lit_args.entry(to.clone()).or_default().push(t);
                         changed = true;
                     }
                 }

@@ -2167,16 +2167,26 @@ impl Lowerer<'_> {
             }
             if self.literal_set(t, &cx.place).is_some() {
                 let t = self.rebase(t, &cx.place, &info.place);
-                let new = self
-                    .lit_args
-                    .get(&to)
-                    .is_some_and(|args| !args.contains(&t));
+                let new = self.lit_args.contains_key(&to) && !self.in_bound(&to, &t);
                 if new && !self.lacks(|| format!("`{}` of other literals", info.name)) {
                     self.lit_args.entry(to).or_default().push(t);
                 }
             }
         }
         kept.iter().map(|p| boxed(bound[&p.name].clone())).collect()
+    }
+
+    /// Whether the bound of the literal-only parameter `to` lists `t`: a
+    /// union is its literals in their order, in place or through an alias
+    /// (IR.md §8), and an enum the declaration it is.
+    pub(crate) fn in_bound(&self, to: &LitParam, t: &abi::Type) -> bool {
+        let union = |t: &abi::Type| {
+            let key = self.type_key(t, &to.0);
+            let declared = key.is_some_and(|k| self.enums.contains(&k));
+            self.literal_set(t, &to.0).filter(|_| !declared)
+        };
+        let args = self.lit_args.get(to).map_or(&[][..], Vec::as_slice);
+        (args.iter()).any(|a| a == t || union(a).is_some_and(|set| Some(set) == union(t)))
     }
 
     /// The enclosing declaration's literal-only parameter `t` names.
