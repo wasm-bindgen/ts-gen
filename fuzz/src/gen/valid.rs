@@ -643,14 +643,6 @@ impl Valid<'_, '_> {
         }
     }
 
-    fn literal(&mut self) -> Type {
-        Type::Lit(match self.src.below(3) {
-            0 => Literal::Bool(self.src.flip()),
-            1 => Literal::Int(self.src.byte() as i64 - 128),
-            _ => Literal::Str(self.fresh("key")),
-        })
-    }
-
     fn leaf(&mut self, slot: Slot, scope: &[String]) -> Type {
         match self.src.below(14) {
             0 => Type::Str,
@@ -663,7 +655,6 @@ impl Valid<'_, '_> {
             8 if slot != Slot::Arg => Type::Buffer,
             9 if slot != Slot::Elem && !gaps::no_unit(self.at) => Type::Unit,
             10 => Type::UnitBox,
-            11 if slot == Slot::Value && !gaps::no_literal(self.at) => self.literal(),
             12 => match self.carrier() {
                 Some(t) => t,
                 None => self.reference(scope).unwrap_or(Type::Str),
@@ -1000,10 +991,12 @@ impl Valid<'_, '_> {
         let key = Type::named(["K"]);
         let index = Type::Index(Box::new(map.clone()), Box::new(key.clone()));
         let mut params = vec![param("key", key.clone())];
-        match self.src.below(3) {
+        // The key is a value's type only here, where a variant gives it a
+        // literal type: in a callback and in a tuple too.
+        match self.src.below(6) {
             0 => {}
             1 => params.push(param("value", index.clone())),
-            _ => {
+            2 => {
                 let handler = FnType {
                     params: vec![index.clone()],
                     rest: false,
@@ -1015,8 +1008,22 @@ impl Valid<'_, '_> {
                 };
                 params.push(param("handler", Type::Fn(Box::new(handler))));
             }
+            3 => {
+                let handler = FnType {
+                    params: vec![key.clone(), index.clone()],
+                    rest: false,
+                    result: Type::Unit,
+                    throws: None,
+                };
+                params.push(param("each", Type::Fn(Box::new(handler))));
+            }
+            4 => {
+                let entry = vec![key.clone(), index.clone()];
+                params.push(param("entry", Type::Tuple(entry)));
+            }
+            _ if gaps::no_key_element() => {}
+            _ => params.push(param("keys", Type::Array(Box::new(key.clone())))),
         }
-        // The key itself is a variant's literal type.
         let result = match self.src.below(5) {
             0 => index,
             1 => Type::Unit,
@@ -1345,7 +1352,6 @@ impl Valid<'_, '_> {
                     let payload = (0..1 + self.src.count(1))
                         .map(|_| match self.src.below(16) {
                             14 => Type::Unit,
-                            15 => self.literal(),
                             _ => self.nested(Slot::Elem, &[], 2),
                         })
                         .collect();

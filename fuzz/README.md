@@ -260,27 +260,16 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 * **An array element with no wire value**
   ([#269](https://github.com/wasm-bindgen/ts-gen/issues/269)).
   `gen::valid` puts no `unit`
-  and no literal type inside an array's element. `arr<unit>` is invalid
-  (§3), but a tuple of units and a literal type in an enum's payload
-  validate, and `array = gc` has no element type for them:
+  and no key parameter inside an array's element. `arr<unit>` is invalid
+  (§3), but a tuple of units validates, and so does an array of a key,
+  which a mono variant gives a literal type (§13), and `array = gc` has
+  no element type for them:
 
   ```ts
   f(): arr<(unit,)>;         // validates; "a `unit` element", in its layout
-  enum E { A(arr<"key">); B(str); }
-  g(a: E);
-  ```
-
-* **A literal type behind an alias**
-  ([#270](https://github.com/wasm-bindgen/ts-gen/issues/270)).
-  `gen::valid` writes no literal type
-  in an alias's body. An erasing reading has a literal type as its base
-  type (§13), but not through an alias, so a member's wire depends on how
-  its type is written:
-
-  ```ts
-  type A = (false, u8);
-  f(a: A);                   // `(i32)`: the literal has no wire value
-  g(a: (false, u8));         // `(i32, i32)`, for the same spelling
+  interface Sizes { get small(): u8; }
+  export pick<K in keyof Sizes>(keys: arr<K>);
+  // `pick<"small">(arr<K>)`: "a `unit` element"
   ```
 
 * **`Unit?!`**
@@ -383,11 +372,9 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   ([#287](https://github.com/wasm-bindgen/ts-gen/issues/287)).
   `bridge-total` and `names-link` take the refusal. A literal type's
   value is checked with `===` (§13), but the bridge has no test of one
-  as an arm's payload, or as the key of an exported mono variant:
+  as the key of an exported mono variant:
 
   ```ts
-  enum E { A("x"); B(u8); }
-  f(): E;                    // "unsupported: an arm test for `"x"`"
   interface Sizes { get small(): u8; }
   export read<K in keyof Sizes>(key: K): Sizes[K];
   // exporting `read<"small">(K)`: "unsupported: an arm test for `"small"`"

@@ -2488,12 +2488,40 @@ class Ai {
 ```
 
 * **A literal type** is a string, integer or boolean literal in type
-  position: `"message"`, `1`, `true`. It has one value, which never
-  crosses: the bridge supplies it to JS, and checks a value from JS
-  against it with `===`. A type whose name the text would quote is written
-  from the root there (`."content-type"`), since a lone string is a
-  literal type. A literal that is a union's arm is that arm
-  ([§8](#unions)), under every reading: it's the value the union crosses.
+  position: `"message"`, `1`, `true`. It is a key, and never the type of
+  a value: its one value doesn't cross. It stands only where a type is
+  named:
+
+  | a literal type is | as in |
+  |---|---|
+  | a type argument | `GetOptions<"text">` |
+  | an element of an `in` bound | `Units in ("hour", "minute")` |
+  | a row of a `match`, or the row's type | `match Units { "hour" => "hours", "minute" => "minutes" }` |
+  | an index's key | `M["message"]` |
+  | a union's arm ([§8](#unions)) | `"auto" \| f64` |
+
+  An alias of one (`type One = "message"`) is the literal wherever it's
+  named. Where a value crosses, a literal type is a validation error,
+  written out or through an alias: a parameter, a result, a getter, a
+  setter's value, a callback's parameter or result, an array's or a
+  tuple's element, a future's value, an arm's payload, and under `?` or
+  `!`. What a source types by one literal is said another way. A
+  parameter is a constant of the call (`@js(args = ("message"))`,
+  [§7](#7-overloads-and-the-js-call-dsl)), a property's write a setter of
+  that constant (`@js(name = "mode", args = ("byob")) set modeByob();`) or
+  a fill's (`mode = "byob"`), and a result or a getter is the literal's
+  primitive: `str`, `f64` or `bool`.
+* **A value has a literal type only through a type parameter**: a key
+  parameter in a mono variant (below), or a parameter a literal
+  argument instantiates (`Box<"a">`'s `get v(): T`). There the bridge
+  supplies the value to JS, and checks a value from JS against it with
+  `===`. No member writes a literal type as a value's, so none has one
+  that an erasing reading crosses as its primitive and a mono reading
+  doesn't cross at all.
+* A type whose name the text would quote is written from the root in
+  type position (`."content-type"`), since a lone string is a literal
+  type. A literal that is a union's arm is that arm ([§8](#unions)),
+  under every reading: it's the value the union crosses.
 * **`K in keyof M`** bounds `K` to the literal types of `M`'s property
   names. `M` is a class or an interface, an alias of one, or a type
   parameter bounded by one. Its properties are its getters, its own before

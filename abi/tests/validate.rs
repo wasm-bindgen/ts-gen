@@ -745,7 +745,7 @@ interface Kid<U> extends Base<arr<str>> {{
   get off(): Kid<U>!;
   get at(): u8?;
   get own(): U;
-  get lit(): \"x\";
+  get lit(): str;
 }}"
     ));
     // Any other expression is the call DSL's, and may read a `let`.
@@ -1114,7 +1114,7 @@ fn associated_types_cover_their_bound() {
 fn keys_are_of_a_map() {
     let m = "interface M { get a(): f64; }\n";
     ok(&format!(
-        "{m}class C {{ f<K in keyof M>(k: K): M[K]; g(): M[\"a\"]; h(k: \"a\"); }}"
+        "{m}class C {{ f<K in keyof M>(k: K): M[K]; g(): M[\"a\"]; }}"
     ));
     ok("interface R<V> { @js(index) at(key: str): V?; }\nclass C<N: R<f64>> { f<K in keyof N>(k: K): N[K]; }");
     bad(
@@ -1133,6 +1133,74 @@ fn keys_are_of_a_map() {
         &format!("{m}class C {{ f<K in keyof M = str>(k: K); }}"),
         "has no default",
     );
+}
+
+/// A literal type is a key, never a value's type (§13): it stands where a
+/// type is named, and not where a value crosses.
+#[test]
+fn literal_types_name_and_never_cross() {
+    let decls = "interface M { get a(): f64; get b(): str; }
+class Box<T> { get v(): T; set v(value: T); }
+type One = \"a\";
+type Two = One;
+";
+    let ok = |src: &str| ok(&format!("{decls}{src}"));
+    for named in [
+        // A type argument, written or through an alias.
+        "f(a: Box<\"a\">, b: Box<1>, c: Box<true>): Box<One>;",
+        // An `in` bound's entry, and the argument it takes.
+        "class C<U in (\"a\", \"b\")> { get v(): U; }\nf(a: C<\"a\">);",
+        // A `match` row, and its type.
+        "interface R<U in (\"a\", \"b\")> {
+  type P = match U { \"a\" => \"x\", \"b\" => f64 };
+  get v(): P;
+}",
+        // An index key.
+        "f(): M[\"a\"];",
+        // A union's arm, written or through an alias.
+        "f(a: \"a\" | \"b\", b: 200 | 404, c: \"auto\" | f64): One | f64;",
+        // An alias's own type.
+        "type A = \"a\";\ntype N = 1;\ntype T = true;",
+        // What a type parameter is instantiated to: a key, a class's argument.
+        "f<K in keyof M>(k: K, of: arr<K>, on: fn(K) -> K): future<K>;",
+        // A constant of the call, which is no parameter.
+        "@js(args = (\"a\", 1, true))\nf();",
+    ] {
+        ok(named);
+    }
+    for (crossing, written, base) in [
+        ("f(a: \"a\");", "\"a\"", "str"),
+        ("export f(a: 1);", "1", "f64"),
+        ("f(): true;", "true", "bool"),
+        ("export f(): \"a\";", "\"a\"", "str"),
+        ("class C { get v(): \"a\"; }", "\"a\"", "str"),
+        ("class C { set v(value: \"a\"); }", "\"a\"", "str"),
+        ("class C { new(a: 1); }", "1", "f64"),
+        ("f(cb: fn(\"a\"));", "\"a\"", "str"),
+        ("f(cb: fn() -> \"a\");", "\"a\"", "str"),
+        ("f(a: arr<\"a\">);", "\"a\"", "str"),
+        ("f(a: (\"a\", u8));", "\"a\"", "str"),
+        ("f(): future<\"a\">;", "\"a\"", "str"),
+        ("enum E { A(\"a\"); B(u8); }", "\"a\"", "str"),
+        ("f(a: \"a\"?);", "\"a\"", "str"),
+        ("f(): 1!;", "1", "f64"),
+        ("f(a: (\"a\" | \"b\") | arr<\"a\">);", "\"a\"", "str"),
+        // Through an alias, which is its type where it's used.
+        ("f(a: One);", "One", "str"),
+        ("f(): Two;", "Two", "str"),
+        ("f(a: arr<One>);", "One", "str"),
+        ("class C { get v(): One?; }", "One", "str"),
+        // Inside an alias's type, which is a value's wherever it's used.
+        ("type T = (false, u8);", "false", "bool"),
+        ("type T = fn(One);", "One", "str"),
+    ] {
+        bad(
+            &format!("{decls}{crossing}"),
+            &format!(
+                "`{written}` is a literal type, whose one value doesn't cross: a parameter that takes only it is a constant of `@js(args = (...))`, and a result that is only it is a `{base}`"
+            ),
+        );
+    }
 }
 
 #[test]

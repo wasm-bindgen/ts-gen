@@ -88,6 +88,18 @@ pub fn validate_with(ir: &Ir, opts: Options<'_>) -> Result<(), Vec<Error>> {
     }
 }
 
+/// Why `written`, the literal type `lit` or an alias of it, is no type of
+/// a value that crosses.
+fn lone_literal(written: &str, lit: &Type) -> String {
+    let base = match lit {
+        Type::Lit(l) => crate::text::print_type(&crate::keyed::base(l)),
+        _ => String::new(),
+    };
+    format!(
+        "`{written}` is a literal type, whose one value doesn't cross: a parameter that takes only it is a constant of `@js(args = (...))`, and a result that is only it is a `{base}`"
+    )
+}
+
 /// `*T[]`, `*mut T[]` or `*buffer`, nullable or not.
 fn is_view(t: &Type) -> bool {
     match t {
@@ -129,7 +141,11 @@ enum Pos {
     ExportParam,
     Result,
     FutureValue,
-    /// Anywhere else: inside another type, a payload, a type argument.
+    /// A value inside another type: an element, a callback's parameter,
+    /// what an empty is over, a payload.
+    Value,
+    /// Anywhere else: a type argument, a union's arm, a bound, a row, an
+    /// alias's own type.
     Inner,
 }
 
@@ -861,7 +877,7 @@ impl<'a> Validator<'a> {
             );
         }
         for t in &a.payload {
-            self.ty(t, Pos::Inner, cx, span);
+            self.ty(t, Pos::Value, cx, span);
         }
     }
 
@@ -1633,8 +1649,11 @@ impl<'a> Validator<'a> {
             | Type::BigInt
             | Type::BigIntBox
             | Type::Buffer
-            | Type::Lit(_)
             | Type::UnitBox => {}
+            // A literal type has no value to cross (§13): it is a key, a
+            // union's arm, a bound's element or a row.
+            Type::Lit(_) if pos != Pos::Inner => p(lone_literal(&text(), t)),
+            Type::Lit(_) => {}
             Type::Index(m, k) => {
                 if !matches!(**m, Type::Index(..)) {
                     self.ty(m, Pos::Inner, cx, span);
@@ -1683,15 +1702,16 @@ impl<'a> Validator<'a> {
                     ))
                 }
                 Type::View { .. } => self.ty(inner, pos, cx, span),
-                _ => self.ty(inner, Pos::Inner, cx, span),
+                _ if pos == Pos::Inner => self.ty(inner, Pos::Inner, cx, span),
+                _ => self.ty(inner, Pos::Value, cx, span),
             },
             Type::Array(e) | Type::ArrBox(e) if **e == Type::Unit => {
                 p(format!("`{}`: an array element can't be `unit`", text()))
             }
-            Type::Array(e) | Type::ArrBox(e) => self.ty(e, Pos::Inner, cx, span),
+            Type::Array(e) | Type::ArrBox(e) => self.ty(e, Pos::Value, cx, span),
             Type::Tuple(ts) | Type::TupleBox(ts) => {
                 for e in ts {
-                    self.ty(e, Pos::Inner, cx, span);
+                    self.ty(e, Pos::Value, cx, span);
                 }
             }
             Type::Future(v, e) => {
@@ -1702,7 +1722,7 @@ impl<'a> Validator<'a> {
             }
             Type::Fn(f) => {
                 for a in &f.params {
-                    self.ty(a, Pos::Inner, cx, span);
+                    self.ty(a, Pos::Value, cx, span);
                 }
                 if f.rest && !matches!(f.params.last(), Some(Type::Array(_) | Type::ArrBox(_))) {
                     self.err(
@@ -1718,7 +1738,14 @@ impl<'a> Validator<'a> {
                     self.throws(e, cx, span);
                 }
             }
-            Type::Named(r) => self.named(r, cx, span),
+            Type::Named(r) => {
+                self.named(r, cx, span);
+                // An alias of a literal type is the literal where it's used.
+                let head = self.symbols.head(t, cx);
+                if pos != Pos::Inner && matches!(head, Type::Lit(_)) {
+                    p(lone_literal(&text(), &head));
+                }
+            }
             Type::Union(arms) => {
                 for a in arms {
                     match a {

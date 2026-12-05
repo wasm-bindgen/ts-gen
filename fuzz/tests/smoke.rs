@@ -248,12 +248,14 @@ mod reach {
         "callback result",
     ];
 
-    /// The cells no valid IR has: `arr<unit>` is invalid, `never` is a
-    /// result or a future's value and a view an import's parameter (§3),
-    /// and a member's own type is laid out from its alias's start, so a
+    /// The cells no valid IR has: `arr<unit>` is invalid, a literal type
+    /// is a key's and an arm names no key (§13), `never` is a result or a
+    /// future's value and a view an import's parameter (§3), and a
+    /// member's own type is laid out from its alias's start, so a
     /// back-edge only stands inside one.
     const NEVER_STANDS: &[Cell] = &[
         ("Unit", "array element"),
+        ("Lit", "arm payload"),
         ("Never", "import parameter"),
         ("Never", "export parameter"),
         ("Never", "arm payload"),

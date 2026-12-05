@@ -61,8 +61,6 @@ gaps! {
         ["validate-accepts", "layout-total", "alias-transparent"];
     ElementNoWire: [269], "An array element with no wire value",
         ["layout-total", "bridge-total"];
-    LiteralBehindAlias: [270], "A literal type behind an alias",
-        ["alias-transparent", "layout-total"];
     UnitBoxBoth: [271], "`Unit?!`",
         ["layout-total", "validate-accepts"];
     UnitVariant: [356], "A `unit` arm's variant under an empty",
@@ -209,16 +207,10 @@ pub(crate) fn no_unit(at: Within) -> bool {
         || at.bound && (element || alias)
 }
 
-/// Whether no literal type is written at `at`.
-///
-/// #269: inside an array's element, as for `unit`. #270: in an alias's
-/// body and its arguments, where it isn't read as its base type. A bound
-/// is held to both.
-pub(crate) fn no_literal(at: Within) -> bool {
-    let (element, alias) = (open(Gap::ElementNoWire), open(Gap::LiteralBehindAlias));
-    at.element && element
-        || (at.alias_args || at.alias_body) && alias
-        || at.bound && (element || alias)
+/// #269: no key parameter as an array's element, which a variant gives a
+/// literal type, as for `unit`.
+pub(crate) fn no_key_element() -> bool {
+    open(Gap::ElementNoWire)
 }
 
 /// #271: no `Unit?!`, whose unboxed `unit?` is invalid.
@@ -332,9 +324,6 @@ pub(crate) fn no_carrier(tested: bool) -> bool {
 /// or of a closed gap's, is a failure.
 const REFUSALS: &[(Gap, &str)] = &[
     (Gap::LiteralTest, "an arm test for `\"…\"`"),
-    (Gap::LiteralTest, "an arm test for `#`"),
-    (Gap::LiteralTest, "an arm test for `true`"),
-    (Gap::LiteralTest, "an arm test for `false`"),
     (Gap::RecursiveAliasBridge, "an arm test for `fn(…`"),
     (Gap::RecursiveAliasBridge, "an arm test for `(fn(…`"),
     (Gap::RecursiveAliasBridge, "translating `fn(…`"),
@@ -796,7 +785,7 @@ pub(crate) fn setter_unlooked(variable: bool) -> bool {
 }
 
 /// The layouts `gen::valid` doesn't reach, of `tests/smoke.rs`, each a
-/// kind in a position. #269: a literal type in an array's element. #306:
+/// kind in a position. #269: a key's literal type in an array's element. #306:
 /// a back-edge in the arm of an enum its recursive alias takes.
 pub fn not_reached() -> Vec<(&'static str, &'static str)> {
     const NOT_REACHED: &[(Gap, &str, &str)] = &[

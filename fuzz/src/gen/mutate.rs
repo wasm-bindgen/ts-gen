@@ -206,6 +206,14 @@ fn mut_view() -> Type {
     }
 }
 
+fn literal(src: &mut Source) -> Type {
+    Type::Lit(match src.below(3) {
+        0 => Literal::Bool(src.flip()),
+        1 => Literal::Int(src.byte() as i64 - 128),
+        _ => Literal::Str("key".into()),
+    })
+}
+
 fn plain(ir: &mut Ir, src: &mut Source, edit: &mut dyn FnMut(&mut Member)) -> bool {
     one(ir, src, members, &|_, _| true, edit)
 }
@@ -298,6 +306,23 @@ pub const MUTATIONS: &[Mutation] = &[
         apply: |ir, src| {
             let want = |_: &Type, site| matches!(site, Site::ImportParam | Site::ExportParam);
             one(ir, src, each_type, &want, &mut |t| *t = Type::Never)
+        },
+    },
+    Mutation {
+        name: "literal-as-a-parameter-or-result",
+        rule: "is a literal type, whose one value doesn't cross",
+        apply: |ir, src| {
+            let bad = literal(src);
+            let want = |_: &Type, site| site != Site::Nested;
+            one(ir, src, each_type, &want, &mut |t| *t = bad.clone())
+        },
+    },
+    Mutation {
+        name: "literal-as-an-element",
+        rule: "is a literal type, whose one value doesn't cross",
+        apply: |ir, src| {
+            let bad = arr(literal(src));
+            put(ir, src, bad)
         },
     },
     Mutation {
