@@ -1395,6 +1395,26 @@ mod tests {
             lib.contains("pubfnmake()->Date;") && !lib.contains("pubtypeDate;"),
             "{lib}"
         );
+        // As is each interface the producer knows by name.
+        let names = [
+            "ArrayBufferView",
+            "ArrayLike",
+            "AsyncGenerator",
+            "AsyncIterable",
+            "AsyncIterableIterator",
+            "AsyncIterator",
+            "Generator",
+            "Iterable",
+            "IterableIterator",
+            "Iterator",
+            "IteratorNext",
+        ];
+        let stub = |n: &&str| format!("interface {n}<T> {{}}\n");
+        let stubs: String = names.iter().map(stub).collect();
+        let out = rust(&format!("ir 1;\n{stubs}"), &options);
+        for name in names {
+            assert!(!out.contains(&format!("pubtype{name}")), "{name}: {out}");
+        }
     }
 
     #[test]

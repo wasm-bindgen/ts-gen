@@ -173,6 +173,16 @@ pub fn build(
     }
 }
 
+/// The lib interfaces the producer names without a lib declaring them,
+/// beside the `js_sys` containers.
+const LIB_INTERFACES: &[&str] = &[
+    "ArrayBufferView",
+    "ArrayLike",
+    "AsyncGenerator",
+    "Generator",
+    "IteratorNext",
+];
+
 /// An interface of `@js(index)` access alone, which the model reads as a
 /// `Record`.
 fn index_only(c: &abi::Class) -> bool {
@@ -265,6 +275,7 @@ impl<'a> Builder<'a> {
             .is_some_and(builtin)
             || ts_gen_model::external_map::JS_SYS_RESERVED.contains(&c.name.as_str())
             || super::typemap::DEDICATED_HEADS.contains(&c.name.as_str())
+            || LIB_INTERFACES.contains(&c.name.as_str())
             || self.gctx.external_map.resolve_type(&c.name).is_some())
     }
 
