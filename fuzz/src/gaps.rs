@@ -109,8 +109,6 @@ gaps! {
         ["rust-total"];
     RustSetterSkip: [353], "A setter the Rust generator skips",
         ["rust-total"];
-    RustAliasFromParse: [301], "An alias the Rust generator declares from the parse",
-        ["rust-siblings", "rust-total"];
     RustLiteralAlias: [321], "Literals an alias has too, written out",
         ["rust-siblings"];
     RustUnchecked: [318], "What `rust-total` doesn't look for",
@@ -585,14 +583,11 @@ impl Siblings {
         let argument = open(Gap::GenericArgNoValue);
         let (top, undefined) = (arms.top() && argument, arms.undefined && argument);
 
-        // For Rust, no `_s` member and no `later`. #301: for a type with
-        // both empties, whose alias is declared with one. #321: for a
-        // union of literals, which is a constant per literal written out.
-        // #316, #317: for a promoted alias, which is declared unknown.
+        // For Rust, no `_s` member and no `later`. #321: for a union of
+        // literals, which is a constant per literal written out. #316,
+        // #317: for a promoted alias, which is declared unknown.
         let literals = matches!(t, Ty::Union(ts) if ts.iter().any(|t| matches!(t, Ty::Lit(_))));
-        let unread = g.any(t, &|t| has_both(g, t)) && open(Gap::RustAliasFromParse)
-            || literals && open(Gap::RustLiteralAlias)
-            || promoted;
+        let unread = literals && open(Gap::RustLiteralAlias) || promoted;
         let unread = rust(g) && unread;
 
         // #291: no `nn` over an alias with an empty, which `NonNullable`
@@ -657,8 +652,7 @@ fn nullish_reaches(g: &Dts, t: &Ty) -> bool {
 }
 
 /// #295 to #300, #320: for Rust, no function type in a tuple. Each step
-/// of these issues is around a shape that skips the member it's in: "the
-/// IR doesn't state the parse's reading".
+/// of these issues is around a shape that skips the member it's in.
 pub(crate) fn no_function(g: &Dts) -> bool {
     rust(g) && g.tuple && open(Gap::RustSkips)
 }
@@ -709,11 +703,9 @@ pub(crate) fn literals_take_no_empty(g: &Dts) -> bool {
 }
 
 /// #295 to #300, #320: for Rust, whether a parameter is required: an
-/// overload's, and a function type's or an optional method's. #301: a
-/// function type's too, whose alias isn't the type its members have.
+/// overload's, and a function type's or an optional method's.
 pub(crate) fn required(g: &Dts) -> bool {
-    let function = g.function && (open(Gap::RustSkips) || open(Gap::RustAliasFromParse));
-    rust(g) && (function || g.overloaded && open(Gap::RustSkips))
+    rust(g) && (g.function || g.overloaded) && open(Gap::RustSkips)
 }
 
 /// #295 to #300, #320: for Rust, an overload's parameter of type `ty` has

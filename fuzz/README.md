@@ -584,10 +584,10 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   ```
 
 * **A binding the Rust generator skips**
-  ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "the IR doesn't state the
-  parse's reading; skipped". For Rust, `gen::dts` writes none of these in
-  any position, each of which skips the member below, and `rust-total`
-  allows no skip that isn't in its `SKIPS`:
+  ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "no binding for an
+  `undefined` argument; overload skipped". For Rust, `gen::dts` writes none
+  of these in any position, each of which skips the member below, and
+  `rust-total` allows no skip that isn't in its `SKIPS`:
 
   ```ts
   type TN = A | null | undefined;   type TU = A | undefined;   type TL = "a" | "b" | null;
@@ -625,9 +625,8 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   ```
 
 * **A setter the Rust generator skips**
-  ([#353](https://github.com/wasm-bindgen/ts-gen/issues/353)):
-  "the IR doesn't state the parse's reading; skipped". For Rust,
-  `gen::dts` gives a property that has a setter no type with both
+  ([#353](https://github.com/wasm-bindgen/ts-gen/issues/353)).
+  For Rust, `gen::dts` gives a property that has a setter no type with both
   empties over a tuple that holds a type with both. A setter takes its
   property's type less `undefined` (CONVENTIONS.md, Writes):
 
@@ -637,20 +636,6 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
     q: [A | null] | null | undefined;                // `set_q(&ArrayTuple<(JsNullable<A>)>)`, `set_q_with_null()`
     r: (A | null | undefined)[] | null | undefined;  // `set_r(&[JsOption<A>])`, `set_r_with_null()`
   }
-  ```
-
-* **An alias the Rust generator declares from the parse**
-  ([#301](https://github.com/wasm-bindgen/ts-gen/issues/301)).
-  For Rust, `siblings` writes no `_s` member and no `later` for a type
-  with both empties, and `gen::dts` gives a function type no optional
-  parameter. The alias isn't the type its members have:
-
-  ```ts
-  type S = A | null | undefined;        // `pub type S = JsNullable<A>;`
-  declare function f(): Promise<A | null | undefined>;   // `Promise<JsOption<A>>`
-  type CB = (a?: A) => void;            // `pub type CB = Function<fn(A) -> Undefined>;`
-  declare function g(x: CB): void;      // `&Function<fn(A) -> Undefined>`
-  declare function h(x: (a?: A) => void): void;          // `&Function<fn(JsOption<A>) -> Undefined>`
   ```
 
 * **Literals an alias has too, written out**
