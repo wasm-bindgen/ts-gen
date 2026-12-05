@@ -1423,25 +1423,29 @@ fn unit_kind(name: String, flat: &enums::Flat<'_>, source: pm::EnumSource) -> Ty
                 })
                 .collect(),
         }),
-        _ => TypeKind::StringEnum(pm::StringEnumDecl {
-            name,
-            variants: flat
-                .arms
-                .iter()
-                .map(|a| pm::StringEnumVariant {
-                    rust_name: a.arm.name.clone(),
-                    js_value: a
-                        .arm
-                        .meta
-                        .attrs
-                        .js
-                        .literal()
-                        .unwrap_or_default()
-                        .to_string(),
-                })
-                .collect(),
-            source,
-        }),
+        _ => {
+            let literal = |a: &enums::FlatArm<'_>| {
+                let literal = a.arm.meta.attrs.js.literal();
+                literal.unwrap_or_default().to_string()
+            };
+            let names: Vec<String> = match source {
+                pm::EnumSource::Alias => {
+                    let variant = ts_gen_model::util::naming::to_enum_variant;
+                    crate::numbered(flat.arms.iter().map(|a| variant(&literal(a))))
+                }
+                _ => flat.arms.iter().map(|a| a.arm.name.clone()).collect(),
+            };
+            TypeKind::StringEnum(pm::StringEnumDecl {
+                name,
+                variants: (flat.arms.iter().zip(names))
+                    .map(|(a, rust_name)| pm::StringEnumVariant {
+                        rust_name,
+                        js_value: literal(a),
+                    })
+                    .collect(),
+                source,
+            })
+        }
     }
 }
 

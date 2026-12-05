@@ -679,17 +679,20 @@ pub(crate) fn dynamic_union_variant_names(
     gctx: &ts_gen_model::context::GlobalContext,
 ) -> Vec<String> {
     use ts_gen_model::ir::TypeRef as T;
+    numbered(members.iter().map(|m| match m {
+        T::StringLiteral(s) => ts_gen_model::util::naming::to_enum_variant(s),
+        T::NumberLiteral(n) if n.fract() == 0.0 => {
+            ts_gen_model::util::naming::number_literal_pascal(*n)
+        }
+        _ => dynamic_union_variant_name(m, gctx),
+    }))
+}
+
+/// `names`, each one already taken numbered: the first seen keeps it.
+pub(crate) fn numbered(names: impl Iterator<Item = String>) -> Vec<String> {
     let mut used = std::collections::HashSet::new();
-    members
-        .iter()
-        .map(|m| {
-            let base = match m {
-                T::StringLiteral(s) => ts_gen_model::util::naming::to_pascal_case(s),
-                T::NumberLiteral(n) if n.fract() == 0.0 => {
-                    ts_gen_model::util::naming::number_literal_pascal(*n)
-                }
-                _ => dynamic_union_variant_name(m, gctx),
-            };
+    names
+        .map(|base| {
             if used.insert(base.clone()) {
                 return base;
             }
