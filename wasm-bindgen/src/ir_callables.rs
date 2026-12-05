@@ -934,6 +934,21 @@ mod tests {
     }
 
     #[test]
+    fn a_union_over_a_type_parameter_reads_erased() {
+        let src = r#"
+            interface H<T> { next: H<T> | T; m(): T | string }
+        "#;
+        let code = bound_mono(src);
+        for stated in [
+            "pub fn next<T>(this: &H<T>) -> JsValue;",
+            "pub fn m<T>(this: &H<T>) -> Result<JsValue, JsValue>;",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+        assert!(!code.contains("pub enum"), "{code}");
+    }
+
+    #[test]
     fn an_overload_that_cant_be_stated_leaves_the_others_bound() {
         let ir = "ir 1;\n\nclass K {\n  m(a: f64);\n  @js(name = \"m\", this = target)\n  \
                   mOn(target: K, a: f64);\n}\n";

@@ -4059,6 +4059,14 @@ fn dynamic_union_members(
             merged_shapes: Vec::new(),
         });
     }
+    // An enum declares no type parameters to hold an arm over one.
+    let param = |t: &TypeRef| is_type_param(t, ctx, scope);
+    if members
+        .iter()
+        .any(|m| crate::ir_callables::mentions(m, &param))
+    {
+        return None;
+    }
     let mut widened: Vec<TypeRef> = Vec::with_capacity(members.len());
     for m in members {
         let primitive = match m {
