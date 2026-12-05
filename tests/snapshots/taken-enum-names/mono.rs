@@ -154,10 +154,6 @@ pub mod other {
 pub mod writer {
     #[allow(unused_imports)]
     use super::*;
-    pub mod own {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(module = "writer", experimental_generic_mono)]
     extern "C" {
         # [wasm_bindgen (extends = Object)]

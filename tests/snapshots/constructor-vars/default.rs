@@ -80,22 +80,6 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "w")]
     pub fn try_w(this: &W) -> Result<(), JsValue>;
 }
-pub mod m {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(module = "m")]
-    extern "C" {
-        # [wasm_bindgen (extends = Object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type W;
-        #[wasm_bindgen(constructor, catch)]
-        pub fn new() -> Result<W, JsValue>;
-        # [wasm_bindgen (static_method_of = W)]
-        pub fn make() -> super::W;
-        # [wasm_bindgen (static_method_of = W , catch , js_name = "make")]
-        pub fn try_make() -> Result<super::W, JsValue>;
-    }
-}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -111,10 +95,6 @@ extern "C" {
     pub fn m(this: &Multi);
     #[wasm_bindgen(method, catch, js_name = "m")]
     pub fn try_m(this: &Multi) -> Result<(), JsValue>;
-}
-pub mod ctors {
-    #[allow(unused_imports)]
-    use super::*;
 }
 pub mod q {
     #[allow(unused_imports)]
@@ -134,5 +114,21 @@ pub mod q {
         pub fn q(this: &Qual);
         #[wasm_bindgen(method, catch, js_name = "q")]
         pub fn try_q(this: &Qual) -> Result<(), JsValue>;
+    }
+}
+pub mod m {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(module = "m")]
+    extern "C" {
+        # [wasm_bindgen (extends = Object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type W;
+        #[wasm_bindgen(constructor, catch)]
+        pub fn new() -> Result<W, JsValue>;
+        # [wasm_bindgen (static_method_of = W)]
+        pub fn make() -> super::W;
+        # [wasm_bindgen (static_method_of = W , catch , js_name = "make")]
+        pub fn try_make() -> Result<super::W, JsValue>;
     }
 }

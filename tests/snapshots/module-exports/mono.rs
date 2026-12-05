@@ -16,6 +16,8 @@ pub mod dep {
         pub fn new() -> Result<_Foo, JsValue>;
         #[wasm_bindgen(method, catch)]
         pub fn bar(this: &_Foo) -> Result<(), JsValue>;
+        # [wasm_bindgen (static_method_of = _Foo , js_class = "Foo" , catch)]
+        pub fn helper() -> Result<(), JsValue>;
     }
     #[allow(dead_code)]
     pub type Foo = _Foo;
@@ -28,14 +30,7 @@ pub mod dep {
             A = "a",
             B = "b",
         }
-        #[wasm_bindgen(module = "dep", experimental_generic_mono)]
-        extern "C" {
-            #[wasm_bindgen(catch, js_namespace = "Foo")]
-            pub fn helper() -> Result<(), JsValue>;
-        }
     }
-    #[allow(dead_code)]
-    pub type Alias = _Foo;
     #[wasm_bindgen(module = "dep", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "makeFoo")]
@@ -63,6 +58,8 @@ pub mod dep {
             inner
         }
     }
+    #[allow(dead_code)]
+    pub type Alias = _Foo;
 }
 pub mod main {
     #[allow(unused_imports)]

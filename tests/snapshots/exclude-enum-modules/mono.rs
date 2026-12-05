@@ -14,10 +14,6 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn level() -> Result<V0OrV1, JsValue>;
 }
-pub mod scale {
-    #[allow(unused_imports)]
-    use super::*;
-}
 #[wasm_bindgen(module = "grades", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
@@ -26,10 +22,6 @@ extern "C" {
 pub mod inner {
     #[allow(unused_imports)]
     use super::*;
-    pub mod fine {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(module = "grades", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Inner")]
@@ -58,10 +50,6 @@ impl ExcludeRateMax {
         inner
     }
 }
-pub mod slow {
-    #[allow(unused_imports)]
-    use super::*;
-}
 #[wasm_bindgen(module = "grades", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -70,10 +58,6 @@ extern "C" {
 pub mod other {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
@@ -83,10 +67,6 @@ pub mod other {
     extern "C" {
         #[wasm_bindgen(catch)]
         pub fn global() -> Result<V0OrV1OrV2, JsValue>;
-    }
-    pub mod tier {
-        #[allow(unused_imports)]
-        use super::*;
     }
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
@@ -114,10 +94,6 @@ pub mod other {
             inner.set_y(y);
             inner
         }
-    }
-    pub mod fast {
-        #[allow(unused_imports)]
-        use super::*;
     }
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {

@@ -113,10 +113,6 @@ extern "C" {
 pub mod fine {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Fine")]
@@ -191,14 +187,6 @@ pub mod steep {
 pub mod coarse {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
-    pub mod wide {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Coarse")]
@@ -213,10 +201,6 @@ pub mod coarse {
 pub mod mixed {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Mixed")]
@@ -286,10 +270,6 @@ pub mod fi {
     pub mod ne {
         #[allow(unused_imports)]
         use super::*;
-        pub mod scale {
-            #[allow(unused_imports)]
-            use super::*;
-        }
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
             # [wasm_bindgen (catch , js_namespace = ["Fi" , "ne"])]
@@ -334,10 +314,6 @@ impl DeepExcludeGradeAuto {
 pub mod deep {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Deep")]
@@ -413,10 +389,6 @@ pub mod runner {
             inner
         }
     }
-}
-pub mod other {
-    #[allow(unused_imports)]
-    use super::*;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

@@ -15,13 +15,16 @@ extern "C" {
     pub fn type__js_string(this: &Event) -> JsString;
 }
 impl Event {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Event {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(r#type: impl ::wasm_bindgen::JsStringLike) -> Event {
+        let inner: Event = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_type(r#type);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_type(this: &Event, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -133,6 +136,11 @@ impl UnderlyingByteSource {
         let inner: UnderlyingByteSource = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_type("bytes");
         inner
+    }
+}
+impl Default for UnderlyingByteSource {
+    fn default() -> Self {
+        Self::new()
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -266,6 +274,10 @@ extern "C" {
     # [wasm_bindgen (extends = Event , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Renamed<T = JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new<T>(data: T) -> Result<Renamed<T>, JsValue>
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
     #[wasm_bindgen(method, getter)]
     pub fn data<T>(this: &Renamed<T>) -> T
     where

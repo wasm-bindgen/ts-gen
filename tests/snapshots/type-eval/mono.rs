@@ -14,12 +14,12 @@ pub enum Unit {
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "roundTo")]
-    pub fn round_to(unit: ExcludeUnitHour) -> Result<(), JsValue>;
+    pub fn round_to(unit: MinuteOrSecond) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickUnit")]
-    pub fn pick_unit(unit: ExtractUnitOrDayUnit) -> Result<(), JsValue>;
+    pub fn pick_unit(unit: Unit) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -47,12 +47,38 @@ extern "C" {
     pub fn fixed(this: &Options) -> bool;
 }
 impl Options {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Options {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `name` - The name."]
+    pub fn new(name: impl ::wasm_bindgen::JsStringLike, fixed: bool) -> Options {
+        Self::builder(name, fixed).build()
+    }
+    #[doc = " * `name` - The name."]
+    pub fn builder(name: impl ::wasm_bindgen::JsStringLike, fixed: bool) -> OptionsBuilder {
+        let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner.set_fixed(fixed);
+        OptionsBuilder { inner }
+    }
+}
+#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_fixed(this: &Options, val: bool);
+}
+pub struct OptionsBuilder {
+    inner: Options,
+}
+impl OptionsBuilder {
+    pub fn size(self, val: f64) -> Self {
+        self.inner.set_size(val);
+        self
+    }
+    pub fn build(self) -> Options {
+        self.inner
+    }
+}
+impl From<Options> for OptionsBuilder {
+    fn from(inner: Options) -> Self {
+        Self { inner }
     }
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
@@ -111,11 +137,6 @@ impl From<Sized_> for SizedBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Minute {
-    Minute = "minute",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptionKey {
     Name = "name",
     Size = "size",
@@ -155,12 +176,38 @@ extern "C" {
     pub fn fixed(this: &Named) -> bool;
 }
 impl Named {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Named {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `name` - The name."]
+    pub fn new(name: impl ::wasm_bindgen::JsStringLike, fixed: bool) -> Named {
+        Self::builder(name, fixed).build()
+    }
+    #[doc = " * `name` - The name."]
+    pub fn builder(name: impl ::wasm_bindgen::JsStringLike, fixed: bool) -> NamedBuilder {
+        let inner: Named = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner.set_fixed(fixed);
+        NamedBuilder { inner }
+    }
+}
+#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_fixed(this: &Named, val: bool);
+}
+pub struct NamedBuilder {
+    inner: Named,
+}
+impl NamedBuilder {
+    pub fn label(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_label(val);
+        self
+    }
+    pub fn build(self) -> Named {
+        self.inner
+    }
+}
+impl From<Named> for NamedBuilder {
+    fn from(inner: Named) -> Self {
+        Self { inner }
     }
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
@@ -210,8 +257,6 @@ impl From<Mixed> for MixedBuilder {
         Self { inner }
     }
 }
-#[allow(dead_code)]
-pub type Patch = JsValue;
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -245,7 +290,7 @@ pub enum Plural {
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn plural(all: Plural, some: PluralHourOrMinute) -> Result<(), JsValue>;
+    pub fn plural(all: Plural, some: HourOrMinuteOrHoursOrMinutes) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -325,11 +370,11 @@ pub trait RoundingU {
 }
 impl RoundingU for Unit {
     type PluralU = Plural;
-    type LargestUnit = LargestUnitUnit;
+    type LargestUnit = AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds;
 }
 impl RoundingU for Hour {
-    type PluralU = PluralHour;
-    type LargestUnit = LargestUnitHour;
+    type PluralU = HourOrHours;
+    type LargestUnit = AutoOrHourOrHours;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -392,18 +437,52 @@ extern "C" {
     pub fn set_extra(this: &Extended, val: f64);
 }
 impl Extended {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Extended {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `name` - The name."]
+    pub fn new(name: impl ::wasm_bindgen::JsStringLike, fixed: bool, extra: f64) -> Extended {
+        Self::builder(name, fixed, extra).build()
+    }
+    #[doc = " * `name` - The name."]
+    pub fn builder(
+        name: impl ::wasm_bindgen::JsStringLike,
+        fixed: bool,
+        extra: f64,
+    ) -> ExtendedBuilder {
+        let inner: Extended = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner.set_fixed(fixed);
+        inner.set_extra(extra);
+        ExtendedBuilder { inner }
+    }
+}
+#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_fixed(this: &Extended, val: bool);
+}
+pub struct ExtendedBuilder {
+    inner: Extended,
+}
+impl ExtendedBuilder {
+    pub fn size(self, val: f64) -> Self {
+        self.inner.set_size(val);
+        self
+    }
+    pub fn build(self) -> Extended {
+        self.inner
+    }
+}
+impl From<Extended> for ExtendedBuilder {
+    fn from(inner: Extended) -> Self {
+        Self { inner }
     }
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn extended(keys: KeyOfExtended, partial: &PartialExtended) -> Result<(), JsValue>;
+    pub fn extended(
+        keys: ExtraOrNameOrSizeOrFixed,
+        partial: &PartialExtended,
+    ) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -417,11 +496,6 @@ pub mod scoped {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Mode {
         Fast = "fast",
-        Slow = "slow",
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum NotFast {
         Slow = "slow",
     }
     #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
@@ -467,8 +541,14 @@ pub mod scoped {
     }
     #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
     extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Scoped")]
-        pub fn apply(settings: &PartialSettings, mode: NotFast) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_namespace = "Scoped", js_name = "apply")]
+        fn __apply(
+            settings: &PartialSettings,
+            arg1: impl ::wasm_bindgen::JsStringLike,
+        ) -> Result<(), JsValue>;
+    }
+    pub fn apply(settings: &PartialSettings) -> Result<(), JsValue> {
+        __apply(settings, "slow")
     }
     #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
     extern "C" {
@@ -545,8 +625,6 @@ extern "C" {
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
-#[allow(dead_code)]
-pub type Supplier = Function<fn() -> PartialOptions>;
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -630,11 +708,12 @@ extern "C" {
     pub fn fixed(this: &PartialOptions) -> Option<bool>;
 }
 impl PartialOptions {
-    #[allow(clippy::new_without_default)]
     pub fn new() -> PartialOptions {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
+        Self::builder().build()
+    }
+    pub fn builder() -> PartialOptionsBuilder {
+        PartialOptionsBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
         }
     }
 }
@@ -643,18 +722,26 @@ impl Default for PartialOptions {
         Self::new()
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeUnitHour {
-    Minute = "minute",
-    Second = "second",
+pub struct PartialOptionsBuilder {
+    inner: PartialOptions,
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExtractUnitOrDayUnit {
-    Hour = "hour",
-    Minute = "minute",
-    Second = "second",
+impl PartialOptionsBuilder {
+    pub fn name(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_name(val);
+        self
+    }
+    pub fn size(self, val: f64) -> Self {
+        self.inner.set_size(val);
+        self
+    }
+    pub fn build(self) -> PartialOptions {
+        self.inner
+    }
+}
+impl From<PartialOptions> for PartialOptionsBuilder {
+    fn from(inner: PartialOptions) -> Self {
+        Self { inner }
+    }
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -677,13 +764,19 @@ extern "C" {
     pub fn fixed(this: &RequiredOptions) -> bool;
 }
 impl RequiredOptions {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> RequiredOptions {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `name` - The name."]
+    pub fn new(name: impl ::wasm_bindgen::JsStringLike, size: f64, fixed: bool) -> RequiredOptions {
+        let inner: RequiredOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner.set_size(size);
+        inner.set_fixed(fixed);
+        inner
     }
+}
+#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_fixed(this: &RequiredOptions, val: bool);
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -702,13 +795,20 @@ extern "C" {
     pub fn fixed(this: &ReadonlyOptions) -> bool;
 }
 impl ReadonlyOptions {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> ReadonlyOptions {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `name` - The name."]
+    pub fn new(name: impl ::wasm_bindgen::JsStringLike, fixed: bool) -> ReadonlyOptions {
+        let inner: ReadonlyOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner.set_fixed(fixed);
+        inner
     }
+}
+#[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_name(this: &ReadonlyOptions, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter)]
+    fn set_fixed(this: &ReadonlyOptions, val: bool);
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -778,17 +878,39 @@ extern "C" {
     pub fn fixed(this: &LooseOptions) -> Option<bool>;
 }
 impl LooseOptions {
-    #[allow(clippy::new_without_default)]
     pub fn new() -> LooseOptions {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
+        Self::builder().build()
+    }
+    pub fn builder() -> LooseOptionsBuilder {
+        LooseOptionsBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
         }
     }
 }
 impl Default for LooseOptions {
     fn default() -> Self {
         Self::new()
+    }
+}
+pub struct LooseOptionsBuilder {
+    inner: LooseOptions,
+}
+impl LooseOptionsBuilder {
+    pub fn name(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_name(val);
+        self
+    }
+    pub fn size(self, val: f64) -> Self {
+        self.inner.set_size(val);
+        self
+    }
+    pub fn build(self) -> LooseOptions {
+        self.inner
+    }
+}
+impl From<LooseOptions> for LooseOptionsBuilder {
+    fn from(inner: LooseOptions) -> Self {
+        Self { inner }
     }
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
@@ -812,14 +934,6 @@ impl FlagsAOrB {
         inner.set_b(b);
         inner
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PluralHourOrMinute {
-    Hour = "hour",
-    Minute = "minute",
-    Hours = "hours",
-    Minutes = "minutes",
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
@@ -885,14 +999,6 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> From<PartialBox<T>> for PartialBox
         Self { inner }
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeyOfExtended {
-    Extra = "extra",
-    Name = "name",
-    Size = "size",
-    Fixed = "fixed",
-}
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -918,17 +1024,43 @@ extern "C" {
     pub fn fixed(this: &PartialExtended) -> Option<bool>;
 }
 impl PartialExtended {
-    #[allow(clippy::new_without_default)]
     pub fn new() -> PartialExtended {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
+        Self::builder().build()
+    }
+    pub fn builder() -> PartialExtendedBuilder {
+        PartialExtendedBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
         }
     }
 }
 impl Default for PartialExtended {
     fn default() -> Self {
         Self::new()
+    }
+}
+pub struct PartialExtendedBuilder {
+    inner: PartialExtended,
+}
+impl PartialExtendedBuilder {
+    pub fn extra(self, val: f64) -> Self {
+        self.inner.set_extra(val);
+        self
+    }
+    pub fn name(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_name(val);
+        self
+    }
+    pub fn size(self, val: f64) -> Self {
+        self.inner.set_size(val);
+        self
+    }
+    pub fn build(self) -> PartialExtended {
+        self.inner
+    }
+}
+impl From<PartialExtended> for PartialExtendedBuilder {
+    fn from(inner: PartialExtended) -> Self {
+        Self { inner }
     }
 }
 #[wasm_bindgen(module = "type-eval", experimental_generic_mono)]
@@ -952,7 +1084,28 @@ impl IndexedInline {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitUnit {
+pub enum Hour {
+    Hour = "hour",
+}
+#[allow(dead_code)]
+pub type Supplier = Function<fn() -> PartialOptions>;
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MinuteOrSecond {
+    Minute = "minute",
+    Second = "second",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HourOrMinuteOrHoursOrMinutes {
+    Hour = "hour",
+    Minute = "minute",
+    Hours = "hours",
+    Minutes = "minutes",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
     Auto = "auto",
     Hour = "hour",
     Minute = "minute",
@@ -963,19 +1116,22 @@ pub enum LargestUnitUnit {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Hour {
-    Hour = "hour",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PluralHour {
+pub enum HourOrHours {
     Hour = "hour",
     Hours = "hours",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitHour {
+pub enum AutoOrHourOrHours {
     Auto = "auto",
     Hour = "hour",
     Hours = "hours",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExtraOrNameOrSizeOrFixed {
+    Extra = "extra",
+    Name = "name",
+    Size = "size",
+    Fixed = "fixed",
 }

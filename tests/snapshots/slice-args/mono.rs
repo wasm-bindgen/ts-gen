@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Count = Number;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -52,12 +50,12 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn literals(values: &[LiteralsValues]) -> Result<String, JsValue>;
+    pub fn literals(values: &[V1OrV2]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "literals")]
-    pub fn literals_js_string(values: &[LiteralsValues]) -> Result<JsString, JsValue>;
+    pub fn literals_js_string(values: &[V1OrV2]) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
@@ -549,186 +547,6 @@ extern "C" {
     where
         T: ::wasm_bindgen::convert::RefIntoWasmAbi;
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `BufferSource`",
-    label = "expected ArrayBufferView or ArrayBuffer"
-)]
-pub trait BufferSource: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl BufferSource for Object {}
-impl BufferSource for &Object {}
-impl BufferSource for ::js_sys::Int8Array {}
-impl BufferSource for &::js_sys::Int8Array {}
-impl BufferSource for ::js_sys::Uint8Array {}
-impl BufferSource for &::js_sys::Uint8Array {}
-impl BufferSource for ::js_sys::Uint8ClampedArray {}
-impl BufferSource for &::js_sys::Uint8ClampedArray {}
-impl BufferSource for ::js_sys::Int16Array {}
-impl BufferSource for &::js_sys::Int16Array {}
-impl BufferSource for ::js_sys::Uint16Array {}
-impl BufferSource for &::js_sys::Uint16Array {}
-impl BufferSource for ::js_sys::Int32Array {}
-impl BufferSource for &::js_sys::Int32Array {}
-impl BufferSource for ::js_sys::Uint32Array {}
-impl BufferSource for &::js_sys::Uint32Array {}
-impl BufferSource for ::js_sys::Float32Array {}
-impl BufferSource for &::js_sys::Float32Array {}
-impl BufferSource for ::js_sys::Float64Array {}
-impl BufferSource for &::js_sys::Float64Array {}
-impl BufferSource for ::js_sys::BigInt64Array {}
-impl BufferSource for &::js_sys::BigInt64Array {}
-impl BufferSource for ::js_sys::BigUint64Array {}
-impl BufferSource for &::js_sys::BigUint64Array {}
-impl BufferSource for ::js_sys::DataView {}
-impl BufferSource for &::js_sys::DataView {}
-impl BufferSource for ArrayBuffer {}
-impl BufferSource for &ArrayBuffer {}
-impl BufferSource for BufferSourceKind {}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BufferSourceKind {
-    Object(Object),
-    ArrayBuffer(ArrayBuffer),
-}
-impl ::core::convert::From<Object> for BufferSourceKind {
-    fn from(value: Object) -> Self {
-        Self::Object(value)
-    }
-}
-impl ::core::convert::From<&Object> for BufferSourceKind {
-    fn from(value: &Object) -> Self {
-        Self::Object(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::Int8Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Int8Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Int8Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Int8Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint8Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Uint8Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint8Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Uint8Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint8ClampedArray> for BufferSourceKind {
-    fn from(value: ::js_sys::Uint8ClampedArray) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint8ClampedArray> for BufferSourceKind {
-    fn from(value: &::js_sys::Uint8ClampedArray) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Int16Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Int16Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Int16Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Int16Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint16Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Uint16Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint16Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Uint16Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Int32Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Int32Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Int32Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Int32Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Uint32Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Uint32Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Uint32Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Uint32Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Float32Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Float32Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Float32Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Float32Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::Float64Array> for BufferSourceKind {
-    fn from(value: ::js_sys::Float64Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::Float64Array> for BufferSourceKind {
-    fn from(value: &::js_sys::Float64Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::BigInt64Array> for BufferSourceKind {
-    fn from(value: ::js_sys::BigInt64Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::BigInt64Array> for BufferSourceKind {
-    fn from(value: &::js_sys::BigInt64Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::BigUint64Array> for BufferSourceKind {
-    fn from(value: ::js_sys::BigUint64Array) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::BigUint64Array> for BufferSourceKind {
-    fn from(value: &::js_sys::BigUint64Array) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<::js_sys::DataView> for BufferSourceKind {
-    fn from(value: ::js_sys::DataView) -> Self {
-        Self::Object(Object::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::DataView> for BufferSourceKind {
-    fn from(value: &::js_sys::DataView) -> Self {
-        Self::Object(Object::from(value.clone()))
-    }
-}
-impl ::core::convert::From<ArrayBuffer> for BufferSourceKind {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for BufferSourceKind {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
-    }
-}
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -780,7 +598,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "echo")]
     pub fn echo_js_buffer(
         #[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike,
-    ) -> Result<EchoReturnKind, JsValue>;
+    ) -> Result<Buffer, JsValue>;
     #[wasm_bindgen(catch, js_name = "echo")]
     fn __echo(
         #[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike,
@@ -930,9 +748,7 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "slab")]
-    pub fn slab_js_buffer(
-        kind: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<EchoReturnKind, JsValue>;
+    pub fn slab_js_buffer(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Buffer, JsValue>;
     #[wasm_bindgen(catch, js_name = "slab")]
     fn __slab(kind: impl ::wasm_bindgen::JsStringLike) -> Result<JsValue, JsValue>;
 }
@@ -942,7 +758,7 @@ pub fn slab(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Vec<u8>, JsValue>
 #[wasm_bindgen(module = "slice-args", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
-    pub fn maybe_slab_js_buffer() -> Result<Option<EchoReturnKind>, JsValue>;
+    pub fn maybe_slab_js_buffer() -> Result<Option<Buffer>, JsValue>;
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
     fn __maybe_slab() -> Result<Option<JsValue>, JsValue>;
 }
@@ -954,7 +770,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
     pub fn maybe_slab_with_kind_js_buffer(
         kind: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<EchoReturnKind>, JsValue>;
+    ) -> Result<Option<Buffer>, JsValue>;
     #[wasm_bindgen(catch, js_name = "maybeSlab")]
     fn __maybe_slab_with_kind(
         kind: impl ::wasm_bindgen::JsStringLike,
@@ -970,7 +786,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "slabLater")]
     pub async fn slab_later_js_buffer(
         kind: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<EchoReturnKind, JsValue>;
+    ) -> Result<Buffer, JsValue>;
     #[wasm_bindgen(catch, js_name = "slabLater")]
     async fn __slab_later(kind: impl ::wasm_bindgen::JsStringLike) -> Result<JsValue, JsValue>;
 }
@@ -990,16 +806,15 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Slab, JsValue>;
     #[wasm_bindgen(method, getter, js_name = "data")]
-    pub fn data_js_buffer(this: &Slab) -> EchoReturnKind;
+    pub fn data_js_buffer(this: &Slab) -> Buffer;
     #[wasm_bindgen(method, getter, js_name = "data")]
     fn __data(this: &Slab) -> JsValue;
     #[wasm_bindgen(method, catch, js_name = "bytes")]
-    pub fn bytes_js_buffer(this: &Slab) -> Result<EchoReturnKind, JsValue>;
+    pub fn bytes_js_buffer(this: &Slab) -> Result<Buffer, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "bytes")]
     fn __bytes(this: &Slab) -> Result<JsValue, JsValue>;
     # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
-    pub fn of_js_buffer(kind: impl ::wasm_bindgen::JsStringLike)
-        -> Result<EchoReturnKind, JsValue>;
+    pub fn of_js_buffer(kind: impl ::wasm_bindgen::JsStringLike) -> Result<Buffer, JsValue>;
     # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
     fn __of(kind: impl ::wasm_bindgen::JsStringLike) -> Result<JsValue, JsValue>;
 }
@@ -1067,15 +882,197 @@ extern "C" {
     #[wasm_bindgen(thread_local_v2)]
     pub static view: f64;
 }
+#[allow(dead_code)]
+pub type Count = Number;
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `BufferSource`",
+    label = "expected ArrayBuffer or ArrayBufferView"
+)]
+pub trait BufferSource: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl BufferSource for ArrayBuffer {}
+impl BufferSource for &ArrayBuffer {}
+impl BufferSource for Object {}
+impl BufferSource for &Object {}
+impl BufferSource for ::js_sys::Int8Array {}
+impl BufferSource for &::js_sys::Int8Array {}
+impl BufferSource for ::js_sys::Uint8Array {}
+impl BufferSource for &::js_sys::Uint8Array {}
+impl BufferSource for ::js_sys::Uint8ClampedArray {}
+impl BufferSource for &::js_sys::Uint8ClampedArray {}
+impl BufferSource for ::js_sys::Int16Array {}
+impl BufferSource for &::js_sys::Int16Array {}
+impl BufferSource for ::js_sys::Uint16Array {}
+impl BufferSource for &::js_sys::Uint16Array {}
+impl BufferSource for ::js_sys::Int32Array {}
+impl BufferSource for &::js_sys::Int32Array {}
+impl BufferSource for ::js_sys::Uint32Array {}
+impl BufferSource for &::js_sys::Uint32Array {}
+impl BufferSource for ::js_sys::Float32Array {}
+impl BufferSource for &::js_sys::Float32Array {}
+impl BufferSource for ::js_sys::Float64Array {}
+impl BufferSource for &::js_sys::Float64Array {}
+impl BufferSource for ::js_sys::BigInt64Array {}
+impl BufferSource for &::js_sys::BigInt64Array {}
+impl BufferSource for ::js_sys::BigUint64Array {}
+impl BufferSource for &::js_sys::BigUint64Array {}
+impl BufferSource for ::js_sys::DataView {}
+impl BufferSource for &::js_sys::DataView {}
+impl BufferSource for BufferSourceKind {}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BufferSourceKind {
+    ArrayBuffer(ArrayBuffer),
+    Object(Object),
+}
+impl ::core::convert::From<ArrayBuffer> for BufferSourceKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BufferSourceKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value.clone())
+    }
+}
+impl ::core::convert::From<Object> for BufferSourceKind {
+    fn from(value: Object) -> Self {
+        Self::Object(value)
+    }
+}
+impl ::core::convert::From<&Object> for BufferSourceKind {
+    fn from(value: &Object) -> Self {
+        Self::Object(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::Int8Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Int8Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Int8Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Int8Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Uint8Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Uint8Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Uint8Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Uint8Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Uint8ClampedArray> for BufferSourceKind {
+    fn from(value: ::js_sys::Uint8ClampedArray) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Uint8ClampedArray> for BufferSourceKind {
+    fn from(value: &::js_sys::Uint8ClampedArray) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Int16Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Int16Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Int16Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Int16Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Uint16Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Uint16Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Uint16Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Uint16Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Int32Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Int32Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Int32Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Int32Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Uint32Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Uint32Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Uint32Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Uint32Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Float32Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Float32Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Float32Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Float32Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::Float64Array> for BufferSourceKind {
+    fn from(value: ::js_sys::Float64Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::Float64Array> for BufferSourceKind {
+    fn from(value: &::js_sys::Float64Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::BigInt64Array> for BufferSourceKind {
+    fn from(value: ::js_sys::BigInt64Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::BigInt64Array> for BufferSourceKind {
+    fn from(value: &::js_sys::BigInt64Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::BigUint64Array> for BufferSourceKind {
+    fn from(value: ::js_sys::BigUint64Array) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::BigUint64Array> for BufferSourceKind {
+    fn from(value: &::js_sys::BigUint64Array) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
+impl ::core::convert::From<::js_sys::DataView> for BufferSourceKind {
+    fn from(value: ::js_sys::DataView) -> Self {
+        Self::Object(Object::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::DataView> for BufferSourceKind {
+    fn from(value: &::js_sys::DataView) -> Self {
+        Self::Object(Object::from(value.clone()))
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LiteralsValues {
+pub enum V1OrV2 {
     N1 = 1,
     N2 = 2,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum EchoReturnKind {
+pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
 }

@@ -139,9 +139,9 @@ pub mod polish {
         #[wasm_bindgen(method, setter)]
         pub fn set_omitted(this: &Options, val: &PartialOmitLikeBoxLikeObject);
         #[wasm_bindgen(method, getter)]
-        pub fn unit(this: &Options) -> Option<PluralizeTimeUnit>;
+        pub fn unit(this: &Options) -> Option<HourOrMinuteOrHoursOrMinutes>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_unit(this: &Options, val: PluralizeTimeUnit);
+        pub fn set_unit(this: &Options, val: HourOrMinuteOrHoursOrMinutes);
     }
     impl Options {
         pub fn new() -> Options {
@@ -174,7 +174,7 @@ pub mod polish {
             self.inner.set_omitted(val);
             self
         }
-        pub fn unit(self, val: PluralizeTimeUnit) -> Self {
+        pub fn unit(self, val: HourOrMinuteOrHoursOrMinutes) -> Self {
             self.inner.set_unit(val);
             self
         }
@@ -281,6 +281,11 @@ pub mod polish {
             Self::builder_typed()
         }
     }
+    impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Default for Outcome<T> {
+        fn default() -> Self {
+            Self::new_typed()
+        }
+    }
     pub struct OutcomeBuilder<T> {
         inner: Outcome<T>,
     }
@@ -304,54 +309,22 @@ pub mod polish {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Transition;
         #[wasm_bindgen(method, getter)]
-        pub fn direction(this: &Transition) -> TransitionDirection;
+        pub fn direction(this: &Transition) -> NextOrPrevious;
         #[wasm_bindgen(method, setter)]
-        pub fn set_direction(this: &Transition, val: TransitionDirection);
+        pub fn set_direction(this: &Transition, val: NextOrPrevious);
     }
     impl Transition {
-        #[doc = " Construct with `direction: \"next\"`."]
-        pub fn new_next() -> Transition {
-            Self::builder_next().build()
-        }
-        #[doc = " Construct with `direction: \"previous\"`."]
-        pub fn new_previous() -> Transition {
-            Self::builder_previous().build()
-        }
-        #[doc = " Start a builder with `direction: \"next\"`."]
-        pub fn builder_next() -> TransitionBuilder {
+        pub fn new(direction: NextOrPrevious) -> Transition {
             let inner: Transition = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_direction(TransitionDirection::Next);
-            TransitionBuilder { inner }
-        }
-        #[doc = " Start a builder with `direction: \"previous\"`."]
-        pub fn builder_previous() -> TransitionBuilder {
-            let inner: Transition = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_direction(TransitionDirection::Previous);
-            TransitionBuilder { inner }
-        }
-    }
-    pub struct TransitionBuilder {
-        inner: Transition,
-    }
-    impl TransitionBuilder {
-        pub fn direction(self, val: TransitionDirection) -> Self {
-            self.inner.set_direction(val);
-            self
-        }
-        pub fn build(self) -> Transition {
-            self.inner
-        }
-    }
-    impl From<Transition> for TransitionBuilder {
-        fn from(inner: Transition) -> Self {
-            Self { inner }
+            inner.set_direction(direction);
+            inner
         }
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Rounding<U = DayOrTimeUnit>;
+        pub type Rounding<U = HourOrMinuteOrDay>;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<U: RoundingU>(this: &Rounding<U>) -> Option<U::PluralizeU>
         where
@@ -383,11 +356,11 @@ pub mod polish {
             }
         }
     }
-    impl Rounding<DayOrTimeUnit> {
+    impl Rounding<HourOrMinuteOrDay> {
         pub fn new() -> Self {
             Self::new_typed()
         }
-        pub fn builder() -> RoundingBuilder<DayOrTimeUnit> {
+        pub fn builder() -> RoundingBuilder<HourOrMinuteOrDay> {
             Self::builder_typed()
         }
     }
@@ -431,25 +404,25 @@ pub mod polish {
             + ::wasm_bindgen::convert::OptionIntoWasmAbi
             + ::wasm_bindgen::convert::OptionFromWasmAbi;
     }
-    impl RoundingU for DayOrTimeUnit {
+    impl RoundingU for HourOrMinuteOrDay {
         type PluralizeU = PluralizeUnit;
-        type LargestUnit = LargestUnitDayOrTimeUnit;
+        type LargestUnit = AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes;
+    }
+    impl RoundingU for Minute {
+        type PluralizeU = MinuteOrMinutes;
+        type LargestUnit = AutoOrMinuteOrMinutes;
     }
     impl RoundingU for TimeUnit {
-        type PluralizeU = PluralizeTimeUnit;
-        type LargestUnit = LargestUnitTimeUnit;
+        type PluralizeU = HourOrMinuteOrHoursOrMinutes;
+        type LargestUnit = AutoOrHourOrMinuteOrHoursOrMinutes;
     }
     impl RoundingU for Hour {
         type PluralizeU = spans::Unit;
-        type LargestUnit = LargestUnitHour;
-    }
-    impl RoundingU for Minute {
-        type PluralizeU = PluralizeUnitMinute;
-        type LargestUnit = LargestUnitMinute;
+        type LargestUnit = AutoOrHourOrHours;
     }
     impl RoundingU for DayOrHour {
-        type PluralizeU = PluralizeUnitDayOrHour;
-        type LargestUnit = LargestUnitDayOrHour;
+        type PluralizeU = DayOrHourOrDaysOrHours;
+        type LargestUnit = AutoOrDayOrHourOrDaysOrHours;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -554,11 +527,11 @@ pub mod polish {
         inner: MinuteStepping,
     }
     impl MinuteSteppingBuilder {
-        pub fn smallest_unit(self, val: PluralizeUnitMinute) -> Self {
+        pub fn smallest_unit(self, val: MinuteOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
-        pub fn largest_unit(self, val: LargestUnitMinute) -> Self {
+        pub fn largest_unit(self, val: AutoOrMinuteOrMinutes) -> Self {
             self.inner.set_largest_unit(val);
             self
         }
@@ -579,13 +552,11 @@ pub mod polish {
             Self { inner }
         }
     }
-    #[allow(dead_code)]
-    pub type HourStepping = Stepped<Hour>;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         # [wasm_bindgen (extends = Object , extends = Rounding :: < U > , no_deref , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Bounded<U = DayOrTimeUnit>;
+        pub type Bounded<U = HourOrMinuteOrDay>;
         #[wasm_bindgen(method, getter, js_name = "maximumUnit")]
         pub fn maximum_unit<U: BoundedU>(this: &Bounded<U>) -> Option<U::MaximumUnit>
         where
@@ -611,11 +582,11 @@ pub mod polish {
             }
         }
     }
-    impl Bounded<DayOrTimeUnit> {
+    impl Bounded<HourOrMinuteOrDay> {
         pub fn new() -> Self {
             Self::new_typed()
         }
-        pub fn builder() -> BoundedBuilder<DayOrTimeUnit> {
+        pub fn builder() -> BoundedBuilder<HourOrMinuteOrDay> {
             Self::builder_typed()
         }
     }
@@ -659,17 +630,17 @@ pub mod polish {
             + ::wasm_bindgen::convert::OptionIntoWasmAbi
             + ::wasm_bindgen::convert::OptionFromWasmAbi;
     }
-    impl BoundedU for DayOrTimeUnit {
-        type MaximumUnit = MaximumUnitDayOrTimeUnit;
+    impl BoundedU for HourOrMinuteOrDay {
+        type MaximumUnit = NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes;
     }
     impl BoundedU for DayOrHour {
-        type MaximumUnit = MaximumUnitDayOrHour;
+        type MaximumUnit = NoneOrDayOrHourOrDaysOrHours;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type PickedRounding<U = DayOrTimeUnit>;
+        pub type PickedRounding<U = HourOrMinuteOrDay>;
         #[wasm_bindgen(method, getter, js_name = "smallestUnit")]
         pub fn smallest_unit<U: ClockU>(this: &PickedRounding<U>) -> Option<U::PluralizeU>
         where
@@ -693,11 +664,11 @@ pub mod polish {
             }
         }
     }
-    impl PickedRounding<DayOrTimeUnit> {
+    impl PickedRounding<HourOrMinuteOrDay> {
         pub fn new() -> Self {
             Self::new_typed()
         }
-        pub fn builder() -> PickedRoundingBuilder<DayOrTimeUnit> {
+        pub fn builder() -> PickedRoundingBuilder<HourOrMinuteOrDay> {
             Self::builder_typed()
         }
     }
@@ -760,7 +731,7 @@ pub mod polish {
         inner: TimePicking,
     }
     impl TimePickingBuilder {
-        pub fn smallest_unit(self, val: PluralizeTimeUnit) -> Self {
+        pub fn smallest_unit(self, val: HourOrMinuteOrHoursOrMinutes) -> Self {
             self.inner.set_smallest_unit(val);
             self
         }
@@ -838,10 +809,10 @@ pub mod polish {
             + ::wasm_bindgen::convert::OptionFromWasmAbi;
     }
     impl SpanningU for HourOrWeek {
-        type LargestUnit = LargestUnitHourOrWeek;
+        type LargestUnit = AutoOrHourOrWeek;
     }
     impl SpanningU for Hour {
-        type LargestUnit = SpanningLargestUnitHour;
+        type LargestUnit = AutoOrHour;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -874,7 +845,7 @@ pub mod polish {
         inner: HourSpanning,
     }
     impl HourSpanningBuilder {
-        pub fn largest_unit(self, val: SpanningLargestUnitHour) -> Self {
+        pub fn largest_unit(self, val: AutoOrHour) -> Self {
             self.inner.set_largest_unit(val);
             self
         }
@@ -900,7 +871,7 @@ pub mod polish {
         extern "C" {
             # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
-            pub type Span<U = UnitOrDay>;
+            pub type Span<U = HourOrHoursOrDay>;
             #[wasm_bindgen(method, getter, js_name = "largestUnit")]
             pub fn largest_unit<U: SpanU>(this: &Span<U>) -> Option<U::LargestUnit>
             where
@@ -920,11 +891,11 @@ pub mod polish {
                 }
             }
         }
-        impl Span<UnitOrDay> {
+        impl Span<HourOrHoursOrDay> {
             pub fn new() -> Self {
                 Self::new_typed()
             }
-            pub fn builder() -> SpanBuilder<UnitOrDay> {
+            pub fn builder() -> SpanBuilder<HourOrHoursOrDay> {
                 Self::builder_typed()
             }
         }
@@ -956,14 +927,14 @@ pub mod polish {
                 + ::wasm_bindgen::convert::OptionIntoWasmAbi
                 + ::wasm_bindgen::convert::OptionFromWasmAbi;
         }
-        impl SpanU for UnitOrDay {
-            type LargestUnit = LargestUnitUnitOrDay;
+        impl SpanU for HourOrHoursOrDay {
+            type LargestUnit = AutoOrHourOrHoursOrDay;
         }
         impl SpanU for Unit {
-            type LargestUnit = LargestUnitHour;
+            type LargestUnit = AutoOrHourOrHours;
         }
         impl SpanU for super::steps::Unit {
-            type LargestUnit = LargestUnitStepsUnit;
+            type LargestUnit = AutoOrHoursOrDay;
         }
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
@@ -996,7 +967,7 @@ pub mod polish {
             inner: HourSpan,
         }
         impl HourSpanBuilder {
-            pub fn largest_unit(self, val: LargestUnitHour) -> Self {
+            pub fn largest_unit(self, val: AutoOrHourOrHours) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1013,7 +984,7 @@ pub mod polish {
         extern "C" {
             # [wasm_bindgen (extends = Object , extends = Span :: < U > , no_deref , is_type_of = JsValue :: is_object)]
             #[derive(Debug, Clone, PartialEq, Eq)]
-            pub type Mid<U = UnitOrDay>;
+            pub type Mid<U = HourOrHoursOrDay>;
         }
         impl<U> ::core::ops::Deref for Mid<U> {
             type Target = Span<U>;
@@ -1031,11 +1002,11 @@ pub mod polish {
                 }
             }
         }
-        impl Mid<UnitOrDay> {
+        impl Mid<HourOrHoursOrDay> {
             pub fn new() -> Self {
                 Self::new_typed()
             }
-            pub fn builder() -> MidBuilder<UnitOrDay> {
+            pub fn builder() -> MidBuilder<HourOrHoursOrDay> {
                 Self::builder_typed()
             }
         }
@@ -1156,7 +1127,7 @@ pub mod polish {
             inner: DaySpan,
         }
         impl DaySpanBuilder {
-            pub fn largest_unit(self, val: LargestUnitStepsUnit) -> Self {
+            pub fn largest_unit(self, val: AutoOrHoursOrDay) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1200,7 +1171,7 @@ pub mod polish {
             inner: DaySpan2,
         }
         impl DaySpan2Builder {
-            pub fn largest_unit(self, val: LargestUnitStepsUnit) -> Self {
+            pub fn largest_unit(self, val: AutoOrHoursOrDay) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1244,7 +1215,7 @@ pub mod polish {
             inner: AnySpan,
         }
         impl AnySpanBuilder {
-            pub fn largest_unit(self, val: LargestUnitHour) -> Self {
+            pub fn largest_unit(self, val: AutoOrHourOrHours) -> Self {
                 self.inner.set_largest_unit(val);
                 self
             }
@@ -1275,12 +1246,12 @@ pub mod polish {
             + ::wasm_bindgen::convert::OptionFromWasmAbi;
     }
     impl ClockU for TimeUnit {
-        type PluralizeU = PluralizeTimeUnit;
+        type PluralizeU = HourOrMinuteOrHoursOrMinutes;
     }
     impl ClockU for Hour {
         type PluralizeU = spans::Unit;
     }
-    impl ClockU for DayOrTimeUnit {
+    impl ClockU for HourOrMinuteOrDay {
         type PluralizeU = PluralizeUnit;
     }
     #[wasm_bindgen(experimental_generic_mono)]
@@ -1289,7 +1260,7 @@ pub mod polish {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Rounder;
         #[wasm_bindgen(method, catch)]
-        pub fn round(this: &Rounder, options: &Rounding<DayOrTimeUnit>) -> Result<(), JsValue>;
+        pub fn round(this: &Rounder, options: &Rounding<HourOrMinuteOrDay>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "roundTime")]
         pub fn round_time(this: &Rounder, options: &Rounding<TimeUnit>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "roundAgain")]
@@ -1301,7 +1272,7 @@ pub mod polish {
         #[wasm_bindgen(method, catch)]
         pub fn clock(this: &Rounder) -> Result<Clock<Hour>, JsValue>;
         #[wasm_bindgen(method, catch)]
-        pub fn snap(this: &Rounder, to: PluralizeTimeUnit) -> Result<(), JsValue>;
+        pub fn snap(this: &Rounder, to: HourOrMinuteOrHoursOrMinutes) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch, js_name = "snap")]
         pub fn snap_with_to(this: &Rounder, to: &Rounding<TimeUnit>) -> Result<(), JsValue>;
         #[wasm_bindgen(method, catch)]
@@ -1413,8 +1384,6 @@ pub mod polish {
             options: &JsValue,
         ) -> Result<(), JsValue>;
     }
-    #[allow(dead_code)]
-    pub type Maker = Approximate;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(constructor, js_class = "Maker", js_namespace = "Polish", catch)]
@@ -1522,29 +1491,48 @@ pub mod polish {
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum PluralizeTimeUnit {
-        Hour = "hour",
+    pub enum Minute {
         Minute = "minute",
-        Hours = "hours",
-        Minutes = "minutes",
     }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Hour {
+        Hour = "hour",
+    }
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum A {
+        A = "a",
+    }
+    #[allow(dead_code)]
+    pub type HourStepping = Stepped<Hour>;
+    #[allow(dead_code)]
+    pub type Maker = Approximate;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TransitionDirection {
+pub enum HourOrMinuteOrHoursOrMinutes {
+    Hour = "hour",
+    Minute = "minute",
+    Hours = "hours",
+    Minutes = "minutes",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NextOrPrevious {
     Next = "next",
     Previous = "previous",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DayOrTimeUnit {
+pub enum HourOrMinuteOrDay {
     Hour = "hour",
     Minute = "minute",
     Day = "day",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitDayOrTimeUnit {
+pub enum AutoOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
     Auto = "auto",
     Day = "day",
     Hour = "hour",
@@ -1555,7 +1543,20 @@ pub enum LargestUnitDayOrTimeUnit {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitTimeUnit {
+pub enum MinuteOrMinutes {
+    Minute = "minute",
+    Minutes = "minutes",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoOrMinuteOrMinutes {
+    Auto = "auto",
+    Minute = "minute",
+    Minutes = "minutes",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoOrHourOrMinuteOrHoursOrMinutes {
     Auto = "auto",
     Hour = "hour",
     Minute = "minute",
@@ -1564,33 +1565,10 @@ pub enum LargestUnitTimeUnit {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Hour {
-    Hour = "hour",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitHour {
+pub enum AutoOrHourOrHours {
     Auto = "auto",
     Hour = "hour",
     Hours = "hours",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Minute {
-    Minute = "minute",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PluralizeUnitMinute {
-    Minute = "minute",
-    Minutes = "minutes",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitMinute {
-    Auto = "auto",
-    Minute = "minute",
-    Minutes = "minutes",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1600,7 +1578,7 @@ pub enum DayOrHour {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PluralizeUnitDayOrHour {
+pub enum DayOrHourOrDaysOrHours {
     Day = "day",
     Hour = "hour",
     Days = "days",
@@ -1608,7 +1586,7 @@ pub enum PluralizeUnitDayOrHour {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitDayOrHour {
+pub enum AutoOrDayOrHourOrDaysOrHours {
     Auto = "auto",
     Day = "day",
     Hour = "hour",
@@ -1617,7 +1595,7 @@ pub enum LargestUnitDayOrHour {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MaximumUnitDayOrTimeUnit {
+pub enum NoneOrDayOrHourOrMinuteOrDaysOrHoursOrMinutes {
     None = "none",
     Day = "day",
     Hour = "hour",
@@ -1628,7 +1606,7 @@ pub enum MaximumUnitDayOrTimeUnit {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MaximumUnitDayOrHour {
+pub enum NoneOrDayOrHourOrDaysOrHours {
     None = "none",
     Day = "day",
     Hour = "hour",
@@ -1643,41 +1621,36 @@ pub enum HourOrWeek {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitHourOrWeek {
+pub enum AutoOrHourOrWeek {
     Auto = "auto",
     Hour = "hour",
     Week = "week",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpanningLargestUnitHour {
+pub enum AutoOrHour {
     Auto = "auto",
     Hour = "hour",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UnitOrDay {
-    Hour = "hour",
-    Hours = "hours",
-    Day = "day",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitUnitOrDay {
-    Auto = "auto",
+pub enum HourOrHoursOrDay {
     Hour = "hour",
     Hours = "hours",
     Day = "day",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LargestUnitStepsUnit {
+pub enum AutoOrHourOrHoursOrDay {
     Auto = "auto",
+    Hour = "hour",
     Hours = "hours",
     Day = "day",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum A {
-    A = "a",
+pub enum AutoOrHoursOrDay {
+    Auto = "auto",
+    Hours = "hours",
+    Day = "day",
 }

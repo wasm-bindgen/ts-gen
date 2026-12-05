@@ -22,10 +22,6 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "level")]
     pub fn try_level() -> Result<V0OrV1, JsValue>;
 }
-pub mod scale {
-    #[allow(unused_imports)]
-    use super::*;
-}
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     #[wasm_bindgen(js_name = "grade")]
@@ -39,10 +35,6 @@ extern "C" {
 pub mod inner {
     #[allow(unused_imports)]
     use super::*;
-    pub mod fine {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(module = "grades")]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Inner")]
@@ -81,10 +73,6 @@ impl ExcludeRateMax {
         inner
     }
 }
-pub mod slow {
-    #[allow(unused_imports)]
-    use super::*;
-}
 #[wasm_bindgen(module = "grades")]
 extern "C" {
     pub fn rate() -> V0OrV3;
@@ -97,10 +85,6 @@ extern "C" {
 pub mod other {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(module = "other")]
     extern "C" {
         pub fn grade() -> V0OrV9;
@@ -118,10 +102,6 @@ pub mod other {
     extern "C" {
         #[wasm_bindgen(catch, js_name = "global")]
         pub fn try_global() -> Result<V0OrV1OrV2, JsValue>;
-    }
-    pub mod tier {
-        #[allow(unused_imports)]
-        use super::*;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {
@@ -158,10 +138,6 @@ pub mod other {
             inner.set_y(y);
             inner
         }
-    }
-    pub mod fast {
-        #[allow(unused_imports)]
-        use super::*;
     }
     #[wasm_bindgen(module = "other")]
     extern "C" {

@@ -16,13 +16,6 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Sealed, val: impl ::wasm_bindgen::JsStringLike);
 }
-impl Sealed {
-    pub fn new(label: impl ::wasm_bindgen::JsStringLike) -> Sealed {
-        let inner: Sealed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_label(label);
-        inner
-    }
-}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]

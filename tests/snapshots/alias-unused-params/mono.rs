@@ -53,14 +53,6 @@ impl<A: ::wasm_bindgen::convert::IntoWasmAbi, B: ::wasm_bindgen::convert::IntoWa
         inner
     }
 }
-#[allow(dead_code)]
-pub type Branded<T> = T;
-#[allow(dead_code)]
-pub type Erased = JsValue;
-#[allow(dead_code)]
-pub type Partly = Local;
-#[allow(dead_code)]
-pub type Skip<A, C> = Pair<A, C>;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -76,12 +68,6 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn skip(value: &Pair<String, bool>) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type WithDefault<T, U = String> = Pair<T, U>;
-#[allow(dead_code)]
-pub type Chained<U> = Pair<U, U>;
-#[allow(dead_code)]
-pub type Fetcher<T = ()> = Pair<T, T>;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -178,18 +164,12 @@ pub mod cf {
         }
     }
 }
-#[allow(dead_code)]
-pub type Handler = Function<fn(cf::Env) -> Undefined>;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Color {
     Red = "red",
     Green = "green",
 }
-#[allow(dead_code)]
-pub type ColorAlias = Color;
-#[allow(dead_code)]
-pub type Chosen<T = Color> = T;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -223,3 +203,21 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn entry<T>(this: &Holder<T>) -> Result<JsValue, JsValue>;
 }
+#[allow(dead_code)]
+pub type Handler = Function<fn(cf::Env) -> Undefined>;
+#[allow(dead_code)]
+pub type Branded<T> = T;
+#[allow(dead_code)]
+pub type Partly = Local;
+#[allow(dead_code)]
+pub type Skip<A, C> = Pair<A, C>;
+#[allow(dead_code)]
+pub type WithDefault<T, U = String> = Pair<T, U>;
+#[allow(dead_code)]
+pub type Chained<U> = Pair<U, U>;
+#[allow(dead_code)]
+pub type Fetcher<T = ()> = Pair<T, T>;
+#[allow(dead_code)]
+pub type ColorAlias = Color;
+#[allow(dead_code)]
+pub type Chosen<T = Color> = T;
