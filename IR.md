@@ -2429,7 +2429,10 @@ feed(f: Feed<f64>);
 
 * `T: C` is a subtype bound (TS `<T extends C>`).
 * `T in (A, B)` is a concrete bound: a finite set of allowed
-  concretizations. A one-element set is `T in (A)`.
+  concretizations. A one-element set is `T in (A)`. An element is a
+  type, listed once however it's spelled: with `type TimeUnit = "hour" |
+  "minute";`, `TimeUnit` and `"hour" | "minute"` are one element
+  ([§8](#unions)), and listing both is a validation error.
 * `K in keyof M` is a key bound: the literal types of `M`'s property names
   ([Keys](#keys)).
 

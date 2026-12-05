@@ -157,6 +157,12 @@ fn bounds() {
         "enum E { @js(\"a\") X; }\nclass A<T: E> {}",
         "`T` bounds `E` by an enum",
     );
+    // An element is a type, however it's spelled.
+    ok("enum Hour { @js(\"hour\") Hour; }\nclass A<T in (\"hour\" | \"day\", \"day\" | \"hour\", Hour)> {}");
+    bad(
+        "type Unit_ = \"hour\" | \"day\";\nclass A<T in (Unit_, \"hour\" | \"day\")> {}",
+        "`T in (..)` lists `\"hour\" | \"day\"` twice",
+    );
 }
 
 #[test]

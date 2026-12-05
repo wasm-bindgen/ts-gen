@@ -534,8 +534,20 @@ impl<'a> Validator<'a> {
                     format!("`{}: ...` bounds by a class, an interface or `Any`; use `in (..)` for concrete types", p.name),
                 ),
                 Some(Bound::In(ts)) => {
+                    let mut listed = HashSet::new();
                     for t in ts {
                         self.ty(t, Pos::Inner, cx, span);
+                        // A union is one type however it's spelled (§8).
+                        if !listed.insert(self.keys.ty(t, cx)) {
+                            self.err(
+                                span,
+                                format!(
+                                    "`{} in (..)` lists `{}` twice",
+                                    p.name,
+                                    crate::text::print_type(t)
+                                ),
+                            );
+                        }
                     }
                 }
                 Some(Bound::KeyOf(m)) => {
