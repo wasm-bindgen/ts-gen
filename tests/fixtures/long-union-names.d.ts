@@ -30,12 +30,14 @@ declare class WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail {
 }
 
 declare class Message {
-  /** A first arm within the kept length stands alone before the count. */
+  /** The first two arms are kept, whatever their length. */
   readonly content: string | WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio;
-  /** A first arm longer than the kept length is kept whole. */
+  /** So are two long ones, where the count is shorter than the rest. */
   readonly part: WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio | string | number;
-  /** With one short arm after it the count would be no shorter. */
+  /** Two arms are spelled whole. */
   readonly image: WorkersAiTextGenerationMessagesContentPartImageUrlWithDetail | string;
+  /** As are three, where the count would be no shorter than the last. */
+  readonly audio: WorkersAiTextGenerationMessagesContentPartInputAudio | WorkersAiTextGenerationMessagesContentPartImageUrl | string;
 }
 declare function content(): string | WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio;
 declare function send(content: string | WorkersAiTextGenerationMessagesContentPartImageUrl | WorkersAiTextGenerationMessagesContentPartInputAudio): void;

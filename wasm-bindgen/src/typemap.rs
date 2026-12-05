@@ -2257,18 +2257,19 @@ const ARMS_NAME_KEPT: usize = 48;
 
 /// The name of a union by its arms, each with whether it is the arm for
 /// every other string ([`ts_gen_abi::naming::enum_name`]). A name over
-/// [`ARMS_NAME_LIMIT`] characters keeps its leading arms, the first whatever
-/// its length, and counts the rest (`ConnectingOrNegotiatingOrEstablishedOr2More`).
+/// [`ARMS_NAME_LIMIT`] characters keeps its leading arms, the first two
+/// whatever their length, and counts the rest
+/// (`ConnectingOrNegotiatingOrEstablishedOr2More`).
 fn arms_name(arms: &[(&str, bool)]) -> String {
     let full = ts_gen_abi::naming::enum_name(arms.iter().copied());
     let len = |s: &str| s.chars().count();
     let named: Vec<&str> = arms.iter().filter(|a| !a.1).map(|a| a.0).collect();
-    if len(&full) <= ARMS_NAME_LIMIT || named.len() < 2 {
+    if len(&full) <= ARMS_NAME_LIMIT || named.len() < 3 {
         return full;
     }
-    let mut keep = 1;
-    let mut kept = len(named[0]);
-    for arm in &named[1..] {
+    let mut keep = 2;
+    let mut kept = len(named[0]) + "Or".len() + len(named[1]);
+    for arm in &named[2..] {
         kept += "Or".len() + len(arm);
         if kept > ARMS_NAME_KEPT {
             break;
@@ -2277,7 +2278,7 @@ fn arms_name(arms: &[(&str, bool)]) -> String {
     }
     let rest = named.len() - keep;
     let short = format!("{}Or{rest}More", named[..keep].join("Or"));
-    // One long arm and a short one are shorter spelled out.
+    // Two long arms and a short one are shorter spelled out.
     match len(&short) < len(&full) {
         true => short,
         false => full,
@@ -6218,13 +6219,24 @@ mod tests {
             "ServerErrorOrRateLimitExceededOrInvalidPromptOr15More"
         );
 
-        // The first arm is kept whatever its length.
+        // The first two arms are kept whatever their length.
         let content = "AiCfMistralaiMistralSmall3124BInstructMessagesMessagesContent";
         let list = format!("{content}Array");
-        assert_eq!(name(&["Str", &list, content]), "StrOr2More");
-        assert_eq!(name(&[&list, content, "Str"]), format!("{list}Or2More"));
-        // A count no shorter than the arms it stands for names nothing.
-        assert_eq!(name(&[&list, "Str"]), format!("{list}OrStr"));
+        assert_eq!(
+            name(&["Str", &list, content]),
+            format!("StrOr{list}Or1More")
+        );
+        assert_eq!(
+            name(&[&list, content, "Blob", "Str"]),
+            format!("{list}Or{content}Or2More")
+        );
+        // Two arms are spelled whole, as is a name the count is no shorter
+        // than the arms it stands for.
+        assert_eq!(name(&["Str", &list]), format!("StrOr{list}"));
+        assert_eq!(
+            name(&[&list, content, "Str"]),
+            format!("{list}Or{content}OrStr")
+        );
 
         // The arm for every other string is no arm of the name.
         let strings = |arms: &[&str]| {
