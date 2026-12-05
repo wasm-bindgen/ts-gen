@@ -18,6 +18,11 @@
 //! whose `@export` name is templated the same way (`tw:call:fn({T})->{U}`),
 //! so it exports at each instantiation it is passed at.
 //!
+//! A union over a class's type parameters has no generic Zena type: a
+//! case class isn't generic, and generic code casts to none. Its member is
+//! imported once, under its erased key (`Stepper#next()`), and the union
+//! is one type whose arms hold their classes at `externref`.
+//!
 //! A box as a type argument is typed for its conversion: `Str` and the
 //! scalar boxes are the instantiation at the unboxed type, and a tuple,
 //! array or typed array box is a handle class whose `unbox` converts it.
@@ -34,6 +39,9 @@
 //! it is `externref`, the Zena type that spells `Any` (`externref | null`
 //! spells `Any?`), and a `future<Any>` is a `Future<externref | null>`
 //! read and resolved at `externref`.
+//!
+//! A future of a union from JS is read at the union's spelling
+//! (`get<A|B>`) as its arm and slots. One passed to JS is skipped.
 //!
 //! A `T!` has no Zena spelling: its Zena type, `T | null` or `Option<T>`,
 //! spells `T?`. So a `future<T!>` is read and resolved at the `T` under
