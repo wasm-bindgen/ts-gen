@@ -4,8 +4,10 @@
 //! what spells a union where the fixture names an enum: a key, a protocol
 //! name, a message. [`renamed`] puts the fixture's names back.
 //!
-//! The `.tw` files here twin the producer's fixtures of the same name in
-//! `tests/lower/`, for the generators that read those.
+//! A `.tw` file here twins the producer's fixture of the same name in
+//! `tests/lower/`, for the generators that read those. There is none: the
+//! producer writes a union as the union, so its fixtures state no enum a
+//! union reads as.
 
 use ts_gen_abi::ir::{Decl, Ir, Type};
 use ts_gen_abi::key::Keys;
