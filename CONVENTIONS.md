@@ -2856,10 +2856,8 @@ pub fn fetch_promise(url: &str) -> Promise<Response>;
   and wasm-bindgen returns a synchronous throw as a promise rejected
   with it. `@throws {never}` makes it plain again.
 * Only where the IR states the throw apart from the rejection
-  (`future<T, E> throws X`, a `@throws` beside a
-  [`@tw-rejects`](#tw-rejects-e--a-promises-rejection-apart-from-its-throw))
-  is the catching form a `Result<Promise<T, E>, E>`, whose `Err` is the
-  throw.
+  (`future<T, E> throws X`, which no `.d.ts` lowers to) is the catching
+  form a `Result<Promise<T, E>, E>`, whose `Err` is the throw.
 * The promise rejects with what the `async fn` returns as `Err`:
   `@throws {T}` → `Promise<R, T>`, `--errors-as-error` →
   `Promise<R, Error>`, the `--error-enum` when one is generated, and
@@ -3728,8 +3726,12 @@ JsValue>`. Recognised forms:
 The original prose surfaces in the rendered doc as an `## Errors` section.
 
 On a callable returning a `Promise`, `@throws` names what the promise
-rejects with, a synchronous throw included, unless a [`@tw-rejects`](#tw-rejects-e--a-promises-rejection-apart-from-its-throw)
-beside it does.
+rejects with, a synchronous throw included: a function whose result is a
+promise fails by rejecting it ([IR.md §16](IR.md#16-async)). The IR is
+`future<T>` without the tag, `future<T, E>` for `@throws {E}` and
+`future<T, never>` for `@throws {never}`. `@tw-rejects`, which named the
+rejection apart from the throw, is gone: a line of it is dropped from
+the doc with a warning.
 
 ### `--error-type <path>` — configurable default error
 
@@ -3951,73 +3953,6 @@ pub fn try_frobnicate(this: &Foo) -> Result<String, JsValue>;
 * **Rendered doc**: `@throws {never}` lines do *not* contribute to
   the `## Errors` section. By definition there are no errors to
   document.
-
-### `@tw-rejects {E}` — a promise's rejection, apart from its throw
-
-A callable returning a `Promise` fails in two ways: calling it throws,
-or the promise it returns rejects. TypeScript's one `@throws` can't tell
-them apart, and the IR can (`future<T, E> throws X`,
-[IR.md §16](IR.md#16-async)). `@tw-rejects {E}` names the rejection, in
-the forms `@throws {E}` takes (a union, `{@link X}`, `{never}`, several
-lines as one union), and `@throws` beside it is then what the call
-itself throws:
-
-```ts
-interface Loader {
-  /** @tw-rejects {never} */
-  ready(): Promise<boolean>;
-  /** @tw-rejects {TypeError} when the load fails */
-  load(url: string): Promise<string>;
-  /**
-   * @throws {RangeError} on a negative offset
-   * @tw-rejects {TypeError} when the read fails
-   */
-  read(offset: number): Promise<string>;
-}
-```
-
-lowers to
-
-```ts
-ready(): future<bool, never>;
-load(url: str): future<str, TypeErr>;
-read(offset: f64): future<str, TypeErr> throws RangeErr;
-```
-
-| `@throws` | `@tw-rejects` | IR |
-|---|---|---|
-| — | — | `future<T>` |
-| `{E}` | — | `future<T, E>` |
-| `{never}` | — | `future<T, never>` |
-| — | `{E}` | `future<T, E>` |
-| — | `{never}` | `future<T, never>` |
-| `{X}` | `{E}` | `future<T, E> throws X` |
-| `{never}` | `{E}` | `future<T, E>` |
-| `{X}` | `{never}` | `future<T, never> throws X` |
-
-#### Rules
-
-* **Rust has one error** for what a call throws and what its promise
-  rejects with, so `@tw-rejects` binds as the `@throws` of the same
-  types does: `@tw-rejects {never}` as `@throws {never}`
-  (`pub async fn ready() -> bool`), `@tw-rejects {E}` as `@throws {E}`
-  (`Result<String, TypeError>`), and both tags as the classes of the
-  two together (`Result<String, Error>`, or the `--error-enum`, which
-  has a variant for each class either names). `never` in one of the two
-  leaves the other's, and `Error` alone in one, untyped as
-  `@throws {Error}` is, leaves the error untyped.
-* **Only a method or a function** takes the tag. On one that doesn't
-  return a `Promise` it's ignored, with a warning; so it is on a
-  property, a variable or a constructor. The warning is given wherever
-  in the input the tag is, on a declaration `--export` leaves out too.
-* **A line that names no type** (prose alone, or only primitives)
-  names no rejection, as such a `@throws` names no throw: `never`,
-  on another line or in the `@throws` beside it, then stands.
-* **Rendered doc**: the tag itself is consumed, as `@tw-abi` is. Its
-  type and prose join the `## Errors` section, among the `@throws`
-  lines in source order, where the tag is ignored too, and
-  `@tw-rejects {never}` contributes nothing.
-* A block tag starts its line, so the two tags are written on two.
 
 ## Inline wrappers
 
@@ -4342,7 +4277,7 @@ does not exist.
 ## `--annotate` side files
 
 Upstream declaration files (`@cloudflare/workers-types`,
-`lib.dom.d.ts`) carry no `@tw-abi`, `@throws`, `@tw-rejects` or `{@slice}` tags, and editing a
+`lib.dom.d.ts`) carry no `@tw-abi`, `@throws` or `{@slice}` tags, and editing a
 vendored copy does not survive an upgrade. `--annotate` takes side
 `.d.ts` files that re-declare **only the members they tag**; the tags
 are applied to the input's declarations by declaration name and member
@@ -4384,13 +4319,9 @@ ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
   property declares it writable (`/** @tw-abi u16 */ status: number;`).
 * `@throws` replaces the input member's failure mode. Getters are
   infallible, so on a property it contributes only its doc.
-* `@tw-rejects` replaces what the input member's promise rejects with,
-  and leaves its `@throws` as it is, as a side `@throws` leaves its
-  `@tw-rejects`. An input `@throws {X}` that named the rejection is
-  then what the call throws.
 * A side member applies to every overload of the input method or
-  function, and the `## Errors` section its `@throws` and `@tw-rejects`
-  render is appended to the input's doc once. The rest of the side doc is not
+  function, and the `## Errors` section its `@throws` renders is
+  appended to the input's doc once. The rest of the side doc is not
   carried over, so a member copied from upstream with its description
   does not repeat it. Overloads may differ in return
   type (`delete(key): Promise<boolean>`, `delete(keys: string[]):

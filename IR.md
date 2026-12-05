@@ -62,7 +62,7 @@ implement the same imports.
 
 * **TypeScript → IR:** tags in `.d.ts` comments, or producer configuration,
   steer the producer. For example, `@tw-abi u16` on a `number`, `nullish`,
-  `@throws`, `@tw-rejects`. They never appear in the IR.
+  `@throws`. They never appear in the IR.
 * **The IR** has types and `@js(...)` only. There are no ABI attributes:
   `u16` is just a type.
 

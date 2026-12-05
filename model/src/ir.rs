@@ -1370,9 +1370,6 @@ pub struct FunctionDecl {
     pub overloads: Vec<FunctionOverload>,
     /// Failure-mode info from `@throws` JSDoc. See [`Throws`].
     pub throws: Throws,
-    /// What `@tw-rejects` says the promise it returns rejects with, apart
-    /// from what calling it throws.
-    pub rejects: Throws,
     /// Scope inside this function's body — see [`ClassDecl::body_scope`].
     pub body_scope: crate::scope::ScopeId,
 }
@@ -1387,8 +1384,6 @@ pub struct FunctionOverload {
     /// parameters.
     pub body_scope: crate::scope::ScopeId,
     pub throws: Throws,
-    /// See [`FunctionDecl::rejects`].
-    pub rejects: Throws,
     pub doc: Option<String>,
 }
 
@@ -1578,8 +1573,6 @@ pub struct MethodMember {
     pub doc: Option<String>,
     /// Failure-mode info from `@throws` — see [`Throws`].
     pub throws: Throws,
-    /// See [`FunctionDecl::rejects`].
-    pub rejects: Throws,
     /// Scope inside this method's body — child of the enclosing
     /// type's body scope, holding [`Binding::TypeParam`] entries for
     /// the method's own `<T, ...>`. See [`ClassDecl::body_scope`].
@@ -1668,8 +1661,6 @@ pub struct StaticMethodMember {
     pub doc: Option<String>,
     /// Failure-mode info from `@throws` — see [`Throws`].
     pub throws: Throws,
-    /// See [`FunctionDecl::rejects`].
-    pub rejects: Throws,
     /// Scope inside this static method's body — see
     /// [`MethodMember::body_scope`].
     pub body_scope: crate::scope::ScopeId,

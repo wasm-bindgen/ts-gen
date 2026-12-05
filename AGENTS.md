@@ -20,8 +20,8 @@ src/
 ├── generator.rs               # `--lang <L>`: find, install and run `ts-gen-<L>`
 ├── input.rs                   # input file resolution, parse + `--annotate`
 ├── parse/                     # .d.ts → IR
-│   ├── annotate.rs            # `--annotate` side files: layer @tw-abi/@throws/@tw-rejects by name
-│   ├── docs.rs                # JSDoc extraction (incl. @throws, @tw-rejects, @tw-abi)
+│   ├── annotate.rs            # `--annotate` side files: layer @tw-abi/@throws by name
+│   ├── docs.rs                # JSDoc extraction (incl. @throws, @tw-abi)
 │   ├── members.rs             # interface / class member converters
 │   ├── merge.rs               # var + interface merging
 │   ├── classify.rs            # interface classification (class-like vs dictionary)

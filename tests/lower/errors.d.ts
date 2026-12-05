@@ -6,6 +6,10 @@
 // per class, a subclass first, unless it names `TypeError` or `RangeError`,
 // which `err` folds together: then it has an arm per class and its own
 // `@fallback Error`.
+// `@throws {never}` on a promise is a future that never rejects, and
+// several lines are one union, as each overload has its own. A result
+// that only may be a promise isn't a future, so its `@throws` is the
+// call's.
 // A future-returning call taking a dictionary with an `AbortSignal`
 // `signal` aborts through a fresh controller when the future is dropped,
 // whose signal joins the one the caller passes.
@@ -36,6 +40,28 @@ interface Kv {
 declare class StorageError extends DOMException {}
 /** @throws {DOMException | StorageError} */
 declare function open(): void;
+
+interface Loader {
+  /** @throws {never} */
+  settles(): Promise<boolean>;
+  /**
+   * @throws {@link DOMException} on a full store
+   * @throws {TypeError | RangeError}
+   */
+  several(): Promise<void>;
+  /** @throws {never} */
+  hangs(): Promise<never>;
+  /** @throws {TypeError} */
+  maybe(): Promise<boolean> | undefined;
+}
+declare class Session {
+  /** @throws {never} */
+  static open(): Promise<Session>;
+}
+/** @throws {TypeError} */
+declare function connect(url: string): Promise<Session>;
+/** @throws {never} */
+declare function connect(url: string, retries: number): Promise<Session>;
 
 declare class AbortSignal {
   static any(signals: AbortSignal[]): AbortSignal;

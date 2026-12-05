@@ -91,7 +91,6 @@ pub fn convert_construct_signature(
         Some((d, i)) => (Some(d), i),
         None => (None, crate::parse::docs::JsDocInfo::default()),
     };
-    crate::parse::members::no_rejects(&info, "constructor", ctx.diag);
     crate::parse::members::apply_abi_tags(&info, None, &mut params, "constructor", scope, ctx);
     let result = ctor
         .return_type
@@ -132,7 +131,6 @@ pub fn extract_var_members(
                     Some((d, i)) => (Some(d), i),
                     None => (None, crate::parse::docs::JsDocInfo::default()),
                 };
-                crate::parse::members::no_rejects(&info, &js_name, ctx.diag);
                 let type_ref = prop
                     .type_annotation
                     .as_ref()
@@ -182,7 +180,6 @@ pub fn extract_var_members(
                     return_type,
                     doc,
                     throws: info.throws(),
-                    rejects: info.rejects(),
                     body_scope,
                 }));
             }

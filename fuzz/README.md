@@ -22,9 +22,9 @@ change for four minutes.
 | oracle | checks |
 |---|---|
 | `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal |
-| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and CONVENTIONS.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; and a member returning a `Promise` rejects and throws as its `@throws` and `@tw-rejects` say (§16), written on it or in an `--annotate` side file |
+| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and CONVENTIONS.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; and a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file |
 | `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono --fallible`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR |
-| `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument; a member binds under `@tw-rejects` as under the `@throws` of the same types |
+| `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
 | `text-reparse` | edited text parses or is an error, and what parses prints to text that parses back equal |
 | `validate-total` | validating any IR the grammar writes gives a verdict |
@@ -154,12 +154,12 @@ union with `null`, `undefined` or both, string literals and their
 unions, arrays, tuples, `Promise`, `Record`, `Map`, function types,
 aliases, `NonNullable`, `Exclude`, `Partial` and an indexed access.
 A function, a method, a property, an accessor, a variable and a
-constructor has a doc comment at times: `@tw-nullish`, or `@throws`,
-`@tw-rejects` or both, each of `never`, `TypeError`, `Error`, an error
+constructor has a doc comment at times: `@tw-nullish`, or `@throws` of
+`never`, `TypeError`, `Error`, an error
 class the text declares, a class that isn't an error, a name nothing
 declares, a union, a `{@link}`, several lines, and a line that names no
 type. One method or function in four returns a `Promise` of its result,
-so the tags are over a result that is a `Promise` and one that isn't. A
+so the tag is over a result that is a `Promise` and one that isn't. A
 tag is chosen by a draw the text makes without it, its doc comment's or
 the one of its member's kind, so it shifts no other byte.
 Every text is one TypeScript accepts: a name is declared before it's
@@ -170,14 +170,12 @@ last, optional, a result, a property, each with `null`, `undefined` and
 both, through `type S = T` and `type G<X> = X`, nested in an array, a
 tuple, a `Promise`, a type argument and a function type, under
 `NonNullable` and under `@tw-nullish`. `later`, which returns
-`Promise<T>`, is written under each row of CONVENTIONS.md's table of
-`@throws` and `@tw-rejects`, for two error types `E` and `X`, written out
-and through `type SP = Promise<T>`, and in each form a tag takes: a
+`Promise<T>`, is written under `@throws` of `never` and of two error
+types `E` and `X`, written out
+and through `type SP = Promise<T>`, and in each form the tag takes: a
 union, `never | E`, two lines, and a line that names no type.
-`@tw-rejects` is written where it's ignored too: on a property, and on a
-method that returns `T` or nothing. `sided` gives the text again
-without these tags, or without the `@throws` or the `@tw-rejects` of
-them, and the side file that has what it's without: `Sib` with only the
+`sided` gives the text again
+without these tags, and the side file that has them: `Sib` with only the
 members that had one. The oracles state each relation
 from the spec's words and compare what the producer, or the Rust
 generator, made of the two members; a type is compared as its shape, so

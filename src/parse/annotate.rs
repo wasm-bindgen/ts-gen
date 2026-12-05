@@ -1,4 +1,4 @@
-//! `--annotate`: layer `@tw-abi`, `@throws`, `@tw-rejects`, `{@slice}` and `@retype` tags and `readonly` from a side `.d.ts`
+//! `--annotate`: layer `@tw-abi`, `@throws`, `{@slice}` and `@retype` tags and `readonly` from a side `.d.ts`
 //! onto declarations of the main input, matched by declaration and
 //! member name. Upstream declaration files carry no such tags, and
 //! editing a vendored copy does not survive an upgrade; a side file that
@@ -91,7 +91,6 @@ fn apply_function(
         retype: retype(doc, &f.return_type),
         params: &f.params,
         throws: &f.throws,
-        rejects: &f.rejects,
         nullish: scopes.is_nullish(f.body_scope, &f.js_name),
         doc: errors_section(doc),
     })
@@ -100,7 +99,6 @@ fn apply_function(
         retype: retype(o.doc.as_deref(), &o.return_type),
         params: &o.params,
         throws: &o.throws,
-        rejects: &o.rejects,
         nullish: scopes.is_nullish(o.body_scope, &f.js_name),
         doc: errors_section(o.doc.as_deref()),
     }))
@@ -130,18 +128,15 @@ fn apply_function(
         let targets = std::iter::once((
             &mut func.return_type,
             &mut func.params,
-            (&mut func.throws, &mut func.rejects),
+            &mut func.throws,
             &mut target.doc,
         ))
-        .chain(func.overloads.iter_mut().map(|o| {
-            (
-                &mut o.return_type,
-                &mut o.params,
-                (&mut o.throws, &mut o.rejects),
-                &mut o.doc,
-            )
-        }));
-        for (ret, params, (throws, rejects), doc) in targets {
+        .chain(
+            func.overloads
+                .iter_mut()
+                .map(|o| (&mut o.return_type, &mut o.params, &mut o.throws, &mut o.doc)),
+        );
+        for (ret, params, throws, doc) in targets {
             overlay.apply_retype(ret);
             match overlay.apply_return(ret) {
                 Some(m) => return_mismatches.push(m),
@@ -149,7 +144,6 @@ fn apply_function(
             }
             overlay.apply_params(params, &mut found, &mut mismatched);
             overlay.apply_throws(throws);
-            overlay.apply_rejects(rejects);
             overlay.apply_doc(doc);
         }
         for p in overlay.missing_params(&found) {
@@ -243,11 +237,9 @@ struct Overlay<'a> {
     /// Parameters, of which only `@tw-abi`-tagged ones are applied.
     params: &'a [Param],
     throws: &'a Throws,
-    /// `@tw-rejects`: what the target's promise rejects with.
-    rejects: &'a Throws,
     /// `@tw-nullish`: the target's `null` reads as `undefined`.
     nullish: bool,
-    /// The `## Errors` section `@throws` and `@tw-rejects` render in the side doc, appended
+    /// The `## Errors` section `@throws` renders in the side doc, appended
     /// to the target's doc. The side description is not carried over: a
     /// member copied from upstream would repeat the input's.
     doc: Option<&'a str>,
@@ -267,7 +259,6 @@ impl Overlay<'_> {
             && self.retype.is_none()
             && !self.params.iter().any(is_tagged)
             && matches!(self.throws, Throws::None)
-            && matches!(self.rejects, Throws::None)
             && self.doc.is_none_or(|d| d.trim().is_empty())
     }
 
@@ -337,12 +328,6 @@ impl Overlay<'_> {
         }
     }
 
-    fn apply_rejects(&self, rejects: &mut Throws) {
-        if !matches!(self.rejects, Throws::None) {
-            *rejects = self.rejects.clone();
-        }
-    }
-
     fn apply_doc(&self, doc: &mut Option<String>) {
         let Some(extra) = self.doc.map(str::trim).filter(|d| !d.is_empty()) else {
             return;
@@ -403,7 +388,6 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 retype: retype(g.doc.as_deref(), &g.type_ref),
                 params: &[],
                 throws: &Throws::None,
-                rejects: &Throws::None,
                 nullish: nullish(g.scope, &g.js_name),
                 doc: errors_section(g.doc.as_deref()),
             },
@@ -415,7 +399,6 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 retype: retype(g.doc.as_deref(), &g.type_ref),
                 params: &[],
                 throws: &Throws::None,
-                rejects: &Throws::None,
                 nullish: nullish(g.scope, &g.js_name),
                 doc: errors_section(g.doc.as_deref()),
             },
@@ -427,7 +410,6 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 retype: retype(m.doc.as_deref(), &m.return_type),
                 params: &m.params,
                 throws: &m.throws,
-                rejects: &m.rejects,
                 nullish: nullish(m.body_scope, &m.js_name),
                 doc: errors_section(m.doc.as_deref()),
             },
@@ -439,7 +421,6 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 retype: retype(m.doc.as_deref(), &m.return_type),
                 params: &m.params,
                 throws: &m.throws,
-                rejects: &m.rejects,
                 nullish: nullish(m.body_scope, &m.js_name),
                 doc: errors_section(m.doc.as_deref()),
             },
@@ -451,7 +432,6 @@ fn side_member<'a>(m: &'a Member, scopes: &ScopeArena) -> Option<(Key<'a>, Overl
                 retype: None,
                 params: &c.params,
                 throws: &c.throws,
-                rejects: &Throws::None,
                 nullish: nullish(c.scope, "constructor"),
                 doc: errors_section(c.doc.as_deref()),
             },
@@ -553,7 +533,6 @@ fn apply_members(
                     on_return(overlay.apply_return(&mut t.return_type));
                     overlay.apply_params(&mut t.params, &mut found, &mut mismatched);
                     overlay.apply_throws(&mut t.throws);
-                    overlay.apply_rejects(&mut t.rejects);
                     overlay.apply_doc(&mut t.doc);
                 }
                 (Member::StaticMethod(t), Key::StaticMethod(n)) if t.js_name == *n => {
@@ -562,7 +541,6 @@ fn apply_members(
                     on_return(overlay.apply_return(&mut t.return_type));
                     overlay.apply_params(&mut t.params, &mut found, &mut mismatched);
                     overlay.apply_throws(&mut t.throws);
-                    overlay.apply_rejects(&mut t.rejects);
                     overlay.apply_doc(&mut t.doc);
                 }
                 (Member::Constructor(t), Key::Constructor) => {
@@ -667,61 +645,6 @@ mod tests {
         ] {
             assert_eq!(errors(input, side), [""; 0], "{side}");
         }
-    }
-
-    #[test]
-    fn tw_rejects_is_carried_by_name() {
-        use crate::ir::{Member, Throws, TypeKind, TypeRef};
-        let input = "
-            interface Kv {
-              /** @throws {RangeError} */
-              get(key: string): Promise<string>;
-              put(key: string): Promise<void>;
-            }
-            declare function open(name: string): Promise<Kv>;
-        ";
-        let side = "
-            interface Kv {
-              /** @tw-rejects {never} */
-              get(key: string): Promise<string>;
-              /**
-               * @throws {RangeError}
-               * @tw-rejects {TypeError}
-               */
-              put(key: string): Promise<void>;
-            }
-            /** @tw-rejects {TypeError} */
-            declare function open(name: string): Promise<Kv>;
-        ";
-        let (module, mut gctx) = crate::parse::parse_single_source(input, None).unwrap();
-        let (annotations, agctx) = crate::parse::parse_single_source(side, None).unwrap();
-        assert!(apply(&mut gctx, &module, &annotations, &agctx).is_empty());
-        let ty = |name: &str| Throws::Type(TypeRef::ident(name));
-        let kv = super::find_decl(&gctx, &module, "Kv").unwrap();
-        let TypeKind::Interface(i) = &gctx.get_type(kv).kind else {
-            panic!()
-        };
-        let fails: Vec<_> = i
-            .members
-            .iter()
-            .filter_map(|m| match m {
-                Member::Method(m) => Some((m.js_name.as_str(), &m.throws, &m.rejects)),
-                _ => None,
-            })
-            .collect();
-        // The input's own `@throws` stays under a side `@tw-rejects`.
-        assert_eq!(
-            fails,
-            [
-                ("get", &ty("RangeError"), &Throws::Never),
-                ("put", &ty("RangeError"), &ty("TypeError")),
-            ]
-        );
-        let open = super::find_decl(&gctx, &module, "open").unwrap();
-        let TypeKind::Function(f) = &gctx.get_type(open).kind else {
-            panic!()
-        };
-        assert_eq!((&f.throws, &f.rejects), (&Throws::None, &ty("TypeError")));
     }
 
     #[test]

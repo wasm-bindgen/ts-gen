@@ -37,8 +37,8 @@ pub fn resolve_input_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
 pub struct Load<'a> {
     /// The JS module specifier of an input with top-level exports.
     pub lib_name: Option<&'a str>,
-    /// Side `.d.ts` files or directories whose `@tw-abi`, `@throws` and
-    /// `@tw-rejects` tags are layered onto the inputs' declarations.
+    /// Side `.d.ts` files or directories whose `@tw-abi` and `@throws`
+    /// tags are layered onto the inputs' declarations.
     pub annotate: &'a [PathBuf],
     /// `--attr` annotations, applied after the side files; `once` is the
     /// lowering's.

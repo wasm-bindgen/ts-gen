@@ -835,8 +835,7 @@ impl<'a> Builder<'a> {
                 params: self.params(m, &mcx, scope),
                 return_type: self.raise(&m.result, &mcx, scope),
                 body_scope: scope,
-                throws: self.throws(m.throws.as_ref(), &mcx),
-                rejects: self.rejects(&m.result, &mcx),
+                throws: self.fails(m, &mcx),
                 doc: m.meta.doc.clone(),
             });
         }
@@ -849,7 +848,6 @@ impl<'a> Builder<'a> {
             return_type: first.return_type,
             overloads,
             throws: first.throws.clone(),
-            rejects: first.rejects.clone(),
             body_scope: first.body_scope,
         })
     }
@@ -903,8 +901,7 @@ impl<'a> Builder<'a> {
                     generic_args,
                 },
                 overloads: Vec::new(),
-                throws: self.throws(m.throws.as_ref(), &mcx),
-                rejects: self.rejects(&m.result, &mcx),
+                throws: self.fails(m, &mcx),
                 body_scope: scope,
             });
         }
@@ -941,9 +938,17 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn rejects(&self, result: &abi::Type, cx: &Context<'_>) -> pm::Throws {
-        match result {
+    /// What a member fails with: what its call throws, and what the
+    /// future it returns rejects with.
+    fn fails(&self, m: &abi::Member, cx: &Context<'_>) -> pm::Throws {
+        let thrown = self.throws(m.throws.as_ref(), cx);
+        let rejected = match &m.result {
             abi::Type::Future(_, e) => self.throws(Some(e), cx),
+            _ => pm::Throws::None,
+        };
+        match (thrown, rejected) {
+            (pm::Throws::Type(a), pm::Throws::Type(b)) => pm::Throws::Type(TypeRef::union([a, b])),
+            (pm::Throws::Type(t), _) | (_, pm::Throws::Type(t)) => pm::Throws::Type(t),
             _ => pm::Throws::None,
         }
     }
@@ -1048,7 +1053,7 @@ impl<'a> Builder<'a> {
                         params: self.params(m, &mcx, scope),
                         result: None,
                         doc,
-                        throws: self.throws(m.throws.as_ref(), &mcx),
+                        throws: self.fails(m, &mcx),
                     }));
                 }
                 (abi::MemberKind::Method(_), is_static) => {
@@ -1075,8 +1080,7 @@ impl<'a> Builder<'a> {
                                 return_type,
                                 optional: false,
                                 doc,
-                                throws: self.throws(m.throws.as_ref(), &mcx),
-                                rejects: self.rejects(&m.result, &mcx),
+                                throws: self.fails(m, &mcx),
                                 body_scope: scope,
                             }));
                         }
@@ -1090,8 +1094,7 @@ impl<'a> Builder<'a> {
                             params,
                             return_type,
                             doc,
-                            throws: self.throws(m.throws.as_ref(), &mcx),
-                            rejects: self.rejects(&m.result, &mcx),
+                            throws: self.fails(m, &mcx),
                             body_scope: scope,
                         }),
                         false => pm::Member::Method(pm::MethodMember {
@@ -1102,8 +1105,7 @@ impl<'a> Builder<'a> {
                             return_type,
                             optional: false,
                             doc,
-                            throws: self.throws(m.throws.as_ref(), &mcx),
-                            rejects: self.rejects(&m.result, &mcx),
+                            throws: self.fails(m, &mcx),
                             body_scope: scope,
                         }),
                     });
@@ -1120,7 +1122,7 @@ impl<'a> Builder<'a> {
                             type_ref,
                             optional: false,
                             doc,
-                            throws: self.throws(m.throws.as_ref(), &cx),
+                            throws: self.fails(m, &cx),
                         }),
                         false => pm::Member::Getter(pm::GetterMember {
                             scope: body,
@@ -1128,7 +1130,7 @@ impl<'a> Builder<'a> {
                             type_ref,
                             optional: false,
                             doc,
-                            throws: self.throws(m.throws.as_ref(), &cx),
+                            throws: self.fails(m, &cx),
                         }),
                     });
                 }
@@ -1553,6 +1555,28 @@ mod tests {
         let found = model.gctx.type_arena().iter().map(|d| &d.kind);
         let mut found = found.filter(|k| k.name() == name && f(k));
         found.next().unwrap_or_else(|| panic!("no `{name}`"))
+    }
+
+    #[test]
+    fn a_member_fails_with_what_it_throws_and_what_its_future_rejects_with() {
+        let model = built(
+            "ir 1;\nclass A {}\nclass B {}\nenum AErr {\n  @js(A) A(A);\n  @fallback Error(Str);\n}\nenum BErr {\n  @js(B) B(B);\n  @fallback Error(Str);\n}\nrejects(): future<unit, AErr>;\nboth(): future<unit, AErr> throws BErr;\n",
+        );
+        let fails = |name: &str| {
+            let TypeKind::Function(f) = kind(&model, name, |k| matches!(k, TypeKind::Function(_)))
+            else {
+                unreachable!()
+            };
+            f.throws.as_type().map(|t| format!("{t:?}"))
+        };
+        let named = |t: &Option<String>, class: &str| {
+            t.as_ref()
+                .is_some_and(|t| t.contains(&format!("\"{class}\"")))
+        };
+        let rejects = fails("rejects");
+        assert!(named(&rejects, "A") && !named(&rejects, "B"), "{rejects:?}");
+        let both = fails("both");
+        assert!(named(&both, "A") && named(&both, "B"), "{both:?}");
     }
 
     #[test]

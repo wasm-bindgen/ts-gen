@@ -566,16 +566,14 @@ mod front {
         "/** @tw-nullish */",
         "): Promise<",
         "/** @throws {never} */",
-        "/** @tw-rejects {never} */",
         " * @throws {",
-        " * @tw-rejects {",
         "{TypeError}",
         "{Error}",
         "{@link Fault}",
         "{Missing}",
         "{never | RangeError}",
         "{string} a message",
-        "@tw-rejects when it fails",
+        "@throws when it fails",
         "declare class Fault extends Error {}",
         "*/ constructor(",
         "*/ get p",
@@ -614,7 +612,7 @@ mod front {
                 "later(",
                 "nn(",
                 "nul(",
-                "later_tx_re(",
+                "later_tx_te(",
                 "later_tn_s(",
             ];
             for member in members {
@@ -625,25 +623,19 @@ mod front {
         }
     }
 
-    /// A side file has the tags its text is without, and no other: all
-    /// of them, the `@tw-rejects` or the `@throws`, each for some texts.
+    /// A side file has the tags its text is without, and no other.
     #[test]
     fn side_files_take_the_tags() {
-        let mut taken = std::collections::BTreeSet::new();
+        let mut taken = 0;
         for seed in 0..200 {
             let bytes = seed_bytes(seed);
             let sided = dts::sided(&mut Source::new(&bytes), For::Ir { strict: false });
-            let tags = |text: &str| ["@throws", "@tw-rejects"].map(|tag| text.matches(tag).count());
-            let (inline, side) = (tags(&sided.inline), tags(&sided.side));
-            let plain = tags(&sided.plain);
-            for tag in 0..2 {
-                assert_eq!(inline[tag], plain[tag] + side[tag], "seed {seed}");
-            }
-            taken.insert(side.map(|n| n > 0));
+            let tags = |text: &str| text.matches("@throws").count();
+            assert_eq!(tags(&sided.plain), 0, "seed {seed}");
+            assert_eq!(tags(&sided.inline), tags(&sided.side), "seed {seed}");
+            taken += usize::from(tags(&sided.side) > 0);
         }
-        for tags in [[false, true], [true, false], [true, true]] {
-            assert!(taken.contains(&tags), "no side file has {tags:?}");
-        }
+        assert!(taken > 100, "{taken} side files have a tag");
     }
 
     /// `rust-total` looks for an import of most members, and

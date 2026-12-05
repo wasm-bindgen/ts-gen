@@ -193,6 +193,11 @@ fn parse_single_file(
 
     let program = &parser_return.program;
     let doc_comments = docs::DocComments::new(&program.comments, source);
+    for tag in doc_comments.removed_tags() {
+        let message = "`@tw-rejects` is gone: `@throws` names what a `Promise` rejects with";
+        gctx.diagnostics
+            .warn_span(message, tag.start, tag.end, None, None);
+    }
 
     // Phase 1: Collect type names and populate file scope
     // Swap out diagnostics temporarily to avoid double-borrowing gctx.
@@ -642,7 +647,6 @@ fn merge_function_overloads(
                         return_type: f.return_type.clone(),
                         body_scope: f.body_scope,
                         throws: f.throws.clone(),
-                        rejects: f.rejects.clone(),
                         doc: decl.doc.clone(),
                     });
                     base.overloads.extend(f.overloads.iter().cloned());
@@ -1106,7 +1110,6 @@ fn static_members(members: &[crate::ir::Member]) -> Vec<crate::ir::Member> {
                 return_type: m.return_type.clone(),
                 doc: m.doc.clone(),
                 throws: m.throws.clone(),
-                rejects: m.rejects.clone(),
                 body_scope: m.body_scope,
             })),
             _ => None,
@@ -1432,7 +1435,6 @@ mod tests {
             optional: false,
             doc: None,
             throws: crate::ir::Throws::None,
-            rejects: crate::ir::Throws::None,
             body_scope: ScopeId::DUMMY,
         })
     }

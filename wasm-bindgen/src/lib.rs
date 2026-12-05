@@ -447,8 +447,7 @@ fn generate_tokens(
     // The producer's warnings of what it left out, printed here only while
     // this entry lowers.
     let mut said = HashSet::new();
-    let left_out = lowered.unlowered.iter().map(|u| &u.message);
-    for message in left_out.chain(&lowered.ignored_tags) {
+    for message in lowered.unlowered.iter().map(|u| &u.message) {
         if said.insert(message) {
             diagnostics.warn(message.as_str());
         }
@@ -488,7 +487,6 @@ fn tokens_from_ir(
         ir,
         diagnostics: Vec::new(),
         unlowered: Vec::new(),
-        ignored_tags: Vec::new(),
         locations: model.locations,
         alias_enums: HashSet::new(),
         numbered: HashMap::new(),

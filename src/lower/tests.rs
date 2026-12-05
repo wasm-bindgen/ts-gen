@@ -86,7 +86,7 @@ declare function f(a?: string, b?: number | null, c?: boolean): void;
 }
 
 #[test]
-fn a_promise_rejects_with_tw_rejects_and_throws_with_throws_beside_it() {
+fn a_promise_rejects_with_what_its_throws_names() {
     let lowered = |tags: &str| {
         let doc = match tags {
             "" => String::new(),
@@ -100,32 +100,19 @@ fn a_promise_rejects_with_tw_rejects_and_throws_with_throws_beside_it() {
         ("", "a(): future<bool>;"),
         ("@throws {never}", "a(): future<bool, never>;"),
         ("@throws {TypeError}", "a(): future<bool, TypeErr>;"),
-        ("@tw-rejects {never}", "a(): future<bool, never>;"),
-        ("@tw-rejects {TypeError}", "a(): future<bool, TypeErr>;"),
         (
-            "@throws {RangeError}; @tw-rejects {TypeError}",
-            "a(): future<bool, TypeErr> throws RangeErr;",
+            "@throws {RangeError}; @throws {TypeError}",
+            "a(): future<bool, RangeOrTypeErr>;",
         ),
         (
-            "@tw-rejects {TypeError}; @throws {RangeError}",
-            "a(): future<bool, TypeErr> throws RangeErr;",
-        ),
-        (
-            "@throws {never}; @tw-rejects {TypeError}",
+            "@throws {never}; @throws {TypeError}",
             "a(): future<bool, TypeErr>;",
         ),
-        (
-            "@throws {RangeError}; @tw-rejects {never}",
-            "a(): future<bool, never> throws RangeErr;",
-        ),
-        (
-            "@throws {never}; @tw-rejects {never}",
-            "a(): future<bool, never>;",
-        ),
         // Prose alone names no type.
+        ("@throws when it fails", "a(): future<bool>;"),
         (
-            "@throws when it fails; @tw-rejects later",
-            "a(): future<bool>;",
+            "@throws {never}; @throws later",
+            "a(): future<bool, never>;",
         ),
     ] {
         assert_eq!(lowered(tags), member, "{tags}");
@@ -133,20 +120,18 @@ fn a_promise_rejects_with_tw_rejects_and_throws_with_throws_beside_it() {
 }
 
 #[test]
-fn tw_rejects_reads_the_promise_the_ir_does() {
+fn throws_reads_the_promise_the_ir_does() {
     let text = ir(r#"
 type Later<T> = Promise<T[]>;
 declare class Kv<T> {
-  /** @tw-rejects {never} */
+  /** @throws {never} */
   like(): PromiseLike<string>;
-  /** @tw-rejects {never} */
+  /** @throws {never} */
   aliased(): Later<T>;
-  /** @tw-rejects {RangeError} */
+  /** @throws {RangeError} */
   each<U>(f: (value: T) => U, limit?: number): Promise<U>;
-  /** @tw-rejects {never} */
+  /** @throws {RangeError} */
   maybe(): Promise<string> | undefined;
-  /** @tw-rejects {never} */
-  on: () => Promise<void>;
 }
 "#);
     for member in [
@@ -154,48 +139,49 @@ declare class Kv<T> {
         "aliased(): future<arr<T>, never>;",
         "each<U>(f: fn(T) -> U): future<U, RangeErr>;",
         "each<U>(f: fn(T) -> U, limit: f64): future<U, RangeErr>;",
-        "maybe(): future<str>? throws;",
-        "get on(): fn() -> future<unit>;",
+        "maybe(): future<str>? throws RangeErr;",
     ] {
         assert!(text.contains(member), "{member}\n{text}");
     }
 }
 
 #[test]
-fn tw_rejects_is_ignored_where_no_promise_is_returned() {
+fn a_leftover_tw_rejects_is_warned_of_once_and_dropped() {
     let src = r#"
 interface Kv {
-  /** @tw-rejects {TypeError} */
-  size(): number;
+  /**
+   * Reads a value.
+   * @throws {RangeError} on a bad key
+   * @tw-rejects {TypeError} when the read fails
+   */
+  get(key: string): Promise<string>;
   /** @tw-rejects {never} */
   readonly ready: Promise<void>;
 }
-/** @tw-rejects {never} */
-declare const later: () => Promise<void>;
+/** A `@tw-rejects` in prose is prose. */
+declare function size(): number;
 "#;
     let (module, gctx) = crate::parse_source(src, None).unwrap();
-    let lowered = lower(&module, &gctx);
-    let text = ts_gen_abi::text::print(&lowered.ir);
-    assert!(text.contains("size(): f64 throws;"), "{text}");
-    assert!(text.contains("get ready(): future<unit>;"), "{text}");
-    assert!(text.contains("later(): future<unit>;"), "{text}");
-    let ignored = ["`Kv.Size`: `@tw-rejects` is ignored, as it doesn't return a `Promise`"];
-    assert_eq!(lowered.diagnostics, ignored);
-    assert_eq!(lowered.ignored_tags, ignored);
-    let parsed: Vec<&str> = gctx
+    let text = ts_gen_abi::text::print(&lower(&module, &gctx).ir);
+    assert_lines(
+        &text,
+        &[
+            "  /// Reads a value.",
+            "  /// * `RangeError` — on a bad key",
+            "  get(key: str): future<str, RangeErr>;",
+            "  get ready(): future<unit>;",
+        ],
+    );
+    assert!(!text.contains("when the read fails"), "{text}");
+    let warned: Vec<(&str, u32)> = gctx
         .diagnostics
         .diagnostics
         .iter()
         .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Warning)
-        .map(|d| d.message.as_str())
+        .map(|d| (d.message.as_str(), d.location.as_ref().unwrap().line))
         .collect();
-    assert_eq!(
-        parsed,
-        [
-            "`@tw-rejects` on `ready` is ignored: only a function or a method takes it",
-            "`@tw-rejects` on `later` is ignored: only a function or a method takes it",
-        ]
-    );
+    let gone = "`@tw-rejects` is gone: `@throws` names what a `Promise` rejects with";
+    assert_eq!(warned, [(gone, 6), (gone, 9)]);
 }
 
 #[test]

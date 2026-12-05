@@ -6,6 +6,7 @@
 //! nodes by comparing `comment.attached_to` with `node.span.start`.
 
 use oxc_ast::ast::Comment;
+use oxc_span::Span;
 
 /// Structured JSDoc data extracted alongside the rendered doc comment.
 ///
@@ -61,15 +62,6 @@ pub struct JsDocInfo {
     /// `@tw-abi <param>: <type>` — the ABI scalar of one named
     /// parameter of the callable.
     pub abi_params: Vec<(String, String)>,
-
-    /// Type names across all `@tw-rejects {T}` lines, in the forms
-    /// [`Self::throws`] takes: what the promise a callable returns rejects
-    /// with, apart from what calling it throws.
-    pub rejects: Vec<String>,
-
-    /// `true` when a `@tw-rejects {never}` annotation was seen, which other
-    /// named types override as they do [`Self::nothrow`].
-    pub noreject: bool,
 }
 
 impl JsDocInfo {
@@ -90,25 +82,13 @@ impl JsDocInfo {
     /// [`Throws::Type`]: crate::ir::Throws::Type
     /// [`Throws::Never`]: crate::ir::Throws::Never
     pub fn throws(&self) -> crate::ir::Throws {
-        failure(&self.throws, self.nothrow)
-    }
-
-    /// The structured `@tw-rejects` info, as [`Self::throws`] converts
-    /// `@throws`: [`Throws::None`] with no `@tw-rejects {T}` at all.
-    ///
-    /// [`Throws::None`]: crate::ir::Throws::None
-    pub fn rejects(&self) -> crate::ir::Throws {
-        failure(&self.rejects, self.noreject)
-    }
-}
-
-fn failure(names: &[String], never: bool) -> crate::ir::Throws {
-    use crate::ir::{Throws, TypeRef};
-    match names.len() {
-        0 if never => Throws::Never,
-        0 => Throws::None,
-        1 => Throws::Type(throws_ref(&names[0])),
-        _ => Throws::Type(TypeRef::union(names.iter().map(|n| throws_ref(n)))),
+        use crate::ir::{Throws, TypeRef};
+        match self.throws.len() {
+            0 if self.nothrow => Throws::Never,
+            0 => Throws::None,
+            1 => Throws::Type(throws_ref(&self.throws[0])),
+            _ => Throws::Type(TypeRef::union(self.throws.iter().map(|n| throws_ref(n)))),
+        }
     }
 }
 
@@ -158,6 +138,44 @@ impl<'a> DocComments<'a> {
 
         Some(clean_jsdoc_with_info(raw))
     }
+
+    /// Each `@tw-rejects` tag a JSDoc comment has, attached or not, by
+    /// its span. The tag is gone, and its line with it.
+    pub fn removed_tags(&self) -> Vec<Span> {
+        let mut tags = Vec::new();
+        for comment in self.comments.iter().filter(|c| c.is_jsdoc()) {
+            let content = comment.content_span();
+            let mut at = content.start;
+            let raw = &self.source[content.start as usize..content.end as usize];
+            for line in raw.split_inclusive('\n') {
+                let text = clean_line(line);
+                if is_removed_tag(text) {
+                    let start = at + (text.as_ptr() as usize - line.as_ptr() as usize) as u32;
+                    tags.push(Span::new(start, start + REMOVED_TAG.len() as u32));
+                }
+                at += line.len() as u32;
+            }
+        }
+        tags
+    }
+}
+
+const REMOVED_TAG: &str = "@tw-rejects";
+
+fn is_removed_tag(line: &str) -> bool {
+    tag_rest(line, REMOVED_TAG).is_some()
+}
+
+/// A line of a JSDoc comment without its leading `*`.
+fn clean_line(line: &str) -> &str {
+    let trimmed = line.trim();
+    if let Some(rest) = trimmed.strip_prefix("* ") {
+        rest
+    } else if let Some(rest) = trimmed.strip_prefix('*') {
+        rest
+    } else {
+        trimmed
+    }
 }
 
 /// Clean raw JSDoc content (between `/**` and `*/`) and convert to Rust doc conventions.
@@ -179,16 +197,7 @@ fn clean_jsdoc_with_info(raw: &str) -> (String, JsDocInfo) {
     let mut cleaned: Vec<&str> = Vec::new();
 
     for line in &lines {
-        let trimmed = line.trim();
-        // Strip leading `* ` or `*`
-        let stripped = if let Some(rest) = trimmed.strip_prefix("* ") {
-            rest
-        } else if let Some(rest) = trimmed.strip_prefix('*') {
-            rest
-        } else {
-            trimmed
-        };
-        cleaned.push(stripped);
+        cleaned.push(clean_line(line));
     }
 
     // Remove empty leading and trailing lines
@@ -267,20 +276,8 @@ fn convert_jsdoc_tags(lines: &[&str]) -> (String, JsDocInfo) {
             } else {
                 throws_lines.push(parsed.prose);
             }
-        } else if let Some(rest) = tag_rest(line, "@tw-rejects") {
-            // The tag is consumed. Its type and prose join the Errors
-            // section, as a promise's `@throws` does.
-            let parsed = parse_throws_tag(rest);
-            for ty in parsed.types {
-                if !info.rejects.contains(&ty) {
-                    info.rejects.push(ty);
-                }
-            }
-            if parsed.nothrow {
-                info.noreject = true;
-            } else if !parsed.prose.is_empty() {
-                throws_lines.push(parsed.prose);
-            }
+        } else if is_removed_tag(line) {
+            // Warned of by `DocComments::removed_tags`.
         } else if line == "@example" {
             // Collect all lines until the next tag or end
             let mut code_lines = Vec::new();
@@ -815,8 +812,8 @@ mod tests {
     }
 
     #[test]
-    fn test_tw_rejects_is_consumed_into_its_own_info() {
-        use crate::ir::{Throws, TypeRef};
+    fn test_tw_rejects_is_gone_with_its_line() {
+        use crate::ir::Throws;
         let raw = "
             * Loads it.
             * @throws {RangeError} on a bad offset
@@ -824,68 +821,20 @@ mod tests {
             ";
         let (doc, info) = parse(raw);
         assert_eq!(info.throws, vec!["RangeError"]);
-        assert_eq!(info.throws(), Throws::Type(TypeRef::ident("RangeError")));
-        assert_eq!(info.rejects, vec!["TypeError", "Missing"]);
-        assert!(!doc.contains("@tw-rejects"), "{doc}");
         assert_eq!(
             doc,
-            "Loads it.\n\n## Errors\n\n* `RangeError` — on a bad offset\n\
-             * `TypeError | Missing` — when the fetch fails"
+            "Loads it.\n\n## Errors\n\n* `RangeError` — on a bad offset"
         );
-
-        let (doc, info) = parse("\n * @tw-rejects {@link ImagesError} if upload fails\n ");
-        assert_eq!(info.rejects(), Throws::Type(TypeRef::ident("ImagesError")));
-        assert_eq!(info.throws(), Throws::None);
-        assert_eq!(doc, "## Errors\n\n* `ImagesError` — if upload fails");
-
-        let (_, info) = parse("\n * @tw-rejects {A}\n * @tw-rejects {B | A}\n ");
-        assert_eq!(
-            info.rejects(),
-            Throws::Type(TypeRef::union([TypeRef::ident("A"), TypeRef::ident("B")]))
-        );
-    }
-
-    #[test]
-    fn test_tw_rejects_never() {
-        use crate::ir::Throws;
         let (doc, info) = parse("\n * Always settles.\n * @tw-rejects {never} by design\n ");
         assert_eq!(doc, "Always settles.");
-        assert_eq!(info.rejects(), Throws::Never);
         assert_eq!(info.throws(), Throws::None);
 
-        // `never` is absorbed by a type, on its line or another.
-        let (_, info) = parse("\n * @tw-rejects {never | TypeError}\n ");
-        assert!(!info.noreject);
-        assert_eq!(info.rejects, vec!["TypeError"]);
-        let (_, info) = parse("\n * @tw-rejects {never}\n * @tw-rejects {TypeError}\n ");
-        assert_eq!(info.rejects, vec!["TypeError"]);
-        assert!(matches!(info.rejects(), Throws::Type(_)));
-
-        // Without a type a line names nothing, and `never` beside it
-        // stands, as `@throws {never}` does.
-        let (doc, info) = parse("\n * @throws {never}\n * @tw-rejects when the load fails\n ");
-        assert_eq!(
-            (info.throws(), info.rejects()),
-            (Throws::Never, Throws::None)
-        );
-        assert_eq!(doc, "## Errors\n\n* when the load fails");
-        let (_, info) = parse("\n * @tw-rejects {never}\n * @tw-rejects {string} a message\n ");
-        assert_eq!(info.rejects(), Throws::Never);
-
-        // The tag alone says nothing, and a longer tag isn't this one.
-        let (doc, info) = parse("\n * @tw-rejects\n * @tw-rejectsX {A}\n ");
-        assert_eq!(info.rejects(), Throws::None);
+        // A longer tag isn't this one, and after another tag on its line
+        // it's that tag's prose, as `@tw-abi` is.
+        let (doc, _) = parse("\n * @tw-rejects\n * @tw-rejectsX {A}\n ");
         assert_eq!(doc, "@tw-rejectsX {A}");
-    }
-
-    #[test]
-    fn test_tw_rejects_starts_its_line() {
-        use crate::ir::Throws;
-        // After another tag on its line it's that tag's prose, as
-        // `@tw-abi` is.
         let (doc, info) = parse("\n * @throws {A} @tw-rejects {B}\n ");
         assert_eq!(info.throws, vec!["A"]);
-        assert_eq!(info.rejects(), Throws::None);
         assert_eq!(doc, "## Errors\n\n* `A` — @tw-rejects {B}");
         let (doc, info) = parse("\n * @throws {A} @tw-abi u16\n ");
         assert_eq!(info.abi_type, None);

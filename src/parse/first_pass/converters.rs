@@ -208,7 +208,6 @@ pub fn convert_function_decl(
         return_type,
         overloads: vec![],
         throws: info.throws(),
-        rejects: info.rejects(),
         body_scope,
     })
 }

@@ -701,7 +701,7 @@ fn function(f: &ts_gen_model::ir::FunctionDecl, walk: &mut impl FnMut(&TypeRef, 
         }
         walk(&o.return_type, o.body_scope);
     }
-    for ty in f.throws.as_type().into_iter().chain(f.rejects.as_type()) {
+    if let Some(ty) = f.throws.as_type() {
         walk(ty, f.body_scope);
     }
 }
@@ -740,7 +740,7 @@ fn members(members: &[Member], walk: &mut impl FnMut(&TypeRef, ScopeId)) {
                     walk(&p.type_ref, m.body_scope);
                 }
                 walk(&m.return_type, m.body_scope);
-                for ty in m.throws.as_type().into_iter().chain(m.rejects.as_type()) {
+                if let Some(ty) = m.throws.as_type() {
                     walk(ty, m.body_scope);
                 }
             }
@@ -750,7 +750,7 @@ fn members(members: &[Member], walk: &mut impl FnMut(&TypeRef, ScopeId)) {
                     walk(&p.type_ref, m.body_scope);
                 }
                 walk(&m.return_type, m.body_scope);
-                for ty in m.throws.as_type().into_iter().chain(m.rejects.as_type()) {
+                if let Some(ty) = m.throws.as_type() {
                     walk(ty, m.body_scope);
                 }
             }
