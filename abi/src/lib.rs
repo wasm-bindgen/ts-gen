@@ -29,3 +29,6 @@ pub mod surface;
 pub mod text;
 pub mod union;
 pub mod validate;
+
+/// `std/std.tw`, the JS standard library as a lib IR (IR.md §5), as text.
+pub const STD_IR: &str = include_str!("../../std/std.tw");
