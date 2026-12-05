@@ -1151,13 +1151,14 @@ enum Body {
 An `enum` is a declaration: one the source declares (a TypeScript
 `enum`), an error enum ([§15](#15-exceptions)), or the enum of one
 string literal that a type parameter bounded by literals alone takes for
-its argument: `Rounding<"hour">` over `Rounding<U in ("hour" |
-"minute", Hour)>` is `Rounding<Hour>`, with `enum Hour { @js("hour")
-Hour; }`. That is the one place an enum of one arm stands for a literal
-type; everywhere else the literal is written, or isn't a type at all
-([§13](#keys)). A **union** is an enum without a declaration, written
-where it's used ([Unions](#unions)). What this document says of an
-enum's wire, layout, box and arm tests, it says of a union too.
+its argument or for its default: `Rounding<"hour">` over `Rounding<U in
+("hour" | "minute", Hour)>` is `Rounding<Hour>`, with `enum Hour {
+@js("hour") Hour; }`. That is the one place an enum of one arm stands
+for a literal type; everywhere else the literal is written, or isn't a
+type at all ([§13](#keys)). A **union** is an enum without a
+declaration, written where it's used ([Unions](#unions)). What this
+document says of an enum's wire, layout, box and arm tests, it says of a
+union too.
 
 ### Arms
 
@@ -2475,7 +2476,9 @@ class D1PreparedStatement {
 * A type reference still gives every argument, so keys always carry the
   full list: the producer writes defaults out (`Fetcher<unit>`).
 * A default may name the parameters before it. An `in` bound's default is
-  one of its elements.
+  one of its elements, whether or not a reference leaves it out, and is
+  read as an argument is: `<U extends "hour" | "minute" = "hour">` is
+  `U in ("hour" | "minute", Hour) = Hour` ([§8](#8-enums)).
 * A default is stated as the source writes it, an alias over the
   parameters before it included, a union alias among them
   ([§3](#type-aliases)):
