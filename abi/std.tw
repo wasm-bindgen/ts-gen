@@ -1,6 +1,5 @@
 // Produced by tests/std.rs from TypeScript 7.0.2's lib files and
 // std/annotate.d.ts.
-// `ArrayLike`: it has an index signature, so `new()` builds the empty object and requires nothing
 // `ArrayBuffer.SymbolToStringTag`: the literal type `"ArrayBuffer"` widens to `str`
 // `DataView.New`: `ArrayBufferLike & { BYTES_PER_ELEMENT?: never }` reads as `ArrayBufferLike` alone
 // `DataView.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
@@ -690,8 +689,8 @@ class Error {
 }
 
 interface ArrayLike<T> {
-  @js(object)
-  new();
+  @js(object = { length = length })
+  new(length: f64);
   get length(): f64;
   @js(index)
   at(i: u32): T?;

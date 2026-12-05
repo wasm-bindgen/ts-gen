@@ -685,17 +685,6 @@ object ShapeStatic {
     }
 }
 
-external interface Header : JsAny
-
-var Header.content_type: String
-    get() {
-        val r0 = fixtures.object_constructors.flat.Header_get_content_type(this)
-        return r0!!.unsafeCast<JsString>().toString()
-    }
-    set(value) {
-        fixtures.object_constructors.flat.Header_set_content_type_str(this, value.toJsString())
-    }
-
 external interface Open : JsAny
 
 var Open.name: String
@@ -715,6 +704,67 @@ fun Open.at(key: String): JsAny? {
 fun Open.setAt(key: String, value: JsAny?) {
     fixtures.object_constructors.flat.Open_setAt_str_Any(this, key.toJsString(), value)
 }
+
+external interface Indexed : JsAny
+
+var Indexed.length: Double
+    get() {
+        val r0 = fixtures.object_constructors.flat.Indexed_get_length(this)
+        return r0
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Indexed_set_length_f64(this, value)
+    }
+
+fun Indexed.at(i: UInt): String? {
+    val r0 = fixtures.object_constructors.flat.Indexed_at_u32(this, i.toInt())
+    return r0?.unsafeCast<JsString>()?.toString()
+}
+
+fun Indexed.setAt(i: UInt, value: String) {
+    fixtures.object_constructors.flat.Indexed_setAt_u32_str(this, i.toInt(), value.toJsString())
+}
+
+external interface Req : JsAny
+
+var Req.messages: List<String>
+    get() {
+        val r0 = fixtures.object_constructors.flat.Req_get_messages(this)
+        return r0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } }
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Req_set_messages_arr_str(this, value.map { it.toJsString() }.toJsArray())
+    }
+
+val Req.model: String?
+    get() {
+        val r0 = fixtures.object_constructors.flat.Req_get_model(this)
+        return r0?.unsafeCast<JsString>()?.toString()
+    }
+
+fun Req.setModel(value: String) {
+    fixtures.object_constructors.flat.Req_set_model_str(this, value.toJsString())
+}
+
+fun Req.at(key: String): JsAny? {
+    val r0 = fixtures.object_constructors.flat.Req_at_str(this, key.toJsString())
+    return r0
+}
+
+fun Req.setAt(key: String, value: JsAny?) {
+    fixtures.object_constructors.flat.Req_setAt_str_Any(this, key.toJsString(), value)
+}
+
+external interface Header : JsAny
+
+var Header.content_type: String
+    get() {
+        val r0 = fixtures.object_constructors.flat.Header_get_content_type(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Header_set_content_type_str(this, value.toJsString())
+    }
 
 external interface Styled : JsAny
 
@@ -940,14 +990,24 @@ fun Entry(id: String, name: String): Entry {
     return r0!!.unsafeCast<Entry>()
 }
 
+fun Open(name: String): Open {
+    val r0 = fixtures.object_constructors.flat.Open_new_str(name.toJsString())
+    return r0!!.unsafeCast<Open>()
+}
+
+fun Indexed(length: Double): Indexed {
+    val r0 = fixtures.object_constructors.flat.Indexed_new_f64(length)
+    return r0!!.unsafeCast<Indexed>()
+}
+
+fun Req(messages: List<String>): Req {
+    val r0 = fixtures.object_constructors.flat.Req_new_arr_str(messages.map { it.toJsString() }.toJsArray())
+    return r0!!.unsafeCast<Req>()
+}
+
 fun Header(): Header {
     val r0 = fixtures.object_constructors.flat.Header_new()
     return r0!!.unsafeCast<Header>()
-}
-
-fun Open(): Open {
-    val r0 = fixtures.object_constructors.flat.Open_new()
-    return r0!!.unsafeCast<Open>()
 }
 
 fun Styled(): Styled {

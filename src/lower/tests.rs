@@ -2528,8 +2528,6 @@ fn what_ir_md_leaves_open_of_a_dictionary_is_the_empty_object() {
             "interface D { [Symbol.toPrimitive]: string; n: number }",
             "D",
         ),
-        // An index signature reads each property as its value.
-        ("interface D { name: string; [key: string]: unknown }", "D"),
         // A parent the input doesn't declare as an interface.
         (
             r#"type P = { k: "a" } | { k: "b" }; interface D extends P { c: string }"#,
@@ -2549,12 +2547,43 @@ fn what_ir_md_leaves_open_of_a_dictionary_is_the_empty_object() {
         assert_eq!(constructors(&ir(src), name), empty, "{src}");
     }
     let (module, gctx) =
-        crate::parse_source("interface D { name: string; [k: string]: any }", None).unwrap();
+        crate::parse_source(r#"interface D { "content-type": string }"#, None).unwrap();
     let lowered = lower(&module, &gctx);
     assert_eq!(
         lowered.diagnostics,
-        ["`D`: it has an index signature, so `new()` builds the empty object and requires nothing"]
+        ["`D`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing"]
     );
+}
+
+#[test]
+fn an_index_signature_states_nothing_of_what_a_dictionary_requires() {
+    let src = r#"
+interface Open { name: string; [key: string]: unknown }
+type Req = { messages: string[]; model?: string; [key: string]: unknown };
+interface Sized { length: number; [index: number]: string }
+declare class Node {}
+declare class Leaf extends Node {}
+interface Tree { root: Leaf; depth?: number; [key: string]: Node | number | undefined }"#;
+    let text = ir(src);
+    assert_eq!(
+        constructors(&text, "Open"),
+        ["@js(object = { name = name }) new(name: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "Req"),
+        ["@js(object = { messages = messages }) new(messages: arr<str>);"]
+    );
+    // A property is checked as it's declared, not as the index's value.
+    assert_eq!(
+        constructors(&text, "Sized"),
+        ["@js(object = { length = length }) new(length: f64);"]
+    );
+    assert_eq!(
+        constructors(&text, "Tree"),
+        ["@js(object = { root = root }) new(root: Leaf);"]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(lower(&module, &gctx).diagnostics, [""; 0]);
 }
 
 #[test]

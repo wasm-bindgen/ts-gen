@@ -743,6 +743,69 @@ export extension class Shape on externref {
   new b() : super(__Shape_b());
 }
 
+export extension class Open on externref {
+  name: String {
+    get {
+      return __Open_name((this as externref));
+    }
+    set(value) {
+      __Open_name2((this as externref), value);
+    }
+  }
+  new(name: String) : super(__Open_new(name));
+  at(key: String): externref | null {
+    return __Open_at((this as externref), key);
+  }
+  setAt(key: String, value: externref | null): void {
+    __Open_setAt((this as externref), key, value);
+  }
+}
+
+export extension class Indexed on externref {
+  length: f64 {
+    get {
+      return __Indexed_length((this as externref));
+    }
+    set(value) {
+      __Indexed_length2((this as externref), value);
+    }
+  }
+  new(length: f64) : super(__Indexed_new(length));
+  at(i: u32): String | null {
+    return __Indexed_at((this as externref), i);
+  }
+  setAt(i: u32, value: String): void {
+    __Indexed_setAt((this as externref), i, value);
+  }
+}
+
+export extension class Req on externref {
+  messages: FixedArray<String> {
+    get {
+      let r0 = __Req_messages((this as externref));
+      return __str_array_in(r0);
+    }
+    set(value) {
+      __Req_messages2((this as externref), __str_array_out(value));
+    }
+  }
+  model: String | null {
+    get {
+      return __Req_model((this as externref));
+    }
+  }
+  setModel(value: String): void {
+    __Req_model2((this as externref), value);
+  }
+  new(messages: FixedArray<String>) : super(__Req_new(__str_array_out(messages)));
+  at(key: String): externref | null {
+    return __Req_at((this as externref), key);
+  }
+  setAt(key: String, value: externref | null): void {
+    __Req_setAt((this as externref), key, value);
+  }
+}
+
 export extension class Header on externref {
   content_type: String {
     get {
@@ -753,24 +816,6 @@ export extension class Header on externref {
     }
   }
   new() : super(__Header_new());
-}
-
-export extension class Open on externref {
-  name: String {
-    get {
-      return __Open_name((this as externref));
-    }
-    set(value) {
-      __Open_name2((this as externref), value);
-    }
-  }
-  new() : super(__Open_new());
-  at(key: String): externref | null {
-    return __Open_at((this as externref), key);
-  }
-  setAt(key: String, value: externref | null): void {
-    __Open_setAt((this as externref), key, value);
-  }
 }
 
 export extension class Styled on externref {
@@ -1326,17 +1371,8 @@ declare function __Shape_level(p0: externref): i32;
 @external("tw:js/global", "Shape#set:level(\"low\"|\"high\")", "tw")
 declare function __Shape_level2(p0: externref, p1: LowOrHigh): void;
 
-@external("tw:js/global", "Header.new()", "tw")
-declare function __Header_new(): externref;
-
-@external("tw:js/global", "Header#get:\"content-type\"()", "tw")
-declare function __Header_content_type(p0: externref): String;
-
-@external("tw:js/global", "Header#set:\"content-type\"(str)", "tw")
-declare function __Header_content_type2(p0: externref, p1: String): void;
-
-@external("tw:js/global", "Open.new()", "tw")
-declare function __Open_new(): externref;
+@external("tw:js/global", "Open.new(str)", "tw")
+declare function __Open_new(p0: String): externref;
 
 @external("tw:js/global", "Open#get:name()", "tw")
 declare function __Open_name(p0: externref): String;
@@ -1349,6 +1385,51 @@ declare function __Open_at(p0: externref, p1: String): externref | null;
 
 @external("tw:js/global", "Open#setAt(str,Any)", "tw")
 declare function __Open_setAt(p0: externref, p1: String, p2: externref | null): void;
+
+@external("tw:js/global", "Indexed.new(f64)", "tw")
+declare function __Indexed_new(p0: f64): externref;
+
+@external("tw:js/global", "Indexed#get:length()", "tw")
+declare function __Indexed_length(p0: externref): f64;
+
+@external("tw:js/global", "Indexed#set:length(f64)", "tw")
+declare function __Indexed_length2(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "Indexed#at(u32)", "tw")
+declare function __Indexed_at(p0: externref, p1: u32): String | null;
+
+@external("tw:js/global", "Indexed#setAt(u32,str)", "tw")
+declare function __Indexed_setAt(p0: externref, p1: u32, p2: String): void;
+
+@external("tw:js/global", "Req.new(arr<str>)", "tw")
+declare function __Req_new(p0: array<var externref | null>): externref;
+
+@external("tw:js/global", "Req#get:messages()", "tw")
+declare function __Req_messages(p0: externref): array<var externref | null>;
+
+@external("tw:js/global", "Req#set:messages(arr<str>)", "tw")
+declare function __Req_messages2(p0: externref, p1: array<var externref | null>): void;
+
+@external("tw:js/global", "Req#get:model()", "tw")
+declare function __Req_model(p0: externref): String | null;
+
+@external("tw:js/global", "Req#set:model(str)", "tw")
+declare function __Req_model2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Req#at(str)", "tw")
+declare function __Req_at(p0: externref, p1: String): externref | null;
+
+@external("tw:js/global", "Req#setAt(str,Any)", "tw")
+declare function __Req_setAt(p0: externref, p1: String, p2: externref | null): void;
+
+@external("tw:js/global", "Header.new()", "tw")
+declare function __Header_new(): externref;
+
+@external("tw:js/global", "Header#get:\"content-type\"()", "tw")
+declare function __Header_content_type(p0: externref): String;
+
+@external("tw:js/global", "Header#set:\"content-type\"(str)", "tw")
+declare function __Header_content_type2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Styled.new()", "tw")
 declare function __Styled_new(): externref;

@@ -22,7 +22,8 @@
 //!   nullable `p`, `*T[]` only in `@js(args)`, and paths type-checked
 //!   against IR members;
 //! * `@js(object)`: a fill of a new object, each field a property of the
-//!   interface, set to a value it holds;
+//!   interface or a key of its `@js(index)` getter, set to a value it
+//!   holds;
 //! * `export class`: at most one imported parent (IR.md §17).
 
 use std::cell::{Cell, RefCell};
@@ -31,7 +32,6 @@ use std::collections::{HashMap, HashSet};
 use crate::enums::{self, EnumRef, Shape};
 use crate::ir::*;
 use crate::key::{Keys, Role};
-use crate::keyed::Map;
 use crate::resolve::{libs_for, Context, Location, Symbols, Target, TypeDecl};
 use crate::text::Error;
 
@@ -1280,8 +1280,8 @@ impl<'a> Validator<'a> {
 
     /// A fill (§7): a copy of the nullable parameter or the `let` it's
     /// over, with each field set once. Building `of`, a class or an
-    /// interface, each is a property of it by its JS name, set to a value
-    /// it holds.
+    /// interface, each is a property of it by its JS name, or else a key
+    /// of its `@js(index)` getter, set to a value it holds.
     fn fill(
         &self,
         over: Option<&'a str>,
@@ -1311,7 +1311,7 @@ impl<'a> Validator<'a> {
             ),
         }
         let cx = scope.cx;
-        let props = of.and_then(|t| crate::keyed::js_map(&self.symbols, t, cx));
+        let props = of.and_then(|t| crate::keyed::js_fields(&self.symbols, t, cx));
         let mut set = HashSet::new();
         for (f, x) in fs {
             if !set.insert(f.as_str()) {
@@ -1324,10 +1324,10 @@ impl<'a> Validator<'a> {
             self.expr(x, scope, span);
             let held = match &props {
                 None => continue,
-                Some(Map::Open(t)) => t,
-                Some(Map::Closed(ps)) => match ps.iter().find(|p| p.0 == *f) {
-                    Some(p) => &p.1,
-                    None => {
+                Some((ps, open)) => match (ps.iter().find(|p| p.0 == *f), open) {
+                    (Some(p), _) => &p.1,
+                    (None, Some(t)) => t,
+                    (None, None) => {
                         let of = of.map(|t| self.keys.ty(t, cx)).unwrap_or_default();
                         self.err(
                             span,

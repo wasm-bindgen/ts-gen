@@ -101,8 +101,6 @@ ir: `SqlStorageCursor.raw.U extends SqlStorageValue[]`: only a class, interface 
 ir: `LoopbackServiceStub.T extends Rpc.WorkerEntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `LoopbackDurableObjectClass.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `WorkerStub.getEntrypoint.T extends Rpc.WorkerEntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
-ir: `AiSearchChatCompletionsRequest`: it has an index signature, so `new()` builds the empty object and requires nothing
-ir: `AiSearchInstance`: it has an index signature, so `new()` builds the empty object and requires nothing
 ir: `AiTextGenerationToolOutput.Type`: the literal type `"function"` widens to `str`
 ir: `AiTextGenerationOutput.ToolCalls`: `AiTextGenerationToolLegacyOutput & AiTextGenerationToolOutput` reads as `AiTextGenerationToolLegacyOutput` alone
 ir: `ResponsesOutput.Object`: the literal type `"response"` widens to `str`
@@ -154,7 +152,7 @@ ir: `AiModels`: its required `@cf/huggingface/distilbert-sst-2-int8` isn't named
 ir: `InputOptions`: `indexed access type` has no IR type and reads as `Any`
 ir: `Ai.run.InputOptions extends indexed access type`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `Ai.Run`: `conditional type` has no IR type and reads as `Any`
-ir: `AIGatewayHeaders`: it has an index signature, so `new()` builds the empty object and requires nothing
+ir: `AIGatewayHeaders`: its required `cf-aig-metadata` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 ir: `AutoRagAiSearchRequestStreaming.Stream`: the literal type `true` widens to `bool`
 ir: `AutoRagSearchResponse.Object`: the literal type `"vector_store.search_results.page"` widens to `str`
 ir: `BasicImageTransformations.Segment`: the literal type `"foreground"` widens to `str`

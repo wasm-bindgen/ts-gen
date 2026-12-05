@@ -47,9 +47,9 @@ external fun EnvOptions_setAt_str_f64(p0: JsAny?, p1: JsAny?, p2: Double)
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Bag_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global List.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun List_new(): JsAny?
+/** tw:js/global List.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun List_new_f64(p0: Double): JsAny?
 
 /** tw:js/global List#at(u32) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -63,9 +63,9 @@ external fun List_setAt_u32_str(p0: JsAny?, p1: Int, p2: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun List_get_length(p0: JsAny?): Double
 
-/** tw:js/global Keyed.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Keyed_new(): JsAny?
+/** tw:js/global Keyed.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Keyed_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Keyed#set:label(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

@@ -997,6 +997,9 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
   `@js(name = ...)` where it has one. A field is the key the object is
   built with, so over `@js(name = "kebab-case") get kebabCase(): str;`
   the fill is `{ "kebab-case" = v }`, and `kebabCase` names no property.
+  An interface with an `@js(index)` getter, its own or a parent's, holds
+  any other field too, as that getter's value: a property beside the
+  index is still what its own getter reads.
   A field is set once. Its value is one of:
   * a parameter, of a type the property holds: the property's type, that
     type less its empties, or arms of its union, one or a union of
@@ -1091,6 +1094,18 @@ The producer writes these from a dictionary's `.d.ts`:
 
   An optional `readonly` property is no parameter and has no setter, so
   nothing sets it.
+* **An index signature states nothing of what the object is built
+  with.** The properties beside it are required as any dictionary's:
+  `type Req = { messages: string[]; model?: string; [key: string]:
+  unknown }` is
+
+  ```
+  @js(object = { messages = messages })
+  new(messages: arr<str>);
+  ```
+
+  and what the index holds is set through `setAt` once the object is
+  made.
 * **A dictionary these rules leave open keeps `@js(object) new()`**, the
   empty object, and its required properties are setters the language
   calls. The producer warns, saying which rule (CONVENTIONS.md, IR

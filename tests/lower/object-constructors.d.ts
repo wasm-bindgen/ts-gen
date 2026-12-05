@@ -135,15 +135,24 @@ type Part =
   | { type: "none"; data: never };
 type Shape = { kind: "a"; level: "low" | "high" } | { kind: "b" };
 
-// What IR.md leaves open is the empty object: a property a parameter
-// can't name, an index signature, a setter that writes what the getter
-// doesn't read, and two properties that tell branches apart.
-interface Header {
-  "content-type": string;
-}
+// An index signature states nothing of what the object is built with:
+// the properties beside it are required as any dictionary's, each as it's
+// declared and not as the index's value.
 interface Open {
   name: string;
   [key: string]: unknown;
+}
+interface Indexed {
+  length: number;
+  [index: number]: string;
+}
+type Req = { messages: string[]; model?: string; [key: string]: unknown };
+
+// What IR.md leaves open is the empty object: a property a parameter
+// can't name, a setter that writes what the getter doesn't read, and two
+// properties that tell branches apart.
+interface Header {
+  "content-type": string;
 }
 interface Styled {
   get style(): Address;

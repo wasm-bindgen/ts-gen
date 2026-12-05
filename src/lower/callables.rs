@@ -2564,13 +2564,6 @@ impl<'a> Lowerer<'a> {
         if depth > 16 || (depth > 0 && !i.members.iter().all(plain)) {
             return Err(format!("its parent `{}` isn't a dictionary", i.js_name));
         }
-        // An index signature reads every property as its value (IR.md §13).
-        if i.members
-            .iter()
-            .any(|m| matches!(m, Member::IndexSignature(_)))
-        {
-            return Err("it has an index signature".into());
-        }
         let keyed = self.symbol_members(id, &i.js_name);
         let keyed = keyed.iter().find_map(|m| match m {
             Member::Getter(g) if !g.optional => Some(&g.js_name),

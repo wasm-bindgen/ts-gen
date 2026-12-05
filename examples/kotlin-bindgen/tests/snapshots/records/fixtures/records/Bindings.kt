@@ -98,13 +98,13 @@ fun <V : JsAny?> NumberRecord<V>.setAt(i: UInt, value: V) {
     fixtures.records.flat.NumberRecord_setAt_u32_V(this, i.toInt(), value)
 }
 
-fun List_(): List_ {
-    val r0 = fixtures.records.flat.List_new()
+fun List_(length: Double): List_ {
+    val r0 = fixtures.records.flat.List_new_f64(length)
     return r0!!.unsafeCast<List_>()
 }
 
-fun Keyed(): Keyed {
-    val r0 = fixtures.records.flat.Keyed_new()
+fun Keyed(label: String): Keyed {
+    val r0 = fixtures.records.flat.Keyed_new_str(label.toJsString())
     return r0!!.unsafeCast<Keyed>()
 }
 

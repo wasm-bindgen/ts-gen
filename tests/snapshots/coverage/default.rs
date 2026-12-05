@@ -25,35 +25,10 @@ extern "C" {
     pub fn set_length(this: &NumberIndexed, val: f64);
 }
 impl NumberIndexed {
-    pub fn new() -> NumberIndexed {
-        Self::builder().build()
-    }
-    pub fn builder() -> NumberIndexedBuilder {
-        NumberIndexedBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for NumberIndexed {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct NumberIndexedBuilder {
-    inner: NumberIndexed,
-}
-impl NumberIndexedBuilder {
-    pub fn length(self, val: f64) -> Self {
-        self.inner.set_length(val);
-        self
-    }
-    pub fn build(self) -> NumberIndexed {
-        self.inner
-    }
-}
-impl From<NumberIndexed> for NumberIndexedBuilder {
-    fn from(inner: NumberIndexed) -> Self {
-        Self { inner }
+    pub fn new(length: f64) -> NumberIndexed {
+        let inner: NumberIndexed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_length(length);
+        inner
     }
 }
 #[wasm_bindgen]
@@ -67,35 +42,10 @@ extern "C" {
     pub fn set_name(this: &MixedWithIndex, val: &str);
 }
 impl MixedWithIndex {
-    pub fn new() -> MixedWithIndex {
-        Self::builder().build()
-    }
-    pub fn builder() -> MixedWithIndexBuilder {
-        MixedWithIndexBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for MixedWithIndex {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct MixedWithIndexBuilder {
-    inner: MixedWithIndex,
-}
-impl MixedWithIndexBuilder {
-    pub fn name(self, val: &str) -> Self {
-        self.inner.set_name(val);
-        self
-    }
-    pub fn build(self) -> MixedWithIndex {
-        self.inner
-    }
-}
-impl From<MixedWithIndex> for MixedWithIndexBuilder {
-    fn from(inner: MixedWithIndex) -> Self {
-        Self { inner }
+    pub fn new(name: &str) -> MixedWithIndex {
+        let inner: MixedWithIndex = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner
     }
 }
 #[wasm_bindgen]

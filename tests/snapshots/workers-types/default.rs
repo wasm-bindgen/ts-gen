@@ -24134,28 +24134,23 @@ extern "C" {
     pub fn set_ai_search_options(this: &AiSearchChatCompletionsRequest, val: &Object);
 }
 impl AiSearchChatCompletionsRequest {
-    pub fn new() -> AiSearchChatCompletionsRequest {
-        Self::builder().build()
+    pub fn new(
+        messages: &[AiSearchChatCompletionsRequestMessages],
+    ) -> AiSearchChatCompletionsRequest {
+        Self::builder(messages).build()
     }
-    pub fn builder() -> AiSearchChatCompletionsRequestBuilder {
-        AiSearchChatCompletionsRequestBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for AiSearchChatCompletionsRequest {
-    fn default() -> Self {
-        Self::new()
+    pub fn builder(
+        messages: &[AiSearchChatCompletionsRequestMessages],
+    ) -> AiSearchChatCompletionsRequestBuilder {
+        let inner: AiSearchChatCompletionsRequest = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_messages(messages);
+        AiSearchChatCompletionsRequestBuilder { inner }
     }
 }
 pub struct AiSearchChatCompletionsRequestBuilder {
     inner: AiSearchChatCompletionsRequest,
 }
 impl AiSearchChatCompletionsRequestBuilder {
-    pub fn messages(self, val: &[AiSearchChatCompletionsRequestMessages]) -> Self {
-        self.inner.set_messages(val);
-        self
-    }
     pub fn model(self, val: &str) -> Self {
         self.inner.set_model(val);
         self
@@ -24330,28 +24325,19 @@ extern "C" {
     pub fn set_source(this: &AiSearchInstance, val: &str);
 }
 impl AiSearchInstance {
-    pub fn new() -> AiSearchInstance {
-        Self::builder().build()
+    pub fn new(id: &str) -> AiSearchInstance {
+        Self::builder(id).build()
     }
-    pub fn builder() -> AiSearchInstanceBuilder {
-        AiSearchInstanceBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for AiSearchInstance {
-    fn default() -> Self {
-        Self::new()
+    pub fn builder(id: &str) -> AiSearchInstanceBuilder {
+        let inner: AiSearchInstance = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
+        AiSearchInstanceBuilder { inner }
     }
 }
 pub struct AiSearchInstanceBuilder {
     inner: AiSearchInstance,
 }
 impl AiSearchInstanceBuilder {
-    pub fn id(self, val: &str) -> Self {
-        self.inner.set_id(val);
-        self
-    }
     pub fn enable(self, val: bool) -> Self {
         self.inner.set_enable(val);
         self

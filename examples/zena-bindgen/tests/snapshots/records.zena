@@ -74,7 +74,7 @@ export extension class List on externref {
       return __List_length((this as externref));
     }
   }
-  new() : super(__List_new());
+  new(length: f64) : super(__List_new(length));
   at(i: u32): String | null {
     return __List_at((this as externref), i);
   }
@@ -92,7 +92,7 @@ export extension class Keyed on externref {
       __Keyed_label2((this as externref), value);
     }
   }
-  new() : super(__Keyed_new());
+  new(label: String) : super(__Keyed_new(label));
 }
 
 export extension class Record<V> on externref {
@@ -140,8 +140,8 @@ declare function __EnvOptions_setAt(p0: externref, p1: String, p2: f64): void;
 @external("tw:js/global", "Bag#at(str)", "tw")
 declare function __Bag_at(p0: externref, p1: String): externref | null;
 
-@external("tw:js/global", "List.new()", "tw")
-declare function __List_new(): externref;
+@external("tw:js/global", "List.new(f64)", "tw")
+declare function __List_new(p0: f64): externref;
 
 @external("tw:js/global", "List#at(u32)", "tw")
 declare function __List_at(p0: externref, p1: u32): String | null;
@@ -152,8 +152,8 @@ declare function __List_setAt(p0: externref, p1: u32, p2: String): void;
 @external("tw:js/global", "List#get:length()", "tw")
 declare function __List_length(p0: externref): f64;
 
-@external("tw:js/global", "Keyed.new()", "tw")
-declare function __Keyed_new(): externref;
+@external("tw:js/global", "Keyed.new(str)", "tw")
+declare function __Keyed_new(p0: String): externref;
 
 @external("tw:js/global", "Keyed#get:label()", "tw")
 declare function __Keyed_label(p0: externref): String;

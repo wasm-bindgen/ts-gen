@@ -1,6 +1,4 @@
-// `List`: it has an index signature, so `new()` builds the empty object and requires nothing
 // `Keyed[symbol]`: an index signature keyed by neither string nor number is not lowered
-// `Keyed`: it has an index signature, so `new()` builds the empty object and requires nothing
 ir 1;
 
 interface Env {
@@ -24,8 +22,8 @@ interface Bag {
 }
 
 interface List {
-  @js(object)
-  new();
+  @js(object = { length = length })
+  new(length: f64);
   @js(index)
   at(i: u32): str?;
   @js(index)
@@ -34,8 +32,8 @@ interface List {
 }
 
 interface Keyed {
-  @js(object)
-  new();
+  @js(object = { label = label })
+  new(label: str);
   get label(): str;
   set label(value: str);
 }

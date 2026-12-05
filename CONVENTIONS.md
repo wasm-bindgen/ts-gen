@@ -1259,6 +1259,23 @@ impl TransitionOptions {
 }
 ```
 
+### An index signature beside the properties
+
+An index signature says what else the object may hold, not what it is
+built with, so the properties beside it are required or optional as in
+any dictionary:
+
+```ts
+interface MixedWithIndex { name: string; [key: string]: any }
+type Req = { messages: string[]; model?: string; [key: string]: unknown };
+```
+
+```rust
+MixedWithIndex::new(name: &str)
+Req::new(messages: &[String])
+Req::builder(messages: &[String]).model("m").build()
+```
+
 ### Continuing from an existing dictionary
 
 `build()` consumes the builder and the builder has no getters, so a
@@ -6590,7 +6607,6 @@ lists them for workers-types. The kinds are:
     * a required property whose setter writes what its getter doesn't
       read (`get style(): CSSStyleDeclaration` beside `set style(cssText:
       string)`);
-    * an index signature beside the properties;
     * a parent that isn't a dictionary interface of the input (a class, a
       lib type, a union alias), or one given fewer type arguments than
       it takes;

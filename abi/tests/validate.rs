@@ -762,6 +762,20 @@ interface I {
   get a(): C; get b(): arr<C>; get d(): C;
 }");
     ok("interface R { @js(index) at(key: str): f64?; @js(object = { any = n }) new(n: f64); }");
+    // Beside an index, its own or a parent's, a property is still what
+    // its getter reads, and any other field the index's value.
+    let open = |fill: &str, params: &str| {
+        format!(
+            "interface P {{ @js(index) at(i: u32): f64?; }}
+interface R extends P {{ @js(object = {{ {fill} }}) new({params}); get name(): str; }}
+interface O {{ @js(index) at(key: str): Any?; @js(object = {{ {fill} }}) new({params}); get name(): str; }}"
+        )
+    };
+    ok(&open("name = s, any = n", "s: str, n: f64"));
+    bad(
+        &open("name = n", "n: f64"),
+        "the property `name` is `str`, which doesn't hold `n: f64`",
+    );
     ok("module \"m\" { interface H { @js(object = { a = a }) new(a: u8); get a(): u8; } }");
 
     let i = |fill: &str, rest: &str| {

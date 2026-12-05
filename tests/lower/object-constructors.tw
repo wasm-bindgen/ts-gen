@@ -2,7 +2,6 @@
 // `Sealed.seal: never` holds no value, so it is not lowered
 // `Mixed.Mode`: the literal type `true` widens to `bool`
 // `Header`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing
-// `Open`: it has an index signature, so `new()` builds the empty object and requires nothing
 // `Styled`: its required `style` is written as `str`, which isn't its `Address` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Tagged`: more than one property tells its branches apart, so `new()` builds the empty object and requires nothing
 // `Cost#get:cost()`: the result reads `CostCostPer | CostCostTotal | str`, whose arms `CostCostPer` and `CostCostTotal` can't be told apart (an object): each reads as `CostCostPer`
@@ -302,22 +301,46 @@ interface Shape {
   set level(value: "low" | "high");
 }
 
-interface Header {
-  @js(object)
-  new();
-  get "content-type"(): str;
-  set "content-type"(value: str);
-}
-
 interface Open {
-  @js(object)
-  new();
+  @js(object = { name = name })
+  new(name: str);
   get name(): str;
   set name(value: str);
   @js(index)
   at(key: str): Any?;
   @js(index)
   setAt(key: str, value: Any);
+}
+
+interface Indexed {
+  @js(object = { length = length })
+  new(length: f64);
+  get length(): f64;
+  set length(value: f64);
+  @js(index)
+  at(i: u32): str?;
+  @js(index)
+  setAt(i: u32, value: str);
+}
+
+interface Req {
+  @js(object = { messages = messages })
+  new(messages: arr<str>);
+  get messages(): arr<str>;
+  set messages(value: arr<str>);
+  get model(): str?;
+  set model(value: str);
+  @js(index)
+  at(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+}
+
+interface Header {
+  @js(object)
+  new();
+  get "content-type"(): str;
+  set "content-type"(value: str);
 }
 
 interface Styled {
