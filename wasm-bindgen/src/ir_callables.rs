@@ -986,6 +986,25 @@ mod tests {
     }
 
     #[test]
+    fn a_union_a_namespaces_alias_declares_reads_as_the_alias_does() {
+        let src = r#"
+            declare namespace NS {
+                type Keyish = number | string | any[];
+                interface C { readonly k: Keyish; readonly k2: number | string | any[] }
+            }
+            interface D { readonly k3: number | string | any[] }
+        "#;
+        let code = bound_mono(src);
+        for stated in [
+            "pub fn k(this: &C) -> F64OrStrOrAnyArray;",
+            "pub fn k2(this: &C) -> F64OrStrOrAnyArray;",
+            "pub fn k3(this: &D) -> F64OrStrOrAnyArray;",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn a_union_over_a_type_parameter_reads_erased() {
         let src = r#"
             interface H<T> { next: H<T> | T; m(): T | string }

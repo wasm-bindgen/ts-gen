@@ -3987,8 +3987,11 @@ pub(crate) fn resolve_union_aliases(
                 }
                 return;
             }
-            TypeRef::Reference { .. } if ty.as_ident().is_some() => c
-                .resolve_alias(ty.as_ident().unwrap(), scope)
+            TypeRef::Reference {
+                segments,
+                generic_args,
+            } if generic_args.is_empty() => c
+                .resolve_alias(&segments.join("."), scope)
                 .map(|(target, alias_scope)| (target.into_owned(), alias_scope)),
             TypeRef::Reference { .. } => c.resolve_alias_instance(ty, scope).map(|t| (t, scope)),
             _ => None,
