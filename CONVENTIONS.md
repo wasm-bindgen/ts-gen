@@ -2574,9 +2574,10 @@ companions), each named for its two arm types, and
   string` is `f`, `f_with_str` and `f_with_null`). A recursive alias
   expands beside other arms as it does alone (`count(query?:
   IDBValidKey | IDBKeyRange)` binds `count_with_f64`, `count_with_str`,
-  and so on down to `count_with_idb_key_range`). Its setters and
-  dictionary factories still take a named alias as the parse has it
-  (`set_big(impl Into<Big>)`). An alias the IR takes whole that Rust
+  and so on down to `count_with_idb_key_range`). A setter's value and a
+  dictionary factory's parameter bind by the flag too (`set_big(&BigInt)`
+  beside `set_big_with_str(&str)`, and `D::new(big: &BigInt)` beside
+  `D::new_with_str(big: &str)`). An alias the IR takes whole that Rust
   declares no enum for binds per arm of the IR's union: a generic alias
   used by its defaults (`wrapped(x: Wrapped)` with `type Wrapped<T =
   Fields> = T | More` is `wrapped(&Fields)` and `wrapped_with_more(&More)`),
