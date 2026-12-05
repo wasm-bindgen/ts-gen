@@ -1,5 +1,6 @@
 // `Ratio`: the literal type `0.5 | 1` widens to `f64`
 // `Mix.Tone`: the literal type `true` widens to `bool`
+// `Mix`: its required `tone` is written as `"soft" | "loud"`, which isn't its `"soft" | "loud" | bool` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Ranked`: the literal type `1 | 2` widens to `f64`
 // `Ranked`: the literal type `true` widens to `bool`
 // `Tinted`: the literal type `true` widens to `bool`
@@ -83,8 +84,8 @@ class Zones {
 }
 
 interface Scale {
-  @js(object)
-  new();
+  @js(object = { grade = grade })
+  new(grade: 0 | 1 | 2);
   get grade(): 0 | 1 | 2;
   set grade(value: 0 | 1 | 2);
   get maybe(): (0 | 1 | 2)?;
@@ -123,8 +124,8 @@ namespace Fine {
 }
 
 interface Marks {
-  @js(object)
-  new();
+  @js(object = { grade = grade, span = span })
+  new(grade: 0 | 5 | 10, span: "week" | Str);
   get grade(): 0 | 5 | 10;
   set grade(value: 0 | 5 | 10);
   get span(): "week" | Str;
@@ -172,8 +173,8 @@ paint(mode: "fill" | "stroke"): "done" | "queued" throws;
 get theme(): "light" | "dark";
 
 interface Shape {
-  @js(object)
-  new();
+  @js(object = { hidden = hidden, size = size, fill = fill })
+  new(hidden: union bool | "until-found", size: union f64 | "auto" | ReadableStream, fill: union "none" | buffer | "auto" | Str);
   get hidden(): bool | "until-found";
   set hidden(value: union bool | "until-found");
   get size(): f64 | "auto" | ReadableStream;

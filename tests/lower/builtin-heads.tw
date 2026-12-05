@@ -3,8 +3,8 @@ ir 1;
 @js(name = "str")
 namespace str_ {
   interface X {
-    @js(object)
-    new();
+    @js(object = { a = a })
+    new(a: f64);
     get a(): f64;
     set a(value: f64);
   }
@@ -13,8 +13,8 @@ namespace str_ {
 @js(name = "mut")
 namespace mut_ {
   interface Y {
-    @js(object)
-    new();
+    @js(object = { b = b })
+    new(b: f64);
     get b(): f64;
     set b(value: f64);
   }
@@ -26,8 +26,8 @@ namespace Outer {
   @js(name = "f64")
   namespace f64_ {
     interface Z {
-      @js(object)
-      new();
+      @js(object = { c = c })
+      new(c: f64);
       get c(): f64;
       set c(value: f64);
     }

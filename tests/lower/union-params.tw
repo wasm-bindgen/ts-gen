@@ -5,15 +5,15 @@ class Blob {}
 class Stream {}
 
 interface Chunk {
-  @js(object)
-  new();
+  @js(object = { size = size })
+  new(size: f64);
   get size(): f64;
   set size(value: f64);
 }
 
 interface Part {
-  @js(object)
-  new();
+  @js(object = { name = name })
+  new(name: str);
   get name(): str;
   set name(value: str);
 }
@@ -38,8 +38,8 @@ scalar(v: union (str | f64)!) throws;
 sendRest(body: union Body) throws;
 
 interface Settings {
-  @js(object)
-  new();
+  @js(object = { id = id })
+  new(id: str);
   get id(): str;
   set id(value: str);
   get cache(): bool?;
@@ -47,8 +47,8 @@ interface Settings {
 }
 
 interface Universal {
-  @js(object)
-  new();
+  @js(object = { id = id })
+  new(id: str);
   get extra(): str?;
   set extra(value: str);
   get id(): str;
@@ -114,8 +114,8 @@ hashBytes(data: Uint8Array) throws;
 hashBytes(data: u8[]) throws;
 
 interface Frame {
-  @js(object)
-  new();
+  @js(object = { payload = payload })
+  new(payload: buffer);
   get payload(): buffer;
   set payload(value: buffer);
   get tag(): (buffer | str)?;

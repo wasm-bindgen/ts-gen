@@ -15,8 +15,8 @@ class HTMLAnchorElement extends HTMLElement {}
 class HTMLDivElement extends HTMLElement {}
 
 interface HTMLElementTagNameMap {
-  @js(object)
-  new();
+  @js(object = { a = a, div = div })
+  new(a: HTMLAnchorElement, div: HTMLDivElement);
   get a(): HTMLAnchorElement;
   set a(value: HTMLAnchorElement);
   get div(): HTMLDivElement;
@@ -24,8 +24,8 @@ interface HTMLElementTagNameMap {
 }
 
 interface WebSocketEventMap {
-  @js(object)
-  new();
+  @js(object = { close = close, error = error, message = message })
+  new(close: CloseEvent, error: Event, message: MessageEvent);
   get close(): CloseEvent;
   set close(value: CloseEvent);
   get error(): Event;
@@ -64,8 +64,8 @@ interface Crypto {
 }
 
 interface SearchResponse {
-  @js(object)
-  new();
+  @js(object = { response = response })
+  new(response: str);
   get response(): str;
   set response(value: str);
 }

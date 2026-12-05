@@ -1,4 +1,5 @@
 // `Streaming.Stream`: the literal type `true` widens to `bool`
+// `Headers2`: its required `x-custom-cost` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Board.None`: `Outline & Label` reads as `Outline` alone
 // `Board.Label`: `Label & Circle` reads as `Label` alone
 // `Headers2#get:"x-custom-cost"()`: the result reads `Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
@@ -6,8 +7,8 @@
 ir 1;
 
 interface Upload {
-  @js(object)
-  new();
+  @js(object = { headers = headers, parts = parts, hooks = hooks, extra = extra })
+  new(headers: Record<Str>, parts: arr<UploadParts>, hooks: Object, extra: Object);
   get retry(): UploadRetry?;
   get headers(): Record<Str>;
   set headers(value: Record<Str>);
@@ -20,8 +21,8 @@ interface Upload {
 }
 
 interface Slot<T> {
-  @js(object)
-  new();
+  @js(object = { inner = inner })
+  new(inner: SlotInner<T>);
   get inner(): SlotInner<T>;
   set inner(value: SlotInner<T>);
 }
@@ -43,7 +44,7 @@ interface Search {
 }
 
 interface Streaming {
-  @js(object)
+  @js(object = { stream = true })
   new();
   get stream(): bool;
   @js(name = "stream", args = (true))
@@ -64,22 +65,22 @@ interface Headers2 {
 search(s: Search, t: Streaming, h: PartialHeaders2) throws;
 
 interface Outline {
-  @js(object)
-  new();
+  @js(object = { id = id })
+  new(id: str);
   get id(): str;
   set id(value: str);
 }
 
 interface Circle extends Outline {
-  @js(object)
-  new();
+  @js(object = { id = id, radius = radius })
+  new(id: str, radius: f64);
   get radius(): f64;
   set radius(value: f64);
 }
 
 interface Label {
-  @js(object)
-  new();
+  @js(object = { text = text })
+  new(text: str);
   get text(): str;
   set text(value: str);
 }
@@ -96,29 +97,29 @@ interface Board {
 }
 
 interface ListingItem {
-  @js(object)
-  new();
+  @js(object = { id = id })
+  new(id: str);
   get id(): str;
   set id(value: str);
 }
 
 interface ShapeObject {
-  @js(object)
-  new();
+  @js(object = { radius = radius })
+  new(radius: f64);
   get radius(): f64;
   set radius(value: f64);
 }
 
 interface BorderColor {
-  @js(object)
-  new();
+  @js(object = { color = color })
+  new(color: str);
   get color(): str;
   set color(value: str);
 }
 
 interface BorderTop {
-  @js(object)
-  new();
+  @js(object = { top = top, left = left })
+  new(top: f64, left: f64);
   get top(): f64;
   set top(value: f64);
   get left(): f64;
@@ -144,8 +145,8 @@ interface CollectionOpMap {
 }
 
 interface UploadRetry {
-  @js(object)
-  new();
+  @js(object = { count = count })
+  new(count: f64);
   get count(): f64;
   set count(value: f64);
   get delay(): f64?;
@@ -153,8 +154,8 @@ interface UploadRetry {
 }
 
 interface UploadParts {
-  @js(object)
-  new();
+  @js(object = { name = name, size = size })
+  new(name: str, size: f64);
   get name(): str;
   set name(value: str);
   get size(): f64;
@@ -162,8 +163,8 @@ interface UploadParts {
 }
 
 interface SlotInner<T> {
-  @js(object)
-  new();
+  @js(object = { value = value })
+  new(value: T);
   get value(): T;
   set value(value: T);
   get label(): str?;

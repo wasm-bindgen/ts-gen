@@ -12,8 +12,8 @@ class Point {
 }
 
 interface Box<T> {
-  @js(object)
-  new();
+  @js(object = { value = value })
+  new(value: T);
   get value(): T;
   set value(value: T);
 }
@@ -47,8 +47,8 @@ fields(): Record<str | bool> throws;
 locate() throws PointErr;
 
 interface Flag {
-  @js(object)
-  new();
+  @js(object = { mode = mode })
+  new(mode: "on" | "off");
   get mode(): "on" | "off";
   set mode(value: "on" | "off");
 }
@@ -59,8 +59,8 @@ get corner(): Corner2;
 set corner(value: Corner2);
 
 interface Corner2 {
-  @js(object)
-  new();
+  @js(object = { origin = origin })
+  new(origin: Point);
   get origin(): Point;
 }
 
@@ -122,8 +122,8 @@ type Corner = Point;
 
 module "shapes" {
   interface Square {
-    @js(object)
-    new();
+    @js(object = { side = side })
+    new(side: f64);
     get side(): f64;
     set side(value: f64);
   }

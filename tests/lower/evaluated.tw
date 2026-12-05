@@ -3,8 +3,8 @@ ir 1;
 class A {}
 
 interface D {
-  @js(object)
-  new();
+  @js(object = { a = a })
+  new(a: A);
   get a(): A;
   set a(value: A);
   get b(): A?;
@@ -21,8 +21,8 @@ class C {
 }
 
 interface Options {
-  @js(object)
-  new();
+  @js(object = { name = name, fixed = fixed })
+  new(name: str, fixed: bool);
   get name(): str;
   set name(value: str);
   get size(): f64?;
@@ -34,8 +34,8 @@ omit(x: OmitOptionsFixed) throws;
 pick(y: OmitOptionsFixed, z: Strict) throws;
 
 interface Strict {
-  @js(object)
-  new();
+  @js(object = { name = name, size = size, fixed = fixed })
+  new(name: str, size: f64, fixed: bool);
   get name(): str;
   set name(value: str);
   get size(): f64;
@@ -44,8 +44,8 @@ interface Strict {
 }
 
 interface I {
-  @js(object)
-  new();
+  @js(object = { p = p, inline = inline, q = q })
+  new(p: arr<PartialD>, inline: arr<IInline>, q: A);
   get p(): arr<PartialD>;
   set p(value: arr<PartialD>);
   get inline(): arr<IInline>;
@@ -58,8 +58,8 @@ k(): A throws;
 early(): A throws;
 
 interface Late {
-  @js(object)
-  new();
+  @js(object = { p = p, inline = inline, q = q })
+  new(p: arr<PartialD>, inline: arr<LateInline>, q: A);
   get p(): arr<PartialD>;
   set p(value: arr<PartialD>);
   get inline(): arr<LateInline>;
@@ -69,8 +69,8 @@ interface Late {
 }
 
 interface Box<T> {
-  @js(object)
-  new();
+  @js(object = { p = p, q = q })
+  new(p: arr<BoxP<T>>, q: BoxQ<T>);
   get p(): arr<BoxP<T>>;
   set p(value: arr<BoxP<T>>);
   get q(): BoxQ<T>;
@@ -81,8 +81,8 @@ unbox(): BoxQ2 throws;
 keys(): "p" | "q" throws;
 
 interface Scored {
-  @js(object)
-  new();
+  @js(object = { score = score, label = label })
+  new(score: f64, label: str);
   get score(): f64;
   set score(value: f64);
   get label(): str;
@@ -119,8 +119,8 @@ interface AiObjectDetectionOutputItem {
 }
 
 interface OmitOptionsFixed {
-  @js(object)
-  new();
+  @js(object = { name = name })
+  new(name: str);
   get name(): str;
   set name(value: str);
   get size(): f64?;
@@ -128,36 +128,36 @@ interface OmitOptionsFixed {
 }
 
 interface IInline {
-  @js(object)
-  new();
+  @js(object = { x = x })
+  new(x: str);
   get x(): str;
   set x(value: str);
 }
 
 interface LateInline {
-  @js(object)
-  new();
+  @js(object = { x = x })
+  new(x: str);
   get x(): str;
   set x(value: str);
 }
 
 interface BoxP<T> {
-  @js(object)
-  new();
+  @js(object = { v = v })
+  new(v: T);
   get v(): T;
   set v(value: T);
 }
 
 interface BoxQ<T> {
-  @js(object)
-  new();
+  @js(object = { w = w })
+  new(w: T);
   get w(): T;
   set w(value: T);
 }
 
 interface BoxQ2 {
-  @js(object)
-  new();
+  @js(object = { w = w })
+  new(w: str);
   get w(): str;
   set w(value: str);
 }

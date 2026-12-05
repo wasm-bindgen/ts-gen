@@ -2,8 +2,8 @@
 ir 1;
 
 interface Cloudflare {
-  @js(object)
-  new();
+  @js(object = { version = version })
+  new(version: str);
   get version(): str;
 }
 
@@ -11,8 +11,8 @@ interface Cloudflare {
 get cloudflare(): Cloudflare;
 
 interface URL {
-  @js(object)
-  new();
+  @js(object = { href = href })
+  new(href: str);
   get href(): str;
   set href(value: str);
 }
@@ -23,8 +23,8 @@ get url(): URL;
 set url(value: URL);
 
 interface Make {
-  @js(object)
-  new();
+  @js(object = { made = made })
+  new(made: bool);
   get made(): bool;
 }
 
@@ -37,8 +37,8 @@ set filter(value: Filter2);
 walk(filter: union Filter) throws;
 
 interface Env {
-  @js(object)
-  new();
+  @js(object = { name = name })
+  new(name: str);
   get name(): str;
   set name(value: str);
 }
@@ -49,8 +49,8 @@ get env(): str;
 
 namespace shapes {
   interface Thing {
-    @js(object)
-    new();
+    @js(object = { id = id })
+    new(id: f64);
     get id(): f64;
     set id(value: f64);
   }
@@ -63,8 +63,8 @@ namespace shapes {
 get Thing(): str;
 
 interface Reply {
-  @js(object)
-  new();
+  @js(object = { text = text })
+  new(text: str);
   get text(): str;
 }
 
@@ -72,7 +72,7 @@ interface Reply {
 get tally(): f64;
 
 interface Filter2 {
-  @js(object)
+  @js(object = { SKIP = 1 })
   new();
   get SKIP(): f64;
 }
@@ -88,8 +88,8 @@ export class Tally {
 
 module "remote" {
   interface Item {
-    @js(object)
-    new();
+    @js(object = { id = id })
+    new(id: f64);
     get id(): f64;
     set id(value: f64);
   }

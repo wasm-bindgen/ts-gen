@@ -1,4 +1,6 @@
+// `List`: it has an index signature, so `new()` builds the empty object and requires nothing
 // `Keyed[symbol]`: an index signature keyed by neither string nor number is not lowered
+// `Keyed`: it has an index signature, so `new()` builds the empty object and requires nothing
 ir 1;
 
 interface Env {

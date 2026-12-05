@@ -9,22 +9,22 @@ failAnyway(): never throws;
 rejectLater(): future<never>;
 
 interface A {
-  @js(object)
-  new();
+  @js(object = { a = a })
+  new(a: str);
   get a(): str;
   set a(value: str);
 }
 
 interface B {
-  @js(object)
-  new();
+  @js(object = { b = b })
+  new(b: str);
   get b(): str;
   set b(value: str);
 }
 
 interface Result<T = unit> {
-  @js(object)
-  new();
+  @js(object = { value = value, both = both })
+  new(value: T, both: arr<A>);
   get value(): T;
   set value(value: T);
   get both(): arr<A>;

@@ -1,3 +1,4 @@
+// `Lines`: its required `[Symbol.toStringTag]` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 ir 1;
 
 class Counter {
@@ -23,8 +24,8 @@ class Counter {
 }
 
 interface Options {
-  @js(object)
-  new();
+  @js(object = { name = name })
+  new(name: str);
   get name(): str;
   set name(value: str);
   get retries(): f64?;

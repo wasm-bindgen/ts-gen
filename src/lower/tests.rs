@@ -2336,3 +2336,398 @@ fn a_setter_of_no_value_is_reported_once() {
         assert!(lowered.diagnostics.iter().any(|d| d == m), "{m}");
     }
 }
+
+/// The constructors of `name` in `text`, each as its `@js` line and its
+/// signature.
+fn constructors(text: &str, name: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let head = format!("interface {name}");
+    let start = lines
+        .iter()
+        .position(|l| l.starts_with(&head) && l[head.len()..].starts_with([' ', '<']))
+        .unwrap_or_else(|| panic!("no `{head}` in\n{text}"));
+    let body = lines[start + 1..].iter().take_while(|l| **l != "}");
+    let body: Vec<&str> = body.map(|l| l.trim()).collect();
+    let news = body
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.starts_with("new"));
+    news.map(|(i, l)| format!("{} {l}", body[i - 1])).collect()
+}
+
+#[test]
+fn a_dictionary_is_built_from_the_properties_it_requires() {
+    let text =
+        ir("interface Keep { a: string; b: string | undefined; c?: number; d: string | null }");
+    assert_eq!(
+        constructors(&text, "Keep"),
+        ["@js(object = { a = a, b = b, d = d }) new(a: str, b: str?, d: str!);"]
+    );
+    // Nothing required is the empty object.
+    let text = ir("interface Init { status?: number }");
+    assert_eq!(constructors(&text, "Init"), ["@js(object) new();"]);
+    // A parent's properties come first, one it redeclares where it does.
+    let text = ir("
+interface Base { id: number; note?: string; tag: string }
+interface Mid<T> extends Base { value: T; tag: string }
+interface Leaf extends Mid<string> { note: string }
+interface Alone extends Base {}");
+    assert_eq!(
+        constructors(&text, "Leaf"),
+        [
+            "@js(object = { id = id, value = value, tag = tag, note = note }) \
+          new(id: f64, value: Str, tag: str, note: str);"
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Mid"),
+        ["@js(object = { id = id, value = value, tag = tag }) new(id: f64, value: T, tag: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "Alone"),
+        ["@js(object = { id = id, tag = tag }) new(id: f64, tag: str);"]
+    );
+}
+
+#[test]
+fn a_required_property_of_one_literal_is_a_constant_of_the_fill() {
+    let text =
+        ir(r#"interface Reader { mode: "byob"; size: number; on: true; code: 7; none: null }"#);
+    assert_eq!(
+        constructors(&text, "Reader"),
+        [
+            r#"@js(object = { mode = "byob", size = size, on = true, code = 7, none = null }) new(size: f64);"#
+        ]
+    );
+}
+
+#[test]
+fn a_required_property_holding_no_value_leaves_no_constructor() {
+    let text = ir("interface Sealed { label: string; seal: never }");
+    assert_eq!(constructors(&text, "Sealed"), [""; 0]);
+    // `undefined` alone is the field left out.
+    let text = ir("interface Absent { label: string; gone: undefined }");
+    assert_eq!(
+        constructors(&text, "Absent"),
+        ["@js(object = { label = label }) new(label: str);"]
+    );
+}
+
+#[test]
+fn a_required_union_property_is_a_parameter_as_its_setter_takes_it() {
+    let text = ir("
+interface Address { email: string }
+interface Email { from: string | Address; to: string | string[]; subject: string }
+interface Cost { cost: { per?: number } | { total?: number } | string; at: number }");
+    assert_lines(
+        &text,
+        &[
+            "  set from(value: union str | Address);",
+            "  set cost(value: CostCostPer);",
+            "  set cost(value: CostCostTotal);",
+            "  set cost(value: str);",
+        ],
+    );
+    assert_eq!(
+        constructors(&text, "Email"),
+        ["@js(object = { from = from, to = to, subject = subject }) \
+          new(from: union str | Address, to: union str | arr<str>, subject: str);"]
+    );
+    // A union its setter expands is a constructor per overload.
+    assert_eq!(
+        constructors(&text, "Cost"),
+        [
+            "@js(object = { cost = cost, at = at }) new(cost: CostCostPer, at: f64);",
+            "@js(object = { cost = cost, at = at }) new(cost: CostCostTotal, at: f64);",
+            "@js(object = { cost = cost, at = at }) new(cost: str, at: f64);",
+        ]
+    );
+    // Every combination of overloads is one, as an argument list's is.
+    let cost = "{ per?: number } | { total?: number } | string";
+    let text = ir(&format!(
+        "interface Four {{ a: {cost}; b: {cost}; c: {cost}; d: {cost} }}"
+    ));
+    assert_eq!(constructors(&text, "Four").len(), 81);
+}
+
+#[test]
+fn what_ir_md_leaves_open_of_a_dictionary_is_the_empty_object() {
+    let empty = ["@js(object) new();"];
+    let unsettled = [
+        // A parameter is an identifier.
+        (r#"interface D { "content-type": string }"#, "D"),
+        (
+            "interface D { [Symbol.toPrimitive]: string; n: number }",
+            "D",
+        ),
+        // An index signature reads each property as its value.
+        ("interface D { name: string; [key: string]: unknown }", "D"),
+        // A parent the input doesn't declare as an interface.
+        (
+            r#"type P = { k: "a" } | { k: "b" }; interface D extends P { c: string }"#,
+            "D",
+        ),
+        (
+            "declare class P { a: string; f(): void } interface D extends P { c: string }",
+            "D",
+        ),
+        // A setter writing what the getter doesn't read.
+        ("interface D { bytes: Uint8Array }", "D"),
+        (
+            r#"type Level = "low" | "high"; interface D { level: Level | number }"#,
+            "D",
+        ),
+    ];
+    for (src, name) in unsettled {
+        assert_eq!(constructors(&ir(src), name), empty, "{src}");
+    }
+    let (module, gctx) =
+        crate::parse_source("interface D { name: string; [k: string]: any }", None).unwrap();
+    let lowered = lower(&module, &gctx);
+    assert_eq!(
+        lowered.diagnostics,
+        ["`D`: it has an index signature, so `new()` builds the empty object and requires nothing"]
+    );
+}
+
+#[test]
+fn a_read_only_required_property_is_a_parameter_with_no_setter() {
+    let text = ir(r#"
+interface AlarmInvocationInfo { readonly isRetry: boolean; readonly retryCount: number; readonly scheduledTime: number }
+interface Entry { readonly id: string; name: string; readonly note?: string; readonly kind: "entry"; readonly level: "low" | "high" }
+type Result = { readonly ok: true; readonly value: string } | { readonly ok: false };"#);
+    assert_eq!(
+        constructors(&text, "AlarmInvocationInfo"),
+        ["@js(object = { isRetry = isRetry, retryCount = retryCount, scheduledTime = scheduledTime }) \
+          new(isRetry: bool, retryCount: f64, scheduledTime: f64);"]
+    );
+    // An optional one is left out, as one a setter writes is.
+    assert_eq!(
+        constructors(&text, "Entry"),
+        [
+            r#"@js(object = { id = id, name = name, kind = "entry", level = level }) new(id: str, name: str, level: "low" | "high");"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Result"),
+        [
+            "@js(object = { ok = true, value = value }) new true(value: str);",
+            "@js(object = { ok = false }) new false();",
+        ]
+    );
+    let setters: Vec<&str> = text.lines().filter(|l| l.contains(" set ")).collect();
+    assert_eq!(setters, ["  set name(value: str);"]);
+    // It's written as a setter would write it.
+    let src = "interface D { readonly bytes: Uint8Array }";
+    assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"]);
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(
+        lower(&module, &gctx).diagnostics,
+        ["`D`: its required `bytes` is written as `u8[]`, which isn't its `Uint8Array` or an arm of it, so `new()` builds the empty object and requires nothing"]
+    );
+}
+
+#[test]
+fn a_required_property_of_literals_is_a_parameter_of_their_union() {
+    let text = ir(r#"
+interface AgentMemoryMessage { role: "system" | "user" | "assistant"; content: string; timestamp?: Date }
+interface Scale { by: -1 | 2; unit: string }"#);
+    assert_eq!(
+        constructors(&text, "AgentMemoryMessage"),
+        [
+            r#"@js(object = { role = role, content = content }) new(role: "system" | "user" | "assistant", content: str);"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Scale"),
+        ["@js(object = { by = by, unit = unit }) new(by: -1 | 2, unit: str);"]
+    );
+    // An alias of them is the same shape as the literals written in place.
+    let text = ir(r#"
+type Level = "low" | "high";
+interface Named { level: Level; name: string }
+interface InPlace { level: "low" | "high"; name: string }"#);
+    assert_eq!(
+        constructors(&text, "Named"),
+        ["@js(object = { level = level, name = name }) new(level: Level, name: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "InPlace"),
+        [r#"@js(object = { level = level, name = name }) new(level: "low" | "high", name: str);"#]
+    );
+    // Each of two is a parameter.
+    let text = ir(r#"interface Corner { side: "left" | "right"; edge: "top" | "bottom" }"#);
+    assert_eq!(
+        constructors(&text, "Corner"),
+        [
+            r#"@js(object = { side = side, edge = edge }) new(side: "left" | "right", edge: "top" | "bottom");"#
+        ]
+    );
+    // However many literals, and whatever they'd be named.
+    let digits: Vec<String> = (0..12).map(|i| format!("\"d{i}\"")).collect();
+    let digits = digits.join(" | ");
+    let text = ir(&format!(
+        r#"interface Twelve {{ d: {digits} }} interface Sep {{ sep: "a-b" | "a b" }}"#
+    ));
+    assert_eq!(
+        constructors(&text, "Twelve"),
+        [format!("@js(object = {{ d = d }}) new(d: {digits});")]
+    );
+    assert_eq!(
+        constructors(&text, "Sep"),
+        [r#"@js(object = { sep = sep }) new(sep: "a-b" | "a b");"#]
+    );
+}
+
+#[test]
+fn a_literal_beside_other_values_is_built_as_its_setter_writes_it() {
+    let text = ir(r#"
+interface A { a: string }
+interface B { b: string }
+interface Open { disposition: "inline" | string }
+interface Either { v: A | B | "x" }"#);
+    assert_eq!(
+        constructors(&text, "Open"),
+        [r#"@js(object = { disposition = disposition }) new(disposition: "inline" | Str);"#]
+    );
+    // A literal its setter passes for an overload is that constructor's
+    // constant.
+    assert_eq!(
+        constructors(&text, "Either"),
+        [
+            "@js(object = { v = v }) new(v: A);",
+            "@js(object = { v = v }) new(v: B);",
+            r#"@js(object = { v = "x" }) new();"#,
+        ]
+    );
+    // An overload of some of the arms its getter reads isn't a
+    // parameter the property holds, and two constants alone share a key.
+    let unsettled = [
+        (
+            r#"interface D { mode: true | "x" | "y" }"#,
+            r#"its required `mode` is written as `"x" | "y"`, which isn't its `bool | "x" | "y"` or an arm of it"#,
+        ),
+        (
+            r#"interface D { v: "a" | 1 }"#,
+            "two of its constructors would share a key",
+        ),
+    ];
+    for (src, why) in unsettled {
+        assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"], "{src}");
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        let why = format!("`D`: {why}, so `new()` builds the empty object and requires nothing");
+        let diagnostics = lower(&module, &gctx).diagnostics;
+        assert!(diagnostics.contains(&why), "{diagnostics:?}");
+    }
+}
+
+#[test]
+fn a_discriminated_union_has_a_constructor_per_branch() {
+    let text = ir(r#"
+type Disc = { kind: "a"; id: string } | { kind: "b" };
+type Attachment =
+  | { disposition: "inline"; contentId: string; content: string | ArrayBuffer }
+  | { disposition: "attachment"; contentId?: undefined; content: string | ArrayBuffer };
+type ReadResult<R = any> = { done: false; value: R } | { done: true; value?: undefined };
+type Status = { code: 200; body: string } | { code: 404; reason: string };
+"#);
+    assert_eq!(
+        constructors(&text, "Disc"),
+        [
+            r#"@js(object = { kind = "a", id = id }) new a(id: str);"#,
+            r#"@js(object = { kind = "b" }) new b();"#,
+        ]
+    );
+    // Each takes its own branch's required properties.
+    assert_eq!(
+        constructors(&text, "Attachment"),
+        [
+            r#"@js(object = { disposition = "inline", contentId = contentId, content = content }) new inline(contentId: str, content: union str | ArrayBuffer);"#,
+            r#"@js(object = { disposition = "attachment", content = content }) new attachment(content: union str | ArrayBuffer);"#,
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "ReadResult"),
+        [
+            "@js(object = { done = false, value = value }) new false(value: R);",
+            "@js(object = { done = true }) new true();",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Status"),
+        [
+            r#"@js(object = { code = 200, body = body }) new "200"(body: str);"#,
+            r#"@js(object = { code = 404, reason = reason }) new "404"(reason: str);"#,
+        ]
+    );
+    // Only the discriminant names a constructor: a branch's literals are
+    // its parameter.
+    let text = ir(r#"type Shape = { kind: "a"; level: "low" | "high" } | { kind: "b" };"#);
+    assert_eq!(
+        constructors(&text, "Shape"),
+        [
+            r#"@js(object = { kind = "a", level = level }) new a(level: "low" | "high");"#,
+            r#"@js(object = { kind = "b" }) new b();"#,
+        ]
+    );
+}
+
+#[test]
+fn a_branch_is_built_from_one_arm_of_the_property_it_narrows() {
+    let text = ir(r#"
+type Part = { type: "text"; data: string } | { type: "bytes"; data: ArrayBuffer } | { type: "none"; data: never };
+"#);
+    assert_lines(&text, &["  get data(): str | ArrayBuffer;"]);
+    // A branch that can't be built has no constructor.
+    assert_eq!(
+        constructors(&text, "Part"),
+        [
+            r#"@js(object = { type = "text", data = data }) new text(data: str);"#,
+            r#"@js(object = { type = "bytes", data = data }) new bytes(data: ArrayBuffer);"#,
+        ]
+    );
+}
+
+#[test]
+fn branches_ir_md_leaves_open_are_the_empty_object() {
+    let empty = ["@js(object) new();"];
+    let unsettled = [
+        // Two properties tell the branches apart.
+        r#"type D = { kind: "a"; type: "x" } | { kind: "b"; type: "y" };"#,
+        // Two branches of one literal and one signature, or of one name.
+        r#"type D = { kind: "a"; id: string } | { kind: "a"; id: string; note?: string };"#,
+        r#"type D = { kind: "a-b" } | { kind: "a b" };"#,
+    ];
+    for src in unsettled {
+        assert_eq!(constructors(&ir(src), "D"), empty, "{src}");
+    }
+}
+
+#[test]
+fn a_cancel_makes_a_dictionary_only_where_nothing_is_required() {
+    let lowered = |init: &str| {
+        ir(&format!(
+            "
+declare class AbortSignal {{ static any(signals: AbortSignal[]): AbortSignal; }}
+declare class AbortController {{ constructor(); readonly signal: AbortSignal; abort(): void; }}
+interface Init {{ signal?: AbortSignal; {init} }}
+declare function load(init?: Init): Promise<void>;"
+        ))
+    };
+    // The bridge makes the dictionary an overload leaves out.
+    let text = lowered("method?: string");
+    assert_lines(
+        &text,
+        &[
+            "@js(args = (init? { signal = ctl.signal }), let init = Init.new(), let ctl = AbortController.new(), cancel = ctl.abort)",
+            "load(): future<unit>;",
+        ],
+    );
+    // One with a required property isn't the bridge's to make.
+    for required in ["url: string", r#"mode: "a" | "b""#] {
+        let text = lowered(required);
+        assert_lines(&text, &["load(): future<unit>;"]);
+        assert!(!text.contains("Init.new"), "{text}");
+        assert_eq!(text.matches("cancel = ctl.abort").count(), 1, "{text}");
+    }
+}

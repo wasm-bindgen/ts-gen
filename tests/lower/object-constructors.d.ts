@@ -1,0 +1,134 @@
+// A dictionary's constructors state what it requires (IR.md §7): each
+// required property is a parameter, in declaration order and a parent's
+// first, and an optional one stays a setter. One that holds a single
+// literal is a constant of the fill, and one that holds no value leaves
+// no constructor.
+
+interface Keep {
+  a: string;
+  b: string | undefined;
+  c?: number;
+  d: string | null;
+}
+
+interface Init {
+  status?: number;
+}
+
+interface Base {
+  id: number;
+  note?: string;
+}
+interface Mid<T> extends Base {
+  value: T;
+}
+interface Leaf extends Mid<string> {
+  note: string;
+}
+
+interface Reader {
+  mode: "byob";
+  size: number;
+}
+
+interface Sealed {
+  label: string;
+  seal: never;
+}
+
+// A union is a parameter as the property's setter takes it: `union`, or
+// a constructor per overload.
+interface Address {
+  email: string;
+}
+interface Email {
+  from: string | Address;
+  to: string | string[];
+  subject: string;
+}
+interface Cost {
+  cost: { per?: number } | { total?: number } | string;
+  at: number;
+}
+
+// A required property of literals is a parameter of their union, written
+// in place or named by an alias, however many there are and whatever
+// each would be named.
+interface AgentMemoryMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+  timestamp?: Date;
+}
+interface Scale {
+  by: -1 | 2;
+  unit: Size;
+}
+type Size = "px" | "em";
+interface Digit {
+  digit: "d0" | "d1" | "d2" | "d3" | "d4" | "d5" | "d6" | "d7" | "d8" | "d9";
+}
+interface Corner {
+  side: "left" | "right";
+  edge: "top" | "bottom";
+}
+interface Sep {
+  sep: "a-b" | "a b";
+}
+// A literal beside other values is its setter's: one parameter, or a
+// constant of the overload that passes it.
+interface Disposition {
+  disposition: "inline" | string;
+}
+interface Either {
+  to: Address | Email | "all";
+}
+
+// `readonly` forbids assigning a property, not filling it: a required
+// read-only property is a parameter with a getter and no setter, and an
+// optional one is neither.
+interface AlarmInvocationInfo {
+  readonly isRetry: boolean;
+  readonly retryCount: number;
+  readonly scheduledTime: number;
+}
+interface Entry {
+  readonly id: string;
+  name: string;
+  readonly note?: string;
+}
+
+// A discriminated union is one interface of its branches' properties,
+// with a constructor per branch, named for the literal its discriminant
+// holds. Each takes its own branch's required properties, a property the
+// branch narrows as that arm and its literals as a parameter, and a branch
+// that can't be built has none.
+type Disc = { kind: "a"; id: string } | { kind: "b" };
+type Attachment =
+  | { disposition: "inline"; contentId: string; content: string | ArrayBuffer }
+  | { disposition: "attachment"; contentId?: undefined; content: string | ArrayBuffer };
+type ReadResult<R = any> = { done: false; value: R } | { done: true; value?: undefined };
+type Status = { code: 200; body: string } | { code: 404; reason: string };
+type Part =
+  | { type: "text"; data: string }
+  | { type: "bytes"; data: ArrayBuffer }
+  | { type: "none"; data: never };
+type Shape = { kind: "a"; level: "low" | "high" } | { kind: "b" };
+
+// What IR.md leaves open is the empty object: a property a parameter
+// can't name, an index signature, a setter that writes what the getter
+// doesn't read (a literal the getter widens beside its union), and two
+// properties that tell branches apart.
+interface Header {
+  "content-type": string;
+}
+interface Mixed {
+  mode: true | "x" | "y";
+}
+interface Open {
+  name: string;
+  [key: string]: unknown;
+}
+interface Bytes {
+  bytes: Uint8Array;
+}
+type Tagged = { kind: "a"; type: "x" } | { kind: "b"; type: "y" };

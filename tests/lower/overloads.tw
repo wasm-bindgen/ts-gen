@@ -42,8 +42,8 @@ tupleRest(cb: fn(...arr<Any>), ms: f64?, args: arr<Any>): f64 throws;
 middle(a: str, b: f64?, c: str) throws;
 
 interface Point {
-  @js(object)
-  new();
+  @js(object = { x = x, y = y })
+  new(x: f64, y: f64);
   get x(): f64;
   set x(value: f64);
   get y(): f64;
@@ -83,7 +83,7 @@ interface Store {
 }
 
 interface StoreReader {
-  @js(object)
+  @js(object = { mode = "byob" })
   new();
   get mode(): str;
   @js(name = "mode", args = ("byob"))
@@ -93,21 +93,21 @@ interface StoreReader {
 }
 
 interface StoreOptions {
-  @js(object)
-  new();
+  @js(object = { onlyIf = onlyIf })
+  new(onlyIf: str);
   get onlyIf(): str;
   set onlyIf(value: str);
 }
 
 interface StoreWriteOptions {
-  @js(object)
-  new();
+  @js(object = { ttl = ttl })
+  new(ttl: f64);
   get ttl(): f64;
   set ttl(value: f64);
 }
 
 interface StoreGetReaderOptions {
-  @js(object)
+  @js(object = { mode = "byob" })
   new();
   get mode(): str;
   @js(name = "mode", args = ("byob"))
@@ -115,7 +115,7 @@ interface StoreGetReaderOptions {
 }
 
 interface StoreHow {
-  @js(object)
+  @js(object = { mode = "exclusive" })
   new();
   get mode(): str;
   @js(name = "mode", args = ("exclusive"))

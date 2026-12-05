@@ -1,3 +1,4 @@
+// `Entry`: its required `body` is written as `u8[]`, which isn't its `Uint8Array` or an arm of it, so `new()` builds the empty object and requires nothing
 ir 1;
 with std;
 
@@ -12,8 +13,8 @@ interface Entry {
 }
 
 interface Error {
-  @js(object)
-  new();
+  @js(object = { code = code })
+  new(code: f64);
   get code(): f64;
 }
 
@@ -24,8 +25,8 @@ namespace Intl {
 }
 
 interface FormatSettings {
-  @js(object)
-  new();
+  @js(object = { required = required, nullable = nullable })
+  new(required: union Intl.LocalesArgument?, nullable: union Intl.LocalesArgument?);
   get locales(): Intl.LocalesArgument?;
   set locales(value: union Intl.LocalesArgument);
   get required(): Intl.LocalesArgument?;

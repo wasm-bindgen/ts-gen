@@ -1,5 +1,6 @@
 // Produced by tests/std.rs from TypeScript 7.0.2's lib files and
 // std/annotate.d.ts.
+// `ArrayLike`: it has an index signature, so `new()` builds the empty object and requires nothing
 // `ArrayBuffer.SymbolToStringTag`: the literal type `"ArrayBuffer"` widens to `str`
 // `DataView.New`: `ArrayBufferLike & { BYTES_PER_ELEMENT?: never }` reads as `ArrayBufferLike` alone
 // `DataView.New`: the constructor's own type parameter `TArrayBuffer` reads as `ArrayBuffer`
@@ -716,8 +717,8 @@ class ArrayBuffer {
 }
 
 interface ArrayBufferView {
-  @js(object)
-  new();
+  @js(object = { buffer = buffer, byteLength = byteLength, byteOffset = byteOffset })
+  new(buffer: ArrayBuffer, byteLength: u32, byteOffset: u32);
   /// The ArrayBuffer instance referenced by the array.
   get buffer(): ArrayBuffer;
   /// The length in bytes of the array.
@@ -5397,8 +5398,8 @@ class Set<T> {
 }
 
 interface IteratorYieldResult<TYield> {
-  @js(object)
-  new();
+  @js(object = { value = value })
+  new(value: TYield);
   get done(): bool?;
   @js(name = "done", args = (false))
   set doneFalse();
@@ -5407,8 +5408,8 @@ interface IteratorYieldResult<TYield> {
 }
 
 interface IteratorReturnResult<TReturn> {
-  @js(object)
-  new();
+  @js(object = { done = true, value = value })
+  new(value: TReturn);
   get done(): bool;
   @js(name = "done", args = (true))
   set doneTrue();

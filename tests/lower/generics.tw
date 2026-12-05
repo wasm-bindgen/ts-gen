@@ -1,6 +1,7 @@
 // `View.New`: the constructor's own type parameter `S` reads as `Store`
 // `View.New`: the constructor's own type parameter `T` reads as `Any`
 // `first.T extends Signal[]`: only a class, interface or enum bounds a type parameter, so it is unbounded
+// `AiModelList`: its required `text-model` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Amount`: the literal type ``${number} ${T}`` widens to `str`
 // `--bound Crate.T` names no type parameter, so it is unused
 // `Stepper#next()`: the result reads `Step<T> | Done<R>`, whose arms `Step` and `Done` can't be told apart (an object): each reads as `Step`
@@ -66,8 +67,8 @@ format(): str throws;
 format(locales: union Intl.LocalesArgument): str throws;
 
 interface RoundToOptions<Units in (DateUnit | TimeUnit, "month" | "day")> extends RoundingOptions<Units> {
-  @js(object)
-  new();
+  @js(object = { smallestUnit = smallestUnit })
+  new(smallestUnit: Units);
   get smallestUnit(): Units;
   set smallestUnit(value: Units);
 }
@@ -75,14 +76,14 @@ interface RoundToOptions<Units in (DateUnit | TimeUnit, "month" | "day")> extend
 round(options: RoundToOptions<"month" | "day">) throws;
 
 interface Step<T> {
-  @js(object)
-  new();
+  @js(object = { value = value })
+  new(value: T);
   get value(): T;
 }
 
 interface Done<R> {
-  @js(object)
-  new();
+  @js(object = { result = result })
+  new(result: R);
   get result(): R;
 }
 
@@ -138,8 +139,8 @@ class Bus<M: Record<Signal> = Record<Signal>> {
 class Halt {}
 
 interface SignalMap {
-  @js(object)
-  new();
+  @js(object = { start = start, halt = halt })
+  new(start: Signal, halt: Halt);
   get start(): Signal;
   set start(value: Signal);
   get halt(): Halt;
@@ -169,8 +170,8 @@ interface EventListenerObject<E: Event = Event> {
 }
 
 interface WebSocketEventMap {
-  @js(object)
-  new();
+  @js(object = { message = message, close = close })
+  new(message: MessageEvent, close: CloseEvent);
   get message(): MessageEvent;
   set message(value: MessageEvent);
   get close(): CloseEvent;
@@ -192,8 +193,8 @@ addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventList
 addEventListener<Type in keyof WebSocketEventMap>(type: Type, handler: EventListenerObject<WebSocketEventMap[Type]>) throws;
 
 interface TextModel {
-  @js(object)
-  new();
+  @js(object = { inputs = inputs, postProcessedOutputs = postProcessedOutputs })
+  new(inputs: TextModelInputs, postProcessedOutputs: TextModelPostProcessedOutputs);
   get inputs(): TextModelInputs;
   set inputs(value: TextModelInputs);
   get postProcessedOutputs(): TextModelPostProcessedOutputs;
@@ -201,8 +202,8 @@ interface TextModel {
 }
 
 interface ImageModel {
-  @js(object)
-  new();
+  @js(object = { inputs = inputs, postProcessedOutputs = postProcessedOutputs })
+  new(inputs: ImageModelInputs, postProcessedOutputs: ImageModelPostProcessedOutputs);
   get inputs(): ImageModelInputs;
   set inputs(value: ImageModelInputs);
   get postProcessedOutputs(): ImageModelPostProcessedOutputs;
@@ -219,8 +220,8 @@ interface AiModelList {
 }
 
 interface Sizes {
-  @js(object)
-  new();
+  @js(object = { width = width, label = label })
+  new(width: f64, label: str);
   get width(): f64;
   set width(value: f64);
   get label(): str;
@@ -234,29 +235,29 @@ class Ai {
 }
 
 interface TextModelInputs {
-  @js(object)
-  new();
+  @js(object = { prompt = prompt })
+  new(prompt: str);
   get prompt(): str;
   set prompt(value: str);
 }
 
 interface TextModelPostProcessedOutputs {
-  @js(object)
-  new();
+  @js(object = { text = text })
+  new(text: str);
   get text(): str;
   set text(value: str);
 }
 
 interface ImageModelInputs {
-  @js(object)
-  new();
+  @js(object = { image = image })
+  new(image: arr<f64>);
   get image(): arr<f64>;
   set image(value: arr<f64>);
 }
 
 interface ImageModelPostProcessedOutputs {
-  @js(object)
-  new();
+  @js(object = { label = label })
+  new(label: str);
   get label(): str;
   set label(value: str);
 }

@@ -974,6 +974,41 @@ and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
   read. That reading isn't part of this version (§22): a value read as
   the interface is read whole, each branch's properties optional on it.
 
+The producer writes these from a dictionary's `.d.ts`:
+
+* **A required property of several literals is a parameter of their
+  union**, like any other union: only a discriminated union's
+  discriminant names a constructor. `interface AgentMemoryMessage {
+  role: "system" | "user" | "assistant"; content: string; timestamp?:
+  Date }` is
+
+  ```
+  @js(object = { role = role, content = content })
+  new(role: "system" | "user" | "assistant", content: str);
+  ```
+
+  The literals are the parameter's type however many they are, written
+  in place or named by an alias (`new(level: Level, name: str)`), and in
+  a branch of a discriminated union too: `new a(level: "low" | "high")`.
+* **A required `readonly` property is a parameter with no setter.**
+  `readonly` forbids assigning the property once the object is made, not
+  filling it in the object that makes it. `interface AlarmInvocationInfo
+  { readonly isRetry: boolean; readonly retryCount: number }` is
+
+  ```
+  @js(object = { isRetry = isRetry, retryCount = retryCount })
+  new(isRetry: bool, retryCount: f64);
+  get isRetry(): bool;
+  get retryCount(): f64;
+  ```
+
+  An optional `readonly` property is no parameter and has no setter, so
+  nothing sets it.
+* **A dictionary these rules leave open keeps `@js(object) new()`**, the
+  empty object, and its required properties are setters the language
+  calls. The producer warns, saying which rule (CONVENTIONS.md, IR
+  lowering warnings).
+
 ### Other `@js` entries
 
 * `name = "..."` renames, and only renames.

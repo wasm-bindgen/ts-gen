@@ -1,0 +1,320 @@
+// `Reader.Mode`: the literal type `"byob"` widens to `str`
+// `Sealed.seal: never` holds no value, so it is not lowered
+// `Header`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing
+// `Mixed.Mode`: the literal type `true` widens to `bool`
+// `Mixed`: its required `mode` is written as `"x" | "y"`, which isn't its `bool | "x" | "y"` or an arm of it, so `new()` builds the empty object and requires nothing
+// `Open`: it has an index signature, so `new()` builds the empty object and requires nothing
+// `Bytes`: its required `bytes` is written as `u8[]`, which isn't its `Uint8Array` or an arm of it, so `new()` builds the empty object and requires nothing
+// `Tagged`: more than one property tells its branches apart, so `new()` builds the empty object and requires nothing
+// `Cost#get:cost()`: the result reads `CostCostPer | CostCostTotal | str`, whose arms `CostCostPer` and `CostCostTotal` can't be told apart (an object): each reads as `CostCostPer`
+// `Either#get:to()`: the result reads `Address | Email | "all"`, whose arms `Address` and `Email` can't be told apart (an object): each reads as `Address`
+ir 1;
+
+interface Keep {
+  @js(object = { a = a, b = b, d = d })
+  new(a: str, b: str?, d: str!);
+  get a(): str;
+  set a(value: str);
+  get b(): str?;
+  set b(value: str);
+  get c(): f64?;
+  set c(value: f64);
+  get d(): str!;
+  set d(value: str!);
+}
+
+interface Init {
+  @js(object)
+  new();
+  get status(): f64?;
+  set status(value: f64);
+}
+
+interface Base {
+  @js(object = { id = id })
+  new(id: f64);
+  get id(): f64;
+  set id(value: f64);
+  get note(): str?;
+  set note(value: str);
+}
+
+interface Mid<T> extends Base {
+  @js(object = { id = id, value = value })
+  new(id: f64, value: T);
+  get value(): T;
+  set value(value: T);
+}
+
+interface Leaf extends Mid<Str> {
+  @js(object = { id = id, value = value, note = note })
+  new(id: f64, value: Str, note: str);
+  get note(): str;
+  set note(value: str);
+}
+
+interface Reader {
+  @js(object = { mode = "byob", size = size })
+  new(size: f64);
+  get mode(): str;
+  @js(name = "mode", args = ("byob"))
+  set modeByob();
+  get size(): f64;
+  set size(value: f64);
+}
+
+interface Sealed {
+  get label(): str;
+  set label(value: str);
+}
+
+interface Address {
+  @js(object = { email = email })
+  new(email: str);
+  get email(): str;
+  set email(value: str);
+}
+
+interface Email {
+  @js(object = { from = from, to = to, subject = subject })
+  new(from: union str | Address, to: union str | arr<str>, subject: str);
+  get from(): str | Address;
+  set from(value: union str | Address);
+  get to(): str | arr<str>;
+  set to(value: union str | arr<str>);
+  get subject(): str;
+  set subject(value: str);
+}
+
+interface Cost {
+  @js(object = { cost = cost, at = at })
+  new(cost: CostCostPer, at: f64);
+  @js(object = { cost = cost, at = at })
+  new(cost: CostCostTotal, at: f64);
+  @js(object = { cost = cost, at = at })
+  new(cost: str, at: f64);
+  get cost(): CostCostPer | CostCostTotal | str;
+  set cost(value: CostCostPer);
+  set cost(value: CostCostTotal);
+  set cost(value: str);
+  get at(): f64;
+  set at(value: f64);
+}
+
+interface AgentMemoryMessage {
+  @js(object = { role = role, content = content })
+  new(role: "system" | "user" | "assistant", content: str);
+  get role(): "system" | "user" | "assistant";
+  set role(value: "system" | "user" | "assistant");
+  get content(): str;
+  set content(value: str);
+  get timestamp(): Date?;
+  set timestamp(value: Date);
+}
+
+interface Scale {
+  @js(object = { by = by, unit = unit })
+  new(by: -1 | 2, unit: Size);
+  get by(): -1 | 2;
+  set by(value: -1 | 2);
+  get unit(): Size;
+  set unit(value: Size);
+}
+
+type Size = "px" | "em";
+
+interface Digit {
+  @js(object = { digit = digit })
+  new(digit: "d0" | "d1" | "d2" | "d3" | "d4" | "d5" | "d6" | "d7" | "d8" | "d9");
+  get digit(): "d0" | "d1" | "d2" | "d3" | "d4" | "d5" | "d6" | "d7" | "d8" | "d9";
+  set digit(value: "d0" | "d1" | "d2" | "d3" | "d4" | "d5" | "d6" | "d7" | "d8" | "d9");
+}
+
+interface Corner {
+  @js(object = { side = side, edge = edge })
+  new(side: "left" | "right", edge: "top" | "bottom");
+  get side(): "left" | "right";
+  set side(value: "left" | "right");
+  get edge(): "top" | "bottom";
+  set edge(value: "top" | "bottom");
+}
+
+interface Sep {
+  @js(object = { sep = sep })
+  new(sep: "a-b" | "a b");
+  get sep(): "a-b" | "a b";
+  set sep(value: "a-b" | "a b");
+}
+
+interface Disposition {
+  @js(object = { disposition = disposition })
+  new(disposition: "inline" | Str);
+  get disposition(): "inline" | Str;
+  set disposition(value: "inline" | Str);
+}
+
+interface Either {
+  @js(object = { to = to })
+  new(to: Address);
+  @js(object = { to = to })
+  new(to: Email);
+  @js(object = { to = "all" })
+  new();
+  get to(): Address | Email | "all";
+  set to(value: Address);
+  @js(name = "to")
+  set toWithEmail(value: Email);
+  @js(name = "to", args = ("all"))
+  set toAll();
+}
+
+interface AlarmInvocationInfo {
+  @js(object = { isRetry = isRetry, retryCount = retryCount, scheduledTime = scheduledTime })
+  new(isRetry: bool, retryCount: f64, scheduledTime: f64);
+  get isRetry(): bool;
+  get retryCount(): f64;
+  get scheduledTime(): f64;
+}
+
+interface Entry {
+  @js(object = { id = id, name = name })
+  new(id: str, name: str);
+  get id(): str;
+  get name(): str;
+  set name(value: str);
+  get note(): str?;
+}
+
+interface Disc {
+  @js(object = { kind = "a", id = id })
+  new a(id: str);
+  @js(object = { kind = "b" })
+  new b();
+  get kind(): "a" | "b";
+  set kind(value: "a" | "b");
+  get id(): str?;
+  set id(value: str);
+}
+
+interface Attachment {
+  @js(object = { disposition = "inline", contentId = contentId, content = content })
+  new inline(contentId: str, content: union str | ArrayBuffer);
+  @js(object = { disposition = "attachment", content = content })
+  new attachment(content: union str | ArrayBuffer);
+  get disposition(): "inline" | "attachment";
+  set disposition(value: "inline" | "attachment");
+  get contentId(): str?;
+  set contentId(value: str);
+  get content(): str | ArrayBuffer;
+  set content(value: union str | ArrayBuffer);
+}
+
+interface ReadResult<R = Any> {
+  @js(object = { done = false, value = value })
+  new false(value: R);
+  @js(object = { done = true })
+  new true();
+  get done(): bool;
+  set done(value: bool);
+  get value(): R?;
+  set value(value: R);
+}
+
+interface Status {
+  @js(object = { code = 200, body = body })
+  new "200"(body: str);
+  @js(object = { code = 404, reason = reason })
+  new "404"(reason: str);
+  get code(): 200 | 404;
+  set code(value: 200 | 404);
+  get body(): str?;
+  set body(value: str);
+  get reason(): str?;
+  set reason(value: str);
+}
+
+interface Part {
+  @js(object = { type = "text", data = data })
+  new text(data: str);
+  @js(object = { type = "bytes", data = data })
+  new bytes(data: ArrayBuffer);
+  get type(): "text" | "bytes" | "none";
+  set type(value: "text" | "bytes" | "none");
+  get data(): str | ArrayBuffer;
+  set data(value: union str | ArrayBuffer);
+}
+
+interface Shape {
+  @js(object = { kind = "a", level = level })
+  new a(level: "low" | "high");
+  @js(object = { kind = "b" })
+  new b();
+  get kind(): "a" | "b";
+  set kind(value: "a" | "b");
+  get level(): ("low" | "high")?;
+  set level(value: "low" | "high");
+}
+
+interface Header {
+  @js(object)
+  new();
+  get "content-type"(): str;
+  set "content-type"(value: str);
+}
+
+interface Mixed {
+  @js(object)
+  new();
+  get mode(): bool | "x" | "y";
+  set mode(value: "x" | "y");
+  @js(name = "mode", args = (true))
+  set modeTrue();
+}
+
+interface Open {
+  @js(object)
+  new();
+  get name(): str;
+  set name(value: str);
+  @js(index)
+  at(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+}
+
+interface Bytes {
+  @js(object)
+  new();
+  get bytes(): Uint8Array;
+  set bytes(value: Uint8Array);
+  set bytes(value: u8[]);
+}
+
+interface Tagged {
+  @js(object)
+  new();
+  get kind(): "a" | "b";
+  set kind(value: "a" | "b");
+  get type(): "x" | "y";
+  set type(value: "x" | "y");
+}
+
+interface CostCostPer {
+  @js(object)
+  new();
+  get per(): f64?;
+  set per(value: f64);
+}
+
+interface CostCostTotal {
+  @js(object)
+  new();
+  get total(): f64?;
+  set total(value: f64);
+}
+
+class Date {}
+
+class ArrayBuffer {}
+
+class Uint8Array {}

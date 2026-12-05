@@ -22,9 +22,9 @@ use super::types::{
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
 use crate::ir::{
-    ClassDecl, DiscriminatedUnionDecl, FunctionDecl, InterfaceClassification, InterfaceDecl,
-    Member, NumericEnumDecl, Param, SharedMemory, SliceModeHint, StringEnumDecl, Throws, TypeKind,
-    TypeParam, TypeRef, VariableDecl,
+    ClassDecl, DiscriminatedUnionDecl, FunctionDecl, GetterMember, InterfaceClassification,
+    InterfaceDecl, Member, NumericEnumDecl, Param, SetterMember, SharedMemory, SliceModeHint,
+    StringEnumDecl, Throws, TypeKind, TypeParam, TypeRef, VariableDecl,
 };
 use crate::parse::scope::ScopeId;
 
@@ -276,14 +276,15 @@ impl Lowerer<'_> {
             .filter_map(|h| self.parent(&h.type_ref, &cx.at(h.scope)))
             .collect();
         let mut out = Vec::new();
-        if self.is_dictionary(id, 0) {
-            out.push(Overload::plain(object_ctor()));
-        }
         for m in &i.members {
             self.member(m, &cx, &mut out);
         }
         for m in self.symbol_members(id, &i.js_name) {
             self.member(&m, &cx, &mut out);
+        }
+        if self.is_dictionary(id, 0) {
+            let built = self.properties(id, &cx, 0).map(|fields| vec![fields]);
+            out.splice(0..0, self.object_ctors(built, None, &cx));
         }
         symbol_keys(&mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
@@ -339,10 +340,19 @@ impl Lowerer<'_> {
         );
         let mut cx = Tcx::owned(d.body_scope, &place, &d.js_name, &ir);
         cx.this = self.this_type(id, &tparams, &place);
-        let mut out = vec![Overload::plain(object_ctor())];
+        let mut out = Vec::new();
         for m in &d.members {
             self.member(m, &cx, &mut out);
         }
+        let by = match d.discriminators.as_slice() {
+            [by] => Ok(by.as_str()),
+            _ => Err("more than one property tells its branches apart".to_string()),
+        };
+        let branches = by.clone().map(|_| {
+            let branches = d.branches.iter();
+            branches.map(|b| fields(b, &d.members, &cx)).collect()
+        });
+        out.splice(0..0, self.object_ctors(branches, by.ok(), &cx));
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let out = out.into_iter().map(|o| o.member).collect();
         abi::Class {
@@ -1594,7 +1604,10 @@ impl Lowerer<'_> {
         let controller = path(self, "AbortController")?;
         let signal = path(self, "AbortSignal")?;
         let (index, param, ty, id) = self.signal_param(sig, cx)?;
-        let dictionary = match (self.is_dictionary(id, 0), self.ty(&ty, cx)) {
+        // The bridge makes the empty object: a dictionary requiring nothing.
+        let required = self.properties(id, cx, 0);
+        let empty = required.map_or(true, |fields| fields.iter().all(|f| f.get.optional));
+        let dictionary = match (self.is_dictionary(id, 0) && empty, self.ty(&ty, cx)) {
             (true, abi::Type::Named(r)) => Some(r.path),
             _ => None,
         };
@@ -2447,23 +2460,285 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
     ]
 }
 
-/// `@js(object) new();` for a dictionary.
-fn object_ctor() -> abi::Member {
-    abi::Member {
-        meta: abi::Meta {
-            attrs: abi::Attrs {
-                js: vec![abi::JsEntry::Object(abi::Expr::object(Vec::new()))],
-                ..Default::default()
-            },
-            ..Default::default()
-        },
-        export: false,
-        is_static: false,
-        kind: abi::MemberKind::New(None),
-        tparams: Vec::new(),
-        params: Vec::new(),
-        result: abi::Type::Unit,
-        throws: None,
+/// A property an object is built with.
+struct Field<'m> {
+    /// As the object's declaration has it: a branch's own, of a
+    /// discriminated union.
+    get: &'m GetterMember,
+    set: Option<&'m SetterMember>,
+    /// As the interface reads it.
+    read: &'m GetterMember,
+    /// The declaration its types are read in, at the place of the
+    /// interface that is built.
+    cx: Tcx,
+}
+
+/// The properties `members` declare, read in `cx` as `read` has them.
+fn fields<'m>(members: &'m [Member], read: &'m [Member], cx: &Tcx) -> Vec<Field<'m>> {
+    let getter = |members: &'m [Member], js: &str| {
+        members.iter().find_map(|m| match m {
+            Member::Getter(g) if g.js_name == js => Some(g),
+            _ => None,
+        })
+    };
+    let field = |m: &'m Member| {
+        let Member::Getter(get) = m else { return None };
+        let set = members.iter().find_map(|m| match m {
+            Member::Setter(s) if s.js_name == get.js_name => Some(s),
+            _ => None,
+        });
+        let read = getter(read, &get.js_name)?;
+        let cx = cx.clone();
+        Some(Field { get, set, read, cx })
+    };
+    members.iter().filter_map(field).collect()
+}
+
+/// Whether a property read as `p` holds a `v` (IR.md §7): `p` itself, `p`
+/// less its empties, or one arm of its union.
+fn holds(p: &abi::Type, v: &abi::Type) -> bool {
+    let (p, pu, pn) = split_empties(p.clone());
+    let (v, vu, vn) = split_empties(v.clone());
+    let arm = matches!(&p, abi::Type::Union(arms) if arms.contains(&v));
+    (pu || !vu) && (pn || !vn) && (p == v || p == abi::Type::Any || arm)
+}
+
+/// Whether a property read as `p` holds the constant `v`.
+fn holds_literal(p: &abi::Type, v: &abi::Literal) -> bool {
+    use abi::{Literal as L, Scalar, Type as T};
+    let (p, _, null) = split_empties(p.clone());
+    let arm = |a: &T| match (a, v) {
+        (T::Any, _) => true,
+        (T::Lit(l), _) => l == v,
+        (T::Str | T::StrBox, L::Str(_)) => true,
+        (T::Scalar(s) | T::ScalarBox(s), L::Bool(_)) => *s == Scalar::Bool,
+        (T::Scalar(s) | T::ScalarBox(s), L::Int(_)) => *s != Scalar::Bool,
+        _ => false,
+    };
+    match (&p, v) {
+        (_, L::Null) => null,
+        (T::Union(arms), _) => arms.iter().any(arm),
+        _ => arm(&p),
+    }
+}
+
+impl<'a> Lowerer<'a> {
+    /// The properties of the dictionary `id`, a parent's before its own
+    /// and a redeclared one where it's redeclared. An error says what
+    /// keeps them from being listed.
+    fn properties(&mut self, id: TypeId, cx: &Tcx, depth: usize) -> Result<Vec<Field<'a>>, String> {
+        let gctx = self.gctx;
+        let TypeKind::Interface(i) = &gctx.get_type(id).kind else {
+            return Ok(Vec::new());
+        };
+        let plain = |m: &Member| matches!(m, Member::Getter(_) | Member::Setter(_));
+        if depth > 16 || (depth > 0 && !i.members.iter().all(plain)) {
+            return Err(format!("its parent `{}` isn't a dictionary", i.js_name));
+        }
+        // An index signature reads every property as its value (IR.md §13).
+        if i.members
+            .iter()
+            .any(|m| matches!(m, Member::IndexSignature(_)))
+        {
+            return Err("it has an index signature".into());
+        }
+        let keyed = self.symbol_members(id, &i.js_name);
+        let keyed = keyed.iter().find_map(|m| match m {
+            Member::Getter(g) if !g.optional => Some(&g.js_name),
+            _ => None,
+        });
+        if let Some(js) = keyed {
+            return Err(format!("its required `{js}` isn't named by an identifier"));
+        }
+        let mut out: Vec<Field<'a>> = Vec::new();
+        for h in &i.extends {
+            let hcx = cx.at(h.scope);
+            let parent = match &h.type_ref {
+                TypeRef::Reference { segments, .. } => self.resolve_id(segments, &hcx),
+                _ => None,
+            };
+            let parent = parent.zip(self.parent(&h.type_ref, &hcx));
+            let parent = parent.and_then(|(pid, r)| match &gctx.get_type(pid).kind {
+                TypeKind::Interface(p) => Some((pid, p, r)),
+                _ => None,
+            });
+            let Some((pid, p, r)) = parent else {
+                let parent = h.type_ref.format_ts();
+                return Err(format!(
+                    "its parent `{parent}` isn't an interface of the input"
+                ));
+            };
+            // The parent's type parameters are the arguments it's extended at.
+            let kept = p
+                .type_params
+                .iter()
+                .filter(|t| !self.dropped(t, p.body_scope));
+            let kept: Vec<&TypeParam> = kept.collect();
+            if kept.len() != r.args.len() {
+                return Err(format!(
+                    "its parent `{}` leaves a type argument out",
+                    p.js_name
+                ));
+            }
+            let mut subst = (*cx.subst).clone();
+            subst.extend(kept.iter().map(|t| t.name.clone()).zip(r.args));
+            let pcx = Tcx {
+                scope: p.body_scope,
+                owner: Some(p.js_name.clone()),
+                subst: std::rc::Rc::new(subst),
+                ..cx.clone()
+            };
+            for f in self.properties(pid, &pcx, depth + 1)? {
+                out.retain(|o| o.get.js_name != f.get.js_name);
+                out.push(f);
+            }
+        }
+        for f in fields(&i.members, &i.members, cx) {
+            out.retain(|o| o.get.js_name != f.get.js_name);
+            out.push(f);
+        }
+        Ok(out)
+    }
+
+    /// The object constructors of a dictionary (IR.md §7): one set of
+    /// properties per branch, a discriminated union's named for the literal
+    /// its `discriminant` holds. Where the properties can't be listed, or
+    /// IR.md leaves what they state open, it's the empty object's alone.
+    fn object_ctors(
+        &mut self,
+        branches: Result<Vec<Vec<Field<'_>>>, String>,
+        discriminant: Option<&str>,
+        cx: &Tcx,
+    ) -> Vec<Overload> {
+        let stated = branches.and_then(|branches| {
+            let mut out = Vec::new();
+            for fields in &branches {
+                out.extend(self.builds(fields, discriminant)?);
+            }
+            let keys: Vec<String> = out.iter().map(|o| local_key(&o.member)).collect();
+            match keys.iter().enumerate().all(|(i, k)| !keys[..i].contains(k)) {
+                true => Ok(out),
+                false => Err("two of its constructors would share a key".into()),
+            }
+        });
+        stated.unwrap_or_else(|why| {
+            self.warn(format!(
+                "{}: {why}, so `new()` builds the empty object and requires nothing",
+                cx.location()
+            ));
+            self.builds(&[], None).unwrap_or_default()
+        })
+    }
+
+    /// The constructors that build an object of `fields`: each required
+    /// one is a parameter as its setter takes it, and a constant where it
+    /// holds one literal, which names the constructor where it's the
+    /// `discriminant`. None where one holds no value.
+    fn builds(
+        &mut self,
+        fields: &[Field<'_>],
+        discriminant: Option<&str>,
+    ) -> Result<Vec<Overload>, String> {
+        let strict = self.opts.strict_nullable;
+        // Each required property's arms, and whether they're `union`.
+        let mut choices: Vec<(&str, Vec<Arm>, bool)> = Vec::new();
+        for f in fields.iter().filter(|f| !f.get.optional) {
+            let js = f.get.js_name.as_str();
+            let (ty, scope) = match f.set {
+                Some(s) => (&s.type_ref, s.scope),
+                None => (&f.get.type_ref, f.get.scope),
+            };
+            let cx = f.cx.at(scope).anchored(js).set();
+            let mut raw = Vec::new();
+            self.arm_leaves(ty, &cx, &mut raw);
+            if raw.is_empty() {
+                return Ok(Vec::new());
+            }
+            let (mut arms, union) = self.arms(ty, &cx);
+            let undefined = arms.contains(&Arm::Undefined);
+            arms.retain(|a| *a != Arm::Undefined);
+            if arms.is_empty() {
+                continue;
+            }
+            let keyword = ["undefined", "null", "true", "false"].contains(&js);
+            if !ts_gen_abi::text::is_ident(js) || keyword {
+                return Err(format!("its required `{js}` isn't named by an identifier"));
+            }
+            // An absent one rides on the first value arm, as an argument's.
+            if let (true, Some(Arm::Value(t))) = (
+                undefined,
+                arms.iter_mut().find(|a| matches!(a, Arm::Value(_))),
+            ) {
+                *t = with_empties(std::mem::replace(t, abi::Type::Unit), false, true, strict);
+            }
+            let rcx = f.cx.at(f.read.scope).anchored(js);
+            let (read, js_null) = self.result(&f.read.type_ref, &rcx, f.read.optional);
+            let read = if js_null { with_null(read) } else { read };
+            // An arm naming a union is read as that union's arms.
+            let whole = split_empties(read.clone()).0;
+            let held = |a: &Arm| match a {
+                Arm::Value(t) => {
+                    let arm = split_empties(t.clone()).0;
+                    holds(&read, t) && (arm == whole || !self.is_enum(&arm, &rcx.place))
+                }
+                Arm::Const(l) => holds_literal(&read, l),
+                Arm::Undefined => true,
+            };
+            if let Some(a) = arms.iter().find(|a| !held(a)) {
+                let written = match a {
+                    Arm::Value(t) => print_type(t),
+                    Arm::Const(l) => print_type(&abi::Type::Lit(l.clone())),
+                    Arm::Undefined => String::new(),
+                };
+                return Err(format!(
+                    "its required `{js}` is written as `{written}`, which isn't its `{}` or an arm of it",
+                    print_type(&read)
+                ));
+            }
+            choices.push((js, arms, union));
+        }
+        let mut out = Vec::new();
+        let combos: Vec<Vec<Arm>> = choices.iter().map(|c| c.1.clone()).collect();
+        for combo in product(&combos) {
+            let mut v = Variant {
+                params: Vec::new(),
+                args: Vec::new(),
+                shaped: false,
+                slots: Vec::new(),
+                lets: Vec::new(),
+            };
+            let mut fill = Vec::new();
+            for ((js, _, union), arm) in choices.iter().zip(combo) {
+                let value = match arm {
+                    Arm::Value(t) => {
+                        v.push_param(js, t, None);
+                        v.params.last_mut().unwrap().union = *union;
+                        abi::Expr::name(*js)
+                    }
+                    Arm::Const(value) => {
+                        if discriminant == Some(*js) {
+                            let name = js.to_string();
+                            let value = value.clone();
+                            v.slots.push(Slot::Const { name, value });
+                        }
+                        abi::Expr::Lit(value)
+                    }
+                    Arm::Undefined => continue,
+                };
+                fill.push((js.to_string(), value));
+            }
+            let named = v.slots.iter().any(|s| matches!(s, Slot::Const { .. }));
+            let unit = abi::Type::Unit;
+            let mut o = build(&Form::Ctor, false, v, Vec::new(), unit, false, None, None);
+            let object = abi::JsEntry::Object(abi::Expr::object(fill));
+            o.member.meta.attrs.js.push(object);
+            out.push(o);
+            if named {
+                let last = out.len() - 1;
+                rename_group(&mut out, &[last]);
+            }
+        }
+        Ok(out)
     }
 }
 

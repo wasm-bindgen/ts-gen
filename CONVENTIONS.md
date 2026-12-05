@@ -6278,6 +6278,25 @@ lists them for workers-types. The kinds are:
   warning (`the IR declares no such member; skipped`, or `no binding
   for` the type it couldn't state). An overload set of which only some
   were dropped binds the rest.
+* **Requiring nothing**
+  * A dictionary whose constructors IR.md §7 leaves open keeps
+    `@js(object) new()`, the empty object, and each required property
+    stays a setter. The warning names the dictionary and the reason:
+    * a required property no parameter can name (`"content-type"`,
+      `[Symbol.iterator]`);
+    * a required property whose setter writes what its getter doesn't
+      read: a typed array written as `u8[]`, an arm that is an alias of
+      literals, or some of the arms of a union that holds a literal its
+      getter widens (`mode: true | "x" | "y"` reads `bool | "x" | "y"`
+      and is written as `"x" | "y"`, or as `true`);
+    * an index signature beside the properties;
+    * a parent that isn't a dictionary interface of the input (a class, a
+      lib type, a union alias), or one given fewer type arguments than
+      it takes;
+    * a discriminated union with two discriminants, or two constructors
+      that would share a key: branches of `kind: "a-b"` and `kind: "a b"`,
+      both `new aB()`, or a property of literals no one type holds (`v:
+      "a" | 1`), each a constant of its own `new()`.
 * **Renamed**
   * Overloads whose keys collide, and a parameter repeating an earlier
     one's name.

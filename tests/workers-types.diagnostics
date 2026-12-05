@@ -84,6 +84,7 @@ ir: `ServiceWorkerGlobalScope.IdentityTransformStream`: `typeof query` has no IR
 ir: `ServiceWorkerGlobalScope.HTMLRewriter`: `typeof query` has no IR type and reads as `Any`
 ir: `ExecutionContext.Exports`: `mapped type` has no IR type and reads as `Any`
 ir: `DurableObjectStub.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
+ir: `DurableObjectStub`: its parent `Fetcher` isn't a dictionary, so `new()` builds the empty object and requires nothing
 ir: `DurableObjectNamespace.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `DurableObjectClass._T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `DurableObjectState.Exports`: `mapped type` has no IR type and reads as `Any`
@@ -99,6 +100,8 @@ ir: `SqlStorageCursor.raw.U extends SqlStorageValue[]`: only a class, interface 
 ir: `LoopbackServiceStub.T extends Rpc.WorkerEntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `LoopbackDurableObjectClass.T extends Rpc.DurableObjectBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `WorkerStub.getEntrypoint.T extends Rpc.WorkerEntrypointBranded | undefined`: only a class, interface or enum bounds a type parameter, so it is unbounded
+ir: `AiSearchChatCompletionsRequest`: it has an index signature, so `new()` builds the empty object and requires nothing
+ir: `AiSearchInstance`: it has an index signature, so `new()` builds the empty object and requires nothing
 ir: `AiTextGenerationToolOutput.Type`: the literal type `"function"` widens to `str`
 ir: `AiTextGenerationOutput.ToolCalls`: `AiTextGenerationToolLegacyOutput & AiTextGenerationToolOutput` reads as `AiTextGenerationToolLegacyOutput` alone
 ir: `ResponsesOutput.Object`: the literal type `"response"` widens to `str`
@@ -146,15 +149,21 @@ ir: `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response.Object`: the literal 
 ir: `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response.Object`: the literal type `"chat.completion"` widens to `str`
 ir: `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response.Object`: the literal type `"text_completion"` widens to `str`
 ir: `Ai_Cf_Deepgram_Flux_Input.Encoding`: the literal type `"linear16"` widens to `str`
+ir: `AiModels`: its required `@cf/huggingface/distilbert-sst-2-int8` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 ir: `InputOptions`: `indexed access type` has no IR type and reads as `Any`
 ir: `Ai.run.InputOptions extends indexed access type`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `Ai.Run`: `conditional type` has no IR type and reads as `Any`
+ir: `AIGatewayHeaders`: it has an index signature, so `new()` builds the empty object and requires nothing
+ir: `AIGatewayUniversalRequest`: its required `provider` is written as `AIGatewayProviders`, which isn't its `AIGatewayProviders | str` or an arm of it, so `new()` builds the empty object and requires nothing
 ir: `AutoRagAiSearchRequestStreaming.Stream`: the literal type `true` widens to `bool`
 ir: `AutoRagSearchResponse.Object`: the literal type `"vector_store.search_results.page"` widens to `str`
 ir: `BasicImageTransformations.Segment`: the literal type `"foreground"` widens to `str`
+ir: `RequestInitCfProperties`: its parent `Record<string, unknown>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 ir: `RequestInitCfPropertiesImageDraw.Repeat`: the literal type `true` widens to `bool`
 ir: `RequestInitCfPropertiesImage.OriginAuth`: the literal type `"share-publicly"` widens to `str`
 ir: `RequestInitCfPropertiesImage.Compression`: the literal type `"fast"` widens to `str`
+ir: `IncomingRequestCfProperties`: its parent `Record<string, unknown>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
+ir: `IncomingRequestCfPropertiesBase`: its parent `Record<string, unknown>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 ir: `IncomingRequestCfPropertiesBotManagementEnterprise.BotManagement`: `IncomingRequestCfPropertiesBotManagementBase & IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement` reads as `IncomingRequestCfPropertiesBotManagementBase` alone
 ir: `IncomingRequestCfPropertiesGeographicInformation.IsEUCountry`: the literal type `"1"` widens to `str`
 ir: `IncomingRequestCfPropertiesTLSClientAuth.CertPresented`: the literal type `"1"` widens to `str`
@@ -184,6 +193,7 @@ ir: `ImageTransform.Segment`: the literal type `"foreground"` widens to `str`
 ir: `ImageInputOptions.Encoding`: the literal type `"base64"` widens to `str`
 ir: `ImageUploadOptions.Encoding`: the literal type `"base64"` widens to `str`
 ir: `ImageTransformationOutputOptions.Encoding`: the literal type `"base64"` widens to `str`
+ir: `PubSubMessage`: its required `payload` is written as `u8[]`, which isn't its `str | Uint8Array` or an arm of it, so `new()` builds the empty object and requires nothing
 ir: `RPCSTUBBRAND`: the literal type `"__RPC_STUB_BRAND"` widens to `str`
 ir: `RPCTARGETBRAND`: the literal type `"__RPC_TARGET_BRAND"` widens to `str`
 ir: `WORKERENTRYPOINTBRAND`: the literal type `"__WORKER_ENTRYPOINT_BRAND"` widens to `str`
@@ -235,6 +245,7 @@ ir: `StreamDiagnostic.Type`: the literal type `"streamDiagnostic"` widens to `st
 ir: `Return.Type`: the literal type `"return"` widens to `str`
 ir: `Attributes.Type`: the literal type `"attributes"` widens to `str`
 ir: `TailEvent.Event extends EventType`: only a class, interface or enum bounds a type parameter, so it is unbounded
+ir: `VectorizeVector`: its required `values` is written as `VectorFloatArray`, which isn't its `VectorFloatArray | arr<f64>` or an arm of it, so `new()` builds the empty object and requires nothing
 ir: `PartialKvNamespaceGetOptionsUndefined.type: undefined` holds no value, so it is not lowered
 ir: `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Chat_Completion_ResponseChoicesMessageToolCalls.Type`: the literal type `"function"` widens to `str`
 ir: `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_ResponseChoicesMessageToolCalls.Type`: the literal type `"function"` widens to `str`

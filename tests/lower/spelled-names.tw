@@ -3,8 +3,8 @@ ir 1;
 class A {}
 
 interface D {
-  @js(object)
-  new();
+  @js(object = { a = a })
+  new(a: A);
   get a(): A;
   set a(value: A);
   get b(): A?;
@@ -30,8 +30,8 @@ namespace N {
   }
 
   interface PromiseValueStringAtNumber {
-    @js(object)
-    new();
+    @js(object = { value = value })
+    new(value: str);
     get value(): str;
     set value(value: str);
     get at(): f64?;
@@ -49,8 +49,8 @@ interface PartialD {
 }
 
 interface PromiseValueStringMsNumber {
-  @js(object)
-  new();
+  @js(object = { value = value })
+  new(value: str);
   get value(): str;
   set value(value: str);
   get ms(): f64?;
