@@ -42,7 +42,8 @@ export extension class Uniforms on externref {
   setWeights(value: FixedArray<f32>): void {
     __Uniforms_weights2((this as externref), value);
   }
-  new() : super(__Uniforms_new());
+  new(weights: Float32Array) : super(__Uniforms_new(weights));
+  new newWithVec(weights: FixedArray<f32>) : super(__Uniforms_new2(weights));
 }
 
 export extension class Uint8Array on externref {
@@ -78,8 +79,11 @@ export extension class TupleStrF64 on externref {
 @external("tw:js/global", "Stream#read<{T}>()", "tw, throws:err")
 declare function __Stream_read<T>(p0: externref): T;
 
-@external("tw:js/global", "Uniforms.new()", "tw")
-declare function __Uniforms_new(): externref;
+@external("tw:js/global", "Uniforms.new(Float32Array)", "tw")
+declare function __Uniforms_new(p0: Float32Array): externref;
+
+@external("tw:js/global", "Uniforms.new(f32[])", "tw")
+declare function __Uniforms_new2(p0: FixedArray<f32>): externref;
 
 @external("tw:js/global", "Uniforms#set:weights(Float32Array)", "tw")
 declare function __Uniforms_weights(p0: externref, p1: Float32Array): void;

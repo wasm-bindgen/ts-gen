@@ -213,15 +213,15 @@ export extension class Timer on externref {
   }
 }
 
+export enum SoftOrLoud {
+  Soft = 1,
+  Loud = 2,
+}
+
 export sealed class SoftOrLoudOrBool {
   case SoftOrLoudOrBoolSoft
   case SoftOrLoudOrBoolLoud
   case SoftOrLoudOrBoolBool(value: boolean)
-}
-
-export enum SoftOrLoud {
-  Soft = 1,
-  Loud = 2,
 }
 
 export extension class Mix on externref {
@@ -237,7 +237,8 @@ export extension class Mix on externref {
   setToneTrue(): void {
     __Mix_toneTrue((this as externref));
   }
-  new() : super(__Mix_new());
+  new(tone: SoftOrLoud) : super(__Mix_new(tone));
+  new new2() : super(__Mix_new2());
 }
 
 export enum V0OrV5OrV10 {
@@ -587,8 +588,11 @@ declare function __Scale_maybe2(p0: externref, p1: i32, p2: V0OrV1OrV2): void;
 @external("tw:js/global", "Timer#set:span(\"minute\"|Str)", "tw")
 declare function __Timer_span(p0: externref, p1: i32, p2: externref | null): void;
 
+@external("tw:js/global", "Mix.new(\"soft\"|\"loud\")", "tw")
+declare function __Mix_new(p0: SoftOrLoud): externref;
+
 @external("tw:js/global", "Mix.new()", "tw")
-declare function __Mix_new(): externref;
+declare function __Mix_new2(): externref;
 
 @external("tw:js/global", "Mix#get:tone()", "tw")
 declare function __Mix_tone(p0: externref): inline (i32, i32);

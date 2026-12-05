@@ -36,7 +36,8 @@ export extension class Entry on externref {
       return __Entry_tags((this as externref));
     }
   }
-  new() : super(__Entry_new());
+  new(created: Date, tags: Map<String, f64>, body: Uint8Array, pattern: RegExp | null, other: WeakRef<Entry>) : super(__Entry_new(created, tags, body, pattern, other));
+  new newWithVec(created: Date, tags: Map<String, f64>, body: FixedArray<u8>, pattern: RegExp | null, other: WeakRef<Entry>) : super(__Entry_new2(created, tags, body, pattern, other));
 }
 
 @spelling("Error")
@@ -127,8 +128,11 @@ export sealed class StrOrF64OrSymbol {
   case StrOrF64OrSymbolSymbol(value: Symbol)
 }
 
-@external("tw:js/global", "Entry.new()", "tw")
-declare function __Entry_new(): externref;
+@external("tw:js/global", "Entry.new(Date,Map<Str,F64>,Uint8Array,RegExp!,WeakRef<Entry>)", "tw")
+declare function __Entry_new(p0: Date, p1: Map<String, f64>, p2: Uint8Array, p3: RegExp | null, p4: WeakRef<Entry>): externref;
+
+@external("tw:js/global", "Entry.new(Date,Map<Str,F64>,u8[],RegExp!,WeakRef<Entry>)", "tw")
+declare function __Entry_new2(p0: Date, p1: Map<String, f64>, p2: FixedArray<u8>, p3: RegExp | null, p4: WeakRef<Entry>): externref;
 
 @external("tw:js/global", "Entry#get:created()", "tw")
 declare function __Entry_created(p0: externref): Date;

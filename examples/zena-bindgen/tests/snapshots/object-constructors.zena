@@ -104,6 +104,18 @@ export extension class Leaf extends Mid<String> {
   new(id: f64, value: externref, note: String) : super.__wrap(__Leaf_new(id, value, note));
 }
 
+export extension class Twig extends Mid<String> {
+  tip: boolean {
+    get {
+      return __Twig_tip((this as externref));
+    }
+    set(value) {
+      __Twig_tip2((this as externref), value);
+    }
+  }
+  new(id: f64, value: externref, tip: boolean) : super.__wrap(__Twig_new(id, value, tip));
+}
+
 export extension class Reader on externref {
   mode: String {
     get {
@@ -413,6 +425,93 @@ export extension class Either on externref {
   new new2() : super(__Either_new3());
 }
 
+export enum XOrY {
+  X = 1,
+  Y = 2,
+}
+
+export sealed class BoolOrXOrY {
+  case BoolOrXOrYBool(value: boolean)
+  case BoolOrXOrYX
+  case BoolOrXOrYY
+}
+
+export extension class Mixed on externref {
+  mode: BoolOrXOrY {
+    get {
+      let (r0, r1) = __Mixed_mode((this as externref));
+      return (__BoolOrXOrY_decode(r0, r1) as BoolOrXOrY);
+    }
+  }
+  setMode(value: XOrY): void {
+    __Mixed_mode2((this as externref), value);
+  }
+  setModeTrue(): void {
+    __Mixed_modeTrue((this as externref));
+  }
+  new(mode: XOrY) : super(__Mixed_new(mode));
+  new new2() : super(__Mixed_new2());
+}
+
+export sealed class PxOrEmOrF64 {
+  case PxOrEmOrF64Px
+  case PxOrEmOrF64Em
+  case PxOrEmOrF64F64(value: f64)
+}
+
+export extension class Sized on externref {
+  size: PxOrEmOrF64 {
+    get {
+      let (r0, r1) = __Sized_size((this as externref));
+      return (__PxOrEmOrF64_decode(r0, r1) as PxOrEmOrF64);
+    }
+  }
+  setSize(value: Size): void {
+    __Sized_size2((this as externref), value);
+  }
+  setSize(value: f64): void {
+    __Sized_size3((this as externref), value);
+  }
+  new(size: Size) : super(__Sized_new(size));
+  new newWithF64(size: f64) : super(__Sized_new2(size));
+}
+
+export extension class Bytes on externref {
+  bytes: Uint8Array {
+    get {
+      return __Bytes_bytes((this as externref));
+    }
+    set(value) {
+      __Bytes_bytes2((this as externref), value);
+    }
+  }
+  setBytes(value: FixedArray<u8>): void {
+    __Bytes_bytes3((this as externref), value);
+  }
+  new(bytes: Uint8Array) : super(__Bytes_new(bytes));
+  new newWithVec(bytes: FixedArray<u8>) : super(__Bytes_new2(bytes));
+}
+
+export extension class Cleared on externref {
+  cleared: externref | null {
+    get {
+      return __Cleared_cleared((this as externref));
+    }
+  }
+  setCleared(): void {
+    __Cleared_cleared2((this as externref));
+  }
+  label: String | null {
+    get {
+      return __Cleared_label((this as externref));
+    }
+    set(value) {
+      __Cleared_label2((this as externref), value);
+    }
+  }
+  new(label: String | null) : super(__Cleared_new(label));
+}
+
 export extension class AlarmInvocationInfo on externref {
   isRetry: boolean {
     get {
@@ -656,33 +755,6 @@ export extension class Header on externref {
   new() : super(__Header_new());
 }
 
-export sealed class BoolOrXOrY {
-  case BoolOrXOrYBool(value: boolean)
-  case BoolOrXOrYX
-  case BoolOrXOrYY
-}
-
-export enum XOrY {
-  X = 1,
-  Y = 2,
-}
-
-export extension class Mixed on externref {
-  mode: BoolOrXOrY {
-    get {
-      let (r0, r1) = __Mixed_mode((this as externref));
-      return (__BoolOrXOrY_decode(r0, r1) as BoolOrXOrY);
-    }
-  }
-  setMode(value: XOrY): void {
-    __Mixed_mode2((this as externref), value);
-  }
-  setModeTrue(): void {
-    __Mixed_modeTrue((this as externref));
-  }
-  new() : super(__Mixed_new());
-}
-
 export extension class Open on externref {
   name: String {
     get {
@@ -701,19 +773,16 @@ export extension class Open on externref {
   }
 }
 
-export extension class Bytes on externref {
-  bytes: Uint8Array {
+export extension class Styled on externref {
+  style: Address {
     get {
-      return __Bytes_bytes((this as externref));
-    }
-    set(value) {
-      __Bytes_bytes2((this as externref), value);
+      return __Styled_style((this as externref));
     }
   }
-  setBytes(value: FixedArray<u8>): void {
-    __Bytes_bytes3((this as externref), value);
+  setStyle(value: String): void {
+    __Styled_style2((this as externref), value);
   }
-  new() : super(__Bytes_new());
+  new() : super(__Styled_new());
 }
 
 export extension class Tagged on externref {
@@ -765,10 +834,10 @@ export extension class CostCostTotal on externref {
 export extension class Date on externref {
 }
 
-export extension class ArrayBuffer on externref {
+export extension class Uint8Array on externref {
 }
 
-export extension class Uint8Array on externref {
+export extension class ArrayBuffer on externref {
 }
 
 @external("tw:js/global", "Keep.new(str,str?,str!)", "tw")
@@ -839,6 +908,15 @@ declare function __Leaf_note(p0: externref): String;
 
 @external("tw:js/global", "Leaf#set:note(str)", "tw")
 declare function __Leaf_note2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Twig.new(f64,Str,bool)", "tw")
+declare function __Twig_new(p0: f64, p1: externref, p2: boolean): externref;
+
+@external("tw:js/global", "Twig#get:tip()", "tw")
+declare function __Twig_tip(p0: externref): boolean;
+
+@external("tw:js/global", "Twig#set:tip(bool)", "tw")
+declare function __Twig_tip2(p0: externref, p1: boolean): void;
 
 @external("tw:js/global", "Reader.new(f64)", "tw")
 declare function __Reader_new(p0: f64): externref;
@@ -1029,6 +1107,66 @@ declare function __Either_toWithEmail(p0: externref, p1: Email): void;
 @external("tw:js/global", "Either#set:toAll()", "tw")
 declare function __Either_toAll(p0: externref): void;
 
+@external("tw:js/global", "Mixed.new(\"x\"|\"y\")", "tw")
+declare function __Mixed_new(p0: XOrY): externref;
+
+@external("tw:js/global", "Mixed.new()", "tw")
+declare function __Mixed_new2(): externref;
+
+@external("tw:js/global", "Mixed#get:mode()", "tw")
+declare function __Mixed_mode(p0: externref): inline (i32, i32);
+
+@external("tw:js/global", "Mixed#set:mode(\"x\"|\"y\")", "tw")
+declare function __Mixed_mode2(p0: externref, p1: XOrY): void;
+
+@external("tw:js/global", "Mixed#set:modeTrue()", "tw")
+declare function __Mixed_modeTrue(p0: externref): void;
+
+@external("tw:js/global", "Sized.new(\"px\"|\"em\")", "tw")
+declare function __Sized_new(p0: Size): externref;
+
+@external("tw:js/global", "Sized.new(f64)", "tw")
+declare function __Sized_new2(p0: f64): externref;
+
+@external("tw:js/global", "Sized#get:size()", "tw")
+declare function __Sized_size(p0: externref): inline (i32, f64);
+
+@external("tw:js/global", "Sized#set:size(\"px\"|\"em\")", "tw")
+declare function __Sized_size2(p0: externref, p1: Size): void;
+
+@external("tw:js/global", "Sized#set:size(f64)", "tw")
+declare function __Sized_size3(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "Bytes.new(Uint8Array)", "tw")
+declare function __Bytes_new(p0: Uint8Array): externref;
+
+@external("tw:js/global", "Bytes.new(u8[])", "tw")
+declare function __Bytes_new2(p0: FixedArray<u8>): externref;
+
+@external("tw:js/global", "Bytes#get:bytes()", "tw")
+declare function __Bytes_bytes(p0: externref): Uint8Array;
+
+@external("tw:js/global", "Bytes#set:bytes(Uint8Array)", "tw")
+declare function __Bytes_bytes2(p0: externref, p1: Uint8Array): void;
+
+@external("tw:js/global", "Bytes#set:bytes(u8[])", "tw")
+declare function __Bytes_bytes3(p0: externref, p1: FixedArray<u8>): void;
+
+@external("tw:js/global", "Cleared.new(str!)", "tw")
+declare function __Cleared_new(p0: String | null): externref;
+
+@external("tw:js/global", "Cleared#get:label()", "tw")
+declare function __Cleared_label(p0: externref): String | null;
+
+@external("tw:js/global", "Cleared#set:label(str!)", "tw")
+declare function __Cleared_label2(p0: externref, p1: String | null): void;
+
+@external("tw:js/global", "Cleared#get:cleared()", "tw")
+declare function __Cleared_cleared(p0: externref): externref | null;
+
+@external("tw:js/global", "Cleared#set:cleared()", "tw")
+declare function __Cleared_cleared2(p0: externref): void;
+
 @external("tw:js/global", "AlarmInvocationInfo.new(bool,f64,f64)", "tw")
 declare function __AlarmInvocationInfo_new(p0: boolean, p1: f64, p2: f64): externref;
 
@@ -1197,18 +1335,6 @@ declare function __Header_content_type(p0: externref): String;
 @external("tw:js/global", "Header#set:\"content-type\"(str)", "tw")
 declare function __Header_content_type2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Mixed.new()", "tw")
-declare function __Mixed_new(): externref;
-
-@external("tw:js/global", "Mixed#get:mode()", "tw")
-declare function __Mixed_mode(p0: externref): inline (i32, i32);
-
-@external("tw:js/global", "Mixed#set:mode(\"x\"|\"y\")", "tw")
-declare function __Mixed_mode2(p0: externref, p1: XOrY): void;
-
-@external("tw:js/global", "Mixed#set:modeTrue()", "tw")
-declare function __Mixed_modeTrue(p0: externref): void;
-
 @external("tw:js/global", "Open.new()", "tw")
 declare function __Open_new(): externref;
 
@@ -1224,17 +1350,14 @@ declare function __Open_at(p0: externref, p1: String): externref | null;
 @external("tw:js/global", "Open#setAt(str,Any)", "tw")
 declare function __Open_setAt(p0: externref, p1: String, p2: externref | null): void;
 
-@external("tw:js/global", "Bytes.new()", "tw")
-declare function __Bytes_new(): externref;
+@external("tw:js/global", "Styled.new()", "tw")
+declare function __Styled_new(): externref;
 
-@external("tw:js/global", "Bytes#get:bytes()", "tw")
-declare function __Bytes_bytes(p0: externref): Uint8Array;
+@external("tw:js/global", "Styled#get:style()", "tw")
+declare function __Styled_style(p0: externref): Address;
 
-@external("tw:js/global", "Bytes#set:bytes(Uint8Array)", "tw")
-declare function __Bytes_bytes2(p0: externref, p1: Uint8Array): void;
-
-@external("tw:js/global", "Bytes#set:bytes(u8[])", "tw")
-declare function __Bytes_bytes3(p0: externref, p1: FixedArray<u8>): void;
+@external("tw:js/global", "Styled#set:style(str)", "tw")
+declare function __Styled_style2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Tagged.new()", "tw")
 declare function __Tagged_new(): externref;
@@ -1350,6 +1473,20 @@ export function __AddressOrEmailOrAll_decode(arm: i32, s0: externref | null): Ad
   return null;
 }
 
+export function __BoolOrXOrY_decode(arm: i32, s0: i32): BoolOrXOrY | null {
+  if (arm == 1) { return new BoolOrXOrYBool(s0 != 0); }
+  if (arm == 2) { return new BoolOrXOrYX(); }
+  if (arm == 3) { return new BoolOrXOrYY(); }
+  return null;
+}
+
+export function __PxOrEmOrF64_decode(arm: i32, s0: f64): PxOrEmOrF64 | null {
+  if (arm == 1) { return new PxOrEmOrF64Px(); }
+  if (arm == 2) { return new PxOrEmOrF64Em(); }
+  if (arm == 3) { return new PxOrEmOrF64F64(s0); }
+  return null;
+}
+
 export function __StrOrArrayBuffer_encode(v: StrOrArrayBuffer | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
   if (v is StrOrArrayBufferStr) { return (1, (v as StrOrArrayBufferStr).value.handle); }
@@ -1370,12 +1507,5 @@ export function __Attachment_new2(content: StrOrArrayBuffer): externref {
 export function __StrOrArrayBuffer_decode(arm: i32, s0: externref | null): StrOrArrayBuffer | null {
   if (arm == 1) { return new StrOrArrayBufferStr(String.fromHandle(s0 as externref)); }
   if (arm == 2) { return new StrOrArrayBufferArrayBuffer((s0 as ArrayBuffer)); }
-  return null;
-}
-
-export function __BoolOrXOrY_decode(arm: i32, s0: i32): BoolOrXOrY | null {
-  if (arm == 1) { return new BoolOrXOrYBool(s0 != 0); }
-  if (arm == 2) { return new BoolOrXOrYX(); }
-  if (arm == 3) { return new BoolOrXOrYY(); }
   return null;
 }
