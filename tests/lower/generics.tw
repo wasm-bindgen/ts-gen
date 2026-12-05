@@ -1,7 +1,6 @@
 // `View.New`: the constructor's own type parameter `S` reads as `Store`
 // `View.New`: the constructor's own type parameter `T` reads as `Any`
 // `first.T extends Signal[]`: only a class, interface or enum bounds a type parameter, so it is unbounded
-// `AiModelList`: its required `text-model` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Amount`: the literal type ``${number} ${T}`` widens to `str`
 // `--bound Crate.T` names no type parameter, so it is unused
 // `Stepper#next()`: the result reads `Step<T> | Done<R>`, whose arms `Step` and `Done` can't be told apart (an object): each reads as `Step`
@@ -211,8 +210,8 @@ interface ImageModel {
 }
 
 interface AiModelList {
-  @js(object)
-  new();
+  @js(object = { "text-model" = textModel, "image-model" = imageModel })
+  new(textModel: TextModel, imageModel: ImageModel);
   get "text-model"(): TextModel;
   set "text-model"(value: TextModel);
   get "image-model"(): ImageModel;

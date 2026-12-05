@@ -160,13 +160,23 @@ interface Colo extends Record<string, unknown> {
   asn?: number;
 }
 
-// What IR.md leaves open is the empty object: a property a parameter
-// can't name, a parent whose properties the IR doesn't list, a setter
-// that writes what the getter doesn't read, and two properties that tell
-// branches apart.
+// A required property that is no identifier is a parameter named by its
+// words, one no property of the dictionary has, and the fill's field is
+// still the JS property. A name that would read as a literal is escaped.
 interface Header {
   "content-type": string;
 }
+interface Models {
+  "@cf/a-b": string;
+  cfAB: number;
+  null: boolean;
+  "x-id"?: string;
+}
+type Tag = { "tag-name": "a"; "the id": string } | { "tag-name": "b" };
+
+// What IR.md leaves open is the empty object: a parent whose properties
+// the IR doesn't list, a setter that writes what the getter doesn't read,
+// and two properties that tell branches apart.
 interface Lettered extends Record<"a" | "b", string> {
   c: string;
 }

@@ -359,9 +359,9 @@ external fun ImageModel_set_postProcessedOutputs_ImageModelPostProcessedOutputs(
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun ImageModel_get_postProcessedOutputs(p0: JsAny?): JsAny?
 
-/** tw:js/global AiModelList.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun AiModelList_new(): JsAny?
+/** tw:js/global AiModelList.new(TextModel,ImageModel) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun AiModelList_new_TextModel_ImageModel(p0: JsAny?, p1: JsAny?): JsAny?
 
 /** tw:js/global AiModelList#set:"text-model"(TextModel) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

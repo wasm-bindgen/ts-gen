@@ -1307,6 +1307,29 @@ an alias of a `Record`) may require a property per key, which the IR
 doesn't list: such a dictionary keeps `new()` alone
 ([IR lowering warnings](#ir-lowering-warnings)).
 
+### A required property that is no identifier
+
+A required property named by a string that is no identifier is a
+factory argument like any other, named as its getter and setter are
+([Naming conversion](#naming-conversion)):
+
+```ts
+interface HeaderInit { "content-type": string; "@cf/a-b": string; plain: number; "x-id"?: string }
+```
+
+```rust
+HeaderInit::new(content_type: &str, cfa_b: &str, plain: f64)
+HeaderInit::builder(content_type: &str, cfa_b: &str, plain: f64).x_id("1").build()
+```
+
+In the IR the constructor's parameter is the property's words in lower
+camel case, numbered where a property of the dictionary has that name,
+and the fill's field is the JS property: `@js(object = { "content-type"
+= contentType, "@cf/a-b" = cfAB, plain = plain }) new(contentType: str,
+cfAB: str, plain: f64)`. A property named `null`, `true`, `false` or
+`undefined` is the parameter `null_`, since the word alone reads as the
+literal.
+
 ### Continuing from an existing dictionary
 
 `build()` consumes the builder and the builder has no getters, so a
@@ -6633,8 +6656,10 @@ lists them for workers-types. The kinds are:
   * A dictionary whose constructors IR.md §7 leaves open keeps
     `@js(object) new()`, the empty object, and each required property
     stays a setter. The warning names the dictionary and the reason:
-    * a required property no parameter can name (`"content-type"`,
-      `[Symbol.iterator]`);
+    * a required property keyed by a symbol (`[Symbol.iterator]`), which
+      no field of a fill names. One named by a string that is no
+      identifier (`"content-type"`) is a parameter
+      ([Dictionary builders](#a-required-property-that-is-no-identifier));
     * a required property whose setter writes what its getter doesn't
       read (`get style(): CSSStyleDeclaration` beside `set style(cssText:
       string)`);

@@ -162,7 +162,9 @@ export extension class Headers2 on externref {
   setX_custom_cost(value: String): void {
     __Headers2_x_custom_cost4((this as externref), value);
   }
-  new() : super(__Headers2_new());
+  new(xCustomCost: Headers2XCustomCostPerToken) : super(__Headers2_new(xCustomCost));
+  new newWithHeaders2XCustomCostTotal(xCustomCost: Headers2XCustomCostTotal) : super(__Headers2_new2(xCustomCost));
+  new newWithStr(xCustomCost: String) : super(__Headers2_new3(xCustomCost));
 }
 
 export extension class Outline on externref {
@@ -533,8 +535,14 @@ declare function __Streaming_ranking(p0: externref): SearchRanking | null;
 @external("tw:js/global", "Streaming#set:ranking(SearchRanking)", "tw")
 declare function __Streaming_ranking2(p0: externref, p1: SearchRanking): void;
 
-@external("tw:js/global", "Headers2.new()", "tw")
-declare function __Headers2_new(): externref;
+@external("tw:js/global", "Headers2.new(Headers2XCustomCostPerToken)", "tw")
+declare function __Headers2_new(p0: Headers2XCustomCostPerToken): externref;
+
+@external("tw:js/global", "Headers2.new(Headers2XCustomCostTotal)", "tw")
+declare function __Headers2_new2(p0: Headers2XCustomCostTotal): externref;
+
+@external("tw:js/global", "Headers2.new(str)", "tw")
+declare function __Headers2_new3(p0: String): externref;
 
 @external("tw:js/global", "Headers2#get:\"x-custom-cost\"()", "tw")
 declare function __Headers2_x_custom_cost(p0: externref): inline (i32, externref | null);

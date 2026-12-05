@@ -103,9 +103,17 @@ external fun Streaming_get_ranking(p0: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Streaming_set_ranking_SearchRanking(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global Headers2.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Headers2_new(): JsAny?
+/** tw:js/global Headers2.new(Headers2XCustomCostPerToken) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Headers2_new_Headers2XCustomCostPerToken(p0: JsAny?): JsAny?
+
+/** tw:js/global Headers2.new(Headers2XCustomCostTotal) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Headers2_new_Headers2XCustomCostTotal(p0: JsAny?): JsAny?
+
+/** tw:js/global Headers2.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Headers2_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Headers2#get:"x-custom-cost"() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

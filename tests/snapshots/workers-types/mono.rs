@@ -37945,398 +37945,189 @@ extern "C" {
     pub fn set_cfdeepgramaura2_es(this: &AiModels, val: &Base_Ai_Cf_Deepgram_Aura_2_Es);
 }
 impl AiModels {
-    pub fn new() -> AiModels {
-        Self::builder().build()
-    }
-    pub fn builder() -> AiModelsBuilder {
-        AiModelsBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for AiModels {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct AiModelsBuilder {
-    inner: AiModels,
-}
-impl AiModelsBuilder {
-    pub fn cfhuggingfacedistilbert_sst2_int8(self, val: &BaseAiTextClassification) -> Self {
-        self.inner.set_cfhuggingfacedistilbert_sst2_int8(val);
-        self
-    }
-    pub fn cfstabilityaistable_diffusion_xl_base_10(self, val: &BaseAiTextToImage) -> Self {
-        self.inner.set_cfstabilityaistable_diffusion_xl_base_10(val);
-        self
-    }
-    pub fn cfrunwaymlstable_diffusion_v1_5_inpainting(self, val: &BaseAiTextToImage) -> Self {
-        self.inner
-            .set_cfrunwaymlstable_diffusion_v1_5_inpainting(val);
-        self
-    }
-    pub fn cfrunwaymlstable_diffusion_v1_5_img2_img(self, val: &BaseAiTextToImage) -> Self {
-        self.inner.set_cfrunwaymlstable_diffusion_v1_5_img2_img(val);
-        self
-    }
-    pub fn cflykondreamshaper8_lcm(self, val: &BaseAiTextToImage) -> Self {
-        self.inner.set_cflykondreamshaper8_lcm(val);
-        self
-    }
-    pub fn cfbytedancestable_diffusion_xl_lightning(self, val: &BaseAiTextToImage) -> Self {
-        self.inner.set_cfbytedancestable_diffusion_xl_lightning(val);
-        self
-    }
-    pub fn cfmyshell_aimelotts(self, val: &BaseAiTextToSpeech) -> Self {
-        self.inner.set_cfmyshell_aimelotts(val);
-        self
-    }
-    pub fn cfgoogleembeddinggemma300_m(self, val: &BaseAiTextEmbeddings) -> Self {
-        self.inner.set_cfgoogleembeddinggemma300_m(val);
-        self
-    }
-    pub fn cfmicrosoftresnet50(self, val: &BaseAiImageClassification) -> Self {
-        self.inner.set_cfmicrosoftresnet50(val);
-        self
-    }
-    pub fn cfmetallama2_7_b_chat_int8(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama2_7_b_chat_int8(val);
-        self
-    }
-    pub fn cfmistralmistral7_b_instruct_v_01(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmistralmistral7_b_instruct_v_01(val);
-        self
-    }
-    pub fn cfmetallama2_7_b_chat_fp16(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama2_7_b_chat_fp16(val);
-        self
-    }
-    pub fn hftheblokellama2_13_b_chat_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hftheblokellama2_13_b_chat_awq(val);
-        self
-    }
-    pub fn hftheblokemistral7_b_instruct_v_01_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hftheblokemistral7_b_instruct_v_01_awq(val);
-        self
-    }
-    pub fn hftheblokezephyr7_b_beta_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hftheblokezephyr7_b_beta_awq(val);
-        self
-    }
-    pub fn hftheblokeopenhermes_25_mistral7_b_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hftheblokeopenhermes_25_mistral7_b_awq(val);
-        self
-    }
-    pub fn hftheblokeneural_chat7_b_v3_1_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hftheblokeneural_chat7_b_v3_1_awq(val);
-        self
-    }
-    pub fn hftheblokellamaguard7_b_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hftheblokellamaguard7_b_awq(val);
-        self
-    }
-    pub fn hftheblokedeepseek_coder_67_b_base_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hftheblokedeepseek_coder_67_b_base_awq(val);
-        self
-    }
-    pub fn hftheblokedeepseek_coder_67_b_instruct_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner
-            .set_hftheblokedeepseek_coder_67_b_instruct_awq(val);
-        self
-    }
-    pub fn cfdeepseek_aideepseek_math7_b_instruct(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfdeepseek_aideepseek_math7_b_instruct(val);
-        self
-    }
-    pub fn cfdefogsqlcoder7_b2(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfdefogsqlcoder7_b2(val);
-        self
-    }
-    pub fn cfopenchatopenchat_35_0106(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfopenchatopenchat_35_0106(val);
-        self
-    }
-    pub fn cftiiuaefalcon7_b_instruct(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cftiiuaefalcon7_b_instruct(val);
-        self
-    }
-    pub fn cftheblokediscolm_german7_b_v1_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cftheblokediscolm_german7_b_v1_awq(val);
-        self
-    }
-    pub fn cfqwenqwen_15_05_b_chat(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfqwenqwen_15_05_b_chat(val);
-        self
-    }
-    pub fn cfqwenqwen_15_7_b_chat_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfqwenqwen_15_7_b_chat_awq(val);
-        self
-    }
-    pub fn cfqwenqwen_15_14_b_chat_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfqwenqwen_15_14_b_chat_awq(val);
-        self
-    }
-    pub fn cftinyllamatinyllama_11_b_chat_v_10(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cftinyllamatinyllama_11_b_chat_v_10(val);
-        self
-    }
-    pub fn cfmicrosoftphi2(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmicrosoftphi2(val);
-        self
-    }
-    pub fn cfqwenqwen_15_18_b_chat(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfqwenqwen_15_18_b_chat(val);
-        self
-    }
-    pub fn cfmistralmistral7_b_instruct_v_02_lora(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmistralmistral7_b_instruct_v_02_lora(val);
-        self
-    }
-    pub fn hfnousresearchhermes2_pro_mistral7_b(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hfnousresearchhermes2_pro_mistral7_b(val);
-        self
-    }
-    pub fn hfnexusflowstarling_lm7_b_beta(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hfnexusflowstarling_lm7_b_beta(val);
-        self
-    }
-    pub fn hfgooglegemma7_b_it(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hfgooglegemma7_b_it(val);
-        self
-    }
-    pub fn cfmeta_llamallama2_7_b_chat_hf_lora(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmeta_llamallama2_7_b_chat_hf_lora(val);
-        self
-    }
-    pub fn cfgooglegemma2_b_it_lora(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfgooglegemma2_b_it_lora(val);
-        self
-    }
-    pub fn cfgooglegemma7_b_it_lora(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfgooglegemma7_b_it_lora(val);
-        self
-    }
-    pub fn hfmistralmistral7_b_instruct_v_02(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_hfmistralmistral7_b_instruct_v_02(val);
-        self
-    }
-    pub fn cfmetallama3_8_b_instruct(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama3_8_b_instruct(val);
-        self
-    }
-    pub fn cffblgituna_cybertron7_b_v2_bf16(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cffblgituna_cybertron7_b_v2_bf16(val);
-        self
-    }
-    pub fn cfmetallama3_8_b_instruct_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama3_8_b_instruct_awq(val);
-        self
-    }
-    pub fn cfmetallama_31_8_b_instruct_fp8(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama_31_8_b_instruct_fp8(val);
-        self
-    }
-    pub fn cfmetallama_31_8_b_instruct_awq(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama_31_8_b_instruct_awq(val);
-        self
-    }
-    pub fn cfmetallama_32_3_b_instruct(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama_32_3_b_instruct(val);
-        self
-    }
-    pub fn cfmetallama_32_1_b_instruct(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfmetallama_32_1_b_instruct(val);
-        self
-    }
-    pub fn cfdeepseek_aideepseek_r1_distill_qwen32_b(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner
-            .set_cfdeepseek_aideepseek_r1_distill_qwen32_b(val);
-        self
-    }
-    pub fn cfibm_granitegranite_40_h_micro(self, val: &BaseAiTextGeneration) -> Self {
-        self.inner.set_cfibm_granitegranite_40_h_micro(val);
-        self
-    }
-    pub fn cffacebookbart_large_cnn(self, val: &BaseAiSummarization) -> Self {
-        self.inner.set_cffacebookbart_large_cnn(val);
-        self
-    }
-    pub fn cfllava_hfllava_15_7_b_hf(self, val: &BaseAiImageToText) -> Self {
-        self.inner.set_cfllava_hfllava_15_7_b_hf(val);
-        self
-    }
-    pub fn cfbaaibge_base_en_v_15(self, val: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5) -> Self {
-        self.inner.set_cfbaaibge_base_en_v_15(val);
-        self
-    }
-    pub fn cfopenaiwhisper(self, val: &Base_Ai_Cf_Openai_Whisper) -> Self {
-        self.inner.set_cfopenaiwhisper(val);
-        self
-    }
-    pub fn cfmetam2_m100_12_b(self, val: &Base_Ai_Cf_Meta_M2M100_1_2B) -> Self {
-        self.inner.set_cfmetam2_m100_12_b(val);
-        self
-    }
-    pub fn cfbaaibge_small_en_v_15(self, val: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5) -> Self {
-        self.inner.set_cfbaaibge_small_en_v_15(val);
-        self
-    }
-    pub fn cfbaaibge_large_en_v_15(self, val: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5) -> Self {
-        self.inner.set_cfbaaibge_large_en_v_15(val);
-        self
-    }
-    pub fn cfunumuform_gen2_qwen500_m(self, val: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M) -> Self {
-        self.inner.set_cfunumuform_gen2_qwen500_m(val);
-        self
-    }
-    pub fn cfopenaiwhisper_tiny_en(self, val: &Base_Ai_Cf_Openai_Whisper_Tiny_En) -> Self {
-        self.inner.set_cfopenaiwhisper_tiny_en(val);
-        self
-    }
-    pub fn cfopenaiwhisper_large_v3_turbo(
-        self,
-        val: &Base_Ai_Cf_Openai_Whisper_Large_V3_Turbo,
-    ) -> Self {
-        self.inner.set_cfopenaiwhisper_large_v3_turbo(val);
-        self
-    }
-    pub fn cfbaaibge_m3(self, val: &Base_Ai_Cf_Baai_Bge_M3) -> Self {
-        self.inner.set_cfbaaibge_m3(val);
-        self
-    }
-    pub fn cfblack_forest_labsflux1_schnell(
-        self,
-        val: &Base_Ai_Cf_Black_Forest_Labs_Flux_1_Schnell,
-    ) -> Self {
-        self.inner.set_cfblack_forest_labsflux1_schnell(val);
-        self
-    }
-    pub fn cfmetallama_32_11_b_vision_instruct(
-        self,
-        val: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
-    ) -> Self {
-        self.inner.set_cfmetallama_32_11_b_vision_instruct(val);
-        self
-    }
-    pub fn cfmetallama_33_70_b_instruct_fp8_fast(
-        self,
-        val: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
-    ) -> Self {
-        self.inner.set_cfmetallama_33_70_b_instruct_fp8_fast(val);
-        self
-    }
-    pub fn cfmetallama_guard3_8_b(self, val: &Base_Ai_Cf_Meta_Llama_Guard_3_8B) -> Self {
-        self.inner.set_cfmetallama_guard3_8_b(val);
-        self
-    }
-    pub fn cfbaaibge_reranker_base(self, val: &Base_Ai_Cf_Baai_Bge_Reranker_Base) -> Self {
-        self.inner.set_cfbaaibge_reranker_base(val);
-        self
-    }
-    pub fn cfqwenqwen_25_coder32_b_instruct(
-        self,
-        val: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
-    ) -> Self {
-        self.inner.set_cfqwenqwen_25_coder32_b_instruct(val);
-        self
-    }
-    pub fn cfqwenqwq32_b(self, val: &Base_Ai_Cf_Qwen_Qwq_32B) -> Self {
-        self.inner.set_cfqwenqwq32_b(val);
-        self
-    }
-    pub fn cfmistralaimistral_small_31_24_b_instruct(
-        self,
-        val: &Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
-    ) -> Self {
-        self.inner
-            .set_cfmistralaimistral_small_31_24_b_instruct(val);
-        self
-    }
-    pub fn cfgooglegemma3_12_b_it(self, val: &Base_Ai_Cf_Google_Gemma_3_12B_It) -> Self {
-        self.inner.set_cfgooglegemma3_12_b_it(val);
-        self
-    }
-    pub fn cfmetallama4_scout17_b16_e_instruct(
-        self,
-        val: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
-    ) -> Self {
-        self.inner.set_cfmetallama4_scout17_b16_e_instruct(val);
-        self
-    }
-    pub fn cfqwenqwen3_30_b_a3_b_fp8(self, val: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8) -> Self {
-        self.inner.set_cfqwenqwen3_30_b_a3_b_fp8(val);
-        self
-    }
-    pub fn cfdeepgramnova3(self, val: &Base_Ai_Cf_Deepgram_Nova_3) -> Self {
-        self.inner.set_cfdeepgramnova3(val);
-        self
-    }
-    pub fn cfqwenqwen3_embedding_06_b(self, val: &Base_Ai_Cf_Qwen_Qwen3_Embedding_0_6B) -> Self {
-        self.inner.set_cfqwenqwen3_embedding_06_b(val);
-        self
-    }
-    pub fn cfpipecat_aismart_turn_v2(self, val: &Base_Ai_Cf_Pipecat_Ai_Smart_Turn_V2) -> Self {
-        self.inner.set_cfpipecat_aismart_turn_v2(val);
-        self
-    }
-    pub fn cfopenaigpt_oss120_b(self, val: &Base_Ai_Cf_Openai_Gpt_Oss_120B) -> Self {
-        self.inner.set_cfopenaigpt_oss120_b(val);
-        self
-    }
-    pub fn cfopenaigpt_oss20_b(self, val: &Base_Ai_Cf_Openai_Gpt_Oss_20B) -> Self {
-        self.inner.set_cfopenaigpt_oss20_b(val);
-        self
-    }
-    pub fn cfleonardophoenix_10(self, val: &Base_Ai_Cf_Leonardo_Phoenix_1_0) -> Self {
-        self.inner.set_cfleonardophoenix_10(val);
-        self
-    }
-    pub fn cfleonardolucid_origin(self, val: &Base_Ai_Cf_Leonardo_Lucid_Origin) -> Self {
-        self.inner.set_cfleonardolucid_origin(val);
-        self
-    }
-    pub fn cfdeepgramaura1(self, val: &Base_Ai_Cf_Deepgram_Aura_1) -> Self {
-        self.inner.set_cfdeepgramaura1(val);
-        self
-    }
-    pub fn cfai4_bharatindictrans2_en_indic1_b(
-        self,
-        val: &Base_Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B,
-    ) -> Self {
-        self.inner.set_cfai4_bharatindictrans2_en_indic1_b(val);
-        self
-    }
-    pub fn cfaisingaporegemma_sea_lion_v4_27_b_it(
-        self,
-        val: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
-    ) -> Self {
-        self.inner.set_cfaisingaporegemma_sea_lion_v4_27_b_it(val);
-        self
-    }
-    pub fn cfpfnetplamo_embedding1_b(self, val: &Base_Ai_Cf_Pfnet_Plamo_Embedding_1B) -> Self {
-        self.inner.set_cfpfnetplamo_embedding1_b(val);
-        self
-    }
-    pub fn cfdeepgramflux(self, val: &Base_Ai_Cf_Deepgram_Flux) -> Self {
-        self.inner.set_cfdeepgramflux(val);
-        self
-    }
-    pub fn cfdeepgramaura2_en(self, val: &Base_Ai_Cf_Deepgram_Aura_2_En) -> Self {
-        self.inner.set_cfdeepgramaura2_en(val);
-        self
-    }
-    pub fn cfdeepgramaura2_es(self, val: &Base_Ai_Cf_Deepgram_Aura_2_Es) -> Self {
-        self.inner.set_cfdeepgramaura2_es(val);
-        self
-    }
-    pub fn build(self) -> AiModels {
-        self.inner
-    }
-}
-impl From<AiModels> for AiModelsBuilder {
-    fn from(inner: AiModels) -> Self {
-        Self { inner }
+    pub fn new(
+        cfhuggingfacedistilbert_sst2_int8: &BaseAiTextClassification,
+        cfstabilityaistable_diffusion_xl_base_10: &BaseAiTextToImage,
+        cfrunwaymlstable_diffusion_v1_5_inpainting: &BaseAiTextToImage,
+        cfrunwaymlstable_diffusion_v1_5_img2_img: &BaseAiTextToImage,
+        cflykondreamshaper8_lcm: &BaseAiTextToImage,
+        cfbytedancestable_diffusion_xl_lightning: &BaseAiTextToImage,
+        cfmyshell_aimelotts: &BaseAiTextToSpeech,
+        cfgoogleembeddinggemma300_m: &BaseAiTextEmbeddings,
+        cfmicrosoftresnet50: &BaseAiImageClassification,
+        cfmetallama2_7_b_chat_int8: &BaseAiTextGeneration,
+        cfmistralmistral7_b_instruct_v_01: &BaseAiTextGeneration,
+        cfmetallama2_7_b_chat_fp16: &BaseAiTextGeneration,
+        hftheblokellama2_13_b_chat_awq: &BaseAiTextGeneration,
+        hftheblokemistral7_b_instruct_v_01_awq: &BaseAiTextGeneration,
+        hftheblokezephyr7_b_beta_awq: &BaseAiTextGeneration,
+        hftheblokeopenhermes_25_mistral7_b_awq: &BaseAiTextGeneration,
+        hftheblokeneural_chat7_b_v3_1_awq: &BaseAiTextGeneration,
+        hftheblokellamaguard7_b_awq: &BaseAiTextGeneration,
+        hftheblokedeepseek_coder_67_b_base_awq: &BaseAiTextGeneration,
+        hftheblokedeepseek_coder_67_b_instruct_awq: &BaseAiTextGeneration,
+        cfdeepseek_aideepseek_math7_b_instruct: &BaseAiTextGeneration,
+        cfdefogsqlcoder7_b2: &BaseAiTextGeneration,
+        cfopenchatopenchat_35_0106: &BaseAiTextGeneration,
+        cftiiuaefalcon7_b_instruct: &BaseAiTextGeneration,
+        cftheblokediscolm_german7_b_v1_awq: &BaseAiTextGeneration,
+        cfqwenqwen_15_05_b_chat: &BaseAiTextGeneration,
+        cfqwenqwen_15_7_b_chat_awq: &BaseAiTextGeneration,
+        cfqwenqwen_15_14_b_chat_awq: &BaseAiTextGeneration,
+        cftinyllamatinyllama_11_b_chat_v_10: &BaseAiTextGeneration,
+        cfmicrosoftphi2: &BaseAiTextGeneration,
+        cfqwenqwen_15_18_b_chat: &BaseAiTextGeneration,
+        cfmistralmistral7_b_instruct_v_02_lora: &BaseAiTextGeneration,
+        hfnousresearchhermes2_pro_mistral7_b: &BaseAiTextGeneration,
+        hfnexusflowstarling_lm7_b_beta: &BaseAiTextGeneration,
+        hfgooglegemma7_b_it: &BaseAiTextGeneration,
+        cfmeta_llamallama2_7_b_chat_hf_lora: &BaseAiTextGeneration,
+        cfgooglegemma2_b_it_lora: &BaseAiTextGeneration,
+        cfgooglegemma7_b_it_lora: &BaseAiTextGeneration,
+        hfmistralmistral7_b_instruct_v_02: &BaseAiTextGeneration,
+        cfmetallama3_8_b_instruct: &BaseAiTextGeneration,
+        cffblgituna_cybertron7_b_v2_bf16: &BaseAiTextGeneration,
+        cfmetallama3_8_b_instruct_awq: &BaseAiTextGeneration,
+        cfmetallama_31_8_b_instruct_fp8: &BaseAiTextGeneration,
+        cfmetallama_31_8_b_instruct_awq: &BaseAiTextGeneration,
+        cfmetallama_32_3_b_instruct: &BaseAiTextGeneration,
+        cfmetallama_32_1_b_instruct: &BaseAiTextGeneration,
+        cfdeepseek_aideepseek_r1_distill_qwen32_b: &BaseAiTextGeneration,
+        cfibm_granitegranite_40_h_micro: &BaseAiTextGeneration,
+        cffacebookbart_large_cnn: &BaseAiSummarization,
+        cfllava_hfllava_15_7_b_hf: &BaseAiImageToText,
+        cfbaaibge_base_en_v_15: &Base_Ai_Cf_Baai_Bge_Base_En_V1_5,
+        cfopenaiwhisper: &Base_Ai_Cf_Openai_Whisper,
+        cfmetam2_m100_12_b: &Base_Ai_Cf_Meta_M2M100_1_2B,
+        cfbaaibge_small_en_v_15: &Base_Ai_Cf_Baai_Bge_Small_En_V1_5,
+        cfbaaibge_large_en_v_15: &Base_Ai_Cf_Baai_Bge_Large_En_V1_5,
+        cfunumuform_gen2_qwen500_m: &Base_Ai_Cf_Unum_Uform_Gen2_Qwen_500M,
+        cfopenaiwhisper_tiny_en: &Base_Ai_Cf_Openai_Whisper_Tiny_En,
+        cfopenaiwhisper_large_v3_turbo: &Base_Ai_Cf_Openai_Whisper_Large_V3_Turbo,
+        cfbaaibge_m3: &Base_Ai_Cf_Baai_Bge_M3,
+        cfblack_forest_labsflux1_schnell: &Base_Ai_Cf_Black_Forest_Labs_Flux_1_Schnell,
+        cfmetallama_32_11_b_vision_instruct: &Base_Ai_Cf_Meta_Llama_3_2_11B_Vision_Instruct,
+        cfmetallama_33_70_b_instruct_fp8_fast: &Base_Ai_Cf_Meta_Llama_3_3_70B_Instruct_Fp8_Fast,
+        cfmetallama_guard3_8_b: &Base_Ai_Cf_Meta_Llama_Guard_3_8B,
+        cfbaaibge_reranker_base: &Base_Ai_Cf_Baai_Bge_Reranker_Base,
+        cfqwenqwen_25_coder32_b_instruct: &Base_Ai_Cf_Qwen_Qwen2_5_Coder_32B_Instruct,
+        cfqwenqwq32_b: &Base_Ai_Cf_Qwen_Qwq_32B,
+        cfmistralaimistral_small_31_24_b_instruct : & Base_Ai_Cf_Mistralai_Mistral_Small_3_1_24B_Instruct,
+        cfgooglegemma3_12_b_it: &Base_Ai_Cf_Google_Gemma_3_12B_It,
+        cfmetallama4_scout17_b16_e_instruct: &Base_Ai_Cf_Meta_Llama_4_Scout_17B_16E_Instruct,
+        cfqwenqwen3_30_b_a3_b_fp8: &Base_Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8,
+        cfdeepgramnova3: &Base_Ai_Cf_Deepgram_Nova_3,
+        cfqwenqwen3_embedding_06_b: &Base_Ai_Cf_Qwen_Qwen3_Embedding_0_6B,
+        cfpipecat_aismart_turn_v2: &Base_Ai_Cf_Pipecat_Ai_Smart_Turn_V2,
+        cfopenaigpt_oss120_b: &Base_Ai_Cf_Openai_Gpt_Oss_120B,
+        cfopenaigpt_oss20_b: &Base_Ai_Cf_Openai_Gpt_Oss_20B,
+        cfleonardophoenix_10: &Base_Ai_Cf_Leonardo_Phoenix_1_0,
+        cfleonardolucid_origin: &Base_Ai_Cf_Leonardo_Lucid_Origin,
+        cfdeepgramaura1: &Base_Ai_Cf_Deepgram_Aura_1,
+        cfai4_bharatindictrans2_en_indic1_b: &Base_Ai_Cf_Ai4Bharat_Indictrans2_En_Indic_1B,
+        cfaisingaporegemma_sea_lion_v4_27_b_it: &Base_Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It,
+        cfpfnetplamo_embedding1_b: &Base_Ai_Cf_Pfnet_Plamo_Embedding_1B,
+        cfdeepgramflux: &Base_Ai_Cf_Deepgram_Flux,
+        cfdeepgramaura2_en: &Base_Ai_Cf_Deepgram_Aura_2_En,
+        cfdeepgramaura2_es: &Base_Ai_Cf_Deepgram_Aura_2_Es,
+    ) -> AiModels {
+        let inner: AiModels = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cfhuggingfacedistilbert_sst2_int8(cfhuggingfacedistilbert_sst2_int8);
+        inner
+            .set_cfstabilityaistable_diffusion_xl_base_10(cfstabilityaistable_diffusion_xl_base_10);
+        inner.set_cfrunwaymlstable_diffusion_v1_5_inpainting(
+            cfrunwaymlstable_diffusion_v1_5_inpainting,
+        );
+        inner
+            .set_cfrunwaymlstable_diffusion_v1_5_img2_img(cfrunwaymlstable_diffusion_v1_5_img2_img);
+        inner.set_cflykondreamshaper8_lcm(cflykondreamshaper8_lcm);
+        inner
+            .set_cfbytedancestable_diffusion_xl_lightning(cfbytedancestable_diffusion_xl_lightning);
+        inner.set_cfmyshell_aimelotts(cfmyshell_aimelotts);
+        inner.set_cfgoogleembeddinggemma300_m(cfgoogleembeddinggemma300_m);
+        inner.set_cfmicrosoftresnet50(cfmicrosoftresnet50);
+        inner.set_cfmetallama2_7_b_chat_int8(cfmetallama2_7_b_chat_int8);
+        inner.set_cfmistralmistral7_b_instruct_v_01(cfmistralmistral7_b_instruct_v_01);
+        inner.set_cfmetallama2_7_b_chat_fp16(cfmetallama2_7_b_chat_fp16);
+        inner.set_hftheblokellama2_13_b_chat_awq(hftheblokellama2_13_b_chat_awq);
+        inner.set_hftheblokemistral7_b_instruct_v_01_awq(hftheblokemistral7_b_instruct_v_01_awq);
+        inner.set_hftheblokezephyr7_b_beta_awq(hftheblokezephyr7_b_beta_awq);
+        inner.set_hftheblokeopenhermes_25_mistral7_b_awq(hftheblokeopenhermes_25_mistral7_b_awq);
+        inner.set_hftheblokeneural_chat7_b_v3_1_awq(hftheblokeneural_chat7_b_v3_1_awq);
+        inner.set_hftheblokellamaguard7_b_awq(hftheblokellamaguard7_b_awq);
+        inner.set_hftheblokedeepseek_coder_67_b_base_awq(hftheblokedeepseek_coder_67_b_base_awq);
+        inner.set_hftheblokedeepseek_coder_67_b_instruct_awq(
+            hftheblokedeepseek_coder_67_b_instruct_awq,
+        );
+        inner.set_cfdeepseek_aideepseek_math7_b_instruct(cfdeepseek_aideepseek_math7_b_instruct);
+        inner.set_cfdefogsqlcoder7_b2(cfdefogsqlcoder7_b2);
+        inner.set_cfopenchatopenchat_35_0106(cfopenchatopenchat_35_0106);
+        inner.set_cftiiuaefalcon7_b_instruct(cftiiuaefalcon7_b_instruct);
+        inner.set_cftheblokediscolm_german7_b_v1_awq(cftheblokediscolm_german7_b_v1_awq);
+        inner.set_cfqwenqwen_15_05_b_chat(cfqwenqwen_15_05_b_chat);
+        inner.set_cfqwenqwen_15_7_b_chat_awq(cfqwenqwen_15_7_b_chat_awq);
+        inner.set_cfqwenqwen_15_14_b_chat_awq(cfqwenqwen_15_14_b_chat_awq);
+        inner.set_cftinyllamatinyllama_11_b_chat_v_10(cftinyllamatinyllama_11_b_chat_v_10);
+        inner.set_cfmicrosoftphi2(cfmicrosoftphi2);
+        inner.set_cfqwenqwen_15_18_b_chat(cfqwenqwen_15_18_b_chat);
+        inner.set_cfmistralmistral7_b_instruct_v_02_lora(cfmistralmistral7_b_instruct_v_02_lora);
+        inner.set_hfnousresearchhermes2_pro_mistral7_b(hfnousresearchhermes2_pro_mistral7_b);
+        inner.set_hfnexusflowstarling_lm7_b_beta(hfnexusflowstarling_lm7_b_beta);
+        inner.set_hfgooglegemma7_b_it(hfgooglegemma7_b_it);
+        inner.set_cfmeta_llamallama2_7_b_chat_hf_lora(cfmeta_llamallama2_7_b_chat_hf_lora);
+        inner.set_cfgooglegemma2_b_it_lora(cfgooglegemma2_b_it_lora);
+        inner.set_cfgooglegemma7_b_it_lora(cfgooglegemma7_b_it_lora);
+        inner.set_hfmistralmistral7_b_instruct_v_02(hfmistralmistral7_b_instruct_v_02);
+        inner.set_cfmetallama3_8_b_instruct(cfmetallama3_8_b_instruct);
+        inner.set_cffblgituna_cybertron7_b_v2_bf16(cffblgituna_cybertron7_b_v2_bf16);
+        inner.set_cfmetallama3_8_b_instruct_awq(cfmetallama3_8_b_instruct_awq);
+        inner.set_cfmetallama_31_8_b_instruct_fp8(cfmetallama_31_8_b_instruct_fp8);
+        inner.set_cfmetallama_31_8_b_instruct_awq(cfmetallama_31_8_b_instruct_awq);
+        inner.set_cfmetallama_32_3_b_instruct(cfmetallama_32_3_b_instruct);
+        inner.set_cfmetallama_32_1_b_instruct(cfmetallama_32_1_b_instruct);
+        inner.set_cfdeepseek_aideepseek_r1_distill_qwen32_b(
+            cfdeepseek_aideepseek_r1_distill_qwen32_b,
+        );
+        inner.set_cfibm_granitegranite_40_h_micro(cfibm_granitegranite_40_h_micro);
+        inner.set_cffacebookbart_large_cnn(cffacebookbart_large_cnn);
+        inner.set_cfllava_hfllava_15_7_b_hf(cfllava_hfllava_15_7_b_hf);
+        inner.set_cfbaaibge_base_en_v_15(cfbaaibge_base_en_v_15);
+        inner.set_cfopenaiwhisper(cfopenaiwhisper);
+        inner.set_cfmetam2_m100_12_b(cfmetam2_m100_12_b);
+        inner.set_cfbaaibge_small_en_v_15(cfbaaibge_small_en_v_15);
+        inner.set_cfbaaibge_large_en_v_15(cfbaaibge_large_en_v_15);
+        inner.set_cfunumuform_gen2_qwen500_m(cfunumuform_gen2_qwen500_m);
+        inner.set_cfopenaiwhisper_tiny_en(cfopenaiwhisper_tiny_en);
+        inner.set_cfopenaiwhisper_large_v3_turbo(cfopenaiwhisper_large_v3_turbo);
+        inner.set_cfbaaibge_m3(cfbaaibge_m3);
+        inner.set_cfblack_forest_labsflux1_schnell(cfblack_forest_labsflux1_schnell);
+        inner.set_cfmetallama_32_11_b_vision_instruct(cfmetallama_32_11_b_vision_instruct);
+        inner.set_cfmetallama_33_70_b_instruct_fp8_fast(cfmetallama_33_70_b_instruct_fp8_fast);
+        inner.set_cfmetallama_guard3_8_b(cfmetallama_guard3_8_b);
+        inner.set_cfbaaibge_reranker_base(cfbaaibge_reranker_base);
+        inner.set_cfqwenqwen_25_coder32_b_instruct(cfqwenqwen_25_coder32_b_instruct);
+        inner.set_cfqwenqwq32_b(cfqwenqwq32_b);
+        inner.set_cfmistralaimistral_small_31_24_b_instruct(
+            cfmistralaimistral_small_31_24_b_instruct,
+        );
+        inner.set_cfgooglegemma3_12_b_it(cfgooglegemma3_12_b_it);
+        inner.set_cfmetallama4_scout17_b16_e_instruct(cfmetallama4_scout17_b16_e_instruct);
+        inner.set_cfqwenqwen3_30_b_a3_b_fp8(cfqwenqwen3_30_b_a3_b_fp8);
+        inner.set_cfdeepgramnova3(cfdeepgramnova3);
+        inner.set_cfqwenqwen3_embedding_06_b(cfqwenqwen3_embedding_06_b);
+        inner.set_cfpipecat_aismart_turn_v2(cfpipecat_aismart_turn_v2);
+        inner.set_cfopenaigpt_oss120_b(cfopenaigpt_oss120_b);
+        inner.set_cfopenaigpt_oss20_b(cfopenaigpt_oss20_b);
+        inner.set_cfleonardophoenix_10(cfleonardophoenix_10);
+        inner.set_cfleonardolucid_origin(cfleonardolucid_origin);
+        inner.set_cfdeepgramaura1(cfdeepgramaura1);
+        inner.set_cfai4_bharatindictrans2_en_indic1_b(cfai4_bharatindictrans2_en_indic1_b);
+        inner.set_cfaisingaporegemma_sea_lion_v4_27_b_it(cfaisingaporegemma_sea_lion_v4_27_b_it);
+        inner.set_cfpfnetplamo_embedding1_b(cfpfnetplamo_embedding1_b);
+        inner.set_cfdeepgramflux(cfdeepgramflux);
+        inner.set_cfdeepgramaura2_en(cfdeepgramaura2_en);
+        inner.set_cfdeepgramaura2_es(cfdeepgramaura2_es);
+        inner
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -39556,123 +39347,100 @@ extern "C" {
     pub fn set_content_type(this: &AIGatewayHeaders, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl AIGatewayHeaders {
-    pub fn new() -> AIGatewayHeaders {
-        Self::builder().build()
+    pub fn new(
+        cf_aig_metadata: &Object,
+        cf_aig_custom_cost: &AIGatewayHeadersCfAigCustomCostPerTokenIn,
+        cf_aig_cache_ttl: f64,
+        cf_aig_skip_cache: bool,
+        cf_aig_cache_key: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_event_id: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_request_timeout: f64,
+        cf_aig_max_attempts: f64,
+        cf_aig_retry_delay: f64,
+        cf_aig_backoff: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_collect_log: bool,
+        authorization: impl ::wasm_bindgen::JsStringLike,
+        content_type: impl ::wasm_bindgen::JsStringLike,
+    ) -> AIGatewayHeaders {
+        let inner: AIGatewayHeaders = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cf_aig_metadata(cf_aig_metadata);
+        inner.set_cf_aig_custom_cost(cf_aig_custom_cost);
+        inner.set_cf_aig_cache_ttl(cf_aig_cache_ttl);
+        inner.set_cf_aig_skip_cache(cf_aig_skip_cache);
+        inner.set_cf_aig_cache_key(cf_aig_cache_key);
+        inner.set_cf_aig_event_id(cf_aig_event_id);
+        inner.set_cf_aig_request_timeout(cf_aig_request_timeout);
+        inner.set_cf_aig_max_attempts(cf_aig_max_attempts);
+        inner.set_cf_aig_retry_delay(cf_aig_retry_delay);
+        inner.set_cf_aig_backoff(cf_aig_backoff);
+        inner.set_cf_aig_collect_log(cf_aig_collect_log);
+        inner.set_authorization(authorization);
+        inner.set_content_type(content_type);
+        inner
     }
-    pub fn builder() -> AIGatewayHeadersBuilder {
-        AIGatewayHeadersBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
+    pub fn new_with_ai_gateway_headers_cf_aig_custom_cost_total_cost(
+        cf_aig_metadata: &Object,
+        cf_aig_custom_cost: &AIGatewayHeadersCfAigCustomCostTotalCost,
+        cf_aig_cache_ttl: f64,
+        cf_aig_skip_cache: bool,
+        cf_aig_cache_key: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_event_id: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_request_timeout: f64,
+        cf_aig_max_attempts: f64,
+        cf_aig_retry_delay: f64,
+        cf_aig_backoff: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_collect_log: bool,
+        authorization: impl ::wasm_bindgen::JsStringLike,
+        content_type: impl ::wasm_bindgen::JsStringLike,
+    ) -> AIGatewayHeaders {
+        let inner: AIGatewayHeaders = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cf_aig_metadata(cf_aig_metadata);
+        inner.set_cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_total_cost(
+            cf_aig_custom_cost,
+        );
+        inner.set_cf_aig_cache_ttl(cf_aig_cache_ttl);
+        inner.set_cf_aig_skip_cache(cf_aig_skip_cache);
+        inner.set_cf_aig_cache_key(cf_aig_cache_key);
+        inner.set_cf_aig_event_id(cf_aig_event_id);
+        inner.set_cf_aig_request_timeout(cf_aig_request_timeout);
+        inner.set_cf_aig_max_attempts(cf_aig_max_attempts);
+        inner.set_cf_aig_retry_delay(cf_aig_retry_delay);
+        inner.set_cf_aig_backoff(cf_aig_backoff);
+        inner.set_cf_aig_collect_log(cf_aig_collect_log);
+        inner.set_authorization(authorization);
+        inner.set_content_type(content_type);
+        inner
     }
-}
-impl Default for AIGatewayHeaders {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct AIGatewayHeadersBuilder {
-    inner: AIGatewayHeaders,
-}
-impl AIGatewayHeadersBuilder {
-    pub fn cf_aig_metadata(self, val: &Object) -> Self {
-        self.inner.set_cf_aig_metadata(val);
-        self
-    }
-    pub fn cf_aig_metadata_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_metadata_with_str(val);
-        self
-    }
-    pub fn cf_aig_custom_cost(self, val: &AIGatewayHeadersCfAigCustomCostPerTokenIn) -> Self {
-        self.inner.set_cf_aig_custom_cost(val);
-        self
-    }
-    pub fn cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_total_cost(
-        self,
-        val: &AIGatewayHeadersCfAigCustomCostTotalCost,
-    ) -> Self {
-        self.inner
-            .set_cf_aig_custom_cost_with_ai_gateway_headers_cf_aig_custom_cost_total_cost(val);
-        self
-    }
-    pub fn cf_aig_custom_cost_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_custom_cost_with_str(val);
-        self
-    }
-    pub fn cf_aig_cache_ttl(self, val: f64) -> Self {
-        self.inner.set_cf_aig_cache_ttl(val);
-        self
-    }
-    pub fn cf_aig_cache_ttl_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_cache_ttl_with_str(val);
-        self
-    }
-    pub fn cf_aig_skip_cache(self, val: bool) -> Self {
-        self.inner.set_cf_aig_skip_cache(val);
-        self
-    }
-    pub fn cf_aig_skip_cache_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_skip_cache_with_str(val);
-        self
-    }
-    pub fn cf_aig_cache_key(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_cache_key(val);
-        self
-    }
-    pub fn cf_aig_event_id(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_event_id(val);
-        self
-    }
-    pub fn cf_aig_request_timeout(self, val: f64) -> Self {
-        self.inner.set_cf_aig_request_timeout(val);
-        self
-    }
-    pub fn cf_aig_request_timeout_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_request_timeout_with_str(val);
-        self
-    }
-    pub fn cf_aig_max_attempts(self, val: f64) -> Self {
-        self.inner.set_cf_aig_max_attempts(val);
-        self
-    }
-    pub fn cf_aig_max_attempts_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_max_attempts_with_str(val);
-        self
-    }
-    pub fn cf_aig_retry_delay(self, val: f64) -> Self {
-        self.inner.set_cf_aig_retry_delay(val);
-        self
-    }
-    pub fn cf_aig_retry_delay_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_retry_delay_with_str(val);
-        self
-    }
-    pub fn cf_aig_backoff(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_backoff(val);
-        self
-    }
-    pub fn cf_aig_collect_log(self, val: bool) -> Self {
-        self.inner.set_cf_aig_collect_log(val);
-        self
-    }
-    pub fn cf_aig_collect_log_with_str(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_cf_aig_collect_log_with_str(val);
-        self
-    }
-    pub fn authorization(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_authorization(val);
-        self
-    }
-    pub fn content_type(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_content_type(val);
-        self
-    }
-    pub fn build(self) -> AIGatewayHeaders {
-        self.inner
-    }
-}
-impl From<AIGatewayHeaders> for AIGatewayHeadersBuilder {
-    fn from(inner: AIGatewayHeaders) -> Self {
-        Self { inner }
+    pub fn new_with_str(
+        cf_aig_metadata: &Object,
+        cf_aig_custom_cost: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_cache_ttl: f64,
+        cf_aig_skip_cache: bool,
+        cf_aig_cache_key: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_event_id: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_request_timeout: f64,
+        cf_aig_max_attempts: f64,
+        cf_aig_retry_delay: f64,
+        cf_aig_backoff: impl ::wasm_bindgen::JsStringLike,
+        cf_aig_collect_log: bool,
+        authorization: impl ::wasm_bindgen::JsStringLike,
+        content_type: impl ::wasm_bindgen::JsStringLike,
+    ) -> AIGatewayHeaders {
+        let inner: AIGatewayHeaders = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cf_aig_metadata(cf_aig_metadata);
+        inner.set_cf_aig_custom_cost_with_str(cf_aig_custom_cost);
+        inner.set_cf_aig_cache_ttl(cf_aig_cache_ttl);
+        inner.set_cf_aig_skip_cache(cf_aig_skip_cache);
+        inner.set_cf_aig_cache_key(cf_aig_cache_key);
+        inner.set_cf_aig_event_id(cf_aig_event_id);
+        inner.set_cf_aig_request_timeout(cf_aig_request_timeout);
+        inner.set_cf_aig_max_attempts(cf_aig_max_attempts);
+        inner.set_cf_aig_retry_delay(cf_aig_retry_delay);
+        inner.set_cf_aig_backoff(cf_aig_backoff);
+        inner.set_cf_aig_collect_log(cf_aig_collect_log);
+        inner.set_authorization(authorization);
+        inner.set_content_type(content_type);
+        inner
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]

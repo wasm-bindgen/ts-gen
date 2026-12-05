@@ -811,6 +811,78 @@ var Header.content_type: String
         fixtures.object_constructors.flat.Header_set_content_type_str(this, value.toJsString())
     }
 
+external interface Models : JsAny
+
+var Models._cf_a_b: String
+    get() {
+        val r0 = fixtures.object_constructors.flat.Models_get_cf_a_b(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Models_set_cf_a_b_str(this, value.toJsString())
+    }
+
+var Models.cfAB: Double
+    get() {
+        val r0 = fixtures.object_constructors.flat.Models_get_cfAB(this)
+        return r0
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Models_set_cfAB_f64(this, value)
+    }
+
+var Models.`null`: Boolean
+    get() {
+        val r0 = fixtures.object_constructors.flat.Models_get_null(this)
+        return (r0 != 0)
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Models_set_null_bool(this, (if (value) 1 else 0))
+    }
+
+val Models.x_id: String?
+    get() {
+        val r0 = fixtures.object_constructors.flat.Models_get_x_id(this)
+        return r0?.unsafeCast<JsString>()?.toString()
+    }
+
+fun Models.setX_id(value: String) {
+    fixtures.object_constructors.flat.Models_set_x_id_str(this, value.toJsString())
+}
+
+external interface Tag : JsAny
+
+var Tag.tag_name: AOrB
+    get() {
+        val r0 = fixtures.object_constructors.flat.Tag_get_tag_name(this)
+        return AOrB.fromIndex(r0)
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Tag_set_tag_name_a_b(this, value.index)
+    }
+
+val Tag.the_id: String?
+    get() {
+        val r0 = fixtures.object_constructors.flat.Tag_get_the_u_20_id(this)
+        return r0?.unsafeCast<JsString>()?.toString()
+    }
+
+fun Tag.setThe_id(value: String) {
+    fixtures.object_constructors.flat.Tag_set_the_u_20_id_str(this, value.toJsString())
+}
+
+object TagStatic {
+    fun a(theId: String): Tag {
+        val r0 = fixtures.object_constructors.flat.Tag_new_a_str(theId.toJsString())
+        return r0!!.unsafeCast<Tag>()
+    }
+
+    fun b(): Tag {
+        val r0 = fixtures.object_constructors.flat.Tag_new_b()
+        return r0!!.unsafeCast<Tag>()
+    }
+}
+
 external interface Lettered : Record<JsString>
 
 var Lettered.c: String
@@ -1087,9 +1159,14 @@ fun Colo(colo: String): Colo {
     return r0!!.unsafeCast<Colo>()
 }
 
-fun Header(): Header {
-    val r0 = fixtures.object_constructors.flat.Header_new()
+fun Header(contentType: String): Header {
+    val r0 = fixtures.object_constructors.flat.Header_new_str(contentType.toJsString())
     return r0!!.unsafeCast<Header>()
+}
+
+fun Models(cfAB2: String, cfAB: Double, `null`: Boolean): Models {
+    val r0 = fixtures.object_constructors.flat.Models_new_str_f64_bool(cfAB2.toJsString(), cfAB, (if (`null`) 1 else 0))
+    return r0!!.unsafeCast<Models>()
 }
 
 fun Lettered(): Lettered {

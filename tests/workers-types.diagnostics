@@ -148,11 +148,9 @@ ir: `Ai_Cf_Qwen_Qwen3_30B_A3B_Fp8_Text_Completion_Response.Object`: the literal 
 ir: `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Chat_Completion_Response.Object`: the literal type `"chat.completion"` widens to `str`
 ir: `Ai_Cf_Aisingapore_Gemma_Sea_Lion_V4_27B_It_Text_Completion_Response.Object`: the literal type `"text_completion"` widens to `str`
 ir: `Ai_Cf_Deepgram_Flux_Input.Encoding`: the literal type `"linear16"` widens to `str`
-ir: `AiModels`: its required `@cf/huggingface/distilbert-sst-2-int8` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 ir: `InputOptions`: `indexed access type` has no IR type and reads as `Any`
 ir: `Ai.run.InputOptions extends indexed access type`: only a class, interface or enum bounds a type parameter, so it is unbounded
 ir: `Ai.Run`: `conditional type` has no IR type and reads as `Any`
-ir: `AIGatewayHeaders`: its required `cf-aig-metadata` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 ir: `AutoRagAiSearchRequestStreaming.Stream`: the literal type `true` widens to `bool`
 ir: `AutoRagSearchResponse.Object`: the literal type `"vector_store.search_results.page"` widens to `str`
 ir: `BasicImageTransformations.Segment`: the literal type `"foreground"` widens to `str`

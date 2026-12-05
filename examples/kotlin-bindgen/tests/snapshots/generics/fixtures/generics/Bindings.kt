@@ -610,8 +610,8 @@ fun ImageModel(inputs: ImageModelInputs, postProcessedOutputs: ImageModelPostPro
     return r0!!.unsafeCast<ImageModel>()
 }
 
-fun AiModelList(): AiModelList {
-    val r0 = fixtures.generics.flat.AiModelList_new()
+fun AiModelList(textModel: TextModel, imageModel: ImageModel): AiModelList {
+    val r0 = fixtures.generics.flat.AiModelList_new_TextModel_ImageModel(textModel, imageModel)
     return r0!!.unsafeCast<AiModelList>()
 }
 

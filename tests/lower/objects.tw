@@ -1,5 +1,4 @@
 // `Streaming.Stream`: the literal type `true` widens to `bool`
-// `Headers2`: its required `x-custom-cost` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Board.None`: `Outline & Label` reads as `Outline` alone
 // `Board.Label`: `Label & Circle` reads as `Label` alone
 // `Headers2#get:"x-custom-cost"()`: the result reads `Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str`, whose arms `Headers2XCustomCostPerToken` and `Headers2XCustomCostTotal` can't be told apart (an object): each reads as `Headers2XCustomCostPerToken`
@@ -54,8 +53,12 @@ interface Streaming {
 }
 
 interface Headers2 {
-  @js(object)
-  new();
+  @js(object = { "x-custom-cost" = xCustomCost })
+  new(xCustomCost: Headers2XCustomCostPerToken);
+  @js(object = { "x-custom-cost" = xCustomCost })
+  new(xCustomCost: Headers2XCustomCostTotal);
+  @js(object = { "x-custom-cost" = xCustomCost })
+  new(xCustomCost: str);
   get "x-custom-cost"(): Headers2XCustomCostPerToken | Headers2XCustomCostTotal | str;
   set "x-custom-cost"(value: Headers2XCustomCostPerToken);
   set "x-custom-cost"(value: Headers2XCustomCostTotal);

@@ -743,9 +743,9 @@ external fun Colo_get_asn(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Colo_set_asn_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global Header.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Header_new(): JsAny?
+/** tw:js/global Header.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Header_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Header#set:"content-type"(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -754,6 +754,66 @@ external fun Header_set_content_type_str(p0: JsAny?, p1: JsAny?)
 /** tw:js/global Header#get:"content-type"() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Header_get_content_type(p0: JsAny?): JsAny?
+
+/** tw:js/global Models.new(str,f64,bool) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_new_str_f64_bool(p0: JsAny?, p1: Double, p2: Int): JsAny?
+
+/** tw:js/global Models#set:"@cf/a-b"(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_set_cf_a_b_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Models#get:"@cf/a-b"() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_get_cf_a_b(p0: JsAny?): JsAny?
+
+/** tw:js/global Models#set:cfAB(f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_set_cfAB_f64(p0: JsAny?, p1: Double)
+
+/** tw:js/global Models#get:cfAB() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_get_cfAB(p0: JsAny?): Double
+
+/** tw:js/global Models#set:null(bool) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_set_null_bool(p0: JsAny?, p1: Int)
+
+/** tw:js/global Models#get:null() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_get_null(p0: JsAny?): Int
+
+/** tw:js/global Models#get:"x-id"() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_get_x_id(p0: JsAny?): JsAny?
+
+/** tw:js/global Models#set:"x-id"(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Models_set_x_id_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Tag.new:a(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Tag_new_a_str(p0: JsAny?): JsAny?
+
+/** tw:js/global Tag.new:b() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Tag_new_b(): JsAny?
+
+/** tw:js/global Tag#set:"tag-name"("a"|"b") */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Tag_set_tag_name_a_b(p0: JsAny?, p1: Int)
+
+/** tw:js/global Tag#get:"tag-name"() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Tag_get_tag_name(p0: JsAny?): Int
+
+/** tw:js/global Tag#get:"the\u{20}id"() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Tag_get_the_u_20_id(p0: JsAny?): JsAny?
+
+/** tw:js/global Tag#set:"the\u{20}id"(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Tag_set_the_u_20_id_str(p0: JsAny?, p1: JsAny?)
 
 /** tw:js/global Lettered.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")

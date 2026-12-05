@@ -863,7 +863,64 @@ export extension class Header on externref {
       __Header_content_type2((this as externref), value);
     }
   }
-  new() : super(__Header_new());
+  new(contentType: String) : super(__Header_new(contentType));
+}
+
+export extension class Models on externref {
+  _cf_a_b: String {
+    get {
+      return __Models__cf_a_b((this as externref));
+    }
+    set(value) {
+      __Models__cf_a_b2((this as externref), value);
+    }
+  }
+  cfAB: f64 {
+    get {
+      return __Models_cfAB((this as externref));
+    }
+    set(value) {
+      __Models_cfAB2((this as externref), value);
+    }
+  }
+  null_: boolean {
+    get {
+      return __Models_null((this as externref));
+    }
+    set(value) {
+      __Models_null2((this as externref), value);
+    }
+  }
+  x_id: String | null {
+    get {
+      return __Models_x_id((this as externref));
+    }
+  }
+  setX_id(value: String): void {
+    __Models_x_id2((this as externref), value);
+  }
+  new(cfAB2: String, cfAB: f64, null_: boolean) : super(__Models_new(cfAB2, cfAB, null_));
+}
+
+export extension class Tag on externref {
+  tag_name: AOrB {
+    get {
+      return __Tag_tag_name((this as externref));
+    }
+    set(value) {
+      __Tag_tag_name2((this as externref), value);
+    }
+  }
+  the_id: String | null {
+    get {
+      return __Tag_the_id((this as externref));
+    }
+  }
+  setThe_id(value: String): void {
+    __Tag_the_id2((this as externref), value);
+  }
+  new a(theId: String) : super(__Tag_a(theId));
+  new b() : super(__Tag_b());
 }
 
 export extension class Lettered extends Record<String> {
@@ -1525,14 +1582,59 @@ declare function __Colo_asn(p0: externref): inline (i32, f64);
 @external("tw:js/global", "Colo#set:asn(f64)", "tw")
 declare function __Colo_asn2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Header.new()", "tw")
-declare function __Header_new(): externref;
+@external("tw:js/global", "Header.new(str)", "tw")
+declare function __Header_new(p0: String): externref;
 
 @external("tw:js/global", "Header#get:\"content-type\"()", "tw")
 declare function __Header_content_type(p0: externref): String;
 
 @external("tw:js/global", "Header#set:\"content-type\"(str)", "tw")
 declare function __Header_content_type2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Models.new(str,f64,bool)", "tw")
+declare function __Models_new(p0: String, p1: f64, p2: boolean): externref;
+
+@external("tw:js/global", "Models#get:\"@cf/a-b\"()", "tw")
+declare function __Models__cf_a_b(p0: externref): String;
+
+@external("tw:js/global", "Models#set:\"@cf/a-b\"(str)", "tw")
+declare function __Models__cf_a_b2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Models#get:cfAB()", "tw")
+declare function __Models_cfAB(p0: externref): f64;
+
+@external("tw:js/global", "Models#set:cfAB(f64)", "tw")
+declare function __Models_cfAB2(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "Models#get:null()", "tw")
+declare function __Models_null(p0: externref): boolean;
+
+@external("tw:js/global", "Models#set:null(bool)", "tw")
+declare function __Models_null2(p0: externref, p1: boolean): void;
+
+@external("tw:js/global", "Models#get:\"x-id\"()", "tw")
+declare function __Models_x_id(p0: externref): String | null;
+
+@external("tw:js/global", "Models#set:\"x-id\"(str)", "tw")
+declare function __Models_x_id2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Tag.new:a(str)", "tw")
+declare function __Tag_a(p0: String): externref;
+
+@external("tw:js/global", "Tag.new:b()", "tw")
+declare function __Tag_b(): externref;
+
+@external("tw:js/global", "Tag#get:\"tag-name\"()", "tw")
+declare function __Tag_tag_name(p0: externref): AOrB;
+
+@external("tw:js/global", "Tag#set:\"tag-name\"(\"a\"|\"b\")", "tw")
+declare function __Tag_tag_name2(p0: externref, p1: AOrB): void;
+
+@external("tw:js/global", "Tag#get:\"the\\u{{20}}id\"()", "tw")
+declare function __Tag_the_id(p0: externref): String | null;
+
+@external("tw:js/global", "Tag#set:\"the\\u{{20}}id\"(str)", "tw")
+declare function __Tag_the_id2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Lettered.new()", "tw")
 declare function __Lettered_new(): externref;

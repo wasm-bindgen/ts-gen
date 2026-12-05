@@ -1396,7 +1396,7 @@ export extension class AiModelList on externref {
       __AiModelList_text_model2((this as externref), value);
     }
   }
-  new() : super(__AiModelList_new());
+  new(textModel: TextModel, imageModel: ImageModel) : super(__AiModelList_new(textModel, imageModel));
 }
 
 export extension class Sizes on externref {
@@ -2074,8 +2074,8 @@ declare function __ImageModel_postProcessedOutputs(p0: externref): ImageModelPos
 @external("tw:js/global", "ImageModel#set:postProcessedOutputs(ImageModelPostProcessedOutputs)", "tw")
 declare function __ImageModel_postProcessedOutputs2(p0: externref, p1: ImageModelPostProcessedOutputs): void;
 
-@external("tw:js/global", "AiModelList.new()", "tw")
-declare function __AiModelList_new(): externref;
+@external("tw:js/global", "AiModelList.new(TextModel,ImageModel)", "tw")
+declare function __AiModelList_new(p0: TextModel, p1: ImageModel): externref;
 
 @external("tw:js/global", "AiModelList#get:\"text-model\"()", "tw")
 declare function __AiModelList_text_model(p0: externref): TextModel;

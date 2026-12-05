@@ -87,7 +87,7 @@ js_code	fixtures.generics.flat.ImageModel_get_inputs	tw:js/global	ImageModel#get
 js_code	fixtures.generics.flat.ImageModel_set_inputs_ImageModelInputs	tw:js/global	ImageModel#set:inputs(ImageModelInputs)
 js_code	fixtures.generics.flat.ImageModel_get_postProcessedOutputs	tw:js/global	ImageModel#get:postProcessedOutputs()
 js_code	fixtures.generics.flat.ImageModel_set_postProcessedOutputs_ImageModelPostProcessedOutputs	tw:js/global	ImageModel#set:postProcessedOutputs(ImageModelPostProcessedOutputs)
-js_code	fixtures.generics.flat.AiModelList_new	tw:js/global	AiModelList.new()
+js_code	fixtures.generics.flat.AiModelList_new_TextModel_ImageModel	tw:js/global	AiModelList.new(TextModel,ImageModel)
 js_code	fixtures.generics.flat.AiModelList_get_text_model	tw:js/global	AiModelList#get:"text-model"()
 js_code	fixtures.generics.flat.AiModelList_set_text_model_TextModel	tw:js/global	AiModelList#set:"text-model"(TextModel)
 js_code	fixtures.generics.flat.AiModelList_get_image_model	tw:js/global	AiModelList#get:"image-model"()

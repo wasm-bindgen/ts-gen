@@ -2522,6 +2522,25 @@ fn fields<'m>(members: &'m [Member], read: &'m [Member], cx: &Tcx) -> Vec<Field<
     members.iter().filter_map(field).collect()
 }
 
+/// The parameter that takes the required property `js`: its name, or
+/// where that is no identifier, or would read as a literal (`null`), its
+/// words in lower camel case, which no property has (`taken`). The fill's
+/// field is still `js` (IR.md §7).
+fn field_param(js: &str, taken: impl FnMut(&str) -> bool) -> String {
+    let literal = |s: &str| ["undefined", "null", "true", "false"].contains(&s);
+    if ts_gen_abi::text::is_ident(js) && !literal(js) {
+        return js.to_string();
+    }
+    let mut words = names::camel(&names::pascal(js));
+    if !words.starts_with(char::is_alphabetic) {
+        words.insert(0, 'v');
+    }
+    if literal(&words) {
+        words.push('_');
+    }
+    names::unique(&words, taken)
+}
+
 /// Whether `t` is the lib's `Record` over every string or number, as
 /// written: an index signature, with no property of its own. Over any
 /// other key it may be the properties its keys name.
@@ -2700,8 +2719,9 @@ impl<'a> Lowerer<'a> {
         discriminant: Option<&str>,
     ) -> Result<Vec<Overload>, String> {
         let strict = self.opts.strict_nullable;
-        // Each required property's arms, and whether they're `union`.
-        let mut choices: Vec<(&str, Vec<Arm>, bool)> = Vec::new();
+        // Each required property, the parameter that takes it, its arms,
+        // and whether they're `union`.
+        let mut choices: Vec<(&str, String, Vec<Arm>, bool)> = Vec::new();
         for f in fields.iter().filter(|f| !f.get.optional) {
             let js = f.get.js_name.as_str();
             let (ty, scope) = match f.set {
@@ -2720,10 +2740,9 @@ impl<'a> Lowerer<'a> {
             if arms.is_empty() {
                 continue;
             }
-            let keyword = ["undefined", "null", "true", "false"].contains(&js);
-            if !ts_gen_abi::text::is_ident(js) || keyword {
-                return Err(format!("its required `{js}` isn't named by an identifier"));
-            }
+            let name = field_param(js, |n| {
+                fields.iter().any(|f| f.get.js_name == n) || choices.iter().any(|c| c.1 == n)
+            });
             // An absent one rides on the first value arm, as an argument's.
             if let (true, Some(Arm::Value(t))) = (
                 undefined,
@@ -2761,10 +2780,10 @@ impl<'a> Lowerer<'a> {
                     print_type(&read)
                 ));
             }
-            choices.push((js, arms, union));
+            choices.push((js, name, arms, union));
         }
         let mut out = Vec::new();
-        let combos: Vec<Vec<Arm>> = choices.iter().map(|c| c.1.clone()).collect();
+        let combos: Vec<Vec<Arm>> = choices.iter().map(|c| c.2.clone()).collect();
         for combo in product(&combos) {
             let mut v = Variant {
                 params: Vec::new(),
@@ -2774,12 +2793,12 @@ impl<'a> Lowerer<'a> {
                 lets: Vec::new(),
             };
             let mut fill = Vec::new();
-            for ((js, _, union), arm) in choices.iter().zip(combo) {
+            for ((js, name, _, union), arm) in choices.iter().zip(combo) {
                 let value = match arm {
                     Arm::Value(t) => {
-                        v.push_param(js, t, None);
+                        v.push_param(name, t, None);
                         v.params.last_mut().unwrap().union = *union;
-                        abi::Expr::name(*js)
+                        abi::Expr::name(name)
                     }
                     Arm::Const(value) => {
                         if discriminant == Some(*js) {

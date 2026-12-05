@@ -463,8 +463,18 @@ fun Streaming(): Streaming {
     return r0!!.unsafeCast<Streaming>()
 }
 
-fun Headers2(): Headers2 {
-    val r0 = fixtures.objects.flat.Headers2_new()
+fun Headers2(xCustomCost: Headers2XCustomCostPerToken): Headers2 {
+    val r0 = fixtures.objects.flat.Headers2_new_Headers2XCustomCostPerToken(xCustomCost)
+    return r0!!.unsafeCast<Headers2>()
+}
+
+fun Headers2(xCustomCost: Headers2XCustomCostTotal): Headers2 {
+    val r0 = fixtures.objects.flat.Headers2_new_Headers2XCustomCostTotal(xCustomCost)
+    return r0!!.unsafeCast<Headers2>()
+}
+
+fun Headers2(xCustomCost: String): Headers2 {
+    val r0 = fixtures.objects.flat.Headers2_new_str(xCustomCost.toJsString())
     return r0!!.unsafeCast<Headers2>()
 }
 

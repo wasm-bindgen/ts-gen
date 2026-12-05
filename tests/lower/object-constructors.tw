@@ -2,7 +2,6 @@
 // `Sealed.seal: never` holds no value, so it is not lowered
 // `Mixed.Mode`: the literal type `true` widens to `bool`
 // `Params.Stream`: the literal type `true` widens to `bool`
-// `Header`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Lettered`: its parent `Record<"a" | "b", string>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 // `Styled`: its required `style` is written as `str`, which isn't its `Address` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Tagged`: more than one property tells its branches apart, so `new()` builds the empty object and requires nothing
@@ -363,10 +362,34 @@ interface Colo extends Record<Any> {
 }
 
 interface Header {
-  @js(object)
-  new();
+  @js(object = { "content-type" = contentType })
+  new(contentType: str);
   get "content-type"(): str;
   set "content-type"(value: str);
+}
+
+interface Models {
+  @js(object = { "@cf/a-b" = cfAB2, cfAB = cfAB, null = null_ })
+  new(cfAB2: str, cfAB: f64, null_: bool);
+  get "@cf/a-b"(): str;
+  set "@cf/a-b"(value: str);
+  get cfAB(): f64;
+  set cfAB(value: f64);
+  get null(): bool;
+  set null(value: bool);
+  get "x-id"(): str?;
+  set "x-id"(value: str);
+}
+
+interface Tag {
+  @js(object = { "tag-name" = "a", "the id" = theId })
+  new a(theId: str);
+  @js(object = { "tag-name" = "b" })
+  new b();
+  get "tag-name"(): "a" | "b";
+  set "tag-name"(value: "a" | "b");
+  get "the id"(): str?;
+  set "the id"(value: str);
 }
 
 interface Lettered extends Record<Str> {

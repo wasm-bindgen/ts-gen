@@ -52,6 +52,14 @@ export interface CollideInit {
   data?: string;
   $data?: string;
 }
+// A dictionary's required property that is no identifier is a factory
+// argument named as its getter is.
+export interface HeaderInit {
+  "content-type": string;
+  "@cf/a-b": string;
+  plain: number;
+  "x-id"?: string;
+}
 export interface MethodCollide {
   data(): void;
   $data: string;

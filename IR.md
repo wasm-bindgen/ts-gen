@@ -1094,6 +1094,24 @@ The producer writes these from a dictionary's `.d.ts`:
 
   An optional `readonly` property is no parameter and has no setter, so
   nothing sets it.
+* **A required property whose name is no identifier is a parameter
+  named by its words**, in lower camel case, since a parameter is an
+  identifier an expression reads. The fill's field is still the JS
+  property. `interface Models { "@cf/a-b": string; plain: number }` is
+
+  ```
+  @js(object = { "@cf/a-b" = cfAB, plain = plain })
+  new(cfAB: str, plain: f64);
+  get "@cf/a-b"(): str;
+  ```
+
+  The name is numbered where a property of the dictionary has it
+  (`cfAB2` beside a property `cfAB`), starts with `v` where its words
+  start with a digit (`"0"` is `v0`), and is `empty` where it has no
+  word. A property named `null`, `true`, `false` or `undefined` is the
+  parameter `null_`: the word alone would read as the literal. A
+  required property keyed by a symbol has no name for a field, and
+  leaves the dictionary open (below).
 * **An index signature states nothing of what the object is built
   with.** The properties beside it are required as any dictionary's:
   `type Req = { messages: string[]; model?: string; [key: string]:

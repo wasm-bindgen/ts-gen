@@ -2522,8 +2522,7 @@ interface Cost { cost: { per?: number } | { total?: number } | string; at: numbe
 fn what_ir_md_leaves_open_of_a_dictionary_is_the_empty_object() {
     let empty = ["@js(object) new();"];
     let unsettled = [
-        // A parameter is an identifier.
-        (r#"interface D { "content-type": string }"#, "D"),
+        // A symbol names no field of a fill.
         (
             "interface D { [Symbol.toPrimitive]: string; n: number }",
             "D",
@@ -2546,13 +2545,56 @@ fn what_ir_md_leaves_open_of_a_dictionary_is_the_empty_object() {
     for (src, name) in unsettled {
         assert_eq!(constructors(&ir(src), name), empty, "{src}");
     }
-    let (module, gctx) =
-        crate::parse_source(r#"interface D { "content-type": string }"#, None).unwrap();
+    let src = "interface D { [Symbol.toPrimitive]: string; n: number }";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
     let lowered = lower(&module, &gctx);
     assert_eq!(
         lowered.diagnostics,
-        ["`D`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing"]
+        ["`D`: its required `[Symbol.toPrimitive]` isn't named by an identifier, so `new()` builds the empty object and requires nothing"]
     );
+}
+
+#[test]
+fn a_required_property_no_identifier_names_is_a_parameter_of_its_words() {
+    let src = r#"
+interface Models { "@cf/a-b": string; plain: number }
+interface Header { "content-type": string; contentType: number; "x-id"?: string }
+interface Pair { 0: string; 1: number }
+interface Words { null: string; true: number; "*": string }
+type Tag = { "tag-name": "a"; "the id": string } | { "tag-name": "b" };"#;
+    let text = ir(src);
+    // The field is the JS property, and the parameter an identifier.
+    assert_eq!(
+        constructors(&text, "Models"),
+        [r#"@js(object = { "@cf/a-b" = cfAB, plain = plain }) new(cfAB: str, plain: f64);"#]
+    );
+    // It leaves a property its own name.
+    assert_eq!(
+        constructors(&text, "Header"),
+        [
+            r#"@js(object = { "content-type" = contentType2, contentType = contentType }) new(contentType2: str, contentType: f64);"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Pair"),
+        [r#"@js(object = { "0" = v0, "1" = v1 }) new(v0: str, v1: f64);"#]
+    );
+    // A literal's word would read as the literal.
+    assert_eq!(
+        constructors(&text, "Words"),
+        [
+            r#"@js(object = { null = null_, true = true_, "*" = empty }) new(null_: str, true_: f64, empty: str);"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Tag"),
+        [
+            r#"@js(object = { "tag-name" = "a", "the id" = theId }) new a(theId: str);"#,
+            r#"@js(object = { "tag-name" = "b" }) new b();"#,
+        ]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(lower(&module, &gctx).diagnostics, [""; 0]);
 }
 
 #[test]
