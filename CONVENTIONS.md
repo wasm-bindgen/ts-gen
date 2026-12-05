@@ -1276,6 +1276,19 @@ Req::new(messages: &[String])
 Req::builder(messages: &[String]).model("m").build()
 ```
 
+A parent with an index signature is a dictionary like any other: its
+required properties come first, and a literal of the child is filled
+([below](#literal-type-discriminator-collapse)):
+
+```ts
+type StreamingRequest = MixedWithIndex & { stream: true; model?: string };
+```
+
+```rust
+StreamingRequest::new(name: &str)                       // sets `stream` to `true`
+StreamingRequest::builder(name: &str).model("m").build()
+```
+
 A parent that is an index signature alone adds no property either, so
 the dictionary requires its own. That parent is `Record<string, V>` or
 `Record<number, V>`, written so:

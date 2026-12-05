@@ -1105,7 +1105,10 @@ The producer writes these from a dictionary's `.d.ts`:
   ```
 
   and what the index holds is set through `setAt` once the object is
-  made. A parent that is an index signature alone is the same: under
+  made. A parent with one is a dictionary still, its required
+  properties first: `type Params = Req & { stream: true }` is
+  `@js(object = { messages = messages, stream = true }) new(messages:
+  arr<str>)`. A parent that is an index signature alone is the same: under
   `interface Base extends Record<string, unknown> { colo: string; asn?:
   number }`, `Base` is `new(colo: str)`. That is `Record` over every
   string or every number, written so. Over other keys (`Record<"a" |

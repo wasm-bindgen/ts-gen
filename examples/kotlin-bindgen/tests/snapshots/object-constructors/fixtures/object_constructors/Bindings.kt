@@ -755,6 +755,29 @@ fun Req.setAt(key: String, value: JsAny?) {
     fixtures.object_constructors.flat.Req_setAt_str_Any(this, key.toJsString(), value)
 }
 
+external interface Params : Req
+
+val Params.stream: Boolean
+    get() {
+        val r0 = fixtures.object_constructors.flat.Params_get_stream(this)
+        return (r0 != 0)
+    }
+
+fun Params.setStreamTrue() {
+    fixtures.object_constructors.flat.Params_set_streamTrue(this)
+}
+
+external interface Multi : Open
+
+var Multi.ids: List<String>
+    get() {
+        val r0 = fixtures.object_constructors.flat.Multi_get_ids(this)
+        return r0!!.unsafeCast<JsArray<JsString>>().let { a -> a.toList().map { it.toString() } }
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Multi_set_ids_arr_str(this, value.map { it.toJsString() }.toJsArray())
+    }
+
 external interface Colo : Record<JsAny?>
 
 var Colo.colo: String
@@ -1047,6 +1070,16 @@ fun Indexed(length: Double): Indexed {
 fun Req(messages: List<String>): Req {
     val r0 = fixtures.object_constructors.flat.Req_new_arr_str(messages.map { it.toJsString() }.toJsArray())
     return r0!!.unsafeCast<Req>()
+}
+
+fun Params(messages: List<String>): Params {
+    val r0 = fixtures.object_constructors.flat.Params_new_arr_str(messages.map { it.toJsString() }.toJsArray())
+    return r0!!.unsafeCast<Params>()
+}
+
+fun Multi(name: String, ids: List<String>): Multi {
+    val r0 = fixtures.object_constructors.flat.Multi_new_str_arr_str(name.toJsString(), ids.map { it.toJsString() }.toJsArray())
+    return r0!!.unsafeCast<Multi>()
 }
 
 fun Colo(colo: String): Colo {

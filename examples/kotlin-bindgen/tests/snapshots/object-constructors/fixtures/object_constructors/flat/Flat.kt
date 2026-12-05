@@ -699,6 +699,30 @@ external fun Req_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Req_setAt_str_Any(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
+/** tw:js/global Params.new(arr<str>) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Params_new_arr_str(p0: JsAny?): JsAny?
+
+/** tw:js/global Params#get:stream() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Params_get_stream(p0: JsAny?): Int
+
+/** tw:js/global Params#set:streamTrue() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Params_set_streamTrue(p0: JsAny?)
+
+/** tw:js/global Multi.new(str,arr<str>) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Multi_new_str_arr_str(p0: JsAny?, p1: JsAny?): JsAny?
+
+/** tw:js/global Multi#set:ids(arr<str>) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Multi_set_ids_arr_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Multi#get:ids() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Multi_get_ids(p0: JsAny?): JsAny?
+
 /** tw:js/global Colo.new(str) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Colo_new_str(p0: JsAny?): JsAny?

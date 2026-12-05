@@ -2639,6 +2639,45 @@ interface Twice extends Base, Record<string, unknown> { city: string }"#;
 }
 
 #[test]
+fn a_parent_with_an_index_signature_is_a_dictionary() {
+    let src = r#"
+type Req = { messages: string[]; model?: string; [key: string]: unknown };
+type Params = Req & { stream: true };
+interface Options { [key: string]: unknown; limit: number }
+interface Multi extends Options { ids: string[] }
+interface Deep extends Multi { name: string; [index: number]: string }"#;
+    let text = ir(src);
+    // The parent's required properties come first, and a constant is
+    // filled.
+    assert_eq!(
+        constructors(&text, "Params"),
+        ["@js(object = { messages = messages, stream = true }) new(messages: arr<str>);"]
+    );
+    assert_eq!(
+        constructors(&text, "Multi"),
+        ["@js(object = { limit = limit, ids = ids }) new(limit: f64, ids: arr<str>);"]
+    );
+    assert_eq!(
+        constructors(&text, "Deep"),
+        ["@js(object = { limit = limit, ids = ids, name = name }) \
+          new(limit: f64, ids: arr<str>, name: str);"]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(
+        lower(&module, &gctx).diagnostics,
+        ["`Params.Stream`: the literal type `true` widens to `bool`"]
+    );
+    // A parent with a method isn't one.
+    let src = "interface P { a: string; f(): void; [key: string]: unknown } interface D extends P { c: string }";
+    assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"]);
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(
+        lower(&module, &gctx).diagnostics,
+        ["`D`: its parent `P` isn't a dictionary, so `new()` builds the empty object and requires nothing"]
+    );
+}
+
+#[test]
 fn a_read_only_required_property_is_a_parameter_with_no_setter() {
     let text = ir(r#"
 interface AlarmInvocationInfo { readonly isRetry: boolean; readonly retryCount: number; readonly scheduledTime: number }

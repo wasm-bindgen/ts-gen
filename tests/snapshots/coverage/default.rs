@@ -50,6 +50,50 @@ impl MixedWithIndex {
 }
 #[wasm_bindgen]
 extern "C" {
+    # [wasm_bindgen (extends = MixedWithIndex , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type StreamingRequest;
+    #[wasm_bindgen(method, getter)]
+    pub fn stream(this: &StreamingRequest) -> bool;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_stream(this: &StreamingRequest, val: bool);
+    #[wasm_bindgen(method, getter)]
+    pub fn model(this: &StreamingRequest) -> Option<String>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_model(this: &StreamingRequest, val: &str);
+}
+impl StreamingRequest {
+    #[doc = " Construct with `stream: true`."]
+    pub fn new(name: &str) -> StreamingRequest {
+        Self::builder(name).build()
+    }
+    #[doc = " Start a builder with `stream: true`."]
+    pub fn builder(name: &str) -> StreamingRequestBuilder {
+        let inner: StreamingRequest = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner.set_stream(true);
+        StreamingRequestBuilder { inner }
+    }
+}
+pub struct StreamingRequestBuilder {
+    inner: StreamingRequest,
+}
+impl StreamingRequestBuilder {
+    pub fn model(self, val: &str) -> Self {
+        self.inner.set_model(val);
+        self
+    }
+    pub fn build(self) -> StreamingRequest {
+        self.inner
+    }
+}
+impl From<StreamingRequest> for StreamingRequestBuilder {
+    fn from(inner: StreamingRequest) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type WithRecordParent;

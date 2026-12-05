@@ -147,6 +147,12 @@ interface Indexed {
   [index: number]: string;
 }
 type Req = { messages: string[]; model?: string; [key: string]: unknown };
+// A parent with an index signature is a dictionary still: its required
+// properties come first, and a constant of the intersection is filled.
+type Params = Req & { stream: true };
+interface Multi extends Open {
+  ids: string[];
+}
 // A parent that is an index signature alone, `Record` over every string
 // or number, adds no property: the dictionary requires its own.
 interface Colo extends Record<string, unknown> {

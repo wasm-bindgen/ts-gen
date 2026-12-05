@@ -2578,7 +2578,12 @@ impl<'a> Lowerer<'a> {
         let TypeKind::Interface(i) = &gctx.get_type(id).kind else {
             return Ok(Vec::new());
         };
-        let plain = |m: &Member| matches!(m, Member::Getter(_) | Member::Setter(_));
+        let plain = |m: &Member| {
+            matches!(
+                m,
+                Member::Getter(_) | Member::Setter(_) | Member::IndexSignature(_)
+            )
+        };
         if depth > 16 || (depth > 0 && !i.members.iter().all(plain)) {
             return Err(format!("its parent `{}` isn't a dictionary", i.js_name));
         }

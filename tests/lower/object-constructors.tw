@@ -1,6 +1,7 @@
 // `Reader.Mode`: the literal type `"byob"` widens to `str`
 // `Sealed.seal: never` holds no value, so it is not lowered
 // `Mixed.Mode`: the literal type `true` widens to `bool`
+// `Params.Stream`: the literal type `true` widens to `bool`
 // `Header`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing
 // `Lettered`: its parent `Record<"a" | "b", string>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 // `Styled`: its required `style` is written as `str`, which isn't its `Address` or an arm of it, so `new()` builds the empty object and requires nothing
@@ -335,6 +336,21 @@ interface Req {
   at(key: str): Any?;
   @js(index)
   setAt(key: str, value: Any);
+}
+
+interface Params extends Req {
+  @js(object = { messages = messages, stream = true })
+  new(messages: arr<str>);
+  get stream(): bool;
+  @js(name = "stream", args = (true))
+  set streamTrue();
+}
+
+interface Multi extends Open {
+  @js(object = { name = name, ids = ids })
+  new(name: str, ids: arr<str>);
+  get ids(): arr<str>;
+  set ids(value: arr<str>);
 }
 
 interface Colo extends Record<Any> {

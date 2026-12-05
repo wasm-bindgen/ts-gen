@@ -744,6 +744,7 @@ export extension class Shape on externref {
 }
 
 export extension class Open on externref {
+  new __wrap(value: externref) : super(value);
   name: String {
     get {
       return __Open_name((this as externref));
@@ -780,6 +781,7 @@ export extension class Indexed on externref {
 }
 
 export extension class Req on externref {
+  new __wrap(value: externref) : super(value);
   messages: FixedArray<String> {
     get {
       let r0 = __Req_messages((this as externref));
@@ -804,6 +806,31 @@ export extension class Req on externref {
   setAt(key: String, value: externref | null): void {
     __Req_setAt((this as externref), key, value);
   }
+}
+
+export extension class Params extends Req {
+  stream: boolean {
+    get {
+      return __Params_stream((this as externref));
+    }
+  }
+  setStreamTrue(): void {
+    __Params_streamTrue((this as externref));
+  }
+  new(messages: FixedArray<String>) : super.__wrap(__Params_new(__str_array_out(messages)));
+}
+
+export extension class Multi extends Open {
+  ids: FixedArray<String> {
+    get {
+      let r0 = __Multi_ids((this as externref));
+      return __str_array_in(r0);
+    }
+    set(value) {
+      __Multi_ids2((this as externref), __str_array_out(value));
+    }
+  }
+  new(name: String, ids: FixedArray<String>) : super.__wrap(__Multi_new(name, __str_array_out(ids)));
 }
 
 export extension class Colo extends Record<externref> {
@@ -1464,6 +1491,24 @@ declare function __Req_at(p0: externref, p1: String): externref | null;
 
 @external("tw:js/global", "Req#setAt(str,Any)", "tw")
 declare function __Req_setAt(p0: externref, p1: String, p2: externref | null): void;
+
+@external("tw:js/global", "Params.new(arr<str>)", "tw")
+declare function __Params_new(p0: array<var externref | null>): externref;
+
+@external("tw:js/global", "Params#get:stream()", "tw")
+declare function __Params_stream(p0: externref): boolean;
+
+@external("tw:js/global", "Params#set:streamTrue()", "tw")
+declare function __Params_streamTrue(p0: externref): void;
+
+@external("tw:js/global", "Multi.new(str,arr<str>)", "tw")
+declare function __Multi_new(p0: String, p1: array<var externref | null>): externref;
+
+@external("tw:js/global", "Multi#get:ids()", "tw")
+declare function __Multi_ids(p0: externref): array<var externref | null>;
+
+@external("tw:js/global", "Multi#set:ids(arr<str>)", "tw")
+declare function __Multi_ids2(p0: externref, p1: array<var externref | null>): void;
 
 @external("tw:js/global", "Colo.new(str)", "tw")
 declare function __Colo_new(p0: String): externref;
