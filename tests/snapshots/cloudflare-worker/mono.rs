@@ -120,62 +120,6 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "formData")]
     pub fn form_data_promise(this: &Request) -> Promise<FormData>;
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `RequestInfo`",
-    label = "expected Request or string"
-)]
-pub trait RequestInfo: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl RequestInfo for Request {}
-impl RequestInfo for &Request {}
-impl RequestInfo for &str {}
-impl RequestInfo for ::std::string::String {}
-impl RequestInfo for &::std::string::String {}
-impl RequestInfo for &::std::boxed::Box<str> {}
-impl RequestInfo for &::std::borrow::Cow<'_, str> {}
-impl RequestInfo for ::js_sys::JsString {}
-impl RequestInfo for &::js_sys::JsString {}
-impl RequestInfo for RequestInfoKind {}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum RequestInfoKind {
-    Request(Request),
-    String(String),
-}
-impl ::core::convert::From<Request> for RequestInfoKind {
-    fn from(value: Request) -> Self {
-        Self::Request(value)
-    }
-}
-impl ::core::convert::From<&Request> for RequestInfoKind {
-    fn from(value: &Request) -> Self {
-        Self::Request(value.clone())
-    }
-}
-impl ::core::convert::From<&str> for RequestInfoKind {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for RequestInfoKind {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for RequestInfoKind {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for RequestInfoKind {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for RequestInfoKind {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -188,7 +132,7 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_method(this: &RequestInit, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn headers(this: &RequestInit) -> Option<HeadersKind>;
+    pub fn headers(this: &RequestInit) -> Option<HeadersInit>;
     #[wasm_bindgen(method, setter)]
     pub fn set_headers(this: &RequestInit, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
@@ -275,114 +219,6 @@ impl RequestInitBuilder {
 impl From<RequestInit> for RequestInitBuilder {
     fn from(inner: RequestInit) -> Self {
         Self { inner }
-    }
-}
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `BodyInit`",
-    label = "expected ReadableStream, string, ArrayBuffer, Blob, URLSearchParams or FormData"
-)]
-pub trait BodyInit: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl BodyInit for ReadableStream {}
-impl BodyInit for &ReadableStream {}
-impl BodyInit for &str {}
-impl BodyInit for ::std::string::String {}
-impl BodyInit for &::std::string::String {}
-impl BodyInit for &::std::boxed::Box<str> {}
-impl BodyInit for &::std::borrow::Cow<'_, str> {}
-impl BodyInit for ::js_sys::JsString {}
-impl BodyInit for &::js_sys::JsString {}
-impl BodyInit for ArrayBuffer {}
-impl BodyInit for &ArrayBuffer {}
-impl BodyInit for Blob {}
-impl BodyInit for &Blob {}
-impl BodyInit for URLSearchParams {}
-impl BodyInit for &URLSearchParams {}
-impl BodyInit for FormData {}
-impl BodyInit for &FormData {}
-impl BodyInit for BodyInitKind {}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum BodyInitKind {
-    ReadableStream(ReadableStream),
-    String(String),
-    ArrayBuffer(ArrayBuffer),
-    Blob(Blob),
-    UrlSearchParams(URLSearchParams),
-    FormData(FormData),
-}
-impl ::core::convert::From<ReadableStream> for BodyInitKind {
-    fn from(value: ReadableStream) -> Self {
-        Self::ReadableStream(value)
-    }
-}
-impl ::core::convert::From<&ReadableStream> for BodyInitKind {
-    fn from(value: &ReadableStream) -> Self {
-        Self::ReadableStream(value.clone())
-    }
-}
-impl ::core::convert::From<&str> for BodyInitKind {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for BodyInitKind {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for BodyInitKind {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for BodyInitKind {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for BodyInitKind {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<ArrayBuffer> for BodyInitKind {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for BodyInitKind {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
-    }
-}
-impl ::core::convert::From<Blob> for BodyInitKind {
-    fn from(value: Blob) -> Self {
-        Self::Blob(value)
-    }
-}
-impl ::core::convert::From<&Blob> for BodyInitKind {
-    fn from(value: &Blob) -> Self {
-        Self::Blob(value.clone())
-    }
-}
-impl ::core::convert::From<URLSearchParams> for BodyInitKind {
-    fn from(value: URLSearchParams) -> Self {
-        Self::UrlSearchParams(value)
-    }
-}
-impl ::core::convert::From<&URLSearchParams> for BodyInitKind {
-    fn from(value: &URLSearchParams) -> Self {
-        Self::UrlSearchParams(value.clone())
-    }
-}
-impl ::core::convert::From<FormData> for BodyInitKind {
-    fn from(value: FormData) -> Self {
-        Self::FormData(value)
-    }
-}
-impl ::core::convert::From<&FormData> for BodyInitKind {
-    fn from(value: &FormData) -> Self {
-        Self::FormData(value.clone())
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -475,7 +311,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "statusText")]
     pub fn set_status_text(this: &ResponseInit, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn headers(this: &ResponseInit) -> Option<HeadersKind>;
+    pub fn headers(this: &ResponseInit) -> Option<HeadersInit>;
     #[wasm_bindgen(method, setter)]
     pub fn set_headers(this: &ResponseInit, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
@@ -669,9 +505,173 @@ extern "C" {
         init: &RequestInit,
     ) -> Promise<Response>;
 }
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `RequestInfo`",
+    label = "expected Request or string"
+)]
+pub trait RequestInfo: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl RequestInfo for Request {}
+impl RequestInfo for &Request {}
+impl RequestInfo for &str {}
+impl RequestInfo for ::std::string::String {}
+impl RequestInfo for &::std::string::String {}
+impl RequestInfo for &::std::boxed::Box<str> {}
+impl RequestInfo for &::std::borrow::Cow<'_, str> {}
+impl RequestInfo for ::js_sys::JsString {}
+impl RequestInfo for &::js_sys::JsString {}
+impl RequestInfo for RequestInfoKind {}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum RequestInfoKind {
+    Request(Request),
+    String(String),
+}
+impl ::core::convert::From<Request> for RequestInfoKind {
+    fn from(value: Request) -> Self {
+        Self::Request(value)
+    }
+}
+impl ::core::convert::From<&Request> for RequestInfoKind {
+    fn from(value: &Request) -> Self {
+        Self::Request(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for RequestInfoKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for RequestInfoKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for RequestInfoKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for RequestInfoKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for RequestInfoKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `BodyInit`",
+    label = "expected ReadableStream, string, ArrayBuffer, Blob, URLSearchParams or FormData"
+)]
+pub trait BodyInit: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl BodyInit for ReadableStream {}
+impl BodyInit for &ReadableStream {}
+impl BodyInit for &str {}
+impl BodyInit for ::std::string::String {}
+impl BodyInit for &::std::string::String {}
+impl BodyInit for &::std::boxed::Box<str> {}
+impl BodyInit for &::std::borrow::Cow<'_, str> {}
+impl BodyInit for ::js_sys::JsString {}
+impl BodyInit for &::js_sys::JsString {}
+impl BodyInit for ArrayBuffer {}
+impl BodyInit for &ArrayBuffer {}
+impl BodyInit for Blob {}
+impl BodyInit for &Blob {}
+impl BodyInit for URLSearchParams {}
+impl BodyInit for &URLSearchParams {}
+impl BodyInit for FormData {}
+impl BodyInit for &FormData {}
+impl BodyInit for BodyInitKind {}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum BodyInitKind {
+    ReadableStream(ReadableStream),
+    String(String),
+    ArrayBuffer(ArrayBuffer),
+    Blob(Blob),
+    UrlSearchParams(URLSearchParams),
+    FormData(FormData),
+}
+impl ::core::convert::From<ReadableStream> for BodyInitKind {
+    fn from(value: ReadableStream) -> Self {
+        Self::ReadableStream(value)
+    }
+}
+impl ::core::convert::From<&ReadableStream> for BodyInitKind {
+    fn from(value: &ReadableStream) -> Self {
+        Self::ReadableStream(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for BodyInitKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for BodyInitKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for BodyInitKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for BodyInitKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for BodyInitKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ArrayBuffer> for BodyInitKind {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BodyInitKind {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value.clone())
+    }
+}
+impl ::core::convert::From<Blob> for BodyInitKind {
+    fn from(value: Blob) -> Self {
+        Self::Blob(value)
+    }
+}
+impl ::core::convert::From<&Blob> for BodyInitKind {
+    fn from(value: &Blob) -> Self {
+        Self::Blob(value.clone())
+    }
+}
+impl ::core::convert::From<URLSearchParams> for BodyInitKind {
+    fn from(value: URLSearchParams) -> Self {
+        Self::UrlSearchParams(value)
+    }
+}
+impl ::core::convert::From<&URLSearchParams> for BodyInitKind {
+    fn from(value: &URLSearchParams) -> Self {
+        Self::UrlSearchParams(value.clone())
+    }
+}
+impl ::core::convert::From<FormData> for BodyInitKind {
+    fn from(value: FormData) -> Self {
+        Self::FormData(value)
+    }
+}
+impl ::core::convert::From<&FormData> for BodyInitKind {
+    fn from(value: &FormData) -> Self {
+        Self::FormData(value.clone())
+    }
+}
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum HeadersKind {
+pub enum HeadersInit {
     Headers(Headers),
     VecOfTuple(Vec<ArrayTuple<(JsString, JsString)>>),
     Record(Object<JsString>),

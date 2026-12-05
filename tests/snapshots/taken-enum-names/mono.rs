@@ -44,7 +44,7 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn grade() -> Result<ExcludeGradeAuto2, JsValue>;
+    pub fn grade() -> Result<V0OrV1OrV2, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -62,9 +62,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Held;
     #[wasm_bindgen(method, getter)]
-    pub fn grade(this: &Held) -> ExcludeGradeAuto2;
+    pub fn grade(this: &Held) -> V0OrV1OrV2;
     #[wasm_bindgen(method, setter)]
-    pub fn set_grade(this: &Held, val: ExcludeGradeAuto2);
+    pub fn set_grade(this: &Held, val: V0OrV1OrV2);
     #[wasm_bindgen(method, getter)]
     pub fn either(this: &Held) -> FooOrBar2;
     #[wasm_bindgen(method, setter)]
@@ -73,94 +73,23 @@ extern "C" {
     pub fn set_either_with_bar(this: &Held, val: &Bar);
 }
 impl Held {
-    #[doc = " Construct with `grade: 0`."]
-    pub fn new_0(either: &Foo) -> Held {
-        Self::builder_0(either).build()
-    }
-    #[doc = " Construct with `grade: 0`."]
-    pub fn new_0_with_bar(either: &Bar) -> Held {
-        Self::builder_0_with_bar(either).build()
-    }
-    #[doc = " Construct with `grade: 1`."]
-    pub fn new_1(either: &Foo) -> Held {
-        Self::builder_1(either).build()
-    }
-    #[doc = " Construct with `grade: 1`."]
-    pub fn new_1_with_bar(either: &Bar) -> Held {
-        Self::builder_1_with_bar(either).build()
-    }
-    #[doc = " Construct with `grade: 2`."]
-    pub fn new_2(either: &Foo) -> Held {
-        Self::builder_2(either).build()
-    }
-    #[doc = " Construct with `grade: 2`."]
-    pub fn new_2_with_bar(either: &Bar) -> Held {
-        Self::builder_2_with_bar(either).build()
-    }
-    #[doc = " Start a builder with `grade: 0`."]
-    pub fn builder_0(either: &Foo) -> HeldBuilder {
+    pub fn new(grade: V0OrV1OrV2, either: &Foo) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto2::N0);
+        inner.set_grade(grade);
         inner.set_either(either);
-        HeldBuilder { inner }
+        inner
     }
-    #[doc = " Start a builder with `grade: 0`."]
-    pub fn builder_0_with_bar(either: &Bar) -> HeldBuilder {
+    pub fn new_with_bar(grade: V0OrV1OrV2, either: &Bar) -> Held {
         let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto2::N0);
+        inner.set_grade(grade);
         inner.set_either_with_bar(either);
-        HeldBuilder { inner }
-    }
-    #[doc = " Start a builder with `grade: 1`."]
-    pub fn builder_1(either: &Foo) -> HeldBuilder {
-        let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto2::N1);
-        inner.set_either(either);
-        HeldBuilder { inner }
-    }
-    #[doc = " Start a builder with `grade: 1`."]
-    pub fn builder_1_with_bar(either: &Bar) -> HeldBuilder {
-        let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto2::N1);
-        inner.set_either_with_bar(either);
-        HeldBuilder { inner }
-    }
-    #[doc = " Start a builder with `grade: 2`."]
-    pub fn builder_2(either: &Foo) -> HeldBuilder {
-        let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto2::N2);
-        inner.set_either(either);
-        HeldBuilder { inner }
-    }
-    #[doc = " Start a builder with `grade: 2`."]
-    pub fn builder_2_with_bar(either: &Bar) -> HeldBuilder {
-        let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto2::N2);
-        inner.set_either_with_bar(either);
-        HeldBuilder { inner }
-    }
-}
-pub struct HeldBuilder {
-    inner: Held,
-}
-impl HeldBuilder {
-    pub fn grade(self, val: ExcludeGradeAuto2) -> Self {
-        self.inner.set_grade(val);
-        self
-    }
-    pub fn build(self) -> Held {
-        self.inner
-    }
-}
-impl From<Held> for HeldBuilder {
-    fn from(inner: Held) -> Self {
-        Self { inner }
+        inner
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn either() -> Result<ExcludeEitherStringArray, JsValue>;
+    pub fn either() -> Result<FooOrBar2, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -168,57 +97,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Levels;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Levels) -> LevelsLevel;
+    pub fn level(this: &Levels) -> V0OrV1OrV2;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Levels, val: LevelsLevel);
+    pub fn set_level(this: &Levels, val: V0OrV1OrV2);
 }
 impl Levels {
-    #[doc = " Construct with `level: 0`."]
-    pub fn new_0() -> Levels {
-        Self::builder_0().build()
-    }
-    #[doc = " Construct with `level: 1`."]
-    pub fn new_1() -> Levels {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `level: 2`."]
-    pub fn new_2() -> Levels {
-        Self::builder_2().build()
-    }
-    #[doc = " Start a builder with `level: 0`."]
-    pub fn builder_0() -> LevelsBuilder {
+    pub fn new(level: V0OrV1OrV2) -> Levels {
         let inner: Levels = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(LevelsLevel::N0);
-        LevelsBuilder { inner }
-    }
-    #[doc = " Start a builder with `level: 1`."]
-    pub fn builder_1() -> LevelsBuilder {
-        let inner: Levels = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(LevelsLevel::N1);
-        LevelsBuilder { inner }
-    }
-    #[doc = " Start a builder with `level: 2`."]
-    pub fn builder_2() -> LevelsBuilder {
-        let inner: Levels = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(LevelsLevel::N2);
-        LevelsBuilder { inner }
-    }
-}
-pub struct LevelsBuilder {
-    inner: Levels,
-}
-impl LevelsBuilder {
-    pub fn level(self, val: LevelsLevel) -> Self {
-        self.inner.set_level(val);
-        self
-    }
-    pub fn build(self) -> Levels {
-        self.inner
-    }
-}
-impl From<Levels> for LevelsBuilder {
-    fn from(inner: Levels) -> Self {
-        Self { inner }
+        inner.set_level(level);
+        inner
     }
 }
 pub mod other {
@@ -334,26 +221,33 @@ pub mod writer {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
+pub enum Grade {
+    F64(f64),
+    Auto = "auto",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Value {
+    String(String),
+    F64(f64),
+    VecOfString(Vec<String>),
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Either {
+    Foo(Foo),
+    Bar(Bar),
+    VecOfString(Vec<String>),
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
 pub enum FooOrBar2 {
     Foo(Foo),
     Bar(Bar),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGradeAuto2 {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ExcludeEitherStringArray {
-    Foo(Foo),
-    Bar(Bar),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LevelsLevel {
+pub enum V0OrV1OrV2 {
     N0 = 0,
     N1 = 1,
     N2 = 2,

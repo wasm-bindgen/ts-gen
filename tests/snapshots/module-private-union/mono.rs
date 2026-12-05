@@ -10,8 +10,6 @@ pub mod x {
     pub mod shapes {
         #[allow(unused_imports)]
         use super::*;
-        #[allow(dead_code)]
-        pub type Id = JsString;
         #[wasm_bindgen(module = "x:shapes", experimental_generic_mono)]
         extern "C" {
             # [wasm_bindgen (extends = Object)]
@@ -39,13 +37,15 @@ pub mod x {
         #[wasm_bindgen(module = "x:shapes", experimental_generic_mono)]
         extern "C" {
             #[wasm_bindgen(catch)]
-            pub fn list() -> Result<ListKind, JsValue>;
+            pub fn list() -> Result<StrArrayOrPromise, JsValue>;
         }
+        #[allow(dead_code)]
+        pub type Id = JsString;
     }
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ListKind {
+pub enum StrArrayOrPromise {
     VecOfString(Vec<String>),
     Promise(Promise<x::shapes::Base>),
 }

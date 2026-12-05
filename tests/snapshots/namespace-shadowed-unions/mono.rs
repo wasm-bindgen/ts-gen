@@ -4,58 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `Value`",
-    label = "expected string or number"
-)]
-pub trait Value: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl Value for &str {}
-impl Value for ::std::string::String {}
-impl Value for &::std::string::String {}
-impl Value for &::std::boxed::Box<str> {}
-impl Value for &::std::borrow::Cow<'_, str> {}
-impl Value for ::js_sys::JsString {}
-impl Value for &::js_sys::JsString {}
-impl Value for f64 {}
-impl Value for ValueKind {}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ValueKind {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for ValueKind {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for ValueKind {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for ValueKind {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for ValueKind {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ValueKind {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for ValueKind {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-#[allow(dead_code)]
-pub type Step = Number;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -86,7 +34,7 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn step() -> Result<StepReturnKind, JsValue>;
+    pub fn step() -> Result<Step, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -96,6 +44,53 @@ extern "C" {
 pub mod shadow {
     #[allow(unused_imports)]
     use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_namespace = "Shadow")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Foo;
+        #[wasm_bindgen(method, getter)]
+        pub fn x(this: &Foo) -> f64;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_x(this: &Foo, val: f64);
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Shadow")]
+        pub fn value() -> Result<ValueKind2, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Shadow")]
+        pub fn step() -> Result<Step, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Shadow")]
+        pub fn either() -> Result<FooOrBar2, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Held;
+        #[wasm_bindgen(method, getter)]
+        pub fn value(this: &Held) -> ValueKind2;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_value(this: &Held, val: impl Value);
+        #[wasm_bindgen(method, getter)]
+        pub fn step(this: &Held) -> Step;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_step(this: &Held, val: Step);
+    }
+    impl Held {
+        pub fn new(value: impl Value, step: Step) -> Held {
+            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_value(value);
+            inner.set_step(step);
+            inner
+        }
+    }
     #[diagnostic::on_unimplemented(
         message = "`{Self}` is not a `Value`",
         label = "expected string or boolean"
@@ -146,87 +141,12 @@ pub mod shadow {
             Self::Bool(value)
         }
     }
-    #[allow(dead_code)]
-    pub type Step = Number;
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object , js_namespace = "Shadow")]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Foo;
-        #[wasm_bindgen(method, getter)]
-        pub fn x(this: &Foo) -> f64;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_x(this: &Foo, val: f64);
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Shadow")]
-        pub fn value() -> Result<ValueKind2, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Shadow")]
-        pub fn step() -> Result<StepReturnKind2, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Shadow")]
-        pub fn either() -> Result<ShadowFooOrBar, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Held;
-        #[wasm_bindgen(method, getter)]
-        pub fn value(this: &Held) -> ValueKind2;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_value(this: &Held, val: impl Value);
-        #[wasm_bindgen(method, getter)]
-        pub fn step(this: &Held) -> StepReturnKind2;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_step(this: &Held, val: StepReturnKind2);
-    }
-    impl Held {
-        #[doc = " Construct with `step: 5`."]
-        pub fn new_5(value: impl Value) -> Held {
-            Self::builder_5(value).build()
-        }
-        #[doc = " Construct with `step: 6`."]
-        pub fn new_6(value: impl Value) -> Held {
-            Self::builder_6(value).build()
-        }
-        #[doc = " Start a builder with `step: 5`."]
-        pub fn builder_5(value: impl Value) -> HeldBuilder {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_value(value);
-            inner.set_step(StepReturnKind2::N5);
-            HeldBuilder { inner }
-        }
-        #[doc = " Start a builder with `step: 6`."]
-        pub fn builder_6(value: impl Value) -> HeldBuilder {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_value(value);
-            inner.set_step(StepReturnKind2::N6);
-            HeldBuilder { inner }
-        }
-    }
-    pub struct HeldBuilder {
-        inner: Held,
-    }
-    impl HeldBuilder {
-        pub fn step(self, val: StepReturnKind2) -> Self {
-            self.inner.set_step(val);
-            self
-        }
-        pub fn build(self) -> Held {
-            self.inner
-        }
-    }
-    impl From<Held> for HeldBuilder {
-        fn from(inner: Held) -> Self {
-            Self { inner }
-        }
+    #[wasm_bindgen(private, js_namespace = "Shadow")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Step {
+        N5 = 5u32,
+        N6 = 6u32,
     }
 }
 pub mod twice {
@@ -235,7 +155,7 @@ pub mod twice {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Twice")]
-        pub fn outer() -> Result<TwiceFooOrBar, JsValue>;
+        pub fn outer() -> Result<FooOrBar, JsValue>;
     }
     pub mod inner {
         #[allow(unused_imports)]
@@ -254,7 +174,7 @@ pub mod twice {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Twice")]
-        pub fn inner() -> Result<TwiceFooOrBar, JsValue>;
+        pub fn inner() -> Result<FooOrBar3, JsValue>;
     }
 }
 pub mod kept {
@@ -271,8 +191,6 @@ pub mod kept {
         pub fn set_z(this: &Baz, val: f64);
     }
 }
-#[allow(dead_code)]
-pub type Baz = kept::Baz;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -281,8 +199,6 @@ extern "C" {
 pub mod again {
     #[allow(unused_imports)]
     use super::*;
-    #[allow(dead_code)]
-    pub type Baz = super::kept::Baz;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Again")]
@@ -312,14 +228,69 @@ pub mod again {
             inner
         }
     }
+    #[allow(dead_code)]
+    pub type Baz = super::kept::Baz;
+}
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `Value`",
+    label = "expected string or number"
+)]
+pub trait Value: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl Value for &str {}
+impl Value for ::std::string::String {}
+impl Value for &::std::string::String {}
+impl Value for &::std::boxed::Box<str> {}
+impl Value for &::std::borrow::Cow<'_, str> {}
+impl Value for ::js_sys::JsString {}
+impl Value for &::js_sys::JsString {}
+impl Value for f64 {}
+impl Value for ValueKind {}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum ValueKind {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for ValueKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ValueKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ValueKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ValueKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ValueKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for ValueKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StepReturnKind {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
+#[repr(u32)]
+pub enum Step {
+    N0 = 0u32,
+    N1 = 1u32,
+    N2 = 2u32,
 }
+#[allow(dead_code)]
+pub type Baz = kept::Baz;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum FooOrBar {
@@ -327,20 +298,14 @@ pub enum FooOrBar {
     Bar(Bar),
 }
 #[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StepReturnKind2 {
-    N5 = 5,
-    N6 = 6,
-}
-#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ShadowFooOrBar {
+pub enum FooOrBar2 {
     Foo(shadow::Foo),
     Bar(Bar),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum TwiceFooOrBar {
+pub enum FooOrBar3 {
     Foo(twice::inner::Foo),
     Bar(Bar),
 }

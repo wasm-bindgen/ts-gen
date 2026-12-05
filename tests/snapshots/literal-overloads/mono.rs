@@ -104,7 +104,7 @@ extern "C" {
     ) -> Promise<Option<Uint8Array>>;
     #[doc = " A literal union is one overload with several arms."]
     #[wasm_bindgen(method, catch)]
-    pub fn mode(this: &KVNamespace, kind: KVNamespaceKind) -> Result<bool, JsValue>;
+    pub fn mode(this: &KVNamespace, kind: FastOrSafe) -> Result<bool, JsValue>;
 }
 impl KVNamespace {
     pub async fn get_text(
@@ -409,7 +409,7 @@ extern "C" {
     fn __read_js_buffer(
         this: &Lone,
         arg0: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<ReadReturnKind, JsValue>;
+    ) -> Result<Buffer, JsValue>;
 }
 impl Lone {
     pub fn reset_with_null(&self) -> Result<String, JsValue> {
@@ -527,7 +527,7 @@ impl Lone {
         self.__read("all").map(|v| __ts_gen_buffer_bytes(&v))
     }
     #[doc = " A `buffer` result still reads as its bytes, beside its handle."]
-    pub fn read_js_buffer(&self) -> Result<ReadReturnKind, JsValue> {
+    pub fn read_js_buffer(&self) -> Result<Buffer, JsValue> {
         self.__read_js_buffer("all")
     }
 }
@@ -604,13 +604,13 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     pub async fn export_key(
         this: &SubtleCrypto,
-        format: SubtleCryptoFormat,
+        format: RawOrPkcs8OrSpki,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<ArrayBuffer, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     pub fn export_key_promise(
         this: &SubtleCrypto,
-        format: SubtleCryptoFormat,
+        format: RawOrPkcs8OrSpki,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<ArrayBuffer>;
     # [wasm_bindgen (static_method_of = SubtleCrypto , catch , js_name = "describe")]
@@ -720,7 +720,7 @@ extern "C" {
     pub fn put<Key>(
         this: &KVStore<Key>,
         key: Key,
-        kind: KVStoreKind,
+        kind: AOrB,
         value: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>
     where
@@ -729,7 +729,7 @@ extern "C" {
     fn __put_with_null<Key>(
         this: &KVStore<Key>,
         key: Key,
-        kind: KVStoreKind,
+        kind: AOrB,
         value: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>
     where
@@ -737,7 +737,7 @@ extern "C" {
 }
 impl<Key> KVStore<Key> {
     #[doc = " A `null` arm on a generic receiver keeps the receiver's `Key`."]
-    pub fn put_with_null(&self, key: Key, kind: KVStoreKind) -> Result<(), JsValue>
+    pub fn put_with_null(&self, key: Key, kind: AOrB) -> Result<(), JsValue>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi,
     {
@@ -799,124 +799,113 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Picker;
     #[wasm_bindgen(method, catch)]
-    pub fn pick(this: &Picker, kind: PickerKind, x: &ArrayBuffer) -> Result<(), JsValue>;
+    pub fn pick(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "pick")]
     fn __pick_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
     # [wasm_bindgen (static_method_of = Picker , catch)]
-    pub fn make(kind: PickerKind, x: impl ::wasm_bindgen::JsStringLike) -> Result<Picker, JsValue>;
+    pub fn make(kind: AOrB, x: impl ::wasm_bindgen::JsStringLike) -> Result<Picker, JsValue>;
     # [wasm_bindgen (static_method_of = Picker , catch , js_name = "make")]
-    fn __make_with_null(kind: PickerKind, x: &::wasm_bindgen::JsValue) -> Result<Picker, JsValue>;
+    fn __make_with_null(kind: AOrB, x: &::wasm_bindgen::JsValue) -> Result<Picker, JsValue>;
     #[doc = " The `null` arm's wrappers and extern drop `T`, which only it named."]
     #[wasm_bindgen(method, catch)]
-    pub fn put<T>(this: &Picker, kind: PickerKind, x: T) -> Result<(), JsValue>
+    pub fn put<T>(this: &Picker, kind: AOrB, x: T) -> Result<(), JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     #[wasm_bindgen(method, catch, js_name = "put")]
     fn __put_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
     #[wasm_bindgen(method, catch)]
-    pub fn name(this: &Picker, kind: PickerKind, x: &ArrayBuffer) -> Result<String, JsValue>;
+    pub fn name(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Result<String, JsValue>;
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
     #[wasm_bindgen(method, catch, js_name = "name")]
-    pub fn name_js_string(
-        this: &Picker,
-        kind: PickerKind,
-        x: &ArrayBuffer,
-    ) -> Result<JsString, JsValue>;
+    pub fn name_js_string(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "name")]
     fn __name_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "name")]
     fn __name_with_null_js_string(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<JsString, JsValue>;
     #[doc = " Each `null` arm is its own promise."]
     #[wasm_bindgen(method, catch)]
     pub async fn load(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &ArrayBuffer,
     ) -> Result<Option<String>, JsValue>;
     #[doc = " Each `null` arm is its own promise."]
     #[wasm_bindgen(method, catch, js_name = "load")]
     pub async fn load_js_string(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &ArrayBuffer,
     ) -> Result<Option<JsString>, JsValue>;
     #[doc = " Each `null` arm is its own promise."]
     #[wasm_bindgen(method, catch, js_name = "load")]
-    pub fn load_promise(
-        this: &Picker,
-        kind: PickerKind,
-        x: &ArrayBuffer,
-    ) -> Promise<Option<JsString>>;
+    pub fn load_promise(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "load")]
     async fn __load_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "load")]
     async fn __load_with_null_js_string(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<Option<JsString>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "load")]
     fn __load_with_null_promise(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Promise<Option<JsString>>;
 }
 impl Picker {
-    pub fn pick_with_null(&self, kind: PickerKind) -> Result<(), JsValue> {
+    pub fn pick_with_null(&self, kind: AOrB) -> Result<(), JsValue> {
         self.__pick_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
-    pub fn make_with_null(kind: PickerKind) -> Result<Picker, JsValue> {
+    pub fn make_with_null(kind: AOrB) -> Result<Picker, JsValue> {
         Self::__make_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " The `null` arm's wrappers and extern drop `T`, which only it named."]
-    pub fn put_with_null(&self, kind: PickerKind) -> Result<(), JsValue> {
+    pub fn put_with_null(&self, kind: AOrB) -> Result<(), JsValue> {
         self.__put_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
-    pub fn name_with_null(&self, kind: PickerKind) -> Result<String, JsValue> {
+    pub fn name_with_null(&self, kind: AOrB) -> Result<String, JsValue> {
         self.__name_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
-    pub fn name_with_null_js_string(&self, kind: PickerKind) -> Result<JsString, JsValue> {
+    pub fn name_with_null_js_string(&self, kind: AOrB) -> Result<JsString, JsValue> {
         self.__name_with_null_js_string(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " Each `null` arm is its own promise."]
-    pub async fn load_with_null(&self, kind: PickerKind) -> Result<Option<String>, JsValue> {
+    pub async fn load_with_null(&self, kind: AOrB) -> Result<Option<String>, JsValue> {
         self.__load_with_null(kind, &::wasm_bindgen::JsValue::NULL)
             .await
     }
     #[doc = " Each `null` arm is its own promise."]
-    pub async fn load_with_null_js_string(
-        &self,
-        kind: PickerKind,
-    ) -> Result<Option<JsString>, JsValue> {
+    pub async fn load_with_null_js_string(&self, kind: AOrB) -> Result<Option<JsString>, JsValue> {
         self.__load_with_null_js_string(kind, &::wasm_bindgen::JsValue::NULL)
             .await
     }
     #[doc = " Each `null` arm is its own promise."]
-    pub fn load_with_null_promise(&self, kind: PickerKind) -> Promise<Option<JsString>> {
+    pub fn load_with_null_promise(&self, kind: AOrB) -> Promise<Option<JsString>> {
         self.__load_with_null_promise(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
@@ -926,7 +915,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Clash;
     #[wasm_bindgen(method, catch)]
-    pub fn mode(this: &Clash, kind: ClashKind) -> Result<(), JsValue>;
+    pub fn mode(this: &Clash, kind: XOrY) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "mode")]
     fn __mode_with_null(this: &Clash, kind: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -934,15 +923,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "f")]
     fn __f_with_x_null(this: &Clash, x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "f")]
-    pub fn f_with_kind_and_x(
-        this: &Clash,
-        kind: ClashFKind,
-        x: &ArrayBuffer,
-    ) -> Result<(), JsValue>;
+    pub fn f_with_kind_and_x(this: &Clash, kind: AOrB, x: &ArrayBuffer) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "f")]
     fn __f_with_kind_and_x_null(
         this: &Clash,
-        kind: ClashFKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
 }
@@ -953,7 +938,7 @@ impl Clash {
     pub fn f_with_x_null(&self) -> Result<(), JsValue> {
         self.__f_with_x_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn f_with_kind_and_x_null(&self, kind: ClashFKind) -> Result<(), JsValue> {
+    pub fn f_with_kind_and_x_null(&self, kind: AOrB) -> Result<(), JsValue> {
         self.__f_with_kind_and_x_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
@@ -963,16 +948,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Repeats;
     #[wasm_bindgen(method, catch)]
-    pub fn tag(this: &Repeats, m: RepeatsM) -> Result<String, JsValue>;
+    pub fn tag(this: &Repeats, m: AOrB) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "tag")]
-    pub fn tag_js_string(this: &Repeats, m: RepeatsM) -> Result<JsString, JsValue>;
+    pub fn tag_js_string(this: &Repeats, m: AOrB) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "tag")]
-    pub fn tag_with_repeats_tag_m(this: &Repeats, m: RepeatsTagM) -> Result<String, JsValue>;
+    pub fn tag_with_b_or_c(this: &Repeats, m: BOrC) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "tag")]
-    pub fn tag_with_repeats_tag_m_js_string(
-        this: &Repeats,
-        m: RepeatsTagM,
-    ) -> Result<JsString, JsValue>;
+    pub fn tag_with_b_or_c_js_string(this: &Repeats, m: BOrC) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
@@ -980,59 +962,55 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Boxed<T = JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(kind: BoxedKind) -> Result<Boxed, JsValue>;
+    pub fn new(kind: AOrB) -> Result<Boxed, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_typed<T>(kind: BoxedKind) -> Result<Boxed<T>, JsValue>;
+    pub fn new_typed<T>(kind: AOrB) -> Result<Boxed<T>, JsValue>;
     # [wasm_bindgen (static_method_of = Boxed , catch)]
-    pub fn label(kind: BoxedKind) -> Result<String, JsValue>;
+    pub fn label(kind: AOrB) -> Result<String, JsValue>;
     # [wasm_bindgen (static_method_of = Boxed , catch , js_name = "label")]
-    pub fn label_js_string(kind: BoxedKind) -> Result<JsString, JsValue>;
+    pub fn label_js_string(kind: AOrB) -> Result<JsString, JsValue>;
     # [wasm_bindgen (static_method_of = Boxed , catch)]
-    pub fn of<T>(kind: BoxedKind, value: T) -> Result<Boxed<T>, JsValue>
+    pub fn of<T>(kind: AOrB, value: T) -> Result<Boxed<T>, JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     #[doc = " A static's `null` arm lands where its return puts it."]
     # [wasm_bindgen (static_method_of = Boxed , catch)]
-    pub fn from<T>(kind: BoxedKind, value: T) -> Result<Boxed<T>, JsValue>
+    pub fn from<T>(kind: AOrB, value: T) -> Result<Boxed<T>, JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     # [wasm_bindgen (static_method_of = Boxed , catch , js_name = "from")]
-    fn __from_with_null(kind: BoxedKind, value: &::wasm_bindgen::JsValue)
-        -> Result<Boxed, JsValue>;
+    fn __from_with_null(kind: AOrB, value: &::wasm_bindgen::JsValue) -> Result<Boxed, JsValue>;
     # [wasm_bindgen (static_method_of = Boxed , catch , js_name = "from")]
     fn __from_with_null_typed<T>(
-        kind: BoxedKind,
+        kind: AOrB,
         value: &::wasm_bindgen::JsValue,
     ) -> Result<Boxed<T>, JsValue>;
 }
 impl Boxed {
     #[doc = " A static's `null` arm lands where its return puts it."]
-    pub fn from_with_null(kind: BoxedKind) -> Result<Boxed, JsValue> {
+    pub fn from_with_null(kind: AOrB) -> Result<Boxed, JsValue> {
         Self::__from_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
 impl<T> Boxed<T> {
     #[doc = " A static's `null` arm lands where its return puts it."]
-    pub fn from_with_null_typed(kind: BoxedKind) -> Result<Boxed<T>, JsValue> {
+    pub fn from_with_null_typed(kind: AOrB) -> Result<Boxed<T>, JsValue> {
         Self::__from_with_null_typed(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickFree")]
-    pub fn pick_free<T>(kind: PickFreeKind, x: T) -> Result<(), JsValue>
+    pub fn pick_free<T>(kind: AOrB, x: T) -> Result<(), JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickFree")]
-    fn __pick_free_with_null(
-        kind: PickFreeKind,
-        x: &::wasm_bindgen::JsValue,
-    ) -> Result<(), JsValue>;
+    fn __pick_free_with_null(kind: AOrB, x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-pub fn pick_free_with_null(kind: PickFreeKind) -> Result<(), JsValue> {
+pub fn pick_free_with_null(kind: AOrB) -> Result<(), JsValue> {
     __pick_free_with_null(kind, &::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
@@ -1041,12 +1019,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Opener;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(kind: OpenerKind, x: &ArrayBuffer) -> Result<Opener, JsValue>;
+    pub fn new(kind: AOrB, x: &ArrayBuffer) -> Result<Opener, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_null(kind: OpenerKind, x: &::wasm_bindgen::JsValue) -> Result<Opener, JsValue>;
+    fn __new_with_null(kind: AOrB, x: &::wasm_bindgen::JsValue) -> Result<Opener, JsValue>;
 }
 impl Opener {
-    pub fn new_with_null(kind: OpenerKind) -> Result<Opener, JsValue> {
+    pub fn new_with_null(kind: AOrB) -> Result<Opener, JsValue> {
         Self::__new_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
@@ -1453,6 +1431,11 @@ impl StoreReader {
         StoreReaderBuilder { inner }
     }
 }
+impl Default for StoreReader {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 pub struct StoreReaderBuilder {
     inner: StoreReader,
 }
@@ -1490,6 +1473,11 @@ impl StoreOptions {
         inner
     }
 }
+impl Default for StoreOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -1508,6 +1496,11 @@ impl StoreHow {
         let inner: StoreHow = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode("exclusive");
         inner
+    }
+}
+impl Default for StoreHow {
+    fn default() -> Self {
+        Self::new()
     }
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
@@ -1652,76 +1645,40 @@ impl Markup {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KVNamespaceKind {
+pub enum FastOrSafe {
     Fast = "fast",
     Safe = "safe",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ReadReturnKind {
+pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SubtleCryptoFormat {
+pub enum RawOrPkcs8OrSpki {
     Raw = "raw",
     Pkcs8 = "pkcs8",
     Spki = "spki",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KVStoreKind {
+pub enum AOrB {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PickerKind {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ClashKind {
+pub enum XOrY {
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ClashFKind {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RepeatsM {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RepeatsTagM {
+pub enum BOrC {
     B = "b",
     C = "c",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BoxedKind {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PickFreeKind {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OpenerKind {
-    A = "a",
-    B = "b",
 }
 #[wasm_bindgen]
 extern "C" {

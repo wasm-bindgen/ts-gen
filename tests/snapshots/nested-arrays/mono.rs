@@ -4,10 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Row = Array<JsString>;
-#[allow(dead_code)]
-pub type Id = JsString;
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -119,12 +115,12 @@ extern "C" {
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn modes(values: &[ModesReturn]) -> Result<Vec<ModesReturn>, JsValue>;
+    pub fn modes(values: &[AOrB]) -> Result<Vec<AOrB>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn counts(values: &[CountsReturn]) -> Result<Vec<CountsReturn>, JsValue>;
+    pub fn counts(values: &[V1OrV2]) -> Result<Vec<V1OrV2>, JsValue>;
 }
 #[wasm_bindgen(module = "nested-arrays", experimental_generic_mono)]
 extern "C" {
@@ -136,15 +132,19 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn grids(values: &[Grid]) -> Result<Vec<Grid>, JsValue>;
 }
+#[allow(dead_code)]
+pub type Row = Array<JsString>;
+#[allow(dead_code)]
+pub type Id = JsString;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModesReturn {
+pub enum AOrB {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CountsReturn {
+pub enum V1OrV2 {
     N1 = 1,
     N2 = 2,
 }

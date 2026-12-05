@@ -4,10 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Row = Array<JsString>;
-#[allow(dead_code)]
-pub type Id = JsString;
 #[wasm_bindgen(module = "nested-arrays")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -200,3 +196,7 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "grids")]
     pub fn try_grids(values: &[Grid]) -> Result<Vec<Grid>, JsValue>;
 }
+#[allow(dead_code)]
+pub type Row = Array<JsString>;
+#[allow(dead_code)]
+pub type Id = JsString;

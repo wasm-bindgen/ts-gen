@@ -92,19 +92,21 @@ extern "C" {
     pub fn locked<R>(this: &ReadableStream<R>) -> bool;
 }
 impl<R: ::wasm_bindgen::convert::IntoWasmAbi> ReadableStream<R> {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> ReadableStream<R> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new_typed(locked: bool) -> ReadableStream<R> {
+        let inner: ReadableStream<R> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_locked(locked);
+        inner
     }
 }
 impl ReadableStream<JsValue> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
+    pub fn new(locked: bool) -> Self {
+        Self::new_typed(locked)
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_locked<R>(this: &ReadableStream<R>, val: bool);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -285,13 +287,16 @@ extern "C" {
     pub fn colo_js_string(this: &Incoming) -> JsString;
 }
 impl Incoming {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Incoming {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(colo: impl ::wasm_bindgen::JsStringLike) -> Incoming {
+        let inner: Incoming = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_colo(this: &Incoming, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -302,14 +307,70 @@ extern "C" {
     pub fn cache_ttl(this: &Outgoing) -> f64;
 }
 impl Outgoing {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Outgoing {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(cache_ttl: f64) -> Outgoing {
+        let inner: Outgoing = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cache_ttl(cache_ttl);
+        inner
     }
 }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "cacheTtl")]
+    fn set_cache_ttl(this: &Outgoing, val: f64);
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Request<Meta = JsValue, Cf = Incoming>;
+    #[wasm_bindgen(method, getter)]
+    pub fn cf<Meta, Cf>(this: &Request<Meta, Cf>) -> Option<Cf>
+    where
+        Option<Cf>: ::wasm_bindgen::convert::FromWasmAbi;
+}
+impl<Meta: ::wasm_bindgen::convert::IntoWasmAbi, Cf: ::wasm_bindgen::convert::IntoWasmAbi>
+    Request<Meta, Cf>
+{
+    pub fn new_typed() -> Request<Meta, Cf> {
+        JsCast::unchecked_into(js_sys::Object::new())
+    }
+}
+impl Request<JsValue, Incoming> {
+    pub fn new() -> Self {
+        Self::new_typed()
+    }
+}
+impl<Meta: ::wasm_bindgen::convert::IntoWasmAbi, Cf: ::wasm_bindgen::convert::IntoWasmAbi> Default
+    for Request<Meta, Cf>
+{
+    fn default() -> Self {
+        Self::new_typed()
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub async fn fetch(input: &Request) -> Result<Request, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub fn fetch_promise(input: &Request) -> Promise<Request>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_str(
+        input: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Request, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Request>;
+}
+#[allow(dead_code)]
+pub type RequestInfo = JsValue;
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a `CfProperties`",
     label = "expected Incoming or Outgoing"
@@ -345,62 +406,4 @@ impl ::core::convert::From<&Outgoing> for CfPropertiesKind {
     fn from(value: &Outgoing) -> Self {
         Self::Outgoing(value.clone())
     }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Request<Meta = JsValue, Cf = Incoming>;
-    #[wasm_bindgen(method, getter)]
-    pub fn cf<Meta, Cf>(this: &Request<Meta, Cf>) -> Option<Cf>
-    where
-        Option<Cf>: ::wasm_bindgen::convert::FromWasmAbi;
-}
-impl<Meta: ::wasm_bindgen::convert::IntoWasmAbi, Cf: ::wasm_bindgen::convert::IntoWasmAbi>
-    Request<Meta, Cf>
-{
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> Request<Meta, Cf> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
-    }
-}
-impl Request<JsValue, Incoming> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
-    }
-}
-impl<Meta: ::wasm_bindgen::convert::IntoWasmAbi, Cf: ::wasm_bindgen::convert::IntoWasmAbi> Default
-    for Request<Meta, Cf>
-{
-    fn default() -> Self {
-        Self::new_typed()
-    }
-}
-#[allow(dead_code)]
-pub type RequestInfo = JsValue;
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub async fn fetch(input: &Request) -> Result<Request, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_promise(input: &Request) -> Promise<Request>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_str(
-        input: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Request, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_str_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<Request>;
 }

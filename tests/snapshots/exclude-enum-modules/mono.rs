@@ -7,12 +7,12 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn grade() -> Result<ExcludeGradeAuto, JsValue>;
+    pub fn grade() -> Result<V0OrV1OrV2, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn level() -> Result<ExcludeLevelTop, JsValue>;
+    pub fn level() -> Result<V0OrV1, JsValue>;
 }
 pub mod scale {
     #[allow(unused_imports)]
@@ -21,7 +21,7 @@ pub mod scale {
 #[wasm_bindgen(module = "grades", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn grade_2() -> Result<ExcludeGradeAuto2, JsValue>;
+    pub fn grade_2() -> Result<V0OrV5OrV10, JsValue>;
 }
 pub mod inner {
     #[allow(unused_imports)]
@@ -33,12 +33,12 @@ pub mod inner {
     #[wasm_bindgen(module = "grades", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Inner")]
-        pub fn grade() -> Result<InnerExcludeGradeAuto, JsValue>;
+        pub fn grade() -> Result<V0OrV7, JsValue>;
     }
     #[wasm_bindgen(module = "grades", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Inner")]
-        pub fn outer() -> Result<ExcludeGradeAuto2, JsValue>;
+        pub fn outer() -> Result<V0OrV5OrV10, JsValue>;
     }
 }
 #[wasm_bindgen(module = "grades", experimental_generic_mono)]
@@ -65,7 +65,7 @@ pub mod slow {
 #[wasm_bindgen(module = "grades", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn rate() -> Result<ExcludeRateMax2, JsValue>;
+    pub fn rate() -> Result<V0OrV3, JsValue>;
 }
 pub mod other {
     #[allow(unused_imports)]
@@ -77,12 +77,12 @@ pub mod other {
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
-        pub fn grade() -> Result<ExcludeGradeAuto3, JsValue>;
+        pub fn grade() -> Result<V0OrV9, JsValue>;
     }
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
-        pub fn global() -> Result<ExcludeGradeAuto, JsValue>;
+        pub fn global() -> Result<V0OrV1OrV2, JsValue>;
     }
     pub mod tier {
         #[allow(unused_imports)]
@@ -91,12 +91,12 @@ pub mod other {
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
-        pub fn level() -> Result<ExcludeLevelTop2, JsValue>;
+        pub fn level() -> Result<V0OrV3, JsValue>;
     }
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "rootLevel")]
-        pub fn root_level() -> Result<ExcludeLevelTop, JsValue>;
+        pub fn root_level() -> Result<V0OrV1, JsValue>;
     }
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
@@ -122,56 +122,62 @@ pub mod other {
     #[wasm_bindgen(module = "other", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
-        pub fn rate() -> Result<ExcludeRateMax3, JsValue>;
+        pub fn rate() -> Result<V0OrV4, JsValue>;
     }
 }
 #[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Grade {
+    F64(f64),
+    Auto = "auto",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Level {
+    F64(f64),
+    Top = "top",
+}
+#[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGradeAuto {
+pub enum V0OrV1OrV2 {
     N0 = 0,
     N1 = 1,
     N2 = 2,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeLevelTop {
+pub enum V0OrV1 {
     N0 = 0,
     N1 = 1,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGradeAuto2 {
+pub enum V0OrV5OrV10 {
     N0 = 0,
     N5 = 5,
     N10 = 10,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InnerExcludeGradeAuto {
+pub enum V0OrV7 {
     N0 = 0,
     N7 = 7,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeRateMax2 {
+pub enum V0OrV3 {
     N0 = 0,
     N3 = 3,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGradeAuto3 {
+pub enum V0OrV9 {
     N0 = 0,
     N9 = 9,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeLevelTop2 {
-    N0 = 0,
-    N3 = 3,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeRateMax3 {
+pub enum V0OrV4 {
     N0 = 0,
     N4 = 4,
 }

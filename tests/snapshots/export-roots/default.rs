@@ -141,13 +141,19 @@ extern "C" {
     pub fn checksums(this: &BucketObject) -> Checksums;
 }
 impl BucketObject {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> BucketObject {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(key: &str, checksums: &Checksums) -> BucketObject {
+        let inner: BucketObject = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_key(key);
+        inner.set_checksums(checksums);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_key(this: &BucketObject, val: &str);
+    #[wasm_bindgen(method, setter)]
+    fn set_checksums(this: &BucketObject, val: &Checksums);
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -277,13 +283,16 @@ extern "C" {
     pub fn closed(this: &Socket) -> Promise<Undefined>;
 }
 impl Socket {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Socket {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(closed: &Promise<Undefined>) -> Socket {
+        let inner: Socket = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_closed(closed);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_closed(this: &Socket, val: &Promise<Undefined>);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -291,9 +300,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type SocketOptions;
     #[wasm_bindgen(method, getter, js_name = "secureTransport")]
-    pub fn secure_transport(this: &SocketOptions) -> Option<SocketOptionsSecureTransport>;
+    pub fn secure_transport(this: &SocketOptions) -> Option<OffOrOn>;
     #[wasm_bindgen(method, setter, js_name = "secureTransport")]
-    pub fn set_secure_transport(this: &SocketOptions, val: SocketOptionsSecureTransport);
+    pub fn set_secure_transport(this: &SocketOptions, val: OffOrOn);
 }
 impl SocketOptions {
     pub fn new() -> SocketOptions {
@@ -314,7 +323,7 @@ pub struct SocketOptionsBuilder {
     inner: SocketOptions,
 }
 impl SocketOptionsBuilder {
-    pub fn secure_transport(self, val: SocketOptionsSecureTransport) -> Self {
+    pub fn secure_transport(self, val: OffOrOn) -> Self {
         self.inner.set_secure_transport(val);
         self
     }
@@ -327,39 +336,6 @@ impl From<SocketOptions> for SocketOptionsBuilder {
         Self { inner }
     }
 }
-pub mod cloudflare {
-    #[allow(unused_imports)]
-    use super::*;
-    pub mod sockets {
-        #[allow(unused_imports)]
-        use super::*;
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            pub fn connect(address: &str) -> super::super::Socket;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect(address: &str) -> Result<super::super::Socket, JsValue>;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(js_name = "connect")]
-            pub fn connect_with_options(
-                address: &str,
-                options: &super::super::SocketOptions,
-            ) -> super::super::Socket;
-        }
-        #[wasm_bindgen(module = "cloudflare:sockets")]
-        extern "C" {
-            #[wasm_bindgen(catch, js_name = "connect")]
-            pub fn try_connect_with_options(
-                address: &str,
-                options: &super::super::SocketOptions,
-            ) -> Result<super::super::Socket, JsValue>;
-        }
-    }
-}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -369,13 +345,16 @@ extern "C" {
     pub fn text(this: &Notice) -> String;
 }
 impl Notice {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Notice {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(text: &str) -> Notice {
+        let inner: Notice = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text(text);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_text(this: &Notice, val: &str);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -430,13 +409,16 @@ pub mod feeds {
         pub fn count(this: &Tick) -> f64;
     }
     impl Tick {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> Tick {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(count: f64) -> Tick {
+            let inner: Tick = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_count(count);
+            inner
         }
+    }
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_count(this: &Tick, val: f64);
     }
 }
 #[wasm_bindgen]
@@ -476,9 +458,42 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "latest")]
     pub fn try_latest(this: &Feed) -> Result<Notice, JsValue>;
 }
+pub mod cloudflare {
+    #[allow(unused_imports)]
+    use super::*;
+    pub mod sockets {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(module = "cloudflare:sockets")]
+        extern "C" {
+            pub fn connect(address: &str) -> super::super::Socket;
+        }
+        #[wasm_bindgen(module = "cloudflare:sockets")]
+        extern "C" {
+            #[wasm_bindgen(catch, js_name = "connect")]
+            pub fn try_connect(address: &str) -> Result<super::super::Socket, JsValue>;
+        }
+        #[wasm_bindgen(module = "cloudflare:sockets")]
+        extern "C" {
+            #[wasm_bindgen(js_name = "connect")]
+            pub fn connect_with_options(
+                address: &str,
+                options: &super::super::SocketOptions,
+            ) -> super::super::Socket;
+        }
+        #[wasm_bindgen(module = "cloudflare:sockets")]
+        extern "C" {
+            #[wasm_bindgen(catch, js_name = "connect")]
+            pub fn try_connect_with_options(
+                address: &str,
+                options: &super::super::SocketOptions,
+            ) -> Result<super::super::Socket, JsValue>;
+        }
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SocketOptionsSecureTransport {
+pub enum OffOrOn {
     Off = "off",
     On = "on",
 }

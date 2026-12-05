@@ -17,15 +17,13 @@ pub mod codes {
 pub mod uses {
     #[allow(unused_imports)]
     use super::*;
-    #[allow(dead_code)]
-    pub type Maybe<T> = JsNullable<T>;
     #[wasm_bindgen(module = "uses", experimental_generic_mono)]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Held;
         #[wasm_bindgen(method, getter)]
-        pub fn code(this: &Held) -> Option<HeldCodeKind>;
+        pub fn code(this: &Held) -> Option<CodeOrF64>;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Held, val: super::codes::Code);
         #[wasm_bindgen(method, setter, js_name = "code")]
@@ -39,31 +37,18 @@ pub mod uses {
         }
     }
     impl Held {
-        pub fn new(code: super::codes::Code) -> Held {
-            Self::builder(code).build()
+        pub fn new() -> Held {
+            Self::builder().build()
         }
-        pub fn new_with_null() -> Held {
-            Self::builder_with_null().build()
+        pub fn builder() -> HeldBuilder {
+            HeldBuilder {
+                inner: JsCast::unchecked_into(js_sys::Object::new()),
+            }
         }
-        #[doc = " Construct with `code: 1`."]
-        pub fn new_1() -> Held {
-            Self::builder_1().build()
-        }
-        pub fn builder(code: super::codes::Code) -> HeldBuilder {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code(code);
-            HeldBuilder { inner }
-        }
-        pub fn builder_with_null() -> HeldBuilder {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_null();
-            HeldBuilder { inner }
-        }
-        #[doc = " Start a builder with `code: 1`."]
-        pub fn builder_1() -> HeldBuilder {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(1.0);
-            HeldBuilder { inner }
+    }
+    impl Default for Held {
+        fn default() -> Self {
+            Self::new()
         }
     }
     pub struct HeldBuilder {
@@ -91,10 +76,12 @@ pub mod uses {
             Self { inner }
         }
     }
+    #[allow(dead_code)]
+    pub type Maybe<T> = JsNullable<T>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum HeldCodeKind {
+pub enum CodeOrF64 {
     Code(codes::Code),
     F64(f64),
 }

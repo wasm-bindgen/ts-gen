@@ -77,7 +77,7 @@ extern "C" {
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn current() -> Result<CurrentReturnKind, JsValue>;
+    pub fn current() -> Result<Float32List, JsValue>;
 }
 #[wasm_bindgen(module = "typed-array-alias", experimental_generic_mono)]
 extern "C" {
@@ -95,13 +95,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Uniforms;
     #[wasm_bindgen(method, getter)]
-    pub fn weights(this: &Uniforms) -> CurrentReturnKind;
+    pub fn weights(this: &Uniforms) -> Float32List;
     #[wasm_bindgen(method, setter)]
     pub fn set_weights(this: &Uniforms, val: &Float32Array);
     #[wasm_bindgen(method, setter, js_name = "weights")]
     pub fn set_weights_with_slice(this: &Uniforms, #[wasm_bindgen(slice = "copy")] val: &[f32]);
     #[wasm_bindgen(method, getter)]
-    pub fn bias(this: &Uniforms) -> Option<CurrentReturnKind>;
+    pub fn bias(this: &Uniforms) -> Option<Float32List>;
     #[wasm_bindgen(method, setter)]
     pub fn set_bias(this: &Uniforms, val: &Float32Array);
     #[wasm_bindgen(method, setter, js_name = "bias")]
@@ -115,27 +115,32 @@ impl Uniforms {
     }
 }
 impl Uniforms {
-    pub fn new(weights: &Float32Array) -> Uniforms {
-        Self::builder(weights).build()
+    pub fn new() -> Uniforms {
+        Self::builder().build()
     }
-    pub fn new_with_slice(weights: &[f32]) -> Uniforms {
-        Self::builder_with_slice(weights).build()
+    pub fn builder() -> UniformsBuilder {
+        UniformsBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
+        }
     }
-    pub fn builder(weights: &Float32Array) -> UniformsBuilder {
-        let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_weights(weights);
-        UniformsBuilder { inner }
-    }
-    pub fn builder_with_slice(weights: &[f32]) -> UniformsBuilder {
-        let inner: Uniforms = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_weights_with_slice(weights);
-        UniformsBuilder { inner }
+}
+impl Default for Uniforms {
+    fn default() -> Self {
+        Self::new()
     }
 }
 pub struct UniformsBuilder {
     inner: Uniforms,
 }
 impl UniformsBuilder {
+    pub fn weights(self, val: &Float32Array) -> Self {
+        self.inner.set_weights(val);
+        self
+    }
+    pub fn weights_with_slice(self, val: &[f32]) -> Self {
+        self.inner.set_weights_with_slice(val);
+        self
+    }
     pub fn bias(self, val: &Float32Array) -> Self {
         self.inner.set_bias(val);
         self
@@ -173,11 +178,24 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "values")]
     pub fn set_values_with_slice(this: &Program, #[wasm_bindgen(slice = "copy")] val: &[f32]);
     #[wasm_bindgen(method, getter)]
-    pub fn values(this: &Program) -> CurrentReturnKind;
+    pub fn values(this: &Program) -> Float32List;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum CurrentReturnKind {
+pub enum Float32List {
     Float32Array(Float32Array),
+    VecOfF64(Vec<f64>),
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Label {
+    Float32Array(Float32Array),
+    VecOfF64(Vec<f64>),
+    String(String),
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Float16List {
+    Float16Array(Float16Array),
     VecOfF64(Vec<f64>),
 }

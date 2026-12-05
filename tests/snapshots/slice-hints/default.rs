@@ -387,7 +387,7 @@ extern "C" {
     pub type Target;
     #[doc = " The write destination."]
     #[wasm_bindgen(method, getter)]
-    pub fn buffer(this: &Target) -> Option<TargetBufferKind>;
+    pub fn buffer(this: &Target) -> Option<Float64ArrayOrF64Array>;
     #[wasm_bindgen(method, setter)]
     pub fn set_buffer(this: &Target, val: &Float64Array);
     #[wasm_bindgen(method, setter, js_name = "buffer")]
@@ -441,7 +441,7 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum TargetBufferKind {
+pub enum Float64ArrayOrF64Array {
     Float64Array(Float64Array),
     VecOfF64(Vec<f64>),
 }

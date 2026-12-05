@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Tag = JsString;
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -175,8 +173,6 @@ extern "C" {
         tags: &AsyncIterator<impl ::wasm_bindgen::JsStringLike>,
     ) -> Result<JsString, JsValue>;
 }
-#[allow(dead_code)]
-pub type Tags = Array<JsString>;
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getTags")]
@@ -335,7 +331,7 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getValue")]
-    pub fn get_value() -> Result<GetValueKind, JsValue>;
+    pub fn get_value() -> Result<StrOrBoolArray, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
@@ -362,33 +358,33 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn marks() -> Result<Vec<MarkOrStr>, JsValue>;
+    pub fn marks() -> Result<Vec<PartKind>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeMarks")]
-    pub fn maybe_marks() -> Result<Vec<Option<MarkOrStr>>, JsValue>;
+    pub fn maybe_marks() -> Result<Vec<Option<PartKind>>, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMarks")]
-    pub fn describe_marks(values: &[MarkOrStr]) -> Result<String, JsValue>;
+    pub fn describe_marks(values: &[PartKind]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMarks")]
-    pub fn describe_marks_js_string(values: &[MarkOrStr]) -> Result<JsString, JsValue>;
+    pub fn describe_marks_js_string(values: &[PartKind]) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMaybeMarks")]
-    pub fn describe_maybe_marks(values: &[Nullable<MarkOrStr>]) -> Result<String, JsValue>;
+    pub fn describe_maybe_marks(values: &[Nullable<PartKind>]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeMaybeMarks")]
     pub fn describe_maybe_marks_js_string(
-        values: &[Nullable<MarkOrStr>],
+        values: &[Nullable<PartKind>],
     ) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
@@ -397,9 +393,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MarkOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn marks(this: &MarkOptions) -> Option<Vec<MarkOrStr>>;
+    pub fn marks(this: &MarkOptions) -> Option<Vec<PartKind>>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_marks(this: &MarkOptions, val: &[MarkOrStr]);
+    pub fn set_marks(this: &MarkOptions, val: &[PartKind]);
 }
 impl MarkOptions {
     pub fn new() -> MarkOptions {
@@ -420,7 +416,7 @@ pub struct MarkOptionsBuilder {
     inner: MarkOptions,
 }
 impl MarkOptionsBuilder {
-    pub fn marks(self, val: &[MarkOrStr]) -> Self {
+    pub fn marks(self, val: &[PartKind]) -> Self {
         self.inner.set_marks(val);
         self
     }
@@ -449,13 +445,13 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MarkRoute;
     #[wasm_bindgen(method, getter)]
-    pub fn to(this: &MarkRoute) -> Option<MarkRouteToKind>;
+    pub fn to(this: &MarkRoute) -> Option<MarkOrStrOrPartArray>;
     #[wasm_bindgen(method, setter)]
     pub fn set_to(this: &MarkRoute, val: &Mark);
     #[wasm_bindgen(method, setter, js_name = "to")]
     pub fn set_to_with_str(this: &MarkRoute, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "to")]
-    pub fn set_to_with_slice(this: &MarkRoute, val: &[MarkOrStr]);
+    pub fn set_to_with_slice(this: &MarkRoute, val: &[PartKind]);
 }
 impl MarkRoute {
     pub fn new() -> MarkRoute {
@@ -484,7 +480,7 @@ impl MarkRouteBuilder {
         self.inner.set_to_with_str(val);
         self
     }
-    pub fn to_with_slice(self, val: &[MarkOrStr]) -> Self {
+    pub fn to_with_slice(self, val: &[PartKind]) -> Self {
         self.inner.set_to_with_slice(val);
         self
     }
@@ -511,6 +507,110 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeRoute")]
     pub fn describe_route_js_string(route: &MarkRoute) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn parts() -> Result<Vec<PartKind>, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeParts")]
+    pub fn describe_parts(values: &[PartKind]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeParts")]
+    pub fn describe_parts_js_string(values: &[PartKind]) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Fast = "fast",
+    Slow = "slow",
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn modes(values: &[Mode]) -> Result<Vec<Mode>, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn levels(values: &[V1OrV2]) -> Result<Vec<V1OrV2>, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeKinds")]
+    pub fn maybe_kinds(values: &[Nullable<XOrY>]) -> Result<Vec<Option<XOrY>>, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type ModeOptions;
+    #[wasm_bindgen(method, getter)]
+    pub fn modes(this: &ModeOptions) -> Option<Vec<Mode>>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_modes(this: &ModeOptions, val: &[Mode]);
+    #[wasm_bindgen(method, getter)]
+    pub fn kinds(this: &ModeOptions) -> Option<Vec<XOrY>>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_kinds(this: &ModeOptions, val: &[XOrY]);
+    #[wasm_bindgen(method, getter)]
+    pub fn levels(this: &ModeOptions) -> Option<Vec<V1OrV2>>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_levels(this: &ModeOptions, val: &[V1OrV2]);
+}
+impl ModeOptions {
+    pub fn new() -> ModeOptions {
+        Self::builder().build()
+    }
+    pub fn builder() -> ModeOptionsBuilder {
+        ModeOptionsBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
+        }
+    }
+}
+impl Default for ModeOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub struct ModeOptionsBuilder {
+    inner: ModeOptions,
+}
+impl ModeOptionsBuilder {
+    pub fn modes(self, val: &[Mode]) -> Self {
+        self.inner.set_modes(val);
+        self
+    }
+    pub fn kinds(self, val: &[XOrY]) -> Self {
+        self.inner.set_kinds(val);
+        self
+    }
+    pub fn levels(self, val: &[V1OrV2]) -> Self {
+        self.inner.set_levels(val);
+        self
+    }
+    pub fn build(self) -> ModeOptions {
+        self.inner
+    }
+}
+impl From<ModeOptions> for ModeOptionsBuilder {
+    fn from(inner: ModeOptions) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeModeOptions")]
+    pub fn describe_mode_options(options: &ModeOptions) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeModeOptions")]
+    pub fn describe_mode_options_js_string(options: &ModeOptions) -> Result<JsString, JsValue>;
 }
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a `Part`",
@@ -568,152 +668,32 @@ impl ::core::convert::From<&::js_sys::JsString> for PartKind {
         Self::String(::std::string::String::from(value))
     }
 }
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn parts() -> Result<Vec<PartKind>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describeParts")]
-    pub fn describe_parts(values: &[PartKind]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describeParts")]
-    pub fn describe_parts_js_string(values: &[PartKind]) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
-    Fast = "fast",
-    Slow = "slow",
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn modes(values: &[Mode]) -> Result<Vec<Mode>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn levels(values: &[LevelsReturn]) -> Result<Vec<LevelsReturn>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeKinds")]
-    pub fn maybe_kinds(
-        values: &[Nullable<MaybeKindsReturn>],
-    ) -> Result<Vec<Option<MaybeKindsReturn>>, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type ModeOptions;
-    #[wasm_bindgen(method, getter)]
-    pub fn modes(this: &ModeOptions) -> Option<Vec<Mode>>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_modes(this: &ModeOptions, val: &[Mode]);
-    #[wasm_bindgen(method, getter)]
-    pub fn kinds(this: &ModeOptions) -> Option<Vec<ModeOptionsKinds>>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_kinds(this: &ModeOptions, val: &[ModeOptionsKinds]);
-    #[wasm_bindgen(method, getter)]
-    pub fn levels(this: &ModeOptions) -> Option<Vec<ModeOptionsLevels>>;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_levels(this: &ModeOptions, val: &[ModeOptionsLevels]);
-}
-impl ModeOptions {
-    pub fn new() -> ModeOptions {
-        Self::builder().build()
-    }
-    pub fn builder() -> ModeOptionsBuilder {
-        ModeOptionsBuilder {
-            inner: JsCast::unchecked_into(js_sys::Object::new()),
-        }
-    }
-}
-impl Default for ModeOptions {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-pub struct ModeOptionsBuilder {
-    inner: ModeOptions,
-}
-impl ModeOptionsBuilder {
-    pub fn modes(self, val: &[Mode]) -> Self {
-        self.inner.set_modes(val);
-        self
-    }
-    pub fn kinds(self, val: &[ModeOptionsKinds]) -> Self {
-        self.inner.set_kinds(val);
-        self
-    }
-    pub fn levels(self, val: &[ModeOptionsLevels]) -> Self {
-        self.inner.set_levels(val);
-        self
-    }
-    pub fn build(self) -> ModeOptions {
-        self.inner
-    }
-}
-impl From<ModeOptions> for ModeOptionsBuilder {
-    fn from(inner: ModeOptions) -> Self {
-        Self { inner }
-    }
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describeModeOptions")]
-    pub fn describe_mode_options(options: &ModeOptions) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "mono-lists", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "describeModeOptions")]
-    pub fn describe_mode_options_js_string(options: &ModeOptions) -> Result<JsString, JsValue>;
-}
+#[allow(dead_code)]
+pub type Tag = JsString;
+#[allow(dead_code)]
+pub type Tags = Array<JsString>;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum GetValueKind {
+pub enum StrOrBoolArray {
     String(String),
     VecOfBool(Vec<bool>),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum MarkOrStr {
+pub enum MarkOrStrOrPartArray {
     Mark(Mark),
     String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MarkRouteToKind {
-    Mark(Mark),
-    String(String),
-    VecOfJsValue(Vec<MarkOrStr>),
+    VecOfPart(Vec<PartKind>),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LevelsReturn {
+pub enum V1OrV2 {
     N1 = 1,
     N2 = 2,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MaybeKindsReturn {
+pub enum XOrY {
     X = "x",
     Y = "y",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModeOptionsKinds {
-    X = "x",
-    Y = "y",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ModeOptionsLevels {
-    N1 = 1,
-    N2 = 2,
 }

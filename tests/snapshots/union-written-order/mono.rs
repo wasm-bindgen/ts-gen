@@ -12,6 +12,889 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Item) -> f64;
 }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Layout;
+    #[doc = " The alias's own order."]
+    #[wasm_bindgen(method, getter)]
+    pub fn size(this: &Layout) -> Size;
+    #[doc = " Another order than the alias's is an enum of its own."]
+    #[wasm_bindgen(method, getter)]
+    pub fn swapped(this: &Layout) -> ItemOrAuto;
+    #[doc = " Two uses of one order share it, spelled by its variants."]
+    #[wasm_bindgen(method, getter)]
+    pub fn again(this: &Layout) -> ItemOrAuto;
+    #[wasm_bindgen(method, getter)]
+    pub fn count(this: &Layout) -> CountKind;
+    #[doc = " A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[wasm_bindgen(method, getter)]
+    pub fn counted(this: &Layout) -> ItemOrF64;
+    #[doc = " A literal that widens is its primitive's variant, where it's written."]
+    #[wasm_bindgen(method, getter)]
+    pub fn width(this: &Layout) -> F64OrAuto;
+}
+impl Layout {
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_f64(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_size_and_item_or_auto_and_item_and_item(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_size_and_item_or_auto_and_item_and_f64(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_size_and_item_and_item_or_auto_and_item(
+        size: Size,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_size_and_item_and_item_or_auto_and_f64(
+        size: Size,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_size_and_item_and_item_and_item(
+        size: Size,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_size_and_item_and_item_and_f64(
+        size: Size,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_or_auto_and_item_or_auto_and_item(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_or_auto_and_item_or_auto_and_f64(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_or_auto_and_item_and_item(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_or_auto_and_item_and_f64(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_and_item_or_auto_and_item(
+        size: &Item,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_and_item_or_auto_and_f64(
+        size: &Item,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_and_item(
+        size: &Item,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    #[doc = " * `width` - A literal that widens is its primitive's variant, where it's written."]
+    pub fn new_with_item_and_item_and_item_and_f64(
+        size: &Item,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+        width: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.set_width(width);
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_f64(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_size_and_item_or_auto_and_item_and_item(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_size_and_item_or_auto_and_item_and_f64(
+        size: Size,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_size_and_item_and_item_or_auto_and_item(
+        size: Size,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_size_and_item_and_item_or_auto_and_f64(
+        size: Size,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_size_and_item_and_item_and_item(
+        size: Size,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_size_and_item_and_item_and_f64(
+        size: Size,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_or_auto_and_item_or_auto_and_item(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_or_auto_and_item_or_auto_and_f64(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_or_auto_and_item_and_item(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_or_auto_and_item_and_f64(
+        size: &Item,
+        swapped: ItemOrAuto,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_and_item_or_auto_and_item(
+        size: &Item,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_and_item_or_auto_and_f64(
+        size: &Item,
+        swapped: &Item,
+        again: ItemOrAuto,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_and_item(
+        size: &Item,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: &Item,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+    #[doc = " Construct with `width: \"auto\"`."]
+    #[doc = ""]
+    #[doc = " ## Inlined fields"]
+    #[doc = ""]
+    #[doc = " * `width: \"auto\"` - A literal that widens is its primitive's variant, where it's written."]
+    #[doc = ""]
+    #[doc = " ## Arguments"]
+    #[doc = ""]
+    #[doc = " * `size` - The alias's own order."]
+    #[doc = " * `swapped` - Another order than the alias's is an enum of its own."]
+    #[doc = " * `again` - Two uses of one order share it, spelled by its variants."]
+    #[doc = " * `counted` - A literal beside its primitive adds nothing, so this is `Item`, then"]
+    #[doc = " `number`, and not `Count`."]
+    pub fn new_auto_with_item_and_item_and_item_and_f64(
+        size: &Item,
+        swapped: &Item,
+        again: &Item,
+        count: impl Count,
+        counted: f64,
+    ) -> Layout {
+        let inner: Layout = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size_with_item(size);
+        inner.set_swapped_with_item(swapped);
+        inner.set_again_with_item(again);
+        inner.set_count(count);
+        inner.set_counted_with_f64(counted);
+        inner.__set_width_str("auto");
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_size(this: &Layout, val: Size);
+    #[wasm_bindgen(method, setter, js_name = "size")]
+    fn set_size_with_item(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter)]
+    fn set_swapped(this: &Layout, val: ItemOrAuto);
+    #[wasm_bindgen(method, setter, js_name = "swapped")]
+    fn set_swapped_with_item(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter)]
+    fn set_again(this: &Layout, val: ItemOrAuto);
+    #[wasm_bindgen(method, setter, js_name = "again")]
+    fn set_again_with_item(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter)]
+    fn set_count(this: &Layout, val: impl Count);
+    #[wasm_bindgen(method, setter)]
+    fn set_counted(this: &Layout, val: &Item);
+    #[wasm_bindgen(method, setter, js_name = "counted")]
+    fn set_counted_with_f64(this: &Layout, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_width(this: &Layout, val: f64);
+    #[wasm_bindgen(method, setter, js_name = "width")]
+    fn __set_width_str(this: &Layout, val: &str);
+}
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a `Count`",
     label = "expected number or Item"
@@ -42,42 +925,9 @@ impl ::core::convert::From<&Item> for CountKind {
         Self::Item(value.clone())
     }
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Layout;
-    #[doc = " The alias's own order."]
-    #[wasm_bindgen(method, getter)]
-    pub fn size(this: &Layout) -> SizeKind;
-    #[doc = " Another order than the alias's is an enum of its own."]
-    #[wasm_bindgen(method, getter)]
-    pub fn swapped(this: &Layout) -> ItemOrAuto;
-    #[doc = " Two uses of one order share it, spelled by its variants."]
-    #[wasm_bindgen(method, getter)]
-    pub fn again(this: &Layout) -> ItemOrAuto;
-    #[wasm_bindgen(method, getter)]
-    pub fn count(this: &Layout) -> CountKind;
-    #[doc = " A literal beside its primitive adds nothing, so this is `Item`, then"]
-    #[doc = " `number`, and not `Count`."]
-    #[wasm_bindgen(method, getter)]
-    pub fn counted(this: &Layout) -> LayoutCountedKind;
-    #[doc = " A literal that widens is its primitive's variant, where it's written."]
-    #[wasm_bindgen(method, getter)]
-    pub fn width(this: &Layout) -> LayoutWidthKind;
-}
-impl Layout {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Layout {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
-    }
-}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum SizeKind {
+pub enum Size {
     Auto = "auto",
     Item(Item),
 }
@@ -89,13 +939,13 @@ pub enum ItemOrAuto {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LayoutCountedKind {
+pub enum ItemOrF64 {
     Item(Item),
     F64(f64),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LayoutWidthKind {
+pub enum F64OrAuto {
     F64(f64),
     Auto = "auto",
 }

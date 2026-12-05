@@ -56,13 +56,16 @@ extern "C" {
     pub fn ready(this: &Loaded) -> bool;
 }
 impl Loaded {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Loaded {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(ready: bool) -> Loaded {
+        let inner: Loaded = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_ready(ready);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_ready(this: &Loaded, val: bool);
 }
 #[wasm_bindgen]
 extern "C" {

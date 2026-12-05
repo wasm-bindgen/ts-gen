@@ -13,28 +13,17 @@ extern "C" {
     pub fn meta<Meta: ::wasm_bindgen::JsGeneric>(this: &Request<Meta>) -> Meta;
 }
 impl<Meta: ::wasm_bindgen::JsGeneric> Request<Meta> {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> Request<Meta> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(meta: &Meta) -> Request<Meta> {
+        let inner: Request<Meta> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_meta(meta);
+        inner
     }
 }
-impl Request<JsValue> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
-    }
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_meta<Meta: ::wasm_bindgen::JsGeneric>(this: &Request<Meta>, val: &Meta);
 }
-#[allow(dead_code)]
-pub type Info = JsValue;
-#[allow(dead_code)]
-pub type Pair<A, B = JsString> = ArrayTuple<(A, B)>;
-#[allow(dead_code)]
-pub type Same<A, B = A> = ArrayTuple<(A, B)>;
-#[allow(dead_code)]
-pub type Boxed<T> = Array<T>;
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -69,6 +58,14 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "boxed")]
     pub fn try_boxed(this: &Client, items: &[String]) -> Result<(), JsValue>;
 }
+#[allow(dead_code)]
+pub type Info = JsValue;
+#[allow(dead_code)]
+pub type Pair<A, B = JsString> = ArrayTuple<(A, B)>;
+#[allow(dead_code)]
+pub type Same<A, B = A> = ArrayTuple<(A, B)>;
+#[allow(dead_code)]
+pub type Boxed<T> = Array<T>;
 pub mod shapes {
     #[allow(unused_imports)]
     use super::*;
@@ -81,13 +78,16 @@ pub mod shapes {
         pub fn sides(this: &_Shape) -> f64;
     }
     impl _Shape {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> _Shape {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(sides: f64) -> _Shape {
+            let inner: _Shape = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_sides(sides);
+            inner
         }
+    }
+    #[wasm_bindgen(module = "shapes")]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_sides(this: &_Shape, val: f64);
     }
     #[allow(dead_code)]
     pub type Shape = _Shape;
@@ -108,18 +108,21 @@ pub mod hidden {
         pub fn h(this: &Hidden) -> f64;
     }
     impl Hidden {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> Hidden {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(h: f64) -> Hidden {
+            let inner: Hidden = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_h(h);
+            inner
         }
     }
-    #[allow(dead_code)]
-    pub type Triple<X, Y = JsString> = ArrayTuple<(X, Y, Hidden)>;
+    #[wasm_bindgen(module = "hidden")]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_h(this: &Hidden, val: f64);
+    }
     #[allow(dead_code)]
     pub type Either = JsValue;
+    #[allow(dead_code)]
+    pub type Triple<X, Y = JsString> = ArrayTuple<(X, Y, Hidden)>;
 }
 pub mod uses {
     #[allow(unused_imports)]
@@ -146,11 +149,39 @@ pub mod uses {
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
-        pub fn either(e: &JsValue);
+        #[wasm_bindgen(js_name = "either")]
+        fn __either(e: EitherF64);
+    }
+    pub fn either(e: impl ::core::convert::Into<EitherF64>) {
+        __either(e.into())
     }
     #[wasm_bindgen(module = "uses")]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "either")]
-        pub fn try_either(e: &JsValue) -> Result<(), JsValue>;
+        fn __try_either(e: EitherF64) -> Result<(), JsValue>;
+    }
+    pub fn try_either(e: impl ::core::convert::Into<EitherF64>) -> Result<(), JsValue> {
+        __try_either(e.into())
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum EitherF64 {
+    F64(f64),
+    Hidden(hidden::Hidden),
+}
+impl ::core::convert::From<f64> for EitherF64 {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<hidden::Hidden> for EitherF64 {
+    fn from(value: hidden::Hidden) -> Self {
+        Self::Hidden(value)
+    }
+}
+impl ::core::convert::From<&hidden::Hidden> for EitherF64 {
+    fn from(value: &hidden::Hidden) -> Self {
+        Self::Hidden(value.clone())
     }
 }

@@ -14,23 +14,23 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Foo;
     #[wasm_bindgen(method)]
-    pub fn worker(this: &Foo) -> FooWorkerKind;
+    pub fn worker(this: &Foo) -> WorkerOrStr;
     #[wasm_bindgen(method, catch, js_name = "worker")]
-    pub fn try_worker(this: &Foo) -> Result<FooWorkerKind, JsValue>;
+    pub fn try_worker(this: &Foo) -> Result<WorkerOrStr, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn widget(this: &Foo) -> FooWidgetKind;
+    pub fn widget(this: &Foo) -> WidgetOrF64;
     #[wasm_bindgen(method, catch, js_name = "widget")]
-    pub fn try_widget(this: &Foo) -> Result<FooWidgetKind, JsValue>;
+    pub fn try_widget(this: &Foo) -> Result<WidgetOrF64, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FooWorkerKind {
+pub enum WorkerOrStr {
     Worker(Worker),
     String(String),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FooWidgetKind {
+pub enum WidgetOrF64 {
     Widget(Widget),
     F64(f64),
 }

@@ -53,30 +53,30 @@ impl From<D> for DBuilder {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn media(r#type: NonNullableTextPlainOrABOrNull);
+    pub fn media(r#type: TextPlainOrAB);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "media")]
-    pub fn try_media(r#type: NonNullableTextPlainOrABOrNull) -> Result<(), JsValue>;
+    pub fn try_media(r#type: TextPlainOrAB) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dotted(a: ExcludeBCOrDOrEE);
+    pub fn dotted(a: BCOrD);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dotted")]
-    pub fn try_dotted(a: ExcludeBCOrDOrEE) -> Result<(), JsValue>;
+    pub fn try_dotted(a: BCOrD) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn dashed(a: ExcludeBCOrDOrEE2);
+    pub fn dashed(a: BCOrD2);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "dashed")]
-    pub fn try_dashed(a: ExcludeBCOrDOrEE2) -> Result<(), JsValue>;
+    pub fn try_dashed(a: BCOrD2) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -116,12 +116,12 @@ pub mod n {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "N")]
-        pub fn media(r#type: NonNullableImagePngOrCDOrNull);
+        pub fn media(r#type: ImagePngOrCD);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "media", js_namespace = "N")]
-        pub fn try_media(r#type: NonNullableImagePngOrCDOrNull) -> Result<(), JsValue>;
+        pub fn try_media(r#type: ImagePngOrCD) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -132,12 +132,6 @@ pub mod n {
         pub async fn get(this: &Binding) -> Result<PromiseValueStringAtNumber, JsValue>;
         #[wasm_bindgen(method, js_name = "get")]
         pub fn get_promise(this: &Binding) -> Promise<PromiseValueStringAtNumber>;
-    }
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum NonNullableImagePngOrCDOrNull {
-        Imagepng = "image/png",
-        Cd = "c.d",
     }
     #[wasm_bindgen]
     extern "C" {
@@ -180,24 +174,6 @@ pub mod n {
             Self { inner }
         }
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NonNullableTextPlainOrABOrNull {
-    Textplain = "text/plain",
-    Ab = "a.b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeBCOrDOrEE {
-    Bc = "b.c",
-    D = "d",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeBCOrDOrEE2 {
-    BC = "b-c",
-    D = "d",
 }
 #[wasm_bindgen]
 extern "C" {
@@ -289,4 +265,28 @@ impl From<PromiseValueStringMsNumber> for PromiseValueStringMsNumberBuilder {
     fn from(inner: PromiseValueStringMsNumber) -> Self {
         Self { inner }
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextPlainOrAB {
+    Textplain = "text/plain",
+    Ab = "a.b",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BCOrD {
+    Bc = "b.c",
+    D = "d",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BCOrD2 {
+    BC = "b-c",
+    D = "d",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImagePngOrCD {
+    Imagepng = "image/png",
+    Cd = "c.d",
 }

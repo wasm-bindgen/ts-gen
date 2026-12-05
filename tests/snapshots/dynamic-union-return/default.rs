@@ -11,20 +11,62 @@ extern "C" {
     pub type Erased;
     #[doc = " Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &Erased) -> ErasedContentKind;
+    pub fn content(this: &Erased) -> StrOrBuffer;
     #[doc = " Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
     #[wasm_bindgen(method, getter)]
     pub fn tags(this: &Erased) -> Vec<JsValue>;
 }
 impl Erased {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Erased {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new(content: &str, tags: &[JsValue]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content(content);
+        inner.set_tags(tags);
+        inner
     }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new_with_array_buffer(content: &ArrayBuffer, tags: &[JsValue]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_with_array_buffer(content);
+        inner.set_tags(tags);
+        inner
+    }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new_with_typed_array<T: ::js_sys::TypedArray>(content: &T, tags: &[JsValue]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_with_typed_array(content);
+        inner.set_tags(tags);
+        inner
+    }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new_with_slice(content: &[u8], tags: &[JsValue]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_with_slice(content);
+        inner.set_tags(tags);
+        inner
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_content(this: &Erased, val: &str);
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    fn set_content_with_array_buffer(this: &Erased, val: &ArrayBuffer);
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    fn set_content_with_typed_array<T: ::js_sys::TypedArray>(this: &Erased, val: &T);
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    fn set_content_with_slice(this: &Erased, #[wasm_bindgen(slice = "copy")] val: &[u8]);
+    #[wasm_bindgen(method, setter)]
+    fn set_tags(this: &Erased, val: &[JsValue]);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -33,19 +75,27 @@ extern "C" {
     pub type NoErasure;
     #[doc = " Literal widening — lowers to `string`, no enum synthesised."]
     #[wasm_bindgen(method, getter)]
-    pub fn variant(this: &NoErasure) -> NoErasureVariant;
+    pub fn variant(this: &NoErasure) -> AOrB;
     #[doc = " Plain type — no enum synthesised."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &NoErasure) -> String;
 }
 impl NoErasure {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> NoErasure {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `variant` - Literal widening — lowers to `string`, no enum synthesised."]
+    #[doc = " * `name` - Plain type — no enum synthesised."]
+    pub fn new(variant: AOrB, name: &str) -> NoErasure {
+        let inner: NoErasure = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_variant(variant);
+        inner.set_name(name);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_variant(this: &NoErasure, val: AOrB);
+    #[wasm_bindgen(method, setter)]
+    fn set_name(this: &NoErasure, val: &str);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -66,10 +116,10 @@ extern "C" {
     pub type Lookup;
     #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
     #[wasm_bindgen(method)]
-    pub fn find(this: &Lookup, name: &str) -> Option<LookupFindKind>;
+    pub fn find(this: &Lookup, name: &str) -> Option<StrOrArrayBuffer>;
     #[doc = " A result admitting `null` keeps the enum, inside its carrier."]
     #[wasm_bindgen(method, catch, js_name = "find")]
-    pub fn try_find(this: &Lookup, name: &str) -> Result<Option<LookupFindKind>, JsValue>;
+    pub fn try_find(this: &Lookup, name: &str) -> Result<Option<StrOrArrayBuffer>, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -85,14 +135,14 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ErasedContentKind {
+pub enum StrOrBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoErasureVariant {
+pub enum AOrB {
     A = "a",
     B = "b",
 }
@@ -104,7 +154,7 @@ pub enum F64OrFoo {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LookupFindKind {
+pub enum StrOrArrayBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }

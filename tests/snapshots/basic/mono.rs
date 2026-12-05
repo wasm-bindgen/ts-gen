@@ -167,7 +167,7 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "statusText")]
     pub fn set_status_text(this: &ResponseInit, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn headers(this: &ResponseInit) -> Option<HeadersKind>;
+    pub fn headers(this: &ResponseInit) -> Option<HeadersInit>;
     #[wasm_bindgen(method, setter)]
     pub fn set_headers(this: &ResponseInit, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
@@ -233,6 +233,163 @@ pub enum QueueContentType {
     Bytes = "bytes",
     Json = "json",
     V8 = "v8",
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type DurableObject;
+    #[wasm_bindgen(method, getter)]
+    pub fn ctx(this: &DurableObject) -> DurableObjectState;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_ctx(this: &DurableObject, val: &DurableObjectState);
+    #[wasm_bindgen(method, getter)]
+    pub fn env(this: &DurableObject) -> Object;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_env(this: &DurableObject, val: &Object);
+    #[wasm_bindgen(method, catch)]
+    pub async fn alarm(this: &DurableObject) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "alarm")]
+    pub fn alarm_promise(this: &DurableObject) -> Promise<Undefined>;
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
+    pub async fn web_socket_message(
+        this: &DurableObject,
+        ws: &WebSocket,
+        message: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
+    pub fn web_socket_message_promise(
+        this: &DurableObject,
+        ws: &WebSocket,
+        message: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Undefined>;
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
+    pub async fn web_socket_message_with_array_buffer(
+        this: &DurableObject,
+        ws: &WebSocket,
+        message: &ArrayBuffer,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
+    pub fn web_socket_message_with_array_buffer_promise(
+        this: &DurableObject,
+        ws: &WebSocket,
+        message: &ArrayBuffer,
+    ) -> Promise<Undefined>;
+}
+pub mod web_assembly {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_namespace = "WebAssembly")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Module;
+        #[wasm_bindgen(constructor, js_namespace = "WebAssembly", catch)]
+        pub fn new(bytes: &ArrayBuffer) -> Result<Module, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , js_namespace = "WebAssembly")]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Instance;
+        #[wasm_bindgen(constructor, js_namespace = "WebAssembly", catch)]
+        pub fn new(module: &Module) -> Result<Instance, JsValue>;
+        #[wasm_bindgen(constructor, js_namespace = "WebAssembly", catch)]
+        pub fn new_with_imports(module: &Module, imports: &Object) -> Result<Instance, JsValue>;
+        #[wasm_bindgen(method, getter)]
+        pub fn exports(this: &Instance) -> Object;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "WebAssembly")]
+        pub async fn compile(bytes: &ArrayBuffer) -> Result<Module, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "compile", js_namespace = "WebAssembly")]
+        pub fn compile_promise(bytes: &ArrayBuffer) -> Promise<Module>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "WebAssembly")]
+        pub async fn instantiate(module: &Module) -> Result<Instance, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
+        pub fn instantiate_promise(module: &Module) -> Promise<Instance>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
+        pub async fn instantiate_with_imports(
+            module: &Module,
+            imports: &Object,
+        ) -> Result<Instance, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
+        pub fn instantiate_with_imports_promise(
+            module: &Module,
+            imports: &Object,
+        ) -> Promise<Instance>;
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_init(
+        input: &RequestInfo,
+        init: &RequestInit,
+    ) -> Result<Response, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub fn fetch_with_init_promise(input: &RequestInfo, init: &RequestInit) -> Promise<Response>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn atob(data: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "atob")]
+    pub fn atob_js_string(data: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn btoa(data: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "btoa")]
+    pub fn btoa_js_string(data: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[allow(non_upper_case_globals)]
+    #[wasm_bindgen(thread_local_v2)]
+    pub static navigator: Navigator;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[allow(non_upper_case_globals)]
+    #[wasm_bindgen(thread_local_v2, js_name = "self")]
+    pub static self_: ServiceWorkerGlobalScope;
 }
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a `BodyInit`",
@@ -438,166 +595,9 @@ pub mod cloudflare {
         }
     }
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type DurableObject;
-    #[wasm_bindgen(method, getter)]
-    pub fn ctx(this: &DurableObject) -> DurableObjectState;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_ctx(this: &DurableObject, val: &DurableObjectState);
-    #[wasm_bindgen(method, getter)]
-    pub fn env(this: &DurableObject) -> Object;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_env(this: &DurableObject, val: &Object);
-    #[wasm_bindgen(method, catch)]
-    pub async fn alarm(this: &DurableObject) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "alarm")]
-    pub fn alarm_promise(this: &DurableObject) -> Promise<Undefined>;
-    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-    pub async fn web_socket_message(
-        this: &DurableObject,
-        ws: &WebSocket,
-        message: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-    pub fn web_socket_message_promise(
-        this: &DurableObject,
-        ws: &WebSocket,
-        message: impl ::wasm_bindgen::JsStringLike,
-    ) -> Promise<Undefined>;
-    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-    pub async fn web_socket_message_with_array_buffer(
-        this: &DurableObject,
-        ws: &WebSocket,
-        message: &ArrayBuffer,
-    ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "webSocketMessage")]
-    pub fn web_socket_message_with_array_buffer_promise(
-        this: &DurableObject,
-        ws: &WebSocket,
-        message: &ArrayBuffer,
-    ) -> Promise<Undefined>;
-}
-pub mod web_assembly {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object , js_namespace = "WebAssembly")]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Module;
-        #[wasm_bindgen(constructor, js_namespace = "WebAssembly", catch)]
-        pub fn new(bytes: &ArrayBuffer) -> Result<Module, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object , js_namespace = "WebAssembly")]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Instance;
-        #[wasm_bindgen(constructor, js_namespace = "WebAssembly", catch)]
-        pub fn new(module: &Module) -> Result<Instance, JsValue>;
-        #[wasm_bindgen(constructor, js_namespace = "WebAssembly", catch)]
-        pub fn new_with_imports(module: &Module, imports: &Object) -> Result<Instance, JsValue>;
-        #[wasm_bindgen(method, getter)]
-        pub fn exports(this: &Instance) -> Object;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "WebAssembly")]
-        pub async fn compile(bytes: &ArrayBuffer) -> Result<Module, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "compile", js_namespace = "WebAssembly")]
-        pub fn compile_promise(bytes: &ArrayBuffer) -> Promise<Module>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "WebAssembly")]
-        pub async fn instantiate(module: &Module) -> Result<Instance, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
-        pub fn instantiate_promise(module: &Module) -> Promise<Instance>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
-        pub async fn instantiate_with_imports(
-            module: &Module,
-            imports: &Object,
-        ) -> Result<Instance, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "instantiate", js_namespace = "WebAssembly")]
-        pub fn instantiate_with_imports_promise(
-            module: &Module,
-            imports: &Object,
-        ) -> Promise<Instance>;
-    }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub async fn fetch(input: &RequestInfo) -> Result<Response, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_promise(input: &RequestInfo) -> Promise<Response>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_init(
-        input: &RequestInfo,
-        init: &RequestInit,
-    ) -> Result<Response, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_with_init_promise(input: &RequestInfo, init: &RequestInit) -> Promise<Response>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn atob(data: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "atob")]
-    pub fn atob_js_string(data: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn btoa(data: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "btoa")]
-    pub fn btoa_js_string(data: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static navigator: Navigator;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2, js_name = "self")]
-    pub static self_: ServiceWorkerGlobalScope;
-}
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum HeadersKind {
+pub enum HeadersInit {
     Headers(Headers),
     VecOfVecOfString(Vec<Array<JsString>>),
     Record(Object<JsString>),

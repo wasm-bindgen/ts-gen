@@ -13,13 +13,16 @@ extern "C" {
     pub fn type_(this: &Event) -> String;
 }
 impl Event {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Event {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(r#type: &str) -> Event {
+        let inner: Event = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_type(r#type);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_type(this: &Event, val: &str);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -30,16 +33,20 @@ extern "C" {
     pub fn data(this: &MessageEvent) -> String;
 }
 impl MessageEvent {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> MessageEvent {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(r#type: &str, data: &str) -> MessageEvent {
+        let inner: MessageEvent = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_type(r#type);
+        inner.set_data(data);
+        inner
     }
 }
-#[allow(dead_code)]
-pub type EventListener<E = Event> = Function<fn(E) -> Undefined>;
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_type(this: &MessageEvent, val: &str);
+    #[wasm_bindgen(method, setter)]
+    fn set_data(this: &MessageEvent, val: &str);
+}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -53,8 +60,6 @@ extern "C" {
         event: &E,
     ) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type EventListenerOrEventListenerObject = JsValue;
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -221,12 +226,13 @@ extern "C" {
     pub fn size(this: &Bag) -> f64;
 }
 impl Bag {
-    #[allow(clippy::new_without_default)]
     pub fn new() -> Bag {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+        JsCast::unchecked_into(js_sys::Object::new())
+    }
+}
+impl Default for Bag {
+    fn default() -> Self {
+        Self::new()
     }
 }
 #[wasm_bindgen]
@@ -442,6 +448,10 @@ extern "C" {
     #[wasm_bindgen(js_name = "loadValue")]
     pub fn load_value_typed_promise<T: ::wasm_bindgen::JsGeneric>() -> Promise<T>;
 }
+#[allow(dead_code)]
+pub type EventListener<E = Event> = Function<fn(E) -> Undefined>;
+#[allow(dead_code)]
+pub type EventListenerOrEventListenerObject = JsValue;
 #[doc = r" A key of the map `M`: the property it names, and the type"]
 #[doc = r" of that property's value."]
 pub trait MapKey<M: ?Sized> {

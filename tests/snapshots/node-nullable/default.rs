@@ -177,13 +177,16 @@ extern "C" {
     pub fn value(this: &Pending) -> Promise<JsOption<JsString>>;
 }
 impl Pending {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Pending {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(value: &Promise<JsOption<JsString>>) -> Pending {
+        let inner: Pending = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_value(value);
+        inner
     }
+}
+#[wasm_bindgen(module = "node-nullable")]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_value(this: &Pending, val: &Promise<JsOption<JsString>>);
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
