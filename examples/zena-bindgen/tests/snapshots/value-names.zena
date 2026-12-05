@@ -190,7 +190,7 @@ declare function __filter(): Filter2;
 @external("tw:js/global", "set:filter(Filter2)", "tw")
 declare function __filter2(p0: Filter2): void;
 
-@external("tw:js/global", "walk(Filter)", "tw, throws:err")
+@external("tw:js/global", "walk((fn(f64)->f64)|Object)", "tw, throws:err")
 declare function __walk(p0: i32, p1: anyref | null, p2: externref | null): void;
 
 @external("tw:js/global", "get:env2()", "tw")

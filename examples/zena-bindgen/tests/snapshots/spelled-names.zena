@@ -291,31 +291,6 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export enum N_NonNullableImagePngOrCDOrNull {
-  Image_png = 1,
-  C_d = 2,
-}
-
-export enum NonNullableTextPlainOrABOrNull {
-  Text_plain = 1,
-  A_b = 2,
-}
-
-export enum ExcludeBCOrDOrEE {
-  B_c = 1,
-  D = 2,
-}
-
-export enum ExcludeBCOrDOrEE2 {
-  BC = 1,
-  D = 2,
-}
-
-export enum NonNullableVideoMp4OrEFOrNull {
-  Video_mp4 = 1,
-  E_f = 2,
-}
-
 export extension class A on externref {
 }
 
@@ -421,6 +396,11 @@ export extension class PromiseValueStringMsNumber on externref {
   new() : super(__PromiseValueStringMsNumber_new());
 }
 
+export enum TextPlainOrAB {
+  TextPlain = 1,
+  AB = 2,
+}
+
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -432,6 +412,26 @@ export enum ErrArm {
 export class ErrException extends Error {
   arm: ErrArm;
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
+}
+
+export enum BCOrD {
+  BC = 1,
+  D = 2,
+}
+
+export enum BCOrD2 {
+  BC = 1,
+  D = 2,
+}
+
+export enum ImagePngOrCD {
+  ImagePng = 1,
+  CD = 2,
+}
+
+export enum VideoMp4OrEF {
+  VideoMp4 = 1,
+  EF = 2,
 }
 
 @external("tw:js/global", "D.new()", "tw")
@@ -503,39 +503,39 @@ declare function __PromiseValueStringMsNumber_ms(p0: externref): inline (i32, f6
 @external("tw:js/global", "PromiseValueStringMsNumber#set:ms(f64)", "tw")
 declare function __PromiseValueStringMsNumber_ms2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "media(NonNullableTextPlainOrABOrNull)", "tw, throws:err")
-declare function __media(p0: NonNullableTextPlainOrABOrNull): void;
+@external("tw:js/global", "media(\"text/plain\"|\"a.b\")", "tw, throws:err")
+declare function __media(p0: TextPlainOrAB): void;
 
-@external("tw:js/global", "dotted(ExcludeBCOrDOrEE)", "tw, throws:err")
-declare function __dotted(p0: ExcludeBCOrDOrEE): void;
+@external("tw:js/global", "dotted(\"b.c\"|\"d\")", "tw, throws:err")
+declare function __dotted(p0: BCOrD): void;
 
-@external("tw:js/global", "dashed(ExcludeBCOrDOrEE2)", "tw, throws:err")
-declare function __dashed(p0: ExcludeBCOrDOrEE2): void;
+@external("tw:js/global", "dashed(\"b-c\"|\"d\")", "tw, throws:err")
+declare function __dashed(p0: BCOrD2): void;
 
-@external("tw:js/global", "N.media(N.NonNullableImagePngOrCDOrNull)", "tw, throws:err")
-declare function __N_media(p0: N_NonNullableImagePngOrCDOrNull): void;
+@external("tw:js/global", "N.media(\"image/png\"|\"c.d\")", "tw, throws:err")
+declare function __N_media(p0: ImagePngOrCD): void;
 
-@external("m", "media(\"m\".NonNullableVideoMp4OrEFOrNull)", "tw, throws:err")
-declare function __media2(p0: NonNullableVideoMp4OrEFOrNull): void;
+@external("m", "media(\"video/mp4\"|\"e.f\")", "tw, throws:err")
+declare function __media2(p0: VideoMp4OrEF): void;
 
-export function media(type_: NonNullableTextPlainOrABOrNull): void {
+export function media(type_: TextPlainOrAB): void {
   __media(type_);
 }
 
-export function dotted(a: ExcludeBCOrDOrEE): void {
+export function dotted(a: BCOrD): void {
   __dotted(a);
 }
 
-export function dashed(a: ExcludeBCOrDOrEE2): void {
+export function dashed(a: BCOrD2): void {
   __dashed(a);
 }
 
 // skipped callback(): a future of `fn(...arr<PartialD>)->A`, which is converted
 // skipped pair(future<(PartialD,str)>): a future of `(PartialD,str)`, which is converted
-export function N_media(type_: N_NonNullableImagePngOrCDOrNull): void {
+export function N_media(type_: ImagePngOrCD): void {
   __N_media(type_);
 }
 
-export function mediaWithNonNullableVideoMp4OrEFOrNull(type_: NonNullableVideoMp4OrEFOrNull): void {
+export function mediaWithVideoMp4OrEF(type_: VideoMp4OrEF): void {
   __media2(type_);
 }

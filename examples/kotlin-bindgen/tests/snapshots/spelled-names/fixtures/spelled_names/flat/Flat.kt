@@ -31,17 +31,17 @@ external fun err_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
 
-/** tw:js/global media(NonNullableTextPlainOrABOrNull) */
+/** tw:js/global media("text/plain"|"a.b") */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun media_NonNullableTextPlainOrABOrNull(p0: Int)
+external fun media_text_plain_a_b(p0: Int)
 
-/** tw:js/global dotted(ExcludeBCOrDOrEE) */
+/** tw:js/global dotted("b.c"|"d") */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun dotted_ExcludeBCOrDOrEE(p0: Int)
+external fun dotted_b_c_d(p0: Int)
 
-/** tw:js/global dashed(ExcludeBCOrDOrEE2) */
+/** tw:js/global dashed("b-c"|"d") */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun dashed_ExcludeBCOrDOrEE2(p0: Int)
+external fun dashed_b_c_d(p0: Int)
 
 /** tw:future get<fn(...arr<PartialD>)->A> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -95,9 +95,9 @@ external fun get_unit(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun HelloWorldBinding_set_str(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global N.media(N.NonNullableImagePngOrCDOrNull) */
+/** tw:js/global N.media("image/png"|"c.d") */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun N_media_N_NonNullableImagePngOrCDOrNull(p0: Int)
+external fun N_media_image_png_c_d(p0: Int)
 
 /** tw:future get<N.PromiseValueStringAtNumber> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -171,47 +171,47 @@ external fun PromiseValueStringMsNumber_get_ms(p0: JsAny?): Int
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun PromiseValueStringMsNumber_set_ms_f64(p0: JsAny?, p1: Double)
 
-/** m media("m".NonNullableVideoMp4OrEFOrNull) */
+/** m media("video/mp4"|"e.f") */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun media_m_NonNullableVideoMp4OrEFOrNull(p0: Int)
+external fun media_video_mp4_e_f(p0: Int)
 
-/** tw:unbox N.NonNullableImagePngOrCDOrNull */
+/** tw:unbox "text/plain"|"a.b" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_N_NonNullableImagePngOrCDOrNull(p0: JsAny?): Int
+external fun unbox_text_plain_a_b(p0: JsAny?): Int
 
-/** tw:box N.NonNullableImagePngOrCDOrNull */
+/** tw:box "text/plain"|"a.b" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_N_NonNullableImagePngOrCDOrNull(p0: Int): JsAny?
+external fun box_text_plain_a_b(p0: Int): JsAny?
 
-/** tw:unbox NonNullableTextPlainOrABOrNull */
+/** tw:unbox "b.c"|"d" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_NonNullableTextPlainOrABOrNull(p0: JsAny?): Int
+external fun unbox_b_c_d(p0: JsAny?): Int
 
-/** tw:box NonNullableTextPlainOrABOrNull */
+/** tw:box "b.c"|"d" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_NonNullableTextPlainOrABOrNull(p0: Int): JsAny?
+external fun box_b_c_d(p0: Int): JsAny?
 
-/** tw:unbox ExcludeBCOrDOrEE */
+/** tw:unbox "b-c"|"d" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ExcludeBCOrDOrEE(p0: JsAny?): Int
+external fun unbox_b_c_d_2(p0: JsAny?): Int
 
-/** tw:box ExcludeBCOrDOrEE */
+/** tw:box "b-c"|"d" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ExcludeBCOrDOrEE(p0: Int): JsAny?
+external fun box_b_c_d_2(p0: Int): JsAny?
 
-/** tw:unbox ExcludeBCOrDOrEE2 */
+/** tw:unbox "image/png"|"c.d" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_ExcludeBCOrDOrEE2(p0: JsAny?): Int
+external fun unbox_image_png_c_d(p0: JsAny?): Int
 
-/** tw:box ExcludeBCOrDOrEE2 */
+/** tw:box "image/png"|"c.d" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_ExcludeBCOrDOrEE2(p0: Int): JsAny?
+external fun box_image_png_c_d(p0: Int): JsAny?
 
-/** tw:unbox "m".NonNullableVideoMp4OrEFOrNull */
+/** tw:unbox "video/mp4"|"e.f" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_m_NonNullableVideoMp4OrEFOrNull(p0: JsAny?): Int
+external fun unbox_video_mp4_e_f(p0: JsAny?): Int
 
-/** tw:box "m".NonNullableVideoMp4OrEFOrNull */
+/** tw:box "video/mp4"|"e.f" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_m_NonNullableVideoMp4OrEFOrNull(p0: Int): JsAny?
+external fun box_video_mp4_e_f(p0: Int): JsAny?
 

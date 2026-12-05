@@ -295,11 +295,6 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
-export enum KeyOfBoxString {
-  P = 1,
-  Q = 2,
-}
-
 export extension class A on externref {
 }
 
@@ -656,6 +651,11 @@ export extension class PartialScored on externref {
   new() : super(__PartialScored_new());
 }
 
+export enum POrQ {
+  P = 1,
+  Q = 2,
+}
+
 @external("tw:js/global", "D.new()", "tw")
 declare function __D_new(): externref;
 
@@ -930,7 +930,7 @@ declare function __early(): A;
 declare function __unbox(): BoxQ2;
 
 @external("tw:js/global", "keys()", "tw, throws:err")
-declare function __keys(): KeyOfBoxString;
+declare function __keys(): POrQ;
 
 @external("tw:js/global", "scored(PartialScored)", "tw, throws:err")
 declare function __scored(p0: PartialScored): void;
@@ -976,7 +976,7 @@ export function unbox(): BoxQ2 {
   return __unbox();
 }
 
-export function keys(): KeyOfBoxString {
+export function keys(): POrQ {
   return __keys();
 }
 

@@ -119,11 +119,11 @@ fun Streaming.setRanking(value: SearchRanking) {
 
 external interface Headers2 : JsAny
 
-val Headers2.x_custom_cost: XCustomCostKind
+val Headers2.x_custom_cost: Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr
     get() {
         val r0 = fixtures.objects.flat.Headers2_get_x_custom_cost(this)
         val s1 = fixtures.objects.flat.ret_externref()
-        return decodeXCustomCostKind(r0, s1)!!
+        return decodeHeaders2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr(r0, s1)!!
     }
 
 fun Headers2.setX_custom_cost(value: Headers2XCustomCostPerToken) {
@@ -411,11 +411,11 @@ fun Headers2XCustomCostTotal.setTotal(value: Double) {
 
 external interface PartialHeaders2 : JsAny
 
-val PartialHeaders2.x_custom_cost: XCustomCostKind?
+val PartialHeaders2.x_custom_cost: Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr?
     get() {
         val r0 = fixtures.objects.flat.PartialHeaders2_get_x_custom_cost(this)
         val s1 = fixtures.objects.flat.ret_externref()
-        return decodeXCustomCostKind(r0, s1)
+        return decodeHeaders2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr(r0, s1)
     }
 
 fun PartialHeaders2.setX_custom_cost(value: Headers2XCustomCostPerToken) {
@@ -614,22 +614,22 @@ fun JsAny.toBorder(): Border {
     return decodeBorder(r1, s2, s3)!!
 }
 
-/** `XCustomCostKind` as its box: its arm's JS value. */
-fun XCustomCostKind.toJs(): JsAny {
-    val w0 = encodeXCustomCostKind(this)
-    return fixtures.objects.flat.box_XCustomCostKind(w0.arm, w0.s0)!!
+/** `Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr` as its box: its arm's JS value. */
+fun Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr.toJs(): JsAny {
+    val w0 = encodeHeaders2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr(this)
+    return fixtures.objects.flat.box_Headers2XCustomCostPerToken_Headers2XCustomCostTotal_str(w0.arm, w0.s0)!!
 }
 
-/** The `XCustomCostKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toXCustomCostKind(): XCustomCostKind {
-    val r1 = fixtures.objects.flat.unbox_XCustomCostKind(this)
+/** The `Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toHeaders2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr(): Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr {
+    val r1 = fixtures.objects.flat.unbox_Headers2XCustomCostPerToken_Headers2XCustomCostTotal_str(this)
     val s2 = fixtures.objects.flat.ret_externref()
-    return decodeXCustomCostKind(r1, s2)!!
+    return decodeHeaders2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr(r1, s2)!!
 }
 
 enum class FilterOp(val index: Int) {
-    _eq(1),
-    _ne(2);
+    Eq(1),
+    Ne(2);
 
     companion object {
         fun fromIndex(index: Int): FilterOp = entries.first { it.index == index }
@@ -637,8 +637,8 @@ enum class FilterOp(val index: Int) {
 }
 
 enum class CollectionOp(val index: Int) {
-    _in(1),
-    _nin(2);
+    In(1),
+    Nin(2);
 
     companion object {
         fun fromIndex(index: Int): CollectionOp = entries.first { it.index == index }
@@ -711,29 +711,6 @@ fun decodeBorder(arm: Int, s0: Double, s1: JsAny?): Border? = when (arm) {
     else -> throw IllegalStateException("Border: arm $arm")
 }
 
-sealed interface XCustomCostKind {
-    data class Headers2XCustomCostPerToken(val value: fixtures.objects.Headers2XCustomCostPerToken) : XCustomCostKind
-    data class Headers2XCustomCostTotal(val value: fixtures.objects.Headers2XCustomCostTotal) : XCustomCostKind
-    data class Str(val value: String) : XCustomCostKind
-}
-
-class XCustomCostKindWire(val arm: Int, val s0: JsAny?)
-
-fun encodeXCustomCostKind(v: XCustomCostKind?): XCustomCostKindWire = when (v) {
-    null -> XCustomCostKindWire(0, null)
-    is XCustomCostKind.Headers2XCustomCostPerToken -> XCustomCostKindWire(1, v.value)
-    is XCustomCostKind.Headers2XCustomCostTotal -> XCustomCostKindWire(2, v.value)
-    is XCustomCostKind.Str -> XCustomCostKindWire(3, v.value.toJsString())
-}
-
-fun decodeXCustomCostKind(arm: Int, s0: JsAny?): XCustomCostKind? = when (arm) {
-    0 -> null
-    1 -> XCustomCostKind.Headers2XCustomCostPerToken(s0!!.unsafeCast<Headers2XCustomCostPerToken>())
-    2 -> XCustomCostKind.Headers2XCustomCostTotal(s0!!.unsafeCast<Headers2XCustomCostTotal>())
-    3 -> XCustomCostKind.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("XCustomCostKind: arm $arm")
-}
-
 sealed interface Err {
     data class TypeError(val value: JsString) : Err
     data class Error(val value: JsString) : Err
@@ -752,6 +729,29 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
+}
+
+sealed interface Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr {
+    data class Headers2XCustomCostPerToken(val value: fixtures.objects.Headers2XCustomCostPerToken) : Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr
+    data class Headers2XCustomCostTotal(val value: fixtures.objects.Headers2XCustomCostTotal) : Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr
+    data class Str(val value: String) : Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr
+}
+
+class Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeHeaders2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr(v: Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr?): Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrWire = when (v) {
+    null -> Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrWire(0, null)
+    is Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr.Headers2XCustomCostPerToken -> Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrWire(1, v.value)
+    is Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr.Headers2XCustomCostTotal -> Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrWire(2, v.value)
+    is Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr.Str -> Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrWire(3, v.value.toJsString())
+}
+
+fun decodeHeaders2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr(arm: Int, s0: JsAny?): Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr? = when (arm) {
+    0 -> null
+    1 -> Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr.Headers2XCustomCostPerToken(s0!!.unsafeCast<Headers2XCustomCostPerToken>())
+    2 -> Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr.Headers2XCustomCostTotal(s0!!.unsafeCast<Headers2XCustomCostTotal>())
+    3 -> Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

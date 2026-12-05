@@ -3,12 +3,6 @@
 
 import { Option, Some, None, none, some } from 'zena:core';
 
-export sealed class StrOrArrayBufferOrF64 {
-  case StrOrArrayBufferOrF64Str(value: String)
-  case StrOrArrayBufferOrF64ArrayBuffer(value: ArrayBuffer)
-  case StrOrArrayBufferOrF64F64(value: f64)
-}
-
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -94,6 +88,12 @@ export extension class StepConfigRetries on externref {
 }
 
 export extension class ArrayBuffer on externref {
+}
+
+export sealed class StrOrArrayBufferOrF64 {
+  case StrOrArrayBufferOrF64Str(value: String)
+  case StrOrArrayBufferOrF64ArrayBuffer(value: ArrayBuffer)
+  case StrOrArrayBufferOrF64F64(value: f64)
 }
 
 @external("tw:js/global", "Retrier#retry()", "tw, throws:err")

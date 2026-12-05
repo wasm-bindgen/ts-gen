@@ -22,8 +22,8 @@ js_code	fixtures.modules.flat.StepConfigRetries_new	steps	StepConfigRetries.new(
 js_code	fixtures.modules.flat.StepConfigRetries_get_limit	steps	StepConfigRetries#get:limit()
 js_code	fixtures.modules.flat.StepConfigRetries_set_limit_f64	steps	StepConfigRetries#set:limit(f64)
 js_code	fixtures.modules.flat.peek	sink	peek()
-js_code	fixtures.modules.flat.unbox_StrOrArrayBufferOrF64	tw:unbox	StrOrArrayBufferOrF64
-js_code	fixtures.modules.flat.box_StrOrArrayBufferOrF64	tw:box	StrOrArrayBufferOrF64
+js_code	fixtures.modules.flat.unbox_str_ArrayBuffer_f64	tw:unbox	str|ArrayBuffer|f64
+js_code	fixtures.modules.flat.box_str_ArrayBuffer_f64	tw:box	str|ArrayBuffer|f64
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

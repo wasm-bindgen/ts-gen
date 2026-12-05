@@ -126,15 +126,35 @@ fun peek(): StrOrArrayBufferOrF64 {
 /** `StrOrArrayBufferOrF64` as its box: its arm's JS value. */
 fun StrOrArrayBufferOrF64.toJs(): JsAny {
     val w0 = encodeStrOrArrayBufferOrF64(this)
-    return fixtures.modules.flat.box_StrOrArrayBufferOrF64(w0.arm, w0.s0, w0.s1)!!
+    return fixtures.modules.flat.box_str_ArrayBuffer_f64(w0.arm, w0.s0, w0.s1)!!
 }
 
 /** The `StrOrArrayBufferOrF64` a box holds; a `JsException` unless it's one of its arms. */
 fun JsAny.toStrOrArrayBufferOrF64(): StrOrArrayBufferOrF64 {
-    val r1 = fixtures.modules.flat.unbox_StrOrArrayBufferOrF64(this)
+    val r1 = fixtures.modules.flat.unbox_str_ArrayBuffer_f64(this)
     val s2 = fixtures.modules.flat.ret_externref()
     val s3 = fixtures.modules.flat.ret_f64()
     return decodeStrOrArrayBufferOrF64(r1, s2, s3)!!
+}
+
+sealed interface Err {
+    data class TypeError(val value: JsString) : Err
+    data class Error(val value: JsString) : Err
+}
+
+class ErrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeErr(v: Err?): ErrWire = when (v) {
+    null -> ErrWire(0, null)
+    is Err.TypeError -> ErrWire(1, v.value)
+    is Err.Error -> ErrWire(-1, v.value)
+}
+
+fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
+    0 -> null
+    1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
+    -1 -> Err.Error(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("Err: arm $arm")
 }
 
 sealed interface StrOrArrayBufferOrF64 {
@@ -158,26 +178,6 @@ fun decodeStrOrArrayBufferOrF64(arm: Int, s0: JsAny?, s1: Double): StrOrArrayBuf
     2 -> StrOrArrayBufferOrF64.ArrayBuffer(s0!!.unsafeCast<ArrayBuffer>())
     3 -> StrOrArrayBufferOrF64.F64(s1)
     else -> throw IllegalStateException("StrOrArrayBufferOrF64: arm $arm")
-}
-
-sealed interface Err {
-    data class TypeError(val value: JsString) : Err
-    data class Error(val value: JsString) : Err
-}
-
-class ErrWire(val arm: Int, val s0: JsAny?)
-
-fun encodeErr(v: Err?): ErrWire = when (v) {
-    null -> ErrWire(0, null)
-    is Err.TypeError -> ErrWire(1, v.value)
-    is Err.Error -> ErrWire(-1, v.value)
-}
-
-fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
-    0 -> null
-    1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
-    -1 -> Err.Error(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("Err: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

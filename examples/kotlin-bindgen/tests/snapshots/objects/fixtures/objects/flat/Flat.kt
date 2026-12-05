@@ -63,11 +63,11 @@ external fun err_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
 
-/** tw:js/global Canvas#filter(Filter) */
+/** tw:js/global Canvas#filter(str|FilterOpMap|CollectionOpMap) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Canvas_filter_Filter(p0: JsAny?, p1: Int, p2: JsAny?)
 
-/** tw:js/global Canvas#draw(arr<ListingItem>,Shape,Border) */
+/** tw:js/global Canvas#draw(arr<ListingItem>,str|ShapeObject,f64|BorderColor|BorderTop) */
 @JsFun("(p0, p1, p2, p3, p4, p5, p6) => { throw new Error('ts-gen: unlinked import') }")
 external fun Canvas_draw_arr_ListingItem_Shape_Border(p0: JsAny?, p1: JsAny?, p2: Int, p3: JsAny?, p4: Int, p5: Double, p6: JsAny?)
 
@@ -419,51 +419,51 @@ external fun Record_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Record_setAt_str_V(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
-/** tw:unbox FilterOp */
+/** tw:unbox "$eq"|"$ne" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_FilterOp(p0: JsAny?): Int
 
-/** tw:box FilterOp */
+/** tw:box "$eq"|"$ne" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_FilterOp(p0: Int): JsAny?
 
-/** tw:unbox CollectionOp */
+/** tw:unbox "$in"|"$nin" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_CollectionOp(p0: JsAny?): Int
 
-/** tw:box CollectionOp */
+/** tw:box "$in"|"$nin" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_CollectionOp(p0: Int): JsAny?
 
-/** tw:unbox Filter */
+/** tw:unbox str|FilterOpMap|CollectionOpMap */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Filter(p0: JsAny?): Int
 
-/** tw:box Filter */
+/** tw:box str|FilterOpMap|CollectionOpMap */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Filter(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Shape */
+/** tw:unbox str|ShapeObject */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Shape(p0: JsAny?): Int
 
-/** tw:box Shape */
+/** tw:box str|ShapeObject */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Shape(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:unbox Border */
+/** tw:unbox f64|BorderColor|BorderTop */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Border(p0: JsAny?): Int
 
-/** tw:box Border */
+/** tw:box f64|BorderColor|BorderTop */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Border(p0: Int, p1: Double, p2: JsAny?): JsAny?
 
-/** tw:unbox XCustomCostKind */
+/** tw:unbox Headers2XCustomCostPerToken|Headers2XCustomCostTotal|str */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_XCustomCostKind(p0: JsAny?): Int
+external fun unbox_Headers2XCustomCostPerToken_Headers2XCustomCostTotal_str(p0: JsAny?): Int
 
-/** tw:box XCustomCostKind */
+/** tw:box Headers2XCustomCostPerToken|Headers2XCustomCostTotal|str */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_XCustomCostKind(p0: Int, p1: JsAny?): JsAny?
+external fun box_Headers2XCustomCostPerToken_Headers2XCustomCostTotal_str(p0: Int, p1: JsAny?): JsAny?
 

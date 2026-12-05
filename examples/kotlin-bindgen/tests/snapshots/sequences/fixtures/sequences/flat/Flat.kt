@@ -173,11 +173,11 @@ external fun Uniforms_set_bias_Float32Array(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Uniforms_set_bias_f32(p0: JsAny?, p1: JsAny?)
 
-/** tw:unbox Float32List */
+/** tw:unbox Float32Array|arr<f64> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Float32List(p0: JsAny?): Int
 
-/** tw:box Float32List */
+/** tw:box Float32Array|arr<f64> */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Float32List(p0: Int, p1: JsAny?): JsAny?
 

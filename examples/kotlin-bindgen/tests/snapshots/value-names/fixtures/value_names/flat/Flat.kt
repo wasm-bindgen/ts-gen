@@ -63,7 +63,7 @@ external fun set_filter_Filter2(p0: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_filter(): JsAny?
 
-/** tw:js/global walk(Filter) */
+/** tw:js/global walk((fn(f64)->f64)|Object) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun walk_Filter(p0: Int, p1: JsAny?)
 
@@ -159,11 +159,11 @@ external fun box_Tally(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Tally(p0: JsAny?): JsAny?
 
-/** tw:unbox Filter */
+/** tw:unbox (fn(f64)->f64)|Object */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Filter(p0: JsAny?): Int
 
-/** tw:box Filter */
+/** tw:box (fn(f64)->f64)|Object */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Filter(p0: Int, p1: JsAny?): JsAny?
 

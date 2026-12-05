@@ -96,8 +96,8 @@ js_code	fixtures.evaluated.flat.PartialScored_get_score	tw:js/global	PartialScor
 js_code	fixtures.evaluated.flat.PartialScored_set_score_f64	tw:js/global	PartialScored#set:score(f64)
 js_code	fixtures.evaluated.flat.PartialScored_get_label	tw:js/global	PartialScored#get:label()
 js_code	fixtures.evaluated.flat.PartialScored_set_label_str	tw:js/global	PartialScored#set:label(str)
-js_code	fixtures.evaluated.flat.unbox_KeyOfBoxString	tw:unbox	KeyOfBoxString
-js_code	fixtures.evaluated.flat.box_KeyOfBoxString	tw:box	KeyOfBoxString
+js_code	fixtures.evaluated.flat.unbox_p_q	tw:unbox	"p"|"q"
+js_code	fixtures.evaluated.flat.box_p_q	tw:box	"p"|"q"
 js_code	fixtures.evaluated.flat.box_fn_PartialD	tw:box	fn()->PartialD
 js_code	fixtures.evaluated.flat.unbox_fn_PartialD	tw:unbox	fn()->PartialD
 js_code	tsgen.runtime.futureState	tw:future	state
