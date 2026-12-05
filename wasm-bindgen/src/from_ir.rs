@@ -40,13 +40,13 @@ impl IrDecls {
 
     /// `ir`, and where each of the model's declarations is in it.
     pub fn new(ir: abi::Ir, locations: HashMap<TypeId, Location>) -> Self {
-        let ids = locations
+        let ids: HashMap<Location, TypeId> = locations
             .iter()
             .map(|(id, loc)| (loc.clone(), *id))
             .collect();
         let aliases = {
             let symbols = Symbols::with_libs(&ir, &[super::std_ir()]);
-            ir_types::union_aliases(&ir, &symbols)
+            ir_types::union_aliases(&ir, &symbols, &|loc| ids.contains_key(loc))
         };
         IrDecls {
             ir,

@@ -913,13 +913,19 @@ pub(crate) fn union_key(symbols: &Symbols<'_>, arms: &[abi::Type], cx: &Context<
 }
 
 /// The alias that names each union of `ir`, by the union's [`union_key`]:
-/// the first to declare it, which is the Rust type of that union wherever
-/// it is written. An alias over type parameters names none.
-pub fn union_aliases(ir: &abi::Ir, symbols: &Symbols<'_>) -> HashMap<String, Location> {
+/// the first of those `emitted` to declare it, which is the Rust type of
+/// that union wherever it is written. An alias over type parameters names
+/// none.
+pub fn union_aliases(
+    ir: &abi::Ir,
+    symbols: &Symbols<'_>,
+    emitted: &dyn Fn(&Location) -> bool,
+) -> HashMap<String, Location> {
     fn collect<'a>(
         items: &'a [abi::Decl],
         cx: &Context<'a>,
         symbols: &Symbols<'_>,
+        emitted: &dyn Fn(&Location) -> bool,
         out: &mut HashMap<String, Location>,
     ) {
         for d in items {
@@ -936,27 +942,29 @@ pub fn union_aliases(ir: &abi::Ir, symbols: &Symbols<'_>) -> HashMap<String, Loc
                                 .map(Into::into)
                                 .collect(),
                         };
-                        out.entry(union_key(symbols, arms, cx)).or_insert(loc);
+                        if emitted(&loc) {
+                            out.entry(union_key(symbols, arms, cx)).or_insert(loc);
+                        }
                     }
                 }
                 abi::Decl::Namespace(n) => {
                     let mut inner = cx.clone();
                     inner.namespace.push(&n.name);
-                    collect(&n.items, &inner, symbols, out);
+                    collect(&n.items, &inner, symbols, emitted, out);
                 }
                 abi::Decl::Module(m) => {
                     let inner = Context {
                         module: Some(&m.spec),
                         ..Context::default()
                     };
-                    collect(&m.items, &inner, symbols, out);
+                    collect(&m.items, &inner, symbols, emitted, out);
                 }
                 _ => {}
             }
         }
     }
     let mut out = HashMap::new();
-    collect(&ir.items, &Context::default(), symbols, &mut out);
+    collect(&ir.items, &Context::default(), symbols, emitted, &mut out);
     out
 }
 

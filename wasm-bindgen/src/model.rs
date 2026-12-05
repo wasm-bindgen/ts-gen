@@ -104,7 +104,7 @@ pub fn build(ir: &abi::Ir, libs: &[&abi::Ir], lib_name: Option<&str>) -> Model {
     module.file_scopes.push(file);
     let symbols = Symbols::with_libs(ir, libs);
     let mut b = Builder {
-        aliases: union_aliases(ir, &symbols),
+        aliases: union_aliases(ir, &symbols, &|_| true),
         symbols,
         own: Symbols::new(ir),
         gctx,

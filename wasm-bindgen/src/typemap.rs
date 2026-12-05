@@ -1129,7 +1129,8 @@ impl<'a> CodegenContext<'a> {
             match &decl.kind {
                 TypeKind::TypeAlias(alias) => {
                     let top = top && ctx.module_path(&decl.module_context).is_empty();
-                    if ctx.union_alias_of(alias).is_none() && top {
+                    let emitted = surface.is_none_or(|s| !s.get(type_id).is_empty());
+                    if ctx.union_alias_of(alias).is_none() && top && emitted {
                         ctx.name_alias_enum(type_id, alias, &decl.module_context);
                     }
                 }

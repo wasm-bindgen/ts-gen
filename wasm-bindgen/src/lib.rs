@@ -1373,6 +1373,43 @@ mod tests {
     use super::{js_namespace_attr, split_unshared_views, UNSHARED_VIEW};
     use quote::{quote, ToTokens};
 
+    /// The Rust of the IR `src` under `options`, without whitespace.
+    fn rust(src: &str, options: &super::GenerateOptions) -> String {
+        let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
+        let (rust, _) = super::generate_from_ir(ir, None, |_| {}, options).expect("generates");
+        rust.split_whitespace().collect()
+    }
+
+    #[test]
+    fn a_union_is_its_alias_where_the_alias_is_emitted() {
+        let src = r#"ir 1;
+interface G { get backoff(): ("a" | "b")?; }
+interface Reached { get x(): f64; }
+module "m" {
+  type Backoff = "a" | "b";
+  type Other = Reached | str;
+  run(b: Backoff) throws;
+  export { Backoff, Other, run };
+}
+"#;
+        // The globals alone: the alias is no part of the output, and
+        // nothing is read of a declaration that isn't.
+        let globals = rust(src, &super::GenerateOptions::default());
+        assert!(
+            globals.contains("pubfnbackoff(this:&G)->Option<AOrB>;"),
+            "{globals}"
+        );
+        assert!(
+            !globals.contains("Backoff") && !globals.contains("JsValueas"),
+            "{globals}"
+        );
+        let exports = [super::ExportSpec::Module("m".into())]
+            .into_iter()
+            .collect();
+        let module = rust(src, &super::GenerateOptions::default().exports(exports));
+        assert!(module.contains("pubenumBackoff{"), "{module}");
+    }
+
     #[test]
     fn unshared_views_split_on_target_feature_atomics() {
         let mut file: syn::File = syn::parse2(quote! {
