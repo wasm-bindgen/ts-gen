@@ -1287,8 +1287,8 @@ fn header(builder: ResponseInitBuilder, name: &str, value: &str) -> ResponseInit
 
 ### Required-property cartesian product across union types
 
-When a required property has union-typed setter overloads (e.g.
-`from: string | EmailAddress`), each combination of overloads across
+When a constructor takes a required property as a `union` parameter
+(e.g. `from: string | EmailAddress`), each combination of arms across
 required fields produces a distinct `new*` / `builder*` pair. The
 naming follows the standard
 [`_with_X` / `_with_X_and_Y` rule](#signature-flattening). For
@@ -1423,22 +1423,31 @@ covers the literals, or `impl JsStringLike` under per-monomorphization:
 EmailAttachment::new(disposition: &str, content, filename, type_)
 ```
 
-Number literals beside a string literal share the `f64` overload of
-their setter, so `digits: "auto" | 0 | 1 | 2` has
-`new(digits: AutoOrF64)` and `new_with_f64(digits: f64)`, and
-`new_auto()` beside them: a factory that fills a literal where `new` is
-taken is named for the literals it fills. A `readonly count: 1 | 2 |
-"auto"` beside `width: number | "auto"` has `new(count: f64, width:
-F64OrAuto)` and `new_with_f64(count: f64, width: f64)`, and
-`new_auto(width: F64OrAuto)` and `new_auto_with_f64(width: f64)`, which
-write `"auto"` through the private `__set_count_str`.
+A dictionary's factories are the object constructors the IR states, one
+factory each, and nothing is derived from the setters: a factory takes
+what its constructor takes, and fills what that fills. Only a parameter
+the IR flags `union` expands, per arm, as any callable's does.
+
+Number literals beside a string literal are one `f64` parameter in the
+IR, beside a constructor filling the string, so `digits: "auto" | 0 | 1
+| 2` has `new(digits: f64)` and `new_auto()`: a factory that fills a
+literal where `new` is taken is named for the literals it fills. A
+`readonly count: 1 | 2 | "auto"` beside `width: number | "auto"`, whose
+`width` is a `union` parameter, has `new(count: f64, width: F64OrAuto)`
+and `new_with_f64(count: f64, width: f64)`, and `new_auto(width:
+F64OrAuto)` and `new_auto_with_f64(width: f64)`, which write `"auto"`
+through the private `__set_count_str`.
 
 A boolean literal beside string literals is told the same way: `mode:
-true | "x" | "y"`, whose setter writes less than its getter reads, has
-`new(mode: BoolOrXOrY)` and `new_with_bool(mode: bool)`, and
-`new_true()` beside them. So is a literal beside an enum that already
-holds it: `code: Code | "a"` has `new(code: Code)` and
-`new_with_str(code: &str)`, and `new_a()`.
+true | "x" | "y"` has `new(mode: XOrY)` and `new_true()`. The first
+takes the enum of the literals its constructor does, not the
+`BoolOrXOrY` the getter reads, whose `Bool(false)` the property doesn't
+hold, and writes it through a private `__set_mode(XOrY)`. So is a
+literal beside an enum that already holds it: `code: Code | "a"` has
+`new(code: Code)` and `new_a()`. Constructors that fill the same
+literals and differ by what they take are named apart as overloads are:
+`mode: "x" | "y" | number | false` has `new(mode: f64)`,
+`new_with_x_or_y(mode: XOrY)` and `new_false()`.
 
 A dictionary whose constructors the IR leaves open
 ([IR lowering warnings](#ir-lowering-warnings)) has `new()` alone, and
@@ -1543,9 +1552,11 @@ emits builder methods `headers`, `headers_with_slice`,
 
 A property's getter returns the
 [synthesised enum](#erased-return-position-unions-become-dynamic-union-enums)
-for a union of literals, so its unsuffixed setter, its builder method
-and a factory's parameter for it take
-that same enum, and the getter's value can be passed straight back. The
+for a union of literals, so its unsuffixed setter and its builder method
+take that same enum, and the getter's value can be passed straight back.
+A factory's parameter for it is that enum where its constructor takes
+every literal (`inline`, `level` below), and the enum of the literals
+the constructor takes where another fills the rest (`mode`). The
 enum stands for the literal members it keeps as their own variants:
 string literals, and every member of a C-style integer enum. The other
 members keep their `_with_<type>` overloads after it.
