@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -302,9 +302,9 @@ export enum DateUnit {
 }
 
 export enum TimeUnit {
-  Hour = 4,
-  Minute = 5,
-  Second = 6,
+  Hour = 1,
+  Minute = 2,
+  Second = 3,
 }
 
 export enum Plural {
@@ -336,7 +336,15 @@ export sealed class Intl_LocalesArgument {
   case Intl_LocalesArgumentStrArray(value: FixedArray<String>)
 }
 
-export enum DateUnitOrTimeUnit {
+export enum Hour {
+  Hour = 1,
+}
+
+export enum Hours {
+  Hours = 1,
+}
+
+export enum YearOrMonthOrDayOrHourOrMinuteOrSecond {
   Year = 1,
   Month = 2,
   Day = 3,
@@ -345,7 +353,12 @@ export enum DateUnitOrTimeUnit {
   Second = 6,
 }
 
-export enum ExcludeTimeUnitHour {
+export enum MonthOrDay {
+  Month = 1,
+  Day = 2,
+}
+
+export enum MinuteOrSecond {
   Minute = 1,
   Second = 2,
 }
@@ -355,20 +368,11 @@ export enum YearOrMonth {
   Month = 2,
 }
 
-export enum Hour {
+export enum HourOrMinuteOrSecondOrDay {
   Hour = 1,
-}
-
-export enum DayOrTimeUnit {
-  Hour = 4,
-  Minute = 5,
-  Second = 6,
-  Day = 7,
-}
-
-export enum MonthOrDay {
-  Month = 1,
-  Day = 2,
+  Minute = 2,
+  Second = 3,
+  Day = 4,
 }
 
 export enum HourOrMinute {
@@ -379,228 +383,6 @@ export enum HourOrMinute {
 export enum HourOrWeek {
   Hour = 1,
   Week = 2,
-}
-
-export sealed class SignalOrHalt {
-  case SignalOrHaltSignal(value: Signal)
-  case SignalOrHaltHalt(value: Halt)
-}
-
-export sealed class EventListenerOrEventListenerObject {
-  case EventListenerOrEventListenerObjectEventListener(value: (a0: Event) => void)
-  case EventListenerOrEventListenerObjectEventListenerObject(value: EventListenerObject<Event>)
-}
-
-export sealed class MessageEventOrCloseEvent {
-  case MessageEventOrCloseEventMessageEvent(value: MessageEvent)
-  case MessageEventOrCloseEventCloseEvent(value: CloseEvent)
-}
-
-export sealed class F64OrStr {
-  case F64OrStrF64(value: f64)
-  case F64OrStrStr(value: String)
-}
-
-export enum PluralExcludeTimeUnitHour {
-  Minutes = 1,
-  Seconds = 2,
-}
-
-export enum PluralDateUnit {
-  Years = 1,
-  Months = 2,
-  Days = 3,
-}
-
-export enum PluralTimeUnit {
-  Hours = 1,
-  Minutes = 2,
-  Seconds = 3,
-}
-
-export enum PluralYearOrMonth {
-  Years = 1,
-  Months = 2,
-}
-
-export enum PluralHour {
-  Hours = 1,
-}
-
-export enum PluralDayOrTimeUnit {
-  Days = 1,
-  Hours = 2,
-  Minutes = 3,
-  Seconds = 4,
-}
-
-export enum PluralMonthOrDay {
-  Months = 1,
-  Days = 2,
-}
-
-export enum PluralHourOrMinute {
-  Hours = 1,
-  Minutes = 2,
-}
-
-export enum PluralizeExcludeTimeUnitHour {
-  Minute = 1,
-  Second = 2,
-  Minutes = 3,
-  Seconds = 4,
-}
-
-export enum PluralizeDateUnit {
-  Year = 1,
-  Month = 2,
-  Day = 3,
-  Years = 4,
-  Months = 5,
-  Days = 6,
-}
-
-export enum PluralizeTimeUnit {
-  Hour = 1,
-  Minute = 2,
-  Second = 3,
-  Hours = 4,
-  Minutes = 5,
-  Seconds = 6,
-}
-
-export enum PluralizeYearOrMonth {
-  Year = 1,
-  Month = 2,
-  Years = 3,
-  Months = 4,
-}
-
-export enum PluralizeHour {
-  Hour = 1,
-  Hours = 2,
-}
-
-export enum PluralizeDayOrTimeUnit {
-  Day = 1,
-  Hour = 2,
-  Minute = 3,
-  Second = 4,
-  Days = 5,
-  Hours = 6,
-  Minutes = 7,
-  Seconds = 8,
-}
-
-export enum PluralizeMonthOrDay {
-  Month = 1,
-  Day = 2,
-  Months = 3,
-  Days = 4,
-}
-
-export enum PluralizeHourOrMinute {
-  Hour = 1,
-  Minute = 2,
-  Hours = 3,
-  Minutes = 4,
-}
-
-export enum LargestUnitDateUnitOrTimeUnit {
-  Auto = 1,
-  Year = 2,
-  Month = 3,
-  Day = 4,
-  Hour = 5,
-  Minute = 6,
-  Second = 7,
-  Years = 8,
-  Months = 9,
-  Days = 10,
-  Hours = 11,
-  Minutes = 12,
-  Seconds = 13,
-}
-
-export enum LargestUnitExcludeTimeUnitHour {
-  Auto = 1,
-  Minute = 2,
-  Second = 3,
-  Minutes = 4,
-  Seconds = 5,
-}
-
-export enum LargestUnitDateUnit {
-  Auto = 1,
-  Year = 2,
-  Month = 3,
-  Day = 4,
-  Years = 5,
-  Months = 6,
-  Days = 7,
-}
-
-export enum LargestUnitTimeUnit {
-  Auto = 1,
-  Hour = 2,
-  Minute = 3,
-  Second = 4,
-  Hours = 5,
-  Minutes = 6,
-  Seconds = 7,
-}
-
-export enum LargestUnitYearOrMonth {
-  Auto = 1,
-  Year = 2,
-  Month = 3,
-  Years = 4,
-  Months = 5,
-}
-
-export enum LargestUnitHour {
-  Auto = 1,
-  Hour = 2,
-  Hours = 3,
-}
-
-export enum LargestUnitDayOrTimeUnit {
-  Auto = 1,
-  Day = 2,
-  Hour = 3,
-  Minute = 4,
-  Second = 5,
-  Days = 6,
-  Hours = 7,
-  Minutes = 8,
-  Seconds = 9,
-}
-
-export enum LargestUnitMonthOrDay {
-  Auto = 1,
-  Month = 2,
-  Day = 3,
-  Months = 4,
-  Days = 5,
-}
-
-export enum LargestUnitHourOrMinute {
-  Auto = 1,
-  Hour = 2,
-  Minute = 3,
-  Hours = 4,
-  Minutes = 5,
-}
-
-export enum LargestUnitHourOrWeek {
-  Auto = 1,
-  Hour = 2,
-  Week = 3,
-}
-
-export enum SpanningLargestUnitHour {
-  Auto = 1,
-  Hour = 2,
 }
 
 export extension class Box<T> on externref {
@@ -654,8 +436,24 @@ export extension class RoundingOptions<Units> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("RoundingOptions<DateUnitOrTimeUnit>")
-export extension class RoundingOptionsDateUnitOrTimeUnit extends RoundingOptions<DateUnitOrTimeUnit> {
+export enum AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds {
+  Auto = 1,
+  Year = 2,
+  Month = 3,
+  Day = 4,
+  Hour = 5,
+  Minute = 6,
+  Second = 7,
+  Years = 8,
+  Months = 9,
+  Days = 10,
+  Hours = 11,
+  Minutes = 12,
+  Seconds = 13,
+}
+
+@spelling("RoundingOptions<DateUnit | TimeUnit>")
+export extension class RoundingOptionsDateUnit___TimeUnit extends RoundingOptions<YearOrMonthOrDayOrHourOrMinuteOrSecond> {
   amount: String | null {
     get {
       return __RoundingOptions_amount((this as externref));
@@ -664,13 +462,13 @@ export extension class RoundingOptionsDateUnitOrTimeUnit extends RoundingOptions
   setAmount(value: String): void {
     __RoundingOptions_amount2((this as externref), value);
   }
-  largestUnit: Option<LargestUnitDateUnitOrTimeUnit> {
+  largestUnit: Option<AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_largestUnit((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitDateUnitOrTimeUnit>(r0 as LargestUnitDateUnitOrTimeUnit));
+      return (if (r0 == 0) none else some<AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds>(r0 as AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds));
     }
   }
-  setLargestUnit(value: LargestUnitDateUnitOrTimeUnit): void {
+  setLargestUnit(value: AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds): void {
     __RoundingOptions_largestUnit2((this as externref), value);
   }
   plural: Option<Plural> {
@@ -682,13 +480,13 @@ export extension class RoundingOptionsDateUnitOrTimeUnit extends RoundingOptions
   setPlural(value: Plural): void {
     __RoundingOptions_plural2((this as externref), value);
   }
-  smallestUnit: Option<DateUnitOrTimeUnit> {
+  smallestUnit: Option<YearOrMonthOrDayOrHourOrMinuteOrSecond> {
     get {
       let r0 = __RoundingOptions_smallestUnit((this as externref));
-      return (if (r0 == 0) none else some<DateUnitOrTimeUnit>(r0 as DateUnitOrTimeUnit));
+      return (if (r0 == 0) none else some<YearOrMonthOrDayOrHourOrMinuteOrSecond>(r0 as YearOrMonthOrDayOrHourOrMinuteOrSecond));
     }
   }
-  setSmallestUnit(value: DateUnitOrTimeUnit): void {
+  setSmallestUnit(value: YearOrMonthOrDayOrHourOrMinuteOrSecond): void {
     __RoundingOptions_smallestUnit2((this as externref), value);
   }
   unit: Option<Pluralize> {
@@ -703,8 +501,28 @@ export extension class RoundingOptionsDateUnitOrTimeUnit extends RoundingOptions
   new() : super.__wrap(__RoundingOptions_new());
 }
 
-@spelling("RoundingOptions<ExcludeTimeUnitHour>")
-export extension class RoundingOptionsExcludeTimeUnitHour extends RoundingOptions<ExcludeTimeUnitHour> {
+export enum MinutesOrSeconds {
+  Minutes = 1,
+  Seconds = 2,
+}
+
+export enum MinuteOrSecondOrMinutesOrSeconds {
+  Minute = 1,
+  Second = 2,
+  Minutes = 3,
+  Seconds = 4,
+}
+
+export enum AutoOrMinuteOrSecondOrMinutesOrSeconds {
+  Auto = 1,
+  Minute = 2,
+  Second = 3,
+  Minutes = 4,
+  Seconds = 5,
+}
+
+@spelling("RoundingOptions<\"minute\" | \"second\">")
+export extension class RoundingOptions_minute_____second_ extends RoundingOptions<MinuteOrSecond> {
   new __wrap(value: externref) : super.__wrap(value);
   amount: String | null {
     get {
@@ -714,43 +532,68 @@ export extension class RoundingOptionsExcludeTimeUnitHour extends RoundingOption
   setAmount(value: String): void {
     __RoundingOptions_amount4((this as externref), value);
   }
-  largestUnit: Option<LargestUnitExcludeTimeUnitHour> {
+  largestUnit: Option<AutoOrMinuteOrSecondOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_largestUnit3((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitExcludeTimeUnitHour>(r0 as LargestUnitExcludeTimeUnitHour));
+      return (if (r0 == 0) none else some<AutoOrMinuteOrSecondOrMinutesOrSeconds>(r0 as AutoOrMinuteOrSecondOrMinutesOrSeconds));
     }
   }
-  setLargestUnit(value: LargestUnitExcludeTimeUnitHour): void {
+  setLargestUnit(value: AutoOrMinuteOrSecondOrMinutesOrSeconds): void {
     __RoundingOptions_largestUnit4((this as externref), value);
   }
-  plural: Option<PluralExcludeTimeUnitHour> {
+  plural: Option<MinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_plural3((this as externref));
-      return (if (r0 == 0) none else some<PluralExcludeTimeUnitHour>(r0 as PluralExcludeTimeUnitHour));
+      return (if (r0 == 0) none else some<MinutesOrSeconds>(r0 as MinutesOrSeconds));
     }
   }
-  setPlural(value: PluralExcludeTimeUnitHour): void {
+  setPlural(value: MinutesOrSeconds): void {
     __RoundingOptions_plural4((this as externref), value);
   }
-  smallestUnit: Option<ExcludeTimeUnitHour> {
+  smallestUnit: Option<MinuteOrSecond> {
     get {
       let r0 = __RoundingOptions_smallestUnit3((this as externref));
-      return (if (r0 == 0) none else some<ExcludeTimeUnitHour>(r0 as ExcludeTimeUnitHour));
+      return (if (r0 == 0) none else some<MinuteOrSecond>(r0 as MinuteOrSecond));
     }
   }
-  setSmallestUnit(value: ExcludeTimeUnitHour): void {
+  setSmallestUnit(value: MinuteOrSecond): void {
     __RoundingOptions_smallestUnit4((this as externref), value);
   }
-  unit: Option<PluralizeExcludeTimeUnitHour> {
+  unit: Option<MinuteOrSecondOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_unit3((this as externref));
-      return (if (r0 == 0) none else some<PluralizeExcludeTimeUnitHour>(r0 as PluralizeExcludeTimeUnitHour));
+      return (if (r0 == 0) none else some<MinuteOrSecondOrMinutesOrSeconds>(r0 as MinuteOrSecondOrMinutesOrSeconds));
     }
     set(value) {
-      __RoundingOptions_unit4((this as externref), (if (value is Some<PluralizeExcludeTimeUnitHour>) (value.value as i32) else 0));
+      __RoundingOptions_unit4((this as externref), (if (value is Some<MinuteOrSecondOrMinutesOrSeconds>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new2());
+}
+
+export enum YearsOrMonthsOrDays {
+  Years = 1,
+  Months = 2,
+  Days = 3,
+}
+
+export enum YearOrMonthOrDayOrYearsOrMonthsOrDays {
+  Year = 1,
+  Month = 2,
+  Day = 3,
+  Years = 4,
+  Months = 5,
+  Days = 6,
+}
+
+export enum AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays {
+  Auto = 1,
+  Year = 2,
+  Month = 3,
+  Day = 4,
+  Years = 5,
+  Months = 6,
+  Days = 7,
 }
 
 @spelling("RoundingOptions<DateUnit>")
@@ -763,22 +606,22 @@ export extension class RoundingOptionsDateUnit extends RoundingOptions<DateUnit>
   setAmount(value: String): void {
     __RoundingOptions_amount6((this as externref), value);
   }
-  largestUnit: Option<LargestUnitDateUnit> {
+  largestUnit: Option<AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays> {
     get {
       let r0 = __RoundingOptions_largestUnit5((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitDateUnit>(r0 as LargestUnitDateUnit));
+      return (if (r0 == 0) none else some<AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays>(r0 as AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays));
     }
   }
-  setLargestUnit(value: LargestUnitDateUnit): void {
+  setLargestUnit(value: AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays): void {
     __RoundingOptions_largestUnit6((this as externref), value);
   }
-  plural: Option<PluralDateUnit> {
+  plural: Option<YearsOrMonthsOrDays> {
     get {
       let r0 = __RoundingOptions_plural5((this as externref));
-      return (if (r0 == 0) none else some<PluralDateUnit>(r0 as PluralDateUnit));
+      return (if (r0 == 0) none else some<YearsOrMonthsOrDays>(r0 as YearsOrMonthsOrDays));
     }
   }
-  setPlural(value: PluralDateUnit): void {
+  setPlural(value: YearsOrMonthsOrDays): void {
     __RoundingOptions_plural6((this as externref), value);
   }
   smallestUnit: Option<DateUnit> {
@@ -790,16 +633,41 @@ export extension class RoundingOptionsDateUnit extends RoundingOptions<DateUnit>
   setSmallestUnit(value: DateUnit): void {
     __RoundingOptions_smallestUnit6((this as externref), value);
   }
-  unit: Option<PluralizeDateUnit> {
+  unit: Option<YearOrMonthOrDayOrYearsOrMonthsOrDays> {
     get {
       let r0 = __RoundingOptions_unit5((this as externref));
-      return (if (r0 == 0) none else some<PluralizeDateUnit>(r0 as PluralizeDateUnit));
+      return (if (r0 == 0) none else some<YearOrMonthOrDayOrYearsOrMonthsOrDays>(r0 as YearOrMonthOrDayOrYearsOrMonthsOrDays));
     }
     set(value) {
-      __RoundingOptions_unit6((this as externref), (if (value is Some<PluralizeDateUnit>) (value.value as i32) else 0));
+      __RoundingOptions_unit6((this as externref), (if (value is Some<YearOrMonthOrDayOrYearsOrMonthsOrDays>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new3());
+}
+
+export enum HoursOrMinutesOrSeconds {
+  Hours = 1,
+  Minutes = 2,
+  Seconds = 3,
+}
+
+export enum HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
+  Hour = 1,
+  Minute = 2,
+  Second = 3,
+  Hours = 4,
+  Minutes = 5,
+  Seconds = 6,
+}
+
+export enum AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds {
+  Auto = 1,
+  Hour = 2,
+  Minute = 3,
+  Second = 4,
+  Hours = 5,
+  Minutes = 6,
+  Seconds = 7,
 }
 
 @spelling("RoundingOptions<TimeUnit>")
@@ -812,22 +680,22 @@ export extension class RoundingOptionsTimeUnit extends RoundingOptions<TimeUnit>
   setAmount(value: String): void {
     __RoundingOptions_amount8((this as externref), value);
   }
-  largestUnit: Option<LargestUnitTimeUnit> {
+  largestUnit: Option<AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_largestUnit7((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitTimeUnit>(r0 as LargestUnitTimeUnit));
+      return (if (r0 == 0) none else some<AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds>(r0 as AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds));
     }
   }
-  setLargestUnit(value: LargestUnitTimeUnit): void {
+  setLargestUnit(value: AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds): void {
     __RoundingOptions_largestUnit8((this as externref), value);
   }
-  plural: Option<PluralTimeUnit> {
+  plural: Option<HoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_plural7((this as externref));
-      return (if (r0 == 0) none else some<PluralTimeUnit>(r0 as PluralTimeUnit));
+      return (if (r0 == 0) none else some<HoursOrMinutesOrSeconds>(r0 as HoursOrMinutesOrSeconds));
     }
   }
-  setPlural(value: PluralTimeUnit): void {
+  setPlural(value: HoursOrMinutesOrSeconds): void {
     __RoundingOptions_plural8((this as externref), value);
   }
   smallestUnit: Option<TimeUnit> {
@@ -839,20 +707,40 @@ export extension class RoundingOptionsTimeUnit extends RoundingOptions<TimeUnit>
   setSmallestUnit(value: TimeUnit): void {
     __RoundingOptions_smallestUnit8((this as externref), value);
   }
-  unit: Option<PluralizeTimeUnit> {
+  unit: Option<HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_unit7((this as externref));
-      return (if (r0 == 0) none else some<PluralizeTimeUnit>(r0 as PluralizeTimeUnit));
+      return (if (r0 == 0) none else some<HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds>(r0 as HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds));
     }
     set(value) {
-      __RoundingOptions_unit8((this as externref), (if (value is Some<PluralizeTimeUnit>) (value.value as i32) else 0));
+      __RoundingOptions_unit8((this as externref), (if (value is Some<HourOrMinuteOrSecondOrHoursOrMinutesOrSeconds>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new4());
 }
 
-@spelling("RoundingOptions<YearOrMonth>")
-export extension class RoundingOptionsYearOrMonth extends RoundingOptions<YearOrMonth> {
+export enum YearsOrMonths {
+  Years = 1,
+  Months = 2,
+}
+
+export enum YearOrMonthOrYearsOrMonths {
+  Year = 1,
+  Month = 2,
+  Years = 3,
+  Months = 4,
+}
+
+export enum AutoOrYearOrMonthOrYearsOrMonths {
+  Auto = 1,
+  Year = 2,
+  Month = 3,
+  Years = 4,
+  Months = 5,
+}
+
+@spelling("RoundingOptions<\"year\" | \"month\">")
+export extension class RoundingOptions_year_____month_ extends RoundingOptions<YearOrMonth> {
   amount: String | null {
     get {
       return __RoundingOptions_amount9((this as externref));
@@ -861,22 +749,22 @@ export extension class RoundingOptionsYearOrMonth extends RoundingOptions<YearOr
   setAmount(value: String): void {
     __RoundingOptions_amount10((this as externref), value);
   }
-  largestUnit: Option<LargestUnitYearOrMonth> {
+  largestUnit: Option<AutoOrYearOrMonthOrYearsOrMonths> {
     get {
       let r0 = __RoundingOptions_largestUnit9((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitYearOrMonth>(r0 as LargestUnitYearOrMonth));
+      return (if (r0 == 0) none else some<AutoOrYearOrMonthOrYearsOrMonths>(r0 as AutoOrYearOrMonthOrYearsOrMonths));
     }
   }
-  setLargestUnit(value: LargestUnitYearOrMonth): void {
+  setLargestUnit(value: AutoOrYearOrMonthOrYearsOrMonths): void {
     __RoundingOptions_largestUnit10((this as externref), value);
   }
-  plural: Option<PluralYearOrMonth> {
+  plural: Option<YearsOrMonths> {
     get {
       let r0 = __RoundingOptions_plural9((this as externref));
-      return (if (r0 == 0) none else some<PluralYearOrMonth>(r0 as PluralYearOrMonth));
+      return (if (r0 == 0) none else some<YearsOrMonths>(r0 as YearsOrMonths));
     }
   }
-  setPlural(value: PluralYearOrMonth): void {
+  setPlural(value: YearsOrMonths): void {
     __RoundingOptions_plural10((this as externref), value);
   }
   smallestUnit: Option<YearOrMonth> {
@@ -888,16 +776,27 @@ export extension class RoundingOptionsYearOrMonth extends RoundingOptions<YearOr
   setSmallestUnit(value: YearOrMonth): void {
     __RoundingOptions_smallestUnit10((this as externref), value);
   }
-  unit: Option<PluralizeYearOrMonth> {
+  unit: Option<YearOrMonthOrYearsOrMonths> {
     get {
       let r0 = __RoundingOptions_unit9((this as externref));
-      return (if (r0 == 0) none else some<PluralizeYearOrMonth>(r0 as PluralizeYearOrMonth));
+      return (if (r0 == 0) none else some<YearOrMonthOrYearsOrMonths>(r0 as YearOrMonthOrYearsOrMonths));
     }
     set(value) {
-      __RoundingOptions_unit10((this as externref), (if (value is Some<PluralizeYearOrMonth>) (value.value as i32) else 0));
+      __RoundingOptions_unit10((this as externref), (if (value is Some<YearOrMonthOrYearsOrMonths>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new5());
+}
+
+export enum HourOrHours {
+  Hour = 1,
+  Hours = 2,
+}
+
+export enum AutoOrHourOrHours {
+  Auto = 1,
+  Hour = 2,
+  Hours = 3,
 }
 
 @spelling("RoundingOptions<Hour>")
@@ -910,22 +809,22 @@ export extension class RoundingOptionsHour extends RoundingOptions<Hour> {
   setAmount(value: String): void {
     __RoundingOptions_amount12((this as externref), value);
   }
-  largestUnit: Option<LargestUnitHour> {
+  largestUnit: Option<AutoOrHourOrHours> {
     get {
       let r0 = __RoundingOptions_largestUnit11((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitHour>(r0 as LargestUnitHour));
+      return (if (r0 == 0) none else some<AutoOrHourOrHours>(r0 as AutoOrHourOrHours));
     }
   }
-  setLargestUnit(value: LargestUnitHour): void {
+  setLargestUnit(value: AutoOrHourOrHours): void {
     __RoundingOptions_largestUnit12((this as externref), value);
   }
-  plural: Option<PluralHour> {
+  plural: Option<Hours> {
     get {
       let r0 = __RoundingOptions_plural11((this as externref));
-      return (if (r0 == 0) none else some<PluralHour>(r0 as PluralHour));
+      return (if (r0 == 0) none else some<Hours>(r0 as Hours));
     }
   }
-  setPlural(value: PluralHour): void {
+  setPlural(value: Hours): void {
     __RoundingOptions_plural12((this as externref), value);
   }
   smallestUnit: Option<Hour> {
@@ -937,20 +836,50 @@ export extension class RoundingOptionsHour extends RoundingOptions<Hour> {
   setSmallestUnit(value: Hour): void {
     __RoundingOptions_smallestUnit12((this as externref), value);
   }
-  unit: Option<PluralizeHour> {
+  unit: Option<HourOrHours> {
     get {
       let r0 = __RoundingOptions_unit11((this as externref));
-      return (if (r0 == 0) none else some<PluralizeHour>(r0 as PluralizeHour));
+      return (if (r0 == 0) none else some<HourOrHours>(r0 as HourOrHours));
     }
     set(value) {
-      __RoundingOptions_unit12((this as externref), (if (value is Some<PluralizeHour>) (value.value as i32) else 0));
+      __RoundingOptions_unit12((this as externref), (if (value is Some<HourOrHours>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new6());
 }
 
-@spelling("RoundingOptions<DayOrTimeUnit>")
-export extension class RoundingOptionsDayOrTimeUnit extends RoundingOptions<DayOrTimeUnit> {
+export enum DaysOrHoursOrMinutesOrSeconds {
+  Days = 1,
+  Hours = 2,
+  Minutes = 3,
+  Seconds = 4,
+}
+
+export enum DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
+  Day = 1,
+  Hour = 2,
+  Minute = 3,
+  Second = 4,
+  Days = 5,
+  Hours = 6,
+  Minutes = 7,
+  Seconds = 8,
+}
+
+export enum AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds {
+  Auto = 1,
+  Day = 2,
+  Hour = 3,
+  Minute = 4,
+  Second = 5,
+  Days = 6,
+  Hours = 7,
+  Minutes = 8,
+  Seconds = 9,
+}
+
+@spelling("RoundingOptions<TimeUnit | \"day\">")
+export extension class RoundingOptionsTimeUnit____day_ extends RoundingOptions<HourOrMinuteOrSecondOrDay> {
   amount: String | null {
     get {
       return __RoundingOptions_amount13((this as externref));
@@ -959,47 +888,67 @@ export extension class RoundingOptionsDayOrTimeUnit extends RoundingOptions<DayO
   setAmount(value: String): void {
     __RoundingOptions_amount14((this as externref), value);
   }
-  largestUnit: Option<LargestUnitDayOrTimeUnit> {
+  largestUnit: Option<AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_largestUnit13((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitDayOrTimeUnit>(r0 as LargestUnitDayOrTimeUnit));
+      return (if (r0 == 0) none else some<AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds>(r0 as AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds));
     }
   }
-  setLargestUnit(value: LargestUnitDayOrTimeUnit): void {
+  setLargestUnit(value: AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds): void {
     __RoundingOptions_largestUnit14((this as externref), value);
   }
-  plural: Option<PluralDayOrTimeUnit> {
+  plural: Option<DaysOrHoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_plural13((this as externref));
-      return (if (r0 == 0) none else some<PluralDayOrTimeUnit>(r0 as PluralDayOrTimeUnit));
+      return (if (r0 == 0) none else some<DaysOrHoursOrMinutesOrSeconds>(r0 as DaysOrHoursOrMinutesOrSeconds));
     }
   }
-  setPlural(value: PluralDayOrTimeUnit): void {
+  setPlural(value: DaysOrHoursOrMinutesOrSeconds): void {
     __RoundingOptions_plural14((this as externref), value);
   }
-  smallestUnit: Option<DayOrTimeUnit> {
+  smallestUnit: Option<HourOrMinuteOrSecondOrDay> {
     get {
       let r0 = __RoundingOptions_smallestUnit13((this as externref));
-      return (if (r0 == 0) none else some<DayOrTimeUnit>(r0 as DayOrTimeUnit));
+      return (if (r0 == 0) none else some<HourOrMinuteOrSecondOrDay>(r0 as HourOrMinuteOrSecondOrDay));
     }
   }
-  setSmallestUnit(value: DayOrTimeUnit): void {
+  setSmallestUnit(value: HourOrMinuteOrSecondOrDay): void {
     __RoundingOptions_smallestUnit14((this as externref), value);
   }
-  unit: Option<PluralizeDayOrTimeUnit> {
+  unit: Option<DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds> {
     get {
       let r0 = __RoundingOptions_unit13((this as externref));
-      return (if (r0 == 0) none else some<PluralizeDayOrTimeUnit>(r0 as PluralizeDayOrTimeUnit));
+      return (if (r0 == 0) none else some<DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds>(r0 as DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds));
     }
     set(value) {
-      __RoundingOptions_unit14((this as externref), (if (value is Some<PluralizeDayOrTimeUnit>) (value.value as i32) else 0));
+      __RoundingOptions_unit14((this as externref), (if (value is Some<DayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new7());
 }
 
-@spelling("RoundingOptions<MonthOrDay>")
-export extension class RoundingOptionsMonthOrDay extends RoundingOptions<MonthOrDay> {
+export enum MonthsOrDays {
+  Months = 1,
+  Days = 2,
+}
+
+export enum MonthOrDayOrMonthsOrDays {
+  Month = 1,
+  Day = 2,
+  Months = 3,
+  Days = 4,
+}
+
+export enum AutoOrMonthOrDayOrMonthsOrDays {
+  Auto = 1,
+  Month = 2,
+  Day = 3,
+  Months = 4,
+  Days = 5,
+}
+
+@spelling("RoundingOptions<\"month\" | \"day\">")
+export extension class RoundingOptions_month_____day_ extends RoundingOptions<MonthOrDay> {
   amount: String | null {
     get {
       return __RoundingOptions_amount15((this as externref));
@@ -1008,22 +957,22 @@ export extension class RoundingOptionsMonthOrDay extends RoundingOptions<MonthOr
   setAmount(value: String): void {
     __RoundingOptions_amount16((this as externref), value);
   }
-  largestUnit: Option<LargestUnitMonthOrDay> {
+  largestUnit: Option<AutoOrMonthOrDayOrMonthsOrDays> {
     get {
       let r0 = __RoundingOptions_largestUnit15((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitMonthOrDay>(r0 as LargestUnitMonthOrDay));
+      return (if (r0 == 0) none else some<AutoOrMonthOrDayOrMonthsOrDays>(r0 as AutoOrMonthOrDayOrMonthsOrDays));
     }
   }
-  setLargestUnit(value: LargestUnitMonthOrDay): void {
+  setLargestUnit(value: AutoOrMonthOrDayOrMonthsOrDays): void {
     __RoundingOptions_largestUnit16((this as externref), value);
   }
-  plural: Option<PluralMonthOrDay> {
+  plural: Option<MonthsOrDays> {
     get {
       let r0 = __RoundingOptions_plural15((this as externref));
-      return (if (r0 == 0) none else some<PluralMonthOrDay>(r0 as PluralMonthOrDay));
+      return (if (r0 == 0) none else some<MonthsOrDays>(r0 as MonthsOrDays));
     }
   }
-  setPlural(value: PluralMonthOrDay): void {
+  setPlural(value: MonthsOrDays): void {
     __RoundingOptions_plural16((this as externref), value);
   }
   smallestUnit: Option<MonthOrDay> {
@@ -1035,20 +984,40 @@ export extension class RoundingOptionsMonthOrDay extends RoundingOptions<MonthOr
   setSmallestUnit(value: MonthOrDay): void {
     __RoundingOptions_smallestUnit16((this as externref), value);
   }
-  unit: Option<PluralizeMonthOrDay> {
+  unit: Option<MonthOrDayOrMonthsOrDays> {
     get {
       let r0 = __RoundingOptions_unit15((this as externref));
-      return (if (r0 == 0) none else some<PluralizeMonthOrDay>(r0 as PluralizeMonthOrDay));
+      return (if (r0 == 0) none else some<MonthOrDayOrMonthsOrDays>(r0 as MonthOrDayOrMonthsOrDays));
     }
     set(value) {
-      __RoundingOptions_unit16((this as externref), (if (value is Some<PluralizeMonthOrDay>) (value.value as i32) else 0));
+      __RoundingOptions_unit16((this as externref), (if (value is Some<MonthOrDayOrMonthsOrDays>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new8());
 }
 
-@spelling("RoundingOptions<HourOrMinute>")
-export extension class RoundingOptionsHourOrMinute extends RoundingOptions<HourOrMinute> {
+export enum HoursOrMinutes {
+  Hours = 1,
+  Minutes = 2,
+}
+
+export enum HourOrMinuteOrHoursOrMinutes {
+  Hour = 1,
+  Minute = 2,
+  Hours = 3,
+  Minutes = 4,
+}
+
+export enum AutoOrHourOrMinuteOrHoursOrMinutes {
+  Auto = 1,
+  Hour = 2,
+  Minute = 3,
+  Hours = 4,
+  Minutes = 5,
+}
+
+@spelling("RoundingOptions<\"hour\" | \"minute\">")
+export extension class RoundingOptions_hour_____minute_ extends RoundingOptions<HourOrMinute> {
   amount: String | null {
     get {
       return __RoundingOptions_amount17((this as externref));
@@ -1057,22 +1026,22 @@ export extension class RoundingOptionsHourOrMinute extends RoundingOptions<HourO
   setAmount(value: String): void {
     __RoundingOptions_amount18((this as externref), value);
   }
-  largestUnit: Option<LargestUnitHourOrMinute> {
+  largestUnit: Option<AutoOrHourOrMinuteOrHoursOrMinutes> {
     get {
       let r0 = __RoundingOptions_largestUnit17((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitHourOrMinute>(r0 as LargestUnitHourOrMinute));
+      return (if (r0 == 0) none else some<AutoOrHourOrMinuteOrHoursOrMinutes>(r0 as AutoOrHourOrMinuteOrHoursOrMinutes));
     }
   }
-  setLargestUnit(value: LargestUnitHourOrMinute): void {
+  setLargestUnit(value: AutoOrHourOrMinuteOrHoursOrMinutes): void {
     __RoundingOptions_largestUnit18((this as externref), value);
   }
-  plural: Option<PluralHourOrMinute> {
+  plural: Option<HoursOrMinutes> {
     get {
       let r0 = __RoundingOptions_plural17((this as externref));
-      return (if (r0 == 0) none else some<PluralHourOrMinute>(r0 as PluralHourOrMinute));
+      return (if (r0 == 0) none else some<HoursOrMinutes>(r0 as HoursOrMinutes));
     }
   }
-  setPlural(value: PluralHourOrMinute): void {
+  setPlural(value: HoursOrMinutes): void {
     __RoundingOptions_plural18((this as externref), value);
   }
   smallestUnit: Option<HourOrMinute> {
@@ -1084,19 +1053,19 @@ export extension class RoundingOptionsHourOrMinute extends RoundingOptions<HourO
   setSmallestUnit(value: HourOrMinute): void {
     __RoundingOptions_smallestUnit18((this as externref), value);
   }
-  unit: Option<PluralizeHourOrMinute> {
+  unit: Option<HourOrMinuteOrHoursOrMinutes> {
     get {
       let r0 = __RoundingOptions_unit17((this as externref));
-      return (if (r0 == 0) none else some<PluralizeHourOrMinute>(r0 as PluralizeHourOrMinute));
+      return (if (r0 == 0) none else some<HourOrMinuteOrHoursOrMinutes>(r0 as HourOrMinuteOrHoursOrMinutes));
     }
     set(value) {
-      __RoundingOptions_unit18((this as externref), (if (value is Some<PluralizeHourOrMinute>) (value.value as i32) else 0));
+      __RoundingOptions_unit18((this as externref), (if (value is Some<HourOrMinuteOrHoursOrMinutes>) (value.value as i32) else 0));
     }
   }
   new() : super.__wrap(__RoundingOptions_new9());
 }
 
-export extension class TimeOptions extends RoundingOptionsExcludeTimeUnitHour {
+export extension class TimeOptions extends RoundingOptions_minute_____second_ {
   new() : super.__wrap(__TimeOptions_new());
 }
 
@@ -1104,9 +1073,9 @@ export extension class RoundToOptions<Units> extends RoundingOptions<Units> {
   new __wrap(value: externref) : super.__wrap(value);
 }
 
-@spelling("RoundToOptions<DateUnitOrTimeUnit>")
-export extension class RoundToOptionsDateUnitOrTimeUnit extends RoundToOptions<DateUnitOrTimeUnit> {
-  smallestUnit: DateUnitOrTimeUnit {
+@spelling("RoundToOptions<DateUnit | TimeUnit>")
+export extension class RoundToOptionsDateUnit___TimeUnit extends RoundToOptions<YearOrMonthOrDayOrHourOrMinuteOrSecond> {
+  smallestUnit: YearOrMonthOrDayOrHourOrMinuteOrSecond {
     get {
       return __RoundToOptions_smallestUnit((this as externref));
     }
@@ -1114,11 +1083,11 @@ export extension class RoundToOptionsDateUnitOrTimeUnit extends RoundToOptions<D
       __RoundToOptions_smallestUnit2((this as externref), value);
     }
   }
-  new() : super.__wrap(__RoundToOptions_new());
+  new(smallestUnit: YearOrMonthOrDayOrHourOrMinuteOrSecond) : super.__wrap(__RoundToOptions_new(smallestUnit));
 }
 
-@spelling("RoundToOptions<MonthOrDay>")
-export extension class RoundToOptionsMonthOrDay extends RoundToOptions<MonthOrDay> {
+@spelling("RoundToOptions<\"month\" | \"day\">")
+export extension class RoundToOptions_month_____day_ extends RoundToOptions<MonthOrDay> {
   smallestUnit: MonthOrDay {
     get {
       return __RoundToOptions_smallestUnit3((this as externref));
@@ -1127,7 +1096,7 @@ export extension class RoundToOptionsMonthOrDay extends RoundToOptions<MonthOrDa
       __RoundToOptions_smallestUnit4((this as externref), value);
     }
   }
-  new() : super.__wrap(__RoundToOptions_new2());
+  new(smallestUnit: MonthOrDay) : super.__wrap(__RoundToOptions_new2(smallestUnit));
 }
 
 export extension class Step<T> on externref {
@@ -1136,7 +1105,7 @@ export extension class Step<T> on externref {
       return __Step_value<T>((this as externref));
     }
   }
-  new() : super(__Step_new<T>());
+  new(value: T) : super(__Step_new<T>(value));
 }
 
 export extension class Done<R> on externref {
@@ -1145,12 +1114,18 @@ export extension class Done<R> on externref {
       return __Done_result<R>((this as externref));
     }
   }
-  new() : super(__Done_new<R>());
+  new(result: R) : super(__Done_new<R>(result));
+}
+
+export sealed class StepOrDone {
+  case StepOrDoneStep(value: Step<externref>)
+  case StepOrDoneDone(value: Done<externref>)
 }
 
 export extension class Stepper<T, R> on externref {
-  next(): externref | null {
-    return __Stepper_next<T, R>((this as externref));
+  next(): StepOrDone {
+    let (r0, r1) = __Stepper_next((this as externref));
+    return (__StepOrDone_decode(r0, r1) as StepOrDone);
   }
 }
 
@@ -1177,8 +1152,8 @@ export extension class Stepped<S> extends RoundingOptions<S> {
   new __wrap(value: externref) : super.__wrap(value);
 }
 
-@spelling("Stepped<HourOrMinute>")
-export extension class SteppedHourOrMinute extends Stepped<HourOrMinute> {
+@spelling("Stepped<\"hour\" | \"minute\">")
+export extension class Stepped_hour_____minute_ extends Stepped<HourOrMinute> {
   step: Option<HourOrMinute> {
     get {
       let r0 = __Stepped_step((this as externref));
@@ -1195,15 +1170,21 @@ export extension class Spanning<U> on externref {
   new __wrap(value: externref) : super(value);
 }
 
-@spelling("Spanning<HourOrWeek>")
-export extension class SpanningHourOrWeek extends Spanning<HourOrWeek> {
-  largestUnit: Option<LargestUnitHourOrWeek> {
+export enum AutoOrHourOrWeek {
+  Auto = 1,
+  Hour = 2,
+  Week = 3,
+}
+
+@spelling("Spanning<\"hour\" | \"week\">")
+export extension class Spanning_hour_____week_ extends Spanning<HourOrWeek> {
+  largestUnit: Option<AutoOrHourOrWeek> {
     get {
       let r0 = __Spanning_largestUnit((this as externref));
-      return (if (r0 == 0) none else some<LargestUnitHourOrWeek>(r0 as LargestUnitHourOrWeek));
+      return (if (r0 == 0) none else some<AutoOrHourOrWeek>(r0 as AutoOrHourOrWeek));
     }
   }
-  setLargestUnit(value: LargestUnitHourOrWeek): void {
+  setLargestUnit(value: AutoOrHourOrWeek): void {
     __Spanning_largestUnit2((this as externref), value);
   }
   smallestUnit: Option<HourOrWeek> {
@@ -1218,15 +1199,20 @@ export extension class SpanningHourOrWeek extends Spanning<HourOrWeek> {
   new() : super.__wrap(__Spanning_new());
 }
 
+export enum AutoOrHour {
+  Auto = 1,
+  Hour = 2,
+}
+
 @spelling("Spanning<Hour>")
 export extension class SpanningHour extends Spanning<Hour> {
-  largestUnit: Option<SpanningLargestUnitHour> {
+  largestUnit: Option<AutoOrHour> {
     get {
       let r0 = __Spanning_largestUnit3((this as externref));
-      return (if (r0 == 0) none else some<SpanningLargestUnitHour>(r0 as SpanningLargestUnitHour));
+      return (if (r0 == 0) none else some<AutoOrHour>(r0 as AutoOrHour));
     }
   }
-  setLargestUnit(value: SpanningLargestUnitHour): void {
+  setLargestUnit(value: AutoOrHour): void {
     __Spanning_largestUnit4((this as externref), value);
   }
   smallestUnit: Option<Hour> {
@@ -1277,7 +1263,7 @@ export extension class SignalMap on externref {
       __SignalMap_start2((this as externref), value);
     }
   }
-  new() : super(__SignalMap_new());
+  new(start: Signal, halt: Halt) : super(__SignalMap_new(start, halt));
 }
 
 export extension class Cell<T> on externref {
@@ -1332,7 +1318,7 @@ export extension class WebSocketEventMap on externref {
       __WebSocketEventMap_message2((this as externref), value);
     }
   }
-  new() : super(__WebSocketEventMap_new());
+  new(message: MessageEvent, close: CloseEvent) : super(__WebSocketEventMap_new(message, close));
 }
 
 export extension class EventTarget<EventMap = Record<Event>> on externref {
@@ -1370,7 +1356,7 @@ export extension class TextModel on externref {
       __TextModel_postProcessedOutputs2((this as externref), value);
     }
   }
-  new() : super(__TextModel_new());
+  new(inputs: TextModelInputs, postProcessedOutputs: TextModelPostProcessedOutputs) : super(__TextModel_new(inputs, postProcessedOutputs));
 }
 
 export extension class ImageModel on externref {
@@ -1390,7 +1376,7 @@ export extension class ImageModel on externref {
       __ImageModel_postProcessedOutputs2((this as externref), value);
     }
   }
-  new() : super(__ImageModel_new());
+  new(inputs: ImageModelInputs, postProcessedOutputs: ImageModelPostProcessedOutputs) : super(__ImageModel_new(inputs, postProcessedOutputs));
 }
 
 export extension class AiModelList on externref {
@@ -1430,7 +1416,7 @@ export extension class Sizes on externref {
       __Sizes_width2((this as externref), value);
     }
   }
-  new() : super(__Sizes_new());
+  new(width: f64, label: String) : super(__Sizes_new(width, label));
 }
 
 export sealed class TextModelInputsOrImageModelInputs {
@@ -1438,16 +1424,25 @@ export sealed class TextModelInputsOrImageModelInputs {
   case TextModelInputsOrImageModelInputsImageModelInputs(value: ImageModelInputs)
 }
 
-export sealed class F64OrStr2 {
-  case F64OrStr2F64(value: f64)
-  case F64OrStr2Str(value: String)
+export sealed class TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs {
+  case TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsTextModelPostProcessedOutputs(value: TextModelPostProcessedOutputs)
+  case TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsImageModelPostProcessedOutputs(value: ImageModelPostProcessedOutputs)
+}
+
+export sealed class F64OrStr {
+  case F64OrStrF64(value: f64)
+  case F64OrStrStr(value: String)
 }
 
 export extension class Ai on externref {
-  // skipped Ai#run(Name,AiModelList[Name]["inputs"]): a future of `TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs`, which is converted
-  size(key: String): F64OrStr2 {
+  run(model: String, inputs: TextModelInputsOrImageModelInputs): Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs> {
+    let (t1, t2) = __TextModelInputsOrImageModelInputs_encode(inputs);
+    let r0 = __Ai_run((this as externref), model, t1, t2);
+    return __tw_await_enum_TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(r0 as externref);
+  }
+  size(key: String): F64OrStr {
     let (r0, r1, r2) = __Ai_size((this as externref), key);
-    return (__F64OrStr2_decode(r0, r1, r2) as F64OrStr2);
+    return (__F64OrStr_decode(r0, r1, r2) as F64OrStr);
   }
   sizes(): F64OrStr {
     let (r0, r1, r2) = __Ai_sizes((this as externref));
@@ -1464,7 +1459,7 @@ export extension class TextModelInputs on externref {
       __TextModelInputs_prompt2((this as externref), value);
     }
   }
-  new() : super(__TextModelInputs_new());
+  new(prompt: String) : super(__TextModelInputs_new(prompt));
 }
 
 export extension class TextModelPostProcessedOutputs on externref {
@@ -1476,7 +1471,7 @@ export extension class TextModelPostProcessedOutputs on externref {
       __TextModelPostProcessedOutputs_text2((this as externref), value);
     }
   }
-  new() : super(__TextModelPostProcessedOutputs_new());
+  new(text: String) : super(__TextModelPostProcessedOutputs_new(text));
 }
 
 export extension class ImageModelInputs on externref {
@@ -1488,7 +1483,7 @@ export extension class ImageModelInputs on externref {
       __ImageModelInputs_image2((this as externref), value);
     }
   }
-  new() : super(__ImageModelInputs_new());
+  new(image: FixedArray<f64>) : super(__ImageModelInputs_new(image));
 }
 
 export extension class ImageModelPostProcessedOutputs on externref {
@@ -1500,7 +1495,7 @@ export extension class ImageModelPostProcessedOutputs on externref {
       __ImageModelPostProcessedOutputs_label2((this as externref), value);
     }
   }
-  new() : super(__ImageModelPostProcessedOutputs_new());
+  new(label: String) : super(__ImageModelPostProcessedOutputs_new(label));
 }
 
 export extension class Record<V> on externref {
@@ -1524,22 +1519,54 @@ export extension class ArrStr on externref {
   }
 }
 
-export sealed class SignalOrHalt2 {
-  case SignalOrHalt2Signal(value: Signal)
-  case SignalOrHalt2Halt(value: Halt)
+/** The box `"year"|"month"|"day"`: the JS value, which `unbox` converts. */
+@spelling("Any")
+export extension class DateUnitBox on externref {
+  unbox(): DateUnit {
+    return __tw_unbox_DateUnitBox((this as externref));
+  }
 }
 
-export sealed class MessageEventOrCloseEvent2 {
-  case MessageEventOrCloseEvent2MessageEvent(value: MessageEvent)
-  case MessageEventOrCloseEvent2CloseEvent(value: CloseEvent)
+/** The box `"hour"|"minute"|"second"`: the JS value, which `unbox` converts. */
+@spelling("Any")
+export extension class TimeUnitBox on externref {
+  unbox(): TimeUnit {
+    return __tw_unbox_TimeUnitBox((this as externref));
+  }
+}
+
+/** The box `"year"|"month"|"day"|"hour"|"minute"|"second"`: the JS value, which `unbox` converts. */
+@spelling("Any")
+export extension class YearOrMonthOrDayOrHourOrMinuteOrSecondBox on externref {
+  unbox(): YearOrMonthOrDayOrHourOrMinuteOrSecond {
+    return __tw_unbox_YearOrMonthOrDayOrHourOrMinuteOrSecondBox((this as externref));
+  }
+}
+
+/** The box `"hour"|"minute"|"second"|"day"`: the JS value, which `unbox` converts. */
+@spelling("Any")
+export extension class HourOrMinuteOrSecondOrDayBox on externref {
+  unbox(): HourOrMinuteOrSecondOrDay {
+    return __tw_unbox_HourOrMinuteOrSecondOrDayBox((this as externref));
+  }
+}
+
+export sealed class SignalOrHalt {
+  case SignalOrHaltSignal(value: Signal)
+  case SignalOrHaltHalt(value: Halt)
+}
+
+export sealed class MessageEventOrCloseEvent {
+  case MessageEventOrCloseEventMessageEvent(value: MessageEvent)
+  case MessageEventOrCloseEventCloseEvent(value: CloseEvent)
 }
 
 /** The box `MessageEvent|CloseEvent`: the JS value, which `unbox` converts. */
 @spelling("Any")
-export extension class MessageEventOrCloseEvent2Box on externref {
-  unbox(): MessageEventOrCloseEvent2 {
-    let (r0, r1) = __tw_unbox_MessageEventOrCloseEvent2Box((this as externref));
-    return (__MessageEventOrCloseEvent2_decode(r0, r1) as MessageEventOrCloseEvent2);
+export extension class MessageEventOrCloseEventBox on externref {
+  unbox(): MessageEventOrCloseEvent {
+    let (r0, r1) = __tw_unbox_MessageEventOrCloseEventBox((this as externref));
+    return (__MessageEventOrCloseEvent_decode(r0, r1) as MessageEventOrCloseEvent);
   }
 }
 
@@ -1564,71 +1591,71 @@ declare function __Box_map2<U>(p0: externref, p1: anyref): Box<U>;
 @external("tw:js/global", "Shape#area()", "tw, throws:err")
 declare function __Shape_area(p0: externref): f64;
 
-@external("tw:js/global", "RoundingOptions.new<DateUnitOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions.new<DateUnit | TimeUnit>()", "tw")
 declare function __RoundingOptions_new(): externref;
 
-@external("tw:js/global", "RoundingOptions#get:amount<DateUnitOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:amount<DateUnit | TimeUnit>()", "tw")
 declare function __RoundingOptions_amount(p0: externref): String | null;
 
-@external("tw:js/global", "RoundingOptions#set:amount<DateUnitOrTimeUnit>(str)", "tw")
+@external("tw:js/global", "RoundingOptions#set:amount<DateUnit | TimeUnit>(str)", "tw")
 declare function __RoundingOptions_amount2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "RoundingOptions#get:smallestUnit<DateUnitOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:smallestUnit<DateUnit | TimeUnit>()", "tw")
 declare function __RoundingOptions_smallestUnit(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:smallestUnit<DateUnitOrTimeUnit>(Units)", "tw")
-declare function __RoundingOptions_smallestUnit2(p0: externref, p1: DateUnitOrTimeUnit): void;
+@external("tw:js/global", "RoundingOptions#set:smallestUnit<DateUnit | TimeUnit>(Units)", "tw")
+declare function __RoundingOptions_smallestUnit2(p0: externref, p1: YearOrMonthOrDayOrHourOrMinuteOrSecond): void;
 
-@external("tw:js/global", "RoundingOptions#get:plural<DateUnitOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:plural<DateUnit | TimeUnit>()", "tw")
 declare function __RoundingOptions_plural(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:plural<DateUnitOrTimeUnit>(PluralUnits)", "tw")
+@external("tw:js/global", "RoundingOptions#set:plural<DateUnit | TimeUnit>(PluralUnits)", "tw")
 declare function __RoundingOptions_plural2(p0: externref, p1: Plural): void;
 
-@external("tw:js/global", "RoundingOptions#get:unit<DateUnitOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:unit<DateUnit | TimeUnit>()", "tw")
 declare function __RoundingOptions_unit(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DateUnitOrTimeUnit>(PluralizeUnits!)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<DateUnit | TimeUnit>(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit2(p0: externref, p1: i32): void;
 
-@external("tw:js/global", "RoundingOptions#get:largestUnit<DateUnitOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:largestUnit<DateUnit | TimeUnit>()", "tw")
 declare function __RoundingOptions_largestUnit(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:largestUnit<DateUnitOrTimeUnit>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit2(p0: externref, p1: LargestUnitDateUnitOrTimeUnit): void;
+@external("tw:js/global", "RoundingOptions#set:largestUnit<DateUnit | TimeUnit>(LargestUnit)", "tw")
+declare function __RoundingOptions_largestUnit2(p0: externref, p1: AutoOrYearOrMonthOrDayOrHourOrMinuteOrSecondOrYearsOrMonthsOrDaysOrHoursOrMinutesOrSeconds): void;
 
-@external("tw:js/global", "RoundingOptions.new<ExcludeTimeUnitHour>()", "tw")
+@external("tw:js/global", "RoundingOptions.new<\"minute\" | \"second\">()", "tw")
 declare function __RoundingOptions_new2(): externref;
 
-@external("tw:js/global", "RoundingOptions#get:amount<ExcludeTimeUnitHour>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:amount<\"minute\" | \"second\">()", "tw")
 declare function __RoundingOptions_amount3(p0: externref): String | null;
 
-@external("tw:js/global", "RoundingOptions#set:amount<ExcludeTimeUnitHour>(str)", "tw")
+@external("tw:js/global", "RoundingOptions#set:amount<\"minute\" | \"second\">(str)", "tw")
 declare function __RoundingOptions_amount4(p0: externref, p1: String): void;
 
-@external("tw:js/global", "RoundingOptions#get:smallestUnit<ExcludeTimeUnitHour>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:smallestUnit<\"minute\" | \"second\">()", "tw")
 declare function __RoundingOptions_smallestUnit3(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:smallestUnit<ExcludeTimeUnitHour>(Units)", "tw")
-declare function __RoundingOptions_smallestUnit4(p0: externref, p1: ExcludeTimeUnitHour): void;
+@external("tw:js/global", "RoundingOptions#set:smallestUnit<\"minute\" | \"second\">(Units)", "tw")
+declare function __RoundingOptions_smallestUnit4(p0: externref, p1: MinuteOrSecond): void;
 
-@external("tw:js/global", "RoundingOptions#get:plural<ExcludeTimeUnitHour>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:plural<\"minute\" | \"second\">()", "tw")
 declare function __RoundingOptions_plural3(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:plural<ExcludeTimeUnitHour>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural4(p0: externref, p1: PluralExcludeTimeUnitHour): void;
+@external("tw:js/global", "RoundingOptions#set:plural<\"minute\" | \"second\">(PluralUnits)", "tw")
+declare function __RoundingOptions_plural4(p0: externref, p1: MinutesOrSeconds): void;
 
-@external("tw:js/global", "RoundingOptions#get:unit<ExcludeTimeUnitHour>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:unit<\"minute\" | \"second\">()", "tw")
 declare function __RoundingOptions_unit3(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<ExcludeTimeUnitHour>(PluralizeUnits!)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<\"minute\" | \"second\">(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit4(p0: externref, p1: i32): void;
 
-@external("tw:js/global", "RoundingOptions#get:largestUnit<ExcludeTimeUnitHour>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:largestUnit<\"minute\" | \"second\">()", "tw")
 declare function __RoundingOptions_largestUnit3(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:largestUnit<ExcludeTimeUnitHour>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit4(p0: externref, p1: LargestUnitExcludeTimeUnitHour): void;
+@external("tw:js/global", "RoundingOptions#set:largestUnit<\"minute\" | \"second\">(LargestUnit)", "tw")
+declare function __RoundingOptions_largestUnit4(p0: externref, p1: AutoOrMinuteOrSecondOrMinutesOrSeconds): void;
 
 @external("tw:js/global", "RoundingOptions.new<DateUnit>()", "tw")
 declare function __RoundingOptions_new3(): externref;
@@ -1649,7 +1676,7 @@ declare function __RoundingOptions_smallestUnit6(p0: externref, p1: DateUnit): v
 declare function __RoundingOptions_plural5(p0: externref): i32;
 
 @external("tw:js/global", "RoundingOptions#set:plural<DateUnit>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural6(p0: externref, p1: PluralDateUnit): void;
+declare function __RoundingOptions_plural6(p0: externref, p1: YearsOrMonthsOrDays): void;
 
 @external("tw:js/global", "RoundingOptions#get:unit<DateUnit>()", "tw")
 declare function __RoundingOptions_unit5(p0: externref): i32;
@@ -1661,7 +1688,7 @@ declare function __RoundingOptions_unit6(p0: externref, p1: i32): void;
 declare function __RoundingOptions_largestUnit5(p0: externref): i32;
 
 @external("tw:js/global", "RoundingOptions#set:largestUnit<DateUnit>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit6(p0: externref, p1: LargestUnitDateUnit): void;
+declare function __RoundingOptions_largestUnit6(p0: externref, p1: AutoOrYearOrMonthOrDayOrYearsOrMonthsOrDays): void;
 
 @external("tw:js/global", "RoundingOptions.new<TimeUnit>()", "tw")
 declare function __RoundingOptions_new4(): externref;
@@ -1682,7 +1709,7 @@ declare function __RoundingOptions_smallestUnit8(p0: externref, p1: TimeUnit): v
 declare function __RoundingOptions_plural7(p0: externref): i32;
 
 @external("tw:js/global", "RoundingOptions#set:plural<TimeUnit>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural8(p0: externref, p1: PluralTimeUnit): void;
+declare function __RoundingOptions_plural8(p0: externref, p1: HoursOrMinutesOrSeconds): void;
 
 @external("tw:js/global", "RoundingOptions#get:unit<TimeUnit>()", "tw")
 declare function __RoundingOptions_unit7(p0: externref): i32;
@@ -1694,40 +1721,40 @@ declare function __RoundingOptions_unit8(p0: externref, p1: i32): void;
 declare function __RoundingOptions_largestUnit7(p0: externref): i32;
 
 @external("tw:js/global", "RoundingOptions#set:largestUnit<TimeUnit>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit8(p0: externref, p1: LargestUnitTimeUnit): void;
+declare function __RoundingOptions_largestUnit8(p0: externref, p1: AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds): void;
 
-@external("tw:js/global", "RoundingOptions.new<YearOrMonth>()", "tw")
+@external("tw:js/global", "RoundingOptions.new<\"year\" | \"month\">()", "tw")
 declare function __RoundingOptions_new5(): externref;
 
-@external("tw:js/global", "RoundingOptions#get:amount<YearOrMonth>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:amount<\"year\" | \"month\">()", "tw")
 declare function __RoundingOptions_amount9(p0: externref): String | null;
 
-@external("tw:js/global", "RoundingOptions#set:amount<YearOrMonth>(str)", "tw")
+@external("tw:js/global", "RoundingOptions#set:amount<\"year\" | \"month\">(str)", "tw")
 declare function __RoundingOptions_amount10(p0: externref, p1: String): void;
 
-@external("tw:js/global", "RoundingOptions#get:smallestUnit<YearOrMonth>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:smallestUnit<\"year\" | \"month\">()", "tw")
 declare function __RoundingOptions_smallestUnit9(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:smallestUnit<YearOrMonth>(Units)", "tw")
+@external("tw:js/global", "RoundingOptions#set:smallestUnit<\"year\" | \"month\">(Units)", "tw")
 declare function __RoundingOptions_smallestUnit10(p0: externref, p1: YearOrMonth): void;
 
-@external("tw:js/global", "RoundingOptions#get:plural<YearOrMonth>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:plural<\"year\" | \"month\">()", "tw")
 declare function __RoundingOptions_plural9(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:plural<YearOrMonth>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural10(p0: externref, p1: PluralYearOrMonth): void;
+@external("tw:js/global", "RoundingOptions#set:plural<\"year\" | \"month\">(PluralUnits)", "tw")
+declare function __RoundingOptions_plural10(p0: externref, p1: YearsOrMonths): void;
 
-@external("tw:js/global", "RoundingOptions#get:unit<YearOrMonth>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:unit<\"year\" | \"month\">()", "tw")
 declare function __RoundingOptions_unit9(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<YearOrMonth>(PluralizeUnits!)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<\"year\" | \"month\">(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit10(p0: externref, p1: i32): void;
 
-@external("tw:js/global", "RoundingOptions#get:largestUnit<YearOrMonth>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:largestUnit<\"year\" | \"month\">()", "tw")
 declare function __RoundingOptions_largestUnit9(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:largestUnit<YearOrMonth>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit10(p0: externref, p1: LargestUnitYearOrMonth): void;
+@external("tw:js/global", "RoundingOptions#set:largestUnit<\"year\" | \"month\">(LargestUnit)", "tw")
+declare function __RoundingOptions_largestUnit10(p0: externref, p1: AutoOrYearOrMonthOrYearsOrMonths): void;
 
 @external("tw:js/global", "RoundingOptions.new<Hour>()", "tw")
 declare function __RoundingOptions_new6(): externref;
@@ -1748,7 +1775,7 @@ declare function __RoundingOptions_smallestUnit12(p0: externref, p1: Hour): void
 declare function __RoundingOptions_plural11(p0: externref): i32;
 
 @external("tw:js/global", "RoundingOptions#set:plural<Hour>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural12(p0: externref, p1: PluralHour): void;
+declare function __RoundingOptions_plural12(p0: externref, p1: Hours): void;
 
 @external("tw:js/global", "RoundingOptions#get:unit<Hour>()", "tw")
 declare function __RoundingOptions_unit11(p0: externref): i32;
@@ -1760,142 +1787,142 @@ declare function __RoundingOptions_unit12(p0: externref, p1: i32): void;
 declare function __RoundingOptions_largestUnit11(p0: externref): i32;
 
 @external("tw:js/global", "RoundingOptions#set:largestUnit<Hour>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit12(p0: externref, p1: LargestUnitHour): void;
+declare function __RoundingOptions_largestUnit12(p0: externref, p1: AutoOrHourOrHours): void;
 
-@external("tw:js/global", "RoundingOptions.new<DayOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions.new<TimeUnit | \"day\">()", "tw")
 declare function __RoundingOptions_new7(): externref;
 
-@external("tw:js/global", "RoundingOptions#get:amount<DayOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:amount<TimeUnit | \"day\">()", "tw")
 declare function __RoundingOptions_amount13(p0: externref): String | null;
 
-@external("tw:js/global", "RoundingOptions#set:amount<DayOrTimeUnit>(str)", "tw")
+@external("tw:js/global", "RoundingOptions#set:amount<TimeUnit | \"day\">(str)", "tw")
 declare function __RoundingOptions_amount14(p0: externref, p1: String): void;
 
-@external("tw:js/global", "RoundingOptions#get:smallestUnit<DayOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:smallestUnit<TimeUnit | \"day\">()", "tw")
 declare function __RoundingOptions_smallestUnit13(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:smallestUnit<DayOrTimeUnit>(Units)", "tw")
-declare function __RoundingOptions_smallestUnit14(p0: externref, p1: DayOrTimeUnit): void;
+@external("tw:js/global", "RoundingOptions#set:smallestUnit<TimeUnit | \"day\">(Units)", "tw")
+declare function __RoundingOptions_smallestUnit14(p0: externref, p1: HourOrMinuteOrSecondOrDay): void;
 
-@external("tw:js/global", "RoundingOptions#get:plural<DayOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:plural<TimeUnit | \"day\">()", "tw")
 declare function __RoundingOptions_plural13(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:plural<DayOrTimeUnit>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural14(p0: externref, p1: PluralDayOrTimeUnit): void;
+@external("tw:js/global", "RoundingOptions#set:plural<TimeUnit | \"day\">(PluralUnits)", "tw")
+declare function __RoundingOptions_plural14(p0: externref, p1: DaysOrHoursOrMinutesOrSeconds): void;
 
-@external("tw:js/global", "RoundingOptions#get:unit<DayOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:unit<TimeUnit | \"day\">()", "tw")
 declare function __RoundingOptions_unit13(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<DayOrTimeUnit>(PluralizeUnits!)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<TimeUnit | \"day\">(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit14(p0: externref, p1: i32): void;
 
-@external("tw:js/global", "RoundingOptions#get:largestUnit<DayOrTimeUnit>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:largestUnit<TimeUnit | \"day\">()", "tw")
 declare function __RoundingOptions_largestUnit13(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:largestUnit<DayOrTimeUnit>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit14(p0: externref, p1: LargestUnitDayOrTimeUnit): void;
+@external("tw:js/global", "RoundingOptions#set:largestUnit<TimeUnit | \"day\">(LargestUnit)", "tw")
+declare function __RoundingOptions_largestUnit14(p0: externref, p1: AutoOrDayOrHourOrMinuteOrSecondOrDaysOrHoursOrMinutesOrSeconds): void;
 
-@external("tw:js/global", "RoundingOptions.new<MonthOrDay>()", "tw")
+@external("tw:js/global", "RoundingOptions.new<\"month\" | \"day\">()", "tw")
 declare function __RoundingOptions_new8(): externref;
 
-@external("tw:js/global", "RoundingOptions#get:amount<MonthOrDay>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:amount<\"month\" | \"day\">()", "tw")
 declare function __RoundingOptions_amount15(p0: externref): String | null;
 
-@external("tw:js/global", "RoundingOptions#set:amount<MonthOrDay>(str)", "tw")
+@external("tw:js/global", "RoundingOptions#set:amount<\"month\" | \"day\">(str)", "tw")
 declare function __RoundingOptions_amount16(p0: externref, p1: String): void;
 
-@external("tw:js/global", "RoundingOptions#get:smallestUnit<MonthOrDay>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:smallestUnit<\"month\" | \"day\">()", "tw")
 declare function __RoundingOptions_smallestUnit15(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:smallestUnit<MonthOrDay>(Units)", "tw")
+@external("tw:js/global", "RoundingOptions#set:smallestUnit<\"month\" | \"day\">(Units)", "tw")
 declare function __RoundingOptions_smallestUnit16(p0: externref, p1: MonthOrDay): void;
 
-@external("tw:js/global", "RoundingOptions#get:plural<MonthOrDay>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:plural<\"month\" | \"day\">()", "tw")
 declare function __RoundingOptions_plural15(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:plural<MonthOrDay>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural16(p0: externref, p1: PluralMonthOrDay): void;
+@external("tw:js/global", "RoundingOptions#set:plural<\"month\" | \"day\">(PluralUnits)", "tw")
+declare function __RoundingOptions_plural16(p0: externref, p1: MonthsOrDays): void;
 
-@external("tw:js/global", "RoundingOptions#get:unit<MonthOrDay>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:unit<\"month\" | \"day\">()", "tw")
 declare function __RoundingOptions_unit15(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<MonthOrDay>(PluralizeUnits!)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<\"month\" | \"day\">(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit16(p0: externref, p1: i32): void;
 
-@external("tw:js/global", "RoundingOptions#get:largestUnit<MonthOrDay>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:largestUnit<\"month\" | \"day\">()", "tw")
 declare function __RoundingOptions_largestUnit15(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:largestUnit<MonthOrDay>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit16(p0: externref, p1: LargestUnitMonthOrDay): void;
+@external("tw:js/global", "RoundingOptions#set:largestUnit<\"month\" | \"day\">(LargestUnit)", "tw")
+declare function __RoundingOptions_largestUnit16(p0: externref, p1: AutoOrMonthOrDayOrMonthsOrDays): void;
 
-@external("tw:js/global", "RoundingOptions.new<HourOrMinute>()", "tw")
+@external("tw:js/global", "RoundingOptions.new<\"hour\" | \"minute\">()", "tw")
 declare function __RoundingOptions_new9(): externref;
 
-@external("tw:js/global", "RoundingOptions#get:amount<HourOrMinute>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:amount<\"hour\" | \"minute\">()", "tw")
 declare function __RoundingOptions_amount17(p0: externref): String | null;
 
-@external("tw:js/global", "RoundingOptions#set:amount<HourOrMinute>(str)", "tw")
+@external("tw:js/global", "RoundingOptions#set:amount<\"hour\" | \"minute\">(str)", "tw")
 declare function __RoundingOptions_amount18(p0: externref, p1: String): void;
 
-@external("tw:js/global", "RoundingOptions#get:smallestUnit<HourOrMinute>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:smallestUnit<\"hour\" | \"minute\">()", "tw")
 declare function __RoundingOptions_smallestUnit17(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:smallestUnit<HourOrMinute>(Units)", "tw")
+@external("tw:js/global", "RoundingOptions#set:smallestUnit<\"hour\" | \"minute\">(Units)", "tw")
 declare function __RoundingOptions_smallestUnit18(p0: externref, p1: HourOrMinute): void;
 
-@external("tw:js/global", "RoundingOptions#get:plural<HourOrMinute>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:plural<\"hour\" | \"minute\">()", "tw")
 declare function __RoundingOptions_plural17(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:plural<HourOrMinute>(PluralUnits)", "tw")
-declare function __RoundingOptions_plural18(p0: externref, p1: PluralHourOrMinute): void;
+@external("tw:js/global", "RoundingOptions#set:plural<\"hour\" | \"minute\">(PluralUnits)", "tw")
+declare function __RoundingOptions_plural18(p0: externref, p1: HoursOrMinutes): void;
 
-@external("tw:js/global", "RoundingOptions#get:unit<HourOrMinute>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:unit<\"hour\" | \"minute\">()", "tw")
 declare function __RoundingOptions_unit17(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:unit<HourOrMinute>(PluralizeUnits!)", "tw")
+@external("tw:js/global", "RoundingOptions#set:unit<\"hour\" | \"minute\">(PluralizeUnits!)", "tw")
 declare function __RoundingOptions_unit18(p0: externref, p1: i32): void;
 
-@external("tw:js/global", "RoundingOptions#get:largestUnit<HourOrMinute>()", "tw")
+@external("tw:js/global", "RoundingOptions#get:largestUnit<\"hour\" | \"minute\">()", "tw")
 declare function __RoundingOptions_largestUnit17(p0: externref): i32;
 
-@external("tw:js/global", "RoundingOptions#set:largestUnit<HourOrMinute>(LargestUnit)", "tw")
-declare function __RoundingOptions_largestUnit18(p0: externref, p1: LargestUnitHourOrMinute): void;
+@external("tw:js/global", "RoundingOptions#set:largestUnit<\"hour\" | \"minute\">(LargestUnit)", "tw")
+declare function __RoundingOptions_largestUnit18(p0: externref, p1: AutoOrHourOrMinuteOrHoursOrMinutes): void;
 
 @external("tw:js/global", "TimeOptions.new()", "tw")
 declare function __TimeOptions_new(): externref;
 
-@external("tw:js/global", "RoundToOptions.new<DateUnitOrTimeUnit>()", "tw")
-declare function __RoundToOptions_new(): externref;
+@external("tw:js/global", "RoundToOptions.new<DateUnit | TimeUnit>(Units)", "tw")
+declare function __RoundToOptions_new(p0: YearOrMonthOrDayOrHourOrMinuteOrSecond): externref;
 
-@external("tw:js/global", "RoundToOptions#get:smallestUnit<DateUnitOrTimeUnit>()", "tw")
-declare function __RoundToOptions_smallestUnit(p0: externref): DateUnitOrTimeUnit;
+@external("tw:js/global", "RoundToOptions#get:smallestUnit<DateUnit | TimeUnit>()", "tw")
+declare function __RoundToOptions_smallestUnit(p0: externref): YearOrMonthOrDayOrHourOrMinuteOrSecond;
 
-@external("tw:js/global", "RoundToOptions#set:smallestUnit<DateUnitOrTimeUnit>(Units)", "tw")
-declare function __RoundToOptions_smallestUnit2(p0: externref, p1: DateUnitOrTimeUnit): void;
+@external("tw:js/global", "RoundToOptions#set:smallestUnit<DateUnit | TimeUnit>(Units)", "tw")
+declare function __RoundToOptions_smallestUnit2(p0: externref, p1: YearOrMonthOrDayOrHourOrMinuteOrSecond): void;
 
-@external("tw:js/global", "RoundToOptions.new<MonthOrDay>()", "tw")
-declare function __RoundToOptions_new2(): externref;
+@external("tw:js/global", "RoundToOptions.new<\"month\" | \"day\">(Units)", "tw")
+declare function __RoundToOptions_new2(p0: MonthOrDay): externref;
 
-@external("tw:js/global", "RoundToOptions#get:smallestUnit<MonthOrDay>()", "tw")
+@external("tw:js/global", "RoundToOptions#get:smallestUnit<\"month\" | \"day\">()", "tw")
 declare function __RoundToOptions_smallestUnit3(p0: externref): MonthOrDay;
 
-@external("tw:js/global", "RoundToOptions#set:smallestUnit<MonthOrDay>(Units)", "tw")
+@external("tw:js/global", "RoundToOptions#set:smallestUnit<\"month\" | \"day\">(Units)", "tw")
 declare function __RoundToOptions_smallestUnit4(p0: externref, p1: MonthOrDay): void;
 
-@external("tw:js/global", "Step.new<{T}>()", "tw")
-declare function __Step_new<T>(): externref;
+@external("tw:js/global", "Step.new<{T}>(T)", "tw")
+declare function __Step_new<T>(p0: T): externref;
 
 @external("tw:js/global", "Step#get:value<{T}>()", "tw")
 declare function __Step_value<T>(p0: externref): T;
 
-@external("tw:js/global", "Done.new<{R}>()", "tw")
-declare function __Done_new<R>(): externref;
+@external("tw:js/global", "Done.new<{R}>(R)", "tw")
+declare function __Done_new<R>(p0: R): externref;
 
 @external("tw:js/global", "Done#get:result<{R}>()", "tw")
 declare function __Done_result<R>(p0: externref): R;
 
-@external("tw:js/global", "Stepper#next<{T},{R}>()", "tw, throws:err")
-declare function __Stepper_next<T, R>(p0: externref): externref | null;
+@external("tw:js/global", "Stepper#next()", "tw, throws:err")
+declare function __Stepper_next(p0: externref): inline (i32, externref | null);
 
 @external("tw:js/global", "View.new(Store)", "tw, throws:err")
 declare function __View_new(p0: Store): externref;
@@ -1909,29 +1936,29 @@ declare function __View_new3(p0: externref | null, p1: f64, p2: f64): externref;
 @external("tw:js/global", "Pipe#write<{I},{O}>(I)", "tw, throws:err")
 declare function __Pipe_write<I, O>(p0: externref, p1: I): O;
 
-@external("tw:js/global", "Stepped.new<HourOrMinute>()", "tw")
+@external("tw:js/global", "Stepped.new<\"hour\" | \"minute\">()", "tw")
 declare function __Stepped_new(): externref;
 
-@external("tw:js/global", "Stepped#get:step<HourOrMinute>()", "tw")
+@external("tw:js/global", "Stepped#get:step<\"hour\" | \"minute\">()", "tw")
 declare function __Stepped_step(p0: externref): i32;
 
-@external("tw:js/global", "Stepped#set:step<HourOrMinute>(S)", "tw")
+@external("tw:js/global", "Stepped#set:step<\"hour\" | \"minute\">(S)", "tw")
 declare function __Stepped_step2(p0: externref, p1: HourOrMinute): void;
 
-@external("tw:js/global", "Spanning.new<HourOrWeek>()", "tw")
+@external("tw:js/global", "Spanning.new<\"hour\" | \"week\">()", "tw")
 declare function __Spanning_new(): externref;
 
-@external("tw:js/global", "Spanning#get:smallestUnit<HourOrWeek>()", "tw")
+@external("tw:js/global", "Spanning#get:smallestUnit<\"hour\" | \"week\">()", "tw")
 declare function __Spanning_smallestUnit(p0: externref): i32;
 
-@external("tw:js/global", "Spanning#set:smallestUnit<HourOrWeek>(U)", "tw")
+@external("tw:js/global", "Spanning#set:smallestUnit<\"hour\" | \"week\">(U)", "tw")
 declare function __Spanning_smallestUnit2(p0: externref, p1: HourOrWeek): void;
 
-@external("tw:js/global", "Spanning#get:largestUnit<HourOrWeek>()", "tw")
+@external("tw:js/global", "Spanning#get:largestUnit<\"hour\" | \"week\">()", "tw")
 declare function __Spanning_largestUnit(p0: externref): i32;
 
-@external("tw:js/global", "Spanning#set:largestUnit<HourOrWeek>(LargestUnit)", "tw")
-declare function __Spanning_largestUnit2(p0: externref, p1: LargestUnitHourOrWeek): void;
+@external("tw:js/global", "Spanning#set:largestUnit<\"hour\" | \"week\">(LargestUnit)", "tw")
+declare function __Spanning_largestUnit2(p0: externref, p1: AutoOrHourOrWeek): void;
 
 @external("tw:js/global", "Spanning.new<Hour>()", "tw")
 declare function __Spanning_new2(): externref;
@@ -1946,7 +1973,7 @@ declare function __Spanning_smallestUnit4(p0: externref, p1: Hour): void;
 declare function __Spanning_largestUnit3(p0: externref): i32;
 
 @external("tw:js/global", "Spanning#set:largestUnit<Hour>(LargestUnit)", "tw")
-declare function __Spanning_largestUnit4(p0: externref, p1: SpanningLargestUnitHour): void;
+declare function __Spanning_largestUnit4(p0: externref, p1: AutoOrHour): void;
 
 @external("tw:js/global", "Gauge.new()", "tw, throws:err")
 declare function __Gauge_new(): externref;
@@ -1957,8 +1984,8 @@ declare function __Gauge_level(p0: externref): String;
 @external("tw:js/global", "Bus#emit<{M}>(Signal)", "tw, throws:err")
 declare function __Bus_emit<M>(p0: externref, p1: Signal): void;
 
-@external("tw:js/global", "SignalMap.new()", "tw")
-declare function __SignalMap_new(): externref;
+@external("tw:js/global", "SignalMap.new(Signal,Halt)", "tw")
+declare function __SignalMap_new(p0: Signal, p1: Halt): externref;
 
 @external("tw:js/global", "SignalMap#get:start()", "tw")
 declare function __SignalMap_start(p0: externref): Signal;
@@ -1987,8 +2014,8 @@ declare function __CloseEvent_code(p0: externref): f64;
 @external("tw:js/global", "EventListenerObject#handleEvent<{E}>(E)", "tw, throws:err")
 declare function __EventListenerObject_handleEvent<E>(p0: externref, p1: E): void;
 
-@external("tw:js/global", "WebSocketEventMap.new()", "tw")
-declare function __WebSocketEventMap_new(): externref;
+@external("tw:js/global", "WebSocketEventMap.new(MessageEvent,CloseEvent)", "tw")
+declare function __WebSocketEventMap_new(p0: MessageEvent, p1: CloseEvent): externref;
 
 @external("tw:js/global", "WebSocketEventMap#get:message()", "tw")
 declare function __WebSocketEventMap_message(p0: externref): MessageEvent;
@@ -2017,8 +2044,8 @@ declare function __EventTarget_dispatchEvent<EventMap>(p0: externref, p1: Event)
 @external("tw:js/global", "WebSocket.new(str)", "tw, throws:err")
 declare function __WebSocket_new(p0: String): externref;
 
-@external("tw:js/global", "TextModel.new()", "tw")
-declare function __TextModel_new(): externref;
+@external("tw:js/global", "TextModel.new(TextModelInputs,TextModelPostProcessedOutputs)", "tw")
+declare function __TextModel_new(p0: TextModelInputs, p1: TextModelPostProcessedOutputs): externref;
 
 @external("tw:js/global", "TextModel#get:inputs()", "tw")
 declare function __TextModel_inputs(p0: externref): TextModelInputs;
@@ -2032,8 +2059,8 @@ declare function __TextModel_postProcessedOutputs(p0: externref): TextModelPostP
 @external("tw:js/global", "TextModel#set:postProcessedOutputs(TextModelPostProcessedOutputs)", "tw")
 declare function __TextModel_postProcessedOutputs2(p0: externref, p1: TextModelPostProcessedOutputs): void;
 
-@external("tw:js/global", "ImageModel.new()", "tw")
-declare function __ImageModel_new(): externref;
+@external("tw:js/global", "ImageModel.new(ImageModelInputs,ImageModelPostProcessedOutputs)", "tw")
+declare function __ImageModel_new(p0: ImageModelInputs, p1: ImageModelPostProcessedOutputs): externref;
 
 @external("tw:js/global", "ImageModel#get:inputs()", "tw")
 declare function __ImageModel_inputs(p0: externref): ImageModelInputs;
@@ -2062,8 +2089,8 @@ declare function __AiModelList_image_model(p0: externref): ImageModel;
 @external("tw:js/global", "AiModelList#set:\"image-model\"(ImageModel)", "tw")
 declare function __AiModelList_image_model2(p0: externref, p1: ImageModel): void;
 
-@external("tw:js/global", "Sizes.new()", "tw")
-declare function __Sizes_new(): externref;
+@external("tw:js/global", "Sizes.new(f64,str)", "tw")
+declare function __Sizes_new(p0: f64, p1: String): externref;
 
 @external("tw:js/global", "Sizes#get:width()", "tw")
 declare function __Sizes_width(p0: externref): f64;
@@ -2077,14 +2104,17 @@ declare function __Sizes_label(p0: externref): String;
 @external("tw:js/global", "Sizes#set:label(str)", "tw")
 declare function __Sizes_label2(p0: externref, p1: String): void;
 
+@external("tw:js/global", "Ai#run(Name,AiModelList[Name][\"inputs\"])", "tw")
+declare function __Ai_run(p0: externref, p1: String, p2: i32, p3: externref | null): externref;
+
 @external("tw:js/global", "Ai#size(K)", "tw, throws:err")
 declare function __Ai_size(p0: externref, p1: String): inline (i32, f64, externref | null);
 
 @external("tw:js/global", "Ai#sizes()", "tw, throws:err")
 declare function __Ai_sizes(p0: externref): inline (i32, f64, externref | null);
 
-@external("tw:js/global", "TextModelInputs.new()", "tw")
-declare function __TextModelInputs_new(): externref;
+@external("tw:js/global", "TextModelInputs.new(str)", "tw")
+declare function __TextModelInputs_new(p0: String): externref;
 
 @external("tw:js/global", "TextModelInputs#get:prompt()", "tw")
 declare function __TextModelInputs_prompt(p0: externref): String;
@@ -2092,8 +2122,8 @@ declare function __TextModelInputs_prompt(p0: externref): String;
 @external("tw:js/global", "TextModelInputs#set:prompt(str)", "tw")
 declare function __TextModelInputs_prompt2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "TextModelPostProcessedOutputs.new()", "tw")
-declare function __TextModelPostProcessedOutputs_new(): externref;
+@external("tw:js/global", "TextModelPostProcessedOutputs.new(str)", "tw")
+declare function __TextModelPostProcessedOutputs_new(p0: String): externref;
 
 @external("tw:js/global", "TextModelPostProcessedOutputs#get:text()", "tw")
 declare function __TextModelPostProcessedOutputs_text(p0: externref): String;
@@ -2101,8 +2131,8 @@ declare function __TextModelPostProcessedOutputs_text(p0: externref): String;
 @external("tw:js/global", "TextModelPostProcessedOutputs#set:text(str)", "tw")
 declare function __TextModelPostProcessedOutputs_text2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "ImageModelInputs.new()", "tw")
-declare function __ImageModelInputs_new(): externref;
+@external("tw:js/global", "ImageModelInputs.new(arr<f64>)", "tw")
+declare function __ImageModelInputs_new(p0: FixedArray<f64>): externref;
 
 @external("tw:js/global", "ImageModelInputs#get:image()", "tw")
 declare function __ImageModelInputs_image(p0: externref): FixedArray<f64>;
@@ -2110,8 +2140,8 @@ declare function __ImageModelInputs_image(p0: externref): FixedArray<f64>;
 @external("tw:js/global", "ImageModelInputs#set:image(arr<f64>)", "tw")
 declare function __ImageModelInputs_image2(p0: externref, p1: FixedArray<f64>): void;
 
-@external("tw:js/global", "ImageModelPostProcessedOutputs.new()", "tw")
-declare function __ImageModelPostProcessedOutputs_new(): externref;
+@external("tw:js/global", "ImageModelPostProcessedOutputs.new(str)", "tw")
+declare function __ImageModelPostProcessedOutputs_new(p0: String): externref;
 
 @external("tw:js/global", "ImageModelPostProcessedOutputs#get:label()", "tw")
 declare function __ImageModelPostProcessedOutputs_label(p0: externref): String;
@@ -2137,35 +2167,47 @@ declare function __tw_unbox_ArrStr(p0: externref): array<var externref | null>;
 @external("tw:js/global", "strings()", "tw, throws:err")
 declare function __strings(): Box<ArrStr>;
 
-@external("tw:js/global", "untilDate(RoundingOptions<DateUnit>)", "tw, throws:err")
-declare function __untilDate(p0: RoundingOptionsDateUnit): void;
+@external("tw:unbox", "\"year\"|\"month\"|\"day\"", "tw")
+declare function __tw_unbox_DateUnitBox(p0: externref): DateUnit;
 
-@external("tw:js/global", "untilTime(RoundingOptions<TimeUnit>)", "tw, throws:err")
-declare function __untilTime(p0: RoundingOptionsTimeUnit): void;
+@external("tw:js/global", "untilDate(RoundingOptions<\"year\"|\"month\"|\"day\">)", "tw, throws:err")
+declare function __untilDate(p0: RoundingOptions<DateUnitBox>): void;
 
-@external("tw:js/global", "untilAny(RoundingOptions<DateUnitOrTimeUnit>)", "tw, throws:err")
-declare function __untilAny(p0: RoundingOptionsDateUnitOrTimeUnit): void;
+@external("tw:unbox", "\"hour\"|\"minute\"|\"second\"", "tw")
+declare function __tw_unbox_TimeUnitBox(p0: externref): TimeUnit;
 
-@external("tw:js/global", "untilMonth(RoundingOptions<YearOrMonth>)", "tw, throws:err")
-declare function __untilMonth(p0: RoundingOptionsYearOrMonth): void;
+@external("tw:js/global", "untilTime(RoundingOptions<\"hour\"|\"minute\"|\"second\">)", "tw, throws:err")
+declare function __untilTime(p0: RoundingOptions<TimeUnitBox>): void;
+
+@external("tw:unbox", "\"year\"|\"month\"|\"day\"|\"hour\"|\"minute\"|\"second\"", "tw")
+declare function __tw_unbox_YearOrMonthOrDayOrHourOrMinuteOrSecondBox(p0: externref): YearOrMonthOrDayOrHourOrMinuteOrSecond;
+
+@external("tw:js/global", "untilAny(RoundingOptions<\"year\"|\"month\"|\"day\"|\"hour\"|\"minute\"|\"second\">)", "tw, throws:err")
+declare function __untilAny(p0: RoundingOptions<YearOrMonthOrDayOrHourOrMinuteOrSecondBox>): void;
+
+@external("tw:js/global", "untilMonth(RoundingOptions<\"year\"|\"month\">)", "tw, throws:err")
+declare function __untilMonth(p0: RoundingOptions_year_____month_): void;
 
 @external("tw:js/global", "untilHour(RoundingOptions<Hour>)", "tw, throws:err")
 declare function __untilHour(p0: RoundingOptionsHour): void;
 
-@external("tw:js/global", "untilDay(RoundingOptions<DayOrTimeUnit>)", "tw, throws:err")
-declare function __untilDay(p0: RoundingOptionsDayOrTimeUnit): void;
+@external("tw:unbox", "\"hour\"|\"minute\"|\"second\"|\"day\"", "tw")
+declare function __tw_unbox_HourOrMinuteOrSecondOrDayBox(p0: externref): HourOrMinuteOrSecondOrDay;
+
+@external("tw:js/global", "untilDay(RoundingOptions<\"hour\"|\"minute\"|\"second\"|\"day\">)", "tw, throws:err")
+declare function __untilDay(p0: RoundingOptions<HourOrMinuteOrSecondOrDayBox>): void;
 
 @external("tw:js/global", "format()", "tw, throws:err")
 declare function __format(): String;
 
-@external("tw:js/global", "format(Intl.LocalesArgument)", "tw, throws:err")
+@external("tw:js/global", "format(str|arr<str>)", "tw, throws:err")
 declare function __format2(p0: i32, p1: externref | null, p2: array<var externref | null> | null): String;
 
-@external("tw:js/global", "round(RoundToOptions<MonthOrDay>)", "tw, throws:err")
-declare function __round(p0: RoundToOptionsMonthOrDay): void;
+@external("tw:js/global", "round(RoundToOptions<\"month\"|\"day\">)", "tw, throws:err")
+declare function __round(p0: RoundToOptions_month_____day_): void;
 
-@external("tw:js/global", "step(Stepped<HourOrMinute>,Spanning<HourOrWeek>)", "tw, throws:err")
-declare function __step(p0: SteppedHourOrMinute, p1: SpanningHourOrWeek): void;
+@external("tw:js/global", "step(Stepped<\"hour\"|\"minute\">,Spanning<\"hour\"|\"week\">)", "tw, throws:err")
+declare function __step(p0: Stepped_hour_____minute_, p1: Spanning_hour_____week_): void;
 
 @external("tw:js/global", "spanHour(Spanning<Hour>)", "tw, throws:err")
 declare function __spanHour(p0: SpanningHour): void;
@@ -2180,10 +2222,10 @@ declare function __first<T>(p0: T): T;
 declare function __addEventListener(p0: String, p1: anyref): void;
 
 @external("tw:unbox", "MessageEvent|CloseEvent", "tw")
-declare function __tw_unbox_MessageEventOrCloseEvent2Box(p0: externref): inline (i32, externref | null);
+declare function __tw_unbox_MessageEventOrCloseEventBox(p0: externref): inline (i32, externref | null);
 
 @external("tw:js/global", "addEventListener(Type,EventListenerObject<WebSocketEventMap[Type]>)", "tw, throws:err")
-declare function __addEventListener2(p0: String, p1: EventListenerObject<MessageEventOrCloseEvent2Box>): void;
+declare function __addEventListener2(p0: String, p1: EventListenerObject<MessageEventOrCloseEventBox>): void;
 
 @export("tw:call:fn(Str)->{U}", "tw")
 export function __tw_trampoline<U>(env: anyref, p0_0: externref): U {
@@ -2203,6 +2245,12 @@ export function __tw_trampoline2<U>(env: anyref, p0_0: f64): U {
   return result;
 }
 
+export function __StepOrDone_decode(arm: i32, s0: externref | null): StepOrDone | null {
+  if (arm == 1) { return new StepOrDoneStep((s0 as Step<externref>)); }
+  if (arm == 2) { return new StepOrDoneDone((s0 as Done<externref>)); }
+  return null;
+}
+
 @export("tw:call:fn(Event)", "tw")
 export function __tw_trampoline3(env: anyref, p0_0: Event): void {
   let f = env as (a0: Event) => void;
@@ -2218,10 +2266,27 @@ export function __TextModelInputsOrImageModelInputs_encode(v: TextModelInputsOrI
   return (0, null);
 }
 
-export function __F64OrStr2_decode(arm: i32, s0: f64, s1: externref | null): F64OrStr2 | null {
-  if (arm == 1) { return new F64OrStr2F64(s0); }
-  if (arm == 2) { return new F64OrStr2Str(String.fromHandle(s1 as externref)); }
+export function __TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs_decode(arm: i32, s0: externref | null): TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs | null {
+  if (arm == 1) { return new TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsTextModelPostProcessedOutputs((s0 as TextModelPostProcessedOutputs)); }
+  if (arm == 2) { return new TextModelPostProcessedOutputsOrImageModelPostProcessedOutputsImageModelPostProcessedOutputs((s0 as ImageModelPostProcessedOutputs)); }
   return null;
+}
+
+@external("tw:future", "get<TextModelPostProcessedOutputs|ImageModelPostProcessedOutputs>", "tw, throws:err")
+declare function __tw_future_get_enum_TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(future: externref): inline (i32, i32, externref | null);
+
+function __tw_enum_TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs_get(future: externref, completer: Completer<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs>): boolean {
+  let (present, arm, s0) = __tw_future_get_enum_TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete((__TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs_decode(arm, s0) as TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs));
+  return true;
+}
+
+export function __tw_await_enum_TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs(future: externref): Future<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs> {
+  return __tw_await_with<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs>(
+      future, (f: externref, c: Completer<TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs>): boolean => __tw_enum_TextModelPostProcessedOutputsOrImageModelPostProcessedOutputs_get(f, c), __tw_err_fail);
 }
 
 export function __F64OrStr_decode(arm: i32, s0: f64, s1: externref | null): F64OrStr | null {
@@ -2255,30 +2320,30 @@ export function __Intl_LocalesArgument_encode(v: Intl_LocalesArgument | null): i
   return (0, null, null);
 }
 
-export function __SignalOrHalt2_decode(arm: i32, s0: externref | null): SignalOrHalt2 | null {
-  if (arm == 1) { return new SignalOrHalt2Signal((s0 as Signal)); }
-  if (arm == 2) { return new SignalOrHalt2Halt((s0 as Halt)); }
+export function __SignalOrHalt_decode(arm: i32, s0: externref | null): SignalOrHalt | null {
+  if (arm == 1) { return new SignalOrHaltSignal((s0 as Signal)); }
+  if (arm == 2) { return new SignalOrHaltHalt((s0 as Halt)); }
   return null;
 }
 
 @export("tw:call:fn(Signal|Halt)", "tw")
 export function __tw_trampoline4(env: anyref, p0_0: i32, p0_1: externref | null): void {
-  let f = env as (a0: SignalOrHalt2) => void;
-  let a0: SignalOrHalt2 = (__SignalOrHalt2_decode(p0_0, p0_1) as SignalOrHalt2);
+  let f = env as (a0: SignalOrHalt) => void;
+  let a0: SignalOrHalt = (__SignalOrHalt_decode(p0_0, p0_1) as SignalOrHalt);
   f(a0);
   __tw_entered();
 }
 
-export function __MessageEventOrCloseEvent2_decode(arm: i32, s0: externref | null): MessageEventOrCloseEvent2 | null {
-  if (arm == 1) { return new MessageEventOrCloseEvent2MessageEvent((s0 as MessageEvent)); }
-  if (arm == 2) { return new MessageEventOrCloseEvent2CloseEvent((s0 as CloseEvent)); }
+export function __MessageEventOrCloseEvent_decode(arm: i32, s0: externref | null): MessageEventOrCloseEvent | null {
+  if (arm == 1) { return new MessageEventOrCloseEventMessageEvent((s0 as MessageEvent)); }
+  if (arm == 2) { return new MessageEventOrCloseEventCloseEvent((s0 as CloseEvent)); }
   return null;
 }
 
 @export("tw:call:fn(MessageEvent|CloseEvent)", "tw")
 export function __tw_trampoline5(env: anyref, p0_0: i32, p0_1: externref | null): void {
-  let f = env as (a0: MessageEventOrCloseEvent2) => void;
-  let a0: MessageEventOrCloseEvent2 = (__MessageEventOrCloseEvent2_decode(p0_0, p0_1) as MessageEventOrCloseEvent2);
+  let f = env as (a0: MessageEventOrCloseEvent) => void;
+  let a0: MessageEventOrCloseEvent = (__MessageEventOrCloseEvent_decode(p0_0, p0_1) as MessageEventOrCloseEvent);
   f(a0);
   __tw_entered();
 }
@@ -2295,19 +2360,19 @@ export function strings(): Box<ArrStr> {
   return __strings();
 }
 
-export function untilDate(options: RoundingOptionsDateUnit): void {
+export function untilDate(options: RoundingOptions<DateUnitBox>): void {
   __untilDate(options);
 }
 
-export function untilTime(options: RoundingOptionsTimeUnit): void {
+export function untilTime(options: RoundingOptions<TimeUnitBox>): void {
   __untilTime(options);
 }
 
-export function untilAny(options: RoundingOptionsDateUnitOrTimeUnit): void {
+export function untilAny(options: RoundingOptions<YearOrMonthOrDayOrHourOrMinuteOrSecondBox>): void {
   __untilAny(options);
 }
 
-export function untilMonth(options: RoundingOptionsYearOrMonth): void {
+export function untilMonth(options: RoundingOptions_year_____month_): void {
   __untilMonth(options);
 }
 
@@ -2315,7 +2380,7 @@ export function untilHour(options: RoundingOptionsHour): void {
   __untilHour(options);
 }
 
-export function untilDay(options: RoundingOptionsDayOrTimeUnit): void {
+export function untilDay(options: RoundingOptions<HourOrMinuteOrSecondOrDayBox>): void {
   __untilDay(options);
 }
 
@@ -2328,11 +2393,11 @@ export function formatWithLocales(locales: Intl_LocalesArgument): String {
   return __format2(t3, t4, t5);
 }
 
-export function round(options: RoundToOptionsMonthOrDay): void {
+export function round(options: RoundToOptions_month_____day_): void {
   __round(options);
 }
 
-export function step(options: SteppedHourOrMinute, span: SpanningHourOrWeek): void {
+export function step(options: Stepped_hour_____minute_, span: Spanning_hour_____week_): void {
   __step(options, span);
 }
 
@@ -2340,7 +2405,7 @@ export function spanHour(span: SpanningHour): void {
   __spanHour(span);
 }
 
-export function listen(type_: String, handler: (a0: SignalOrHalt2) => void): void {
+export function listen(type_: String, handler: (a0: SignalOrHalt) => void): void {
   __listen(type_, (handler as anyref));
 }
 
@@ -2348,10 +2413,10 @@ export function first<T>(items: T): T {
   return __first<T>(items);
 }
 
-export function addEventListener(type_: String, handler: (a0: MessageEventOrCloseEvent2) => void): void {
+export function addEventListener(type_: String, handler: (a0: MessageEventOrCloseEvent) => void): void {
   __addEventListener(type_, (handler as anyref));
 }
 
-export function addEventListenerWithEventListenerObject(type_: String, handler: EventListenerObject<MessageEventOrCloseEvent2Box>): void {
+export function addEventListenerWithEventListenerObject(type_: String, handler: EventListenerObject<MessageEventOrCloseEventBox>): void {
   __addEventListener2(type_, handler);
 }

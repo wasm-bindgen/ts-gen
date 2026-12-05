@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -311,7 +311,7 @@ export extension class D on externref {
   setB(value: A): void {
     __D_b2((this as externref), value);
   }
-  new() : super(__D_new());
+  new(a: A) : super(__D_new(a));
 }
 
 export extension class HelloWorldBinding on externref {
@@ -352,7 +352,7 @@ export extension class N_PromiseValueStringAtNumber on externref {
       __PromiseValueStringAtNumber_value2((this as externref), value);
     }
   }
-  new() : super(__PromiseValueStringAtNumber_new());
+  new(value: String) : super(__PromiseValueStringAtNumber_new(value));
 }
 
 export extension class PartialD on externref {
@@ -393,7 +393,7 @@ export extension class PromiseValueStringMsNumber on externref {
       __PromiseValueStringMsNumber_value2((this as externref), value);
     }
   }
-  new() : super(__PromiseValueStringMsNumber_new());
+  new(value: String) : super(__PromiseValueStringMsNumber_new(value));
 }
 
 export enum TextPlainOrAB {
@@ -434,8 +434,8 @@ export enum VideoMp4OrEF {
   EF = 2,
 }
 
-@external("tw:js/global", "D.new()", "tw")
-declare function __D_new(): externref;
+@external("tw:js/global", "D.new(A)", "tw")
+declare function __D_new(p0: A): externref;
 
 @external("tw:js/global", "D#get:a()", "tw")
 declare function __D_a(p0: externref): A;
@@ -458,8 +458,8 @@ declare function __HelloWorldBinding_set(p0: externref, p1: String): externref;
 @external("tw:js/global", "N.Binding#get()", "tw")
 declare function __Binding_get(p0: externref): externref;
 
-@external("tw:js/global", "N.PromiseValueStringAtNumber.new()", "tw")
-declare function __PromiseValueStringAtNumber_new(): externref;
+@external("tw:js/global", "N.PromiseValueStringAtNumber.new(str)", "tw")
+declare function __PromiseValueStringAtNumber_new(p0: String): externref;
 
 @external("tw:js/global", "N.PromiseValueStringAtNumber#get:value()", "tw")
 declare function __PromiseValueStringAtNumber_value(p0: externref): String;
@@ -488,8 +488,8 @@ declare function __PartialD_b(p0: externref): A | null;
 @external("tw:js/global", "PartialD#set:b(A)", "tw")
 declare function __PartialD_b2(p0: externref, p1: A): void;
 
-@external("tw:js/global", "PromiseValueStringMsNumber.new()", "tw")
-declare function __PromiseValueStringMsNumber_new(): externref;
+@external("tw:js/global", "PromiseValueStringMsNumber.new(str)", "tw")
+declare function __PromiseValueStringMsNumber_new(p0: String): externref;
 
 @external("tw:js/global", "PromiseValueStringMsNumber#get:value()", "tw")
 declare function __PromiseValueStringMsNumber_value(p0: externref): String;

@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -315,7 +315,7 @@ export extension class D on externref {
   setB(value: A): void {
     __D_b2((this as externref), value);
   }
-  new() : super(__D_new());
+  new(a: A) : super(__D_new(a));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -363,7 +363,7 @@ export extension class Options on externref {
   setSize(value: f64): void {
     __Options_size2((this as externref), value);
   }
-  new() : super(__Options_new());
+  new(name: String, fixed: boolean) : super(__Options_new(name, fixed));
 }
 
 export extension class Strict on externref {
@@ -388,7 +388,7 @@ export extension class Strict on externref {
       __Strict_size2((this as externref), value);
     }
   }
-  new() : super(__Strict_new());
+  new(name: String, size: f64, fixed: boolean) : super(__Strict_new(name, size, fixed));
 }
 
 export extension class I on externref {
@@ -416,7 +416,7 @@ export extension class I on externref {
       __I_q2((this as externref), value);
     }
   }
-  new() : super(__I_new());
+  new(p: FixedArray<PartialD>, inline_: FixedArray<IInline>, q: A) : super(__I_new(p, inline_, q));
 }
 
 export extension class Late on externref {
@@ -444,7 +444,7 @@ export extension class Late on externref {
       __Late_q2((this as externref), value);
     }
   }
-  new() : super(__Late_new());
+  new(p: FixedArray<PartialD>, inline_: FixedArray<LateInline>, q: A) : super(__Late_new(p, inline_, q));
 }
 
 export extension class Box<T> on externref {
@@ -464,7 +464,7 @@ export extension class Box<T> on externref {
       __Box_q2<T>((this as externref), value);
     }
   }
-  new() : super(__Box_new<T>());
+  new(p: FixedArray<BoxP<T>>, q: BoxQ<T>) : super(__Box_new<T>(p, q));
 }
 
 export extension class Scored on externref {
@@ -484,7 +484,7 @@ export extension class Scored on externref {
       __Scored_score2((this as externref), value);
     }
   }
-  new() : super(__Scored_new());
+  new(score: f64, label: String) : super(__Scored_new(score, label));
 }
 
 export extension class PartialD on externref {
@@ -567,7 +567,7 @@ export extension class OmitOptionsFixed on externref {
   setSize(value: f64): void {
     __OmitOptionsFixed_size2((this as externref), value);
   }
-  new() : super(__OmitOptionsFixed_new());
+  new(name: String) : super(__OmitOptionsFixed_new(name));
 }
 
 export extension class IInline on externref {
@@ -579,7 +579,7 @@ export extension class IInline on externref {
       __IInline_x2((this as externref), value);
     }
   }
-  new() : super(__IInline_new());
+  new(x: String) : super(__IInline_new(x));
 }
 
 export extension class LateInline on externref {
@@ -591,7 +591,7 @@ export extension class LateInline on externref {
       __LateInline_x2((this as externref), value);
     }
   }
-  new() : super(__LateInline_new());
+  new(x: String) : super(__LateInline_new(x));
 }
 
 export extension class BoxP<T> on externref {
@@ -603,7 +603,7 @@ export extension class BoxP<T> on externref {
       __BoxP_v2<T>((this as externref), value);
     }
   }
-  new() : super(__BoxP_new<T>());
+  new(v: T) : super(__BoxP_new<T>(v));
 }
 
 export extension class BoxQ<T> on externref {
@@ -615,7 +615,7 @@ export extension class BoxQ<T> on externref {
       __BoxQ_w2<T>((this as externref), value);
     }
   }
-  new() : super(__BoxQ_new<T>());
+  new(w: T) : super(__BoxQ_new<T>(w));
 }
 
 export extension class BoxQ2 on externref {
@@ -627,7 +627,7 @@ export extension class BoxQ2 on externref {
       __BoxQ2_w2((this as externref), value);
     }
   }
-  new() : super(__BoxQ2_new());
+  new(w: String) : super(__BoxQ2_new(w));
 }
 
 export extension class PartialScored on externref {
@@ -656,8 +656,8 @@ export enum POrQ {
   Q = 2,
 }
 
-@external("tw:js/global", "D.new()", "tw")
-declare function __D_new(): externref;
+@external("tw:js/global", "D.new(A)", "tw")
+declare function __D_new(p0: A): externref;
 
 @external("tw:js/global", "D#get:a()", "tw")
 declare function __D_a(p0: externref): A;
@@ -677,8 +677,8 @@ declare function __C_lead(p0: externref, p1: anyref): void;
 @external("tw:js/global", "C#lead_s(fn()->PartialD)", "tw, throws:err")
 declare function __C_lead_s(p0: externref, p1: anyref): void;
 
-@external("tw:js/global", "Options.new()", "tw")
-declare function __Options_new(): externref;
+@external("tw:js/global", "Options.new(str,bool)", "tw")
+declare function __Options_new(p0: String, p1: boolean): externref;
 
 @external("tw:js/global", "Options#get:name()", "tw")
 declare function __Options_name(p0: externref): String;
@@ -695,8 +695,8 @@ declare function __Options_size2(p0: externref, p1: f64): void;
 @external("tw:js/global", "Options#get:fixed()", "tw")
 declare function __Options_fixed(p0: externref): boolean;
 
-@external("tw:js/global", "Strict.new()", "tw")
-declare function __Strict_new(): externref;
+@external("tw:js/global", "Strict.new(str,f64,bool)", "tw")
+declare function __Strict_new(p0: String, p1: f64, p2: boolean): externref;
 
 @external("tw:js/global", "Strict#get:name()", "tw")
 declare function __Strict_name(p0: externref): String;
@@ -713,8 +713,8 @@ declare function __Strict_size2(p0: externref, p1: f64): void;
 @external("tw:js/global", "Strict#get:fixed()", "tw")
 declare function __Strict_fixed(p0: externref): boolean;
 
-@external("tw:js/global", "I.new()", "tw")
-declare function __I_new(): externref;
+@external("tw:js/global", "I.new(arr<PartialD>,arr<IInline>,A)", "tw")
+declare function __I_new(p0: FixedArray<PartialD>, p1: FixedArray<IInline>, p2: A): externref;
 
 @external("tw:js/global", "I#get:p()", "tw")
 declare function __I_p(p0: externref): FixedArray<PartialD>;
@@ -734,8 +734,8 @@ declare function __I_q(p0: externref): A;
 @external("tw:js/global", "I#set:q(A)", "tw")
 declare function __I_q2(p0: externref, p1: A): void;
 
-@external("tw:js/global", "Late.new()", "tw")
-declare function __Late_new(): externref;
+@external("tw:js/global", "Late.new(arr<PartialD>,arr<LateInline>,A)", "tw")
+declare function __Late_new(p0: FixedArray<PartialD>, p1: FixedArray<LateInline>, p2: A): externref;
 
 @external("tw:js/global", "Late#get:p()", "tw")
 declare function __Late_p(p0: externref): FixedArray<PartialD>;
@@ -755,8 +755,8 @@ declare function __Late_q(p0: externref): A;
 @external("tw:js/global", "Late#set:q(A)", "tw")
 declare function __Late_q2(p0: externref, p1: A): void;
 
-@external("tw:js/global", "Box.new<{T}>()", "tw")
-declare function __Box_new<T>(): externref;
+@external("tw:js/global", "Box.new<{T}>(arr<BoxP<T>>,BoxQ<T>)", "tw")
+declare function __Box_new<T>(p0: FixedArray<BoxP<T>>, p1: BoxQ<T>): externref;
 
 @external("tw:js/global", "Box#get:p<{T}>()", "tw")
 declare function __Box_p<T>(p0: externref): FixedArray<BoxP<T>>;
@@ -770,8 +770,8 @@ declare function __Box_q<T>(p0: externref): BoxQ<T>;
 @external("tw:js/global", "Box#set:q<{T}>(BoxQ<T>)", "tw")
 declare function __Box_q2<T>(p0: externref, p1: BoxQ<T>): void;
 
-@external("tw:js/global", "Scored.new()", "tw")
-declare function __Scored_new(): externref;
+@external("tw:js/global", "Scored.new(f64,str)", "tw")
+declare function __Scored_new(p0: f64, p1: String): externref;
 
 @external("tw:js/global", "Scored#get:score()", "tw")
 declare function __Scored_score(p0: externref): f64;
@@ -830,8 +830,8 @@ declare function __AiObjectDetectionOutputItem_label(p0: externref): String | nu
 @external("tw:js/global", "AiObjectDetectionOutputItem#set:label(str)", "tw")
 declare function __AiObjectDetectionOutputItem_label2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "OmitOptionsFixed.new()", "tw")
-declare function __OmitOptionsFixed_new(): externref;
+@external("tw:js/global", "OmitOptionsFixed.new(str)", "tw")
+declare function __OmitOptionsFixed_new(p0: String): externref;
 
 @external("tw:js/global", "OmitOptionsFixed#get:name()", "tw")
 declare function __OmitOptionsFixed_name(p0: externref): String;
@@ -845,8 +845,8 @@ declare function __OmitOptionsFixed_size(p0: externref): inline (i32, f64);
 @external("tw:js/global", "OmitOptionsFixed#set:size(f64)", "tw")
 declare function __OmitOptionsFixed_size2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "IInline.new()", "tw")
-declare function __IInline_new(): externref;
+@external("tw:js/global", "IInline.new(str)", "tw")
+declare function __IInline_new(p0: String): externref;
 
 @external("tw:js/global", "IInline#get:x()", "tw")
 declare function __IInline_x(p0: externref): String;
@@ -854,8 +854,8 @@ declare function __IInline_x(p0: externref): String;
 @external("tw:js/global", "IInline#set:x(str)", "tw")
 declare function __IInline_x2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "LateInline.new()", "tw")
-declare function __LateInline_new(): externref;
+@external("tw:js/global", "LateInline.new(str)", "tw")
+declare function __LateInline_new(p0: String): externref;
 
 @external("tw:js/global", "LateInline#get:x()", "tw")
 declare function __LateInline_x(p0: externref): String;
@@ -863,8 +863,8 @@ declare function __LateInline_x(p0: externref): String;
 @external("tw:js/global", "LateInline#set:x(str)", "tw")
 declare function __LateInline_x2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "BoxP.new<{T}>()", "tw")
-declare function __BoxP_new<T>(): externref;
+@external("tw:js/global", "BoxP.new<{T}>(T)", "tw")
+declare function __BoxP_new<T>(p0: T): externref;
 
 @external("tw:js/global", "BoxP#get:v<{T}>()", "tw")
 declare function __BoxP_v<T>(p0: externref): T;
@@ -872,8 +872,8 @@ declare function __BoxP_v<T>(p0: externref): T;
 @external("tw:js/global", "BoxP#set:v<{T}>(T)", "tw")
 declare function __BoxP_v2<T>(p0: externref, p1: T): void;
 
-@external("tw:js/global", "BoxQ.new<{T}>()", "tw")
-declare function __BoxQ_new<T>(): externref;
+@external("tw:js/global", "BoxQ.new<{T}>(T)", "tw")
+declare function __BoxQ_new<T>(p0: T): externref;
 
 @external("tw:js/global", "BoxQ#get:w<{T}>()", "tw")
 declare function __BoxQ_w<T>(p0: externref): T;
@@ -881,8 +881,8 @@ declare function __BoxQ_w<T>(p0: externref): T;
 @external("tw:js/global", "BoxQ#set:w<{T}>(T)", "tw")
 declare function __BoxQ_w2<T>(p0: externref, p1: T): void;
 
-@external("tw:js/global", "BoxQ2.new()", "tw")
-declare function __BoxQ2_new(): externref;
+@external("tw:js/global", "BoxQ2.new(str)", "tw")
+declare function __BoxQ2_new(p0: String): externref;
 
 @external("tw:js/global", "BoxQ2#get:w()", "tw")
 declare function __BoxQ2_w(p0: externref): String;

@@ -23,6 +23,26 @@ export enum Tail {
   Z = 2,
 }
 
+export sealed class Day {
+  case DayDay
+  case DayOther(value: externref)
+}
+
+export sealed class Hour {
+  case HourHour
+  case HourOther(value: externref)
+}
+
+export enum Week {
+  Week = 1,
+  Month = 2,
+}
+
+export enum Year {
+  Year = 1,
+  Decade = 10,
+}
+
 export extension class Blob on externref {
 }
 
@@ -85,6 +105,84 @@ export extension class Body on externref {
   }
 }
 
+/**
+ * A generic alias as its own argument spells one way where the union is
+ * read and another where its name is: they are one type, `ReqOrStr`.
+ */
+export extension class Incoming<H> on externref {
+}
+
+export extension class Init on externref {
+}
+
+export sealed class IncomingOrInit {
+  case IncomingOrInitIncoming(value: Incoming<externref>)
+  case IncomingOrInitInit(value: Init)
+}
+
+/** The box `Incoming<Any>|Init`: the JS value, which `unbox` converts. */
+@spelling("Any")
+export extension class IncomingOrInitBox on externref {
+  unbox(): IncomingOrInit {
+    let (r0, r1) = __tw_unbox_IncomingOrInitBox((this as externref));
+    return (__IncomingOrInit_decode(r0, r1) as IncomingOrInit);
+  }
+}
+
+export sealed class IncomingOrInit2 {
+  case IncomingOrInit2Incoming(value: Incoming<IncomingOrInitBox>)
+  case IncomingOrInit2Init(value: Init)
+}
+
+/** The box `Incoming<Incoming<Any>|Init>|Init`: the JS value, which `unbox` converts. */
+@spelling("Any")
+export extension class IncomingOrInit2Box on externref {
+  unbox(): IncomingOrInit2 {
+    let (r0, r1) = __tw_unbox_IncomingOrInit2Box((this as externref));
+    return (__IncomingOrInit2_decode(r0, r1) as IncomingOrInit2);
+  }
+}
+
+export sealed class ReqOrStr {
+  case ReqOrStrReq(value: Req<IncomingOrInitBox, IncomingOrInit2Box>)
+  case ReqOrStrStr(value: String)
+}
+
+export extension class Req<H = externref, P> on externref {
+  new(input: ReqOrStr) : super(__Req_new2<H, P>(input));
+}
+
+/**
+ * A union over a class's type parameters is one type over them.
+ */
+export extension class Step<T> on externref {
+  value: T {
+    get {
+      return __Step_value<T>((this as externref));
+    }
+  }
+}
+
+export extension class Done<R> on externref {
+  value: R {
+    get {
+      return __Done_value<R>((this as externref));
+    }
+  }
+}
+
+export sealed class StepOrDone {
+  case StepOrDoneStep(value: Step<externref>)
+  case StepOrDoneDone(value: Done<externref>)
+}
+
+export extension class Stepper<T, R> on externref {
+  next(): StepOrDone {
+    let (r0, r1) = __Stepper_next((this as externref));
+    return (__StepOrDone_decode(r0, r1) as StepOrDone);
+  }
+}
+
 export sealed class SourceOrStr {
   case SourceOrStrSource(value: Source)
   case SourceOrStrStr(value: String)
@@ -101,6 +199,11 @@ export enum AOrBOrC {
   A = 1,
   B = 2,
   C = 3,
+}
+
+export sealed class MinuteOrStr {
+  case MinuteOrStrMinute
+  case MinuteOrStrOther(value: externref)
 }
 
 @external("tw:js/global", "Cell#get:value<{T}>()", "tw")
@@ -127,6 +230,24 @@ declare function __tw_unbox_TupleStrStrOrBlob(p0: externref): inline (String, i3
 @external("tw:js/global", "Body#pair()", "tw")
 declare function __Body_pair(p0: externref): Cell<TupleStrStrOrBlob>;
 
+@external("tw:unbox", "Incoming<Any>|Init", "tw")
+declare function __tw_unbox_IncomingOrInitBox(p0: externref): inline (i32, externref | null);
+
+@external("tw:unbox", "Incoming<Incoming<Any>|Init>|Init", "tw")
+declare function __tw_unbox_IncomingOrInit2Box(p0: externref): inline (i32, externref | null);
+
+@external("tw:js/global", "Req.new<{H},{P}>(Req<Incoming<Any>|Init,Incoming<Props>|Init>|str)", "tw")
+declare function __Req_new<H, P>(p0: i32, p1: externref | null): externref;
+
+@external("tw:js/global", "Step#get:value<{T}>()", "tw")
+declare function __Step_value<T>(p0: externref): T;
+
+@external("tw:js/global", "Done#get:value<{R}>()", "tw")
+declare function __Done_value<R>(p0: externref): R;
+
+@external("tw:js/global", "Stepper#next()", "tw")
+declare function __Stepper_next(p0: externref): inline (i32, externref | null);
+
 @external("tw:js/global", "write(str|Blob)", "tw")
 declare function __write(p0: i32, p1: externref | null): void;
 
@@ -151,6 +272,12 @@ declare function __both(): AOrBOrYOrZ;
 @external("tw:js/global", "more()", "tw")
 declare function __more(): AOrBOrC;
 
+@external("tw:js/global", "unit()", "tw")
+declare function __unit(): inline (i32, externref | null);
+
+@external("tw:js/global", "span(\"day\"|Str,Hour,Week,Year)", "tw")
+declare function __span(p0: i32, p1: externref | null, p2: i32, p3: externref | null, p4: Week, p5: Year): inline (i32, externref | null);
+
 export function __StrOrBlob_decode(arm: i32, s0: externref | null): StrOrBlob | null {
   if (arm == 1) { return new StrOrBlobStr(String.fromHandle(s0 as externref)); }
   if (arm == 2) { return new StrOrBlobBlob((s0 as Blob)); }
@@ -162,6 +289,36 @@ export function __StrOrBlob_array_in(a: array<var (i32, externref | null) | null
     let t = e as (i32, externref | null);
     return __StrOrBlob_decode(t[0], t[1]) as StrOrBlob;
   });
+}
+
+export function __IncomingOrInit_decode(arm: i32, s0: externref | null): IncomingOrInit | null {
+  if (arm == 1) { return new IncomingOrInitIncoming((s0 as Incoming<externref>)); }
+  if (arm == 2) { return new IncomingOrInitInit((s0 as Init)); }
+  return null;
+}
+
+export function __IncomingOrInit2_decode(arm: i32, s0: externref | null): IncomingOrInit2 | null {
+  if (arm == 1) { return new IncomingOrInit2Incoming((s0 as Incoming<IncomingOrInitBox>)); }
+  if (arm == 2) { return new IncomingOrInit2Init((s0 as Init)); }
+  return null;
+}
+
+export function __ReqOrStr_encode(v: ReqOrStr | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is ReqOrStrReq) { return (1, ((v as ReqOrStrReq).value as externref)); }
+  if (v is ReqOrStrStr) { return (2, (v as ReqOrStrStr).value.handle); }
+  return (0, null);
+}
+
+export function __Req_new2<H, P>(input: ReqOrStr): externref {
+  let (t1, t2) = __ReqOrStr_encode(input);
+  return __Req_new<H, P>(t1, t2);
+}
+
+export function __StepOrDone_decode(arm: i32, s0: externref | null): StepOrDone | null {
+  if (arm == 1) { return new StepOrDoneStep((s0 as Step<externref>)); }
+  if (arm == 2) { return new StepOrDoneDone((s0 as Done<externref>)); }
+  return null;
 }
 
 export function __StrOrBlob_encode(v: StrOrBlob | null): inline (i32, externref | null) {
@@ -177,9 +334,33 @@ export function __Size_decode(arm: i32, s0: f64, s1: externref | null): Size | n
   return null;
 }
 
+export function __MinuteOrStr_decode(arm: i32, s0: externref | null): MinuteOrStr | null {
+  if (arm == 1) { return new MinuteOrStrMinute(); }
+  return new MinuteOrStrOther((s0 as externref));
+}
+
+export function __Day_encode(v: Day | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is DayDay) { return (1, null); }
+  if (v is DayOther) { return (-1, ((v as DayOther).value as externref)); }
+  return (0, null);
+}
+
+export function __Hour_encode(v: Hour | null): inline (i32, externref | null) {
+  if (v == null) { return (0, null); }
+  if (v is HourHour) { return (1, null); }
+  if (v is HourOther) { return (-1, ((v as HourOther).value as externref)); }
+  return (0, null);
+}
+
+export function __Day_decode(arm: i32, s0: externref | null): Day | null {
+  if (arm == 1) { return new DayDay(); }
+  return new DayOther((s0 as externref));
+}
+
 export function write(chunk: StrOrBlob): void {
-  let (t1, t2) = __StrOrBlob_encode(chunk);
-  __write(t1, t2);
+  let (t3, t4) = __StrOrBlob_encode(chunk);
+  __write(t3, t4);
 }
 
 export function size(): Size {
@@ -213,4 +394,20 @@ export function both(): AOrBOrYOrZ {
 
 export function more(): AOrBOrC {
   return __more();
+}
+
+/**
+ * One literal beside any other string is named with it, `MinuteOrStr`:
+ * a type's name is none of its arms'.
+ */
+export function unit(): MinuteOrStr {
+  let (r0, r1) = __unit();
+  return (__MinuteOrStr_decode(r0, r1) as MinuteOrStr);
+}
+
+export function span(d: Day, h: Hour, w: Week, y: Year): Day {
+  let (t5, t6) = __Day_encode(d);
+  let (t7, t8) = __Hour_encode(h);
+  let (r0, r1) = __span(t5, t6, t7, t8, w, y);
+  return (__Day_decode(r0, r1) as Day);
 }

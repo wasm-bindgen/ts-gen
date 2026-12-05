@@ -2,18 +2,12 @@
 // Compile with `zena build -t js` and link against the tw bridge.
 
 import { Option, Some, None, none, some } from 'zena:core';
-import { Date, ErrArm, ErrException, Intl_NumberFormatOptionsCompactDisplay, IteratorObject, Map, RegExp, Symbol, Uint8Array, __tw_await } from "./std.zena";
+import { Date, ErrArm, ErrException, IteratorObject, Map, RegExp, Symbol, Uint8Array, __tw_await } from "./std.zena";
 import { Future } from 'zena:async';
 
 export sealed class Intl_LocalesArgument {
   case Intl_LocalesArgumentStr(value: String)
   case Intl_LocalesArgumentStrArray(value: FixedArray<String>)
-}
-
-export sealed class KKind {
-  case KKindStr(value: String)
-  case KKindF64(value: f64)
-  case KKindSymbol(value: Symbol)
 }
 
 export extension class Entry on externref {
@@ -52,7 +46,7 @@ export extension class Error2 on externref {
       return __Error_code((this as externref));
     }
   }
-  new() : super(__Error_new());
+  new(code: f64) : super(__Error_new(code));
 }
 
 export extension class FormatSettings on externref {
@@ -63,8 +57,8 @@ export extension class FormatSettings on externref {
     }
   }
   setLocales(value: Intl_LocalesArgument): void {
-    let (t1, t2, t3) = __Intl_LocalesArgument_encode(value);
-    __FormatSettings_locales2((this as externref), t1, t2, t3);
+    let (t7, t8, t9) = __Intl_LocalesArgument_encode(value);
+    __FormatSettings_locales2((this as externref), t7, t8, t9);
   }
   setLocales(value: String): void {
     __FormatSettings_locales3((this as externref), value);
@@ -78,8 +72,8 @@ export extension class FormatSettings on externref {
       return __Intl_LocalesArgument_decode(r0, r1, r2);
     }
     set(value) {
-      let (t7, t8, t9) = __Intl_LocalesArgument_encode(value);
-      __FormatSettings_nullable2((this as externref), t7, t8, t9);
+      let (t13, t14, t15) = __Intl_LocalesArgument_encode(value);
+      __FormatSettings_nullable2((this as externref), t13, t14, t15);
     }
   }
   setNullable(value: String | null): void {
@@ -95,8 +89,8 @@ export extension class FormatSettings on externref {
     }
   }
   setRequired(value: Intl_LocalesArgument): void {
-    let (t4, t5, t6) = __Intl_LocalesArgument_encode(value);
-    __FormatSettings_required2((this as externref), t4, t5, t6);
+    let (t10, t11, t12) = __Intl_LocalesArgument_encode(value);
+    __FormatSettings_required2((this as externref), t10, t11, t12);
   }
   setRequired(value: String): void {
     __FormatSettings_required3((this as externref), value);
@@ -104,7 +98,7 @@ export extension class FormatSettings on externref {
   setRequired(value: FixedArray<String>): void {
     __FormatSettings_required4((this as externref), __str_array_out(value));
   }
-  new() : super(__FormatSettings_new());
+  new(required: Intl_LocalesArgument | null, nullable: Intl_LocalesArgument | null) : super(__FormatSettings_new2(required, nullable));
 }
 
 export extension class Store<Env = void> on externref {
@@ -120,6 +114,17 @@ export extension class FormDataIterator<T> extends IteratorObject<T> {
 }
 
 export extension class WeakRef<T> on externref {
+}
+
+export enum LongOrShort {
+  Long = 1,
+  Short = 2,
+}
+
+export sealed class StrOrF64OrSymbol {
+  case StrOrF64OrSymbolStr(value: String)
+  case StrOrF64OrSymbolF64(value: f64)
+  case StrOrF64OrSymbolSymbol(value: Symbol)
 }
 
 @external("tw:js/global", "Entry.new()", "tw")
@@ -140,19 +145,19 @@ declare function __Entry_pattern(p0: externref): RegExp | null;
 @external("tw:js/global", "Entry#get:other()", "tw")
 declare function __Entry_other(p0: externref): WeakRef<Entry>;
 
-@external("tw:js/global", "Error.new()", "tw")
-declare function __Error_new(): externref;
+@external("tw:js/global", "Error.new(f64)", "tw")
+declare function __Error_new(p0: f64): externref;
 
 @external("tw:js/global", "Error#get:code()", "tw")
 declare function __Error_code(p0: externref): f64;
 
-@external("tw:js/global", "FormatSettings.new()", "tw")
-declare function __FormatSettings_new(): externref;
+@external("tw:js/global", "FormatSettings.new((str|arr<str>)?,(str|arr<str>)?)", "tw")
+declare function __FormatSettings_new(p0: i32, p1: externref | null, p2: array<var externref | null> | null, p3: i32, p4: externref | null, p5: array<var externref | null> | null): externref;
 
 @external("tw:js/global", "FormatSettings#get:locales()", "tw")
 declare function __FormatSettings_locales(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "FormatSettings#set:locales(Intl.LocalesArgument)", "tw")
+@external("tw:js/global", "FormatSettings#set:locales(str|arr<str>)", "tw")
 declare function __FormatSettings_locales2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
 @external("tw:js/global", "FormatSettings#set:locales(str)", "tw")
@@ -164,7 +169,7 @@ declare function __FormatSettings_locales4(p0: externref, p1: array<var externre
 @external("tw:js/global", "FormatSettings#get:required()", "tw")
 declare function __FormatSettings_required(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "FormatSettings#set:required(Intl.LocalesArgument)", "tw")
+@external("tw:js/global", "FormatSettings#set:required(str|arr<str>)", "tw")
 declare function __FormatSettings_required2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
 @external("tw:js/global", "FormatSettings#set:required(str)", "tw")
@@ -176,7 +181,7 @@ declare function __FormatSettings_required4(p0: externref, p1: array<var externr
 @external("tw:js/global", "FormatSettings#get:nullable()", "tw")
 declare function __FormatSettings_nullable(p0: externref): inline (i32, externref | null, array<var externref | null> | null);
 
-@external("tw:js/global", "FormatSettings#set:nullable(Intl.LocalesArgument!)", "tw")
+@external("tw:js/global", "FormatSettings#set:nullable((str|arr<str>)!)", "tw")
 declare function __FormatSettings_nullable2(p0: externref, p1: i32, p2: externref | null, p3: array<var externref | null> | null): void;
 
 @external("tw:js/global", "FormatSettings#set:nullable(str!)", "tw")
@@ -194,8 +199,8 @@ declare function __FormDataIterator_iterator<T>(p0: externref): FormDataIterator
 @external("tw:js/global", "fail(str)", "tw, throws:err")
 declare function __fail(p0: String): Error2;
 
-@external("tw:js/global", "display(Intl.NumberFormatOptionsCompactDisplay)", "tw, throws:err")
-declare function __display(p0: Intl_NumberFormatOptionsCompactDisplay): void;
+@external("tw:js/global", "display(\"long\"|\"short\")", "tw, throws:err")
+declare function __display(p0: LongOrShort): void;
 
 @external("tw:js/global", "store(Store<unit>)", "tw")
 declare function __store(p0: Store<void>): externref;
@@ -203,26 +208,11 @@ declare function __store(p0: Store<void>): externref;
 @external("tw:js/global", "describe(Symbol)", "tw, throws:err")
 declare function __describe(p0: Symbol): String;
 
-@external("tw:js/global", "keyOf(KKind)", "tw, throws:err")
+@external("tw:js/global", "keyOf(str|f64|Symbol)", "tw, throws:err")
 declare function __keyOf(p0: i32, p1: externref | null, p2: f64): void;
 
 @external("tw:js/global", "get:tag()", "tw")
 declare function __tag(): Symbol;
-
-export function __str_array_in(a: array<var externref | null>): FixedArray<String> {
-  let out = new FixedArray<String>(a.length, '');
-  for (var i = 0; i < a.length; i += 1) {
-    let e = a[i];
-    out[i] = String.fromHandle(e as externref);
-  }
-  return out;
-}
-
-export function __Intl_LocalesArgument_decode(arm: i32, s0: externref | null, s1: array<var externref | null> | null): Intl_LocalesArgument | null {
-  if (arm == 1) { return new Intl_LocalesArgumentStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new Intl_LocalesArgumentStrArray(__str_array_in(s1 as array<var externref | null>)); }
-  return null;
-}
 
 export function __str_array_out(a: FixedArray<String>): array<var externref | null> {
   let out = new FixedArray<externref | null>(a.length, null);
@@ -240,11 +230,32 @@ export function __Intl_LocalesArgument_encode(v: Intl_LocalesArgument | null): i
   return (0, null, null);
 }
 
-export function __KKind_encode(v: KKind | null): inline (i32, externref | null, f64) {
+export function __FormatSettings_new2(required: Intl_LocalesArgument | null, nullable: Intl_LocalesArgument | null): externref {
+  let (t1, t2, t3) = __Intl_LocalesArgument_encode(required);
+  let (t4, t5, t6) = __Intl_LocalesArgument_encode(nullable);
+  return __FormatSettings_new(t1, t2, t3, t4, t5, t6);
+}
+
+export function __str_array_in(a: array<var externref | null>): FixedArray<String> {
+  let out = new FixedArray<String>(a.length, '');
+  for (var i = 0; i < a.length; i += 1) {
+    let e = a[i];
+    out[i] = String.fromHandle(e as externref);
+  }
+  return out;
+}
+
+export function __Intl_LocalesArgument_decode(arm: i32, s0: externref | null, s1: array<var externref | null> | null): Intl_LocalesArgument | null {
+  if (arm == 1) { return new Intl_LocalesArgumentStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new Intl_LocalesArgumentStrArray(__str_array_in(s1 as array<var externref | null>)); }
+  return null;
+}
+
+export function __StrOrF64OrSymbol_encode(v: StrOrF64OrSymbol | null): inline (i32, externref | null, f64) {
   if (v == null) { return (0, null, 0.0); }
-  if (v is KKindStr) { return (1, (v as KKindStr).value.handle, 0.0); }
-  if (v is KKindF64) { return (2, null, (v as KKindF64).value); }
-  if (v is KKindSymbol) { return (3, ((v as KKindSymbol).value as externref), 0.0); }
+  if (v is StrOrF64OrSymbolStr) { return (1, (v as StrOrF64OrSymbolStr).value.handle, 0.0); }
+  if (v is StrOrF64OrSymbolF64) { return (2, null, (v as StrOrF64OrSymbolF64).value); }
+  if (v is StrOrF64OrSymbolSymbol) { return (3, ((v as StrOrF64OrSymbolSymbol).value as externref), 0.0); }
   return (0, null, 0.0);
 }
 
@@ -252,7 +263,7 @@ export function fail(reason: String): Error2 {
   return __fail(reason);
 }
 
-export function display(style: Intl_NumberFormatOptionsCompactDisplay): void {
+export function display(style: LongOrShort): void {
   __display(style);
 }
 
@@ -265,9 +276,9 @@ export function describe(s: Symbol): String {
   return __describe(s);
 }
 
-export function keyOf(k: KKind): void {
-  let (t10, t11, t12) = __KKind_encode(k);
-  __keyOf(t10, t11, t12);
+export function keyOf(k: StrOrF64OrSymbol): void {
+  let (t16, t17, t18) = __StrOrF64OrSymbol_encode(k);
+  __keyOf(t16, t17, t18);
 }
 
 export function tag(): Symbol {

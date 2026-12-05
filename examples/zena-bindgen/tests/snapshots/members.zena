@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -401,7 +401,7 @@ export extension class Options on externref {
       __Options_signal2((this as externref), value);
     }
   }
-  new() : super(__Options_new());
+  new(name: String) : super(__Options_new(name));
 }
 
 export extension class Bag on externref {
@@ -520,8 +520,8 @@ declare function __Counter_reset(p0: externref): void;
 @external("tw:js/global", "Counter#done()", "tw")
 declare function __Counter_done(p0: externref): externref;
 
-@external("tw:js/global", "Options.new()", "tw")
-declare function __Options_new(): externref;
+@external("tw:js/global", "Options.new(str)", "tw")
+declare function __Options_new(p0: String): externref;
 
 @external("tw:js/global", "Options#get:name()", "tw")
 declare function __Options_name(p0: externref): String;

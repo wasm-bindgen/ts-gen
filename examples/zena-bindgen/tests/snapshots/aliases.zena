@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -300,14 +300,15 @@ export sealed class Value {
   case ValueF64(value: f64)
 }
 
-export sealed class FieldsKind {
-  case FieldsKindStr(value: String)
-  case FieldsKindBool(value: boolean)
+export sealed class PointErr {
+  case PointErrTypeError(value: externref)
+  case PointErrError(value: externref)
+  case PointErrPoint(value: externref)
 }
 
-export enum FlagMode {
-  On = 1,
-  Off = 2,
+export sealed class Lonely {
+  case LonelyPoint(value: Point)
+  case LonelyStr(value: String)
 }
 
 export extension class Point on externref {
@@ -330,11 +331,16 @@ export extension class Box<T> on externref {
       __Box_value2<T>((this as externref), value);
     }
   }
-  new() : super(__Box_new<T>());
+  new(value: T) : super(__Box_new<T>(value));
+}
+
+export enum OnOrOff {
+  On = 1,
+  Off = 2,
 }
 
 export extension class Flag on externref {
-  mode: FlagMode {
+  mode: OnOrOff {
     get {
       return __Flag_mode((this as externref));
     }
@@ -342,7 +348,7 @@ export extension class Flag on externref {
       __Flag_mode2((this as externref), value);
     }
   }
-  new() : super(__Flag_new());
+  new(mode: OnOrOff) : super(__Flag_new(mode));
 }
 
 export extension class Corner2 on externref {
@@ -351,7 +357,7 @@ export extension class Corner2 on externref {
       return __Corner2_origin((this as externref));
     }
   }
-  new() : super(__Corner2_new());
+  new(origin: Point) : super(__Corner2_new(origin));
 }
 
 @spelling("\"shapes\".Square")
@@ -364,7 +370,7 @@ export extension class Square on externref {
       __Square_side2((this as externref), value);
     }
   }
-  new() : super(__Square_new());
+  new(side: f64) : super(__Square_new(side));
 }
 
 export extension class Record<V> on externref {
@@ -395,13 +401,32 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-/** The box `FieldsKind`: the JS value, which `unbox` converts. */
+export sealed class StrOrBool {
+  case StrOrBoolStr(value: String)
+  case StrOrBoolBool(value: boolean)
+}
+
+/** The box `str|bool`: the JS value, which `unbox` converts. */
 @spelling("Any")
-export extension class FieldsKindBox on externref {
-  unbox(): FieldsKind {
-    let (r0, r1, r2) = __tw_unbox_FieldsKindBox((this as externref));
-    return (__FieldsKind_decode(r0, r1, r2) as FieldsKind);
+export extension class StrOrBoolBox on externref {
+  unbox(): StrOrBool {
+    let (r0, r1, r2) = __tw_unbox_StrOrBoolBox((this as externref));
+    return (__StrOrBool_decode(r0, r1, r2) as StrOrBool);
   }
+}
+
+/** The arms of `PointErr`, as its tag carries them. */
+export enum PointErrArm {
+  TypeError = 1,
+  Error = -1,
+  Point = 2,
+}
+
+/** `PointErr` thrown: its arm and message. The bridge throws and catches it as the tag `("tw:tag", "PointErr")`. */
+@external("tw:tag", "PointErr", "tw")
+export class PointErrException extends Error {
+  arm: PointErrArm;
+  new(arm: PointErrArm, message: String) : arm = arm, super(message) {}
 }
 
 @external("tw:js/global", "Point#get:x()", "tw")
@@ -410,8 +435,8 @@ declare function __Point_x(p0: externref): f64;
 @external("tw:js/global", "Point#set:x(f64)", "tw")
 declare function __Point_x2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Box.new<{T}>()", "tw")
-declare function __Box_new<T>(): externref;
+@external("tw:js/global", "Box.new<{T}>(T)", "tw")
+declare function __Box_new<T>(p0: T): externref;
 
 @external("tw:js/global", "Box#get:value<{T}>()", "tw")
 declare function __Box_value<T>(p0: externref): T;
@@ -419,23 +444,23 @@ declare function __Box_value<T>(p0: externref): T;
 @external("tw:js/global", "Box#set:value<{T}>(T)", "tw")
 declare function __Box_value2<T>(p0: externref, p1: T): void;
 
-@external("tw:js/global", "Flag.new()", "tw")
-declare function __Flag_new(): externref;
+@external("tw:js/global", "Flag.new(\"on\"|\"off\")", "tw")
+declare function __Flag_new(p0: OnOrOff): externref;
 
 @external("tw:js/global", "Flag#get:mode()", "tw")
-declare function __Flag_mode(p0: externref): FlagMode;
+declare function __Flag_mode(p0: externref): OnOrOff;
 
-@external("tw:js/global", "Flag#set:mode(FlagMode)", "tw")
-declare function __Flag_mode2(p0: externref, p1: FlagMode): void;
+@external("tw:js/global", "Flag#set:mode(\"on\"|\"off\")", "tw")
+declare function __Flag_mode2(p0: externref, p1: OnOrOff): void;
 
-@external("tw:js/global", "Corner2.new()", "tw")
-declare function __Corner2_new(): externref;
+@external("tw:js/global", "Corner2.new(Point)", "tw")
+declare function __Corner2_new(p0: Point): externref;
 
 @external("tw:js/global", "Corner2#get:origin()", "tw")
 declare function __Corner2_origin(p0: externref): Point;
 
-@external("shapes", "Square.new()", "tw")
-declare function __Square_new(): externref;
+@external("shapes", "Square.new(f64)", "tw")
+declare function __Square_new(p0: f64): externref;
 
 @external("shapes", "Square#get:side()", "tw")
 declare function __Square_side(p0: externref): f64;
@@ -470,7 +495,7 @@ declare function __Geo_origin(): Point;
 @external("tw:js/global", "on(fn(str))", "tw, throws:err")
 declare function __on_(p0: anyref): void;
 
-@external("tw:js/global", "put(Value)", "tw, throws:err")
+@external("tw:js/global", "put(str|f64)", "tw, throws:err")
 declare function __put(p0: i32, p1: externref | null, p2: f64): array<var (i32, externref | null, f64) | null>;
 
 @external("tw:js/global", "read()", "tw, throws:err")
@@ -479,11 +504,14 @@ declare function __read(): ArrayBuffer;
 @external("tw:js/global", "view()", "tw, throws:err")
 declare function __view(): ArrayBufferView;
 
-@external("tw:unbox", "FieldsKind", "tw")
-declare function __tw_unbox_FieldsKindBox(p0: externref): inline (i32, externref | null, i32);
+@external("tw:unbox", "str|bool", "tw")
+declare function __tw_unbox_StrOrBoolBox(p0: externref): inline (i32, externref | null, i32);
 
 @external("tw:js/global", "fields()", "tw, throws:err")
-declare function __fields(): Record<FieldsKindBox>;
+declare function __fields(): Record<StrOrBoolBox>;
+
+@external("tw:js/global", "locate()", "tw, throws:PointErr")
+declare function __locate(): void;
 
 @external("tw:js/global", "get:corner()", "tw")
 declare function __corner(): Corner2;
@@ -538,9 +566,9 @@ export function __Value_array_in(a: array<var (i32, externref | null, f64) | nul
   });
 }
 
-export function __FieldsKind_decode(arm: i32, s0: externref | null, s1: i32): FieldsKind | null {
-  if (arm == 1) { return new FieldsKindStr(String.fromHandle(s0 as externref)); }
-  if (arm == 2) { return new FieldsKindBool(s1 != 0); }
+export function __StrOrBool_decode(arm: i32, s0: externref | null, s1: i32): StrOrBool | null {
+  if (arm == 1) { return new StrOrBoolStr(String.fromHandle(s0 as externref)); }
+  if (arm == 2) { return new StrOrBoolBool(s1 != 0); }
   return null;
 }
 
@@ -592,8 +620,17 @@ export function view(): ArrayBufferView {
   return __view();
 }
 
-export function fields(): Record<FieldsKindBox> {
+export function fields(): Record<StrOrBoolBox> {
   return __fields();
+}
+
+/**
+ * ## Errors
+ *
+ * * `Point`
+ */
+export function locate(): void {
+  __locate();
 }
 
 export function corner(): Corner2 {

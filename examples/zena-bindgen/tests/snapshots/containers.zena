@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -298,7 +298,7 @@ export extension class Outer_Inner_Leaf on externref {
       return __Leaf_id((this as externref));
     }
   }
-  new() : super(__Leaf_new());
+  new(id: String) : super(__Leaf_new(id));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -349,8 +349,8 @@ export extension class Any_ on externref {
 export extension class Uint8Array on externref {
 }
 
-@external("tw:js/global", "Outer.Inner.Leaf.new()", "tw")
-declare function __Leaf_new(): externref;
+@external("tw:js/global", "Outer.Inner.Leaf.new(str)", "tw")
+declare function __Leaf_new(p0: String): externref;
 
 @external("tw:js/global", "Outer.Inner.Leaf#get:id()", "tw")
 declare function __Leaf_id(p0: externref): String;

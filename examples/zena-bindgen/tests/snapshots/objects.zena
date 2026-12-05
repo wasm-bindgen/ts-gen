@@ -68,7 +68,7 @@ export extension class Upload on externref {
       return __Upload_retry((this as externref));
     }
   }
-  new() : super(__Upload_new());
+  new(headers: Record<String>, parts: FixedArray<UploadParts>, hooks: Object, extra: Object) : super(__Upload_new(headers, parts, hooks, extra));
 }
 
 export extension class Slot<T> on externref {
@@ -80,7 +80,7 @@ export extension class Slot<T> on externref {
       __Slot_inner2<T>((this as externref), value);
     }
   }
-  new() : super(__Slot_new<T>());
+  new(inner: SlotInner<T>) : super(__Slot_new<T>(inner));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -175,7 +175,7 @@ export extension class Outline on externref {
       __Outline_id2((this as externref), value);
     }
   }
-  new() : super(__Outline_new());
+  new(id: String) : super(__Outline_new(id));
 }
 
 export extension class Circle extends Outline {
@@ -187,7 +187,7 @@ export extension class Circle extends Outline {
       __Circle_radius2((this as externref), value);
     }
   }
-  new() : super.__wrap(__Circle_new());
+  new(id: String, radius: f64) : super.__wrap(__Circle_new(id, radius));
 }
 
 export extension class Label on externref {
@@ -199,7 +199,7 @@ export extension class Label on externref {
       __Label_text2((this as externref), value);
     }
   }
-  new() : super(__Label_new());
+  new(text: String) : super(__Label_new(text));
 }
 
 export extension class Board on externref {
@@ -244,7 +244,7 @@ export extension class ListingItem on externref {
       __ListingItem_id2((this as externref), value);
     }
   }
-  new() : super(__ListingItem_new());
+  new(id: String) : super(__ListingItem_new(id));
 }
 
 export extension class ShapeObject on externref {
@@ -256,7 +256,7 @@ export extension class ShapeObject on externref {
       __ShapeObject_radius2((this as externref), value);
     }
   }
-  new() : super(__ShapeObject_new());
+  new(radius: f64) : super(__ShapeObject_new(radius));
 }
 
 export extension class BorderColor on externref {
@@ -268,7 +268,7 @@ export extension class BorderColor on externref {
       __BorderColor_color2((this as externref), value);
     }
   }
-  new() : super(__BorderColor_new());
+  new(color: String) : super(__BorderColor_new(color));
 }
 
 export extension class BorderTop on externref {
@@ -288,7 +288,7 @@ export extension class BorderTop on externref {
       __BorderTop_top2((this as externref), value);
     }
   }
-  new() : super(__BorderTop_new());
+  new(top: f64, left: f64) : super(__BorderTop_new(top, left));
 }
 
 export extension class FilterOpMap on externref {
@@ -351,7 +351,7 @@ export extension class UploadRetry on externref {
   setDelay(value: f64): void {
     __UploadRetry_delay2((this as externref), value);
   }
-  new() : super(__UploadRetry_new());
+  new(count: f64) : super(__UploadRetry_new(count));
 }
 
 export extension class UploadParts on externref {
@@ -371,7 +371,7 @@ export extension class UploadParts on externref {
       __UploadParts_size2((this as externref), value);
     }
   }
-  new() : super(__UploadParts_new());
+  new(name: String, size: f64) : super(__UploadParts_new(name, size));
 }
 
 export extension class SlotInner<T> on externref {
@@ -391,7 +391,7 @@ export extension class SlotInner<T> on externref {
       __SlotInner_value2<T>((this as externref), value);
     }
   }
-  new() : super(__SlotInner_new<T>());
+  new(value: T) : super(__SlotInner_new<T>(value));
 }
 
 export extension class SearchRanking on externref {
@@ -464,8 +464,8 @@ export extension class Record<V> on externref {
 export extension class Object on externref {
 }
 
-@external("tw:js/global", "Upload.new()", "tw")
-declare function __Upload_new(): externref;
+@external("tw:js/global", "Upload.new(Record<Str>,arr<UploadParts>,Object,Object)", "tw")
+declare function __Upload_new(p0: Record<String>, p1: FixedArray<UploadParts>, p2: Object, p3: Object): externref;
 
 @external("tw:js/global", "Upload#get:retry()", "tw")
 declare function __Upload_retry(p0: externref): UploadRetry | null;
@@ -494,8 +494,8 @@ declare function __Upload_extra(p0: externref): Object;
 @external("tw:js/global", "Upload#set:extra(Object)", "tw")
 declare function __Upload_extra2(p0: externref, p1: Object): void;
 
-@external("tw:js/global", "Slot.new<{T}>()", "tw")
-declare function __Slot_new<T>(): externref;
+@external("tw:js/global", "Slot.new<{T}>(SlotInner<T>)", "tw")
+declare function __Slot_new<T>(p0: SlotInner<T>): externref;
 
 @external("tw:js/global", "Slot#get:inner<{T}>()", "tw")
 declare function __Slot_inner<T>(p0: externref): SlotInner<T>;
@@ -548,8 +548,8 @@ declare function __Headers2_x_custom_cost3(p0: externref, p1: Headers2XCustomCos
 @external("tw:js/global", "Headers2#set:\"x-custom-cost\"(str)", "tw")
 declare function __Headers2_x_custom_cost4(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Outline.new()", "tw")
-declare function __Outline_new(): externref;
+@external("tw:js/global", "Outline.new(str)", "tw")
+declare function __Outline_new(p0: String): externref;
 
 @external("tw:js/global", "Outline#get:id()", "tw")
 declare function __Outline_id(p0: externref): String;
@@ -557,8 +557,8 @@ declare function __Outline_id(p0: externref): String;
 @external("tw:js/global", "Outline#set:id(str)", "tw")
 declare function __Outline_id2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Circle.new()", "tw")
-declare function __Circle_new(): externref;
+@external("tw:js/global", "Circle.new(str,f64)", "tw")
+declare function __Circle_new(p0: String, p1: f64): externref;
 
 @external("tw:js/global", "Circle#get:radius()", "tw")
 declare function __Circle_radius(p0: externref): f64;
@@ -566,8 +566,8 @@ declare function __Circle_radius(p0: externref): f64;
 @external("tw:js/global", "Circle#set:radius(f64)", "tw")
 declare function __Circle_radius2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Label.new()", "tw")
-declare function __Label_new(): externref;
+@external("tw:js/global", "Label.new(str)", "tw")
+declare function __Label_new(p0: String): externref;
 
 @external("tw:js/global", "Label#get:text()", "tw")
 declare function __Label_text(p0: externref): String;
@@ -599,8 +599,8 @@ declare function __Board_put(p0: externref, p1: Circle): FixedArray<Circle>;
 @external("tw:js/global", "Board#put(Circle,Label)", "tw, throws:err")
 declare function __Board_put2(p0: externref, p1: Circle, p2: Label): FixedArray<Circle>;
 
-@external("tw:js/global", "ListingItem.new()", "tw")
-declare function __ListingItem_new(): externref;
+@external("tw:js/global", "ListingItem.new(str)", "tw")
+declare function __ListingItem_new(p0: String): externref;
 
 @external("tw:js/global", "ListingItem#get:id()", "tw")
 declare function __ListingItem_id(p0: externref): String;
@@ -608,8 +608,8 @@ declare function __ListingItem_id(p0: externref): String;
 @external("tw:js/global", "ListingItem#set:id(str)", "tw")
 declare function __ListingItem_id2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "ShapeObject.new()", "tw")
-declare function __ShapeObject_new(): externref;
+@external("tw:js/global", "ShapeObject.new(f64)", "tw")
+declare function __ShapeObject_new(p0: f64): externref;
 
 @external("tw:js/global", "ShapeObject#get:radius()", "tw")
 declare function __ShapeObject_radius(p0: externref): f64;
@@ -617,8 +617,8 @@ declare function __ShapeObject_radius(p0: externref): f64;
 @external("tw:js/global", "ShapeObject#set:radius(f64)", "tw")
 declare function __ShapeObject_radius2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "BorderColor.new()", "tw")
-declare function __BorderColor_new(): externref;
+@external("tw:js/global", "BorderColor.new(str)", "tw")
+declare function __BorderColor_new(p0: String): externref;
 
 @external("tw:js/global", "BorderColor#get:color()", "tw")
 declare function __BorderColor_color(p0: externref): String;
@@ -626,8 +626,8 @@ declare function __BorderColor_color(p0: externref): String;
 @external("tw:js/global", "BorderColor#set:color(str)", "tw")
 declare function __BorderColor_color2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "BorderTop.new()", "tw")
-declare function __BorderTop_new(): externref;
+@external("tw:js/global", "BorderTop.new(f64,f64)", "tw")
+declare function __BorderTop_new(p0: f64, p1: f64): externref;
 
 @external("tw:js/global", "BorderTop#get:top()", "tw")
 declare function __BorderTop_top(p0: externref): f64;
@@ -671,8 +671,8 @@ declare function __CollectionOpMap__nin(p0: externref): array<var externref | nu
 @external("tw:js/global", "CollectionOpMap#set:$nin(arr<str>)", "tw")
 declare function __CollectionOpMap__nin2(p0: externref, p1: array<var externref | null>): void;
 
-@external("tw:js/global", "UploadRetry.new()", "tw")
-declare function __UploadRetry_new(): externref;
+@external("tw:js/global", "UploadRetry.new(f64)", "tw")
+declare function __UploadRetry_new(p0: f64): externref;
 
 @external("tw:js/global", "UploadRetry#get:count()", "tw")
 declare function __UploadRetry_count(p0: externref): f64;
@@ -686,8 +686,8 @@ declare function __UploadRetry_delay(p0: externref): inline (i32, f64);
 @external("tw:js/global", "UploadRetry#set:delay(f64)", "tw")
 declare function __UploadRetry_delay2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "UploadParts.new()", "tw")
-declare function __UploadParts_new(): externref;
+@external("tw:js/global", "UploadParts.new(str,f64)", "tw")
+declare function __UploadParts_new(p0: String, p1: f64): externref;
 
 @external("tw:js/global", "UploadParts#get:name()", "tw")
 declare function __UploadParts_name(p0: externref): String;
@@ -701,8 +701,8 @@ declare function __UploadParts_size(p0: externref): f64;
 @external("tw:js/global", "UploadParts#set:size(f64)", "tw")
 declare function __UploadParts_size2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "SlotInner.new<{T}>()", "tw")
-declare function __SlotInner_new<T>(): externref;
+@external("tw:js/global", "SlotInner.new<{T}>(T)", "tw")
+declare function __SlotInner_new<T>(p0: T): externref;
 
 @external("tw:js/global", "SlotInner#get:value<{T}>()", "tw")
 declare function __SlotInner_value<T>(p0: externref): T;

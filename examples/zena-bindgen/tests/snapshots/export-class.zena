@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -306,7 +306,7 @@ export extension class DurableObjectState on externref {
       return __DurableObjectState_id((this as externref));
     }
   }
-  new() : super(__DurableObjectState_new());
+  new(id: String) : super(__DurableObjectState_new(id));
 }
 
 export sealed class ResponseOrFuture {
@@ -334,8 +334,8 @@ export extension class DurableObject on externref {
   }
 }
 
-@external("tw:js/global", "DurableObjectState.new()", "tw")
-declare function __DurableObjectState_new(): externref;
+@external("tw:js/global", "DurableObjectState.new(str)", "tw")
+declare function __DurableObjectState_new(p0: String): externref;
 
 @external("tw:js/global", "DurableObjectState#get:id()", "tw")
 declare function __DurableObjectState_id(p0: externref): String;

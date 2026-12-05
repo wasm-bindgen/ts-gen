@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -409,7 +409,7 @@ export extension class Point on externref {
       __Point_y2((this as externref), value);
     }
   }
-  new() : super(__Point_new());
+  new(x: f64, y: f64) : super(__Point_new(x, y));
 }
 
 export extension class GetOptions<Type> on externref {
@@ -513,7 +513,7 @@ export extension class StoreOptions on externref {
       __StoreOptions_onlyIf2((this as externref), value);
     }
   }
-  new() : super(__StoreOptions_new());
+  new(onlyIf: String) : super(__StoreOptions_new(onlyIf));
 }
 
 export extension class StoreWriteOptions on externref {
@@ -525,7 +525,7 @@ export extension class StoreWriteOptions on externref {
       __StoreWriteOptions_ttl2((this as externref), value);
     }
   }
-  new() : super(__StoreWriteOptions_new());
+  new(ttl: f64) : super(__StoreWriteOptions_new(ttl));
 }
 
 export extension class StoreGetReaderOptions on externref {
@@ -627,8 +627,8 @@ declare function __Node_signal(p0: externref): AbortSignal | null;
 @external("tw:js/global", "Node#set:signal(AbortSignal!)", "tw")
 declare function __Node_signal2(p0: externref, p1: AbortSignal | null): void;
 
-@external("tw:js/global", "Point.new()", "tw")
-declare function __Point_new(): externref;
+@external("tw:js/global", "Point.new(f64,f64)", "tw")
+declare function __Point_new(p0: f64, p1: f64): externref;
 
 @external("tw:js/global", "Point#get:x()", "tw")
 declare function __Point_x(p0: externref): f64;
@@ -711,8 +711,8 @@ declare function __StoreReader_size(p0: externref): inline (i32, f64);
 @external("tw:js/global", "StoreReader#set:size(f64)", "tw")
 declare function __StoreReader_size2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "StoreOptions.new()", "tw")
-declare function __StoreOptions_new(): externref;
+@external("tw:js/global", "StoreOptions.new(str)", "tw")
+declare function __StoreOptions_new(p0: String): externref;
 
 @external("tw:js/global", "StoreOptions#get:onlyIf()", "tw")
 declare function __StoreOptions_onlyIf(p0: externref): String;
@@ -720,8 +720,8 @@ declare function __StoreOptions_onlyIf(p0: externref): String;
 @external("tw:js/global", "StoreOptions#set:onlyIf(str)", "tw")
 declare function __StoreOptions_onlyIf2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "StoreWriteOptions.new()", "tw")
-declare function __StoreWriteOptions_new(): externref;
+@external("tw:js/global", "StoreWriteOptions.new(f64)", "tw")
+declare function __StoreWriteOptions_new(p0: f64): externref;
 
 @external("tw:js/global", "StoreWriteOptions#get:ttl()", "tw")
 declare function __StoreWriteOptions_ttl(p0: externref): f64;
