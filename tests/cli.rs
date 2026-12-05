@@ -424,11 +424,20 @@ mod generators {
             lines(&log)[4..],
             ["--mono", "--export", ".Win", ".f", "Other", "--fallible"]
         );
-        let e = error(&mut run(&["--export", "none.d.ts"]));
-        assert!(
-            e.contains("--export: the files named declare no global"),
-            "{e}"
+        // `--export=<value>` is the same value.
+        let joined = ["--export=b.d.ts", "--export=Other", "-E=none.d.ts"];
+        stdout(&run(&joined).output().unwrap());
+        assert_eq!(
+            lines(&log)[4..],
+            ["--export", ".Win", ".f", "--export", "Other"]
         );
+        for none in [&["--export", "none.d.ts"][..], &["--export=none.d.ts"]] {
+            let e = error(&mut run(none));
+            assert!(
+                e.contains("--export: the files named declare no global"),
+                "{e}"
+            );
+        }
     }
 
     /// What the lowering warns of is printed here, once, as `--ir` prints

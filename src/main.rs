@@ -305,6 +305,15 @@ impl Input {
     /// file replaced by the globals the file declares
     /// ([`input::file_globals`]).
     fn export_globals(&self, args: &[OsString], libs: &[Ir]) -> Result<Vec<OsString>> {
+        // `--export=a.d.ts` is `--export a.d.ts`: a file is several values.
+        let split = |arg: &OsString| {
+            let joined = arg.to_str().and_then(|a| a.split_once('='));
+            match joined.filter(|(flag, _)| ["--export", "-E"].contains(flag)) {
+                Some((flag, value)) => vec![flag.into(), value.into()],
+                None => vec![arg.clone()],
+            }
+        };
+        let args: Vec<OsString> = args.iter().flat_map(split).collect();
         let mut globals = None;
         let mut out = Vec::new();
         let mut args = args.iter().peekable();
