@@ -1355,14 +1355,20 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
         // The cartesian product axes of the fields it fills, or the name
         // of one no binding sets.
         let mut field_dims: Vec<Vec<FieldOption>> = Vec::new();
-        for (name, literal) in &constructor.fields {
+        for (name, fill) in &constructor.fields {
+            use super::from_ir::Fill;
             let field = fields.iter().find(|f| f.js_name == name);
-            let options: Vec<FieldOption> = match (field, literal) {
-                (Some(f), Some(literal)) => literal_option(f, literal).into_iter().collect(),
-                (Some(f), None) => {
-                    let options = f.setters.iter().filter_map(|s| value_option(f, s));
-                    options.collect()
+            let options: Vec<FieldOption> = match (field, fill) {
+                (Some(f), Fill::Literal(literal)) => {
+                    literal_option(f, literal).into_iter().collect()
                 }
+                // Only an argument that can be `null` has the setter's `null` arm.
+                (Some(f), Fill::Argument { null }) => (f.setters.iter())
+                    .filter(|s| {
+                        *null || !matches!(s.params[..], [ref p] if p.type_ref == TypeRef::Null)
+                    })
+                    .filter_map(|s| value_option(f, s))
+                    .collect(),
                 (None, _) => Vec::new(),
             };
             if options.is_empty() {

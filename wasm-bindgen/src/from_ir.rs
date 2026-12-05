@@ -729,10 +729,18 @@ impl IrDecls {
 pub struct ObjectNew {
     /// The branch it makes: `inline` of `new inline(…)`.
     pub name: Option<String>,
-    /// Each field it sets, in the order of its fill, with the literal it
-    /// writes there, or `None` for the argument it takes. A field whose
+    /// Each field it sets, in the order of its fill. A field whose
     /// argument can be `undefined` is left out, for a builder to set.
-    pub fields: Vec<(String, Option<ts_gen_model::ir::TypeRef>)>,
+    pub fields: Vec<(String, Fill)>,
+}
+
+/// What an object constructor writes to a field.
+pub enum Fill {
+    Literal(ts_gen_model::ir::TypeRef),
+    /// The argument it takes, and whether that can be `null`.
+    Argument {
+        null: bool,
+    },
 }
 
 fn object_new(m: &abi::Member) -> Option<ObjectNew> {
@@ -748,8 +756,15 @@ fn object_new(m: &abi::Member) -> Option<ObjectNew> {
         .iter()
         .filter(|(_, x)| !param(x).is_some_and(|p| undefinable(&p.ty)))
         .map(|(f, x)| match x {
-            abi::Expr::Lit(l) => Some((f.clone(), Some(ir_types::literal_type(l)))),
-            x => param(x).map(|_| (f.clone(), None)),
+            abi::Expr::Lit(l) => Some((f.clone(), Fill::Literal(ir_types::literal_type(l)))),
+            x => param(x).map(|p| {
+                (
+                    f.clone(),
+                    Fill::Argument {
+                        null: nullable(&p.ty),
+                    },
+                )
+            }),
         })
         .collect::<Option<_>>()?;
     Some(ObjectNew {
@@ -763,6 +778,16 @@ fn undefinable(t: &abi::Type) -> bool {
     match t {
         abi::Type::Nullable(_, false) => true,
         abi::Type::Nullable(t, true) => undefinable(t),
+        _ => false,
+    }
+}
+
+/// Whether a value of `t` can be `null`.
+fn nullable(t: &abi::Type) -> bool {
+    match t {
+        abi::Type::Nullable(_, true) | abi::Type::Lit(abi::Literal::Null) => true,
+        abi::Type::Nullable(t, false) => nullable(t),
+        abi::Type::Union(arms) => arms.iter().any(nullable),
         _ => false,
     }
 }

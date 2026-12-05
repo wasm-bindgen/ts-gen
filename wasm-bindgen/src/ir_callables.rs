@@ -934,6 +934,22 @@ mod tests {
     }
 
     #[test]
+    fn a_factory_passes_null_only_where_its_constructor_takes_it() {
+        // `new file(path: str)` and `new none()`, over one `set path()`.
+        let src = r#"
+            type Upload = { kind: "file"; path: string } | { kind: "none"; path?: null };
+            declare function upload(upload: Upload): void;
+        "#;
+        let code = bound(src);
+        assert!(
+            code.contains("pub fn new_file(path: &str) -> Upload"),
+            "{code}"
+        );
+        assert!(code.contains("pub fn new_none() -> Upload"), "{code}");
+        assert!(!code.contains("fn new_file_with_null"), "{code}");
+    }
+
+    #[test]
     fn a_union_over_a_type_parameter_reads_erased() {
         let src = r#"
             interface H<T> { next: H<T> | T; m(): T | string }
