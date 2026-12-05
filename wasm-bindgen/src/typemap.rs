@@ -2433,7 +2433,10 @@ pub fn to_syn_type(
             // Single source of truth for union LUB — handles literal
             // widening, named-type ancestor walking, and the JsValue
             // fallback diagnostic uniformly. See `subtyping::lub_union`.
-            if let Some(lub) = crate::subtyping::lub_union(u.members(), ctx, scope) {
+            // The literals of an alias the union names are its own.
+            let spliced = ctx.and_then(|c| c.spliced(u.members(), scope));
+            let members = spliced.as_deref().unwrap_or(u.members());
+            if let Some(lub) = crate::subtyping::lub_union(members, ctx, scope) {
                 return to_syn_type(&lub, pos, ctx, scope, from_module);
             }
             // Shapes have no runtime class to tell them apart, so the
@@ -3267,8 +3270,9 @@ fn with_generic_args(
     quote! { #base<#(#arg_tokens),*> }
 }
 
-/// Under mono, literals instantiating a family's literal-only parameter
-/// (`Stepped<"hour">`), as their enum, named for them as the IR names it.
+/// Under mono, a union of literals instantiating a declaration's
+/// parameter (`Boxed<"a" | "b">`), or one literal a family's literal-only
+/// parameter (`Stepped<"hour">`), as their enum.
 fn family_literal_arg(
     c: &CodegenContext<'_>,
     id: ts_gen_model::context::TypeId,
@@ -3283,7 +3287,8 @@ fn family_literal_arg(
         TypeKind::Interface(d) => &d.type_params,
         _ => return None,
     };
-    if !ir.family_param(id, &params.get(index)?.name) {
+    let union = matches!(arg, TypeRef::Union(_));
+    if !union && !ir.family_param(id, &params.get(index)?.name) {
         return None;
     }
     // The literals of an alias the argument names are its own.

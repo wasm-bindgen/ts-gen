@@ -950,6 +950,21 @@ mod tests {
     }
 
     #[test]
+    fn literals_instantiating_a_parameter_are_their_enum_or_string() {
+        let src = r#"
+            type M = "a" | "b";
+            interface B<T> { v: T }
+            interface X { f(b: B<"c" | "d">): void; h(b: B<M | "e">): void }
+        "#;
+        let mono = bound_mono(src);
+        for stated in ["b: &B<COrD>", "b: &B<AOrBOrE>"] {
+            assert!(mono.contains(stated), "{stated}\n{mono}");
+        }
+        let default = bound(src);
+        assert_eq!(default.matches("b: &B<JsString>").count(), 4, "{default}");
+    }
+
+    #[test]
     fn a_union_over_a_type_parameter_reads_erased() {
         let src = r#"
             interface H<T> { next: H<T> | T; m(): T | string }
