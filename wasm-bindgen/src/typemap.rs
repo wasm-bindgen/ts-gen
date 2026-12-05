@@ -1116,11 +1116,14 @@ impl<'a> CodegenContext<'a> {
         }
         ctx.resolve_collisions();
         // Each union alias's enum is named before any read enum claims a
-        // name, so naming doesn't depend on emission order. Namespace
-        // members included, as `collect_declaration` walks them.
+        // name, so naming doesn't depend on emission order. A namespace's
+        // members follow the declarations around it, whose names theirs
+        // are numbered after.
         let top = |&id: &TypeId| (id, true);
-        let mut pending: Vec<(TypeId, bool)> = module.types.iter().rev().map(top).collect();
-        while let Some((type_id, top)) = pending.pop() {
+        let mut pending: Vec<(TypeId, bool)> = module.types.iter().map(top).collect();
+        let mut at = 0;
+        while let Some(&(type_id, top)) = pending.get(at) {
+            at += 1;
             let decl = gctx.get_type(type_id);
             *ctx.naming_module.borrow_mut() = decl.module_context.clone();
             match &decl.kind {
@@ -1131,7 +1134,7 @@ impl<'a> CodegenContext<'a> {
                     }
                 }
                 TypeKind::Namespace(ns) => {
-                    pending.extend(ns.declarations.iter().rev().map(|&id| (id, false)))
+                    pending.extend(ns.declarations.iter().map(|&id| (id, false)))
                 }
                 _ => {}
             }

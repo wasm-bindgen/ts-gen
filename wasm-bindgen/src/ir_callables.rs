@@ -965,6 +965,22 @@ mod tests {
     }
 
     #[test]
+    fn a_namespaces_alias_is_numbered_after_the_roots() {
+        let src = r#"
+            declare namespace Shadow {
+                type Value = string | boolean;
+                function val(v: Value): Value;
+            }
+            type Value = string | number;
+            declare function val(v: Value): Value;
+        "#;
+        let code = bound_mono(src);
+        let root = code.find("pub enum ValueKind {").unwrap();
+        assert!(code[root..].contains("F64(f64),"), "{code}");
+        assert!(code.contains("pub enum ValueKind2 {"), "{code}");
+    }
+
+    #[test]
     fn a_union_over_a_redeclared_name_is_its_own_enum() {
         let src = r#"
             declare class Foo { a: number }
