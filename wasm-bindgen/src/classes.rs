@@ -1531,8 +1531,16 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
         }
 
         // The `_with_X[_and_Y]` suffixes of the branch's combos.
-        let group_params: Vec<Vec<ConcreteParam>> =
-            plans.iter().map(|p| p.value_params.clone()).collect();
+        let named = |p: &ComboPlan| {
+            let mut params = p.value_params.clone();
+            for (param, &scope) in params.iter_mut().zip(&p.value_scopes) {
+                if let Some(c) = config.cgctx {
+                    param.type_ref = super::ir_callables::nameable(c, scope, &param.type_ref);
+                }
+            }
+            params
+        };
+        let group_params: Vec<Vec<ConcreteParam>> = plans.iter().map(named).collect();
         let value_suffixes = crate::signatures::compute_suffixes(&group_params);
 
         for (plan, value_suffix) in plans.iter().zip(&value_suffixes) {

@@ -1474,6 +1474,35 @@ module "m" {
     }
 
     #[test]
+    fn a_factory_names_an_enum_another_shadows_by_its_name() {
+        let src = r#"ir 1;
+type Code = "a" | "b";
+namespace Inner {
+  type Code = "x" | "y";
+  class Other {}
+  interface Boxed {
+    @js(object = { one = one })
+    new(one: Other);
+    @js(object = { one = one })
+    new(one: Code);
+    get one(): Other | Code;
+    set one(value: Other);
+    set one(value: Code);
+  }
+}
+"#;
+        let out = rust(src, &super::GenerateOptions::default());
+        assert!(
+            out.contains("pubfnset_one_with_code(this:&Boxed,val:Code);"),
+            "{out}"
+        );
+        assert!(
+            out.contains("pubfnnew_with_code(one:Code)->Boxed{"),
+            "{out}"
+        );
+    }
+
+    #[test]
     fn unshared_views_split_on_target_feature_atomics() {
         let mut file: syn::File = syn::parse2(quote! {
             pub mod inner {

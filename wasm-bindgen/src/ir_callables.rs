@@ -801,7 +801,7 @@ fn expansions(
 
 /// `t` as a `_with_` suffix names it: a declaration the model names by its
 /// id by its own name.
-fn nameable(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef {
+pub(crate) fn nameable(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef {
     if let Some((core, n)) = t.split_empties() {
         return nameable(cgctx, scope, &core).with_empties(n);
     }
