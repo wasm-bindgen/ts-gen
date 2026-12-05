@@ -298,7 +298,7 @@ fn wrap(item: &mut ForeignItemFn) -> Option<Wrapper> {
     bind_into_targets(&mut item.sig);
     item.sig.generics = public_sig.generics.clone();
     item.sig.ident = extern_name.clone();
-    item.vis = syn::Visibility::Inherited;
+    let vis = std::mem::replace(&mut item.vis, syn::Visibility::Inherited);
     if !binding.has_js_name && !binding.constructor {
         let name = public_name.to_string();
         let js_name = match binding.setter {
@@ -378,7 +378,7 @@ fn wrap(item: &mut ForeignItemFn) -> Option<Wrapper> {
         item: quote! {
             #(#docs)*
             #(#cfgs)*
-            pub #public_sig { #body }
+            #vis #public_sig { #body }
         },
     })
 }
@@ -440,6 +440,19 @@ mod tests {
         assert!(out.contains("impl<T> Holder<T> {"));
         assert!(out.contains("pub fn new_with_null() -> Result<Holder<T>, JsValue> {"));
         assert!(!out.contains(MARKER));
+    }
+
+    #[test]
+    fn a_private_bindings_wrapper_is_private() {
+        let out = run("#[wasm_bindgen] extern \"C\" {
+                pub type Foo;
+                #[wasm_bindgen(method, setter, js_name = \"label\")]
+                fn set_label_with_null(this: &Foo, val: &__TsGenNull);
+            }");
+        assert!(
+            out.contains("\n    fn set_label_with_null(&self) {"),
+            "{out}"
+        );
     }
 
     #[test]
