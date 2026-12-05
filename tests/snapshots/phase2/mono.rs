@@ -21,8 +21,6 @@ extern "C" {
     pub fn write(this: &Writable, data: impl ::wasm_bindgen::JsStringLike)
         -> Result<bool, JsValue>;
 }
-#[allow(dead_code)]
-pub type WritableStream = Writable;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
@@ -31,55 +29,20 @@ pub enum Priority {
     Normal = 0i32,
     High = 1i32,
 }
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `StringOrNumber`",
-    label = "expected string or number"
-)]
-pub trait StringOrNumber: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl StringOrNumber for &str {}
-impl StringOrNumber for ::std::string::String {}
-impl StringOrNumber for &::std::string::String {}
-impl StringOrNumber for &::std::boxed::Box<str> {}
-impl StringOrNumber for &::std::borrow::Cow<'_, str> {}
-impl StringOrNumber for ::js_sys::JsString {}
-impl StringOrNumber for &::js_sys::JsString {}
-impl StringOrNumber for f64 {}
-impl StringOrNumber for StringOrNumberKind {}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StringOrNumberKind {
-    String(String),
-    F64(f64),
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn send(body: impl BodyInit) -> Result<(), JsValue>;
 }
-impl ::core::convert::From<&str> for StringOrNumberKind {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub async fn fetch(input: impl RequestInfo) -> Result<Response, JsValue>;
 }
-impl ::core::convert::From<::std::string::String> for StringOrNumberKind {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for StringOrNumberKind {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for StringOrNumberKind {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for StringOrNumberKind {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for StringOrNumberKind {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub fn fetch_promise(input: impl RequestInfo) -> Promise<Response>;
 }
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a `BodyInit`",
@@ -163,11 +126,6 @@ impl ::core::convert::From<&Blob> for BodyInitKind {
         Self::Blob(value.clone())
     }
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn send(body: impl BodyInit) -> Result<(), JsValue>;
-}
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a `RequestInfo`",
     label = "expected string or Request"
@@ -224,13 +182,55 @@ impl ::core::convert::From<&Request> for RequestInfoKind {
         Self::Request(value.clone())
     }
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub async fn fetch(input: impl RequestInfo) -> Result<Response, JsValue>;
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `StringOrNumber`",
+    label = "expected string or number"
+)]
+pub trait StringOrNumber: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl StringOrNumber for &str {}
+impl StringOrNumber for ::std::string::String {}
+impl StringOrNumber for &::std::string::String {}
+impl StringOrNumber for &::std::boxed::Box<str> {}
+impl StringOrNumber for &::std::borrow::Cow<'_, str> {}
+impl StringOrNumber for ::js_sys::JsString {}
+impl StringOrNumber for &::js_sys::JsString {}
+impl StringOrNumber for f64 {}
+impl StringOrNumber for StringOrNumberKind {}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StringOrNumberKind {
+    String(String),
+    F64(f64),
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub fn fetch_promise(input: impl RequestInfo) -> Promise<Response>;
+impl ::core::convert::From<&str> for StringOrNumberKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
 }
+impl ::core::convert::From<::std::string::String> for StringOrNumberKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for StringOrNumberKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for StringOrNumberKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StringOrNumberKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for StringOrNumberKind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[allow(dead_code)]
+pub type WritableStream = Writable;
