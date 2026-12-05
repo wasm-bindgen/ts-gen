@@ -6,14 +6,15 @@ the ts-gen IR and the `tw` bridge, Kotlin/Wasm and Zena.
 
 ## Overview
 
-`ts-gen` reads TypeScript `.d.ts` files. By default it runs a language
-generator on them: `ts-gen-wasm-bindgen`, which writes Rust source with
-`#[wasm_bindgen]` extern blocks ([Rust](#rust-wasm-bindgen)). It also writes
-the **ts-gen IR**, a language-neutral description of a JS API that any Wasm
-language can bind against, and the later stages built on it.
+`ts-gen` reads TypeScript `.d.ts` files and lowers them to the **ts-gen
+IR**, a language-neutral description of a JS API that any Wasm language can
+bind against. By default it runs a language generator on that IR:
+`ts-gen-wasm-bindgen`, which writes Rust source with `#[wasm_bindgen]`
+extern blocks ([Rust](#rust-wasm-bindgen)). It also writes the IR itself,
+and the later stages built on it.
 
 ```text
-.d.ts -ts-gen----------> Rust (#[wasm_bindgen])
+.d.ts -ts-gen-> IR -ts-gen-wasm-bindgen-> Rust (#[wasm_bindgen])
 .d.ts -ts-gen --ir-----> app.tw
 app.tw -ts-gen --json--> JSON -> Kotlin / Zena bindings -> app.wasm
 app.tw + app.wasm -ts-gen --bridge-> bridge.js + bridge.wasm
@@ -30,7 +31,7 @@ flag picks what a run emits:
 
 | emit | output | `--output` |
 |---|---|---|
-| `--lang <L>` (default, `wasm-bindgen`) | bindings, by running the generator `ts-gen-<L>` | passed to the generator |
+| `--lang <L>` (default, `wasm-bindgen`) | bindings, by running the generator `ts-gen-<L>` on the IR | passed to the generator |
 | `--ir` | the IR; a `.tw` input is validated and printed again | a file, or stdout |
 | `--json` | the IR lowered to JSON under `--profile` | a file, or stdout |
 | `--bridge <language.wasm>` | `bridge.js` and `bridge.wasm` under `--profile` | a directory |
@@ -39,12 +40,28 @@ flag picks what a run emits:
 --bridge worker.wasm -o out` needs no `.tw` in between. `ts-gen --help`
 describes every option.
 
-A language generator is its own binary. `ts-gen` passes it the input, the
-output, the `.d.ts` options it was given, and the arguments after `--`:
+A language generator is its own binary, and its input is the IR alone.
+`ts-gen` reads and lowers the `.d.ts`, prints what the lowering warns of as
+`--ir` does, and runs the generator with the arguments after `--`:
 
 ```sh
 ts-gen --input types.d.ts --output src/bindings.rs -- --fallible
+# ts-gen-wasm-bindgen --input <input.tw> --with <std.tw> --output src/bindings.rs --fallible
 ```
+
+The generator is run as `ts-gen-<L> --input <ir.tw> --with <lib.tw>...
+[--lib-name <name>] [--output <out>]` and those arguments:
+
+* `--input` is the IR, validated: the `.d.ts` input's in a temporary file,
+  or the `.tw` input itself.
+* `--with` names each lib IR the input resolves against: those given, or
+  else ts-gen's own `std`, the JS standard library, which a language binds
+  against unless told otherwise.
+* `--lib-name` is passed on, as the IR doesn't say which of its `module`
+  blocks is the input's own.
+* An `--export` value after `--` that names an input file is replaced by the
+  globals that file declares, each as a rooted path (`--export .Request
+  .fetch`). The IR is one root and has no record of the files.
 
 It finds `ts-gen-<L>` in this order:
 
@@ -75,9 +92,10 @@ ts-gen --input worker.d.ts --provides ExportedHandler.fetch --ir -o worker.tw
 ts-gen --input worker.tw --json --profile "all-host, results = single, throws = js" > worker.json
 ```
 
-`.d.ts` input takes the producer options: `--provides`, `--attr`,
-`--no-cancel`, `--bound`, `--with`, `--emit-lib`, `--root` and
-`--strict-nullable`. See `ts-gen --help` for each. `--attr` states an
+`.d.ts` input takes the producer options, for every output: `--lib-name`,
+`--annotate`, `--provides`, `--attr`, `--no-cancel`, `--bound`, `--with`,
+`--emit-lib`, `--root` and `--strict-nullable`. See `ts-gen --help` for
+each. `--attr` states an
 annotation at a JS path, as an `--annotate` side file would, and `once`
 marks a callback parameter called at most once:
 
@@ -143,7 +161,8 @@ and separate jobs run each toolchain. `BLESS=1` re-blesses snapshots.
   -> First Pass phase 1: collect all type names into TypeRegistry
   -> First Pass phase 2: populate full IR (resolve references, merge var+interface patterns)
   -> Assembly: group by ModuleContext, resolve inheritance chains, classify types
-  -> Code Generation: IR -> syn::File -> prettyplease -> .rs files
+  -> Lowering: the ts-gen IR, against the std lib IR
+  -> Code Generation (ts-gen-wasm-bindgen): IR -> syn::File -> prettyplease -> .rs files
 ```
 
 ### Installation
@@ -156,19 +175,21 @@ cargo install ts-gen
 
 `ts-gen` installs `ts-gen-wasm-bindgen` the first time it generates Rust.
 `cargo install ts-gen-wasm-bindgen` installs the generator alone, which
-takes the same flags without the `--`.
+takes an IR file and the flags that go after the `--`.
 
 #### Library
 
 ```sh
 cargo add ts-gen-wasm-bindgen --no-default-features
 cargo add ts-gen --no-default-features
+cargo add ts-gen-abi
 ```
 
-`ts-gen` holds the parser and `ts-gen-wasm-bindgen` the Rust generator. The
-`cli` feature of each (enabled by default) pulls in `clap`, and for `ts-gen`
-the bridge generator, for its binary. Disable it if you only need the
-library API.
+`ts-gen` holds the parser and the lowering, and `ts-gen-wasm-bindgen` the
+Rust generator, which reads the IR (`ts-gen-abi`) and depends on no parser.
+The `cli` feature of each (enabled by default) pulls in `clap`, and for
+`ts-gen` the bridge generator, for its binary. Disable it if you only need
+the library API.
 
 ### Usage
 
@@ -178,9 +199,9 @@ library API.
 ts-gen --input types.d.ts --output src/bindings.rs
 ```
 
-The generator's own flags go after `--`. `--lib-name`, `--annotate` and
-`--strict-nullable` shape how the `.d.ts` is read for every output, so they
-are `ts-gen`'s.
+The generator's own flags go after `--`. `--lib-name`, `--annotate`,
+`--attr` and `--strict-nullable` shape how the `.d.ts` is read and lowered
+for every output, so they are `ts-gen`'s.
 
 Process a directory of declaration files:
 
@@ -269,8 +290,10 @@ ts-gen --input types.d.ts --output src/bindings.rs --strict-nullable
 #### Library API
 
 ```rust
+use ts_gen::lower::{lower_with, Options};
 use ts_gen::parse_source;
-use ts_gen_wasm_bindgen::{generate, generate_with_options, GenerateOptions, PromiseReturns};
+use ts_gen_abi::surface::Root;
+use ts_gen_wasm_bindgen::{generate_from_ir, GenerateOptions, PromiseReturns};
 
 let source = r#"
   export declare class Greeter {
@@ -279,8 +302,18 @@ let source = r#"
   }
 "#;
 
+// `ts-gen` reads the `.d.ts` and lowers it to the IR, against the JS
+// standard library; `Options` holds what `--strict-nullable` and the
+// other producer flags set.
 let (module, gctx) = parse_source(source, Some("my-lib"))?;
-let rust_code = generate(&module, &gctx)?;
+let std = ts_gen_abi::text::parse(ts_gen_abi::STD_IR)?;
+let options = Options { with: vec![std], ..Default::default() };
+let ir = lower_with(&module, &gctx, &options).ir;
+
+// The generator reads the IR alone. `--export my-lib` is the root.
+let options = GenerateOptions::new().roots(vec![Root::Module("my-lib".into())]);
+let (rust_code, diagnostics) = generate_from_ir(ir, Some("my-lib"), |_| {}, &options)?;
+diagnostics.emit();
 println!("{rust_code}");
 ```
 
@@ -291,9 +324,7 @@ private):
 let options = GenerateOptions::new()
     .error_type("crate::Error")
     .experimental_generic_mono(true)
-    .promise_returns(PromiseReturns::Both)
-    .strict_nullable(false);
-let rust_code = generate_with_options(&module, &gctx, &options)?;
+    .promise_returns(PromiseReturns::Both);
 ```
 
 ### Supported TypeScript constructs
@@ -312,7 +343,7 @@ let rust_code = generate_with_options(&module, &gctx, &options)?;
 
 - **External generic type arguments** are not preserved unless the target is a
   recognized `js_sys` container; locally declared generic types keep theirs.
-- The parsed IR uses `Rc<str>` internally and is `!Send` / `!Sync`.
+- The parse model uses `Rc<str>` internally and is `!Send` / `!Sync`.
 
 ## License
 
