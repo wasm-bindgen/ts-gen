@@ -465,13 +465,16 @@ fn tokens_from_ir(
     externals(&mut model.gctx.external_map);
     let (module, gctx) = (&model.module, &model.gctx);
     let surface = surface::Surface::build(&model, &ir, options);
-    let mut ir = from_ir::IrDecls::new(ir, model.locations.clone());
+    let emitted = surface.emitted();
+    let mut locations = model.locations.clone();
+    locations.retain(|id, _| emitted.contains(id));
+    let mut ir = from_ir::IrDecls::new(ir, locations);
     let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
     if options.experimental_generic_mono {
         ir.monomorphize();
     }
     cgctx.ir = Some(ir);
-    cgctx.keyed = Some(keyed::Keyed::new(keyed, vec![std_ir()], surface.emitted()));
+    cgctx.keyed = Some(keyed::Keyed::new(keyed, vec![std_ir()], emitted));
     let cgctx = cgctx;
 
     let preamble = quote! {

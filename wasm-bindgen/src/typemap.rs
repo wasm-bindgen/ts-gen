@@ -2159,6 +2159,12 @@ impl<'a> CodegenContext<'a> {
             }
             ir::TypeKind::Function(_) | ir::TypeKind::Variable(_) => return,
         };
+        // A module `--external` maps is emitted by the crate it names.
+        let mapped = decl.module_context.specifier();
+        let mapped = mapped.is_some_and(|m| self.externalised_modules.contains(m));
+        if surface.is_some_and(|s| s.get(type_id).is_empty()) && !mapped {
+            return;
+        }
         let name = self.renamed_types.get(&type_id).unwrap_or(name);
         self.local_types.insert(name.clone());
         self.local_type_ids.insert(type_id);
@@ -3040,19 +3046,8 @@ fn emit_type_name(name: &str, use_scope: ScopeId, ctx: &CodegenContext<'_>) -> T
         return quote! { #ident };
     }
 
-    // Type resolved through scope but is not local and not in external map.
-    // It's a dependency type — register as JsValue alias (user needs --external).
-    if resolved.is_some() {
-        ctx.error(format!(
-            "Non-local type `{name}` resolved but has no external mapping. \
-             Use --external to map this type."
-        ));
-        ctx.register_external(ident_name, "JsValue");
-        let ident = make_ident(ident_name);
-        return quote! { #ident };
-    }
-
-    // Truly unresolved — error + JsValue alias. A qualified name's last
+    // Unresolved, or resolved to a declaration the output doesn't emit, which
+    // the use doesn't see: error + JsValue alias. A qualified name's last
     // segment may be a local type's name, so it isn't aliased.
     ctx.error(format!(
         "Unresolved type `{name}`. Use --external to map this type."
