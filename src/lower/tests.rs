@@ -2328,3 +2328,25 @@ fn an_instantiation_holding_no_value_lowers_as_written_out() {
         }
     }
 }
+
+#[test]
+fn a_setter_of_no_value_is_reported_once() {
+    let src = "interface Sink { set drain(value: never); label: string; gone: never }";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let messages: Vec<&str> = lowered
+        .unlowered
+        .iter()
+        .map(|u| u.message.as_str())
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "`Sink.drain`: a setter of `never` takes no value, so it is not lowered",
+            "`Sink.gone: never` holds no value, so it is not lowered",
+        ]
+    );
+    for m in messages {
+        assert!(lowered.diagnostics.iter().any(|d| d == m), "{m}");
+    }
+}

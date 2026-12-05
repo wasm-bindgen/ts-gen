@@ -764,6 +764,17 @@ impl Lowerer<'_> {
                 if out.is_empty() { doc.clone() } else { None },
             ));
         }
+        // A property's getter has said so of the property.
+        let owner = cx.declared();
+        let said = |u: &super::Unlowered| u.owner == owner && u.name.as_deref() == Some(js);
+        if out.is_empty() && !self.unlowered.iter().any(said) {
+            let owner = cx.owner.as_ref().map_or(String::new(), |o| format!("{o}."));
+            let message = format!(
+                "`{owner}{js}`: a setter of `{}` takes no value, so it is not lowered",
+                ty.format_ts()
+            );
+            self.unlowered(&cx, Some(js), message);
+        }
         // A setter of a constant is named for it, conflict or not: a bare
         // `set p()` would read as the property's own setter.
         if out.iter().any(|o| o.member.params.is_empty()) {
