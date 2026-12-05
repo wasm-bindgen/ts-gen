@@ -1144,6 +1144,21 @@ fn object_constructors(config: &ClassConfig) -> Vec<super::from_ir::ObjectNew> {
     }
 }
 
+/// The literals `constructor` fills, as a factory's suffix (`_auto`).
+fn filled_literals(constructor: &super::from_ir::ObjectNew) -> String {
+    use super::from_ir::Fill;
+    use ts_gen_model::util::naming::number_literal_snake;
+    let word = |fill: &Fill| match fill {
+        Fill::Literal(TypeRef::StringLiteral(s)) => Some(to_snake_case(s)),
+        Fill::Literal(TypeRef::NumberLiteral(n)) => Some(number_literal_snake(*n)),
+        Fill::Literal(TypeRef::BooleanLiteral(b)) => Some(b.to_string()),
+        Fill::Literal(TypeRef::Null) => Some("null".to_string()),
+        _ => None,
+    };
+    let words = constructor.fields.iter().filter_map(|(_, fill)| word(fill));
+    words.map(|w| format!("_{w}")).collect()
+}
+
 /// Generate a Rust `impl` block with `new()` and `builder()` for a
 /// dictionary interface, from the fields the IR states: a required field is
 /// a factory argument per binding of its setters, and an optional one a
@@ -1521,9 +1536,12 @@ pub(crate) fn generate_dictionary_factory(config: &ClassConfig) -> TokenStream {
         let value_suffixes = crate::signatures::compute_suffixes(&group_params);
 
         for (plan, value_suffix) in plans.iter().zip(&value_suffixes) {
-            let full_suffix = format!("{branch}{value_suffix}");
-            // Dedup combos that produce the same final name (e.g. when
-            // a discriminator collapse plus a value collapse converge).
+            let mut full_suffix = format!("{branch}{value_suffix}");
+            // A constructor whose arguments an earlier one's take is named
+            // for the literals it fills (`new_auto`).
+            if emitted_names.contains(&full_suffix) {
+                full_suffix = format!("{}{value_suffix}", filled_literals(constructor));
+            }
             if !emitted_names.insert(full_suffix.clone()) {
                 continue;
             }

@@ -950,6 +950,25 @@ mod tests {
     }
 
     #[test]
+    fn a_constructor_filling_a_literal_is_named_for_it() {
+        // `new(count: f64)` and `new()`, which fills `count = "auto"`.
+        let src = r#"
+            interface Sized { readonly count: 1 | 2 | "auto" }
+            interface Feedback { readonly value: -1 | 1 | null }
+        "#;
+        let code = bound_mono(src);
+        for stated in [
+            "pub fn new(count: f64) -> Sized_ {",
+            "pub fn new_auto() -> Sized_ {",
+            "inner.__set_count_str(\"auto\");",
+            "pub fn new_with_null() -> Feedback {",
+            "\n    fn set_value_with_null(&self) {",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn literals_instantiating_a_parameter_are_their_enum_or_string() {
         let src = r#"
             type M = "a" | "b";
