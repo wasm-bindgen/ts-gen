@@ -1708,7 +1708,11 @@ impl<'a> Gen<'a> {
         // A bound element with no Zena type, such as a skipped enum, has
         // no class; a class with none is generic.
         let mut specs = std::mem::take(&mut self.specs);
-        for v in specs.values_mut() {
+        // By class: an argument's union declares its enum where it is
+        // first read.
+        let mut order: Vec<_> = specs.iter_mut().collect();
+        order.sort_by(|a, b| a.0.cmp(b.0));
+        for (_, v) in order {
             v.retain(|s| {
                 ts_gen_abi::text::parse_type(&s.arg)
                     .is_ok_and(|t| self.generic_surface(&t, &Context::default()).is_ok())
