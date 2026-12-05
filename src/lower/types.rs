@@ -2593,21 +2593,8 @@ pub(crate) fn int_carrier(values: &[i64]) -> abi::Scalar {
 /// The element of a typed array class (IR.md §11). `Uint8ClampedArray`
 /// has none: a `u8[]` crosses as a `Uint8Array`.
 fn typed_array_scalar(name: &str) -> Option<abi::Scalar> {
-    use abi::Scalar as S;
-    Some(match name {
-        "Int8Array" => S::I8,
-        "Uint8Array" => S::U8,
-        "Int16Array" => S::I16,
-        "Uint16Array" => S::U16,
-        "Int32Array" => S::I32,
-        "Uint32Array" => S::U32,
-        "BigInt64Array" => S::I64,
-        "BigUint64Array" => S::U64,
-        "Float16Array" => S::F16,
-        "Float32Array" => S::F32,
-        "Float64Array" => S::F64,
-        _ => return None,
-    })
+    let mut all = abi::Scalar::ALL.into_iter();
+    all.find(|s| s.typed_array() == Some(name))
 }
 
 /// A written value's types, each typed array paired with its copy,

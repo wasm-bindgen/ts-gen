@@ -110,7 +110,7 @@ fn is_view(t: &Type) -> bool {
 
 /// Element types of `T[]` and `*T[]`: the typed arrays.
 pub fn is_vec_element(s: Scalar) -> bool {
-    !matches!(s, Scalar::Bool | Scalar::I53 | Scalar::U53)
+    s.typed_array().is_some()
 }
 
 /// The well-known symbols `@js(symbol = ...)` may name.

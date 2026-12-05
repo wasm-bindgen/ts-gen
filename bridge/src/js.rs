@@ -249,20 +249,7 @@ fn unbox_bytes(v: &str, checked: bool) -> String {
 }
 
 fn typed_array(s: Scalar) -> &'static str {
-    match s {
-        Scalar::I8 => "Int8Array",
-        Scalar::U8 => "Uint8Array",
-        Scalar::I16 => "Int16Array",
-        Scalar::U16 => "Uint16Array",
-        Scalar::I32 => "Int32Array",
-        Scalar::U32 => "Uint32Array",
-        Scalar::I64 => "BigInt64Array",
-        Scalar::U64 => "BigUint64Array",
-        Scalar::F16 => "Float16Array",
-        Scalar::F32 => "Float32Array",
-        Scalar::F64 => "Float64Array",
-        _ => unreachable!("validated: not a `vec` element"),
-    }
+    s.typed_array().expect("validated: a `vec` element")
 }
 
 /// `v` as what a `T[]` copies from: its typed array, tested as one when

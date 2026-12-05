@@ -561,6 +561,24 @@ impl Scalar {
         Scalar::ALL.into_iter().find(|t| t.box_name() == s)
     }
 
+    /// The JS class of `T[]` (IR.md §11), for a typed-array element.
+    pub fn typed_array(self) -> Option<&'static str> {
+        Some(match self {
+            Scalar::I8 => "Int8Array",
+            Scalar::U8 => "Uint8Array",
+            Scalar::I16 => "Int16Array",
+            Scalar::U16 => "Uint16Array",
+            Scalar::I32 => "Int32Array",
+            Scalar::U32 => "Uint32Array",
+            Scalar::I64 => "BigInt64Array",
+            Scalar::U64 => "BigUint64Array",
+            Scalar::F16 => "Float16Array",
+            Scalar::F32 => "Float32Array",
+            Scalar::F64 => "Float64Array",
+            Scalar::Bool | Scalar::I53 | Scalar::U53 => return None,
+        })
+    }
+
     /// Valid as an `enum E: <int>` carrier.
     pub fn is_int_carrier(self) -> bool {
         matches!(
