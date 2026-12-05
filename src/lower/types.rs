@@ -2290,7 +2290,16 @@ impl Lowerer<'_> {
                 } else {
                     abi::ClassKind::Class
                 };
-                self.stub(name, args, kind, cx)
+                let t = self.stub(name, args, kind, cx);
+                // Nothing says it's a lib's type: not the model's builtins,
+                // not a `with` lib, not this lib's own declarations.
+                let nowhere = declared.is_none()
+                    && kind == abi::ClassKind::Class
+                    && !self.lib_types.contains_key(name);
+                if nowhere && t != abi::Type::Any {
+                    self.nowhere.insert(name.to_string());
+                }
+                t
             }
         }
     }

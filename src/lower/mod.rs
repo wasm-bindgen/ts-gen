@@ -595,6 +595,8 @@ pub(crate) struct Lowerer<'a> {
     modules: IndexMap<String, Container>,
     /// Lib types the input references but doesn't declare.
     stubs: IndexMap<String, (abi::ClassKind, usize)>,
+    /// The stubs of names nothing declares, a lib type's or not.
+    nowhere: indexmap::IndexSet<String>,
     /// The `Record` interfaces referenced, by name.
     records: indexmap::IndexSet<&'static str>,
     /// The key parameters of the signature being lowered as written.
@@ -705,6 +707,7 @@ impl<'a> Lowerer<'a> {
             globals: Container::default(),
             modules: IndexMap::new(),
             stubs: IndexMap::new(),
+            nowhere: indexmap::IndexSet::new(),
             records: Default::default(),
             keyed: Vec::new(),
             lib_written: lib_written(&opts.with, &lib_types),
@@ -1349,6 +1352,14 @@ impl<'a> Lowerer<'a> {
         // An overload `settle_unions` leaves to derive names nothing the
         // `union` it derives from doesn't.
         unnamed::sweep(&mut ir, &self.opts.with, &made_up);
+        for name in std::mem::take(&mut self.nowhere) {
+            let stays = |d: &abi::Decl| matches!(d, abi::Decl::Class(c) if c.name == name);
+            if ir.items.iter().any(stays) {
+                self.warn(format!(
+                    "`{name}` is declared nowhere in the input, so it is an empty class"
+                ));
+            }
+        }
         expand_unions(&mut ir, &self.opts.with);
         settle_unions(&mut ir, &self.opts.with);
         self.type_exports(&mut ir);

@@ -6515,6 +6515,17 @@ lists them for workers-types. The kinds are:
       that would share a key: branches of `kind: "a-b"` and `kind: "a b"`,
       both `new aB()`, or a property of literals no one type holds (`v:
       "a" | 1`), each a constant of its own `new()`.
+* **Declared nowhere**
+  * A name nothing declares is an empty class, as a lib type no `with`
+    lib declares is: `declare function open(s: Secret): void` with no
+    `Secret` gives `class Secret {}`. Nothing declares it when it's
+    neither in the input, nor in a `with` lib, nor one of the built-in
+    lib types (the js-sys globals, the web platform defaults, the
+    iteration interfaces), so a type of a package whose `.d.ts` isn't an
+    input is one, and so is a lib type outside those (`ReadonlyMap`).
+    The warning names it once, not at each use, and only where the IR
+    comes to declare the class: nothing in the IR tells it from one the
+    input declares, and a Rust type for it is `--external`'s to give.
 * **Renamed**
   * Overloads whose keys collide, and a parameter repeating an earlier
     one's name.

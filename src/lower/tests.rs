@@ -3066,3 +3066,64 @@ declare module "m" {
         ],
     );
 }
+
+/// A name that resolves to nothing is the class a lib type is, with
+/// nothing to say it isn't one: the warning names it, once, where the IR
+/// declares the class.
+#[test]
+fn a_name_declared_nowhere_is_reported_once() {
+    let nowhere =
+        |name: &str| format!("`{name}` is declared nowhere in the input, so it is an empty class");
+    let src = "
+declare class Mine {}
+type Kept = Aliased | string;
+declare function first(s: Secret, m: Mine, d: Date, i: Iterable<string>, u: Uint8Array): Blob;
+declare function second(s: Secret, o: Other<number>): Map<string, Secret>;
+declare function third(k: Kept): void;
+";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_lines(&text, &["class Secret {}", "class Other<T> {}"]);
+    let reported: Vec<&String> = (lowered.diagnostics.iter())
+        .filter(|d| d.contains("declared nowhere"))
+        .collect();
+    assert_eq!(
+        reported,
+        [&nowhere("Secret"), &nowhere("Other"), &nowhere("Aliased")],
+        "{text}"
+    );
+    // A `with` lib's declaration is no stub, and the lib's own is its own.
+    let (module, gctx) = crate::parse_source("declare class Secret { id: string }", None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: vec!["Secret".to_string()],
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    assert_eq!(lib.diagnostics, Vec::<String>::new());
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let reported: Vec<&String> = (lowered.diagnostics.iter())
+        .filter(|d| d.contains("declared nowhere"))
+        .collect();
+    assert_eq!(reported, [&nowhere("Other"), &nowhere("Aliased")]);
+    // Nor is one the IR doesn't come to name: std's `IteratorObject` takes
+    // one argument.
+    let src = "interface Entries<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {}
+declare function entries(): Entries<string>;";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let opts = Options {
+        with: vec![ts_gen_abi::text::parse(crate::STD_IR).unwrap()],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    assert!(!ts_gen_abi::text::print(&lowered.ir).contains("BuiltinIteratorReturn"));
+    assert_eq!(lowered.diagnostics, Vec::<String>::new());
+}
