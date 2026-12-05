@@ -420,8 +420,9 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
     let skipped: BTreeSet<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
     let mut expected: BTreeMap<(String, String), FuncType> = BTreeMap::new();
     let mut generic: Vec<(&Keyed, String, String)> = Vec::new();
-    // The arm variants of `union` parameters, which bindings may import.
-    let mut arms: BTreeMap<(String, String), FuncType> = BTreeMap::new();
+    // What bindings may import: the arm variants of `union` parameters,
+    // and a generic member under its erased key.
+    let mut optional: BTreeMap<(String, String), FuncType> = BTreeMap::new();
     let mut modules = BTreeSet::new();
     for k in &members {
         let Role::Import(module) = &k.role else {
@@ -430,7 +431,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         modules.insert(module.clone());
         for (key, tys) in ts_gen_abi::union::variants(&layouts.keys, k) {
             if let Ok(sig) = layouts.member_as(k, &[], Some(&tys)) {
-                arms.insert((module.clone(), key), sig.core());
+                optional.insert((module.clone(), key), sig.core());
             }
         }
         if skipped.contains(k.key.as_str()) {
@@ -449,6 +450,9 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             let sig = layouts.member(k, &[]).unwrap();
             expected.insert((module.clone(), k.key.clone()), sig.core());
         } else {
+            if let Ok(sig) = layouts.member(k, &[]) {
+                optional.insert((module.clone(), k.key.clone()), sig.core());
+            }
             let (prefix, suffix) = split_key(&k.key);
             generic.push((k, prefix, suffix));
         }
@@ -461,7 +465,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         .map(|(m, n)| (m, n.replace("{{", "{").replace("}}", "}")))
         // Nor are a generic member's instantiations, checked below.
         .filter(|(_, n)| !generic.iter().any(|(_, p, s)| instantiates(n, p, s)))
-        .filter(|k| !arms.contains_key(k))
+        .filter(|k| !optional.contains_key(k))
         .collect();
     let want: BTreeSet<(String, String)> = expected.keys().cloned().collect();
     assert_eq!(
@@ -540,7 +544,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             continue;
         }
         let key = (module.clone(), field.clone());
-        if let Some(want) = arms.get(&key) {
+        if let Some(want) = optional.get(&key) {
             assert_eq!(&ty, want, "{name}: `{field}` has the wrong type");
             continue;
         }

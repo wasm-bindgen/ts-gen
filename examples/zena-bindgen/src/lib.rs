@@ -1771,9 +1771,9 @@ impl<'a> Gen<'a> {
     }
 
     /// The JS iterator protocol as std declares it: a global
-    /// `Iterator<T>` whose `next()` returns `Any`, TypeScript's union of
-    /// the result types, and `IteratorYieldResult<T>` with `done` and
-    /// `value`. Returns the result class's Zena name.
+    /// `Iterator<T>` whose `next()` returns a union of the result types,
+    /// and `IteratorYieldResult<T>`, one of them, with `done` and `value`.
+    /// Returns the result class's Zena name.
     fn iterator_protocol(&self) -> Option<String> {
         let class = |name: &str| {
             self.decls.iter().find_map(|d| match d.decl {
@@ -1791,10 +1791,23 @@ impl<'a> Gen<'a> {
             .iter()
             .find(|m| named(m, "next"))?;
         let rest = next.params.iter().all(|p| matches!(p.ty, Type::Array(_)));
-        if !matches!(next.kind, MemberKind::Method(_)) || next.result != Type::Any || !rest {
+        let result = class("IteratorYieldResult")?;
+        let symbols = &self.layouts.keys.symbols;
+        let cx = Context::default().with_tparams(&class("Iterator")?.tparams);
+        let yields = |a: &Type| match a {
+            Type::Named(r) => matches!(
+                symbols.resolve_decl(&r.path, &cx),
+                Some((_, TypeDecl::Class(c))) if std::ptr::eq(c, result)
+            ),
+            _ => false,
+        };
+        let yields = match symbols.head(&next.result, &cx) {
+            Type::Union(arms) => arms.iter().any(yields),
+            _ => false,
+        };
+        if !matches!(next.kind, MemberKind::Method(_)) || !yields || !rest {
             return None;
         }
-        let result = class("IteratorYieldResult")?;
         let getter = |name: &str| {
             result
                 .members
@@ -1953,10 +1966,12 @@ impl<'a> Gen<'a> {
                 });
                 continue;
             }
+            let erased = spec.is_none() && self.erased(k);
             let call = match spec {
                 Some(_) if own_tparams => self.generic_call_at(k, c, &row),
                 Some(_) => self.call(k, &row),
                 None if specialized => continue,
+                None if erased => self.call(k, &[]),
                 None if !c.tparams.is_empty() || own_tparams => self.generic_call(k),
                 None => self.call(k, &[]),
             };
@@ -1969,9 +1984,10 @@ impl<'a> Gen<'a> {
                     continue;
                 }
             };
-            let raw = self.external(k, &call, generic, spec.map(|s| s.arg.as_str()));
+            let templated = generic && !erased;
+            let raw = self.external(k, &call, templated, spec.map(|s| s.arg.as_str()));
             let m = k.member;
-            let targs = match (generic, spec) {
+            let targs = match (templated, spec) {
                 (true, Some(_)) => raw_targs_member(m),
                 (true, None) => raw_targs(c, m),
                 (false, _) => String::new(),
@@ -2083,9 +2099,14 @@ impl<'a> Gen<'a> {
                         call.result,
                         wrapper_body(&call, &invoke, "    ")
                     );
-                    if let (Some(result), "Iterator", "next") =
-                        (&self.iter_result, canonical.as_str(), n.as_str())
-                    {
+                    // The union's arms are objects, so its value is one slot:
+                    // the result, whichever arm the bridge read it as.
+                    if let (Some(result), "Iterator", "next", [_, _]) = (
+                        &self.iter_result,
+                        canonical.as_str(),
+                        n.as_str(),
+                        &call.raw_results[..],
+                    ) {
                         let t = ident(&c.tparams[0].name);
                         let mut step = String::new();
                         for (p, ty) in &call.params {
@@ -2096,7 +2117,7 @@ impl<'a> Gen<'a> {
                         }
                         let _ = writeln!(
                             methods,
-                            "  /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */\n  step(): inline (true, {t}) | inline (false, _) {{\n{step}    let result = new {result}<{t}>.__wrap({invoke} as externref);\n    let done = result.done;\n    if (done is Some<boolean> && done.value) {{\n      return (false, _);\n    }}\n    return (true, result.value);\n  }}"
+                            "  /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */\n  step(): inline (true, {t}) | inline (false, _) {{\n{step}    let (_, value) = {invoke};\n    let result = new {result}<{t}>.__wrap(value as externref);\n    let done = result.done;\n    if (done is Some<boolean> && done.value) {{\n      return (false, _);\n    }}\n    return (true, result.value);\n  }}"
                         );
                     }
                 }
@@ -2781,6 +2802,34 @@ impl<'a> Gen<'a> {
         Ok(call)
     }
 
+    /// Whether a generic class's member is read erased (§13), under its
+    /// erased key: one that holds a union over a type parameter, which a
+    /// Zena declaration has no layout for per instantiation.
+    fn erased(&self, k: &Keyed<'_>) -> bool {
+        let m = k.member;
+        let types = m.params.iter().map(|p| &p.ty).chain([&m.result]);
+        m.tparams.is_empty() && !m.is_static && types.into_iter().any(|t| self.erases(t, &k.cx))
+    }
+
+    /// Whether `t` holds a union that names a type parameter, where its
+    /// value is laid out.
+    fn erases(&self, t: &Type, cx: &Context<'_>) -> bool {
+        match t {
+            Type::Union(arms) => arms
+                .iter()
+                .any(|a| mentions_tparam(a, cx) || self.erases(a, cx)),
+            Type::Named(_) => mentions_tparam(t, cx) && self.reads_union(t, cx),
+            Type::Nullable(t, _) | Type::Future(t, _) | Type::Array(t) => self.erases(t, cx),
+            Type::Tuple(ts) => ts.iter().any(|t| self.erases(t, cx)),
+            Type::Fn(f) => f
+                .params
+                .iter()
+                .chain([&f.result])
+                .any(|t| self.erases(t, cx)),
+            _ => false,
+        }
+    }
+
     fn repr(&self, t: &Type, cx: &Context<'_>, flow: Flow) -> R<Repr> {
         self.layouts
             .repr(t, cx, flow)
@@ -2904,7 +2953,10 @@ impl<'a> Gen<'a> {
             },
             Kind::Host { of, nullable } => {
                 let t = match of {
-                    Host::Class { path, .. } => self.class_surface(path, &r.ty)?,
+                    // Erased, a type parameter the class is given is `Any`.
+                    Host::Class { path, .. } => {
+                        self.class_surface(path, r.erased.as_deref().unwrap_or(&r.ty))?
+                    }
                     // In a direct position a box stays opaque, an
                     // `externref` the bindings only pass back; as a type
                     // argument it is typed (`targ_surface`).
