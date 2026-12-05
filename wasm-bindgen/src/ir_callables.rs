@@ -1000,6 +1000,24 @@ mod tests {
     }
 
     #[test]
+    fn unions_whose_shapes_share_an_arm_are_named_as_they_read() {
+        let src = r#"
+            interface Alpha { a: string }
+            interface Beta { b: string }
+            interface Gamma { c: number }
+            interface One { readonly out: Alpha | string | Beta }
+            interface Two { readonly other: Beta | Gamma | string }
+        "#;
+        let code = bound_mono(src);
+        for stated in [
+            "pub fn out(this: &One) -> StrOrObject;",
+            "pub fn other(this: &Two) -> StrOrObject;",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn a_union_over_a_redeclared_name_is_its_own_enum() {
         let src = r#"
             declare class Foo { a: number }

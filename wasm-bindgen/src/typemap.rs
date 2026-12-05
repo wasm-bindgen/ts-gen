@@ -1200,7 +1200,8 @@ impl<'a> CodegenContext<'a> {
     /// the variants in that order), so two unions of the same arms share
     /// one enum. It is named by the first top-level alias of it
     /// ([`Self::name_alias_enum`]), else by the arms the first use writes
-    /// ([`Self::union_name`]), numbered where the name is taken.
+    /// ([`Self::union_name`]), or by the arms it reads as where its shapes
+    /// share one, numbered where the name is taken.
     pub(crate) fn synthesise_dynamic_union(
         &self,
         written: &[TypeRef],
@@ -1209,7 +1210,12 @@ impl<'a> CodegenContext<'a> {
         from_module: &ModuleContext,
     ) -> String {
         self.read_enum(arms, scope, from_module, || {
-            let name = self.union_name(written, scope);
+            // Shapes sharing the `Object` arm are no use's own to name.
+            let named = match arms.merged_shapes.is_empty() {
+                true => written,
+                false => &arms.members,
+            };
+            let name = self.union_name(named, scope);
             self.names.borrow_mut().declare(&name, Suffix::Pascal)
         })
     }
