@@ -134,7 +134,7 @@ fn libs(ir: &Ir) -> Vec<Ir> {
         .iter()
         .map(|name| {
             assert_eq!(name, "std", "no lib `{name}`");
-            read_ir(&repo_root().join("std/std.tw"))
+            read_ir(&repo_root().join("abi/std.tw"))
         })
         .collect()
 }
@@ -1472,7 +1472,7 @@ fn undeclared_error_after_await() {
 /// compiles, with its imports' types the IR's.
 #[test]
 fn std_lib() {
-    let ir = read_ir(&repo_root().join("std/std.tw"));
+    let ir = read_ir(&repo_root().join("abi/std.tw"));
     let out = zena_bindgen::generate(&ir, &zena_bindgen::Options::default()).unwrap();
     let skipped: Vec<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
     assert_eq!(

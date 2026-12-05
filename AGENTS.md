@@ -42,6 +42,10 @@ model/                         # the `ts-gen-model` crate: the parse model, with
     ├── external_map.rs        # `--external Foo=::path::Bar` resolution
     └── util/                  # naming, diagnostics, dedup helpers
 
+abi/                           # the `ts-gen-abi` crate: the IR, its text format and validator
+└── std.tw                     # the JS standard library as a lib IR (`STD_IR`); `tests/std.rs`
+                               #   makes it from `std/`, TypeScript's lib files and `annotate.d.ts`
+
 wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source; depends on
 ├── src/                       #   `ts-gen-abi` and `ts-gen-model`, on no parser
 │   ├── lib.rs                 # entry, `generate_from_ir(...)`

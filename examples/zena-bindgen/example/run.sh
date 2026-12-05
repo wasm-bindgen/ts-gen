@@ -13,7 +13,7 @@ ROOT="$(cd "$EX/../../.." && pwd)"
 B="$EX/build"
 OUT="$EX/out"
 BIN="$ROOT/target/debug"
-STD="$ROOT/std/std.tw"
+STD="$ROOT/abi/std.tw"
 PROFILE="all-gc, str = host"
 
 (cd "$ROOT" && cargo build --quiet --bins -p ts-gen -p zena-bindgen)

@@ -123,7 +123,7 @@ fn parse(path: &Path, libs: &[Ir]) -> Ir {
 /// The fixtures, libs first: `std` is generated as its own package, which
 /// the fixtures that resolve against it depend on.
 fn fixtures() -> Vec<Fixture> {
-    let std = parse(&root().join("std/std.tw"), &[]);
+    let std = parse(&root().join("abi/std.tw"), &[]);
     let mut out = vec![
         Fixture {
             name: "std".into(),

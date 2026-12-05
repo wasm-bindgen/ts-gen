@@ -55,8 +55,8 @@ The generator is run as `ts-gen-<L> --input <ir.tw> --with <lib.tw>...
 * `--input` is the IR, validated: the `.d.ts` input's in a temporary file,
   or the `.tw` input itself.
 * `--with` names each lib IR the input resolves against: those given, or
-  else ts-gen's own `std`, the JS standard library, which a language binds
-  against unless told otherwise.
+  else ts-gen's own `std` (`abi/std.tw`), the JS standard library, which a
+  language binds against unless told otherwise.
 * `--lib-name` is passed on, as the IR doesn't say which of its `module`
   blocks is the input's own.
 * An `--export` value after `--` that names an input file is replaced by the

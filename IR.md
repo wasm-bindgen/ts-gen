@@ -639,8 +639,8 @@ interface Event {
 ```
 
 * `lib name;` makes an IR a lib: declarations that other IRs share instead
-  of each declaring their own. `std` is the JS standard library, produced
-  from TypeScript's `lib.*.d.ts`.
+  of each declaring their own. `std` is the JS standard library
+  (`abi/std.tw`), produced from TypeScript's `lib.*.d.ts`.
 * `with name;` resolves the IR's paths against the lib `name` too. The IR's
   own declarations come first, then each `with` lib's, in order. Tools are
   handed the lib IRs (`--with std.tw`). A `with` that no supplied lib

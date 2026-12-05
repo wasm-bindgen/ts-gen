@@ -2,7 +2,7 @@
 
 A tour of the Workers API from Kotlin/Wasm: a Cloudflare Worker over
 `tests/fixtures/workers-types.d.ts` and the JS standard library
-(`std/std.tw`), bound through the v2 IR under the profile
+(`abi/std.tw`), bound through the v2 IR under the profile
 `all-host, results = single, throws = js`. Each route does one thing and
 replies in plain text; `/` lists them.
 

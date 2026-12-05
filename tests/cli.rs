@@ -347,7 +347,7 @@ mod generators {
                 .args(with);
             c
         };
-        let std = root().join("std/std.tw");
+        let std = root().join("abi/std.tw");
         let std = std.to_str().unwrap();
         // `wasm-bindgen` is the default language.
         let out = run("api.tw", &["--with", std]).output().unwrap();
