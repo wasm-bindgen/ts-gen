@@ -355,14 +355,16 @@ pub struct DynamicUnionInfo {
 ///
 /// Walks the structure rather than relying on `Debug` so cosmetic
 /// changes to `TypeRef`'s `Debug` impl don't perturb dedup. Generic
-/// args, tuple elements, and union members all recurse.
-fn format_type_ref_key(ty: &TypeRef) -> String {
+/// args, tuple elements, and union members all recurse. A reference is
+/// told by the declaration `resolve` finds for its head as well as by its
+/// spelling, since a namespace can redeclare a name the root has.
+fn format_type_ref_key(ty: &TypeRef, resolve: &dyn Fn(&str) -> Option<TypeId>) -> String {
     let mut buf = String::new();
-    write_type_ref_key(&mut buf, ty);
+    write_type_ref_key(&mut buf, ty, resolve);
     buf
 }
 
-fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
+fn write_type_ref_key(buf: &mut String, ty: &TypeRef, resolve: &dyn Fn(&str) -> Option<TypeId>) {
     use std::fmt::Write;
     match ty {
         TypeRef::Boolean => buf.push_str("bool"),
@@ -390,7 +392,7 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
         TypeRef::BooleanLiteral(b) => write!(buf, "lit:{b}").unwrap(),
         TypeRef::Array(inner) => {
             buf.push_str("Array<");
-            write_type_ref_key(buf, inner);
+            write_type_ref_key(buf, inner, resolve);
             buf.push('>');
         }
         TypeRef::Tuple(parts) => {
@@ -399,7 +401,7 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
                 if i > 0 {
                     buf.push(',');
                 }
-                write_type_ref_key(buf, p);
+                write_type_ref_key(buf, p, resolve);
             }
             buf.push('>');
         }
@@ -409,7 +411,7 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
                 if i > 0 {
                     buf.push('|');
                 }
-                write_type_ref_key(buf, m);
+                write_type_ref_key(buf, m, resolve);
             }
             buf.push('>');
         }
@@ -418,13 +420,16 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
             generic_args,
         } => {
             buf.push_str(&segments.join("."));
+            if let Some(id) = resolve(&segments[0]) {
+                write!(buf, "#{}", id.index()).unwrap();
+            }
             if !generic_args.is_empty() {
                 buf.push('<');
                 for (i, a) in generic_args.iter().enumerate() {
                     if i > 0 {
                         buf.push(',');
                     }
-                    write_type_ref_key(buf, a);
+                    write_type_ref_key(buf, a, resolve);
                 }
                 buf.push('>');
             }
@@ -435,10 +440,10 @@ fn write_type_ref_key(buf: &mut String, ty: &TypeRef) {
                 if i > 0 {
                     buf.push(',');
                 }
-                write_type_ref_key(buf, &p.type_ref);
+                write_type_ref_key(buf, &p.type_ref, resolve);
             }
             buf.push_str(")->");
-            write_type_ref_key(buf, &sig.return_type);
+            write_type_ref_key(buf, &sig.return_type, resolve);
         }
         // Unevaluated constructs erase, so their spelling is their key.
         TypeRef::Never | TypeRef::KeyOf(_) | TypeRef::IndexedAccess(..) => {
@@ -1254,7 +1259,11 @@ impl<'a> CodegenContext<'a> {
         name: impl FnOnce() -> String,
     ) -> String {
         let members = &arms.members;
-        let mut key: Vec<String> = members.iter().map(format_type_ref_key).collect();
+        let resolve = |name: &str| self.gctx.scopes.resolve(scope, name);
+        let mut key: Vec<String> = members
+            .iter()
+            .map(|m| format_type_ref_key(m, &resolve))
+            .collect();
         if arms.fallback {
             key.push("fallback".to_string());
         }

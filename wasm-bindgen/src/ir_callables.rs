@@ -965,6 +965,27 @@ mod tests {
     }
 
     #[test]
+    fn a_union_over_a_redeclared_name_is_its_own_enum() {
+        let src = r#"
+            declare class Foo { a: number }
+            declare class Bar { b: string }
+            declare function either(): Foo | Bar;
+            declare namespace Shadow {
+                class Foo { x: number }
+                function either(): Foo | Bar;
+            }
+        "#;
+        let code = bound_mono(src);
+        for stated in [
+            "pub fn either() -> Result<FooOrBar, JsValue>;",
+            "pub fn either() -> Result<FooOrBar2, JsValue>;",
+            "Foo(shadow::Foo),",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn a_union_over_a_type_parameter_reads_erased() {
         let src = r#"
             interface H<T> { next: H<T> | T; m(): T | string }
