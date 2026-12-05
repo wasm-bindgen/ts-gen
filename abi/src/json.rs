@@ -1169,13 +1169,15 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
                 (Origin::Union { params }, Ok(t)) if params.is_empty() && layout.lib.is_none() => {
                     let cx = Context::default();
                     let (box_, unbox) = boxing(l, &layout.path, l.box_(&t, &cx), l.unbox(&t, &cx));
-                    // A union names an arm as each use writes it: here, as this one.
+                    // A union names an arm as each use writes it, and spells as
+                    // it does where an alias is its own argument: here, as this one.
                     let way = |flow| match l.repr(&t, &cx, flow)?.kind {
                         Kind::Enum {
                             layout: mut way, ..
                         } => {
-                            let arms = &mut std::rc::Rc::make_mut(&mut way).arms;
-                            for (a, named) in arms.iter_mut().zip(&layout.arms) {
+                            let u = std::rc::Rc::make_mut(&mut way);
+                            u.path.clone_from(&layout.path);
+                            for (a, named) in u.arms.iter_mut().zip(&layout.arms) {
                                 a.name.clone_from(&named.name);
                             }
                             Ok(way)

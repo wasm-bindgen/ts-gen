@@ -859,3 +859,22 @@ fn a_union_is_named_by_none_of_its_arms() {
     );
     assert_eq!(at(e, "name"), &Json::Str("MinuteOrStr".into()));
 }
+
+/// A generic alias as its own argument spells as the alias under its own
+/// expansion (§3), and written out where the union's name is read back.
+#[test]
+fn a_unions_layouts_each_way_go_by_its_path() {
+    let src = "class Incoming<H> {}\nclass Init {}\n\
+        type Props<H = Any> = Incoming<H> | Init;\n\
+        type Info<H = Any, P = Props<H>> = Req<H, P> | fn();\n\
+        class Req<H = Any, P = Props<H>> {\n  new(input: Info<Props>);\n}";
+    let u = lowered_param(src, "Req.new(", 0);
+    let path = at(at(&u, "enum"), "path");
+    assert_eq!(
+        path,
+        &Json::Str("Req<Incoming<Any>|Init,Incoming<Props>|Init>|fn()".into())
+    );
+    for way in ["layout", "boxed"] {
+        assert_eq!(at(at(&u, way), "path"), path, "{way}");
+    }
+}
