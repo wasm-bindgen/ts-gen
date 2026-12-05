@@ -56,6 +56,7 @@ impl<'d> Surface<'d> {
             model,
             ir: &ir,
             held: &held,
+            mono: options.experimental_generic_mono,
             parents: HashMap::new(),
             items: HashMap::new(),
             names: HashMap::new(),
@@ -171,6 +172,7 @@ struct Builder<'a, 'd> {
     model: &'d Model,
     ir: &'a abi::Ir,
     held: &'a surface::Surface,
+    mono: bool,
     /// Each emitted namespace member's namespace.
     parents: HashMap<TypeId, TypeId>,
     items: HashMap<TypeId, Vec<Cow<'d, TypeDeclaration>>>,
@@ -209,7 +211,11 @@ impl<'d> Builder<'_, 'd> {
             }
             _ => {
                 let loc = &self.model.locations[&id];
-                let Some(held) = self.held.ty(loc) else {
+                let Some(held) = self
+                    .held
+                    .ty(loc)
+                    .filter(|_| self.mono || !lone_literal(decl))
+                else {
                     return false;
                 };
                 let names = self.exported(loc, decl.kind.name());
@@ -363,6 +369,18 @@ impl<'d> Builder<'_, 'd> {
         }
         containers.into_values().collect()
     }
+}
+
+/// Whether `decl` is the enum the producer declares for one string literal,
+/// named for it, where a union would have one arm: the argument of a
+/// literal-only type parameter, which reads erased as a string, so nothing
+/// reads the enum there.
+fn lone_literal(decl: &TypeDeclaration) -> bool {
+    let TypeKind::StringEnum(e) = &decl.kind else {
+        return false;
+    };
+    let name = e.name.trim_end_matches(|c: char| c.is_ascii_digit());
+    matches!(&e.variants[..], [only] if only.rust_name == name)
 }
 
 /// The forms of the type `decl`, held as `held` and exported as `names`:
@@ -737,5 +755,24 @@ module "m" {
             assert!(forms(surface, model, "parse").is_empty());
             assert!(forms(surface, model, "Make").is_empty());
         });
+    }
+    #[test]
+    fn a_lone_literals_enum_is_emitted_where_it_is_read() {
+        let src = r#"ir 1;
+interface Box_<U in ("hour" | "week", Hour)> { get largest(): U?; }
+g(b: Box_<Hour>) throws;
+enum Hour { @js("hour") Hour; }
+enum Unit_ { @js("hour") Hour; }
+"#;
+        let emitted = |mono: bool| {
+            let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
+            let model = super::super::model::build(&ir, &[crate::std_ir()], None);
+            let options = GenerateOptions::new().experimental_generic_mono(mono);
+            let surface = Surface::build(&model, &ir, &options);
+            ["Hour", "Unit"].map(|name| !forms(&surface, &model, name).is_empty())
+        };
+        // Erased, the parameter it instantiates reads as a string.
+        assert_eq!(emitted(false), [false, true]);
+        assert_eq!(emitted(true), [true, true]);
     }
 }
