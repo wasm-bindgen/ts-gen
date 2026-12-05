@@ -3553,7 +3553,12 @@ parameters thread through every site that mentions `Foo`:
   variant, as the bare name writes no string to return as a handle. A
   default naming an earlier parameter isn't the argument the IR states
   for it, so `Pair<string, string>` with `B = A` is `Pair` beside a
-  variant returning `Pair<JsString>`. An
+  variant returning `Pair<JsString>`. The argument and the default are
+  compared as the declarations they name, the default where its type
+  is declared: with `T = D` in a namespace `NS` that has a `D` of its
+  own, `NS.Foo<NS.D>` is the bare `ns::Foo` from anywhere, and
+  `NS.Foo<D>` written outside `NS` names the `D` there and stays
+  `ns::Foo<D>`. An
   `undefined` argument, `()` there, is the `Undefined` its parameter
   defaults to: `Fetcher<undefined>` with `T = undefined` is `Fetcher`
   in both modes, as is a `Fetcher<T>` whose `T` no argument infers.
