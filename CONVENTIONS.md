@@ -4781,7 +4781,8 @@ pub enum KeepAlive { N0 = 0u32, N1 = 1u32 }
 
 A union no alias names is named by its arms, in the order written,
 joined with `Or`. The spelling is the IR's shared naming helper's, the
-one the Kotlin and Zena generators name the same union by:
+one the Kotlin and Zena generators name the same union by, up to the
+length below:
 
 | Union                                      | Enum                 |
 | ------------------------------------------ | -------------------- |
@@ -4807,7 +4808,20 @@ one the Kotlin and Zena generators name the same union by:
   reads as: `RoundingOptions | Init | Ticket` is `TicketOrObject`, and
   `Alpha | string | Beta` and `Beta | Gamma | string`, over three
   shapes, are the one `StrOrObject`.
-* A name already taken gets a digit suffix: `"code" | "T1"` beside
+* A name over 64 characters keeps its leading arms, the first two
+  whatever their length and then as many as spell 48 characters with
+  them, and counts the rest: the eighteen codes of `"server_error" |
+  "rate_limit_exceeded" | "invalid_prompt" | "vector_store_timeout" |
+  …` are `ServerErrorOrRateLimitExceededOrInvalidPromptOr15More`,
+  where every arm spelled is 334 characters, and `string | Part[] |
+  Part` is `StrOrPartArrayOr1More` where `Part` is a long name. The
+  count is of the arms the name would spell, so not of the `string`
+  beside two literals or more. A name of two arms is spelled whole, as
+  is one the count wouldn't shorten (two long names and `string`) and
+  one of 64 characters, and an alias's name is never shortened. The
+  limit is Rust's: the Kotlin and Zena generators spell every arm.
+* A name already taken gets a digit suffix, a shortened one included:
+  `"code" | "T1"` beside
   `Code | "T1"` is `CodeOrT12`. Unions whose arms name different
   declarations are different enums, so `Foo | Bar` inside a namespace
   declaring its own `Foo` is `FooOrBar2 { Foo(shadow::Foo), Bar(Bar) }`
