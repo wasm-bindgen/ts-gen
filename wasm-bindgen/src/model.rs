@@ -339,22 +339,23 @@ impl<'a> Builder<'a> {
             lib: None,
             decl,
         };
-        let Ok(flat) = enums::flatten(&self.symbols, this) else {
-            return false;
+        enums::flatten(&self.symbols, this).is_ok_and(|flat| unit(&flat))
+    }
+
+    /// The enum an alias of literals alone declares, as a TypeScript
+    /// `enum` of them does.
+    fn literals(&self, a: &abi::Alias, cx: &Context<'_>) -> Option<TypeKind> {
+        let abi::Type::Union(arms) = &a.ty else {
+            return None;
         };
-        let fits = |a: &enums::FlatArm<'_>| {
-            i32::try_from(a.value).is_ok() || u32::try_from(a.value).is_ok()
-        };
-        match flat.shape {
-            Shape::Unit => true,
-            Shape::Carrier(_) => {
-                let negative = flat.arms.iter().any(|a| a.value < 0);
-                flat.arms
-                    .iter()
-                    .all(|a| fits(a) && !(negative && i32::try_from(a.value).is_err()))
-            }
-            _ => false,
+        if !a.tparams.is_empty() {
+            return None;
         }
+        let (arms, ..) = self.symbols.union(arms, cx);
+        let decl = ts_gen_abi::union::decl(&arms).ok()?;
+        let flat = enums::flatten_union(&self.symbols, &decl, cx).ok()?;
+        let name = js_name_of(&a.meta, &a.name).to_string();
+        unit(&flat).then(|| unit_kind(name, &flat, pm::EnumSource::Alias))
     }
 
     /// Declare `items` in `place`, giving their ids in order.
@@ -766,12 +767,14 @@ impl<'a> Builder<'a> {
                 Pending::Alias(a) => {
                     let a = *a;
                     let cx = cx.with_tparams(&a.tparams);
-                    TypeKind::TypeAlias(pm::TypeAliasDecl {
-                        name: js_name_of(&a.meta, &a.name).to_string(),
-                        type_params: self.kept_params(&a.tparams, &cx, body),
-                        target: self.raise(&a.ty, &cx, body),
-                        from_module: None,
-                        body_scope: body,
+                    self.literals(a, &cx).unwrap_or_else(|| {
+                        TypeKind::TypeAlias(pm::TypeAliasDecl {
+                            name: js_name_of(&a.meta, &a.name).to_string(),
+                            type_params: self.kept_params(&a.tparams, &cx, body),
+                            target: self.raise(&a.ty, &cx, body),
+                            from_module: None,
+                            body_scope: body,
+                        })
                     })
                 }
                 Pending::Enum(e) => {
@@ -964,44 +967,11 @@ impl<'a> Builder<'a> {
                 decl: e,
             },
         );
-        let Ok(flat) = flat else {
-            return TypeKind::StringEnum(pm::StringEnumDecl {
+        match flat {
+            Ok(flat) => unit_kind(name, &flat, pm::EnumSource::Enum),
+            Err(_) => TypeKind::StringEnum(pm::StringEnumDecl {
                 name,
                 variants: Vec::new(),
-                source: pm::EnumSource::Enum,
-            });
-        };
-        match flat.shape {
-            Shape::Carrier(_) => TypeKind::NumericEnum(pm::NumericEnumDecl {
-                name,
-                variants: flat
-                    .arms
-                    .iter()
-                    .map(|a| pm::NumericEnumVariant {
-                        rust_name: a.arm.name.clone(),
-                        js_name: js_name_of(&a.arm.meta, &a.arm.name).to_string(),
-                        value: a.value,
-                        doc: a.arm.meta.doc.clone(),
-                    })
-                    .collect(),
-            }),
-            _ => TypeKind::StringEnum(pm::StringEnumDecl {
-                name,
-                variants: flat
-                    .arms
-                    .iter()
-                    .map(|a| pm::StringEnumVariant {
-                        rust_name: a.arm.name.clone(),
-                        js_value: a
-                            .arm
-                            .meta
-                            .attrs
-                            .js
-                            .literal()
-                            .unwrap_or_default()
-                            .to_string(),
-                    })
-                    .collect(),
                 source: pm::EnumSource::Enum,
             }),
         }
@@ -1486,6 +1456,61 @@ fn scalar(s: abi::Scalar) -> TypeRef {
         S::U53 => TypeRef::AbiScalar(A::U53),
         S::F16 => TypeRef::AbiScalar(A::F16),
         S::U64 => TypeRef::AbiScalar(A::U64),
+    }
+}
+
+/// Whether `flat` is of unit arms Rust declares: of literals, or of
+/// numbers that fit its 32-bit discriminant.
+fn unit(flat: &enums::Flat<'_>) -> bool {
+    let fits =
+        |a: &enums::FlatArm<'_>| i32::try_from(a.value).is_ok() || u32::try_from(a.value).is_ok();
+    match flat.shape {
+        Shape::Unit => true,
+        Shape::Carrier(_) => {
+            let negative = flat.arms.iter().any(|a| a.value < 0);
+            flat.arms
+                .iter()
+                .all(|a| fits(a) && !(negative && i32::try_from(a.value).is_err()))
+        }
+        _ => false,
+    }
+}
+
+/// The Rust enum of `flat`'s unit arms.
+fn unit_kind(name: String, flat: &enums::Flat<'_>, source: pm::EnumSource) -> TypeKind {
+    match flat.shape {
+        Shape::Carrier(_) => TypeKind::NumericEnum(pm::NumericEnumDecl {
+            name,
+            variants: flat
+                .arms
+                .iter()
+                .map(|a| pm::NumericEnumVariant {
+                    rust_name: a.arm.name.clone(),
+                    js_name: js_name_of(&a.arm.meta, &a.arm.name).to_string(),
+                    value: a.value,
+                    doc: a.arm.meta.doc.clone(),
+                })
+                .collect(),
+        }),
+        _ => TypeKind::StringEnum(pm::StringEnumDecl {
+            name,
+            variants: flat
+                .arms
+                .iter()
+                .map(|a| pm::StringEnumVariant {
+                    rust_name: a.arm.name.clone(),
+                    js_value: a
+                        .arm
+                        .meta
+                        .attrs
+                        .js
+                        .literal()
+                        .unwrap_or_default()
+                        .to_string(),
+                })
+                .collect(),
+            source,
+        }),
     }
 }
 

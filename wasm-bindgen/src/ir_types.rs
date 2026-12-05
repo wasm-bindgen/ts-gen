@@ -886,6 +886,8 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
                 generic_args,
             }
         }
+        T::Union(arms) => TypeRef::union(arms.iter().map(|t| ty(cx, t)).collect::<Option<Vec<_>>>()?),
+        T::Lit(l) => literal_type(l),
         _ => return cx.unstated(unstated),
     })
 }
@@ -1293,15 +1295,6 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                 Some(&id) => Some(declared_ref(id)),
                 None => cx.unstated(|| format!("`{}`, a shadowed declaration", name())),
             };
-        }
-        // An alias, back-edges included, as the parse's alias of that name.
-        Target::Decl(_, TypeDecl::Alias(_)) => {
-            let alias = parsed
-                .is_some_and(|id| matches!(cx.gctx.get_type(id).kind, TypeKind::TypeAlias(_)));
-            if !alias {
-                return cx
-                    .unstated(|| format!("the alias `{}`, declared in another scope", name()));
-            }
         }
         Target::Decl(loc, decl) => {
             // The model's own name for a lib type.
