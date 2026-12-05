@@ -48,9 +48,8 @@ fn nullability_signatures_compile(
         .optional_with_null()
         .build();
     let _: Option<String> = settings.required();
-    let _: Settings = Settings::builder().nullable_with_null().build();
-    let _: Settings = Settings::builder()
-        .nullable("x")
+    let _: Settings = Settings::new_with_null();
+    let _: Settings = Settings::builder("x")
         .required("r")
         .explicit("e")
         .limit(1.0)

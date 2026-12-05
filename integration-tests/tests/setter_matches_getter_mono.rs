@@ -42,7 +42,7 @@ fn mixed_literal_enum_round_trips() {
         2.0
     ));
 
-    let toggle = Toggle::builder().mode_with_bool(true).build();
+    let toggle = Toggle::new_true();
     assert!(matches!(toggle.mode(), BoolOrXOrY::Bool(true)));
     toggle.set_mode(BoolOrXOrY::Y);
     toggle.set_mode(toggle.mode());
@@ -64,7 +64,7 @@ fn synthesised_enum_derives() {
     options.set_rounding_mode(mode);
     assert_eq!(options.rounding_mode(), Some(mode));
 
-    let toggle = Toggle::builder().mode(BoolOrXOrY::X).build();
+    let toggle = Toggle::new(BoolOrXOrY::X);
     let mode = toggle.mode();
     toggle.set_mode(mode.clone());
     assert_eq!(format!("{mode:?}"), "X");

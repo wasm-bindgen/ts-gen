@@ -53,7 +53,7 @@ async fn intersection_bindings_compile(
 
     let unknown: &Unknown = &JsValue::NULL.unchecked_into();
     let _: String = unknown.id();
-    let _: &Fetcher = unknown;
+    let _: &Fetcher = unknown.as_ref();
     let ext = Ext::builder().extra("x").build();
     let _: &js_sys::Date = &ext;
 
