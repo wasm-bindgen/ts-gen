@@ -1740,18 +1740,25 @@ fn render_shared_param_type(
 /// have no one borrowed form, and its `None` names a type
 /// (`None::<&[u8]>`).
 fn mono_argument_type(ty: &TypeRef) -> Option<TokenStream> {
+    // `"a" | string` takes any string.
+    let string = |ty: &TypeRef| match ty {
+        TypeRef::String | TypeRef::StringLiteral(_) => true,
+        TypeRef::Union(u) => {
+            let literal = |m: &TypeRef| matches!(m, TypeRef::String | TypeRef::StringLiteral(_));
+            u.members().contains(&TypeRef::String) && u.members().iter().all(literal)
+        }
+        _ => false,
+    };
     if let Some((core, n)) = ty.split_empties() {
         let inner = match &core {
-            TypeRef::String | TypeRef::StringLiteral(_) => quote! { &str },
+            core if string(core) => quote! { &str },
             core if is_buffer(core) => quote! { impl ::js_sys::BufferSourceLike },
             _ => return None,
         };
         return Some(typemap::nullable_carrier(inner, n, true));
     }
     match ty {
-        TypeRef::String | TypeRef::StringLiteral(_) => {
-            Some(quote! { impl ::wasm_bindgen::JsStringLike })
-        }
+        ty if string(ty) => Some(quote! { impl ::wasm_bindgen::JsStringLike }),
         ty if is_buffer(ty) => Some(quote! { impl ::js_sys::BufferSourceLike }),
         TypeRef::Array(e) if is_buffer(e) => Some(quote! { &[impl ::js_sys::BufferSourceLike] }),
         _ => None,

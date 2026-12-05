@@ -1021,6 +1021,23 @@ mod tests {
     }
 
     #[test]
+    fn a_string_beside_its_literals_takes_any_string() {
+        let src = r#"
+            interface Open { mode: "x" | string }
+            declare function setMode(mode: "a" | "b" | string): void;
+        "#;
+        let code = bound_mono(src);
+        let like = "impl ::wasm_bindgen::JsStringLike";
+        for stated in [
+            format!("pub fn set_mode(this: &Open, val: {like});"),
+            format!("pub fn new(mode: {like}) -> Open {{"),
+            format!("pub fn set_mode(mode: {like}) -> Result<(), JsValue>;"),
+        ] {
+            assert!(code.contains(&stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn a_union_over_a_type_parameter_reads_erased() {
         let src = r#"
             interface H<T> { next: H<T> | T; m(): T | string }
