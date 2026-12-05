@@ -214,6 +214,8 @@ pub struct CodegenContext<'a> {
     alias_kinds: RefCell<HashMap<String, Vec<ModuleContext>>>,
     /// The module of the union alias being named.
     naming_module: RefCell<ModuleContext>,
+    /// The read enum each top-level alias of a union names, by the alias.
+    alias_enums: RefCell<HashMap<usize, String>>,
     /// Default error type for fallible bindings without `@throws`;
     /// `None` is `JsValue`. See
     /// [`crate::GenerateOptions::error_type`].
@@ -1079,6 +1081,7 @@ impl<'a> CodegenContext<'a> {
             dynamic_unions: RefCell::new(DynamicUnionRegistry::default()),
             alias_kinds: RefCell::default(),
             naming_module: RefCell::new(ModuleContext::Global),
+            alias_enums: RefCell::default(),
             error_type,
             fallible: options.fallible,
             promise_returns: options.promise_returns,
@@ -1107,21 +1110,25 @@ impl<'a> CodegenContext<'a> {
             ctx.collect_declaration(type_id, &path, surface);
         }
         ctx.resolve_collisions();
-        // Each union alias's `<Alias>Kind` enum is named before any read
-        // enum claims a name, so naming doesn't depend on emission order.
-        // Namespace members included, as `collect_declaration` walks them.
-        if ctx.experimental_generic_mono {
-            let mut pending: Vec<TypeId> = module.types.iter().rev().copied().collect();
-            while let Some(type_id) = pending.pop() {
-                let decl = gctx.get_type(type_id);
-                *ctx.naming_module.borrow_mut() = decl.module_context.clone();
-                match &decl.kind {
-                    TypeKind::TypeAlias(alias) => {
-                        ctx.union_alias_of(alias);
+        // Each union alias's enum is named before any read enum claims a
+        // name, so naming doesn't depend on emission order. Namespace
+        // members included, as `collect_declaration` walks them.
+        let top = |&id: &TypeId| (id, true);
+        let mut pending: Vec<(TypeId, bool)> = module.types.iter().rev().map(top).collect();
+        while let Some((type_id, top)) = pending.pop() {
+            let decl = gctx.get_type(type_id);
+            *ctx.naming_module.borrow_mut() = decl.module_context.clone();
+            match &decl.kind {
+                TypeKind::TypeAlias(alias) => {
+                    let top = top && ctx.module_path(&decl.module_context).is_empty();
+                    if ctx.union_alias_of(alias).is_none() && top {
+                        ctx.name_alias_enum(type_id, alias, &decl.module_context);
                     }
-                    TypeKind::Namespace(ns) => pending.extend(ns.declarations.iter().rev()),
-                    _ => {}
                 }
+                TypeKind::Namespace(ns) => {
+                    pending.extend(ns.declarations.iter().rev().map(|&id| (id, false)))
+                }
+                _ => {}
             }
         }
         Ok(ctx)
@@ -1150,6 +1157,7 @@ impl<'a> CodegenContext<'a> {
             dynamic_unions: RefCell::new(DynamicUnionRegistry::default()),
             alias_kinds: RefCell::default(),
             naming_module: RefCell::new(ModuleContext::Global),
+            alias_enums: RefCell::default(),
             error_type: None,
             fallible: false,
             promise_returns: Default::default(),
@@ -1182,7 +1190,8 @@ impl<'a> CodegenContext<'a> {
     ///
     /// Identity is the ordered list of the arms it reads as (dispatch tries
     /// the variants in that order), so two unions of the same arms share
-    /// one enum. It is named by the arms the first use writes
+    /// one enum. It is named by the first top-level alias of it
+    /// ([`Self::name_alias_enum`]), else by the arms the first use writes
     /// ([`Self::union_name`]), numbered where the name is taken.
     pub(crate) fn synthesise_dynamic_union(
         &self,
@@ -1190,6 +1199,59 @@ impl<'a> CodegenContext<'a> {
         arms: &ReadArms,
         scope: ScopeId,
         from_module: &ModuleContext,
+    ) -> String {
+        self.read_enum(arms, scope, from_module, || {
+            let name = self.union_name(written, scope);
+            self.names.borrow_mut().declare(&name, Suffix::Pascal)
+        })
+    }
+
+    /// Names the read enum of a top-level alias of a union for the alias,
+    /// whose own name it takes: the alias declares no other item.
+    fn name_alias_enum(&self, id: TypeId, alias: &ir::TypeAliasDecl, from_module: &ModuleContext) {
+        if !alias.type_params.is_empty()
+            || self.renamed_locals.contains_key(&alias.name)
+            || self.is_recursive_alias(id)
+        {
+            return;
+        }
+        let scope = alias.body_scope;
+        let read = resolve_union_aliases(&alias.target, Some(self), scope);
+        let core = read.split_empties().map_or(read.clone(), |(core, _)| core);
+        let TypeRef::Union(u) = &core else {
+            return;
+        };
+        let Some(arms) = dynamic_union_members(u.members(), Some(self), scope, from_module) else {
+            return;
+        };
+        let name = self.read_enum(&arms, scope, from_module, || alias.name.clone());
+        let key = alias as *const ir::TypeAliasDecl as usize;
+        self.alias_enums.borrow_mut().insert(key, name);
+    }
+
+    /// The read enum `alias` names or shares; see [`Self::name_alias_enum`].
+    pub(crate) fn alias_enum(&self, alias: &ir::TypeAliasDecl) -> Option<String> {
+        let key = alias as *const ir::TypeAliasDecl as usize;
+        self.alias_enums.borrow().get(&key).cloned()
+    }
+
+    /// The read enum the alias `name` is, where it admits no empties.
+    fn named_enum(&self, name: &str, scope: ScopeId) -> Option<String> {
+        let id = self.gctx.scopes.resolve(scope, name)?;
+        match &self.gctx.get_type(id).kind {
+            TypeKind::TypeAlias(alias) if alias.target.split_empties().is_none() => {
+                self.alias_enum(alias)
+            }
+            _ => None,
+        }
+    }
+
+    fn read_enum(
+        &self,
+        arms: &ReadArms,
+        scope: ScopeId,
+        from_module: &ModuleContext,
+        name: impl FnOnce() -> String,
     ) -> String {
         let members = &arms.members;
         let mut key: Vec<String> = members.iter().map(format_type_ref_key).collect();
@@ -1206,8 +1268,7 @@ impl<'a> CodegenContext<'a> {
             }
             return info.rust_name.clone();
         }
-        let name = self.union_name(written, scope);
-        let chosen = self.names.borrow_mut().declare(&name, Suffix::Pascal);
+        let chosen = name();
         reg.by_key.insert(
             key,
             DynamicUnionInfo {
@@ -2530,14 +2591,17 @@ pub fn to_syn_type(
                             from_module,
                         );
                     }
+                    // wasm-bindgen enums cross the boundary by value.
+                    if let (false, Some(named)) = (pos.inner, c.named_enum(&segments[0], scope)) {
+                        let ident = make_ident(&named);
+                        return quote! { #ident };
+                    }
                     // The target lowers from the alias's own scope, where
                     // its names are declared.
                     if let Some((target, alias_scope)) = c.resolve_alias(&segments[0], scope) {
                         let target = target.into_owned();
                         return to_syn_type(&target, pos, ctx, alias_scope, from_module);
                     }
-                    // Synthesised enum names never collide with declared
-                    // types. wasm-bindgen enums cross the boundary by value.
                     if c.is_synthesised_enum(&segments[0]) {
                         let ident = make_ident(&segments[0]);
                         return quote! { #ident };

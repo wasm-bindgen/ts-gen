@@ -1447,7 +1447,7 @@ mod tests {
 
     #[test]
     fn a_setter_takes_a_literal_its_getters_enum_widens_as_its_primitive() {
-        // `set otherP()` and `set other1()`, read as `enum POrF64 { P, F64(f64) }`.
+        // `set otherP()` and `set other1()`, read as `enum L { P, F64(f64) }`.
         let src = r#"
             type L = "p" | 1;
             interface X { other: L }
@@ -1455,12 +1455,12 @@ mod tests {
         "#;
         let code = bound(src);
         for stated in [
-            "pub fn set_other(this: &X, val: POrF64);",
+            "pub fn set_other(this: &X, val: L);",
             "pub fn set_other_with_f64(this: &X, val: f64);",
             "pub fn set_only(val: AOrF64);",
             "pub fn set_only_with_f64(val: f64);",
             "pub fn new() -> X",
-            "pub fn other(self, val: POrF64) -> Self",
+            "pub fn other(self, val: L) -> Self",
         ] {
             assert!(code.contains(stated), "{stated}\n{code}");
         }

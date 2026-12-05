@@ -903,6 +903,19 @@ fn generate_type_alias(
         return quote! { #item #public_alias };
     }
 
+    // The enum itself is emitted with the read enums.
+    match cgctx.alias_enum(alias) {
+        Some(named) if named == alias.name => return quote! {},
+        Some(named) if alias.target.split_empties().is_none() => {
+            let named = typemap::make_ident(&named);
+            return quote! {
+                #[allow(dead_code)]
+                pub type #name = #named;
+            };
+        }
+        _ => {}
+    }
+
     let target = cgctx.alias_target(alias, from_module);
 
     // Identity — skip.
