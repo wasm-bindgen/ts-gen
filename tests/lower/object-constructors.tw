@@ -2,6 +2,7 @@
 // `Sealed.seal: never` holds no value, so it is not lowered
 // `Mixed.Mode`: the literal type `true` widens to `bool`
 // `Header`: its required `content-type` isn't named by an identifier, so `new()` builds the empty object and requires nothing
+// `Lettered`: its parent `Record<"a" | "b", string>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 // `Styled`: its required `style` is written as `str`, which isn't its `Address` or an arm of it, so `new()` builds the empty object and requires nothing
 // `Tagged`: more than one property tells its branches apart, so `new()` builds the empty object and requires nothing
 // `Cost#get:cost()`: the result reads `CostCostPer | CostCostTotal | str`, whose arms `CostCostPer` and `CostCostTotal` can't be told apart (an object): each reads as `CostCostPer`
@@ -336,11 +337,27 @@ interface Req {
   setAt(key: str, value: Any);
 }
 
+interface Colo extends Record<Any> {
+  @js(object = { colo = colo })
+  new(colo: str);
+  get colo(): str;
+  set colo(value: str);
+  get asn(): f64?;
+  set asn(value: f64);
+}
+
 interface Header {
   @js(object)
   new();
   get "content-type"(): str;
   set "content-type"(value: str);
+}
+
+interface Lettered extends Record<Str> {
+  @js(object)
+  new();
+  get c(): str;
+  set c(value: str);
 }
 
 interface Styled {
@@ -374,6 +391,13 @@ interface CostCostTotal {
 }
 
 type Middle = Mid<Str>;
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
 
 class Date {}
 

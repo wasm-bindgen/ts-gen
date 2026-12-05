@@ -226,14 +226,16 @@ extern "C" {
     pub fn size(this: &Bag) -> f64;
 }
 impl Bag {
-    pub fn new() -> Bag {
-        JsCast::unchecked_into(js_sys::Object::new())
+    pub fn new(size: f64) -> Bag {
+        let inner: Bag = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_size(size);
+        inner
     }
 }
-impl Default for Bag {
-    fn default() -> Self {
-        Self::new()
-    }
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_size(this: &Bag, val: f64);
 }
 #[wasm_bindgen]
 extern "C" {

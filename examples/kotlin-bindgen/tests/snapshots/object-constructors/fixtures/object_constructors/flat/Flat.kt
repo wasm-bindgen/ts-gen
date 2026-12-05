@@ -699,6 +699,26 @@ external fun Req_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Req_setAt_str_Any(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
+/** tw:js/global Colo.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Colo_new_str(p0: JsAny?): JsAny?
+
+/** tw:js/global Colo#set:colo(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Colo_set_colo_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Colo#get:colo() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Colo_get_colo(p0: JsAny?): JsAny?
+
+/** tw:js/global Colo#get:asn() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Colo_get_asn(p0: JsAny?): Int
+
+/** tw:js/global Colo#set:asn(f64) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Colo_set_asn_f64(p0: JsAny?, p1: Double)
+
 /** tw:js/global Header.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun Header_new(): JsAny?
@@ -710,6 +730,18 @@ external fun Header_set_content_type_str(p0: JsAny?, p1: JsAny?)
 /** tw:js/global Header#get:"content-type"() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Header_get_content_type(p0: JsAny?): JsAny?
+
+/** tw:js/global Lettered.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Lettered_new(): JsAny?
+
+/** tw:js/global Lettered#set:c(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Lettered_set_c_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Lettered#get:c() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Lettered_get_c(p0: JsAny?): JsAny?
 
 /** tw:js/global Styled.new() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
@@ -766,6 +798,14 @@ external fun CostCostTotal_get_total(p0: JsAny?): Int
 /** tw:js/global CostCostTotal#set:total(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun CostCostTotal_set_total_f64(p0: JsAny?, p1: Double)
+
+/** tw:js/global Record#at(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Record_at_str(p0: JsAny?, p1: JsAny?): JsAny?
+
+/** tw:js/global Record#setAt(str,V) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Record_setAt_str_V(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
 /** tw:unbox "px"|"em" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

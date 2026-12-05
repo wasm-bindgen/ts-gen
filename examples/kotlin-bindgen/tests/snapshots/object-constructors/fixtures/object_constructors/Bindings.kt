@@ -755,6 +755,28 @@ fun Req.setAt(key: String, value: JsAny?) {
     fixtures.object_constructors.flat.Req_setAt_str_Any(this, key.toJsString(), value)
 }
 
+external interface Colo : Record<JsAny?>
+
+var Colo.colo: String
+    get() {
+        val r0 = fixtures.object_constructors.flat.Colo_get_colo(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Colo_set_colo_str(this, value.toJsString())
+    }
+
+val Colo.asn: Double?
+    get() {
+        val r0 = fixtures.object_constructors.flat.Colo_get_asn(this)
+        val s1 = fixtures.object_constructors.flat.ret_f64()
+        return (if (r0 == 0) null else s1)
+    }
+
+fun Colo.setAsn(value: Double) {
+    fixtures.object_constructors.flat.Colo_set_asn_f64(this, value)
+}
+
 external interface Header : JsAny
 
 var Header.content_type: String
@@ -764,6 +786,17 @@ var Header.content_type: String
     }
     set(value) {
         fixtures.object_constructors.flat.Header_set_content_type_str(this, value.toJsString())
+    }
+
+external interface Lettered : Record<JsString>
+
+var Lettered.c: String
+    get() {
+        val r0 = fixtures.object_constructors.flat.Lettered_get_c(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+    set(value) {
+        fixtures.object_constructors.flat.Lettered_set_c_str(this, value.toJsString())
     }
 
 external interface Styled : JsAny
@@ -822,6 +855,17 @@ val CostCostTotal.total: Double?
 
 fun CostCostTotal.setTotal(value: Double) {
     fixtures.object_constructors.flat.CostCostTotal_set_total_f64(this, value)
+}
+
+external interface Record<V : JsAny?> : JsAny
+
+fun <V : JsAny?> Record<V>.at(key: String): V? {
+    val r0 = fixtures.object_constructors.flat.Record_at_str(this, key.toJsString())
+    return (r0 as V?)
+}
+
+fun <V : JsAny?> Record<V>.setAt(key: String, value: V) {
+    fixtures.object_constructors.flat.Record_setAt_str_V(this, key.toJsString(), value)
 }
 
 external interface Date : JsAny
@@ -1005,9 +1049,19 @@ fun Req(messages: List<String>): Req {
     return r0!!.unsafeCast<Req>()
 }
 
+fun Colo(colo: String): Colo {
+    val r0 = fixtures.object_constructors.flat.Colo_new_str(colo.toJsString())
+    return r0!!.unsafeCast<Colo>()
+}
+
 fun Header(): Header {
     val r0 = fixtures.object_constructors.flat.Header_new()
     return r0!!.unsafeCast<Header>()
+}
+
+fun Lettered(): Lettered {
+    val r0 = fixtures.object_constructors.flat.Lettered_new()
+    return r0!!.unsafeCast<Lettered>()
 }
 
 fun Styled(): Styled {

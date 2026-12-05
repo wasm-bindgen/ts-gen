@@ -172,9 +172,17 @@ js_code	fixtures.object_constructors.flat.Req_get_model	tw:js/global	Req#get:mod
 js_code	fixtures.object_constructors.flat.Req_set_model_str	tw:js/global	Req#set:model(str)
 js_code	fixtures.object_constructors.flat.Req_at_str	tw:js/global	Req#at(str)
 js_code	fixtures.object_constructors.flat.Req_setAt_str_Any	tw:js/global	Req#setAt(str,Any)
+js_code	fixtures.object_constructors.flat.Colo_new_str	tw:js/global	Colo.new(str)
+js_code	fixtures.object_constructors.flat.Colo_get_colo	tw:js/global	Colo#get:colo()
+js_code	fixtures.object_constructors.flat.Colo_set_colo_str	tw:js/global	Colo#set:colo(str)
+js_code	fixtures.object_constructors.flat.Colo_get_asn	tw:js/global	Colo#get:asn()
+js_code	fixtures.object_constructors.flat.Colo_set_asn_f64	tw:js/global	Colo#set:asn(f64)
 js_code	fixtures.object_constructors.flat.Header_new	tw:js/global	Header.new()
 js_code	fixtures.object_constructors.flat.Header_get_content_type	tw:js/global	Header#get:"content-type"()
 js_code	fixtures.object_constructors.flat.Header_set_content_type_str	tw:js/global	Header#set:"content-type"(str)
+js_code	fixtures.object_constructors.flat.Lettered_new	tw:js/global	Lettered.new()
+js_code	fixtures.object_constructors.flat.Lettered_get_c	tw:js/global	Lettered#get:c()
+js_code	fixtures.object_constructors.flat.Lettered_set_c_str	tw:js/global	Lettered#set:c(str)
 js_code	fixtures.object_constructors.flat.Styled_new	tw:js/global	Styled.new()
 js_code	fixtures.object_constructors.flat.Styled_get_style	tw:js/global	Styled#get:style()
 js_code	fixtures.object_constructors.flat.Styled_set_style_str	tw:js/global	Styled#set:style(str)
@@ -189,6 +197,8 @@ js_code	fixtures.object_constructors.flat.CostCostPer_set_per_f64	tw:js/global	C
 js_code	fixtures.object_constructors.flat.CostCostTotal_new	tw:js/global	CostCostTotal.new()
 js_code	fixtures.object_constructors.flat.CostCostTotal_get_total	tw:js/global	CostCostTotal#get:total()
 js_code	fixtures.object_constructors.flat.CostCostTotal_set_total_f64	tw:js/global	CostCostTotal#set:total(f64)
+js_code	fixtures.object_constructors.flat.Record_at_str	tw:js/global	Record#at(str)
+js_code	fixtures.object_constructors.flat.Record_setAt_str_V	tw:js/global	Record#setAt(str,V)
 js_code	fixtures.object_constructors.flat.unbox_Size	tw:unbox	"px"|"em"
 js_code	fixtures.object_constructors.flat.box_Size	tw:box	"px"|"em"
 js_code	fixtures.object_constructors.flat.unbox_str_Address	tw:unbox	str|Address

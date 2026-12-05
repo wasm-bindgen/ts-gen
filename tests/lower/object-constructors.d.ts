@@ -147,12 +147,22 @@ interface Indexed {
   [index: number]: string;
 }
 type Req = { messages: string[]; model?: string; [key: string]: unknown };
+// A parent that is an index signature alone, `Record` over every string
+// or number, adds no property: the dictionary requires its own.
+interface Colo extends Record<string, unknown> {
+  colo: string;
+  asn?: number;
+}
 
 // What IR.md leaves open is the empty object: a property a parameter
-// can't name, a setter that writes what the getter doesn't read, and two
-// properties that tell branches apart.
+// can't name, a parent whose properties the IR doesn't list, a setter
+// that writes what the getter doesn't read, and two properties that tell
+// branches apart.
 interface Header {
   "content-type": string;
+}
+interface Lettered extends Record<"a" | "b", string> {
+  c: string;
 }
 interface Styled {
   get style(): Address;

@@ -1105,7 +1105,12 @@ The producer writes these from a dictionary's `.d.ts`:
   ```
 
   and what the index holds is set through `setAt` once the object is
-  made.
+  made. A parent that is an index signature alone is the same: under
+  `interface Base extends Record<string, unknown> { colo: string; asn?:
+  number }`, `Base` is `new(colo: str)`. That is `Record` over every
+  string or every number, written so. Over other keys (`Record<"a" |
+  "b", V>`, `Record<K, V>`) it requires a property per key, which the
+  IR's `Record<V>` doesn't list, so the dictionary is left open (below).
 * **A dictionary these rules leave open keeps `@js(object) new()`**, the
   empty object, and its required properties are setters the language
   calls. The producer warns, saying which rule (CONVENTIONS.md, IR

@@ -806,6 +806,27 @@ export extension class Req on externref {
   }
 }
 
+export extension class Colo extends Record<externref> {
+  asn: Option<f64> {
+    get {
+      let (r0, r1) = __Colo_asn((this as externref));
+      return (if (r0 != 0) some<f64>(r1) else none);
+    }
+  }
+  setAsn(value: f64): void {
+    __Colo_asn2((this as externref), value);
+  }
+  colo: String {
+    get {
+      return __Colo_colo((this as externref));
+    }
+    set(value) {
+      __Colo_colo2((this as externref), value);
+    }
+  }
+  new(colo: String) : super.__wrap(__Colo_new(colo));
+}
+
 export extension class Header on externref {
   content_type: String {
     get {
@@ -816,6 +837,18 @@ export extension class Header on externref {
     }
   }
   new() : super(__Header_new());
+}
+
+export extension class Lettered extends Record<String> {
+  c: String {
+    get {
+      return __Lettered_c((this as externref));
+    }
+    set(value) {
+      __Lettered_c2((this as externref), value);
+    }
+  }
+  new() : super.__wrap(__Lettered_new());
 }
 
 export extension class Styled on externref {
@@ -874,6 +907,16 @@ export extension class CostCostTotal on externref {
     __CostCostTotal_total2((this as externref), value);
   }
   new() : super(__CostCostTotal_new());
+}
+
+export extension class Record<V> on externref {
+  new __wrap(value: externref) : super(value);
+  at(key: String): Option<V> {
+    return __Record_at<V>((this as externref), key);
+  }
+  setAt(key: String, value: V): void {
+    __Record_setAt<V>((this as externref), key, value);
+  }
 }
 
 export extension class Date on externref {
@@ -1422,6 +1465,21 @@ declare function __Req_at(p0: externref, p1: String): externref | null;
 @external("tw:js/global", "Req#setAt(str,Any)", "tw")
 declare function __Req_setAt(p0: externref, p1: String, p2: externref | null): void;
 
+@external("tw:js/global", "Colo.new(str)", "tw")
+declare function __Colo_new(p0: String): externref;
+
+@external("tw:js/global", "Colo#get:colo()", "tw")
+declare function __Colo_colo(p0: externref): String;
+
+@external("tw:js/global", "Colo#set:colo(str)", "tw")
+declare function __Colo_colo2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Colo#get:asn()", "tw")
+declare function __Colo_asn(p0: externref): inline (i32, f64);
+
+@external("tw:js/global", "Colo#set:asn(f64)", "tw")
+declare function __Colo_asn2(p0: externref, p1: f64): void;
+
 @external("tw:js/global", "Header.new()", "tw")
 declare function __Header_new(): externref;
 
@@ -1430,6 +1488,15 @@ declare function __Header_content_type(p0: externref): String;
 
 @external("tw:js/global", "Header#set:\"content-type\"(str)", "tw")
 declare function __Header_content_type2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Lettered.new()", "tw")
+declare function __Lettered_new(): externref;
+
+@external("tw:js/global", "Lettered#get:c()", "tw")
+declare function __Lettered_c(p0: externref): String;
+
+@external("tw:js/global", "Lettered#set:c(str)", "tw")
+declare function __Lettered_c2(p0: externref, p1: String): void;
 
 @external("tw:js/global", "Styled.new()", "tw")
 declare function __Styled_new(): externref;
@@ -1472,6 +1539,12 @@ declare function __CostCostTotal_total(p0: externref): inline (i32, f64);
 
 @external("tw:js/global", "CostCostTotal#set:total(f64)", "tw")
 declare function __CostCostTotal_total2(p0: externref, p1: f64): void;
+
+@external("tw:js/global", "Record#at<{V}>(str)", "tw")
+declare function __Record_at<V>(p0: externref, p1: String): Option<V>;
+
+@external("tw:js/global", "Record#setAt<{V}>(str,V)", "tw")
+declare function __Record_setAt<V>(p0: externref, p1: String, p2: V): void;
 
 export function __StrOrAddress_encode(v: StrOrAddress | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }

@@ -54,6 +54,49 @@ impl MixedWithIndex {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type WithRecordParent;
+    #[wasm_bindgen(method, getter)]
+    pub fn colo(this: &WithRecordParent) -> String;
+    #[wasm_bindgen(method, getter, js_name = "colo")]
+    pub fn colo_js_string(this: &WithRecordParent) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_colo(this: &WithRecordParent, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, getter)]
+    pub fn asn(this: &WithRecordParent) -> Option<f64>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_asn(this: &WithRecordParent, val: f64);
+}
+impl WithRecordParent {
+    pub fn new(colo: impl ::wasm_bindgen::JsStringLike) -> WithRecordParent {
+        Self::builder(colo).build()
+    }
+    pub fn builder(colo: impl ::wasm_bindgen::JsStringLike) -> WithRecordParentBuilder {
+        let inner: WithRecordParent = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        WithRecordParentBuilder { inner }
+    }
+}
+pub struct WithRecordParentBuilder {
+    inner: WithRecordParent,
+}
+impl WithRecordParentBuilder {
+    pub fn asn(self, val: f64) -> Self {
+        self.inner.set_asn(val);
+        self
+    }
+    pub fn build(self) -> WithRecordParent {
+        self.inner
+    }
+}
+impl From<WithRecordParent> for WithRecordParentBuilder {
+    fn from(inner: WithRecordParent) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub type HasName;
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &HasName) -> String;

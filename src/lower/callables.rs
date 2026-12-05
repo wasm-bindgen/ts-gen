@@ -2522,6 +2522,24 @@ fn fields<'m>(members: &'m [Member], read: &'m [Member], cx: &Tcx) -> Vec<Field<
     members.iter().filter_map(field).collect()
 }
 
+/// Whether `t` is the lib's `Record` over every string or number, as
+/// written: an index signature, with no property of its own. Over any
+/// other key it may be the properties its keys name.
+fn is_index_record(t: &TypeRef) -> bool {
+    let TypeRef::Reference {
+        segments,
+        generic_args,
+    } = t
+    else {
+        return false;
+    };
+    let every = matches!(
+        generic_args.as_slice(),
+        [TypeRef::String | TypeRef::Number, _]
+    );
+    segments.len() == 1 && segments[0] == "Record" && every
+}
+
 /// Whether a property read as `p`, a union of `arms`, holds a `v` of the
 /// arms `vs` (IR.md §7): `p` itself, `p` less its empties, or arms of its
 /// union.
@@ -2576,6 +2594,9 @@ impl<'a> Lowerer<'a> {
         for h in &i.extends {
             let hcx = cx.at(h.scope);
             let parent = self.parent_id(&h.type_ref, &hcx);
+            if parent.is_none() && is_index_record(&h.type_ref) {
+                continue;
+            }
             let parent = parent.zip(self.parent(&h.type_ref, &hcx));
             let parent = parent.and_then(|(pid, r)| match &gctx.get_type(pid).kind {
                 TypeKind::Interface(p) => Some((pid, p, r)),

@@ -156,12 +156,9 @@ ir: `AIGatewayHeaders`: its required `cf-aig-metadata` isn't named by an identif
 ir: `AutoRagAiSearchRequestStreaming.Stream`: the literal type `true` widens to `bool`
 ir: `AutoRagSearchResponse.Object`: the literal type `"vector_store.search_results.page"` widens to `str`
 ir: `BasicImageTransformations.Segment`: the literal type `"foreground"` widens to `str`
-ir: `RequestInitCfProperties`: its parent `Record<string, unknown>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 ir: `RequestInitCfPropertiesImageDraw.Repeat`: the literal type `true` widens to `bool`
 ir: `RequestInitCfPropertiesImage.OriginAuth`: the literal type `"share-publicly"` widens to `str`
 ir: `RequestInitCfPropertiesImage.Compression`: the literal type `"fast"` widens to `str`
-ir: `IncomingRequestCfProperties`: its parent `Record<string, unknown>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
-ir: `IncomingRequestCfPropertiesBase`: its parent `Record<string, unknown>` isn't an interface of the input, so `new()` builds the empty object and requires nothing
 ir: `IncomingRequestCfPropertiesBotManagementEnterprise.BotManagement`: `IncomingRequestCfPropertiesBotManagementBase & IncomingRequestCfPropertiesBotManagementEnterpriseBotManagement` reads as `IncomingRequestCfPropertiesBotManagementBase` alone
 ir: `IncomingRequestCfPropertiesGeographicInformation.IsEUCountry`: the literal type `"1"` widens to `str`
 ir: `IncomingRequestCfPropertiesTLSClientAuth.CertPresented`: the literal type `"1"` widens to `str`

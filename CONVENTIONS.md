@@ -1276,6 +1276,24 @@ Req::new(messages: &[String])
 Req::builder(messages: &[String]).model("m").build()
 ```
 
+A parent that is an index signature alone adds no property either, so
+the dictionary requires its own. That parent is `Record<string, V>` or
+`Record<number, V>`, written so:
+
+```ts
+interface WithRecordParent extends Record<string, unknown> { colo: string; asn?: number }
+```
+
+```rust
+WithRecordParent::new(colo: &str)
+WithRecordParent::builder(colo: &str).asn(1.0).build()
+```
+
+A `Record` over any other key (`Record<"a" | "b", V>`, `Record<K, V>`,
+an alias of a `Record`) may require a property per key, which the IR
+doesn't list: such a dictionary keeps `new()` alone
+([IR lowering warnings](#ir-lowering-warnings)).
+
 ### Continuing from an existing dictionary
 
 `build()` consumes the builder and the builder has no getters, so a
@@ -6609,7 +6627,9 @@ lists them for workers-types. The kinds are:
       string)`);
     * a parent that isn't a dictionary interface of the input (a class, a
       lib type, a union alias), or one given fewer type arguments than
-      it takes;
+      it takes. `Record<string, V>` and `Record<number, V>` are index
+      signatures alone and no such parent; a `Record` over other keys
+      (`Record<"a" | "b", V>`) is one;
     * a discriminated union with two discriminants, or two constructors
       that would share a key: branches of `kind: "a-b"` and `kind: "a b"`,
       both `new aB()`, or a property of literals no one type holds (`v:

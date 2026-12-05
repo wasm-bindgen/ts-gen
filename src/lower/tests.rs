@@ -2587,6 +2587,58 @@ interface Tree { root: Leaf; depth?: number; [key: string]: Node | number | unde
 }
 
 #[test]
+fn a_record_parent_over_every_key_requires_nothing_of_its_own() {
+    let src = r#"
+interface Base extends Record<string, unknown> { colo: string; asn?: number }
+interface Counted extends Record<number, string> { length: number }
+interface Twice extends Base, Record<string, unknown> { city: string }"#;
+    let text = ir(src);
+    assert_eq!(
+        constructors(&text, "Base"),
+        ["@js(object = { colo = colo }) new(colo: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "Counted"),
+        ["@js(object = { length = length }) new(length: f64);"]
+    );
+    assert_eq!(
+        constructors(&text, "Twice"),
+        ["@js(object = { colo = colo, city = city }) new(colo: str, city: str);"]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(lower(&module, &gctx).diagnostics, [""; 0]);
+    // A `Record` of the keys it names requires each, and the IR has none
+    // of them; nor does it see through an alias or a type parameter.
+    let unsettled = [
+        (
+            r#"interface D extends Record<"a" | "b", string> { c: string }"#,
+            r#"Record<"a" | "b", string>"#,
+        ),
+        (
+            "type Keys = 'a' | 'b'; interface D extends Record<Keys, string> { c: string }",
+            "Record<Keys, string>",
+        ),
+        (
+            "interface D<K extends string> extends Record<K, string> { c: string }",
+            "Record<K, string>",
+        ),
+        (
+            "type Bag = Record<string, unknown>; interface D extends Bag { c: string }",
+            "Bag",
+        ),
+    ];
+    for (src, parent) in unsettled {
+        assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"], "{src}");
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        let why = format!(
+            "`D`: its parent `{parent}` isn't an interface of the input, so `new()` builds the empty object and requires nothing"
+        );
+        let diagnostics = lower(&module, &gctx).diagnostics;
+        assert!(diagnostics.contains(&why), "{diagnostics:?}");
+    }
+}
+
+#[test]
 fn a_read_only_required_property_is_a_parameter_with_no_setter() {
     let text = ir(r#"
 interface AlarmInvocationInfo { readonly isRetry: boolean; readonly retryCount: number; readonly scheduledTime: number }
