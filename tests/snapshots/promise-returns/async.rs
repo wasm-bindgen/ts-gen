@@ -4,8 +4,12 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Tag = JsString;
+#[wasm_bindgen]
+extern "C" {
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
+    pub async fn promise_returns_tick() -> Result<String, JsValue>;
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -200,9 +204,5 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeItem")]
     pub async fn maybe_item(name: &str) -> Result<Option<Item>, JsValue>;
 }
-#[wasm_bindgen]
-extern "C" {
-    #[doc = " A global function."]
-    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
-    pub async fn promise_returns_tick() -> Result<String, JsValue>;
-}
+#[allow(dead_code)]
+pub type Tag = JsString;

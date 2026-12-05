@@ -4,35 +4,32 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[wasm_bindgen(module = "declared-modules")]
+#[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Options;
+    pub type Handle;
     #[wasm_bindgen(method, getter)]
-    pub fn depth(this: &Options) -> f64;
+    pub fn fd(this: &Handle) -> f64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_depth(this: &Options, val: f64);
+    pub fn set_fd(this: &Handle, val: f64);
 }
-impl Options {
-    pub fn new(depth: f64) -> Options {
-        let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_depth(depth);
+impl Handle {
+    pub fn new(fd: f64) -> Handle {
+        let inner: Handle = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_fd(fd);
         inner
     }
-}
-#[wasm_bindgen(module = "declared-modules")]
-extern "C" {
-    pub fn options() -> Options;
-}
-#[wasm_bindgen(module = "declared-modules")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "options")]
-    pub fn try_options() -> Result<Options, JsValue>;
 }
 pub mod declared_modules {
     #[allow(unused_imports)]
     use super::*;
+    #[wasm_bindgen]
+    extern "C" {
+        #[allow(non_upper_case_globals)]
+        #[wasm_bindgen(thread_local_v2, js_name = "VERSION", js_namespace = "DeclaredModules")]
+        pub static version: String;
+    }
     pub mod fs {
         #[allow(unused_imports)]
         use super::*;
@@ -89,27 +86,30 @@ pub mod declared_modules {
             pub fn try_hostname() -> Result<String, JsValue>;
         }
     }
-    #[wasm_bindgen]
-    extern "C" {
-        #[allow(non_upper_case_globals)]
-        #[wasm_bindgen(thread_local_v2, js_name = "VERSION", js_namespace = "DeclaredModules")]
-        pub static version: String;
-    }
 }
-#[wasm_bindgen]
+#[wasm_bindgen(module = "declared-modules")]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Handle;
+    pub type Options;
     #[wasm_bindgen(method, getter)]
-    pub fn fd(this: &Handle) -> f64;
+    pub fn depth(this: &Options) -> f64;
     #[wasm_bindgen(method, setter)]
-    pub fn set_fd(this: &Handle, val: f64);
+    pub fn set_depth(this: &Options, val: f64);
 }
-impl Handle {
-    pub fn new(fd: f64) -> Handle {
-        let inner: Handle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_fd(fd);
+impl Options {
+    pub fn new(depth: f64) -> Options {
+        let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_depth(depth);
         inner
     }
+}
+#[wasm_bindgen(module = "declared-modules")]
+extern "C" {
+    pub fn options() -> Options;
+}
+#[wasm_bindgen(module = "declared-modules")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "options")]
+    pub fn try_options() -> Result<Options, JsValue>;
 }

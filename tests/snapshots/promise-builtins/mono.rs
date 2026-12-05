@@ -4,6 +4,90 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch)]
+    pub async fn sleep(ms: f64) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "sleep")]
+    pub fn sleep_promise(ms: f64) -> Promise<Undefined>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Cache;
+    #[doc = " A global class's method."]
+    #[wasm_bindgen(method, catch, js_name = "match")]
+    pub async fn match_(
+        this: &Cache,
+        url: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Option<String>, JsValue>;
+    #[doc = " A global class's method."]
+    #[wasm_bindgen(method, catch, js_name = "match")]
+    pub async fn match__js_string(
+        this: &Cache,
+        url: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Option<JsString>, JsValue>;
+    #[doc = " A global class's method."]
+    #[wasm_bindgen(method, catch, js_name = "match")]
+    pub fn match__promise(
+        this: &Cache,
+        url: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Option<JsString>>;
+    #[doc = " `@throws` types the rejection: the `async fn` form is"]
+    #[doc = " `Result<(), TypeError>`, and the `_promise` form a"]
+    #[doc = " `Promise<Undefined, TypeError>`."]
+    #[doc = ""]
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `TypeError` — on a non-GET request"]
+    #[wasm_bindgen(method, catch)]
+    pub async fn put(
+        this: &Cache,
+        url: impl ::wasm_bindgen::JsStringLike,
+        body: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<(), TypeError>;
+    #[doc = " `@throws` types the rejection: the `async fn` form is"]
+    #[doc = " `Result<(), TypeError>`, and the `_promise` form a"]
+    #[doc = " `Promise<Undefined, TypeError>`."]
+    #[doc = ""]
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `TypeError` — on a non-GET request"]
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    pub fn put_promise(
+        this: &Cache,
+        url: impl ::wasm_bindgen::JsStringLike,
+        body: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Undefined, TypeError>;
+    #[doc = " A global class's static."]
+    # [wasm_bindgen (static_method_of = Cache , catch)]
+    pub async fn open(name: impl ::wasm_bindgen::JsStringLike) -> Result<Cache, JsValue>;
+    #[doc = " A global class's static."]
+    # [wasm_bindgen (static_method_of = Cache , catch , js_name = "open")]
+    pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Cache>;
+}
+pub mod scheduler {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[doc = " A function of a global namespace."]
+        #[wasm_bindgen(catch, js_namespace = "scheduler")]
+        pub async fn wait(ms: f64) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[doc = " A function of a global namespace."]
+        #[wasm_bindgen(catch, js_name = "wait", js_namespace = "scheduler")]
+        pub fn wait_promise(ms: f64) -> Promise<Undefined>;
+    }
+}
 #[wasm_bindgen(module = "promise-builtins", experimental_generic_mono)]
 extern "C" {
     #[doc = " The `--lib-name` module."]
@@ -96,90 +180,6 @@ extern "C" {
     #[doc = " Declared `async`."]
     # [wasm_bindgen (static_method_of = Store , catch , js_name = "open")]
     pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Store>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[doc = " A global function."]
-    #[wasm_bindgen(catch)]
-    pub async fn sleep(ms: f64) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[doc = " A global function."]
-    #[wasm_bindgen(catch, js_name = "sleep")]
-    pub fn sleep_promise(ms: f64) -> Promise<Undefined>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Cache;
-    #[doc = " A global class's method."]
-    #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match_(
-        this: &Cache,
-        url: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<String>, JsValue>;
-    #[doc = " A global class's method."]
-    #[wasm_bindgen(method, catch, js_name = "match")]
-    pub async fn match__js_string(
-        this: &Cache,
-        url: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<JsString>, JsValue>;
-    #[doc = " A global class's method."]
-    #[wasm_bindgen(method, catch, js_name = "match")]
-    pub fn match__promise(
-        this: &Cache,
-        url: impl ::wasm_bindgen::JsStringLike,
-    ) -> Promise<Option<JsString>>;
-    #[doc = " `@throws` types the rejection: the `async fn` form is"]
-    #[doc = " `Result<(), TypeError>`, and the `_promise` form a"]
-    #[doc = " `Promise<Undefined, TypeError>`."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError` — on a non-GET request"]
-    #[wasm_bindgen(method, catch)]
-    pub async fn put(
-        this: &Cache,
-        url: impl ::wasm_bindgen::JsStringLike,
-        body: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<(), TypeError>;
-    #[doc = " `@throws` types the rejection: the `async fn` form is"]
-    #[doc = " `Result<(), TypeError>`, and the `_promise` form a"]
-    #[doc = " `Promise<Undefined, TypeError>`."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError` — on a non-GET request"]
-    #[wasm_bindgen(method, catch, js_name = "put")]
-    pub fn put_promise(
-        this: &Cache,
-        url: impl ::wasm_bindgen::JsStringLike,
-        body: impl ::wasm_bindgen::JsStringLike,
-    ) -> Promise<Undefined, TypeError>;
-    #[doc = " A global class's static."]
-    # [wasm_bindgen (static_method_of = Cache , catch)]
-    pub async fn open(name: impl ::wasm_bindgen::JsStringLike) -> Result<Cache, JsValue>;
-    #[doc = " A global class's static."]
-    # [wasm_bindgen (static_method_of = Cache , catch , js_name = "open")]
-    pub fn open_promise(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Cache>;
-}
-pub mod scheduler {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[doc = " A function of a global namespace."]
-        #[wasm_bindgen(catch, js_namespace = "scheduler")]
-        pub async fn wait(ms: f64) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[doc = " A function of a global namespace."]
-        #[wasm_bindgen(catch, js_name = "wait", js_namespace = "scheduler")]
-        pub fn wait_promise(ms: f64) -> Promise<Undefined>;
-    }
 }
 pub mod node {
     #[allow(unused_imports)]

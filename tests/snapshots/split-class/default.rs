@@ -20,6 +20,15 @@ extern "C" {
         message: &cloudflare::email::EmailMessage,
     ) -> Promise<Undefined>;
 }
+#[wasm_bindgen]
+extern "C" {
+    pub fn arrival() -> late::Late;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "arrival")]
+    pub fn try_arrival() -> Result<late::Late, JsValue>;
+}
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
@@ -102,13 +111,4 @@ pub mod late {
         #[wasm_bindgen(method, getter)]
         pub fn at(this: &Late) -> f64;
     }
-}
-#[wasm_bindgen]
-extern "C" {
-    pub fn arrival() -> late::Late;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "arrival")]
-    pub fn try_arrival() -> Result<late::Late, JsValue>;
 }

@@ -4,8 +4,18 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Tag = JsString;
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
+    pub fn promise_returns_tick() -> Promise<String>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
+    pub fn promise_returns_tick_js_string() -> Promise<JsString>;
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -294,15 +304,5 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeItem")]
     pub fn maybe_item(name: impl ::wasm_bindgen::JsStringLike) -> Promise<Option<Item>>;
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[doc = " A global function."]
-    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
-    pub fn promise_returns_tick() -> Promise<String>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[doc = " A global function."]
-    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
-    pub fn promise_returns_tick_js_string() -> Promise<JsString>;
-}
+#[allow(dead_code)]
+pub type Tag = JsString;

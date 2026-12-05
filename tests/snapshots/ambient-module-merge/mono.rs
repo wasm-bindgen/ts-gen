@@ -4,6 +4,14 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type W;
+    #[wasm_bindgen(method, catch)]
+    pub fn glob(this: &W) -> Result<(), JsValue>;
+}
 pub mod ovi {
     #[allow(unused_imports)]
     use super::*;
@@ -185,14 +193,6 @@ pub mod dflt {
             pub fn g() -> Result<(), JsValue>;
         }
     }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type W;
-    #[wasm_bindgen(method, catch)]
-    pub fn glob(this: &W) -> Result<(), JsValue>;
 }
 pub mod mm2 {
     #[allow(unused_imports)]

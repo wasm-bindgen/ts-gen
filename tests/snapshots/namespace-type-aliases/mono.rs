@@ -4,6 +4,115 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+pub mod events {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Shadowed;
+        #[wasm_bindgen(method, getter, js_name = "eventsSide")]
+        pub fn events_side(this: &Shadowed) -> f64;
+        #[wasm_bindgen(method, setter, js_name = "eventsSide")]
+        pub fn set_events_side(this: &Shadowed, val: f64);
+    }
+    impl Shadowed {
+        pub fn new(events_side: f64) -> Shadowed {
+            let inner: Shadowed = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_events_side(events_side);
+            inner
+        }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type Options;
+        #[wasm_bindgen(method, getter)]
+        pub fn name(this: &Options) -> String;
+        #[wasm_bindgen(method, getter, js_name = "name")]
+        pub fn name_js_string(this: &Options) -> JsString;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_name(this: &Options, val: impl ::wasm_bindgen::JsStringLike);
+    }
+    impl Options {
+        pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> Options {
+            let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_name(name);
+            inner
+        }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Events")]
+        pub fn listen(
+            name: impl ::wasm_bindgen::JsStringLike,
+            options: &Options,
+        ) -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "listen", js_namespace = "Events")]
+        pub fn listen_js_string(
+            name: impl ::wasm_bindgen::JsStringLike,
+            options: &Options,
+        ) -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Events")]
+        pub fn pair(
+            p: &ArrayTuple<(JsString, Number)>,
+        ) -> Result<ArrayTuple<(Number, JsString)>, JsValue>;
+    }
+    pub mod inner {
+        #[allow(unused_imports)]
+        use super::*;
+        #[wasm_bindgen(experimental_generic_mono)]
+        extern "C" {
+            # [wasm_bindgen (catch , js_namespace = ["Events" , "Inner"])]
+            pub fn find(id: impl ::wasm_bindgen::JsStringLike) -> Result<super::Options, JsValue>;
+        }
+        #[allow(dead_code)]
+        pub type Id = JsString;
+        #[allow(dead_code)]
+        pub type Tagged<T> = ArrayTuple<(T, super::Shadowed)>;
+    }
+    #[allow(dead_code)]
+    pub type Listener<E> = Function<fn(E) -> Undefined>;
+    #[allow(dead_code)]
+    pub type Loose = JsValue;
+    #[allow(dead_code)]
+    pub type Name = JsString;
+    #[allow(dead_code)]
+    pub type Label = JsString;
+    #[allow(dead_code)]
+    pub type Opts = Options;
+    #[allow(dead_code)]
+    pub type Pair<A, B> = ArrayTuple<(A, B)>;
+    #[allow(dead_code)]
+    pub type Result_<T> = ArrayTuple<(T, JsString)>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Shadowed;
+    #[wasm_bindgen(method, getter, js_name = "globalSide")]
+    pub fn global_side(this: &Shadowed) -> String;
+    #[wasm_bindgen(method, getter, js_name = "globalSide")]
+    pub fn global_side_js_string(this: &Shadowed) -> JsString;
+    #[wasm_bindgen(method, setter, js_name = "globalSide")]
+    pub fn set_global_side(this: &Shadowed, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl Shadowed {
+    pub fn new(global_side: impl ::wasm_bindgen::JsStringLike) -> Shadowed {
+        let inner: Shadowed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_global_side(global_side);
+        inner
+    }
+}
 #[wasm_bindgen(module = "namespace-type-aliases", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -47,115 +156,6 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch)]
     pub fn tagged(t: &ArrayTuple<(Number, events::Shadowed)>) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Shadowed;
-    #[wasm_bindgen(method, getter, js_name = "globalSide")]
-    pub fn global_side(this: &Shadowed) -> String;
-    #[wasm_bindgen(method, getter, js_name = "globalSide")]
-    pub fn global_side_js_string(this: &Shadowed) -> JsString;
-    #[wasm_bindgen(method, setter, js_name = "globalSide")]
-    pub fn set_global_side(this: &Shadowed, val: impl ::wasm_bindgen::JsStringLike);
-}
-impl Shadowed {
-    pub fn new(global_side: impl ::wasm_bindgen::JsStringLike) -> Shadowed {
-        let inner: Shadowed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_global_side(global_side);
-        inner
-    }
-}
-pub mod events {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Shadowed;
-        #[wasm_bindgen(method, getter, js_name = "eventsSide")]
-        pub fn events_side(this: &Shadowed) -> f64;
-        #[wasm_bindgen(method, setter, js_name = "eventsSide")]
-        pub fn set_events_side(this: &Shadowed, val: f64);
-    }
-    impl Shadowed {
-        pub fn new(events_side: f64) -> Shadowed {
-            let inner: Shadowed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_events_side(events_side);
-            inner
-        }
-    }
-    #[allow(dead_code)]
-    pub type Name = JsString;
-    #[allow(dead_code)]
-    pub type Label = JsString;
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type Options;
-        #[wasm_bindgen(method, getter)]
-        pub fn name(this: &Options) -> String;
-        #[wasm_bindgen(method, getter, js_name = "name")]
-        pub fn name_js_string(this: &Options) -> JsString;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_name(this: &Options, val: impl ::wasm_bindgen::JsStringLike);
-    }
-    impl Options {
-        pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> Options {
-            let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_name(name);
-            inner
-        }
-    }
-    #[allow(dead_code)]
-    pub type Opts = Options;
-    #[allow(dead_code)]
-    pub type Listener<E> = Function<fn(E) -> Undefined>;
-    #[allow(dead_code)]
-    pub type Pair<A, B> = ArrayTuple<(A, B)>;
-    #[allow(dead_code)]
-    pub type Loose = JsValue;
-    #[allow(dead_code)]
-    pub type Result_<T> = ArrayTuple<(T, JsString)>;
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Events")]
-        pub fn listen(
-            name: impl ::wasm_bindgen::JsStringLike,
-            options: &Options,
-        ) -> Result<String, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "listen", js_namespace = "Events")]
-        pub fn listen_js_string(
-            name: impl ::wasm_bindgen::JsStringLike,
-            options: &Options,
-        ) -> Result<JsString, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Events")]
-        pub fn pair(
-            p: &ArrayTuple<(JsString, Number)>,
-        ) -> Result<ArrayTuple<(Number, JsString)>, JsValue>;
-    }
-    pub mod inner {
-        #[allow(unused_imports)]
-        use super::*;
-        #[allow(dead_code)]
-        pub type Id = JsString;
-        #[allow(dead_code)]
-        pub type Tagged<T> = ArrayTuple<(T, super::Shadowed)>;
-        #[wasm_bindgen(experimental_generic_mono)]
-        extern "C" {
-            # [wasm_bindgen (catch , js_namespace = ["Events" , "Inner"])]
-            pub fn find(id: impl ::wasm_bindgen::JsStringLike) -> Result<super::Options, JsValue>;
-        }
-    }
 }
 #[diagnostic::on_unimplemented(
     message = "`{Self}` is not a `LooseStr`",

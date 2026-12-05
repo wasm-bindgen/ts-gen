@@ -4,43 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[wasm_bindgen(module = "promise-builtins")]
-extern "C" {
-    #[doc = " The `--lib-name` module."]
-    #[wasm_bindgen(catch)]
-    pub async fn load(url: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "promise-builtins")]
-extern "C" {
-    #[doc = " Typed: `Promise<Number, TypeError>`."]
-    #[doc = ""]
-    #[doc = " ## Errors"]
-    #[doc = ""]
-    #[doc = " * `TypeError` — on a malformed key"]
-    #[wasm_bindgen(catch)]
-    pub async fn count(key: &str) -> Result<f64, TypeError>;
-}
-#[wasm_bindgen(module = "promise-builtins")]
-extern "C" {
-    #[doc = " Declared `async`."]
-    #[wasm_bindgen(catch)]
-    pub async fn size(key: &str) -> Result<f64, JsValue>;
-}
-#[wasm_bindgen(module = "promise-builtins")]
-extern "C" {
-    # [wasm_bindgen (extends = Object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Store;
-    #[doc = " A method of the module's class."]
-    #[wasm_bindgen(method, catch)]
-    pub async fn get(this: &Store, key: &str) -> Result<String, JsValue>;
-    #[doc = " Declared `async`."]
-    #[wasm_bindgen(method, catch)]
-    pub async fn put(this: &Store, key: &str, value: &str) -> Result<(), JsValue>;
-    #[doc = " Declared `async`."]
-    # [wasm_bindgen (static_method_of = Store , catch)]
-    pub async fn open(name: &str) -> Result<Store, JsValue>;
-}
 #[wasm_bindgen]
 extern "C" {
     #[doc = " A global function."]
@@ -77,6 +40,43 @@ pub mod scheduler {
         #[wasm_bindgen(catch, js_namespace = "scheduler")]
         pub async fn wait(ms: f64) -> Result<(), JsValue>;
     }
+}
+#[wasm_bindgen(module = "promise-builtins")]
+extern "C" {
+    #[doc = " The `--lib-name` module."]
+    #[wasm_bindgen(catch)]
+    pub async fn load(url: &str) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "promise-builtins")]
+extern "C" {
+    #[doc = " Typed: `Promise<Number, TypeError>`."]
+    #[doc = ""]
+    #[doc = " ## Errors"]
+    #[doc = ""]
+    #[doc = " * `TypeError` — on a malformed key"]
+    #[wasm_bindgen(catch)]
+    pub async fn count(key: &str) -> Result<f64, TypeError>;
+}
+#[wasm_bindgen(module = "promise-builtins")]
+extern "C" {
+    #[doc = " Declared `async`."]
+    #[wasm_bindgen(catch)]
+    pub async fn size(key: &str) -> Result<f64, JsValue>;
+}
+#[wasm_bindgen(module = "promise-builtins")]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Store;
+    #[doc = " A method of the module's class."]
+    #[wasm_bindgen(method, catch)]
+    pub async fn get(this: &Store, key: &str) -> Result<String, JsValue>;
+    #[doc = " Declared `async`."]
+    #[wasm_bindgen(method, catch)]
+    pub async fn put(this: &Store, key: &str, value: &str) -> Result<(), JsValue>;
+    #[doc = " Declared `async`."]
+    # [wasm_bindgen (static_method_of = Store , catch)]
+    pub async fn open(name: &str) -> Result<Store, JsValue>;
 }
 pub mod node {
     #[allow(unused_imports)]
