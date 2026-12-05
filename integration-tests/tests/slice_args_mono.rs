@@ -72,7 +72,7 @@ async fn a_buffer_reads_as_its_bytes_or_its_handle() {
     assert_eq!(echo(&[5u8, 6][..]), [5, 6]);
     assert!(matches!(
         echo_js_buffer(&bytes.buffer()),
-        EchoReturnKind::ArrayBuffer(b) if b.byte_length() == 2
+        Buffer::ArrayBuffer(b) if b.byte_length() == 2
     ));
     // A view is its own window of its buffer, whatever its element.
     assert_eq!(slab("buffer"), [1, 2, 3]);

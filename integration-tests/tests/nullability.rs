@@ -48,8 +48,9 @@ fn nullability_signatures_compile(
         .optional_with_null()
         .build();
     let _: Option<String> = settings.required();
-    let _: Settings = Settings::new_with_null();
-    let _: Settings = Settings::builder("x")
+    let _: Settings = Settings::builder().nullable_with_null().build();
+    let _: Settings = Settings::builder()
+        .nullable("x")
         .required("r")
         .explicit("e")
         .limit(1.0)
@@ -129,10 +130,10 @@ fn nullability_signatures_compile(
     chain_alias_with_a_and_b(None, 1.0);
     let _: Object<JsOption<Number>> = record(&Object::new().unchecked_into());
 
-    let _: Upload = Upload::builder_file().path("path").build();
+    let _: Upload = Upload::builder_file("path").build();
     let _: Upload = Upload::builder_skip().path("p").build();
     let _: Cover = Cover::new_image("src");
-    let _: Cover = Cover::new_blank_with_null();
+    let _: Cover = Cover::new_blank();
     let _: Option<JsNullable<JsString>> = holder_value.value();
     let _: Holder<JsOption<Number>> = holder(holder_value);
 }

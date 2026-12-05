@@ -15,24 +15,24 @@ use ts_gen_integration_tests::union_alias_reads_mono::*;
 fn nested_aliases_read_as_one_union() {
     assert!(matches!(
         options("zoned").relative_to(),
-        Some(ZonedLikeOrDayLike::Zoned(z)) if z.zone() == "UTC"
+        Some(ZonedOrStrOrDayOrObject::Zoned(z)) if z.zone() == "UTC"
     ));
     assert!(matches!(
         options("day").relative_to(),
-        Some(ZonedLikeOrDayLike::Day(d)) if d.day() == 3.0
+        Some(ZonedOrStrOrDayOrObject::Day(d)) if d.day() == 3.0
     ));
     assert!(matches!(
         options("string").relative_to(),
-        Some(ZonedLikeOrDayLike::String(s)) if s == "2020-01-01"
+        Some(ZonedOrStrOrDayOrObject::String(s)) if s == "2020-01-01"
     ));
     assert!(matches!(
         options("dayFields").relative_to(),
-        Some(ZonedLikeOrDayLike::Object(_))
+        Some(ZonedOrStrOrDayOrObject::Object(_))
     ));
     assert!(options("missing").relative_to().is_none());
     assert!(matches!(
         relative_to("zonedFields"),
-        ZonedLikeOrDayLike::Object(_)
+        ZonedOrStrOrDayOrObject::Object(_)
     ));
 }
 
@@ -107,7 +107,7 @@ fn from_and_equals_take_every_arm() {
     assert!(day.try_equals(String::from("10")).unwrap());
 
     let options = FromOptions::builder()
-        .overflow(FromOptionsOverflow::Reject)
+        .overflow(ConstrainOrReject::Reject)
         .build();
     let _ = Day::from_with_options("1", &options);
     assert_eq!(day.until(&fields), 0.0);
@@ -126,8 +126,8 @@ fn primitive_arms_take_their_rust_values() {
 #[wasm_bindgen_test]
 fn compose_with_literals_nulls_options_and_async() {
     let day = Day::new(10.0).unwrap();
-    assert_eq!(day.step(DayDirection::Next, "1"), "next:string");
-    assert_eq!(day.step(DayDirection::Previous, &day), "previous:day");
+    assert_eq!(day.step(NextOrPrevious::Next, "1"), "next:string");
+    assert_eq!(day.step(NextOrPrevious::Previous, &day), "previous:day");
     assert_eq!(day.pick(), "none");
     assert_eq!(day.pick_with_other(&day), "day");
     // `undefined` that can't be omitted takes the enum in its `Option`.

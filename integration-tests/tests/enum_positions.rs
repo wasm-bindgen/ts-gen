@@ -3,8 +3,7 @@
 use js_sys::{Array, ArrayTuple, Function, JsString, Map, Number, Object};
 
 use ts_gen_integration_tests::enum_positions::{
-    codes::Region, Level, LevelOrStringKind, Mode, ModeAlias, ModeOrF64, ModeOrRegion,
-    ModeOrStringKind, Probe,
+    codes::Region, Level, LevelOrStr, Mode, ModeAlias, ModeOrF64, ModeOrRegion, ModeOrStr, Probe,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -40,8 +39,8 @@ async fn enum_positions_compile(
         ModeOrF64::F64(_) => {}
     }
     match probe.mode_or_string() {
-        ModeOrStringKind::Mode(mode) => probe.alias(mode),
-        ModeOrStringKind::String(_) => {}
+        ModeOrStr::Mode(mode) => probe.alias(mode),
+        ModeOrStr::String(_) => {}
     }
     match probe.mode_or_region() {
         ModeOrRegion::Fast | ModeOrRegion::Slow => {}
@@ -49,8 +48,8 @@ async fn enum_positions_compile(
         _ => {}
     }
     match probe.level_or_string() {
-        LevelOrStringKind::Level(level) => probe.set_level(level),
-        LevelOrStringKind::String(_) => {}
+        LevelOrStr::Level(level) => probe.set_level(level),
+        LevelOrStr::String(_) => {}
     }
     Ok(())
 }

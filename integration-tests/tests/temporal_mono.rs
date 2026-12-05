@@ -2,13 +2,17 @@
 
 #![cfg(target_arch = "wasm32")]
 
+// An instantiation's enums are named by their arms: the aliases keep the
+// names the instantiations are written with.
 use ts_gen_integration_tests::temporal_mono::{
     temporal::{
-        Instant, PlainDateTime, PluralizeDayOrTimeUnit, PluralizeTimeUnit, PluralizeUnit,
-        RoundToOptions, RoundingOptions, RoundingOptionsUnits, RoundingOptionsWithLargestUnit,
-        TimeUnit,
+        Instant, PlainDateTime, PluralizeUnit, RoundToOptions, RoundingOptions,
+        RoundingOptionsUnits, RoundingOptionsWithLargestUnit, TimeUnit,
     },
-    DateUnitOrTimeUnit, DayOrTimeUnit,
+    DayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDaysOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds as PluralizeDayOrTimeUnit,
+    HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrDay as DayOrTimeUnit,
+    HourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecondOrHoursOrMinutesOrSecondsOrMillisecondsOrMicrosecondsOrNanoseconds as PluralizeTimeUnit,
+    YearOrMonthOrWeekOrDayOrHourOrMinuteOrSecondOrMillisecondOrMicrosecondOrNanosecond as DateUnitOrTimeUnit,
 };
 
 // `Temporal` is a global this fixture doesn't provide, so these are

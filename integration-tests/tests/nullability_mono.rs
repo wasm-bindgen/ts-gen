@@ -37,8 +37,9 @@ fn nullability_mono_signatures_compile(
     settings.set_key("k");
     settings.set_key_with_f64(1.0);
     settings.set_key_with_null();
-    let _: Settings = Settings::builder("x").required("r").build();
-    let _: Settings = Settings::builder(js_string)
+    let _: Settings = Settings::builder().nullable("x").required("r").build();
+    let _: Settings = Settings::builder()
+        .nullable(js_string)
         .key_with_f64(2.0)
         .key_with_null()
         .build();
@@ -75,12 +76,10 @@ fn nullability_mono_signatures_compile(
     chain_alias_with_a_and_b(Some(registry_value.into()), 1.0);
     chain_alias_with_a_and_b(None, 1.0);
 
-    let _: Upload = Upload::builder_file().path("path").build();
+    let _: Upload = Upload::builder_file("path").build();
     let _: Cover = Cover::new_image(js_string);
-    let _: Cover = Cover::new_blank_with_null();
-    let _: Attachment = Attachment::builder_inline("name")
-        .content_id(js_string)
-        .build();
+    let _: Cover = Cover::new_blank();
+    let _: Attachment = Attachment::builder_inline(js_string, "name").build();
 
     // Inner positions: a received `Promise` takes the read carrier and a
     // generic user type the exact one; `js_sys` containers and callbacks

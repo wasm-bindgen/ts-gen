@@ -7,7 +7,8 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::shape_checks_mono::{
-    shapes, Choice, GlobalInit, ModuleOptions, PickAnyKind, PickOrTextKind, RoundingOptionsOrTicket,
+    shapes, Choice, GlobalInit, ModuleOptions, RoundingOptionsOrStr, RoundingOptionsOrTicket,
+    TicketOrObject,
 };
 
 // The fixture has no backing module, so the namespace is installed before
@@ -87,14 +88,14 @@ fn union_class_arms_dispatch_before_shapes() {
         RoundingOptionsOrTicket::Ticket(_) => panic!("a plain object decoded as Ticket"),
     }
     // Two shapes share one `Object` arm.
-    assert!(matches!(shapes::pick_any(3.0), PickAnyKind::Ticket(_)));
-    assert!(matches!(shapes::pick_any(0.0), PickAnyKind::Object(_)));
+    assert!(matches!(shapes::pick_any(3.0), TicketOrObject::Ticket(_)));
+    assert!(matches!(shapes::pick_any(0.0), TicketOrObject::Object(_)));
     assert!(matches!(
         shapes::pick_or_text(1.0),
-        PickOrTextKind::String(text) if text == "text"
+        RoundingOptionsOrStr::String(text) if text == "text"
     ));
     assert!(matches!(
         shapes::pick_or_text(0.0),
-        PickOrTextKind::RoundingOptions(_)
+        RoundingOptionsOrStr::RoundingOptions(_)
     ));
 }

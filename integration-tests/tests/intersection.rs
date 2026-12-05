@@ -54,7 +54,7 @@ async fn intersection_bindings_compile(
     let unknown: &Unknown = &JsValue::NULL.unchecked_into();
     let _: String = unknown.id();
     let _: &Fetcher = unknown;
-    let ext = Ext::new("x");
+    let ext = Ext::builder().extra("x").build();
     let _: &js_sys::Date = &ext;
 
     let _: String = generic_stub.id();
