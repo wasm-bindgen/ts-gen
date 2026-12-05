@@ -1428,6 +1428,7 @@ fn compute_trim(signatures: &[Vec<ConcreteParam>]) -> (usize, usize) {
 /// `Uint8Array` depending on position; `typed_array` is short for
 /// "any concrete typed-array" which captures both arms.
 fn type_snake_name(ty: &TypeRef) -> String {
+    let literal = |m: &TypeRef| matches!(m, TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(_));
     match ty {
         TypeRef::String | TypeRef::StringLiteral(_) => "str".to_string(),
         TypeRef::Number | TypeRef::NumberLiteral(_) => "f64".to_string(),
@@ -1441,6 +1442,11 @@ fn type_snake_name(ty: &TypeRef) -> String {
         TypeRef::ArrayBufferView => "typed_array".to_string(),
         ty if is_buffer(ty) => "buffer".to_string(),
         TypeRef::Union(_) if let Some((core, _)) = ty.split_empties() => type_snake_name(&core),
+        // Literals alone are their enum, named by its arms (`b_or_c`).
+        TypeRef::Union(u) if u.members().iter().all(literal) => {
+            let arms: Vec<String> = u.members().iter().map(type_literal_snake).collect();
+            arms.join("_or_")
+        }
         TypeRef::Union(_) => "js_value".to_string(),
         // Snake-case every segment of a named reference, so `A.X` is
         // `a_x` like its Rust path `a::X`. Type args don't participate in
@@ -1462,6 +1468,15 @@ fn type_snake_name(ty: &TypeRef) -> String {
         TypeRef::Array(_) | TypeRef::TypedSlice(..) => "slice".to_string(),
         TypeRef::Function(_) => "function".to_string(),
         _ => "js_value".to_string(),
+    }
+}
+
+/// A literal's part of the snake_case name of a union of literals.
+fn type_literal_snake(ty: &TypeRef) -> String {
+    match ty {
+        TypeRef::StringLiteral(s) => ts_gen_model::util::naming::literal_snake(s),
+        TypeRef::NumberLiteral(n) => ts_gen_model::util::naming::number_literal_snake(*n),
+        ty => type_snake_name(ty),
     }
 }
 

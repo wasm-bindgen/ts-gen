@@ -1478,6 +1478,7 @@ fn unit(flat: &enums::Flat<'_>) -> bool {
 
 /// The Rust enum of `flat`'s unit arms.
 fn unit_kind(name: String, flat: &enums::Flat<'_>, source: pm::EnumSource) -> TypeKind {
+    use ts_gen_model::util::naming::number_literal_pascal;
     match flat.shape {
         Shape::Carrier(_) => TypeKind::NumericEnum(pm::NumericEnumDecl {
             name,
@@ -1485,7 +1486,12 @@ fn unit_kind(name: String, flat: &enums::Flat<'_>, source: pm::EnumSource) -> Ty
                 .arms
                 .iter()
                 .map(|a| pm::NumericEnumVariant {
-                    rust_name: a.arm.name.clone(),
+                    // A literal's variant is named as any union of
+                    // literals names it (`N0`).
+                    rust_name: match source {
+                        pm::EnumSource::Alias => number_literal_pascal(a.value as f64),
+                        _ => a.arm.name.clone(),
+                    },
                     js_name: js_name_of(&a.arm.meta, &a.arm.name).to_string(),
                     value: a.value,
                     doc: a.arm.meta.doc.clone(),

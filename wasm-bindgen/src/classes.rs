@@ -1053,7 +1053,7 @@ struct Field<'a> {
     js_name: &'a str,
     /// The getter's doc.
     doc: Option<String>,
-    /// Whether the IR declares a setter of it.
+    /// Whether the type binds a setter of it.
     writable: bool,
     /// The bindings of its setters, as the extern block emits them, or of
     /// the writes its constructors make where it has no setter.
@@ -1091,12 +1091,11 @@ fn dictionary_fields<'a>(config: &'a ClassConfig) -> Vec<Field<'a>> {
     let sites: Vec<Site<'_>> = sites.collect();
     let field = |g: &'a GetterMember| {
         let stated = |&site| Some((site, ir.field(cgctx.gctx, &site, &g.js_name, g.scope)?));
-        let (site, doc) = sites.iter().find_map(stated)?;
-        let set = Site {
-            form: Form::Set,
-            ..site
-        };
-        let writable = ir.declares(cgctx.gctx, &set, &g.js_name, g.scope);
+        let (_, doc) = sites.iter().find_map(stated)?;
+        // A setter the type binds: one a parent Rust doesn't emit declares
+        // (`Error`'s `stack`) is none of its own.
+        let sets = |m: &Member| matches!(m, Member::Setter(s) if s.js_name == g.js_name);
+        let writable = config.members.iter().any(sets);
         let form = match writable {
             true => Form::Set,
             false => Form::Fill,
