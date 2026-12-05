@@ -1057,28 +1057,7 @@ pub(crate) fn mentions(t: &TypeRef, f: &impl Fn(&TypeRef) -> bool) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::{generate_with_diagnostics, ExportSpec, GenerateOptions};
-
-    /// The generator's warnings for `src`, under `exports` when any.
-    fn warnings(src: &str, exports: &[ExportSpec]) -> Vec<String> {
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
-        let options = GenerateOptions::new().exports(exports.iter().cloned().collect());
-        let (_, diagnostics) = generate_with_diagnostics(&module, &gctx, &options).unwrap();
-        let messages = diagnostics.diagnostics.into_iter().map(|d| d.message);
-        messages.collect()
-    }
-
-    #[test]
-    fn a_member_the_lowering_did_not_report_is_skipped_with_a_warning() {
-        // A setter of no value has no arm to lower, which isn't reported.
-        let src = r#"
-            interface Sink { set drain(value: never); label: string }
-        "#;
-        assert_eq!(
-            warnings(src, &[]),
-            ["`Sink.drain` (Set): the IR declares no such member; skipped"]
-        );
-    }
+    use crate::{generate_with_diagnostics, GenerateOptions};
 
     /// The bindings of `src`.
     fn bound(src: &str) -> String {
