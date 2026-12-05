@@ -56,11 +56,14 @@ impl<'d> Surface<'d> {
             model,
             ir: &ir,
             held: &held,
-            mono: options.experimental_generic_mono,
+            lone: HashSet::new(),
             parents: HashMap::new(),
             items: HashMap::new(),
             names: HashMap::new(),
         };
+        if !options.experimental_generic_mono {
+            lone_literals(&ir.items, &mut builder.lone);
+        }
         for &id in &model.module.types {
             builder.emit(id, None);
         }
@@ -172,7 +175,10 @@ struct Builder<'a, 'd> {
     model: &'d Model,
     ir: &'a abi::Ir,
     held: &'a surface::Surface,
-    mono: bool,
+    /// The enums that stand for one literal each (IR.md §8), by name,
+    /// where nothing reads them: erased, a literal-only type parameter
+    /// reads at its bound.
+    lone: HashSet<&'a str>,
     /// Each emitted namespace member's namespace.
     parents: HashMap<TypeId, TypeId>,
     items: HashMap<TypeId, Vec<Cow<'d, TypeDeclaration>>>,
@@ -211,11 +217,7 @@ impl<'d> Builder<'_, 'd> {
             }
             _ => {
                 let loc = &self.model.locations[&id];
-                let Some(held) = self
-                    .held
-                    .ty(loc)
-                    .filter(|_| self.mono || !lone_literal(decl))
-                else {
+                let Some(held) = self.held.ty(loc).filter(|_| !self.lone_literal(decl, loc)) else {
                     return false;
                 };
                 let names = self.exported(loc, decl.kind.name());
@@ -227,6 +229,16 @@ impl<'d> Builder<'_, 'd> {
         self.items.insert(id, forms);
         self.parents.extend(parent.map(|parent| (id, parent)));
         true
+    }
+
+    /// Whether `decl`, stated at `loc`, is an enum of one literal that
+    /// nothing reads.
+    fn lone_literal(&self, decl: &TypeDeclaration, loc: &Location) -> bool {
+        let one = matches!(&decl.kind, TypeKind::StringEnum(e) if e.variants.len() == 1);
+        one && loc
+            .path
+            .last()
+            .is_some_and(|n| self.lone.contains(n.as_str()))
     }
 
     /// The function or variable `decl`, stated at `loc`, as far as it is
@@ -371,16 +383,33 @@ impl<'d> Builder<'_, 'd> {
     }
 }
 
-/// Whether `decl` is the enum the producer declares for one string literal,
-/// named for it, where a union would have one arm: the argument of a
-/// literal-only type parameter, which reads erased as a string, so nothing
-/// reads the enum there.
-fn lone_literal(decl: &TypeDeclaration) -> bool {
-    let TypeKind::StringEnum(e) = &decl.kind else {
-        return false;
+/// Collects the enums of one literal that `items` state: each is an element
+/// of the bound of the literal-only type parameter it is an argument of.
+fn lone_literals<'a>(items: &'a [abi::Decl], lone: &mut HashSet<&'a str>) {
+    let mut bound = |tparams: &'a [abi::TypeParam]| {
+        for t in tparams {
+            let Some(abi::Bound::In(elements)) = &t.bound else {
+                continue;
+            };
+            lone.extend(elements.iter().filter_map(|e| match e {
+                abi::Type::Named(r) => r.path.segments.last().map(String::as_str),
+                _ => None,
+            }));
+        }
     };
-    let name = e.name.trim_end_matches(|c: char| c.is_ascii_digit());
-    matches!(&e.variants[..], [only] if only.rust_name == name)
+    let mut inner = Vec::new();
+    for d in items {
+        match d {
+            abi::Decl::Class(c) => bound(&c.tparams),
+            abi::Decl::Alias(a) => bound(&a.tparams),
+            abi::Decl::Namespace(n) => inner.push(&n.items),
+            abi::Decl::Module(m) => inner.push(&m.items),
+            abi::Decl::Enum(_) | abi::Decl::Member(_) => {}
+        }
+    }
+    for items in inner {
+        lone_literals(items, lone);
+    }
 }
 
 /// The forms of the type `decl`, held as `held` and exported as `names`:
@@ -759,20 +788,22 @@ module "m" {
     #[test]
     fn a_lone_literals_enum_is_emitted_where_it_is_read() {
         let src = r#"ir 1;
-interface Box_<U in ("hour" | "week", Hour)> { get largest(): U?; }
-g(b: Box_<Hour>) throws;
+interface Box_<U in ("hour" | "week", Hour, Wide)> { get largest(): U?; }
+g(b: Box_<Hour>, d: Day) throws;
 enum Hour { @js("hour") Hour; }
-enum Unit_ { @js("hour") Hour; }
+enum Day { @js("day") Day; }
+enum Wide { @js("day") Day; @js("week") Week; }
 "#;
         let emitted = |mono: bool| {
             let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
             let model = super::super::model::build(&ir, &[crate::std_ir()], None);
             let options = GenerateOptions::new().experimental_generic_mono(mono);
             let surface = Surface::build(&model, &ir, &options);
-            ["Hour", "Unit"].map(|name| !forms(&surface, &model, name).is_empty())
+            ["Hour", "Day", "Wide"].map(|name| !forms(&surface, &model, name).is_empty())
         };
-        // Erased, the parameter it instantiates reads as a string.
-        assert_eq!(emitted(false), [false, true]);
-        assert_eq!(emitted(true), [true, true]);
+        // Erased, the parameter it instantiates reads as a string. An
+        // enum of one member that the source declares is read as itself.
+        assert_eq!(emitted(false), [false, true, true]);
+        assert_eq!(emitted(true), [true, true, true]);
     }
 }
