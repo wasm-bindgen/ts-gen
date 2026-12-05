@@ -40,12 +40,15 @@ fn an_ir_input_generates() {
     );
     assert!(!rust.contains("pub fn f()"), "{rust}");
 
-    let (out, _) = run("generator-cli-missing", ir, &["--export", "api.d.ts"]);
+    // A root the IR doesn't have is reported as it was written.
+    let missing = ["--export", "api.d.ts", "node:nope", ".nope"];
+    let (out, _) = run("generator-cli-missing", ir, &missing);
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(
-        stderr.contains("`--export api.d.ts`: no module or declaration named `api.d.ts` in the IR"),
-        "{stderr}"
-    );
+    for name in &missing[1..] {
+        let warning =
+            format!("`--export {name}`: no module or declaration named `{name}` in the IR");
+        assert!(stderr.contains(&warning), "{name}: {stderr}");
+    }
 }
 
 /// Rust binds std through `js-sys`, and has no bindings of another lib.

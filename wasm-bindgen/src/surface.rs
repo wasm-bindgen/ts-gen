@@ -71,6 +71,8 @@ impl<'d> Surface<'d> {
             .iter()
             .map(|root| match root {
                 Root::Module(spec) => spec.clone(),
+                // A spec that isn't a path is one lexical segment.
+                Root::Decl(path) if path.base == abi::Base::Lexical => path.segments.join("."),
                 Root::Decl(path) => ts_gen_abi::text::print_path(path),
                 Root::Ir | Root::Global => unreachable!("holds whatever the IR has"),
             })
