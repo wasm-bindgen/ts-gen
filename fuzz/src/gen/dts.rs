@@ -942,10 +942,6 @@ impl<'s, 'a> Dts<'s, 'a> {
         let optional = self.src.chance(64);
         let mark = if optional { "?" } else { "" };
         let ty = self.ty(Pos::Value);
-        let ty = match readonly.is_empty() && gaps::setter_unread(self, &ty) {
-            true => Ty::named("A"),
-            false => ty,
-        };
         let doc = self.doc();
         let text = format!("{doc}{modifiers}{readonly}{name}{mark}: {ty};");
         let prop = Prop { name, optional, ty };
@@ -957,20 +953,12 @@ impl<'s, 'a> Dts<'s, 'a> {
     fn accessors(&mut self, spare: usize) -> String {
         let name = self.member("p");
         let get = self.ty(Pos::Value);
-        let get = match gaps::setter_unread(self, &get) {
-            true => Ty::named("A"),
-            false => get,
-        };
         let plain = gaps::setter_takes_no_empty(self, &get);
         let set = match self.src.below(3) {
             0 => get.clone(),
             _ if plain => get.clone(),
             1 => get.clone().or(&[NULL]),
             _ => get.clone().or(&[UNDEFINED]),
-        };
-        let set = match gaps::setter_unread(self, &set) {
-            true => get.clone(),
-            false => set,
         };
         let doc = self.spare_fails(spare);
         format!("{doc}get {name}(): {get};\nset {name}(value: {set});")

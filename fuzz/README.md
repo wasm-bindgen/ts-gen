@@ -585,57 +585,17 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 
 * **A binding the Rust generator skips**
   ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "no binding for an
-  `undefined` argument; overload skipped". For Rust, `gen::dts` writes none
-  of these in any position, each of which skips the member below, and
-  `rust-total` allows no skip that isn't in its `SKIPS`:
+  `undefined` argument; skipped". For Rust, `gen::dts` writes none of the
+  shapes these issues list, in any position, and `rust-total` allows no
+  skip that isn't in its `SKIPS`. The examples of the issues are bound
+  now. What the steps still keep out is a member whose IR passes
+  `undefined` itself (`@js(args = (undefined))`), which has no binding
+  where one that passes `null` has:
 
   ```ts
-  type TN = A | null | undefined;   type TU = A | undefined;   type TL = "a" | "b" | null;
-  type TF<X> = (...rest: A[]) => X; type TG = TF<A>;           type TT<X> = [X];
-  type TA = A;                      type TS = "c" | "d";
-  declare class C<T> {
-    a(): TN;                                     // an alias with both empties, at any depth
-    b: TU;                                       // its setter: an alias with `undefined`
-    c(x: TL[]): void;                            // an alias of literals with an empty, nested
-    d(x: any | undefined): void;                 // an empty beside `any`, `unknown`, `never`
-    e(): "a"[];                                  // one literal, nested; `null`, `undefined` alone
-    f(cb: (a?: A | null) => void): void;         // a function type's optional parameter
-    h(): [(a: A | null) => A];                   // a function type in a tuple
-    i(): [unknown, TA, A];                       // `any` or `unknown` beside an alias in a tuple
-    k(a: A | null | undefined, ...rest: A[]): void;  // a rest after both empties
-    l(x: TG): void;                              // an alias of a generic alias's function type
-    m(): TT<(a: A) => A>;                        // a generic alias's argument: a function type,
-    n(): TT<Promise<unknown>>;                   // `unknown`, or an empty
-    o(): Promise<(...rest: Partial<D>[]) => A>;  // a utility type in a nested function type
-    p(a: [T | null] | undefined, b: "a" | "b"): void;  // literals beside the class's parameter
-  }
-  interface I { g?(a: TA, b?: A): void; }        // an optional method's optional parameter
-  declare namespace N {
-    class H<T> {}
-    function q(): N.H<A | null>;                 // a namespace's own class, by its qualified name
-  }
-  declare function s(): "c" | "d";               // literals an alias has too, or a property an index reads
-  // overloads that differ by an empty, a rest, a literal union, or `object` and a `Record`:
-  declare function t(a: A, b: A): A;             declare function t(a?: A, b?: A): A;
-  declare function u(...rest: A[]): A;           declare function u(...rest: string[]): A;
-  declare function v(a: "a" | "b"): A;           declare function v(a: string): A;
-  declare function w(a: Record<string, any>): A; declare function w(a: object): A;
-  // and, with `--experimental-generic-mono --fallible` alone:
-  declare function y(): () => Map<string, "a" | "b">;
-  ```
-
-* **A setter the Rust generator skips**
-  ([#353](https://github.com/wasm-bindgen/ts-gen/issues/353)).
-  For Rust, `gen::dts` gives a property that has a setter no type with both
-  empties over a tuple that holds a type with both. A setter takes its
-  property's type less `undefined` (CONVENTIONS.md, Writes):
-
-  ```ts
-  declare class C {
-    p: [A | null | undefined] | null | undefined;    // `set p(value: (A?,)!)`, skipped
-    q: [A | null] | null | undefined;                // `set_q(&ArrayTuple<(JsNullable<A>)>)`, `set_q_with_null()`
-    r: (A | null | undefined)[] | null | undefined;  // `set_r(&[JsOption<A>])`, `set_r_with_null()`
-  }
+  declare function f(a: A, b: undefined, c: A): A;  // `@js(args = (a, undefined, c)) f(a: A, c: A)`, skipped
+  declare function g(a?: undefined, b?: A): A;      // `g()`; the overloads that pass `undefined` are skipped
+  declare function h(a: null, b: A): A;             // `h(b: &A)`, which passes `null`
   ```
 
 * **Literals an alias has too, written out**

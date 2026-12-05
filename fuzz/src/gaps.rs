@@ -107,8 +107,6 @@ gaps! {
         ["lower-siblings"];
     RustSkips: [295, 296, 297, 298, 299, 300, 320], "A binding the Rust generator skips",
         ["rust-total"];
-    RustSetterSkip: [353], "A setter the Rust generator skips",
-        ["rust-total"];
     RustLiteralAlias: [321], "Literals an alias has too, written out",
         ["rust-siblings"];
     RustUnchecked: [318], "What `rust-total` doesn't look for",
@@ -741,16 +739,6 @@ pub(crate) fn own_class(g: &Dts, name: &str) -> bool {
 /// `unknown`, the type its getter gives.
 pub(crate) fn setter_takes_no_empty(g: &Dts, get: &Ty) -> bool {
     rust(g) && g.arms(get).top() && open(Gap::RustSkips)
-}
-
-/// #353: for Rust, whether no setter takes `ty`: both empties, over a
-/// tuple that holds a type with both, which skips the setter.
-pub(crate) fn setter_unread(g: &Dts, ty: &Ty) -> bool {
-    let holds_both = |t: &Ty| match t {
-        Ty::Tuple(fields) => fields.iter().any(|f| g.any(f, &|t| has_both(g, t))),
-        _ => false,
-    };
-    rust(g) && has_both(g, ty) && g.any(ty, &holds_both) && open(Gap::RustSetterSkip)
 }
 
 /// The shapes of `tests/smoke.rs` that no text for Rust has. #295 to
