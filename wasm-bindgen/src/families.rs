@@ -32,7 +32,7 @@ pub struct Trait {
     /// Each argument, with its row of each associated type the trait adds.
     pub impls: Vec<(abi::Type, Vec<(String, abi::Type)>)>,
     /// The declaration of each argument of `impls`.
-    keys: Vec<Option<Location>>,
+    keys: Vec<String>,
     pub assoc: Vec<String>,
 }
 
@@ -69,7 +69,7 @@ pub struct Families {
     pub inherited: HashMap<Location, (Location, abi::TypeRef)>,
     /// The declaration of each argument of a class's instantiation in
     /// `instances` or `inherited`, which another place spells otherwise.
-    keys: HashMap<Location, Vec<Option<Location>>>,
+    keys: HashMap<Location, Vec<String>>,
 }
 
 struct Site<'a> {
@@ -194,7 +194,7 @@ impl Families {
                 (arg.clone(), rows)
             })
             .collect();
-        let keys: Vec<Option<Location>> = bound.iter().map(|a| key(a, site, symbols)).collect();
+        let keys: Vec<String> = bound.iter().map(|a| key(a, site, symbols)).collect();
         // Another family's trait of the same associated types, in the same
         // namespace, where its arguments are spelled alike.
         let alike = |t: &Trait| {
@@ -258,11 +258,11 @@ impl Families {
     /// extends, at the first argument of the instantiation of `at`, with
     /// the trait's owner, where it's spelled.
     pub fn row(&self, name: &str, assoc: &str, at: &Location) -> Option<(&abi::Type, &Location)> {
-        let arg = self.keys.get(at)?.first()?.as_ref()?;
+        let arg = self.keys.get(at)?.first()?;
         let mut next = Some(name);
         while let Some(n) = next {
             let t = self.traits.iter().find(|t| t.name == n)?;
-            let found = t.keys.iter().position(|k| k.as_ref() == Some(arg));
+            let found = t.keys.iter().position(|k| k == arg);
             if let Some((_, rows)) = found.map(|i| &t.impls[i]) {
                 if let Some((_, row)) = rows.iter().find(|(a, _)| a == assoc) {
                     return Some((row, &t.owner));
@@ -279,17 +279,15 @@ impl Families {
     }
 }
 
-/// The declaration the argument `t`, written at `site`, names.
-fn key(t: &abi::Type, site: &Site<'_>, symbols: &Symbols<'_>) -> Option<Location> {
-    let abi::Type::Named(r) = t else {
-        return None;
-    };
+/// What tells the argument `t`, written at `site`, from another: a union
+/// is the same one written in place and named by an alias.
+fn key(t: &abi::Type, site: &Site<'_>, symbols: &Symbols<'_>) -> String {
     let cx = Context {
         module: site.module,
         namespace: site.namespace.clone(),
         ..Default::default()
     };
-    symbols.resolve_decl(&r.path, &cx).map(|(loc, _)| loc)
+    super::ir_types::union_key(symbols, std::slice::from_ref(t), &cx)
 }
 
 fn collect<'a>(

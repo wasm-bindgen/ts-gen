@@ -1398,6 +1398,32 @@ mod tests {
     }
 
     #[test]
+    fn a_family_argument_written_in_place_reads_the_row_of_its_alias() {
+        let src = r#"ir 1;
+type TimeUnit = "hour" | "minute";
+type Plural = "hour" | "minute" | "hours" | "minutes";
+interface Rounding<U in (TimeUnit, Hour)> {
+  type PluralU = match U { TimeUnit => "hour" | "minute" | "hours" | "minutes", Hour => "hour" | "hours" };
+  @js(object)
+  new();
+  get unit(): PluralU?;
+  set unit(value: PluralU);
+}
+interface Both extends Rounding<"hour" | "minute"> {
+  @js(object)
+  new();
+}
+enum Hour { @js("hour") Hour; }
+"#;
+        let options = super::GenerateOptions::default().experimental_generic_mono(true);
+        let out = rust(src, &options);
+        assert!(
+            out.contains("implBothBuilder{pubfnunit(self,val:Plural)->Self{"),
+            "{out}"
+        );
+    }
+
+    #[test]
     fn a_union_is_its_alias_where_the_alias_is_emitted() {
         let src = r#"ir 1;
 interface G { get backoff(): ("a" | "b")?; }
