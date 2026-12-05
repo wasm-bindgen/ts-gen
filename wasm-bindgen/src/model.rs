@@ -966,6 +966,7 @@ impl<'a> Builder<'a> {
             return TypeKind::StringEnum(pm::StringEnumDecl {
                 name,
                 variants: Vec::new(),
+                source: pm::EnumSource::Enum,
             });
         };
         match flat.shape {
@@ -999,6 +1000,7 @@ impl<'a> Builder<'a> {
                             .to_string(),
                     })
                     .collect(),
+                source: pm::EnumSource::Enum,
             }),
         }
     }
