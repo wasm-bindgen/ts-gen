@@ -710,6 +710,11 @@ pub async fn digest_with_typed_array(data: &Object) -> Result<ArrayBuffer, JsVal
 pub async fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<ArrayBuffer, JsValue>;
 ```
 
+The alias's own enum has the `buffer`'s arms in the IR's order, the
+`ArrayBuffer` first, however the alias writes them: `type BufferSource =
+ArrayBufferView | ArrayBuffer` is `pub enum BufferSource {
+ArrayBuffer(ArrayBuffer), Object(Object) }`.
+
 A named union that holds the buffer beside other arms (`type Body =
 string | ArrayBuffer | ArrayBufferView`) is a union in the IR and keeps
 it without the flag ([`impl Into<Body>`](#named-union-aliases)).
@@ -1084,6 +1089,14 @@ For a global or namespaced shape that check is `false` for every value,
 and for a shape exported from a module it imports a class the module
 doesn't export, which fails the module's load. Test shapes with
 `has_type` / `dyn_ref`, never `is_instance_of`.
+
+A class that a module declares and doesn't export is a shape as well,
+an interface in the IR: JS can't import it, so there is nothing to test
+`instanceof` against, to construct or to call a static of. `declare
+class Hidden { constructor(); static make(): Hidden; m(): void }` that
+only `export declare function reveal(): Hidden` reaches is
+`#[wasm_bindgen(extends = Object, is_type_of = JsValue::is_object)] pub
+type Hidden;` with `m` alone.
 
 In a [dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums)
 a shape arm would take every object listed after it, so shape arms
@@ -2041,8 +2054,11 @@ A construct signature may declare its own parameters —
 the same name, so the constructor lowers as
 `new<T: JsGeneric>(initial: &T) -> Result<MyClass<T>, JsValue>` (see
 [Type-level generics](#type-level-generics-propagate-to-every-binding-site)
-for the mentioned-only rule). The interface's type parameters and body
-scope carry over to the merged class.
+for the mentioned-only rule). A parameter of another name binds the
+class parameter the return type passes it as: with `interface
+Renamed<T>`, `new <U>(data: U): Renamed<U>` is `new<T: JsGeneric>(data:
+&T) -> Result<Renamed<T>, JsValue>`. The interface's type parameters and
+body scope carry over to the merged class.
 
 ## Module-scoped constructor variables
 
@@ -3144,7 +3160,9 @@ throwing `[Symbol.iterator]()` or `next()` rethrows, as `for…of` does;
 On a generic type the impl bounds each item type that names a parameter
 by `JsGeneric + FromWasmAbi`, which is what js-sys needs to read it out
 of the iterator with and without `js_sys_unstable_apis`. Async iteration
-has no such impl.
+has no such impl: a declared `[Symbol.asyncIterator]()` binds as
+`async_iterator()` with its `try_async_iterator` companion, under
+`js_name = "[Symbol.asyncIterator]"`, returning the type it declares.
 
 ## In-scope generic type parameters
 
@@ -5052,6 +5070,9 @@ exception: it is the library the output binds, so its declarations,
 the file's top-level exports and any `declare module` of that name,
 are emitted at the top level.
 
+The items of the top level, and of each `pub mod`, follow the IR's
+declaration order.
+
 A module-context declaration has exactly three possible states:
 
 1. **Exported** — `<spec>` is in `--export`. The declaration is
@@ -5292,7 +5313,8 @@ declaration is emitted in its module's `pub mod` with its
 alongside are selected whole.
 
 A bare dotted identifier is read as a declaration name unless it names
-a `declare module`; a name no root exports is a codegen error.
+a `declare module`; a name no root exports, like a module the input
+doesn't declare, selects nothing and is reported as a warning.
 
 ### `--external <spec>=<path>` — redirect to a separate crate
 
@@ -5374,6 +5396,11 @@ full segment chain as an array:
 #[wasm_bindgen(js_namespace = ["Outer", "Inner"])]
 pub fn run();
 ```
+
+A namespace none of whose members is emitted has no `pub mod`: one the
+output surface holds nothing of, and one whose members all bind
+elsewhere, as a constructor interface does through its class and an
+alias that every use reads through.
 
 The module starts with `use super::*;`, so members name `js_sys` types,
 globals and the file's external aliases bare, like top-level items. A
@@ -5498,7 +5525,12 @@ diagnostic.
 A namespace merged with a same-named class, function or interface
 (`class Foo {}` + `namespace Foo { interface Options {} }`) leaves
 that declaration as the type `Foo`, while `Foo.Options` resolves
-through the namespace, in either declaration order.
+through the namespace, in either declaration order. The functions and
+variables of a namespace merged with a class or an enum are its statics
+(IR.md §4), as they are in JS: with `namespace Foo { function helper():
+void }` beside `class Foo`, `helper` is `Foo::helper()`, bound with
+`static_method_of = Foo`, and `pub mod foo` holds the namespace's types
+alone.
 
 In a module, the namespace's members bind through the name the module
 exports it under, which also names its Rust module. That differs from the
@@ -5596,13 +5628,16 @@ namespace exported under its own name as well keeps it.
 
   ```rust
   pub type Branded<T> = T;
-  pub type Erased = JsValue;
   pub type Skip<A, C> = Pair<A, C>;
   pub type WithDefault<T, U = JsString> = Pair<T, U>;
   pub type Chained<U> = Pair<U, U>;
   pub fn skip(value: &Pair<JsString, Boolean>) -> JsValue;
   pub fn defaults(a: &Pair<Number, JsString>, b: &Pair<Number, Number>);
   ```
+
+  `Erased` has no declaration: a conditional type has no IR form, so the
+  IR doesn't declare the alias and each use reads `JsValue`
+  ([IR lowering warnings](#ir-lowering-warnings)).
 
   An alias's target, defaults included, resolves where the alias is
   declared, through every link of an alias chain, and is qualified from
@@ -5817,7 +5852,7 @@ declare const enum Numbered { A, B, C = 10, D }
 ```
 
 ```rust
-pub type Computed = Number; // `f64` in signatures
+// `Computed` has no declaration, and is `f64` in signatures
 pub enum Mixed { A = 1, C = 4 }
 pub enum Numbered { A = 0, B = 1, C = 10, D = 11 }
 ```
@@ -5848,7 +5883,9 @@ enum, or a `const enum` member continuing from one of these, is skipped
 with a diagnostic. Its value is only known at runtime, and a guessed
 discriminant could repeat a real member's value and turn that member into
 an alias of it. wasm-bindgen can't export an enum without variants, so an
-enum left with none is erased with a diagnostic. When no member has an
+enum left with none is erased with a diagnostic: the IR doesn't declare
+it ([IR lowering warnings](#ir-lowering-warnings)), and each use reads
+what it is erased to. When no member has an
 initialiser it's erased to `number`, like `type Computed = number`, so it
 crosses as `f64`: TypeScript requires a computed member to be a number and
 accepts any number where the enum is expected. Otherwise it's erased to
@@ -6081,11 +6118,11 @@ pub type Sized_;           // size? (`Sized` is in the prelude)
 * **An alias every use instantiates isn't emitted.** A use of a generic
   alias like `type PartialLike<T> = { [P in keyof T]?: T[P] }` is
   replaced by its instantiation, so nothing in the output names the
-  alias, and its own declaration would only be `pub type PartialLike =
-  JsValue`. Its export isn't a root of the output surface: it is emitted
-  when a signature still reaches it (a use that couldn't be evaluated
-  keeps naming it), or when `--export` selects it. An alias promoted to
-  its own enum, like `Plural` above, is a type of its own and stays.
+  alias. Its own type has no IR form, so the IR doesn't declare it
+  ([IR lowering warnings](#ir-lowering-warnings)): a use that couldn't
+  be evaluated reads `JsValue`, and `--export` of its name selects
+  nothing. An alias promoted to its own enum, like `Plural` above, is a
+  type of its own and stays.
 * **A type parameter out of scope evaluates at its bound.** Inside
   `interface Rounding<U extends Unit> { smallestUnit?: Plural<U> }` the
   field is `Plural`, every unit: Rust can't vary an enum per
@@ -6396,7 +6433,9 @@ lists them for workers-types. The kinds are:
     Lock = str`). Only as the argument of a type parameter that takes
     literals alone is it an enum of one arm: `Rounding<Hour>` over
     `Rounding<U extends "hour" | "minute">` names `enum Hour`, as
-    `Rounding<"hour">` does.
+    `Rounding<"hour">` does. Rust declares that enum per
+    monomorphization, where the argument is read; erased, the parameter
+    reads at its bound and the enum is not emitted.
   * `null` alone reads as `Any?`.
   * A constructor's own type parameter, which the IR has no place for,
     reads as its default, its class or interface bound, or `Any`.
@@ -6428,7 +6467,10 @@ lists them for workers-types. The kinds are:
     is unbounded.
 * **Dropped**
   * A member or parameter of type `never`: the overload is uncallable.
-  * A property whose type holds no value (`undefined`, `never`).
+  * A property whose type holds no value (`undefined`, `never`). A
+    required one leaves its dictionary without a constructor, which
+    would build it without the property: `interface Sealed { label:
+    string; seal: never }` has `set_label` and no `Sealed::new`.
   * An index signature keyed by neither string nor number.
   * Construct signatures returning anything but a class or interface:
     the value keeps its getter.
