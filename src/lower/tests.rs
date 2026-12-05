@@ -2876,7 +2876,7 @@ declare module "y" {
 
 /// A union alias is declared as the alias it is (IR.md §3), so it's
 /// listed as any alias: one of string literals too, where a lone
-/// literal's alias is an enum.
+/// literal's alias declares nothing to list (IR.md §13).
 #[test]
 fn a_union_alias_is_listed_as_an_alias() {
     let text = ir(r#"
@@ -2895,9 +2895,10 @@ declare module "m" {
         &[
             "  type Either<T = A> = T | str;",
             "  type Mode = \"a\" | \"b\";",
-            "  enum Lone {",
+            "  @js(args = (e, m, \"only\", x))",
+            "  f(e: Either, m: Mode, x: Local) throws;",
             "  type Local = A | f64;",
-            "  export { f, A, Either, Mode, Lone };",
+            "  export { f, A, Either, Mode };",
         ],
     );
 }

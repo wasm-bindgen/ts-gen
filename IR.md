@@ -1111,10 +1111,15 @@ enum Body {
 ```
 
 An `enum` is a declaration: one the source declares (a TypeScript
-`enum`), or an error enum ([§15](#15-exceptions)). A **union** is an
-enum without a declaration, written where it's used
-([Unions](#unions)). What this document says of an enum's wire, layout,
-box and arm tests, it says of a union too.
+`enum`), an error enum ([§15](#15-exceptions)), or the enum of one
+string literal that a type parameter bounded by literals alone takes for
+its argument: `Rounding<"hour">` over `Rounding<U in ("hour" |
+"minute", Hour)>` is `Rounding<Hour>`, with `enum Hour { @js("hour")
+Hour; }`. That is the one place an enum of one arm stands for a literal
+type; everywhere else the literal is written, or isn't a type at all
+([§13](#keys)). A **union** is an enum without a declaration, written
+where it's used ([Unions](#unions)). What this document says of an
+enum's wire, layout, box and arm tests, it says of a union too.
 
 ### Arms
 

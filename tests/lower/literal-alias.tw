@@ -1,0 +1,83 @@
+// `WakeLockSentinel.Type`: the literal type `"screen"` widens to `str`
+// `PublicKeyCredentialDescriptor.Type`: the literal type `"public-key"` widens to `str`
+// `PublicKeyCredentialDescriptor.Hint`: the literal type `"public-key"` widens to `str`
+// `Kinds`: the literal type `"screen"` widens to `str`
+// `Later`: the literal type `"screen"` widens to `str`
+// `Callback`: the literal type `"screen"` widens to `str`
+// `Callback`: the literal type `"auto"` widens to `str`
+// `Lock`: the literal type `"screen"` widens to `str`
+// `Hourly`: the literal type `"hour"` widens to `str`
+ir 1;
+
+interface WakeLockSentinel {
+  @js(object = { type = "screen" })
+  new();
+  get type(): str;
+}
+
+interface WakeLock {
+  request(): future<WakeLockSentinel>;
+  @js(name = "request", args = ("screen"))
+  requestScreen(): future<WakeLockSentinel>;
+  @js(args = ("screen"))
+  held(): bool throws;
+}
+
+interface PublicKeyCredentialDescriptor {
+  @js(object = { id = id, type = "public-key" })
+  new(id: ArrayBuffer);
+  get id(): ArrayBuffer;
+  set id(value: ArrayBuffer);
+  get type(): str;
+  @js(name = "type", args = ("public-key"))
+  set typePublicKey();
+  get hint(): str?;
+  @js(name = "hint", args = ("public-key"))
+  set hintPublicKey();
+}
+
+interface Cue {
+  @js(object = { line = line, snap = snap })
+  new(line: union f64 | "auto", snap: "auto" | "public-key");
+  get line(): f64 | "auto";
+  set line(value: union f64 | "auto");
+  get snap(): "auto" | "public-key";
+  set snap(value: "auto" | "public-key");
+}
+
+kinds(): arr<str> throws;
+later(): future<str>;
+each(callback: fn(str) -> str) throws;
+@js(args = ("screen"))
+lock(): str throws;
+
+interface Rounding<U in ("hour" | "minute", Hour, Minute)> {
+  @js(object)
+  new();
+  get smallest(): U?;
+  set smallest(value: U);
+}
+
+toHour(options: Rounding<Hour>) throws;
+toMinute(options: Rounding<Minute>) throws;
+toHourly(options: Rounding<Hour>) throws;
+
+enum Only {
+  @js("one") One;
+}
+
+only(value: Only): Only throws;
+
+enum Hour {
+  @js("hour") Hour;
+}
+
+enum Minute {
+  @js("minute") Minute;
+}
+
+type Lock = str;
+
+type Hourly = str;
+
+class ArrayBuffer {}

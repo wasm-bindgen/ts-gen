@@ -556,8 +556,8 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
     res_e(): null[];                         // `arr<Any?>`
     a(): NonNullable<null | null>;           // `Any!`, for `never`
     lead(x: "a", n: number): void;           // `@js(args = ("a", n)) lead(n: f64)`
-    lead_s(x: S, n: number): void;           // `type S = "a"`: `lead_s(x: S, n: f64)`, an enum of one arm
-    b(x: NonNullable<"a" | null> | null): void;       // an enum of one arm, `!`
+    lead_s(x: S, n: number): void;           // `type S = "a"`: the same constant
+    b(x: NonNullable<"a" | null> | null): void;       // a constant per value: `bA()`, `bWithNull()`
     c(x: (NonNullable<"a" | null> | null)[]): void;   // `arr<str!>`
   }
   type S = Exclude<undefined, undefined>;

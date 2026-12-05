@@ -878,10 +878,9 @@ impl<'a> Lowerer<'a> {
             return;
         }
         // A set of literals an evaluated type left is written where it's
-        // used, and declares nothing.
-        if matches!(&decl.kind, TypeKind::StringEnum(e)
-            if e.source == EnumSource::Evaluated && types::literals(e).len() > 1)
-        {
+        // used, and declares nothing. Nor does one literal alone, which is
+        // no type of a value (IR.md §13): a use is the literal in its place.
+        if matches!(&decl.kind, TypeKind::StringEnum(e) if types::undeclared(e)) {
             return;
         }
         // Module blocks keep their own locals, so two declarations of one

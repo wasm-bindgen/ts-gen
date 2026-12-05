@@ -4031,7 +4031,10 @@ impl KVNamespace {
 * A **lone literal** is the cohort of one. A parameter that can hold
   only one string literal is a constant of the call, not a parameter,
   as the IR states it (`@js(args = ("Set-Cookie")) getAll()`, IR.md §7):
-  the binding drops it and passes the literal.
+  the binding drops it and passes the literal. The literal is written in
+  place or named by an alias of it, which declares no type (IR.md §13):
+  with `type WakeLockType = "screen"`, `request(type?: WakeLockType)`
+  binds `request()` and `request_screen()`.
 
   ```ts
   interface Headers { getAll(name: "Set-Cookie"): string[] }
@@ -5616,7 +5619,11 @@ type Kind = "text" | "bytes";
 
 Both a string `enum` and a type alias over string literals emit a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values:
+string values. An alias of one string literal (`type WakeLockType =
+"screen"`) is the exception: it declares no enum, and each use reads as
+the literal written in its place
+([IR lowering warnings](#ir-lowering-warnings)). A TypeScript `enum` of
+one member is still its enum.
 
 ```rust
 #[wasm_bindgen(private)]
@@ -6222,6 +6229,22 @@ lists them for workers-types. The kinds are:
     to `f64`, `true` to `bool`. A lone string literal result and a
     literal type argument (`KVNamespaceGetOptions<"text">`) are the usual
     cases. Literal parameters are kept as `@js(args)` constants instead.
+    The IR has no literal type for a value (IR.md §13), so each one a
+    value has widens: a result, a getter, an element, a callback's
+    parameter. A property's write is the constant instead, as a
+    parameter is: `mode: "byob"` is `get mode(): str` beside
+    `@js(name = "mode", args = ("byob")) set modeByob()`.
+  * An alias of one string literal (`type WakeLockType = "screen"`)
+    declares no enum, and each use reads as the literal written in its
+    place: `readonly type: WakeLockType` widens to `get type(): str`,
+    `request(type?: WakeLockType)` is `request()` beside
+    `@js(name = "request", args = ("screen")) requestScreen()`, and
+    `number | AutoKeyword` is `f64 | "auto"`. An alias of the alias
+    (`type Lock = WakeLockType`) is declared as the primitive (`type
+    Lock = str`). Only as the argument of a type parameter that takes
+    literals alone is it an enum of one arm: `Rounding<Hour>` over
+    `Rounding<U extends "hour" | "minute">` names `enum Hour`, as
+    `Rounding<"hour">` does.
   * `null` alone reads as `Any?`.
   * A constructor's own type parameter, which the IR has no place for,
     reads as its default, its class or interface bound, or `Any`.

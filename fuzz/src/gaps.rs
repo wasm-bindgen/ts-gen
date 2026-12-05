@@ -564,7 +564,7 @@ impl Siblings {
         // #291, #292: no `_s`, `_g` or nested member for a type with no
         // value, which reads as `Any!` in one place and `Any?` in another
         // and, where it's `never`, as `unit` through an alias; nor for
-        // one string literal, a constant argument written out, an enum
+        // one string literal, a constant argument written out or
         // through an alias, and `str` nested.
         let valued = open(Gap::NoValueOrLiteral);
         let literal = arms.literal() && valued;

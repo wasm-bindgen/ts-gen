@@ -616,9 +616,7 @@ impl Lowerer<'_> {
     fn evaluated_set(&self, segments: &[String], cx: &Tcx) -> Option<Vec<String>> {
         let id = self.resolve_id(segments, cx)?;
         match &self.gctx.get_type(id).kind {
-            TypeKind::StringEnum(e) if e.source == EnumSource::Evaluated => {
-                Some(literals(e)).filter(|set| set.len() > 1)
-            }
+            TypeKind::StringEnum(e) if undeclared(e) => Some(literals(e)),
             _ => None,
         }
     }
@@ -1900,12 +1898,38 @@ impl Lowerer<'_> {
         if let Some(t) = self.void_arg(a, cx) {
             return t;
         }
-        if let (true, TypeRef::StringLiteral(s)) = (one, a) {
-            return self.lone_literal(s, cx);
+        if let Some(s) = one.then(|| self.lone_string(a, cx)).flatten() {
+            return self.lone_literal(&s, cx);
         }
         // A type parameter bound to `unit` (`Pair<T, T>` with `T =
         // undefined`) passes it on, alone or through an alias or a union.
         self.ty(a, &cx.arg())
+    }
+
+    /// The string literal `a` is alone, written out or named by an alias
+    /// of it, which declares nothing.
+    fn lone_string(&mut self, a: &TypeRef, cx: &Tcx) -> Option<String> {
+        let TypeRef::Reference {
+            segments,
+            generic_args,
+        } = a
+        else {
+            return match a {
+                TypeRef::StringLiteral(s) => Some(s.clone()),
+                _ => None,
+            };
+        };
+        match self.evaluated_set(segments, cx) {
+            Some(set) => match set.as_slice() {
+                [s] => Some(s.clone()),
+                _ => None,
+            },
+            None if generic_args.is_empty() => {
+                let (target, acx) = self.alias(segments, &[], cx)?;
+                self.lone_string(&target, &acx)
+            }
+            None => None,
+        }
     }
 
     /// `undefined`, `void` or `never` as a type argument: `unit`, the
@@ -2636,6 +2660,16 @@ pub(crate) fn pairs_beside_array(values: &[abi::Type]) -> bool {
 pub(crate) fn int_union(ints: &[i64]) -> abi::Type {
     let lit = |v: &i64| abi::Type::Lit(abi::Literal::Int(*v));
     abi::Type::Union(ints.iter().map(lit).collect())
+}
+
+/// Whether `e` declares nothing, and a reference to it is its literals:
+/// a set an evaluated type left, or one literal alone that isn't an `enum`.
+pub(crate) fn undeclared(e: &StringEnumDecl) -> bool {
+    match literals(e).len() {
+        0 => false,
+        1 => e.source != EnumSource::Enum,
+        _ => e.source == EnumSource::Evaluated,
+    }
 }
 
 /// The string literals of `e`, each once.
