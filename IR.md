@@ -1232,11 +1232,11 @@ until(other: union ZonedLike | DayLike): Duration;
   else by its type. A generator that names arms takes the names from the
   shared ts-gen-abi helper (§7), which gives the names the producer
   gives a declared enum's arms: a literal by its words (`UntilFound`,
-  `V404`), a path by its last name (`Blob`, an alias's `ZonedLike`), a
-  union written in place by its arms' (`StrOrBlob`), any other type by
-  its type's word (`Str`, `F64`, `U8Vec`), the `Str` that ends string
-  literals `Other`, and two that would share one told apart (`F64Array`,
-  `F64Array2`).
+  `V404`) or, with none, its symbols (`"<="` is `LtEq`), a path by its
+  last name (`Blob`, an alias's `ZonedLike`), a union written in place
+  by its arms' (`StrOrBlob`), any other type by its type's word (`Str`,
+  `F64`, `U8Vec`), the `Str` that ends string literals `Other`, and two
+  that would share one told apart (`F64Array`, `F64Array2`).
 * **An arm may be a type parameter**, or name one. A mono variant puts
   its argument in place, and reads the union there. Erased, a bare
   type-parameter arm is an `Any` arm: it's tested after every other arm

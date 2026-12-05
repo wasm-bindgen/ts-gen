@@ -404,6 +404,12 @@ fn a_union_reads_as_the_enum_of_its_arms() {
             r#""until-found" | "2d" | """#,
             r#"enum UntilFoundOrV2dOrEmpty { @js("until-found") UntilFound; @js("2d") V2d; @js("") Empty; }"#,
         ),
+        // A literal of symbols alone spells them, and two of one spelling
+        // are told apart.
+        (
+            r#""+" | "<=" | "(" | ")" | f64"#,
+            r#"enum PlusOrLtEqOrEmptyOrEmpty2OrF64 { @js("+") Plus; @js("<=") LtEq; @js("(") Empty; @js(")") Empty2; F64(f64); }"#,
+        ),
         // Integer literals alone are their number, on the narrowest carrier.
         (
             "200 | 404 | -1",
@@ -487,6 +493,9 @@ fn arm_names() {
         ("ns.Blob", "Blob"),
         ("\"node:buffer\".Buffer", "Buffer"),
         ("\"content-type\"", "ContentType"),
+        ("\"*\"", "Star"),
+        ("\"$_\"", "DollarUnderscore"),
+        ("\" \"", "Empty"),
         ("404", "V404"),
         ("-1", "Neg1"),
         ("Map<str, f64>", "Map"),

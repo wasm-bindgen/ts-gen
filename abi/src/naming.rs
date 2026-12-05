@@ -221,10 +221,11 @@ pub fn type_word(t: &Type) -> String {
 }
 
 /// The name of the arm a union has for a type (§8), as the producer names
-/// a declared enum's: a literal by its words (`UntilFound`, `V404`), a
-/// path by its last name (`Blob`, an alias's `ZonedLike`), a union by its
-/// arms' ([`union_name`]), and any other type by its word (`Str`,
-/// `F64Array`). [`crate::union::decl`] tells apart two that share one.
+/// a declared enum's: a literal by its words (`UntilFound`, `V404`) or,
+/// with none, its symbols (`LtEq`), a path by its last name (`Blob`, an
+/// alias's `ZonedLike`), a union by its arms' ([`union_name`]), and any
+/// other type by its word (`Str`, `F64Array`). [`crate::union::decl`]
+/// tells apart two that share one.
 pub fn arm_name(t: &Type) -> String {
     // A name is an identifier: `2d` is `V2d`.
     let ident = |s: String| match s.chars().next() {
@@ -277,10 +278,44 @@ pub fn pascal(s: &str) -> String {
     out
 }
 
+/// The name of a string with no letter or digit: its symbols spelled out
+/// (`<=` → `LtEq`), or `Empty` where it has none with a name.
+fn symbols(s: &str) -> String {
+    let word = |c| {
+        Some(match c {
+            '$' => "Dollar",
+            '_' => "Underscore",
+            '@' => "At",
+            '#' => "Hash",
+            '%' => "Percent",
+            '&' => "Amp",
+            '*' => "Star",
+            '+' => "Plus",
+            '-' => "Minus",
+            '.' => "Dot",
+            '/' => "Slash",
+            ':' => "Colon",
+            '<' => "Lt",
+            '=' => "Eq",
+            '>' => "Gt",
+            '?' => "Question",
+            '!' => "Bang",
+            '^' => "Caret",
+            '|' => "Pipe",
+            '~' => "Tilde",
+            _ => return None,
+        })
+    };
+    match s.chars().filter_map(word).collect::<String>() {
+        words if words.is_empty() => "Empty".into(),
+        words => words,
+    }
+}
+
 /// The name a hidden constant adds to its variant.
 fn literal_word(l: &Literal) -> String {
     match l {
-        Literal::Str(s) if pascal(s).is_empty() => "Empty".into(),
+        Literal::Str(s) if pascal(s).is_empty() => symbols(s),
         Literal::Str(s) => pascal(s),
         Literal::Int(n) if *n < 0 => format!("Neg{}", n.unsigned_abs()),
         Literal::Int(n) => n.to_string(),

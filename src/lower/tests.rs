@@ -2318,6 +2318,24 @@ fn an_instantiation_holding_no_value_lowers_as_written_out() {
 }
 
 #[test]
+fn a_constant_of_symbols_alone_names_its_overload_by_them() {
+    let text = ir(r#"
+declare function accept(type: ""): void;
+declare function accept(type: "*"): void;
+declare function accept(type: "<="): void;
+interface Sym { op?: "+" }"#);
+    assert_lines(
+        &text,
+        &[
+            "acceptEmpty() throws;",
+            "acceptStar() throws;",
+            "acceptLtEq() throws;",
+            "  set opPlus();",
+        ],
+    );
+}
+
+#[test]
 fn a_setter_of_no_value_is_reported_once() {
     let src = "interface Sink { set drain(value: never); label: string; gone: never }";
     let (module, gctx) = crate::parse_source(src, None).unwrap();
