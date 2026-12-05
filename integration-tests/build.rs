@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use ts_gen_abi::surface::Root;
+
 /// For every `integration-tests/tests/<name>.rs` test file, generate Rust
 /// bindings from the matching fixture at
 /// `<workspace>/tests/fixtures/<name-with-dashes>.d.ts` and `include!` the
@@ -330,13 +332,8 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
         .collect();
 
     let lib_name = entry.module_mode.then_some(entry.lib_name.as_str());
-    let (module, mut gctx) = ts_gen::parse(&path_refs, lib_name)
+    let (module, gctx) = ts_gen::parse(&path_refs, lib_name)
         .unwrap_or_else(|e| panic!("Failed to parse {}: {e}", entry.dts_path.display()));
-
-    for mapping in &entry.externals {
-        // `--external` accepts a single mapping or a comma-separated list.
-        gctx.external_map.add_mappings(mapping);
-    }
 
     for diag in &gctx.diagnostics.diagnostics {
         let level = match diag.level {
@@ -350,23 +347,25 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
         );
     }
 
-    // A module-mode fixture's `--lib-name` puts every declaration in
-    // `ModuleContext::Module(lib_name)`; lift it via `ExportSpec::Module`
-    // so codegen emits it at global scope. A script-mode fixture lists its
-    // own `--export`s, which resolve as in the CLI: an existing path is a
-    // file export, anything else a module specifier.
-    let mut exports: std::collections::HashSet<ts_gen_wasm_bindgen::ExportSpec> =
-        std::collections::HashSet::new();
+    // The generator's input is the IR, lowered against std as `ts-gen`
+    // lowers it for a language.
+    let libs = [ts_gen_abi::text::parse(ts_gen_abi::STD_IR).expect("std parses")];
+    let lower = ts_gen::lower::Options {
+        with: libs.to_vec(),
+        strict_nullable: entry.strict_nullable,
+        ..Default::default()
+    };
+    let ir = ts_gen::lower::lower_with(&module, &gctx, &lower).ir;
+
+    // A module-mode fixture's `--lib-name` module is a root, so codegen
+    // emits it, at the top level, with the fixture's ambient declarations.
+    // A script-mode fixture lists its own `--export`s, which resolve as in
+    // the CLI: an existing path is the globals that file declares, anything
+    // else a root the IR names.
+    let mut roots = Vec::new();
     if entry.module_mode {
-        exports.insert(ts_gen_wasm_bindgen::ExportSpec::Module(
-            entry.lib_name.clone(),
-        ));
-        // Ambient declarations in a `--lib-name` fixture are file exports.
-        let canonical = entry
-            .dts_path
-            .canonicalize()
-            .unwrap_or(entry.dts_path.clone());
-        exports.insert(ts_gen_wasm_bindgen::ExportSpec::File(canonical));
+        roots.push(Root::Module(entry.lib_name.clone()));
+        roots.push(Root::Global);
     }
     let workspace_dir = entry
         .dts_path
@@ -376,29 +375,38 @@ fn generate_bindings(entry: &Entry, out_dir: &Path) {
         .unwrap()
         .parent()
         .unwrap();
+    let globals = ts_gen::input::file_globals(&module, &gctx, &ir, &libs);
     for spec in &entry.export_specs {
         let as_path = workspace_dir.join(spec);
         if as_path.exists() {
             let canonical = as_path.canonicalize().unwrap_or(as_path);
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::File(canonical));
+            let file = globals.iter().filter(|(path, _)| *path == canonical);
+            roots.extend(file.flat_map(|(_, paths)| paths.iter().cloned().map(Root::Decl)));
         } else {
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::Module(spec.clone()));
+            roots.push(Root::named(spec, &ir));
         }
     }
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(entry.experimental_generic_mono)
         .fallible(entry.fallible)
-        .strict_nullable(entry.strict_nullable)
         .promise_returns(entry.promise_returns)
-        .exports(exports);
+        .roots(roots);
     if let Some(name) = &entry.error_enum {
         options = options.error_enum(name);
     }
     if let Some(path) = &entry.error_type {
         options = options.error_type(path);
     }
-    let rust_code = ts_gen_wasm_bindgen::generate_with_options(&module, &gctx, &options)
-        .unwrap_or_else(|e| panic!("codegen failed for {}: {e}", entry.mod_name));
+    let externals = |map: &mut ts_gen::external_map::ExternalMap| {
+        // `--external` accepts a single mapping or a comma-separated list.
+        for mapping in &entry.externals {
+            map.add_mappings(mapping);
+        }
+    };
+    let (rust_code, diagnostics) =
+        ts_gen_wasm_bindgen::generate_from_ir(ir, lib_name, externals, &options)
+            .unwrap_or_else(|e| panic!("codegen failed for {}: {e}", entry.mod_name));
+    diagnostics.emit();
 
     // Generated code uses inner attributes (`#![...]`, `//!`) which are only
     // valid at the crate root. Since we `include!` the file into a module,

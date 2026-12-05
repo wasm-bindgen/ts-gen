@@ -2,66 +2,52 @@ use std::path::PathBuf;
 
 use anyhow::{anyhow, bail, Context, Result};
 use clap::Parser;
-use ts_gen::input::{resolve_input_files, Load};
+use ts_gen_abi::surface::Root;
 
-/// Generate wasm-bindgen Rust bindings from TypeScript .d.ts files.
+/// Generate wasm-bindgen Rust bindings from a ts-gen IR.
+///
+/// `ts-gen` runs this on the IR of its `.d.ts` input, with the arguments
+/// after its `--`.
 #[derive(Parser, Debug)]
 #[command(name = "ts-gen-wasm-bindgen", version, about)]
 struct Cli {
-    /// One or more .d.ts files or directories to process.
-    #[arg(short, long, required = true, num_args = 1..)]
-    input: Vec<PathBuf>,
+    /// The IR file (`.tw`), as `ts-gen --ir` writes it.
+    #[arg(short, long)]
+    input: PathBuf,
 
     /// Output file path for the generated .rs file (e.g., `src/bindings.rs`).
     #[arg(short, long)]
     output: PathBuf,
 
-    /// Output surface: files and/or JS module specifiers to emit. The
-    /// `--input` set defines the full type universe for resolution;
-    /// `--export` is authoritative about what gets emitted as public
-    /// Rust code.
+    /// The lib IRs the input's `with` names. Rust binds `std` alone,
+    /// through `js-sys`, and reads its own copy of it.
+    #[arg(long = "with", num_args = 1..)]
+    _with: Vec<PathBuf>,
+
+    /// Output surface: what of the IR is emitted as public Rust code,
+    /// with the types its bindings reference.
     ///
     /// Three forms:
-    ///   - File path (e.g. `types/email.d.ts`) — emits the globals that
-    ///     file declares.
-    ///   - Module specifier (e.g. `cloudflare:email`) — emits that
-    ///     module's declarations in a `pub mod` named by the specifier
+    ///   - `tw:js/global` — emits the globals.
+    ///   - Module specifier (e.g. `cloudflare:email`) — emits what that
+    ///     `module` block exports in a `pub mod` named by the specifier
     ///     (`cloudflare::email`). The `--lib-name` module is emitted at
     ///     the top level instead.
-    ///   - Declaration name (e.g. `Request`, `TailStream.TailEvent`) —
-    ///     emits that export of any file or module and, transitively,
-    ///     the types its bindings reference. A bare identifier is read
-    ///     as a declaration name unless it names a `declare module`.
+    ///   - Declaration path (e.g. `Request`, `TailStream.TailEvent`) —
+    ///     emits that declaration of the globals or of any module.
+    ///     `.Request` is the global alone, `"node:fs".Stats` that
+    ///     module's.
     ///
-    /// When omitted entirely, every `--input` file becomes an implicit
-    /// file export. NO modules are emitted by the implicit default —
-    /// modules must be explicitly listed. As soon as one `--export` is
-    /// passed, the implicit default is disabled and only what's listed
-    /// contributes to the output.
+    /// When omitted entirely, the globals are emitted and no module. As
+    /// soon as one `--export` is passed, only what's listed contributes
+    /// to the output. `ts-gen` passes an input file named here as the
+    /// globals the file declares.
     #[arg(short = 'E', long = "export", num_args = 1..)]
     export: Vec<String>,
 
-    /// Side `.d.ts` files whose `@tw-abi` and `@throws` JSDoc tags are
-    /// layered onto the input declarations, matched by declaration and
-    /// member name.
-    ///
-    /// Upstream declaration files carry no such tags and editing a
-    /// vendored copy does not survive an upgrade. A side file re-declares
-    /// only the members it annotates (`interface Response { /** @tw-abi u16
-    /// */ readonly status: number; }`); the tags are applied to the input's
-    /// declarations and the side file itself is not emitted. A name that
-    /// matches nothing is an error.
-    #[arg(long = "annotate", num_args = 1..)]
-    annotate: Vec<PathBuf>,
-
-    /// Annotations at JS paths, as a side file states them:
-    /// `Response.status=abi(u16),Cache.put.ttl=abi(u32)`. See `ts-gen --help`.
-    #[arg(long = "attr", num_args = 1..)]
-    attr: Vec<String>,
-
-    /// JS module specifier (required when .d.ts has top-level exports).
-    /// This module is the library the output binds, so it is emitted at
-    /// the top level rather than in a `pub mod`.
+    /// The specifier of the `module` block that is the library the output
+    /// binds: it is emitted at the top level rather than in a `pub mod`.
+    /// `ts-gen` passes its own `--lib-name`.
     #[arg(long)]
     lib_name: Option<String>,
 
@@ -91,10 +77,6 @@ struct Cli {
     /// `Intl.*`) stay.
     #[arg(long = "no-web-sys")]
     no_web_sys: bool,
-
-    /// Print the parsed IR for debugging.
-    #[arg(short, long)]
-    verbose: bool,
 
     /// Rust path of the default error type for fallible bindings,
     /// replacing `JsValue` (e.g. `crate::Error`).
@@ -156,51 +138,6 @@ struct Cli {
     /// generic imports instead of erasing their type parameters to JsValue.
     #[arg(long = "experimental-generic-mono")]
     experimental_generic_mono: bool,
-
-    /// Keep `T | null | undefined` three-state in the IR, as `T?!`.
-    ///
-    /// By default it's `T?`, which writes `undefined`, a value TS accepts
-    /// there. `T | null` is `T!` either way, since TS rejects
-    /// `undefined` for it. Every target reads the IR this produces.
-    #[arg(long = "strict-nullable")]
-    strict_nullable: bool,
-
-    #[command(flatten)]
-    ir: IrOptions,
-}
-
-/// The options of the IR outputs. `ts-gen` passes a generator every
-/// `.d.ts` option it was given, so these are read in order to say that
-/// they don't apply here.
-#[derive(clap::Args, Debug)]
-struct IrOptions {
-    #[arg(long, hide = true)]
-    provides: Option<String>,
-    #[arg(long = "no-cancel", hide = true)]
-    no_cancel: bool,
-    #[arg(long, hide = true, num_args = 1..)]
-    bound: Vec<String>,
-    #[arg(long = "with", hide = true, num_args = 1..)]
-    with: Vec<String>,
-    #[arg(long = "emit-lib", hide = true)]
-    emit_lib: Option<String>,
-    #[arg(long, hide = true, num_args = 1..)]
-    root: Vec<String>,
-}
-
-impl IrOptions {
-    fn given(&self) -> Option<&'static str> {
-        [
-            ("--provides", self.provides.is_some()),
-            ("--no-cancel", self.no_cancel),
-            ("--bound", !self.bound.is_empty()),
-            ("--with", !self.with.is_empty()),
-            ("--emit-lib", self.emit_lib.is_some()),
-            ("--root", !self.root.is_empty()),
-        ]
-        .into_iter()
-        .find_map(|(flag, given)| given.then_some(flag))
-    }
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
@@ -222,146 +159,19 @@ impl From<PromiseReturns> for ts_gen_wasm_bindgen::PromiseReturns {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-
-    if let [path] = &cli.input[..] {
-        if path.extension().is_some_and(|e| e == "tw") {
-            return from_ir(&cli, path);
-        }
+    let src = std::fs::read_to_string(&cli.input)
+        .with_context(|| format!("Failed to read {}", cli.input.display()))?;
+    let ir = ts_gen_abi::text::parse(&src).map_err(|e| anyhow!("{}: {e}", cli.input.display()))?;
+    if let Some(lib) = ir.with.iter().find(|lib| *lib != "std") {
+        bail!("the IR is `with {lib}`, and Rust binds `std` alone");
     }
-
-    if let Some(flag) = cli.ir.given() {
-        bail!("{flag} shapes the IR (--ir, --json, --bridge) and doesn't apply to Rust bindings");
-    }
-
-    // Resolve input files
-    let input_files = resolve_input_files(&cli.input)?;
-    if input_files.is_empty() {
-        bail!("No .d.ts files found in the specified input paths");
-    }
-
-    eprintln!("[ts-gen] Processing {} file(s)...", input_files.len());
-
-    let output = &cli.output;
-    let (module, gctx) = load(&cli, &input_files)?;
-
-    if cli.verbose {
-        eprintln!("[ts-gen] Parsed {} declarations", module.types.len());
-        for &type_id in &module.types {
-            let decl = gctx.get_type(type_id);
-            print_declaration(&gctx, decl, 0);
-        }
-    }
-
-    // Resolve `--export` into a flat set of `ExportSpec`s. A spec is
-    // treated as a file path when it exists on disk (same logic as
-    // `--input`, which also accepts files or directories); otherwise
-    // it's a declaration name when it is spelled like one and names no
-    // module, else a JS module specifier.
-    let mut exports: std::collections::HashSet<ts_gen_wasm_bindgen::ExportSpec> =
-        std::collections::HashSet::new();
-    for spec in &cli.export {
-        let as_path = PathBuf::from(spec);
-        if as_path.exists() {
-            for resolved in resolve_input_files(&[as_path])? {
-                let canonical = resolved.canonicalize().unwrap_or(resolved);
-                exports.insert(ts_gen_wasm_bindgen::ExportSpec::File(canonical));
-            }
-        } else if gctx.find_module(spec).is_none()
-            && !gctx.ambient_module_scopes.contains_key(spec)
-            && cli.lib_name.as_deref() != Some(spec.as_str())
-            && is_declaration_name(spec)
-        {
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::Decl(spec.clone()));
-        } else {
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::Module(spec.clone()));
-        }
-    }
-    // Implicit default: every `--input` file becomes an implicit
-    // file export. Modules are never auto-added — emitting a module
-    // requires an explicit `--export <spec>`.
-    if cli.export.is_empty() {
-        for path in &input_files {
-            let canonical = path.canonicalize().unwrap_or_else(|_| path.clone());
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::File(canonical));
-        }
-    }
-
+    let roots = cli.export.iter().map(|spec| Root::named(spec, &ir));
     let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .errors_as_error(cli.errors_as_error)
         .fallible(cli.fallible)
         .promise_returns(cli.promise_returns.into())
         .experimental_generic_mono(cli.experimental_generic_mono)
-        .strict_nullable(cli.strict_nullable)
-        .exports(exports);
-    if let Some(path) = &cli.error_type {
-        options = options.error_type(path);
-    }
-    if let Some(name) = &cli.error_enum {
-        options = options.error_enum(name);
-    }
-    let rust_source = ts_gen_wasm_bindgen::generate_with_options(&module, &gctx, &options)?;
-
-    // Write output file, creating parent directories if needed
-    if let Some(parent) = output.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)
-                .with_context(|| format!("Failed to create directory: {}", parent.display()))?;
-        }
-    }
-
-    std::fs::write(output, &rust_source)
-        .with_context(|| format!("Failed to write {}", output.display()))?;
-
-    eprintln!("[ts-gen] Wrote {}", output.display());
-    eprintln!("[ts-gen] Done");
-
-    Ok(())
-}
-
-/// Generate from an IR alone.
-fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
-    let dts_only = [
-        ("--annotate", !cli.annotate.is_empty()),
-        ("--attr", !cli.attr.is_empty()),
-        ("--strict-nullable", cli.strict_nullable),
-    ];
-    if let Some((flag, _)) = dts_only.iter().find(|(_, given)| *given) {
-        bail!("{flag} applies to .d.ts input, and the input is an IR");
-    }
-    let read = |path: &std::path::Path| -> Result<ts_gen_abi::ir::Ir> {
-        let src = std::fs::read_to_string(path)
-            .with_context(|| format!("Failed to read {}", path.display()))?;
-        ts_gen_abi::text::parse(&src).map_err(|e| anyhow!("{}: {e}", path.display()))
-    };
-    let ir = read(path)?;
-    let modules: Vec<&str> = ir
-        .items
-        .iter()
-        .filter_map(|d| match d {
-            ts_gen_abi::ir::Decl::Module(m) => Some(m.spec.as_str()),
-            _ => None,
-        })
-        .collect();
-    let mut exports = std::collections::HashSet::new();
-    for spec in &cli.export {
-        // The IR's globals are one root, which any file names.
-        if PathBuf::from(spec).exists() {
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::File(spec.into()));
-        } else if !modules.contains(&spec.as_str())
-            && cli.lib_name.as_deref() != Some(spec.as_str())
-            && is_declaration_name(spec)
-        {
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::Decl(spec.clone()));
-        } else {
-            exports.insert(ts_gen_wasm_bindgen::ExportSpec::Module(spec.clone()));
-        }
-    }
-    let mut options = ts_gen_wasm_bindgen::GenerateOptions::new()
-        .errors_as_error(cli.errors_as_error)
-        .fallible(cli.fallible)
-        .promise_returns(cli.promise_returns.into())
-        .experimental_generic_mono(cli.experimental_generic_mono)
-        .exports(exports);
+        .roots(roots.collect());
     if let Some(path) = &cli.error_type {
         options = options.error_type(path);
     }
@@ -389,198 +199,6 @@ fn from_ir(cli: &Cli, path: &std::path::Path) -> Result<()> {
     std::fs::write(&cli.output, &rust_source)
         .with_context(|| format!("Failed to write {}", cli.output.display()))?;
     eprintln!("[ts-gen] Wrote {}", cli.output.display());
+    eprintln!("[ts-gen] Done");
     Ok(())
-}
-
-/// A dotted identifier path (`Request`, `TailStream.TailEvent`) as opposed
-/// to a module specifier, which carries `:` / `/` / `*` or a leading `@`.
-fn is_declaration_name(spec: &str) -> bool {
-    spec.split('.').all(|seg| {
-        let mut chars = seg.chars();
-        matches!(chars.next(), Some(c) if c.is_alphabetic() || c == '_' || c == '$')
-            && chars.all(|c| c.is_alphanumeric() || c == '_' || c == '$')
-    })
-}
-
-/// Pretty-print a declaration for debugging.
-fn print_declaration(
-    gctx: &ts_gen_model::context::GlobalContext,
-    decl: &ts_gen_model::ir::TypeDeclaration,
-    indent: usize,
-) {
-    let prefix = "  ".repeat(indent);
-    let ctx = match &decl.module_context {
-        ts_gen_model::ir::ModuleContext::Global => "global".to_string(),
-        ts_gen_model::ir::ModuleContext::Module(m) => format!("module={m}"),
-    };
-
-    match &decl.kind {
-        ts_gen_model::ir::TypeKind::Class(c) => {
-            let extends = c
-                .extends
-                .as_ref()
-                .map(|e| format!(" extends {:?}", e.type_ref))
-                .unwrap_or_default();
-            let abstract_ = if c.is_abstract { " abstract" } else { "" };
-            eprintln!(
-                "{prefix}[{ctx}]{abstract_} class {} ({} members){extends}",
-                c.name,
-                c.members.len(),
-            );
-            for member in &c.members {
-                print_member(member, indent + 1);
-            }
-        }
-        ts_gen_model::ir::TypeKind::Interface(i) => {
-            eprintln!(
-                "{prefix}[{ctx}] interface {} ({} members, {:?})",
-                i.name,
-                i.members.len(),
-                i.classification,
-            );
-            for member in &i.members {
-                print_member(member, indent + 1);
-            }
-        }
-        ts_gen_model::ir::TypeKind::DiscriminatedUnion(d) => {
-            eprintln!(
-                "{prefix}[{ctx}] discriminated_union {} ({} branches, discriminators: {:?})",
-                d.name,
-                d.branches.len(),
-                d.discriminators,
-            );
-            for member in &d.members {
-                print_member(member, indent + 1);
-            }
-        }
-        ts_gen_model::ir::TypeKind::TypeAlias(t) => {
-            eprintln!("{prefix}[{ctx}] type {} = {:?}", t.name, t.target);
-        }
-        ts_gen_model::ir::TypeKind::StringEnum(e) => {
-            let variants: Vec<_> = e.variants.iter().map(|v| &v.js_value).collect();
-            eprintln!("{prefix}[{ctx}] string enum {} = {:?}", e.name, variants);
-        }
-        ts_gen_model::ir::TypeKind::TsEnum(e) => {
-            eprintln!("{prefix}[{ctx}] enum {} (unevaluated)", e.name);
-        }
-        ts_gen_model::ir::TypeKind::NumericEnum(e) => {
-            let variants: Vec<_> = e
-                .variants
-                .iter()
-                .map(|v| format!("{} = {}", v.rust_name, v.value))
-                .collect();
-            eprintln!(
-                "{prefix}[{ctx}] numeric enum {} = [{}]",
-                e.name,
-                variants.join(", ")
-            );
-        }
-        ts_gen_model::ir::TypeKind::Function(f) => {
-            let params: Vec<_> = f.params.iter().map(|p| &p.name).collect();
-            eprintln!(
-                "{prefix}[{ctx}] function {}({:?}) -> {:?}",
-                f.name, params, f.return_type
-            );
-        }
-        ts_gen_model::ir::TypeKind::Variable(v) => {
-            let const_ = if v.is_const { "const" } else { "var" };
-            eprintln!("{prefix}[{ctx}] {const_} {}: {:?}", v.name, v.type_ref);
-        }
-        ts_gen_model::ir::TypeKind::Namespace(ns) => {
-            eprintln!(
-                "{prefix}[{ctx}] namespace {} ({} declarations)",
-                ns.name,
-                ns.declarations.len()
-            );
-            for &id in &ns.declarations {
-                print_declaration(gctx, gctx.get_type(id), indent + 1);
-            }
-        }
-    }
-}
-
-/// Pretty-print a member for debugging.
-fn print_member(member: &ts_gen_model::ir::Member, indent: usize) {
-    let prefix = "  ".repeat(indent);
-    match member {
-        ts_gen_model::ir::Member::Getter(g) => {
-            let optional = if g.optional { "?" } else { "" };
-            eprintln!("{prefix}getter {}{optional}: {:?}", g.js_name, g.type_ref);
-        }
-        ts_gen_model::ir::Member::Setter(s) => {
-            eprintln!("{prefix}setter {}: {:?}", s.js_name, s.type_ref);
-        }
-        ts_gen_model::ir::Member::Method(m) => {
-            let params: Vec<_> = m
-                .params
-                .iter()
-                .map(|p| format!("{}: {:?}", p.name, p.type_ref))
-                .collect();
-            eprintln!(
-                "{prefix}method {}({}): {:?}",
-                m.js_name,
-                params.join(", "),
-                m.return_type
-            );
-        }
-        ts_gen_model::ir::Member::Constructor(c) => {
-            let params: Vec<_> = c
-                .params
-                .iter()
-                .map(|p| format!("{}: {:?}", p.name, p.type_ref))
-                .collect();
-            eprintln!("{prefix}constructor({})", params.join(", "));
-        }
-        ts_gen_model::ir::Member::IndexSignature(i) => {
-            eprintln!("{prefix}index [{:?}]: {:?}", i.key_type, i.value_type);
-        }
-        ts_gen_model::ir::Member::StaticGetter(g) => {
-            eprintln!("{prefix}static getter {}: {:?}", g.js_name, g.type_ref);
-        }
-        ts_gen_model::ir::Member::StaticSetter(s) => {
-            eprintln!("{prefix}static setter {}: {:?}", s.js_name, s.type_ref);
-        }
-        ts_gen_model::ir::Member::StaticMethod(m) => {
-            let params: Vec<_> = m
-                .params
-                .iter()
-                .map(|p| format!("{}: {:?}", p.name, p.type_ref))
-                .collect();
-            eprintln!(
-                "{prefix}static method {}({}): {:?}",
-                m.js_name,
-                params.join(", "),
-                m.return_type
-            );
-        }
-    }
-}
-
-/// Parse the inputs, with `--external` and `--annotate` applied.
-fn load(
-    cli: &Cli,
-    input_files: &[PathBuf],
-) -> Result<(
-    ts_gen_model::ir::Module,
-    ts_gen_model::context::GlobalContext,
-)> {
-    let attrs = ts_gen::parse::attr::parse_all(&cli.attr).map_err(|e| anyhow!("--attr {e}"))?;
-    if let Some(once) = ts_gen::parse::attr::once_paths(&attrs).first() {
-        bail!(
-            "--attr {once}=once shapes the IR (--ir, --json, --bridge) and doesn't apply to Rust bindings"
-        );
-    }
-    let opts = Load {
-        lib_name: cli.lib_name.as_deref(),
-        annotate: &cli.annotate,
-        attrs: &attrs,
-    };
-    ts_gen::input::load(input_files, &opts, |externals| {
-        if cli.no_web_sys {
-            externals.clear_defaults();
-        }
-        for mapping in &cli.external {
-            externals.add_mappings(mapping);
-        }
-    })
 }

@@ -835,26 +835,24 @@ struct Generated {
     warnings: Vec<String>,
 }
 
-/// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it, by default
-/// or with `--experimental-generic-mono --fallible`.
+/// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it from the IR
+/// `ts-gen` hands it, by default or with `--experimental-generic-mono
+/// --fallible`.
 fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
+    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
+    let std = STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
     let fails = |e: String| Failure::new(format!("the generator fails\n{e}"), dts);
     let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e.to_string()))?;
-    generated(&module, &gctx, mono).map_err(fails)
-}
-
-/// The Rust of a parse, or the generator's error.
-fn generated(
-    module: &ts_gen::ir::Module,
-    gctx: &ts_gen::context::GlobalContext,
-    mono: bool,
-) -> Result<Generated, String> {
+    let opts = Options {
+        with: vec![std.clone()],
+        ..Default::default()
+    };
+    let ir = lower_with(&module, &gctx, &opts).ir;
     let options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(mono)
         .fallible(mono);
-    let (rust, diagnostics) =
-        ts_gen_wasm_bindgen::generate_with_diagnostics(module, gctx, &options)
-            .map_err(|e| e.to_string())?;
+    let (rust, diagnostics) = ts_gen_wasm_bindgen::generate_from_ir(ir, None, |_| {}, &options)
+        .map_err(|e| fails(e.to_string()))?;
     let warnings = diagnostics
         .diagnostics
         .into_iter()

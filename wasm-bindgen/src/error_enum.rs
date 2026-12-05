@@ -688,9 +688,8 @@ mod tests {
     /// The variants of the enum the whole pipeline emits for `src`, through
     /// the IR's throws enums.
     fn emitted_variants(src: &str) -> Vec<String> {
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
         let options = GenerateOptions::new().error_enum("JsException");
-        let code = crate::generate_with_options(&module, &gctx, &options).unwrap();
+        let code = crate::generate_dts(src, &options);
         let file = syn::parse_file(&code).unwrap();
         file.items
             .iter()

@@ -16,7 +16,7 @@ use ts_gen_model::context::TypeId;
 use ts_gen_model::ir::{Member, TypeDeclaration, TypeKind, TypeRef};
 
 use super::model::Model;
-use super::{ExportSpec, GenerateOptions};
+use super::GenerateOptions;
 
 /// The declarations emitted, by id, each in the forms it is emitted in: a
 /// function or variable once per public name, anything else once.
@@ -35,13 +35,10 @@ impl<'d> Surface<'d> {
     pub fn build(model: &'d Model, ir: &abi::Ir, options: &GenerateOptions) -> Self {
         let gctx = &model.gctx;
         let externalised = super::typemap::externalised_modules(&model.module, gctx);
-        let root = |spec: &ExportSpec| match spec {
-            ExportSpec::File(_) => Some(Root::Global),
-            ExportSpec::Module(m) => (!externalised.contains(m)).then(|| Root::Module(m.clone())),
-            ExportSpec::Decl(path) => Some(Root::Decl(abi::Path::new(path.split('.')))),
-        };
-        let mut roots: Vec<Root> = options.exports.iter().filter_map(root).collect();
-        if options.exports.is_empty() {
+        let external = |root: &&Root| matches!(root, Root::Module(m) if externalised.contains(m));
+        let roots = options.roots.iter().filter(|r| !external(r));
+        let mut roots: Vec<Root> = roots.cloned().collect();
+        if options.roots.is_empty() {
             roots.push(Root::Global);
         }
         // Reach stops at a module `--external` maps, as at a lib.
@@ -74,7 +71,7 @@ impl<'d> Surface<'d> {
             .iter()
             .map(|root| match root {
                 Root::Module(spec) => spec.clone(),
-                Root::Decl(path) => path.segments.join("."),
+                Root::Decl(path) => ts_gen_abi::text::print_path(path),
                 Root::Ir | Root::Global => unreachable!("holds whatever the IR has"),
             })
             .collect();
@@ -556,19 +553,19 @@ mod tests {
 
     /// The surface `exports` select of the IR `src`, read by `f` with the
     /// forms of each declaration named, by its model name or its JS name.
-    fn with<R>(src: &str, exports: &[ExportSpec], f: impl FnOnce(&Surface<'_>, &Model) -> R) -> R {
+    fn with<R>(src: &str, roots: &[Root], f: impl FnOnce(&Surface<'_>, &Model) -> R) -> R {
         let ir = ts_gen_abi::text::parse(src).expect("the IR parses");
         let model = super::super::model::build(&ir, &[crate::std_ir()], None, |_| {});
-        let options = GenerateOptions::new().exports(exports.iter().cloned().collect());
+        let options = GenerateOptions::new().roots(roots.to_vec());
         f(&Surface::build(&model, &ir, &options), &model)
     }
 
-    fn module(spec: &str) -> ExportSpec {
-        ExportSpec::Module(spec.to_string())
+    fn module(spec: &str) -> Root {
+        Root::Module(spec.to_string())
     }
 
-    fn decl(path: &str) -> ExportSpec {
-        ExportSpec::Decl(path.to_string())
+    fn decl(path: &str) -> Root {
+        Root::Decl(abi::Path::new(path.split('.')))
     }
 
     /// The forms of every declaration of `model` named `name`, each as its

@@ -1,9 +1,9 @@
-//! `ts-gen-wasm-bindgen`: generate `wasm-bindgen` Rust bindings from
-//! TypeScript `.d.ts` files.
+//! `ts-gen-wasm-bindgen`: generate `wasm-bindgen` Rust bindings from the
+//! ts-gen IR.
 //!
-//! The main entry point is [`generate`], which takes a parsed IR [`Module`]
-//! (from [`ts_gen::parse`] or [`ts_gen::parse_source`]) and produces
-//! formatted Rust source code as a string.
+//! The entry point is [`generate_from_ir`], which takes an IR (`ts-gen`
+//! lowers `.d.ts` files to one, against [`ts_gen_abi::STD_IR`]) and
+//! produces formatted Rust source code as a string.
 
 pub mod classes;
 pub mod enums;
@@ -23,13 +23,13 @@ pub mod surface;
 mod type_params;
 pub mod typemap;
 
-use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::collections::HashMap;
 
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use ts_gen_model::ir::{InterfaceClassification, Module, TypeDeclaration, TypeKind, TypeRef};
+use ts_gen_abi::surface::Root;
+use ts_gen_model::ir::{InterfaceClassification, TypeDeclaration, TypeKind, TypeRef};
 use ts_gen_model::scope::ScopeId;
 use ts_gen_model::util::diagnostics::DiagnosticCollector;
 
@@ -121,27 +121,21 @@ pub struct GenerateOptions {
     /// `JsGeneric` bounds and cross the ABI at their concrete Rust types.
     experimental_generic_mono: bool,
 
-    /// Keep `T | null | undefined` three-state in the IR, as `T?!` (see
-    /// the `strict_nullable` method).
-    strict_nullable: bool,
-
-    /// The output surface — the authoritative list of inputs (files /
-    /// modules) whose declarations are emitted. The `--input` set
-    /// still defines the *type universe* for resolution; `exports`
-    /// only selects what gets emitted as public Rust code.
+    /// The output surface: the roots whose declarations are emitted. The
+    /// IR still defines the *type universe* for resolution; the roots only
+    /// select what gets emitted as public Rust code.
     ///
-    /// * Empty → implicit default: emit every input file's global
-    ///   declarations. No module-context declarations are emitted.
-    /// * Non-empty → authoritative: emit exactly the listed files'
-    ///   globals plus the listed modules' exports, and the types their
-    ///   signatures reach. Each module is
+    /// * Empty → implicit default: emit the IR's globals. No `module`
+    ///   block's declarations are emitted.
+    /// * Non-empty → authoritative: emit exactly what the roots hold, and
+    ///   the types their signatures reach. Each module is
     ///   emitted in a `pub mod` named by its specifier (`node:fs` →
     ///   `node::fs`), except the `--lib-name` module, which is emitted
     ///   at the top level.
     ///
     /// A module that is fully covered by `--external` is always
     /// suppressed from emission regardless of its presence here.
-    exports: HashSet<ExportSpec>,
+    roots: Vec<Root>,
 }
 
 impl GenerateOptions {
@@ -189,67 +183,11 @@ impl GenerateOptions {
         self
     }
 
-    /// Keep `T | null | undefined` and `x?: T | null` three-state, as the
-    /// IR's `T?!`: a read is `Option<Nullable<T>>` and a write gains a
-    /// `_with_null` form. By default they're `T?`, which reads as
-    /// `Option<T>` and writes `undefined`. `T | null` reads as `Option<T>`
-    /// either way.
-    pub fn strict_nullable(mut self, enabled: bool) -> Self {
-        self.strict_nullable = enabled;
+    /// Select the roots emitted as public Rust code.
+    pub fn roots(mut self, roots: Vec<Root>) -> Self {
+        self.roots = roots;
         self
     }
-
-    /// Select the input files and modules emitted as public Rust code.
-    pub fn exports(mut self, exports: HashSet<ExportSpec>) -> Self {
-        self.exports = exports;
-        self
-    }
-}
-
-/// A single entry in [`GenerateOptions::exports`].
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum ExportSpec {
-    /// Canonical path of an input file whose globals are emitted.
-    File(PathBuf),
-    /// JS module specifier whose declarations are emitted in its
-    /// `pub mod`.
-    Module(String),
-    /// Public name of an export, optionally dotted through namespaces.
-    /// Emits that export of every file's globals and every module, as if
-    /// its root were listed with only that export in it.
-    Decl(String),
-}
-
-/// Generate Rust source code from a parsed IR module + global context.
-///
-/// Returns the formatted source as a string, ready to be written to a file.
-pub fn generate(
-    module: &Module,
-    gctx: &ts_gen_model::context::GlobalContext,
-) -> anyhow::Result<String> {
-    generate_with_options(module, gctx, &GenerateOptions::default())
-}
-
-/// Generate Rust source code with explicit options.
-pub fn generate_with_options(
-    module: &Module,
-    gctx: &ts_gen_model::context::GlobalContext,
-    options: &GenerateOptions,
-) -> anyhow::Result<String> {
-    let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
-    diagnostics.emit();
-    format_tokens(tokens, options)
-}
-
-/// [`generate_with_options`], giving the generator's diagnostics instead of
-/// printing them.
-pub fn generate_with_diagnostics(
-    module: &Module,
-    gctx: &ts_gen_model::context::GlobalContext,
-    options: &GenerateOptions,
-) -> anyhow::Result<(String, DiagnosticCollector)> {
-    let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
-    Ok((format_tokens(tokens, options)?, diagnostics))
 }
 
 fn format_tokens(tokens: TokenStream, options: &GenerateOptions) -> anyhow::Result<String> {
@@ -410,40 +348,13 @@ fn rustfmt(code: &str) -> anyhow::Result<String> {
 /// `std/std.tw`, the JS standard library as a lib IR.
 fn std_ir() -> &'static ts_gen_abi::ir::Ir {
     static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
-    STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen::STD_IR).expect("std/std.tw parses"))
+    STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).expect("std/std.tw parses"))
 }
 
-/// Generate the token stream for a parsed module: lower it to the IR, and
-/// generate from that alone.
-fn generate_tokens(
-    module: &Module,
-    gctx: &ts_gen_model::context::GlobalContext,
-    options: &GenerateOptions,
-) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
-    // The input's lib types resolve against std (`with std`).
-    let opts = ts_gen::lower::Options {
-        with: vec![std_ir().clone()],
-        strict_nullable: options.strict_nullable,
-        ..Default::default()
-    };
-    let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
-    let externals =
-        |map: &mut ts_gen_model::external_map::ExternalMap| *map = gctx.external_map.clone();
-    let lib_name = module.lib_name.as_deref();
-    let (tokens, mut diagnostics) = tokens_from_ir(lowered.ir, lib_name, externals, options)?;
-    // The producer's warnings of what it left out, printed here only while
-    // this entry lowers.
-    let mut said = HashSet::new();
-    for message in lowered.unlowered.iter().map(|u| &u.message) {
-        if said.insert(message) {
-            diagnostics.warn(message.as_str());
-        }
-    }
-    Ok((tokens, diagnostics))
-}
-
-/// Generate Rust source from an IR alone, its keys as written.
-/// `externals` sets up the external map.
+/// Generate Rust source from an IR, its keys as written, with the
+/// generator's diagnostics. `lib_name` is the specifier of the `module`
+/// block emitted at the top level, and `externals` sets up the external
+/// map.
 pub fn generate_from_ir(
     ir: ts_gen_abi::ir::Ir,
     lib_name: Option<&str>,
@@ -502,10 +413,7 @@ fn tokens_from_ir(
         if cgctx.externalised_modules.contains(spec.as_ref()) {
             continue;
         }
-        if !options
-            .exports
-            .contains(&ExportSpec::Module(spec.to_string()))
-        {
+        if !options.roots.contains(&Root::Module(spec.to_string())) {
             continue;
         }
         let unresolved = cgctx.external_module_unresolved(spec, ids);
@@ -542,7 +450,7 @@ fn tokens_from_ir(
 
     for name in &surface.missing {
         cgctx.warn(format!(
-            "`--export {name}`: no module or declaration named `{name}` in the input files"
+            "`--export {name}`: no module or declaration named `{name}` in the IR"
         ));
     }
 
@@ -1367,6 +1275,19 @@ fn generate_ns_declaration(
     }
 }
 
+/// The Rust of the `.d.ts` source `src` under `options`, lowered against
+/// std as `ts-gen` lowers a generator's input.
+#[cfg(test)]
+pub(crate) fn generate_dts(src: &str, options: &GenerateOptions) -> String {
+    let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
+    let opts = ts_gen::lower::Options {
+        with: vec![std_ir().clone()],
+        ..Default::default()
+    };
+    let ir = ts_gen::lower::lower_with(&module, &gctx, &opts).ir;
+    generate_from_ir(ir, None, |_| {}, options).unwrap().0
+}
+
 #[cfg(test)]
 mod tests {
     use super::{js_namespace_attr, split_unshared_views, UNSHARED_VIEW};
@@ -1466,10 +1387,8 @@ module "m" {
             !globals.contains("Backoff") && !globals.contains("JsValueas"),
             "{globals}"
         );
-        let exports = [super::ExportSpec::Module("m".into())]
-            .into_iter()
-            .collect();
-        let module = rust(src, &super::GenerateOptions::default().exports(exports));
+        let roots = vec![super::Root::Module("m".into())];
+        let module = rust(src, &super::GenerateOptions::default().roots(roots));
         assert!(module.contains("pubenumBackoff{"), "{module}");
     }
 

@@ -911,26 +911,19 @@ pub(crate) fn mentions(t: &TypeRef, f: &impl Fn(&TypeRef) -> bool) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::{generate_with_diagnostics, GenerateOptions};
+    use crate::{generate_dts, GenerateOptions};
 
     /// The bindings of `src`.
     fn bound(src: &str) -> String {
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
-        let options = GenerateOptions::new();
-        generate_with_diagnostics(&module, &gctx, &options)
-            .unwrap()
-            .0
+        generate_dts(src, &GenerateOptions::new())
     }
 
     /// The per-monomorphization bindings of `src`, catching.
     fn bound_mono(src: &str) -> String {
-        let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
         let options = GenerateOptions::new()
             .experimental_generic_mono(true)
             .fallible(true);
-        generate_with_diagnostics(&module, &gctx, &options)
-            .unwrap()
-            .0
+        generate_dts(src, &options)
     }
 
     #[test]

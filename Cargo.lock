@@ -1168,6 +1168,7 @@ version = "0.0.0"
 dependencies = [
  "js-sys",
  "ts-gen",
+ "ts-gen-abi",
  "ts-gen-wasm-bindgen",
  "wasm-bindgen",
  "wasm-bindgen-futures",

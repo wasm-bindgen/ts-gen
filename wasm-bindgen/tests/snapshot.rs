@@ -2,7 +2,8 @@
 //!
 //! The fixtures and snapshots are the repository's, in `tests/` at its root.
 //! Every `.d.ts` file in `tests/fixtures/` is automatically discovered and run
-//! through the `ts-gen-wasm-bindgen` binary once per entry in [`CONFIGS`], plus once
+//! through `ts-gen --lang wasm-bindgen`, on this build of the generator, once
+//! per entry in [`CONFIGS`], plus once
 //! per entry in [`FEATURE_CONFIGS`] naming the fixture, then each generated
 //! Rust output is compared against a blessed snapshot in
 //! `tests/snapshots/<name>/<config>.rs`. Keeping the configurations side by
@@ -10,9 +11,10 @@
 //! `diff` between siblings.
 //!
 //! Fixtures can include `//! @ts-gen <args>` directive comments at the top.
-//! The args after `//! @ts-gen` are passed **verbatim** to the CLI, so any
-//! flags the CLI supports (e.g. `--lib-name`, `--external`) just work. Flags
-//! owned by a configuration can't appear there.
+//! The args after `//! @ts-gen` are passed to the CLI, so any flags it
+//! supports just work: those of `ts-gen` ([`PRODUCER`], e.g. `--lib-name`)
+//! as its own, and the rest (e.g. `--external`) after `--`, as the
+//! generator's. Flags owned by a configuration can't appear there.
 //!
 //! The bindings a fixture skips are listed in `tests/snapshot.skipped`,
 //! which blessing doesn't update.
@@ -106,11 +108,59 @@ fn crate_root() -> PathBuf {
         .to_path_buf()
 }
 
-/// Path to the compiled `ts-gen-wasm-bindgen` binary.
+/// `ts-gen`, running this build of the generator.
 ///
-/// `cargo test` compiles the binary into the same target directory.
-fn ts_gen_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_ts-gen-wasm-bindgen"))
+/// `cargo test` compiles the generator, and `ts-gen` is built beside it on
+/// first use: it is another package's binary.
+fn ts_gen() -> Command {
+    static BUILT: std::sync::Once = std::sync::Once::new();
+    let generator = Path::new(env!("CARGO_BIN_EXE_ts-gen-wasm-bindgen"));
+    let bin = generator.with_file_name(format!("ts-gen{}", std::env::consts::EXE_SUFFIX));
+    BUILT.call_once(|| {
+        let mut build = Command::new(env!("CARGO"));
+        build.args(["build", "-p", "ts-gen", "--bin", "ts-gen"]);
+        if !cfg!(debug_assertions) {
+            build.arg("--release");
+        }
+        let built = build.current_dir(crate_root()).status();
+        assert!(
+            built.is_ok_and(|s| s.success()) && bin.is_file(),
+            "couldn't build {}",
+            bin.display()
+        );
+    });
+    let mut command = Command::new(bin);
+    command.env("TS_GEN_WASM_BINDGEN", generator);
+    command
+}
+
+/// The options of a directive or a configuration that are `ts-gen`'s: they
+/// say how the `.d.ts` is read and lowered. Any other is the generator's.
+const PRODUCER: &[&str] = &[
+    "--input",
+    "-i",
+    "--lib-name",
+    "--annotate",
+    "--attr",
+    "--strict-nullable",
+];
+
+/// `args` as `ts-gen` takes them: its own options, then the generator's
+/// after `--`. An option's values follow it.
+fn split_args<'a>(args: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
+    let (mut producer, mut generator) = (Vec::new(), vec!["--"]);
+    let mut ours = false;
+    for arg in args {
+        if arg.starts_with('-') {
+            ours = PRODUCER.contains(&arg);
+        }
+        match ours {
+            true => producer.push(arg),
+            false => generator.push(arg),
+        }
+    }
+    producer.extend(generator);
+    producer
 }
 
 /// A fresh output directory for one CLI run. The name includes the process
@@ -250,14 +300,14 @@ fn snapshot_test(fixture_name: &str) -> Vec<String> {
         let out_file = out_dir.0.join(format!("{config_name}.rs"));
 
         // A directive's paths are relative to the repository root.
-        let output = Command::new(ts_gen_bin())
+        let args = extra_args.iter().map(String::as_str);
+        let output = ts_gen()
             .current_dir(&root)
             .arg("--input")
             .arg(&fixture)
             .arg("--output")
             .arg(&out_file)
-            .args(&extra_args)
-            .args(*config_args)
+            .args(split_args(args.chain(config_args.iter().copied())))
             .output()
             .expect("Failed to execute ts-gen binary");
 
@@ -438,39 +488,13 @@ fn snapshots() {
     );
 }
 
-/// A member that holds no value isn't in the IR, so it has no binding: the
-/// lowering reports it, once.
-#[test]
-fn a_member_without_a_value_is_reported_once() {
-    let fixture = crate_root().join("tests/fixtures/unwritable-fields.d.ts");
-    let out_dir = TempDir::new("unlowered-member");
-    let output = Command::new(ts_gen_bin())
-        .arg("--input")
-        .arg(&fixture)
-        .arg("--output")
-        .arg(out_dir.0.join("bindings.rs"))
-        .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stderr}");
-    for owner in ["Sealed", "Unsealed"] {
-        let warning =
-            format!("[ts-gen warning]: `{owner}.seal: never` holds no value, so it is not lowered");
-        assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
-    }
-    assert!(
-        !stderr.contains("the IR declares no such member"),
-        "{stderr}"
-    );
-}
-
 /// A member the generator doesn't find in the IR, which the lowering
 /// didn't report leaving out, is skipped with the generator's warning.
 #[test]
 fn a_member_the_lowering_did_not_report_is_warned() {
     let fixture = crate_root().join("tests/fixtures/unstated-members.d.ts");
     let out_dir = TempDir::new("unstated-members");
-    let output = Command::new(ts_gen_bin())
+    let output = ts_gen()
         .arg("--input")
         .arg(&fixture)
         .arg("--output")
@@ -495,11 +519,11 @@ fn a_leftover_tw_rejects_is_warned_of() {
     let source = "declare class Loader {\n  /** @tw-rejects {TypeError} */\n  load(): Promise<string>;\n}\ndeclare class Failure extends Error {}\n";
     std::fs::write(&fixture, source).unwrap();
     for export in [None, Some("Failure")] {
-        let mut command = Command::new(ts_gen_bin());
+        let mut command = ts_gen();
         command.arg("--input").arg(&fixture);
         command.arg("--output").arg(out_dir.0.join("bindings.rs"));
         if let Some(name) = export {
-            command.arg("--export").arg(name);
+            command.args(["--", "--export", name]);
         }
         let output = command.output().expect("Failed to execute ts-gen binary");
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -516,7 +540,7 @@ fn a_leftover_tw_rejects_is_warned_of() {
 fn typed_array_buffer_arguments_drop_without_a_warning() {
     let fixture = crate_root().join("tests/fixtures/typed-array-buffers.d.ts");
     let out_dir = TempDir::new("typed-array-buffers");
-    let output = Command::new(ts_gen_bin())
+    let output = ts_gen()
         .arg("--input")
         .arg(&fixture)
         .arg("--output")
@@ -536,7 +560,7 @@ fn ambient_module_imports_resolve_independently_of_cwd() {
     let dir = crate_root().join("tests/fixtures/ambient-module-import-base-dir");
     let out_dir = TempDir::new("ambient-module-import-base-dir");
     let out_file = out_dir.0.join("bindings.rs");
-    let output = Command::new(ts_gen_bin())
+    let output = ts_gen()
         .current_dir(&out_dir.0)
         .arg("--input")
         .arg(dir.with_extension("d.ts"))
@@ -545,9 +569,9 @@ fn ambient_module_imports_resolve_independently_of_cwd() {
         .arg("--input")
         .arg(dir.join("aug.d.ts"))
         .args(["--lib-name", "ambient-module-import-base-dir-aug"])
-        .args(["--export", "lib"])
         .arg("--output")
         .arg(&out_file)
+        .args(["--", "--export", "lib"])
         .output()
         .expect("Failed to execute ts-gen binary");
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -569,14 +593,20 @@ fn ambient_module_imports_resolve_independently_of_cwd() {
     assert_eq!(actual, expected);
 }
 
-/// The README's library example, `parse_source` then `generate`, gives
-/// the CLI's output.
+/// The README's library example, `parse_source` and `lower_with` then
+/// `generate_from_ir`, gives the CLI's output.
 #[test]
 fn library_api_matches_the_cli() {
     let source =
         std::fs::read_to_string(crate_root().join("tests/fixtures/inline-return.d.ts")).unwrap();
     let (module, gctx) = ts_gen::parse_source(&source, None).unwrap();
-    let actual = ts_gen_wasm_bindgen::generate(&module, &gctx).unwrap();
+    let options = ts_gen::lower::Options {
+        with: vec![ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap()],
+        ..Default::default()
+    };
+    let ir = ts_gen::lower::lower_with(&module, &gctx, &options).ir;
+    let options = ts_gen_wasm_bindgen::GenerateOptions::new();
+    let (actual, _) = ts_gen_wasm_bindgen::generate_from_ir(ir, None, |_| {}, &options).unwrap();
     let snapshot = "tests/snapshots/inline-return/default.rs";
     let expected = std::fs::read_to_string(crate_root().join(snapshot)).unwrap();
     assert!(
