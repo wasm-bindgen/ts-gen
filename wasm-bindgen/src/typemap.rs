@@ -209,17 +209,6 @@ pub struct CodegenContext<'a> {
     /// members share a single enum. Callers reach into this through
     /// [`CodegenContext::synthesise_dynamic_union`].
     pub dynamic_unions: RefCell<DynamicUnionRegistry>,
-    /// The IR's names for the unions it synthesises an enum for, by their
-    /// members, which a synthesised enum takes over its anchor's.
-    ir_enum_names: RefCell<HashMap<Vec<String>, String>>,
-    /// The IR's name for a union's enum by the scope it's first read
-    /// in, which every read of the union there takes: the IR names an
-    /// enum for its use, so the same members have one per use.
-    ir_enum_uses: RefCell<HashMap<(ScopeId, Vec<String>), String>>,
-    /// The accessor being bound from the IR, by its JS name. A name is
-    /// kept under it too (see [`sited`]), which that accessor takes over
-    /// the scope's: two properties of the same members have an enum each.
-    pub(crate) ir_site: RefCell<Option<String>>,
     /// Each union alias's `<Alias>Kind` and the Rust modules declaring it,
     /// which can share it, as they don't clash.
     alias_kinds: RefCell<HashMap<String, Vec<ModuleContext>>>,
@@ -275,7 +264,8 @@ pub struct CodegenContext<'a> {
     param_args: RefCell<Vec<(ScopeId, HashMap<String, TokenStream>)>>,
     /// [`Self::union_alias_of`], by the address of the alias declaration.
     union_aliases: RefCell<HashMap<usize, Option<std::rc::Rc<UnionAlias>>>>,
-    /// The synthesised enums taken whole, by the IR's name.
+    /// The enum of each instance of a generic union alias a use names, by
+    /// its name.
     pub(crate) alias_instances: RefCell<Vec<AliasInstance>>,
 }
 
@@ -299,14 +289,13 @@ pub(crate) struct UnionAlias {
     /// Under per-monomorphization, the enum's name, `<Alias>Kind`: the
     /// alias's own name is the trait its arguments take.
     pub kind: Option<String>,
-    /// The name of an instance of a generic alias, which the IR takes
-    /// whole (`LooseStr` for `Loose<string>`), emitted at the top level as
-    /// an argument enum only.
+    /// The name of an instance of a generic alias (`LooseStr` for
+    /// `Loose<string>`), emitted at the top level as an argument enum only.
     pub instance: Option<String>,
 }
 
-/// The IR's name for an enum a parameter takes whole, and that enum; see
-/// [`CodegenContext::take_synthesised_enum`].
+/// The name of a generic alias's instance, and its enum; see
+/// [`CodegenContext::union_alias`].
 pub(crate) type AliasInstance = (String, std::rc::Rc<UnionAlias>);
 
 /// How a local generic alias's type parameters carry over to the Rust
@@ -319,8 +308,7 @@ pub(crate) struct AliasParams {
     pub defaulted: Vec<bool>,
 }
 
-/// Registry of synthesised dynamic-union enums, plus the bookkeeping
-/// for first-seen-wins anchor-name allocation.
+/// Registry of synthesised dynamic-union enums.
 #[derive(Debug, Default)]
 pub struct DynamicUnionRegistry {
     /// Identity (member-set key) → assigned Rust enum name.
@@ -358,30 +346,6 @@ pub struct DynamicUnionInfo {
     /// The shapes sharing the `Object` arm, across every use, when more
     /// than one; the emit pass warns about them.
     pub merged_shapes: Vec<TypeRef>,
-}
-
-/// Claim a fresh Rust enum name for a synthesised dynamic union.
-///
-/// Preference order: bare anchor → parent-prefixed → numeric
-/// suffix on whichever form was tried first. The first call with
-/// a given anchor wins the bare form.
-///
-/// The trailing suffix is `Kind` (rather than `Union`) — Rust
-/// idiom is to name discriminated-enum types `<Concept>Kind`,
-/// e.g. `EmailAttachmentContentKind`.
-fn allocate_dynamic_union_name(
-    names: &mut LocalScope,
-    anchor: &str,
-    parent: Option<&str>,
-) -> String {
-    let bare = format!("{anchor}Kind");
-    if names.claim(bare.clone()) {
-        return bare;
-    }
-    match parent {
-        Some(p) => names.declare(&format!("{p}{anchor}Kind"), Suffix::Pascal),
-        None => names.declare(&bare, Suffix::Pascal),
-    }
 }
 
 /// Stable, hash-friendly representation of a `TypeRef` used as the
@@ -1113,9 +1077,6 @@ impl<'a> CodegenContext<'a> {
             external_uses: RefCell::new(HashMap::new()),
             diagnostics: RefCell::new(DiagnosticCollector::new()),
             dynamic_unions: RefCell::new(DynamicUnionRegistry::default()),
-            ir_enum_names: RefCell::default(),
-            ir_enum_uses: RefCell::default(),
-            ir_site: RefCell::default(),
             alias_kinds: RefCell::default(),
             naming_module: RefCell::new(ModuleContext::Global),
             error_type,
@@ -1187,9 +1148,6 @@ impl<'a> CodegenContext<'a> {
             external_uses: RefCell::new(HashMap::new()),
             diagnostics: RefCell::new(DiagnosticCollector::new()),
             dynamic_unions: RefCell::new(DynamicUnionRegistry::default()),
-            ir_enum_names: RefCell::default(),
-            ir_enum_uses: RefCell::default(),
-            ir_site: RefCell::default(),
             alias_kinds: RefCell::default(),
             naming_module: RefCell::new(ModuleContext::Global),
             error_type: None,
@@ -1219,60 +1177,24 @@ impl<'a> CodegenContext<'a> {
             .insert(local_name.to_string(), rust_path.to_string());
     }
 
-    /// Look up or synthesise a dynamic-union enum for a top-level
-    /// return-position union that would otherwise erase to `JsValue`.
+    /// Look up or synthesise the enum of a union Rust declares no other
+    /// type for, read as `arms`.
     ///
-    /// Identity is the ordered member list (TS source order matters
-    /// at runtime — dynamic-union dispatch tries variants in source
-    /// order). Two erasing unions with the same member sequence
-    /// share a single synthesised enum.
-    ///
-    /// Naming preference, most-simple to most-qualified:
-    ///
-    /// 1. The bare anchor (e.g. `ContentKind`).
-    /// 2. Parent-prefixed (`EmailAttachmentContentKind`).
-    /// 3. Numeric-suffixed (`ContentKind2`, `EmailAttachmentContentKind2`).
-    ///
-    /// First-seen wins on the bare anchor: subsequent distinct
-    /// unions with the same anchor get parent-prefixed (or
-    /// numeric-suffixed if that also collides).
-    #[allow(clippy::too_many_arguments)]
+    /// Identity is the ordered list of the arms it reads as (dispatch tries
+    /// the variants in that order), so two unions of the same arms share
+    /// one enum. It is named by the arms the first use writes
+    /// ([`Self::union_name`]), numbered where the name is taken.
     pub(crate) fn synthesise_dynamic_union(
         &self,
-        source: &[TypeRef],
+        written: &[TypeRef],
         arms: &ReadArms,
-        anchor: &str,
-        parent: Option<&str>,
-        named: IrEnum<'_>,
         scope: ScopeId,
         from_module: &ModuleContext,
     ) -> String {
-        let source: Vec<String> = source.iter().map(format_type_ref_key).collect();
-        let site = |site: &str| {
-            self.ir_enum_uses
-                .borrow()
-                .get(&(scope, sited(site, &source)))
-                .cloned()
-        };
-        let named = match named {
-            IrEnum::Named(name) => Some(name.to_string()),
-            IrEnum::Read(accessor) => accessor.and_then(site).or_else(|| {
-                self.ir_enum_uses
-                    .borrow()
-                    .get(&(scope, source.clone()))
-                    .or(self.ir_enum_names.borrow().get(&source))
-                    .cloned()
-            }),
-        };
         let members = &arms.members;
         let mut key: Vec<String> = members.iter().map(format_type_ref_key).collect();
         if arms.fallback {
             key.push("fallback".to_string());
-        }
-        // The IR's enums of the same members, each named for its use, are
-        // one enum each.
-        if let Some(name) = &named {
-            key.push(format!("#{name}"));
         }
         let key = DynamicUnionKey(key);
         let mut reg = self.dynamic_unions.borrow_mut();
@@ -1284,16 +1206,8 @@ impl<'a> CodegenContext<'a> {
             }
             return info.rust_name.clone();
         }
-        // The IR's enum for these members in another order.
-        if let Some(name) = &named {
-            if reg.by_key.values().any(|info| &info.rust_name == name) {
-                return name.clone();
-            }
-        }
-        let chosen = match named {
-            Some(name) => self.names.borrow_mut().declare(&name, Suffix::Pascal),
-            None => allocate_dynamic_union_name(&mut self.names.borrow_mut(), anchor, parent),
-        };
+        let name = self.union_name(written, scope);
+        let chosen = self.names.borrow_mut().declare(&name, Suffix::Pascal);
         reg.by_key.insert(
             key,
             DynamicUnionInfo {
@@ -1308,9 +1222,54 @@ impl<'a> CodegenContext<'a> {
         chosen
     }
 
-    /// Whether a type of this unit has `name` already.
-    pub(crate) fn declares(&self, name: &str) -> bool {
-        self.names.borrow().contains(name)
+    /// The name of a union written as `members`: its arms' names, as the
+    /// IR's shared helper names them (`StrOrBlob`, `CodeOrT1`).
+    pub(crate) fn union_name(&self, members: &[TypeRef], scope: ScopeId) -> String {
+        use ts_gen_abi::ir::Type;
+        let buffer = |m: &Type| *m == Type::named(["ArrayBuffer"]);
+        let view = |m: &Type| *m == Type::named(["ArrayBufferView"]);
+        let mut arms: Vec<Type> = members.iter().map(|m| self.naming_type(m, scope)).collect();
+        // The two classes of a `buffer` are its one arm.
+        if let (Some(at), true) = (arms.iter().position(buffer), arms.iter().any(view)) {
+            arms[at] = Type::Buffer;
+            arms.retain(|m| !view(m));
+        }
+        ts_gen_abi::naming::union_name(arms.iter().map(ts_gen_abi::naming::arm_name))
+    }
+
+    /// `t` as the IR type [`ts_gen_abi::naming`] names it by.
+    fn naming_type(&self, t: &TypeRef, scope: ScopeId) -> ts_gen_abi::ir::Type {
+        use ts_gen_abi::ir::{Literal, Scalar, Type};
+        let each = |t: &TypeRef| self.naming_type(t, scope);
+        let scalar = |name: &str| Scalar::from_name(name).map_or(Type::Any, Type::Scalar);
+        match t {
+            TypeRef::Boolean => Type::Scalar(Scalar::Bool),
+            TypeRef::Number => Type::Scalar(Scalar::F64),
+            TypeRef::BigInt => Type::BigInt,
+            TypeRef::String => Type::Str,
+            TypeRef::Void | TypeRef::Undefined => Type::Unit,
+            TypeRef::Null => Type::Lit(Literal::Null),
+            TypeRef::Object => Type::named(["Object"]),
+            TypeRef::Symbol => Type::named(["Symbol"]),
+            TypeRef::ArrayBufferView => Type::named(["ArrayBufferView"]),
+            TypeRef::TypedSlice(e, _) => Type::Vec(Box::new(scalar(e.rust()))),
+            TypeRef::AbiScalar(s) => scalar(s.as_str()),
+            TypeRef::StringLiteral(s) => Type::Lit(Literal::Str(s.clone())),
+            TypeRef::NumberLiteral(n) => Type::Lit(Literal::Int(*n as i64)),
+            TypeRef::BooleanLiteral(b) => Type::Lit(Literal::Bool(*b)),
+            TypeRef::Array(x) => Type::Array(Box::new(each(x))),
+            TypeRef::Tuple(ts) => Type::Tuple(ts.iter().map(each).collect()),
+            TypeRef::Union(u) => Type::Union(u.members().iter().map(each).collect()),
+            // A declaration the model names by its id has its own name.
+            TypeRef::Reference { segments, .. } => {
+                let declared = crate::ir_types::declared(t)
+                    .and_then(|_| self.gctx.resolve_path(scope, &segments.join(".")))
+                    .map(|id| self.gctx.get_type(id).kind.name().to_string());
+                let name = declared.or(segments.last().cloned()).unwrap_or_default();
+                Type::named([name.as_str()])
+            }
+            _ => Type::Any,
+        }
     }
 
     /// The declaration `id` is: an alias of a declaration is that
@@ -1334,80 +1293,75 @@ impl<'a> CodegenContext<'a> {
         at
     }
 
-    /// Name the enum synthesised for `union`, as read from `scope`, `name`,
-    /// unless it already has one.
-    pub(crate) fn name_synthesised_union(&self, union: &TypeRef, scope: ScopeId, name: &str) {
-        let read = resolve_union_aliases(union, Some(self), scope);
-        let core = read.split_empties().map_or(read, |(core, _)| core);
-        let TypeRef::Union(u) = &core else {
-            return;
-        };
-        let key: Vec<String> = u.members().iter().map(format_type_ref_key).collect();
-        self.name_ir_enum(key, scope, name);
-    }
-
-    /// The IR's enum for a union of `members`, as `scope` reads them.
-    fn ir_enum_name(&self, members: &[TypeRef], scope: ScopeId) -> Option<String> {
-        let key: Vec<String> = members.iter().map(format_type_ref_key).collect();
-        let name = self.ir_enum_names.borrow().get(&key).cloned();
-        self.ir_enum_uses
-            .borrow()
-            .get(&(scope, key))
-            .cloned()
-            .or(name)
-    }
-
-    fn name_ir_enum(&self, key: Vec<String>, scope: ScopeId, name: &str) {
-        // A parameter took the enum of that name whole, as its own.
-        if self.alias_instances.borrow().iter().any(|(n, _)| n == name) {
-            return;
-        }
-        if let Some(site) = &*self.ir_site.borrow() {
-            self.ir_enum_uses
-                .borrow_mut()
-                .entry((scope, sited(site, &key)))
-                .or_insert_with(|| name.to_string());
-        }
-        self.ir_enum_uses
-            .borrow_mut()
-            .entry((scope, key.clone()))
-            .or_insert_with(|| name.to_string());
-        self.ir_enum_names
-            .borrow_mut()
-            .entry(key)
-            .or_insert_with(|| name.to_string());
-    }
-
-    /// The enum of `literals` the IR synthesised as `name`, emitted with
-    /// the synthesised enums. `named` where the IR's type carries the
-    /// name, which then stands over another enum of the same literals.
+    /// The enum of `members`, literals alone or a family's one literal,
+    /// emitted with the synthesised enums.
     pub(crate) fn synthesise_literal_enum(
         &self,
-        name: &str,
         members: &[TypeRef],
-        named: bool,
         scope: ScopeId,
         from_module: &ModuleContext,
     ) -> Option<String> {
-        let members = members.to_vec();
-        self.name_synthesised_union(&TypeRef::union(members.clone()), scope, name);
         // A family's argument can be one literal (`Rounding<"hour">`).
-        let arms = match members.as_slice() {
-            [one] => {
-                self.name_ir_enum(vec![format_type_ref_key(one)], scope, name);
-                ReadArms {
-                    members: members.clone(),
-                    fallback: false,
-                    merged_shapes: Vec::new(),
+        let arms = match members {
+            [_] => ReadArms {
+                members: members.to_vec(),
+                fallback: false,
+                merged_shapes: Vec::new(),
+            },
+            _ => dynamic_union_members(members, Some(self), scope, from_module)?,
+        };
+        Some(self.synthesise_dynamic_union(members, &arms, scope, from_module))
+    }
+
+    /// The enum of the union `ty`, if it reads as literals alone.
+    fn literal_enum(
+        &self,
+        ty: &TypeRef,
+        scope: ScopeId,
+        from_module: &ModuleContext,
+    ) -> Option<String> {
+        let (TypeRef::Union(written), TypeRef::Union(read)) =
+            (ty, resolve_union_aliases(ty, Some(self), scope))
+        else {
+            return None;
+        };
+        let literals = read
+            .members()
+            .iter()
+            .all(|m| matches!(m, TypeRef::StringLiteral(_)))
+            || is_integer_literal_union(read.members());
+        let arms = dynamic_union_members(read.members(), Some(self), scope, from_module)
+            .filter(|_| literals)?;
+        Some(self.synthesise_dynamic_union(written.members(), &arms, scope, from_module))
+    }
+
+    /// The string literals `members` read as, where each is one or an
+    /// alias of them and they aren't the one alias: a union of literals
+    /// alone lists those of each alias it names in its place.
+    fn spliced(&self, members: &[TypeRef], scope: ScopeId) -> Option<Vec<TypeRef>> {
+        let mut out: Vec<TypeRef> = Vec::new();
+        for m in members {
+            let literals = match m {
+                TypeRef::StringLiteral(_) => vec![m.clone()],
+                m => match self.enum_kind(m, scope)? {
+                    TypeKind::StringEnum(e) if e.source == ir::EnumSource::Alias => e
+                        .variants
+                        .iter()
+                        .map(|v| TypeRef::StringLiteral(v.js_value.clone()))
+                        .collect(),
+                    _ => return None,
+                },
+            };
+            for l in literals {
+                if !out.contains(&l) {
+                    out.push(l);
                 }
             }
-            _ => dynamic_union_members(&members, Some(self), scope, from_module)?,
-        };
-        let named = match named {
-            true => IrEnum::Named(name),
-            false => IrEnum::Read(None),
-        };
-        Some(self.synthesise_dynamic_union(&members, &arms, name, None, named, scope, from_module))
+        }
+        let named = members
+            .iter()
+            .any(|m| !matches!(m, TypeRef::StringLiteral(_)));
+        (named && members.len() > 1).then_some(out)
     }
 
     /// Whether `name` is a synthesised dynamic-union enum.
@@ -1422,14 +1376,11 @@ impl<'a> CodegenContext<'a> {
     /// The literals the synthesised enum `ty` keeps as unit variants, each
     /// with its variant's name.
     pub(crate) fn literal_variants(&self, ty: &TypeRef) -> Option<Vec<(TypeRef, String)>> {
-        let members = match crate::ir_types::synthesised(ty) {
-            Some((_, arms)) => arms.to_vec(),
-            None => {
-                let name = ty.as_ident()?;
-                let reg = self.dynamic_unions.borrow();
-                let info = reg.by_key.values().find(|info| info.rust_name == name)?;
-                info.members.clone()
-            }
+        let name = ty.as_ident()?;
+        let members = {
+            let reg = self.dynamic_unions.borrow();
+            let info = reg.by_key.values().find(|info| info.rust_name == name)?;
+            info.members.clone()
         };
         let integers = is_integer_literal_union(&members);
         let open = members.contains(&TypeRef::String);
@@ -1574,15 +1525,8 @@ impl<'a> CodegenContext<'a> {
         else {
             return None;
         };
-        if let Some((name, _)) = crate::ir_types::synthesised(ty) {
-            let taken = self.alias_instances.borrow();
-            return taken
-                .iter()
-                .find(|(n, _)| n == name)
-                .map(|(_, u)| u.clone());
-        }
         if !generic_args.is_empty() {
-            return None;
+            return self.alias_instance_union(ty, scope);
         }
         if let [name] = segments.as_slice() {
             if matches!(
@@ -1622,38 +1566,39 @@ impl<'a> CodegenContext<'a> {
         computed
     }
 
-    /// Whether a read takes the enum `name` a parameter took whole: it can
-    /// tell its arms apart.
-    pub(crate) fn reads_synthesised_enum(&self, name: &str) -> bool {
-        let taken = self.alias_instances.borrow();
-        taken.iter().any(|(n, u)| n == name && u.readable)
-    }
-
-    /// Takes the enum `name` the IR synthesised for a parameter whole, by
-    /// its `arms`, if they qualify as a named alias's would.
-    pub(crate) fn take_synthesised_enum(
+    /// The enum of an instance of a generic union alias, named for the
+    /// alias and its arguments (`LooseStr`), if its arms qualify as a named
+    /// alias's would.
+    fn alias_instance_union(
         &self,
-        name: &str,
-        arms: &[TypeRef],
+        ty: &TypeRef,
         scope: ScopeId,
-    ) -> bool {
-        if self.alias_instances.borrow().iter().any(|(n, _)| n == name) {
-            return true;
-        }
-        // A read already declared an enum of that name.
-        if self.ir_enum_names.borrow().values().any(|n| n == name) {
-            return false;
-        }
-        let Some(union) = self.compute_union(&TypeRef::union(arms.to_vec()), scope, name) else {
-            return false;
+    ) -> Option<std::rc::Rc<UnionAlias>> {
+        let TypeRef::Reference {
+            segments,
+            generic_args,
+        } = ty
+        else {
+            return None;
         };
+        let target = self.resolve_alias_instance(ty, scope)?;
+        let args = generic_args
+            .iter()
+            .map(|a| self.union_name(std::slice::from_ref(a), scope));
+        let name: String = segments.last().cloned().into_iter().chain(args).collect();
+        let hit = |(n, u): &AliasInstance| (*n == name).then(|| u.clone());
+        if let Some(hit) = self.alias_instances.borrow().iter().find_map(hit) {
+            return Some(hit);
+        }
         let union = UnionAlias {
-            instance: Some(name.to_string()),
-            ..union
+            instance: Some(name.clone()),
+            ..self.compute_union(&target, scope, &name)?
         };
-        let taken = (name.to_string(), std::rc::Rc::new(union));
-        self.alias_instances.borrow_mut().push(taken);
-        true
+        let union = std::rc::Rc::new(union);
+        self.alias_instances
+            .borrow_mut()
+            .push((name, union.clone()));
+        Some(union)
     }
 
     fn compute_union_alias(&self, alias: &ir::TypeAliasDecl) -> Option<UnionAlias> {
@@ -2418,6 +2363,14 @@ pub fn to_syn_type(
 
         // === Structural Types ===
         TypeRef::Union(u) => {
+            // An argument of literals alone takes their enum.
+            if let Some(name) = ctx
+                .filter(|c| pos.is_argument() && !pos.inner && c.type_args.get() == 0)
+                .and_then(|c| c.literal_enum(ty, scope, from_module))
+            {
+                let ident = make_ident(&name);
+                return quote! { #ident };
+            }
             // Single source of truth for union LUB — handles literal
             // widening, named-type ancestor walking, and the JsValue
             // fallback diagnostic uniformly. See `subtyping::lub_union`.
@@ -2546,24 +2499,6 @@ pub fn to_syn_type(
                     }
                     _ => {}
                 }
-            }
-            // An enum the producer synthesised for a family's use site,
-            // declared by its literals.
-            if let (Some((name, literals)), Some(c)) = (super::ir_types::synthesised(ty), ctx) {
-                let literals = literals
-                    .iter()
-                    .all(|l| matches!(l, TypeRef::StringLiteral(_)))
-                    || is_integer_literal_union(literals);
-                if let Some(name) = literals
-                    .then(|| {
-                        c.synthesise_literal_enum(name, generic_args, true, scope, from_module)
-                    })
-                    .flatten()
-                {
-                    let ident = make_ident(&name);
-                    return quote! { #ident };
-                }
-                return quote! { JsValue };
             }
             // An associated type of a literal-only parameter, read through
             // its family's trait (`Units::PluralizeUnits`).
@@ -3293,19 +3228,13 @@ fn family_literal_arg(
         TypeRef::Union(u) => u.members(),
         arg => std::slice::from_ref(arg),
     };
-    let literals: Vec<String> = members
+    if !members
         .iter()
-        .map(|m| match m {
-            TypeRef::StringLiteral(s) => Some(s.clone()),
-            _ => None,
-        })
-        .collect::<Option<_>>()?;
-    let name: String = literals
-        .iter()
-        .map(|l| ts_gen_model::util::naming::to_pascal_case(l))
-        .collect::<Vec<_>>()
-        .join("Or");
-    let name = c.synthesise_literal_enum(&name, members, false, scope, from_module)?;
+        .all(|m| matches!(m, TypeRef::StringLiteral(_)))
+    {
+        return None;
+    }
+    let name = c.synthesise_literal_enum(members, scope, from_module)?;
     let ident = make_ident(&name);
     Some(quote! { #ident })
 }
@@ -3426,19 +3355,10 @@ pub fn to_return_type(
     ctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
     from_module: &ModuleContext,
-    anchor: ReturnAnchor<'_>,
 ) -> TokenStream {
     let err = catch.then(|| error_type_tokens(error_ty, ctx, scope, from_module));
     let value = |ty: &TypeRef, awaited: Awaited| {
-        return_value(
-            ty,
-            awaited,
-            js_string_return,
-            ctx,
-            scope,
-            from_module,
-            anchor,
-        )
+        return_value(ty, awaited, js_string_return, ctx, scope, from_module)
     };
     let result = |inner: TokenStream| match &err {
         Some(err) => quote! { Result<#inner, #err> },
@@ -3504,7 +3424,6 @@ fn return_value(
     ctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
     from_module: &ModuleContext,
-    anchor: ReturnAnchor<'_>,
 ) -> TokenStream {
     // `js_string_return` is only set by `build_signatures` in per-mono mode,
     // which implies a context; without one, fall through to the plain lowering.
@@ -3546,7 +3465,7 @@ fn return_value(
         return tokens;
     }
     let read = resolve_union_aliases(ty, ctx, scope);
-    synthesised_read(&read, ctx, scope, from_module, anchor)
+    synthesised_read(ty, &read, ctx, scope, from_module)
         .unwrap_or_else(|| to_syn_type(ty, TypePosition::RETURN, ctx, scope, from_module))
 }
 
@@ -3909,30 +3828,37 @@ pub fn to_getter_return_type(
     ctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
     from_module: &ModuleContext,
-    anchor: ReturnAnchor<'_>,
 ) -> TokenStream {
     if let Some(tokens) = union_alias_read(ty, ctx, scope) {
         return tokens;
     }
     let read = resolve_union_aliases(ty, ctx, scope);
-    synthesised_read(&read, ctx, scope, from_module, anchor)
+    synthesised_read(ty, &read, ctx, scope, from_module)
         .unwrap_or_else(|| to_syn_type(ty, TypePosition::RETURN, ctx, scope, from_module))
 }
 
-/// The enum a read union synthesises. One admitting empties synthesises it
-/// for its other members, wrapped in its carrier.
+/// The enum a union written as `written` synthesises, as it reads
+/// (`read`). One admitting empties synthesises it for its other members,
+/// wrapped in its carrier.
 fn synthesised_read(
+    written: &TypeRef,
     read: &TypeRef,
     ctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
     from_module: &ModuleContext,
-    anchor: ReturnAnchor<'_>,
 ) -> Option<TokenStream> {
-    if let Some(tokens) = maybe_synthesise_return_union(read, ctx, scope, from_module, anchor) {
+    let bare = |t: &TypeRef| {
+        t.split_empties()
+            .map_or_else(|| t.clone(), |(core, _)| core)
+    };
+    let written = bare(written);
+    let synthesise =
+        |read: &TypeRef| maybe_synthesise_return_union(&written, read, ctx, scope, from_module);
+    if let Some(tokens) = synthesise(read) {
         return Some(tokens);
     }
     let (core, n) = read.split_empties()?;
-    let inner = maybe_synthesise_return_union(&core, ctx, scope, from_module, anchor)?;
+    let inner = synthesise(&core)?;
     Some(read_carrier(inner, n, CodegenContext::generic_mono(ctx)))
 }
 
@@ -4007,84 +3933,8 @@ pub(crate) fn resolve_union_aliases(
     };
     let mut members = Vec::new();
     expand(ty, c, scope, &mut members);
+    let members = c.spliced(&members, scope).unwrap_or(members);
     TypeRef::union(members)
-}
-
-/// Anchor for naming a synthesised dynamic-union enum. Carries the
-/// member/function name and its enclosing parent (used as a fallback
-/// prefix on name collisions).
-///
-/// The anchor governs the **base** name only — the trailing `Kind`
-/// suffix and any numeric dedup suffix come from the registry side
-/// (see [`CodegenContext::synthesise_dynamic_union`]).
-#[derive(Clone, Copy, Debug)]
-pub struct ReturnAnchor<'a> {
-    /// Plain anchor source — getter name (`content`), method name
-    /// (`bar`), function name (`fetch`). Will be PascalCased before
-    /// being used as the enum-name base.
-    pub base: &'a str,
-    /// Whether the anchor refers to a getter (where the base is used
-    /// as-is) or a callable return (where `Return` is appended before
-    /// `Kind`).
-    pub kind: ReturnAnchorKind,
-    /// Enclosing type / namespace name, used as the prefix on
-    /// collision (`EmailAttachmentContentKind`).
-    pub parent: Option<&'a str>,
-}
-
-/// Distinguishes anchors that already refer to a property (no extra
-/// suffix) from those that refer to a callable's return position
-/// (which gets a `Return` infix to disambiguate from the callable's
-/// own name).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ReturnAnchorKind {
-    Getter,
-    Callable,
-}
-
-impl<'a> ReturnAnchor<'a> {
-    /// PascalCased base for the enum name, with the `Return` infix
-    /// appended for callables.
-    fn enum_anchor(self) -> String {
-        // Symbols inside a name separate words (`$eq` is `Eq`), rather than
-        // starting one that sanitising then lowercases.
-        let base: String = match self.base.chars().any(char::is_alphanumeric) {
-            true => self
-                .base
-                .chars()
-                .map(|c| if c.is_alphanumeric() { c } else { '_' })
-                .collect(),
-            false => self.base.to_string(),
-        };
-        let pc = ts_gen_model::util::naming::to_pascal_case(&base);
-        match self.kind {
-            ReturnAnchorKind::Getter => pc,
-            ReturnAnchorKind::Callable => format!("{pc}Return"),
-        }
-    }
-
-    /// The accessor read, by its JS name.
-    fn accessor(&self) -> Option<&'a str> {
-        (self.kind == ReturnAnchorKind::Getter).then_some(self.base)
-    }
-}
-
-/// A union's members as the accessor `site` reads them, for the names
-/// kept by accessor.
-fn sited(site: &str, members: &[String]) -> Vec<String> {
-    std::iter::once(format!("@{site}"))
-        .chain(members.iter().cloned())
-        .collect()
-}
-
-/// How a synthesised enum finds the IR's name for it.
-#[derive(Clone, Copy)]
-pub(crate) enum IrEnum<'a> {
-    /// The IR's type carries it.
-    Named(&'a str),
-    /// It was kept for the union's members: as the accessor
-    /// given reads them, else as their scope does.
-    Read(Option<&'a str>),
 }
 
 /// If `ty` is a top-level union that would otherwise erase to
@@ -4102,11 +3952,11 @@ pub(crate) enum IrEnum<'a> {
 /// Pure-boolean-literal unions (`true | false`) keep `bool` since
 /// every member round-trips through it without loss.
 fn maybe_synthesise_return_union(
+    written: &TypeRef,
     ty: &TypeRef,
     ctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
     from_module: &ModuleContext,
-    anchor: ReturnAnchor<'_>,
 ) -> Option<TokenStream> {
     let members = match ty {
         TypeRef::Union(u) if u.nullability().is_none() => u.members(),
@@ -4115,15 +3965,11 @@ fn maybe_synthesise_return_union(
     let cgctx = ctx?;
 
     let arms = dynamic_union_members(members, ctx, scope, from_module)?;
-    let name = cgctx.synthesise_dynamic_union(
-        members,
-        &arms,
-        &anchor.enum_anchor(),
-        anchor.parent,
-        IrEnum::Read(anchor.accessor()),
-        scope,
-        from_module,
-    );
+    let written = match written {
+        TypeRef::Union(u) => u.members(),
+        _ => members,
+    };
+    let name = cgctx.synthesise_dynamic_union(written, &arms, scope, from_module);
     let ident = make_ident(&name);
     Some(quote! { #ident })
 }
@@ -4139,7 +3985,6 @@ pub(crate) fn setter_enum(
     ctx: Option<&CodegenContext<'_>>,
     scope: ScopeId,
     from_module: &ModuleContext,
-    anchor: ReturnAnchor<'_>,
 ) -> Option<(String, Vec<TypeRef>)> {
     let cgctx = ctx?;
     let read = resolve_union_aliases(ty, ctx, scope);
@@ -4162,15 +4007,14 @@ pub(crate) fn setter_enum(
     if kept.is_empty() {
         return None;
     }
-    let name = cgctx.synthesise_dynamic_union(
-        u.members(),
-        &arms,
-        &anchor.enum_anchor(),
-        anchor.parent,
-        IrEnum::Read(anchor.accessor()),
-        scope,
-        from_module,
-    );
+    let written = match ty
+        .split_empties()
+        .map_or_else(|| ty.clone(), |(core, _)| core)
+    {
+        TypeRef::Union(w) => w.members().to_vec(),
+        _ => u.members().to_vec(),
+    };
+    let name = cgctx.synthesise_dynamic_union(&written, &arms, scope, from_module);
     Some((name, kept))
 }
 
@@ -4517,27 +4361,12 @@ fn union_element(
         return None;
     };
     let members = u.members();
-    let name = c.ir_enum_name(members, scope)?;
-    // Literals alone are the enum the IR declares for them.
-    let literals = is_integer_literal_union(members)
-        || members
-            .iter()
-            .all(|m| matches!(m, TypeRef::StringLiteral(_)));
-    let name = match literals {
-        true => c.synthesise_literal_enum(&name, members, true, scope, from_module)?,
-        false => {
-            let arms = dynamic_union_members(members, ctx, scope, from_module)?;
-            c.synthesise_dynamic_union(
-                members,
-                &arms,
-                &name,
-                None,
-                IrEnum::Named(&name),
-                scope,
-                from_module,
-            )
-        }
+    let arms = dynamic_union_members(members, ctx, scope, from_module)?;
+    let written = match &own {
+        TypeRef::Union(w) => w.members(),
+        _ => members,
     };
+    let name = c.synthesise_dynamic_union(written, &arms, scope, from_module);
     let ident = make_ident(&name);
     let elem = quote! { #ident };
     Some(match n {
@@ -4720,11 +4549,10 @@ fn is_enum_element(elem: &TypeRef, c: &CodegenContext<'_>, scope: ScopeId) -> bo
     match core(&resolve_union_aliases(elem, Some(c), scope)) {
         TypeRef::Union(u) => {
             let members = u.members();
-            (is_integer_literal_union(members)
+            is_integer_literal_union(members)
                 || members
                     .iter()
-                    .all(|m| matches!(m, TypeRef::StringLiteral(_))))
-                && c.ir_enum_name(members, scope).is_some()
+                    .all(|m| matches!(m, TypeRef::StringLiteral(_)))
         }
         _ => false,
     }
@@ -5273,11 +5101,6 @@ mod tests {
                 None,
                 ScopeId::DUMMY,
                 &ModuleContext::Global,
-                ReturnAnchor {
-                    base: "test",
-                    kind: ReturnAnchorKind::Callable,
-                    parent: None,
-                },
             )
             .to_string()
         };
@@ -6260,11 +6083,6 @@ mod tests {
         let src = "declare class Foo {} declare class Bar {}";
         let (module, gctx) = ts_gen::parse_source(src, None).unwrap();
         let scope = *module.file_scopes.first().expect("file scope");
-        let anchor = ReturnAnchor {
-            base: "x",
-            kind: ReturnAnchorKind::Getter,
-            parent: None,
-        };
         let ctx = CodegenContext::from_module_full(&module, &gctx, &GenerateOptions::new(), None)
             .unwrap();
         let read = |members: Vec<TypeRef>| {
@@ -6273,7 +6091,6 @@ mod tests {
                 Some(&ctx),
                 scope,
                 &ModuleContext::Global,
-                anchor,
             )
             .to_string()
         };
@@ -6302,11 +6119,6 @@ mod tests {
         let scope = *module.file_scopes.first().expect("file scope");
         let id = TypeRef::ident;
         let tokens = |t: TokenStream| t.to_string();
-        let anchor = ReturnAnchor {
-            base: "value",
-            kind: ReturnAnchorKind::Getter,
-            parent: None,
-        };
         for mono in [false, true] {
             let options = GenerateOptions::new().experimental_generic_mono(mono);
             let ctx = CodegenContext::from_module_full(&module, &gctx, &options, None).unwrap();
@@ -6316,7 +6128,6 @@ mod tests {
                     Some(&ctx),
                     scope,
                     &ModuleContext::Global,
-                    anchor,
                 ))
             };
             let arg = |ty: TypeRef| tokens(union_alias_argument(&ty, &ctx, scope).unwrap());
@@ -6379,11 +6190,6 @@ mod tests {
             Some(&ctx),
             ns,
             &ModuleContext::Global,
-            ReturnAnchor {
-                base: "dayLike",
-                kind: ReturnAnchorKind::Getter,
-                parent: Some("Options"),
-            },
         );
         assert_eq!(read.to_string(), "OptionsDayLikeKind");
         let alias = ctx.union_alias(&TypeRef::ident("DayLike"), ns).unwrap();

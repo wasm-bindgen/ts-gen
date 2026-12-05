@@ -25,8 +25,7 @@ const TYPED: &str = "_typed";
 /// with `_typed` closing each name (`list_typed`, `list_typed_promise`,
 /// `try_list_typed`).
 ///
-/// `lowered` is a binding's return as Rust writes it, anchored at the
-/// given name. A twin whose return is its plain binding's is left out: a
+/// `lowered` is a binding's return as Rust writes it. A twin whose return is its plain binding's is left out: a
 /// parameter the lowering drops anyway types nothing.
 pub(crate) fn typed_twins(
     callable: &Callable<'_>,
@@ -34,7 +33,7 @@ pub(crate) fn typed_twins(
     plain: &[FunctionSignature],
     names: &mut LocalScope,
     cgctx: Option<&CodegenContext<'_>>,
-    lowered: &dyn Fn(&FunctionSignature, &str) -> String,
+    lowered: &dyn Fn(&FunctionSignature) -> String,
 ) -> Vec<FunctionSignature> {
     let mut twins = super::ir_callables::build_typed(callable, site, TYPED, names, cgctx);
     twins.retain(|twin| {
@@ -46,7 +45,7 @@ pub(crate) fn typed_twins(
             );
             plain
                 .iter()
-                .any(|p| p.rust_name == name && lowered(p, &name) != lowered(twin, &name))
+                .any(|p| p.rust_name == name && lowered(p) != lowered(twin))
         });
         if !typed {
             names.release(&twin.rust_name);

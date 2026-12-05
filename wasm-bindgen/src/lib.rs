@@ -470,27 +470,19 @@ fn tokens_from_ir(
     let ir = model::erased(&keyed, &[std_ir()]);
     let mut model = model::build(&ir, &[std_ir()], lib_name);
     externals(&mut model.gctx.external_map);
-    let lowered = ts_gen::lower::Lowered {
-        ir,
-        diagnostics: Vec::new(),
-        unlowered: Vec::new(),
-        locations: model.locations,
-        alias_enums: HashSet::new(),
-        numbered: HashMap::new(),
-    };
-    tokens_from(&model.module, &model.gctx, lowered, keyed, options)
+    let ir = from_ir::IrDecls::new(ir, model.locations);
+    tokens_from(&model.module, &model.gctx, ir, keyed, options)
 }
 
 fn tokens_from(
     module: &Module,
     gctx: &ts_gen_model::context::GlobalContext,
-    lowered: ts_gen::lower::Lowered,
+    mut ir: from_ir::IrDecls,
     keyed: ts_gen_abi::ir::Ir,
     options: &GenerateOptions,
 ) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
     let surface = surface::Surface::build(module, gctx, options);
     let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
-    let mut ir = from_ir::IrDecls::new(lowered, &|name| cgctx.declares(name));
     if options.experimental_generic_mono {
         ir.monomorphize();
     }

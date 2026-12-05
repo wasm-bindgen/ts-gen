@@ -436,7 +436,7 @@ impl<'a> ClassConfig<'a> {
             plain,
             names,
             self.cgctx,
-            &|sig, anchor| {
+            &|sig| {
                 to_return_type(
                     &sig.return_type,
                     sig.catch,
@@ -446,11 +446,6 @@ impl<'a> ClassConfig<'a> {
                     self.cgctx,
                     sig.body_scope,
                     &module,
-                    super::typemap::ReturnAnchor {
-                        base: anchor,
-                        kind: super::typemap::ReturnAnchorKind::Callable,
-                        parent: Some(&self.rust_name),
-                    },
                 )
                 .to_string()
             },
@@ -1111,8 +1106,8 @@ fn dictionary_fields<'a>(config: &'a ClassConfig) -> Vec<Field<'a>> {
         let mut names = LocalScope::default();
         let written = ir.accessors(cgctx.gctx, &set, &g.js_name, g.scope);
         let written = written.map_or_else(Vec::new, |(written, _)| written);
-        let open = |t: TypeRef| match super::ir_types::synthesised(&t) {
-            Some((_, arms)) if arms.contains(&TypeRef::String) => arms.to_vec(),
+        let open = |t: TypeRef| match &t {
+            TypeRef::Union(u) if u.members().contains(&TypeRef::String) => u.members().to_vec(),
             _ => vec![t],
         };
         Some(Field {
@@ -2684,11 +2679,6 @@ fn constructor_binding(
         config.cgctx,
         config.scope,
         &config.from_module(),
-        super::typemap::ReturnAnchor {
-            base: &sig.rust_name,
-            kind: super::typemap::ReturnAnchorKind::Callable,
-            parent: Some(&config.rust_name),
-        },
     );
 
     let mut wb_parts = vec![quote! { constructor }];
@@ -2760,11 +2750,6 @@ fn generate_expanded_method(config: &ClassConfig, sig: &FunctionSignature) -> To
         config.cgctx,
         method_scope,
         &config.from_module(),
-        super::typemap::ReturnAnchor {
-            base: &sig.rust_name,
-            kind: super::typemap::ReturnAnchorKind::Callable,
-            parent: Some(&config.rust_name),
-        },
     );
     let ret = if is_void_return(&sig.return_type) && !sig.catch {
         quote! {}
@@ -2840,11 +2825,6 @@ fn generate_expanded_static_method(config: &ClassConfig, sig: &FunctionSignature
         config.cgctx,
         scope,
         &config.from_module(),
-        super::typemap::ReturnAnchor {
-            base: &sig.rust_name,
-            kind: super::typemap::ReturnAnchorKind::Callable,
-            parent: Some(&config.rust_name),
-        },
     );
     let ret = if is_void_return(&sig.return_type) && !sig.catch {
         quote! {}
@@ -2899,17 +2879,11 @@ fn generate_getter(
     // Top-level erasing-union return synthesises a dynamic-union
     // enum (see [`ReturnAnchor`]). For getters the anchor is the
     // property name itself — no `Return` infix.
-    let anchor = super::typemap::ReturnAnchor {
-        base: &getter.js_name,
-        kind: super::typemap::ReturnAnchorKind::Getter,
-        parent: Some(&config.rust_name),
-    };
     let getter_type = super::typemap::to_getter_return_type(
         &lowered_ty,
         config.cgctx,
         getter.scope,
         &config.from_module(),
-        anchor,
     );
 
     let mut wb_parts: Vec<TokenStream> = vec![quote! { method }, quote! { getter }];
@@ -3058,7 +3032,6 @@ fn setter_signatures(
         },
         site,
         Setter {
-            owner: &config.rust_name,
             writes: writes.as_ref(),
             warn,
         },
@@ -3154,11 +3127,6 @@ fn generate_static_getter(
         config.cgctx,
         getter.scope,
         &config.from_module(),
-        super::typemap::ReturnAnchor {
-            base: &getter.js_name,
-            kind: super::typemap::ReturnAnchorKind::Getter,
-            parent: Some(&config.rust_name),
-        },
     );
 
     let mut wb_parts: Vec<TokenStream> = vec![quote! { static_method_of = #class_ident }];

@@ -5,13 +5,13 @@
 //! and states each type in that model. A type the model has no statement
 //! for leaves its callable unbound, with the reason ([`Cx::why`]).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use ts_gen_abi::ir as abi;
 use ts_gen_abi::resolve::{Context, Location, Symbols, Target, TypeDecl};
 
 use ts_gen_model::context::{GlobalContext, TypeId, DECLARED};
-use ts_gen_model::ir::{AbiScalar, FunctionSig, Param, Throws, TypeKind, TypeRef};
+use ts_gen_model::ir::{AbiScalar, FunctionSig, Param, Throws, TypeRef};
 use ts_gen_model::scope::ScopeId;
 
 /// One IR overload, stated in the signature model.
@@ -33,8 +33,8 @@ pub struct Overload {
     /// The types a binding per arm takes for each parameter that expands:
     /// a `union` one's arms, or a `buffer`'s classes and bytes.
     pub arms: Vec<Option<Vec<TypeRef>>>,
-    /// The arms of the enum the IR synthesised for each parameter that
-    /// takes one whole, which bind where Rust declares no type for it.
+    /// The arms of the union alias each parameter that names one takes
+    /// whole, which bind where Rust declares no type for it.
     pub taken: Vec<Option<Vec<TypeRef>>>,
     /// The literals the call fills dictionary parameters with:
     /// `(parameter, field, literal)`.
@@ -77,8 +77,8 @@ pub struct Cx<'a> {
     pub symbols: &'a Symbols<'a>,
     pub ids: &'a HashMap<Location, TypeId>,
     pub locations: &'a HashMap<TypeId, Location>,
-    /// See [`synthesised_names`].
-    pub names: &'a HashMap<Location, String>,
+    /// See [`union_aliases`].
+    pub aliases: &'a HashMap<String, Location>,
     /// The container the members are declared in.
     pub module: Option<&'a str>,
     pub namespace: Vec<&'a str>,
@@ -103,7 +103,7 @@ pub struct Cx<'a> {
     pub bound: &'a [ScopeId],
     /// The first construct the model couldn't state.
     pub why: &'a std::cell::RefCell<Option<String>>,
-    /// The synthesised enums whose arms are being stated.
+    /// The payload enums whose arms are being stated.
     pub stating: &'a std::cell::RefCell<Vec<Location>>,
 }
 
@@ -860,9 +860,8 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
         }
         T::Named(r) if index_only(cx, r).is_some() => index_only(cx, r)?,
         T::Named(r) => {
-            let named = named(cx, &r.path)?;
-            let segments = match named {
-                TypeRef::Reference { segments, .. } if segments[0] != SYNTHESISED => segments,
+            let segments = match named(cx, &r.path)? {
+                TypeRef::Reference { segments, .. } => segments,
                 named => return Some(named),
             };
             // Arguments that are each its parameter's default are the bare
@@ -894,12 +893,71 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
                 generic_args,
             }
         }
-        T::Union(arms) => {
-            TypeRef::union(arms.iter().map(|t| ty(cx, t)).collect::<Option<Vec<_>>>()?)
-        }
+        // A union an alias declares is that alias, wherever it is written.
+        T::Union(arms) => match cx.aliases.get(&union_key(cx.symbols, arms, &cx.context())) {
+            Some(alias) => named(cx, &alias.absolute())?,
+            None => TypeRef::union(arms.iter().map(|t| ty(cx, t)).collect::<Option<Vec<_>>>()?),
+        },
         T::Lit(l) => literal_type(l),
         _ => return cx.unstated(unstated),
     })
+}
+
+/// What tells a union of `arms`, written in `cx`, from every other
+/// (IR.md §8): its arms as they read, in order, each declaration by its
+/// absolute path.
+fn union_key(symbols: &Symbols<'_>, arms: &[abi::Type], cx: &Context<'_>) -> String {
+    let (arms, ..) = symbols.union(arms, cx);
+    let absolute = |t: &abi::Type| symbols.absolute(t, cx, &HashMap::new());
+    ts_gen_abi::text::print_type(&abi::Type::Union(arms.iter().map(absolute).collect()))
+}
+
+/// The alias that names each union of `ir`, by the union's [`union_key`]:
+/// the first to declare it, which is the Rust type of that union wherever
+/// it is written. An alias over type parameters names none.
+pub fn union_aliases(ir: &abi::Ir, symbols: &Symbols<'_>) -> HashMap<String, Location> {
+    fn collect<'a>(
+        items: &'a [abi::Decl],
+        cx: &Context<'a>,
+        symbols: &Symbols<'_>,
+        out: &mut HashMap<String, Location>,
+    ) {
+        for d in items {
+            match d {
+                abi::Decl::Alias(a) if a.tparams.is_empty() => {
+                    if let abi::Type::Union(arms) = &a.ty {
+                        let loc = Location {
+                            module: cx.module.map(Into::into),
+                            path: cx
+                                .namespace
+                                .iter()
+                                .copied()
+                                .chain([&*a.name])
+                                .map(Into::into)
+                                .collect(),
+                        };
+                        out.entry(union_key(symbols, arms, cx)).or_insert(loc);
+                    }
+                }
+                abi::Decl::Namespace(n) => {
+                    let mut inner = cx.clone();
+                    inner.namespace.push(&n.name);
+                    collect(&n.items, &inner, symbols, out);
+                }
+                abi::Decl::Module(m) => {
+                    let inner = Context {
+                        module: Some(&m.spec),
+                        ..Context::default()
+                    };
+                    collect(&m.items, &inner, symbols, out);
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    collect(&ir.items, &Context::default(), symbols, &mut out);
+    out
 }
 
 /// An interface of index access alone (a `Record`, an index signature)
@@ -968,15 +1026,11 @@ fn scalar(s: abi::Scalar) -> Option<TypeRef> {
     })
 }
 
-/// The enum at `loc` the producer synthesised, with the type each arm
-/// stands for: its literal, its number, or its one payload's type. It has
-/// none where an arm can't be stated so.
-fn synthesised_enum(
-    cx: &Cx<'_>,
-    path: &abi::Path,
-    loc: &Location,
-    decl: &abi::Enum,
-) -> Option<TypeRef> {
+/// The payload enum at `loc`, which Rust declares no type for, as the
+/// union of what its arms stand for: each its literal, its number, or its
+/// one payload's type. One with an arm that can't be stated so, or that
+/// holds itself, is `any`.
+fn enum_union(cx: &Cx<'_>, path: &abi::Path, loc: &Location, decl: &abi::Enum) -> TypeRef {
     let this = ts_gen_abi::enums::EnumRef {
         loc: Some(loc.clone()),
         lib: cx.symbols.lib_of(path, &cx.context()),
@@ -995,7 +1049,6 @@ fn synthesised_enum(
         own: cx.own.clone(),
         ..*cx
     };
-    // One that holds itself has no arms to state.
     let recursive = cx.stating.borrow().contains(loc);
     cx.stating.borrow_mut().push(loc.clone());
     let arms = ts_gen_abi::enums::flatten(cx.symbols, this)
@@ -1012,10 +1065,7 @@ fn synthesised_enum(
             flat.arms.iter().map(arm).collect::<Option<Vec<_>>>()
         });
     cx.stating.borrow_mut().pop();
-    Some(TypeRef::Reference {
-        segments: vec![SYNTHESISED.into(), synthesised_name(cx, loc)?],
-        generic_args: arms.unwrap_or_default(),
-    })
+    arms.map_or(TypeRef::Any, TypeRef::union)
 }
 
 /// `f`, whose failure isn't the callable's.
@@ -1027,10 +1077,6 @@ fn quiet<T>(cx: &Cx<'_>, f: impl FnOnce() -> Option<T>) -> Option<T> {
     }
     r
 }
-
-/// The first segment of the path [`ty`] reads an enum the producer
-/// synthesised as, which no TS name can be: the parse reads its union.
-pub const SYNTHESISED: &str = "#enum";
 
 fn declared_ref(id: ts_gen_model::context::TypeId) -> TypeRef {
     TypeRef::Reference {
@@ -1047,18 +1093,6 @@ pub fn declared(t: &TypeRef) -> Option<&str> {
     }
 }
 
-/// The name of the enum the producer synthesised for `t`, if it is one,
-/// and the type each of its arms stands for.
-pub fn synthesised(t: &TypeRef) -> Option<(&str, &[TypeRef])> {
-    match t {
-        TypeRef::Reference {
-            segments,
-            generic_args,
-        } if segments[0] == SYNTHESISED => Some((&segments[1], generic_args)),
-        _ => None,
-    }
-}
-
 /// A path's TS names, where the producer escaped a built-in IR name
 /// (`Unit_`).
 pub(crate) fn ts_segments(path: &abi::Path) -> Vec<String> {
@@ -1069,179 +1103,6 @@ pub(crate) fn ts_segments(path: &abi::Path) -> Vec<String> {
             _ => s.clone(),
         })
         .collect()
-}
-
-/// The name the model gives an enum the parse doesn't declare. One of a
-/// lib is named as the lib names it.
-fn synthesised_name(cx: &Cx<'_>, loc: &Location) -> Option<String> {
-    cx.names.get(loc).or(loc.path.last()).cloned()
-}
-
-/// The steps of [`synthesised_names`]: each enum's own name where it is
-/// free, then a spelling for the rest.
-#[derive(Clone, Copy)]
-enum Pass {
-    Own,
-    Spell,
-}
-
-/// The model's name for each enum of `ir` that the parse doesn't declare.
-/// The IR names an enum per place (the producer makes one where a union
-/// is read, `Exclude<...>` in a namespace and at the root), where the
-/// model has one set of names, `taken` saying which its declarations
-/// have. So a name has one owner, the root's enum of it, else the first
-/// in the IR, which keeps it where it is free. Another enum of that name
-/// has the owner's name where the two are the same enum, and otherwise
-/// its path. One the producer numbered at the top of a module or the root
-/// (`numbered`) is first the enum it is the same as that had its name
-/// before the number and kept it, the root's union read in a module with
-/// one of its own. One whose path is taken has the name of an enum it is the
-/// same as, if the two were named alike before the producer numbered
-/// either in its place (`numbered`), and failing that a number after the
-/// name it had before the producer's. An alias's enum (`aliases`) is the
-/// alias in the model, and shares no name.
-pub fn synthesised_names(
-    ir: &abi::Ir,
-    libs: &[&abi::Ir],
-    ids: &HashMap<Location, TypeId>,
-    aliases: &HashSet<Location>,
-    numbered: &HashMap<Location, String>,
-    taken: &dyn Fn(&str) -> bool,
-) -> HashMap<Location, String> {
-    fn collect<'a>(
-        module: Option<&str>,
-        ns: &mut Vec<String>,
-        items: &'a [abi::Decl],
-        ids: &HashMap<Location, TypeId>,
-        enums: &mut Vec<(Location, &'a abi::Enum)>,
-    ) {
-        for d in items {
-            match d {
-                abi::Decl::Namespace(n) => {
-                    ns.push(n.name.clone());
-                    collect(module, ns, &n.items, ids, enums);
-                    ns.pop();
-                }
-                abi::Decl::Module(m) => {
-                    collect(Some(&m.spec), &mut Vec::new(), &m.items, ids, enums);
-                }
-                abi::Decl::Enum(e) => {
-                    let mut path = ns.clone();
-                    path.push(e.name.clone());
-                    let loc = Location {
-                        module: module.map(Into::into),
-                        path,
-                    };
-                    if !ids.contains_key(&loc) && enums.iter().all(|(l, _)| *l != loc) {
-                        enums.push((loc, e));
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-    let symbols = Symbols::with_libs(ir, libs);
-    let mut enums = Vec::new();
-    collect(None, &mut Vec::new(), &ir.items, ids, &mut enums);
-    let root = |(loc, _): &(Location, &abi::Enum)| loc.module.is_none() && loc.path.len() == 1;
-    let (roots, rest): (Vec<_>, Vec<_>) = enums.into_iter().partition(root);
-    let enums: Vec<_> = roots.into_iter().chain(rest).collect();
-
-    let mut owners: HashMap<&str, usize> = HashMap::new();
-    for (i, (loc, _)) in enums.iter().enumerate() {
-        if let Some(name) = loc.path.last() {
-            owners.entry(name).or_insert(i);
-        }
-    }
-    let base = |j: usize| {
-        let loc = &enums[j].0;
-        numbered.get(loc).or(loc.path.last())
-    };
-    let mut names: Vec<Option<String>> = vec![None; enums.len()];
-    let mut used: HashSet<String> = HashSet::new();
-    for pass in [Pass::Own, Pass::Spell] {
-        for i in 0..enums.len() {
-            if names[i].is_some() {
-                continue;
-            }
-            let (loc, e) = &enums[i];
-            let owner = loc.path.last().and_then(|n| owners.get(n.as_str()));
-            let owner = owner.copied().unwrap_or(i);
-            let one = |j: usize| {
-                let (other, f) = &enums[j];
-                j != i
-                    && !aliases.contains(loc)
-                    && !aliases.contains(other)
-                    && one_enum(&symbols, (loc, e), (other, f))
-            };
-            let free = |n: &String| !taken(n) && !used.contains(n);
-            // What the producer numbered at the top of a place has no path
-            // to tell it from the enum it was numbered past.
-            let top = loc.path.len() == 1 && numbered.contains_key(loc);
-            let kept = |j: usize| !numbered.contains_key(&enums[j].0) && base(j) == base(i);
-            let first = || (0..enums.len()).find(|&j| kept(j) && one(j));
-            let first = top.then(first).flatten();
-            let shared = first.and_then(|j| names[j].clone());
-            let name = match pass {
-                _ if one(owner) => names[owner].clone(),
-                _ if shared.is_some() => shared,
-                Pass::Own if owner == i && first.is_none() => {
-                    loc.path.last().filter(|n| free(n)).cloned()
-                }
-                Pass::Own => None,
-                Pass::Spell => {
-                    let path = loc.path.concat();
-                    let alike = |j: &usize| names[*j].is_some() && base(*j) == base(i) && one(*j);
-                    let same = (0..enums.len()).find(alike);
-                    let ns = loc.path.split_last().map_or(&[][..], |(_, ns)| ns);
-                    let stem = ns.concat() + base(i).map_or("", String::as_str);
-                    let numbered = || (2..).map(|n| format!("{stem}{n}")).find(free);
-                    match (free(&path), same) {
-                        (true, _) => Some(path),
-                        (false, Some(j)) => names[j].clone(),
-                        (false, None) => numbered(),
-                    }
-                }
-            };
-            used.extend(name.clone());
-            names[i] = name;
-        }
-    }
-    let named = enums.into_iter().zip(names);
-    named.filter_map(|((loc, _), n)| Some((loc, n?))).collect()
-}
-
-/// Where the declaration at `l` is written.
-fn place(l: &Location) -> Context<'_> {
-    let namespace = l.path.split_last().map_or(&[][..], |(_, ns)| ns);
-    Context {
-        module: l.module.as_deref(),
-        namespace: namespace.iter().map(String::as_str).collect(),
-        ..Context::default()
-    }
-}
-
-/// Whether two enums are one: the same arms, naming the same declarations
-/// from either place.
-fn one_enum(symbols: &Symbols<'_>, a: (&Location, &abi::Enum), b: (&Location, &abi::Enum)) -> bool {
-    let ((la, ea), (lb, eb)) = (a, b);
-    let (ca, cb) = (place(la), place(lb));
-    let same = |p: &abi::Path| match (symbols.resolve(p, &ca), symbols.resolve(p, &cb)) {
-        (Some(Target::Decl(x, _)), Some(Target::Decl(y, _))) => x == y,
-        _ => false,
-    };
-    if ea.carrier != eb.carrier || ea.extends != eb.extends || ea.arms != eb.arms {
-        return false;
-    }
-    let mut one = ea.extends.iter().all(&same);
-    for t in ea.arms.iter().flat_map(|a| &a.payload) {
-        t.walk(&mut |t| {
-            if let abi::Type::Named(r) = t {
-                one &= same(&r.path);
-            }
-        });
-    }
-    one
 }
 
 /// A declared class, interface or enum, as the name the parse scope
@@ -1296,7 +1157,7 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                 });
             }
         }
-        // An enum the parse doesn't declare shadows none it could name.
+        // An enum the model doesn't declare shadows none it could name.
         Target::Decl(loc, decl)
             if at_root.is_some_and(|r| r != loc)
                 && (cx.ids.contains_key(loc) || !matches!(decl, TypeDecl::Enum(_))) =>
@@ -1316,41 +1177,7 @@ fn named(cx: &Cx<'_>, path: &abi::Path) -> Option<TypeRef> {
                 return Some(TypeRef::Object);
             }
             if let (false, TypeDecl::Enum(e)) = (cx.ids.contains_key(loc), decl) {
-                // The enum of a named union, which the model reads as its
-                // alias. A name the parse declares somewhere else, a
-                // module's in the globals too, is none of this enum's.
-                let here = ts_segments(&loc.absolute()).join(".");
-                let here = cx.gctx.resolve_path(cx.scope, &here);
-                let own = |id: &TypeId| {
-                    let module = cx.gctx.get_type(*id).module_context.specifier();
-                    here == Some(*id) && module == loc.module.as_deref()
-                };
-                if let Some(id) = parsed.filter(own) {
-                    let TypeKind::TypeAlias(alias) = &cx.gctx.get_type(id).kind else {
-                        return cx.unstated(|| {
-                            format!("the enum `{}`, named as another declaration", name())
-                        });
-                    };
-                    // An alias of literals that holds `null` or `undefined`
-                    // too is the enum's literals, which hold neither.
-                    if alias.target.split_empties().is_some() {
-                        let literals = match synthesised_enum(cx, path, loc, e) {
-                            Some(TypeRef::Reference { generic_args, .. }) => generic_args,
-                            _ => Vec::new(),
-                        };
-                        let literal = |t: &TypeRef| {
-                            matches!(t, TypeRef::StringLiteral(_) | TypeRef::NumberLiteral(_))
-                        };
-                        if !literals.is_empty() && literals.iter().all(literal) {
-                            return Some(TypeRef::union(literals));
-                        }
-                    }
-                    return Some(TypeRef::Reference {
-                        segments,
-                        generic_args: Vec::new(),
-                    });
-                }
-                return synthesised_enum(cx, path, loc, e);
+                return Some(enum_union(cx, path, loc, e));
             }
             // A lib class, which the parse resolves to a lib declaration of
             // its own, if any.

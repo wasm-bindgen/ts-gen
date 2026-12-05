@@ -70,9 +70,6 @@ pub struct Callable<'a> {
 /// What a setter's bindings take beside its IR overloads.
 #[derive(Clone, Copy)]
 pub struct Setter<'a> {
-    /// The Rust type owning the property, which the enum its getter reads
-    /// is named for.
-    pub owner: &'a str,
     /// What it writes, where that is its family's instantiation of a
     /// parent's rather than an overload of its own.
     pub writes: Option<&'a TypeRef>,
@@ -200,7 +197,7 @@ fn bind(
         .iter()
         .map(|o| binding_scope(cgctx, callable.scopes, o))
         .collect();
-    let reads = setter.and_then(|s| read_enum(cgctx, callable, &site, s.owner, scope));
+    let reads = setter.and_then(|_| read_enum(cgctx, callable, &site, scope));
     let mut kept = 0;
     for (o, &scope) in overloads.iter_mut().zip(&scopes) {
         // An enum Rust declares no type for binds per arm.
@@ -218,17 +215,10 @@ fn bind(
         let erased = |reading| erase(cgctx, scope, &mut o.clone(), reading);
         kept += erased(Reading::Plain) - erased(Reading::Typed);
         erase(cgctx, scope, o, reading);
-        // The result first: an enum it reads is named as it is where an
-        // argument holds the same members.
-        o.return_type = read(cgctx, scope, &o.return_type);
-        for (j, p) in o.params.iter_mut().enumerate() {
-            let t = settled(cgctx, scope, &p.type_ref, o.arms[j].is_none());
-            p.type_ref = required(cgctx, scope, t);
-        }
-        for arms in o.arms.iter_mut().flatten() {
-            for arm in arms {
-                *arm = required(cgctx, scope, settled(cgctx, scope, arm, true));
-            }
+        o.return_type = spelled(cgctx, scope, o.return_type.clone());
+        let whole = o.params.iter_mut().map(|p| &mut p.type_ref);
+        for t in whole.chain(o.arms.iter_mut().flatten().flatten()) {
+            *t = required(cgctx, scope, spelled(cgctx, scope, t.clone()));
         }
         if setter.is_some() {
             let whole = o.params.iter_mut().map(|p| &mut p.type_ref);
@@ -281,7 +271,6 @@ fn read_enum(
     cgctx: &CodegenContext<'_>,
     callable: &Callable<'_>,
     site: &Site<'_>,
-    owner: &str,
     scope: ScopeId,
 ) -> Option<(TypeRef, Vec<TypeRef>)> {
     let getter = match site.form {
@@ -293,13 +282,7 @@ fn read_enum(
     let read = [getter, site.form]
         .into_iter()
         .find_map(|form| accessor(Some(cgctx), at(form), callable.js_name, scope))?;
-    let anchor = crate::typemap::ReturnAnchor {
-        base: callable.js_name,
-        kind: crate::typemap::ReturnAnchorKind::Getter,
-        parent: Some(owner),
-    };
-    let (name, kept) =
-        crate::typemap::setter_enum(&read, Some(cgctx), scope, callable.module, anchor)?;
+    let (name, kept) = crate::typemap::setter_enum(&read, Some(cgctx), scope, callable.module)?;
     Some((TypeRef::ident(name), kept))
 }
 
@@ -312,10 +295,10 @@ fn written(
     read: Option<&(TypeRef, Vec<TypeRef>)>,
     t: &TypeRef,
 ) -> TypeRef {
-    // An enum of literals alone, or an alias of them, reads as they do.
+    // An alias of literals reads as they do.
     let all = match crate::typemap::resolve_union_aliases(t, Some(cgctx), scope) {
         TypeRef::Union(u) => u.members().to_vec(),
-        t => super::ir_types::synthesised(&t).map_or(vec![t.clone()], |(_, arms)| arms.to_vec()),
+        t => vec![t],
     };
     match (read, t) {
         (Some((read, of)), _) if literals(&all) && all.iter().all(|l| of.contains(l)) => {
@@ -464,142 +447,11 @@ fn erase(
     erased
 }
 
-/// `t` with each enum the producer synthesised as Rust declares it: one
-/// that is the whole type (bare, nullable or awaited) is the union of its
-/// arms under the IR's name, or itself where a parameter takes one of
-/// only literals `whole`; one inside another type is the union of its
-/// arms, under the IR's name unless an earlier use named it.
-fn settled(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef, whole: bool) -> TypeRef {
-    settled_as(cgctx, scope, t, whole, false)
-}
-
-/// [`settled`] for a result, which reads the enum a parameter takes whole
-/// somewhere in the IR where it can tell its arms apart.
-fn read(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef {
-    settled_as(cgctx, scope, t, false, true)
-}
-
-/// Whether Rust declares the enum `name` of `arms` for the parameters
-/// taking it whole, which it does before any read names their union.
-fn taken(cgctx: &CodegenContext<'_>, scope: ScopeId, name: &str, arms: &[TypeRef]) -> bool {
-    cgctx.ir.as_ref().is_some_and(|ir| ir.taken_whole(name))
-        && !literals(arms)
-        && !arms.iter().any(|a| super::ir_types::declared(a).is_some())
-        && cgctx.take_synthesised_enum(name, arms, scope)
-}
-
-fn settled_as(
-    cgctx: &CodegenContext<'_>,
-    scope: ScopeId,
-    t: &TypeRef,
-    whole: bool,
-    read: bool,
-) -> TypeRef {
-    if let Some(inner) = t.as_promise_inner() {
-        let inner = settled_as(cgctx, scope, inner, false, read);
-        return TypeRef::generic("Promise", vec![inner]);
-    }
-    let (core, empties) = match t.split_empties() {
-        Some((core, n)) => (core, Some(n)),
-        None => (t.clone(), None),
-    };
-    let Some((name, arms)) = super::ir_types::synthesised(&core) else {
-        return inner(cgctx, scope, t);
-    };
-    let read = match arms {
-        [] => TypeRef::Any,
-        arms if whole && literals(arms) => core.clone(),
-        // One of payloads its scope names is the enum the IR declares, as
-        // an alias's is.
-        arms if taken(cgctx, scope, name, arms)
-            && (whole || read && cgctx.reads_synthesised_enum(name)) =>
-        {
-            core.clone()
-        }
-        arms => {
-            // A parameter reads `"a" | "b" | string` as a string.
-            let arms: Vec<&TypeRef> = match whole {
-                true => open(arms).collect(),
-                false => arms.iter().collect(),
-            };
-            let union = TypeRef::union(arms.into_iter().map(|a| inner(cgctx, scope, a)));
-            let union = spelled(cgctx, scope, union);
-            cgctx.name_synthesised_union(&union, scope, name);
-            union
-        }
-    };
-    empties.map_or(read.clone(), |n| read.with_empties(n))
-}
-
-/// `arms` without the literals an open arm of their primitive takes.
-fn open(arms: &[TypeRef]) -> impl Iterator<Item = &TypeRef> {
-    let has = |t: &TypeRef| arms.contains(t);
-    let (string, number, boolean) = (
-        has(&TypeRef::String),
-        has(&TypeRef::Number),
-        has(&TypeRef::Boolean),
-    );
-    arms.iter().filter(move |a| match a {
-        TypeRef::StringLiteral(_) => !string,
-        TypeRef::NumberLiteral(_) => !number,
-        TypeRef::BooleanLiteral(_) => !boolean,
-        _ => true,
-    })
-}
-
 /// Whether `arms` are an enum's of literals alone, which Rust declares as
 /// an enum of its own.
 fn literals(arms: &[TypeRef]) -> bool {
     arms.iter().all(|a| matches!(a, TypeRef::StringLiteral(_)))
         || crate::typemap::is_integer_literal_union(arms)
-}
-
-/// [`settled`] for the types `t` holds.
-fn inner(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef {
-    let each = |t: &TypeRef| inner(cgctx, scope, t);
-    match t {
-        TypeRef::Reference {
-            segments,
-            generic_args,
-        } => match super::ir_types::synthesised(t) {
-            Some((_, [])) => TypeRef::Any,
-            Some((name, arms)) => {
-                taken(cgctx, scope, name, arms);
-                let union = spelled(cgctx, scope, TypeRef::union(arms.iter().map(each)));
-                cgctx.name_synthesised_union(&union, scope, name);
-                union
-            }
-            None => TypeRef::Reference {
-                segments: segments.clone(),
-                // Per monomorphization, an argument of literals is
-                // declared by them at its use.
-                generic_args: generic_args
-                    .iter()
-                    .map(|a| match super::ir_types::synthesised(a) {
-                        Some((_, arms)) if cgctx.experimental_generic_mono && literals(arms) => {
-                            a.clone()
-                        }
-                        _ => each(a),
-                    })
-                    .collect(),
-            },
-        },
-        TypeRef::Union(u) => TypeRef::union(u.members().iter().map(each)),
-        TypeRef::Array(x) => TypeRef::Array(Box::new(each(x))),
-        TypeRef::Tuple(ts) => TypeRef::Tuple(ts.iter().map(each).collect()),
-        TypeRef::Function(sig) => TypeRef::Function(ts_gen_model::ir::FunctionSig {
-            params: sig
-                .params
-                .iter()
-                .map(|p| ts_gen_model::ir::Param {
-                    type_ref: each(&p.type_ref),
-                    ..p.clone()
-                })
-                .collect(),
-            return_type: Box::new(each(&sig.return_type)),
-        }),
-        t => t.clone(),
-    }
 }
 
 /// `t`, each arm of its union that names a declaration by its id named as
@@ -937,7 +789,7 @@ fn expansions(
 }
 
 /// `t` as a `_with_` suffix names it: a declaration the model names by its
-/// id, or an enum the producer synthesised, by its own name.
+/// id by its own name.
 fn nameable(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef {
     if let Some((core, n)) = t.split_empties() {
         return nameable(cgctx, scope, &core).with_empties(n);
@@ -946,7 +798,7 @@ fn nameable(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef 
         return t.clone();
     };
     // An alias of anything but a union is named as what it lowers to.
-    if super::ir_types::synthesised(t).is_none() && super::ir_types::declared(t).is_none() {
+    if super::ir_types::declared(t).is_none() {
         let target = cgctx.resolve_alias_instance(t, scope).or_else(|| {
             let (target, _) = cgctx.resolve_alias(&segments.join("."), scope)?;
             Some(target.into_owned())
@@ -957,15 +809,11 @@ fn nameable(cgctx: &CodegenContext<'_>, scope: ScopeId, t: &TypeRef) -> TypeRef 
             Some(_) => {}
         }
     }
-    let name = match super::ir_types::synthesised(t) {
-        Some((name, _)) => name.to_string(),
-        None if super::ir_types::declared(t).is_some() => {
-            match cgctx.gctx.resolve_path(scope, &segments.join(".")) {
-                Some(id) => cgctx.gctx.get_type(id).kind.name().to_string(),
-                None => return t.clone(),
-            }
+    let name = match cgctx.gctx.resolve_path(scope, &segments.join(".")) {
+        Some(id) if super::ir_types::declared(t).is_some() => {
+            cgctx.gctx.get_type(id).kind.name().to_string()
         }
-        None => return t.clone(),
+        _ => return t.clone(),
     };
     TypeRef::Reference {
         segments: vec![name],
@@ -1016,12 +864,7 @@ pub fn accessor(
     let (cgctx, site) = (cgctx?, site?);
     let ir = cgctx.ir.as_ref()?;
     let (arms, _) = ir.accessors(cgctx.gctx, &site, js_name, scope)?;
-    // The enums named here are this accessor's.
-    let outer = cgctx.ir_site.replace(Some(js_name.to_string()));
-    let arms = arms.iter().map(|a| read(cgctx, scope, a));
-    let read = spelled(cgctx, scope, TypeRef::union(arms.collect::<Vec<_>>()));
-    cgctx.ir_site.replace(outer);
-    Some(read)
+    Some(spelled(cgctx, scope, TypeRef::union(arms)))
 }
 
 /// Visit `t` and every type it holds.

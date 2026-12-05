@@ -5,7 +5,7 @@
 //! declaration, and every other kind still reads the parse.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -22,16 +22,14 @@ pub struct IrDecls {
     ir: abi::Ir,
     locations: HashMap<TypeId, Location>,
     ids: HashMap<Location, TypeId>,
-    /// See [`ir_types::synthesised_names`].
-    names: HashMap<Location, String>,
+    /// See [`ir_types::union_aliases`].
+    aliases: HashMap<String, Location>,
     /// Whether the bindings are per monomorphization.
     mono: bool,
     pub families: super::families::Families,
     /// The construct the last members read couldn't be stated for.
     why: RefCell<Option<String>>,
     stating: RefCell<Vec<Location>>,
-    /// The types some parameter takes whole, by name.
-    taken_whole: HashSet<String>,
 }
 
 impl IrDecls {
@@ -40,40 +38,26 @@ impl IrDecls {
         Symbols::with_libs(&self.ir, &[super::std_ir()])
     }
 
-    /// `declares` says whether the model has a type of a name already.
-    pub fn new(lowered: ts_gen::lower::Lowered, declares: &dyn Fn(&str) -> bool) -> Self {
-        let ids = lowered
-            .locations
+    /// `ir`, and where each of the model's declarations is in it.
+    pub fn new(ir: abi::Ir, locations: HashMap<TypeId, Location>) -> Self {
+        let ids = locations
             .iter()
             .map(|(id, loc)| (loc.clone(), *id))
             .collect();
-        let names = ir_types::synthesised_names(
-            &lowered.ir,
-            &[super::std_ir()],
-            &ids,
-            &lowered.alias_enums,
-            &lowered.numbered,
-            declares,
-        );
-        let mut taken_whole = HashSet::new();
-        taken(&lowered.ir.items, &mut taken_whole);
+        let aliases = {
+            let symbols = Symbols::with_libs(&ir, &[super::std_ir()]);
+            ir_types::union_aliases(&ir, &symbols)
+        };
         IrDecls {
-            taken_whole,
-            ir: lowered.ir,
-            locations: lowered.locations,
+            ir,
+            locations,
             ids,
-            names,
+            aliases,
             mono: false,
             families: Default::default(),
             why: RefCell::default(),
             stating: RefCell::default(),
         }
-    }
-
-    /// Whether a parameter of some callable takes a type named `name`
-    /// whole, rather than as a `union` of its arms.
-    pub fn taken_whole(&self, name: &str) -> bool {
-        self.taken_whole.contains(name)
     }
 
     /// Read associated types per monomorphization, through the traits of
@@ -83,8 +67,8 @@ impl IrDecls {
         self.families = super::families::Families::new(&self.ir);
     }
 
-    /// The Rust type of the IR enum `t`, named at `at`: the parse's, or
-    /// one of string literals the IR synthesised, under the IR's name.
+    /// The Rust type of `t`, string literals written at `at`: the
+    /// declaration it names, or the enum of those literals.
     pub fn enum_type(
         &self,
         cgctx: &super::typemap::CodegenContext<'_>,
@@ -93,19 +77,16 @@ impl IrDecls {
         scope: ts_gen_model::scope::ScopeId,
         from_module: &ts_gen_model::ir::ModuleContext,
     ) -> Option<ts_gen_model::ir::TypeRef> {
-        let abi::Type::Named(r) = t else {
-            return None;
-        };
-        let segments = super::ir_types::ts_segments(&r.path);
-        if cgctx
-            .gctx
-            .resolve_path(scope, &segments.join("."))
-            .is_some()
-        {
-            return Some(ts_gen_model::ir::TypeRef::Reference {
-                segments: segments.clone(),
-                generic_args: Vec::new(),
-            });
+        use ts_gen_model::ir::TypeRef;
+        if let abi::Type::Named(r) = t {
+            let segments = super::ir_types::ts_segments(&r.path);
+            let named = cgctx.gctx.resolve_path(scope, &segments.join("."));
+            if named.is_some() {
+                return Some(TypeRef::Reference {
+                    segments,
+                    generic_args: Vec::new(),
+                });
+            }
         }
         let symbols = self.symbols();
         let cx = ts_gen_abi::resolve::Context {
@@ -116,32 +97,19 @@ impl IrDecls {
                 .collect(),
             ..Default::default()
         };
-        let (loc, TypeDecl::Enum(decl)) = symbols.resolve_decl(&r.path, &cx)? else {
-            return None;
+        // A one-arm enum is its literal, as a union's arm is.
+        let literals = |flat: &enums::Flat<'_>| {
+            let literal =
+                |a: &enums::FlatArm<'_>| Some(TypeRef::StringLiteral(literal(a.arm)?.into()));
+            let unit = flat.shape == Shape::Unit;
+            unit.then(|| flat.arms.iter().map(literal).collect::<Option<Vec<_>>>())?
         };
-        let name = match self.names.get(&loc) {
-            Some(name) => name,
-            None => segments.last()?,
+        let literals = match t {
+            abi::Type::Lit(abi::Literal::Str(s)) => vec![TypeRef::StringLiteral(s.clone())],
+            t => ts_gen_abi::union::with_flat(&symbols, t, &cx, literals)???,
         };
-        let flat = enums::flatten(
-            &symbols,
-            EnumRef {
-                loc: Some(loc),
-                lib: symbols.lib_of(&r.path, &cx),
-                decl,
-            },
-        )
-        .ok()?;
-        if flat.shape != Shape::Unit {
-            return None;
-        }
-        let literals: Vec<ts_gen_model::ir::TypeRef> = flat
-            .arms
-            .iter()
-            .map(|a| literal(a.arm).map(|l| ts_gen_model::ir::TypeRef::StringLiteral(l.into())))
-            .collect::<Option<_>>()?;
-        let name = cgctx.synthesise_literal_enum(name, &literals, true, scope, from_module)?;
-        Some(ts_gen_model::ir::TypeRef::ident(name))
+        let name = cgctx.synthesise_literal_enum(&literals, scope, from_module)?;
+        Some(TypeRef::ident(name))
     }
 
     /// Each error class the throws enums of the IR's members match, first
@@ -630,7 +598,7 @@ impl IrDecls {
             symbols: &symbols,
             ids: &self.ids,
             locations: &self.locations,
-            names: &self.names,
+            aliases: &self.aliases,
             module,
             namespace,
             tparams: tparams.iter().map(|p| p.name.as_str()).collect(),
@@ -971,33 +939,6 @@ fn inherited<'a>(
         }
     }
     None
-}
-
-/// The names of the types the callables of `items` take whole.
-fn taken(items: &[abi::Decl], out: &mut HashSet<String>) {
-    fn member(m: &abi::Member, out: &mut HashSet<String>) {
-        if matches!(m.kind, abi::MemberKind::Get(_) | abi::MemberKind::Set(_)) {
-            return;
-        }
-        for p in m.params.iter().filter(|p| !p.union) {
-            let mut t = &p.ty;
-            while let abi::Type::Nullable(inner, _) = t {
-                t = inner;
-            }
-            if let abi::Type::Named(r) = t {
-                out.extend(r.path.segments.last().cloned());
-            }
-        }
-    }
-    for d in items {
-        match d {
-            abi::Decl::Member(m) => member(m, out),
-            abi::Decl::Class(c) => c.members.iter().for_each(|m| member(m, out)),
-            abi::Decl::Namespace(n) => taken(&n.items, out),
-            abi::Decl::Module(m) => taken(&m.items, out),
-            abi::Decl::Enum(_) | abi::Decl::Alias(_) => {}
-        }
-    }
 }
 
 /// The parameters of `m` a call can leave out: those a shorter overload of

@@ -77,7 +77,7 @@ fn emit_function(
         &sigs,
         &mut value_names.idents,
         cgctx,
-        &|sig, anchor| {
+        &|sig| {
             to_return_type(
                 &sig.return_type,
                 sig.catch,
@@ -87,11 +87,6 @@ fn emit_function(
                 cgctx,
                 sig.body_scope,
                 ctx,
-                super::typemap::ReturnAnchor {
-                    base: anchor,
-                    kind: super::typemap::ReturnAnchorKind::Callable,
-                    parent: None,
-                },
             )
             .to_string()
         },
@@ -150,11 +145,6 @@ fn generate_expanded_free_function(
         cgctx,
         scope,
         ctx,
-        super::typemap::ReturnAnchor {
-            base: &sig.rust_name,
-            kind: super::typemap::ReturnAnchorKind::Callable,
-            parent: None,
-        },
     );
     let doc = super::doc_tokens(&sig.doc);
     let has_variadic = sig.params.last().is_some_and(|p| p.variadic);
@@ -535,11 +525,6 @@ fn generate_constructs(
                 Some(cgctx),
                 scope,
                 ctx,
-                super::typemap::ReturnAnchor {
-                    base: &sig.rust_name,
-                    kind: super::typemap::ReturnAnchorKind::Callable,
-                    parent: None,
-                },
             );
             let mut wb_parts = vec![quote! { constructor }, quote! { js_class = #js_class }];
             wb_parts.extend(super::js_namespace_attr(js_namespace));
