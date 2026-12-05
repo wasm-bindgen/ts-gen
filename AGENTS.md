@@ -6,8 +6,8 @@ Guidance for AI agents and human contributors working in `ts-gen`.
 
 `ts-gen` is a TypeScript binding generator. It reads `.d.ts` files and
 lowers them to a language-neutral IR; its Rust generator,
-`ts-gen-wasm-bindgen`, emits Rust source containing
-`#[wasm_bindgen] extern "C"` blocks. The output is meant to compile cleanly against `wasm-bindgen`
+`ts-gen-wasm-bindgen`, takes that IR as its only input and emits Rust
+source containing `#[wasm_bindgen] extern "C"` blocks. The output is meant to compile cleanly against `wasm-bindgen`
 and let downstream Rust code interact with JS APIs that are described
 purely by their TypeScript declarations.
 
@@ -16,9 +16,10 @@ purely by their TypeScript declarations.
 ```text
 src/
 ├── lib.rs                     # public API (`parse_source`, re-exports)
-├── main.rs                    # the `ts-gen` CLI: --lang / --ir / --json / --bridge
+├── main.rs                    # the `ts-gen` CLI: --lang / --ir / --json / --bridge; lowers,
+│                              #   and for `--lang` hands the IR to the generator
 ├── generator.rs               # `--lang <L>`: find, install and run `ts-gen-<L>`
-├── input.rs                   # input file resolution, parse + `--annotate`
+├── input.rs                   # input file resolution, parse + `--annotate`; a file's globals
 ├── parse/                     # .d.ts → IR
 │   ├── annotate.rs            # `--annotate` side files: layer @tw-abi/@throws by name
 │   ├── docs.rs                # JSDoc extraction (incl. @throws, @tw-abi)
@@ -41,20 +42,23 @@ model/                         # the `ts-gen-model` crate: the parse model, with
     ├── external_map.rs        # `--external Foo=::path::Bar` resolution
     └── util/                  # naming, diagnostics, dedup helpers
 
-wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source
-├── src/
-│   ├── lib.rs                 # entry, `generate(...)`
-│   ├── main.rs                # the generator's CLI (the Rust flags)
+wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source; depends on
+├── src/                       #   `ts-gen-abi` and `ts-gen-model`, on no parser
+│   ├── lib.rs                 # entry, `generate_from_ir(...)`
+│   ├── main.rs                # the generator's CLI: an IR file and the Rust flags
 │   ├── classes.rs             # extern blocks for class-like types
 │   ├── functions.rs           # free function / variable bindings
 │   ├── enums.rs               # string + numeric enums
 │   ├── error_enum.rs          # `--error-enum`: @throws types → one enum
 │   ├── signatures.rs          # parameter expansion + per-callable layer
 │   ├── subtyping.rs           # builtin parents + `lub_types` (LUB)
-│   ├── surface.rs             # output surface: export roots, `--export <Name>`, closure
+│   ├── surface.rs             # output surface: the IR's roots (`--export`), closure
 │   ├── type_params.rs         # erase method type params no argument infers
 │   └── typemap.rs             # TypeRef → syn tokens, `to_return_type`, externals
-└── tests/snapshot.rs          # the snapshot harness, over the root `tests/`
+└── tests/
+    ├── snapshot.rs            # the snapshot harness: `ts-gen --lang` over the root `tests/`
+    ├── cli.rs                 # the generator's binary on an IR file
+    └── dependencies.rs        # `cargo tree`: no `ts-gen`, no `oxc` crate
 
 tests/
 ├── fixtures/*.d.ts            # input declarations
@@ -125,12 +129,17 @@ Three layers:
    focused, white-box checks of
    internal helpers (parse logic, naming, subtyping LUB, signature
    expansion). New behaviour should ship with unit tests in the
-   relevant module's `#[cfg(test)] mod tests`.
+   relevant module's `#[cfg(test)] mod tests`. The generator's that
+   start from a `.d.ts` reach `ts-gen` as a dev-dependency; write a new
+   one over an IR, as `ts_gen_abi::text::parse` reads it.
 2. **Snapshot tests** (`cargo test -p ts-gen-wasm-bindgen --test snapshot`)
    — fixture-driven.
-   Every fixture under `tests/fixtures/` is rendered under each CLI
+   Every fixture under `tests/fixtures/` is rendered by `ts-gen --lang
+   wasm-bindgen`, the binary, under each CLI
    configuration in `wasm-bindgen/tests/snapshot.rs` (`default`, and `mono` for
    `--experimental-generic-mono --fallible`) into `tests/snapshots/<name>/`.
+   A fixture's `//! @ts-gen` header holds flags of both sides: the harness
+   passes `ts-gen` its own and the generator's after `--`.
    Re-bless
    with `just test-overwrite` (`BLESS=1 cargo test -p ts-gen-wasm-bindgen`). Snapshot
    diffs in PRs should match documented convention changes — silently
@@ -147,13 +156,23 @@ Three layers:
         └─> Phase 1: collect type names into TypeRegistry
               └─> Phase 2: populate full IR (resolve refs, merge var+iface, …)
                     └─> Post-passes (merge_class_pairs, classify, resolve imports, enums, eval)
-                          └─> Codegen (CodegenContext, to_syn_type, emitters)
+                          └─> Lowering (`src/lower/`): the ts-gen IR, against the std lib IR
+                                │
+                                │  ts-gen-<L> --input <ir.tw> --with <lib.tw>... <flags after -->
+                                ▼
+                          Codegen (CodegenContext, to_syn_type, emitters)
                                 └─> syn::File → prettyplease → .rs
 ```
 
 The two-phase parse is essential: phase 1 establishes name → kind
 mappings so phase 2 can resolve forward references without re-walking
 the AST.
+
+The IR is the whole of what a generator is given. `ts-gen` owns the
+flags that shape it (`--lib-name`, `--annotate`, `--attr`,
+`--strict-nullable`, `--with`, …) and prints what the lowering warns of;
+a generator's flags are its language's alone. A change that needs the
+Rust generator to know something of the `.d.ts` states it in the IR.
 
 ## When in doubt
 

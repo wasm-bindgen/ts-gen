@@ -5280,7 +5280,11 @@ resolution sees the full set. `--export` defines the *output surface* —
 what actually gets emitted as public Rust code. Three forms:
 
 * **File path** (e.g. `--export types/email.d.ts`) — emit the globals
-  that file declares.
+  that file declares. This form is `ts-gen`'s: the IR is one root with
+  no record of its files, so the generator is given each of those
+  globals as a declaration (`--export .Request .fetch`, see [Root
+  selection](#root-selection)). A file with no global of its own adds
+  nothing, and it is an error when that leaves no `--export` at all.
 * **Module specifier** (e.g. `--export cloudflare:email`) — emit that
   module's declarations in its `pub mod`, attribute-attached.
 * **Declaration name** (e.g. `--export Request`, `--export
@@ -5334,9 +5338,13 @@ declaration is emitted in its module's `pub mod` with its
 `#[wasm_bindgen(module = "...")]` attribute. Files and modules listed
 alongside are selected whole.
 
-A bare dotted identifier is read as a declaration name unless it names
-a `declare module`; a name no root exports, like a module the input
-doesn't declare, selects nothing and is reported as a warning.
+A value that is the specifier of a module the IR declares names that
+module, and any other is read as a declaration name. A name is a path
+as the IR writes one (IR.md §4): `Request` is read in the globals and
+in every module, `.Request` in the globals alone, and `"node:fs".Stats`
+in that module. `tw:js/global` names the globals whole. A name no root
+exports, like a module the input doesn't declare, selects nothing and
+is reported as a warning.
 
 ### `--external <spec>=<path>` — redirect to a separate crate
 
@@ -6463,7 +6471,9 @@ export class Counter extends DurableObject {
 Whatever the IR producer (`src/lower`) reads less precisely than the
 TypeScript says, by widening, dropping or merging, it reports as a
 warning located at its use (`` `Owner.Anchor` ``), so every known loss
-can be reviewed and later improved on. tests/workers-types.diagnostics
+can be reviewed and later improved on. `ts-gen` prints each one
+(`[ts-gen] ir: …`) whatever it goes on to emit: a generator is given the
+IR, and repeats none of them. tests/workers-types.diagnostics
 lists them for workers-types. The kinds are:
 
 * **Widened**
@@ -6545,12 +6555,12 @@ lists them for workers-types. The kinds are:
     as is this one where the alias has no declaration.
 
   A dropped member, property, index signature or construct signature has
-  no Rust binding. The Rust generator repeats its warning once, where it
-  would bind it, so not for a declaration `--export` leaves out. A
-  binding it skips that wasn't dropped here has the generator's own
-  warning (`the IR declares no such member; skipped`, or `no binding
-  for` the type it couldn't state). An overload set of which only some
-  were dropped binds the rest.
+  no Rust binding, and its warning is printed whether or not `--export`
+  selects its declaration. A binding the Rust generator skips that
+  wasn't dropped here has the generator's own warning (`the IR declares
+  no such member; skipped`, or `no binding for` the type it couldn't
+  state). An overload set of which only some were dropped binds the
+  rest.
 * **Requiring nothing**
   * A dictionary whose constructors IR.md §7 leaves open keeps
     `@js(object) new()`, the empty object, and each required property
