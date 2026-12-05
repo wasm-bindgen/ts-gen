@@ -385,8 +385,11 @@ impl IrDecls {
             ..*site
         };
         let stated = |_: &ir_types::Cx<'_>, members: Vec<&abi::Member>| {
-            let constructors: Vec<ObjectNew> =
-                members.iter().filter_map(|m| object_new(m)).collect();
+            let filling = members.iter().filter(|m| fill(m).is_some());
+            let constructors: Vec<ObjectNew> = filling
+                .enumerate()
+                .filter_map(|(index, m)| object_new(index, m))
+                .collect();
             let fields = |c: &ObjectNew| c.fields.iter().all(|(f, _)| field(f));
             constructors.iter().all(fields).then_some(constructors)
         };
@@ -734,6 +737,8 @@ impl IrDecls {
 /// A constructor of a plain object, `@js(object = { … }) new name(…)`.
 #[derive(Default)]
 pub struct ObjectNew {
+    /// Its place among the object constructors of its class.
+    pub index: usize,
     /// The branch it makes: `inline` of `new inline(…)`.
     pub name: Option<String>,
     /// Each field it sets, in the order of its fill. A field whose
@@ -744,16 +749,27 @@ pub struct ObjectNew {
 /// What an object constructor writes to a field.
 pub enum Fill {
     Literal(ts_gen_model::ir::TypeRef),
-    /// The argument it takes, and whether that can be `null`.
-    Argument {
-        null: bool,
-    },
+    /// The argument it takes, which [`fill_key`] names the write of.
+    Argument,
 }
 
-fn object_new(m: &abi::Member) -> Option<ObjectNew> {
-    let abi::Expr::Fill { over: None, fields } = m.meta.attrs.js.object()? else {
-        return None;
-    };
+/// The fields a constructor of a plain object fills.
+fn fill(m: &abi::Member) -> Option<&[(String, abi::Expr)]> {
+    match m.meta.attrs.js.object()? {
+        abi::Expr::Fill { over: None, fields } => Some(fields),
+        _ => None,
+    }
+}
+
+/// The name [`Form::Fill`](ir_callables::Form::Fill) reads the write of
+/// `field` by: the object constructor `index`'s alone, whatever setter
+/// the class declares.
+pub fn fill_key(index: usize, field: &str) -> String {
+    format!("{index}#{field}")
+}
+
+fn object_new(index: usize, m: &abi::Member) -> Option<ObjectNew> {
+    let fields = fill(m)?;
     let param = |x: &abi::Expr| {
         m.params
             .iter()
@@ -764,17 +780,11 @@ fn object_new(m: &abi::Member) -> Option<ObjectNew> {
         .filter(|(_, x)| !param(x).is_some_and(|p| undefinable(&p.ty)))
         .map(|(f, x)| match x {
             abi::Expr::Lit(l) => Some((f.clone(), Fill::Literal(ir_types::literal_type(l)))),
-            x => param(x).map(|p| {
-                (
-                    f.clone(),
-                    Fill::Argument {
-                        null: nullable(&p.ty),
-                    },
-                )
-            }),
+            x => param(x).map(|_| (f.clone(), Fill::Argument)),
         })
         .collect::<Option<_>>()?;
     Some(ObjectNew {
+        index,
         name: m.kind.name().map(Into::into),
         fields,
     })
@@ -789,33 +799,26 @@ fn undefinable(t: &abi::Type) -> bool {
     }
 }
 
-/// Whether a value of `t` can be `null`.
-fn nullable(t: &abi::Type) -> bool {
-    match t {
-        abi::Type::Nullable(_, true) | abi::Type::Lit(abi::Literal::Null) => true,
-        abi::Type::Nullable(t, false) => nullable(t),
-        abi::Type::Union(arms) => arms.iter().any(nullable),
-        _ => false,
-    }
-}
-
 /// The write of the field `js_name` each object constructor of `class`
 /// makes of an argument, where the class declares no setter of it: a
-/// `readonly` property's, which only its constructors set.
+/// `readonly` property's, which only its constructors set. A
+/// [`fill_key`] names one constructor's write.
 fn fill_setters(class: &abi::Class, js_name: &str) -> Vec<abi::Member> {
+    let (only, js_name) = match js_name.split_once('#') {
+        Some((index, field)) if index.parse::<usize>().is_ok() => (index.parse().ok(), field),
+        _ => (None, js_name),
+    };
     let set = |m: &abi::Member| matches!(m.kind, abi::MemberKind::Set(_));
-    if class
-        .members
-        .iter()
-        .any(|m| set(m) && ir_types::is_named(m, js_name))
-    {
+    let declared = (class.members.iter()).any(|m| set(m) && ir_types::is_named(m, js_name));
+    if only.is_none() && declared {
         return Vec::new();
     }
     let mut out: Vec<abi::Member> = Vec::new();
-    for m in &class.members {
-        let Some(abi::Expr::Fill { over: None, fields }) = m.meta.attrs.js.object() else {
+    let filling = class.members.iter().filter_map(|m| Some((m, fill(m)?)));
+    for (index, (m, fields)) in filling.enumerate() {
+        if only.is_some_and(|only: usize| only != index) {
             continue;
-        };
+        }
         let written = fields.iter().filter(|(f, _)| f == js_name);
         let params = written.filter_map(|(_, x)| {
             m.params
