@@ -871,12 +871,7 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
                 Some((_, TypeDecl::Alias(a))) => &a.tparams[..],
                 _ => &[],
             };
-            let defaults = r.args.len() == tparams.len()
-                && r.args
-                    .iter()
-                    .zip(tparams)
-                    .all(|(a, p)| p.default.as_ref() == Some(a));
-            let generic_args = match defaults {
+            let generic_args = match at_defaults(cx.symbols, r, tparams, &cx.context()) {
                 true => Vec::new(),
                 false => r
                     .args
@@ -900,6 +895,38 @@ fn ty(cx: &Cx<'_>, t: &abi::Type) -> Option<TypeRef> {
         },
         T::Lit(l) => literal_type(l),
         _ => return cx.unstated(unstated),
+    })
+}
+
+/// Whether each argument of `r`, written in `cx`, is the default of its
+/// parameter among `tparams`: both name the same declarations, the default
+/// from where its type is declared. A default naming a parameter before
+/// it is no argument's.
+pub(crate) fn at_defaults(
+    symbols: &Symbols<'_>,
+    r: &abi::TypeRef,
+    tparams: &[abi::TypeParam],
+    cx: &Context<'_>,
+) -> bool {
+    if r.args.len() != tparams.len() {
+        return false;
+    }
+    let Some(declared) = symbols.inside(&r.path, cx) else {
+        return false;
+    };
+    let declared = declared.with_tparams(tparams);
+    let absolute = |t: &abi::Type, cx: &Context<'_>| symbols.absolute(t, cx, &HashMap::new());
+    r.args.iter().zip(tparams).all(|(a, p)| {
+        let Some(default) = &p.default else {
+            return false;
+        };
+        let mut own = false;
+        default.walk(&mut |t| {
+            if let abi::Type::Named(n) = t {
+                own |= matches!(symbols.resolve(&n.path, &declared), Some(Target::TypeParam));
+            }
+        });
+        !own && absolute(default, &declared) == absolute(a, cx)
     })
 }
 

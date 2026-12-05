@@ -1286,12 +1286,7 @@ impl<'a> Builder<'a> {
         cx: &Context<'_>,
         scope: ScopeId,
     ) -> Vec<TypeRef> {
-        let defaults = r.args.len() == tparams.len()
-            && r.args
-                .iter()
-                .zip(tparams)
-                .all(|(a, p)| p.default.as_ref() == Some(a));
-        if defaults {
+        if ir_types::at_defaults(&self.symbols, r, tparams, cx) {
             return Vec::new();
         }
         r.args
@@ -1655,6 +1650,34 @@ mod tests {
         };
         assert_eq!(functions("N"), ["f"]);
         assert_eq!(functions("N2"), ["g"]);
+    }
+
+    #[test]
+    fn an_argument_is_a_default_where_it_names_what_the_default_names() {
+        // `D` is `NS.D` in `NS`, and the global `D` outside it.
+        let model = built(
+            "ir 1;\nclass D {}\nnamespace NS {\n  class D {}\n  interface G<T = D> {\n    get v(): T;\n  }\n  interface H<T = G<D>> {\n    get h(): T;\n  }\n  interface Pair<A = D, B = A> {\n    get a(): A;\n    get b(): B;\n  }\n  type Inside = G<D>;\n  type Shadowed<D> = G<D>;\n}\ntype Outside = NS.G<D>;\ntype Named = NS.G<NS.D>;\ntype Rooted = .NS.G<.NS.D>;\ntype Nested = NS.H<NS.G<D>>;\ntype NestedNamed = NS.H<NS.G<NS.D>>;\ntype Earlier = NS.Pair<NS.D, NS.D>;\ntype Passed<A> = NS.Pair<NS.D, A>;\n",
+        );
+        let args = |name: &str| {
+            let alias = kind(&model, name, |k| matches!(k, TypeKind::TypeAlias(_)));
+            let TypeKind::TypeAlias(alias) = alias else {
+                unreachable!()
+            };
+            let TypeRef::Reference { generic_args, .. } = &alias.target else {
+                panic!("`{name}` is {:?}", alias.target)
+            };
+            generic_args.len()
+        };
+        for bare in ["Inside", "Named", "Rooted", "NestedNamed"] {
+            assert_eq!(args(bare), 0, "{bare}");
+        }
+        for written in ["Shadowed", "Outside", "Nested"] {
+            assert_eq!(args(written), 1, "{written}");
+        }
+        // A default naming an earlier parameter is no argument's.
+        for written in ["Earlier", "Passed"] {
+            assert_eq!(args(written), 2, "{written}");
+        }
     }
 
     #[test]

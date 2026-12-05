@@ -1130,6 +1130,50 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_is_a_default_where_it_names_what_the_default_names() {
+        // `D` is `NS.D` in `NS`, and the global `D` outside it.
+        let src = r#"
+            declare class D { g: number }
+            declare namespace NS {
+                class D { n: number }
+                interface G<T = D> { v: T }
+                function inside(g: G<D>): G<D>;
+            }
+            interface Pair<A = string, B = A> { a: A; b: B }
+            declare function outside(g: NS.G<D>): NS.G<D>;
+            declare function named(g: NS.G<NS.D>): NS.G<NS.D>;
+            declare function passed<A>(pair: Pair<string, A>): void;
+            declare class Signal { kind: string }
+            declare class Progress<T extends Signal = Signal> extends Signal { source: T }
+            interface Signals { progress: Progress; done: Signal }
+            declare class Emitter {
+                on<K extends keyof Signals>(kind: K, listener: (signal: Signals[K]) => any): void;
+            }
+        "#;
+        let code = bound(src);
+        for stated in [
+            "pub fn inside(g: &G) -> G;",
+            "pub fn outside(g: &ns::G<D>) -> ns::G<D>;",
+            "pub fn named(g: &ns::G) -> ns::G;",
+            "pub fn passed<A: ::wasm_bindgen::JsGeneric>(pair: &Pair<JsString, A>);",
+            // The erased `Signals[K]` names `Progress<Signal>` by absolute paths.
+            "pub fn on(this: &Emitter, kind: &str, listener: &Function<fn(Signal) -> JsValue>);",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+        let code = bound_mono(src);
+        for stated in [
+            "pub fn inside(g: &G) -> Result<G, JsValue>;",
+            "pub fn outside(g: &ns::G<D>) -> Result<ns::G<D>, JsValue>;",
+            "pub fn named(g: &ns::G) -> Result<ns::G, JsValue>;",
+            "pub fn passed<A>(pair: &Pair<String, A>) -> Result<(), JsValue>;",
+            "listener: &Function<fn(Signal) -> JsValue>,",
+        ] {
+            assert!(code.contains(stated), "{stated}\n{code}");
+        }
+    }
+
+    #[test]
     fn a_primitive_default_is_native_per_monomorphization() {
         let src = r#"
             declare class Named<T = string> { value: T }
