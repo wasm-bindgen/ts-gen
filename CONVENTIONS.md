@@ -288,12 +288,10 @@ setter keeps its `null` arm in either mode, as below.
   `new_with_null_and_length(length)`), and two under `--strict-nullable`
   (`new_with_body_null`, `new_with_body_null_and_length(length)`,
   `new_with_length_null(body)`).
-* **Properties keep TypeScript's distinction** between `x?: T` and a
-  required `x: T | undefined`. The first is set through the builder or
-  setter; the second is a required factory argument taking
-  `Option<&T>`, whose factory calls `set_x(val)` for `Some` and leaves
-  the property unset for `None`. A required `x: null | undefined` takes
-  `Option<&Null>` and calls `set_x_with_null()` for `Some`.
+* **A required `x: T | undefined` is written as `x?: T` is**: through
+  the builder or setter. Leaving the property unset is one of its
+  values, so it is not a factory argument. A required
+  `x: null | undefined` has the builder's `x_with_null()` alone.
 * A discriminated-union branch whose property is required in one
   branch and optional in another has a merged setter of the optional
   shape; the branch factory keeps the branch's own type (a `null` branch
@@ -740,7 +738,7 @@ function read(key: string): ArrayBuffer | ArrayBufferView | undefined;
 
 ```rs
 pub fn read(key: &str) -> Option<Vec<u8>>;
-pub fn read_js_buffer(key: &str) -> Option<ReadReturnKind>;
+pub fn read_js_buffer(key: &str) -> Option<Buffer>;
 ```
 
 This is a function's, method's or getter's own result, under `Option`,
@@ -1233,22 +1231,16 @@ let init = ResponseInit::default();  // the same
 
 If every property is required (no optionals), the builder would carry
 only `build()` and is suppressed — only `new(reqs)` is emitted, with
-construction inlined. The exception is a dictionary with [literal
-factories](#literal-type-discriminator-collapse): each `new_<literal>`
-keeps its `builder_<literal>`, whose builder sets the fields the literals
-come from, so a value chosen at runtime can replace the inlined one.
+construction inlined. A required field typed as a union of literals is
+one such argument, of [the enum its getter reads](#literal-union-setters):
 
 ```rust
 impl TransitionOptions {
-    /// Construct with `direction: "next"`.
-    pub fn new_next() -> TransitionOptions { Self::builder_next().build() }
-    /// Start a builder with `direction: "next"`.
-    pub fn builder_next() -> TransitionOptionsBuilder { /* … */ }
-    // `new_previous` / `builder_previous` likewise
-}
-impl TransitionOptionsBuilder {
-    pub fn direction(self, val: TransitionOptionsDirection) -> Self { /* … */ }
-    pub fn build(self) -> TransitionOptions { /* … */ }
+    pub fn new(direction: NextOrPrevious) -> TransitionOptions {
+        let inner: TransitionOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_direction(direction);
+        inner
+    }
 }
 ```
 
@@ -1303,11 +1295,11 @@ exactly what it does. Headings use `##` (h2) and bullets use ` - ` to
 separate the field name from its description, matching the format
 used elsewhere when JSDoc is rendered to Rust:
 
-* A summary sentence naming each literal baked into the function name
-  (these don't appear as parameters): ``Construct with `direction:
-  "next"`.``, and ``Start a builder with …`` on a `builder*` variant.
+* A summary sentence naming each literal the factory fills in itself
+  (these don't appear as parameters): ``Construct with `disposition:
+  "inline"`.``, and ``Start a builder with …`` on a `builder*` variant.
 * `## Inlined fields` — bullets `` `field_name: literal_value` `` with
-  the field's JSDoc, when one of the baked-in literals' fields has any.
+  the field's JSDoc, when one of those literals' fields has any.
 * The caller-supplied fields with JSDoc, as bullets `` `field_name` ``
   in signature order, under `## Arguments` when a section precedes them.
 
@@ -1330,11 +1322,36 @@ pub fn new_inline(content: &str, filename: &str, type_: &str) -> EmailAttachment
 
 ### Literal-type discriminator collapse
 
-When a required property's union has string/number/boolean *literal*
-members (e.g. `disposition: "inline" | "attachment"`), the literal
-becomes part of the function name and the parameter is dropped. The
-user picks the variant by calling the right constructor, no string
-typo'ing required:
+A required property whose type is one string, number or boolean
+*literal* (`kind: "user"`) offers no choice: each factory fills it with
+that constant, and it is not a parameter.
+
+```ts
+interface User { kind: "user"; name: string; age?: number }
+```
+
+emits:
+
+```rust
+impl User {
+    pub fn new(name: &str) -> User { Self::builder(name).build() }
+    pub fn builder(name: &str) -> UserBuilder {
+        let inner: User = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind("user");
+        inner.set_name(name);
+        UserBuilder { inner }
+    }
+}
+```
+
+A dictionary whose required fields are all single literals
+(`certPresented: "0"`) therefore gets a plain `new()`, and
+`impl Default` with it.
+
+The branches of a discriminated union each pin one literal, and across
+branches the field is the choice, so the literal names each branch's
+factory. The user picks the variant by calling the right constructor,
+no string typo'ing required:
 
 ```ts
 type EmailAttachment =
@@ -1351,37 +1368,61 @@ EmailAttachment::new_attachment(content: &str, filename: &str, type_: &str)
 EmailAttachment::new_attachment_with_array_buffer(content: &ArrayBuffer, filename: &str, type_: &str)
 ```
 
-A required field whose type is a *single* literal (`certPresented:
-"0"`) offers no choice: the literal is baked into every factory, but
-the field does not contribute to the name — only fields with several
-options do. A dictionary whose required fields are all single literals
-therefore gets a plain `new()`. The branches of a discriminated union
-each pin one literal, but across branches the field is the choice, so
-it still names each branch's factory (`new_inline` / `new_attachment`
-above). The choice is the field's declared option count: when a
-dictionary's factory cartesian goes over 64 combinations and each
-field is cut to its first option, a literal-union field still names
-the one remaining factory (`new_inline`, never a bare `new` that
-silently picks `"inline"`).
-
-A number literal is baked in as a float literal matching the `f64`
-setter, and names its factory with `.` and a leading `-` spelled out
-(`scale: -1 | 0.5` → `new_neg_1()` setting `-1.0`, `new_0_5()` setting
-`0.5`).
-
-A literal that the field's [setter takes through its
-enum](#literal-union-setters) is passed as that enum's variant instead
-(`mode: true | "x" | "y"` → `new_x()` calling
-`set_mode(ModeKind::X)`).
-
-Mixed unions like `disposition: "inline" | string` produce one variant
-per literal *plus* a generic catch-all that takes the field as a
-parameter:
+A constant is written through the property's public setter where that
+takes the constant's primitive: `inner.set_kind("user")`,
+`inner.set_done(false)`, and a number as a float literal matching the
+`f64` setter, `inner.set_code(200.0)`. Where the property has no such
+setter, because its setter takes an enum (`disposition` above reads and
+writes `InlineOrAttachment`) or it is `readonly`, the constant goes
+through a private `__set_<field>_<str|f64|bool|null>` setter, declared
+in a private `extern "C"` block after the `impl`:
 
 ```rust
-EmailAttachment::new_inline(content, filename, type_)        // disposition baked in
-EmailAttachment::new(disposition: &str, content, filename, type_)  // catch-all
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "disposition")]
+    fn __set_disposition_str(this: &EmailAttachment, val: &str);
+}
+// in new_inline:
+inner.__set_disposition_str("inline");
 ```
+
+A number names its branch's factory by its digits, with a leading `-`
+spelled out: `code: 200 | -1` across two branches is `new_200` and
+`new_neg1`, setting `200.0` and `-1.0`.
+
+A required property typed as a *union* of literals (`direction: "next"
+| "previous"`) is a value the caller chooses: it is one parameter, of
+[the enum its getter reads](#literal-union-setters)
+(`TransitionOptions::new(direction: NextOrPrevious)`), and no factory is
+named for a literal of it. It is one parameter however the other fields
+expand: when a dictionary's factory cartesian goes over 64 combinations
+and each union-typed field is cut to its first option, the literal
+union still takes every literal.
+
+A union with a `string` member beside its literals (`disposition:
+"inline" | string`) takes what its setter does, the `&str` that already
+covers the literals, or `impl JsStringLike` under per-monomorphization:
+
+```rust
+EmailAttachment::new(disposition: &str, content, filename, type_)
+```
+
+Number literals beside a string literal share the `f64` overload of
+their setter, so `digits: "auto" | 0 | 1 | 2` has
+`new(digits: AutoOrF64)` and `new_with_f64(digits: f64)`, and
+`new_auto()` beside them: a factory that fills a literal where `new` is
+taken is named for the literals it fills. A `readonly count: 1 | 2 |
+"auto"` beside `width: number | "auto"` has `new(count: f64, width:
+F64OrAuto)` and `new_with_f64(count: f64, width: f64)`, and
+`new_auto(width: F64OrAuto)` and `new_auto_with_f64(width: f64)`, which
+write `"auto"` through the private `__set_count_str`.
+
+A dictionary whose constructors the IR leaves open
+([IR lowering warnings](#ir-lowering-warnings)) has `new()` alone, and
+each required field is a method of its builder: `mode: true | "x" |
+"y"`, whose setter writes less than its getter reads, is the builder's
+`mode(BoolOrXOrY)` and `mode_with_bool(bool)`.
 
 ### Per-branch required fields in discriminated unions
 
@@ -1415,21 +1456,52 @@ through `builder_attachment(...).content_id(x).build()` aren't
 prevented from setting it. The branch invariant is enforced at the
 `new_<discriminator>` boundary, not inside the builder.
 
-### Has any `readonly` property → `new()` only, no builder
+A branch's factory passes `null` only where that branch's own field
+admits it. With `{ kind: "file"; path: string } | { kind: "none";
+path?: null }` the merged `path` has a `set_path_with_null` overload,
+and the factories are `new_file(path: &str)` and `new_none()`: there is
+no `new_file_with_null`.
 
-A dictionary that exposes a `readonly` property can't be fully
-constructed from the JS side via plain setter calls (the runtime would
-reject the write). To avoid silently producing invalid objects, ts-gen
-falls back to emitting only `new()`:
+### A `readonly` property is a factory argument
+
+A `readonly` property has no public setter, but the object a factory
+makes is a new one, which the factory fills. A required `readonly`
+field is therefore a `new` / `builder` argument like any other required
+field, written through a private setter declared in a private
+`extern "C"` block after the `impl`:
+
+```ts
+interface FooWithReadonly { readonly id: string; name: string; note?: string }
+```
 
 ```rust
 impl FooWithReadonly {
-    pub fn new() -> Self { /* unchecked_into of new Object */ }
+    pub fn new(id: &str, name: &str) -> FooWithReadonly {
+        Self::builder(id, name).build()
+    }
+    pub fn builder(id: &str, name: &str) -> FooWithReadonlyBuilder {
+        let inner: FooWithReadonly = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
+        inner.set_name(name);
+        FooWithReadonlyBuilder { inner }
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_id(this: &FooWithReadonly, val: &str);
 }
 ```
 
-Callers must construct the underlying JS object themselves and cast
-into `FooWithReadonly` — there's no Rust-side builder for these.
+A union-typed `readonly` field expands as a writable one does (`new`,
+`new_with_array_buffer`), each over a private setter of its own, and a
+wrapper over a private setter is a private `fn` too: `readonly value:
+-1 | 1 | null` has `new(value: Neg1OrV1)` and `new_with_null()` and no
+public `set_value_with_null`, and the `impl Into<DayLike>` wrapper of a
+`readonly start: DayLike` is private the same way. The
+builder wrapper has the writable optional fields (`note` above): an
+optional `readonly` field has no builder method, and a dictionary with
+no other optional field has no builder.
 
 ### Optional-property union setters
 
@@ -1451,7 +1523,8 @@ emits builder methods `headers`, `headers_with_slice`,
 
 A property's getter returns the
 [synthesised enum](#erased-return-position-unions-become-dynamic-union-enums)
-for a union of literals, so its unsuffixed setter and builder method take
+for a union of literals, so its unsuffixed setter, its builder method
+and a factory's parameter for it take
 that same enum, and the getter's value can be passed straight back. The
 enum stands for the literal members it keeps as their own variants:
 string literals, and every member of a C-style integer enum. The other
@@ -1466,11 +1539,11 @@ interface Options {
 ```
 
 ```rust
-pub fn mode(this: &Options) -> ModeKind;
-pub fn set_mode(this: &Options, val: ModeKind);
+pub fn mode(this: &Options) -> BoolOrXOrY;
+pub fn set_mode(this: &Options, val: BoolOrXOrY);
 pub fn set_mode_with_bool(this: &Options, val: bool);
-pub fn set_inline(this: &Options, val: OptionsInline);
-pub fn set_level(this: &Options, val: OptionsLevel);
+pub fn set_inline(this: &Options, val: XOrY);
+pub fn set_level(this: &Options, val: V0OrV1OrV2);
 ```
 
 * A widened `&str` or `f64` setter would accept values outside the union,
@@ -1480,7 +1553,7 @@ pub fn set_level(this: &Options, val: OptionsLevel);
 * Number and boolean literals in a mixed union widen inside the enum too
   (`F64(f64)`, `Bool(bool)`). However many there are, they share one
   `f64` / `bool` overload: `digits?: "auto" | 0 | 1 | … | 9` gives
-  `set_digits(DigitsKind)` and `set_digits_with_f64(f64)`, where the
+  `set_digits(AutoOrF64)` and `set_digits_with_f64(f64)`, where the
   ten literals as separate alternatives would overflow the fan-out limit
   and leave only a `&JsValue` setter.
 * A named literal enum beside more literals reads as one enum of them
@@ -1554,7 +1627,7 @@ declare class Cursor<T> {
 
 is treated as if the user had written `interface CursorNextReturn<T>
 { done?: boolean; value?: T }` and `next(): CursorNextReturn<T>`. The
-name takes the `Return` segment used by synthesized return enums.
+name takes a `Return` segment after the method's.
 Enclosing type parameters that the literal mentions become the hoisted
 interface's own parameters, instantiated at the reference, so its
 getters and builder bind them. Free functions have no parent name and
@@ -1784,16 +1857,21 @@ suffixing rules described in [Dictionary builders](#dictionary-builders)
 all apply *within each branch* — branches don't influence each
 other's suffix decisions.
 
-The setter each factory calls is the merged shape's, so a discriminant
-the merged setter takes as an enum is passed as that enum's variant,
-though each branch narrows it to one literal:
+Each branch narrows its discriminant to one literal, which its factory
+fills as [a constant](#literal-type-discriminator-collapse). The merged
+shape's setter takes the enum of every branch's literal, so the constant
+goes through a private setter of its primitive, and a boolean
+discriminant, whose merged setter takes `bool`, through the public one:
 
 ```rust
-pub fn set_disposition(this: &EmailAttachment, val: EmailAttachmentDisposition);
+pub fn set_disposition(this: &EmailAttachment, val: InlineOrAttachment);
+fn __set_disposition_str(this: &EmailAttachment, val: &str);
 // in new_inline:
-inner.set_disposition(EmailAttachmentDisposition::Inline);
+inner.__set_disposition_str("inline");
 // in Status::new_200:
-inner.set_code(StatusCode::N200);
+inner.__set_code_f64(200.0);
+// in ReadableStreamReadResult::new_false:
+inner.set_done(false);
 ```
 
 Likewise a field a branch narrows to one member of the merged union
@@ -1815,23 +1893,18 @@ no special branch enforcement.
 
 ### `builder_<branch>` suppression
 
-A `builder_<branch>` is only emitted when **at least one merged-optional
-field isn't already required by that branch**. If a branch's required
-set covers every merged-optional field, going through the wrapper
-would have nothing to chain — so the `new_<branch>` body is inlined
-directly:
+A `builder_<branch>` goes with each `new_<branch>` when the wrapper has
+a method to chain: a writable field that **not every branch fills**.
+Every branch then has one, the branch that fills the field included,
+and each `new_<branch>` goes through it:
 
 ```rust
-// inline branch covers `contentId` (the only merged-optional), so no builder_inline:
+// `contentId` is the wrapper's one method; the inline branch fills it and still has builder_inline:
 EmailAttachment::new_inline(content_id, filename, type_, content) {
-    let inner: Self = JsCast::unchecked_into(js_sys::Object::new());
-    inner.set_disposition("inline");
-    inner.set_content_id(content_id);
-    // …
-    inner
+    Self::builder_inline(content_id, filename, type_, content).build()
 }
 
-// attachment branch leaves `contentId` to the wrapper, so builder_attachment exists:
+// attachment branch leaves `contentId` to the wrapper:
 EmailAttachment::new_attachment(filename, type_, content) {
     Self::builder_attachment(filename, type_, content).build()
 }
@@ -2485,7 +2558,7 @@ companions), each named for its two arm types, and
   `loose(x: impl Into<LooseStr>)`. The alias itself still lowers as
   before. A result of the instance reads that enum too, where it can
   tell the arms apart as below, whichever is declared first; one that
-  can't takes an enum named for its own use. An instance with an arm its
+  can't takes an enum named by its arms. An instance with an arm its
   callable's scope can't name (another module's unexported type) binds
   `&JsValue`.
 * **Shared or argument-only.** The enum is the alias's read type too
@@ -2498,6 +2571,19 @@ companions), each named for its two arm types, and
   (`TypeError | RangeError` reads as `Error`), is an argument enum only,
   and its reads resolve it to its members as before. An alias that is
   only ever read still uses its enum; there is no separate read enum.
+* **Any other alias names the enum its union reads as.** A top-level
+  alias without type parameters whose union is no argument enum (an
+  array or literal arm) still gives its name to the
+  [enum a read of that union takes](#erased-return-position-unions-become-dynamic-union-enums),
+  whichever use reads it first: with `type IDBValidKey = number | string
+  | Date | any[]`, `get key(): IDBValidKey` reads `pub enum IDBValidKey {
+  F64(f64), String(String), Date(Date), VecOfJsValue(Vec<JsValue>) }`,
+  and `type L = "p" | 1` is `enum L { P = "p", F64(f64) }`. The first
+  such alias in declaration order names the enum, a later alias of the
+  same union is a Rust alias of it (`pub type B = A;`), and the union
+  written in place reads as it too. The enum keeps the alias's name per
+  monomorphization, with no trait, and a parameter typed by the alias
+  still expands per arm.
 * **Variants and conversions.** Variants and payloads are a
   [dynamic union](#variant-kinds-and-naming)'s: a string arm is
   `String(String)`, `number` and `boolean` are `F64(f64)` and
@@ -2533,8 +2619,10 @@ companions), each named for its two arm types, and
   container (`Array<PlainDateLike>`) keeps its lowering.
 * **Anonymous unions of aliases.** `relativeTo?: ZonedDateTimeLike |
   PlainDateLike` has no name of its own: its read is the
-  [flattened](#union-aliases-flatten-into-the-read) getter-named
-  `RelativeToKind`, and its setter expands per alias, each alias one
+  [flattened](#union-aliases-flatten-into-the-read)
+  `ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject`, named by the
+  arms it reads as, and its setter
+  expands per alias, each alias one
   arm, `set_relative_to(impl Into<ZonedDateTimeLike>)` and
   `set_relative_to_with_plain_date_like(impl Into<PlainDateLike>)`. The
   read enum can't stand in for them: its two dictionaries share one
@@ -2590,8 +2678,11 @@ extern "C" {
 * A parameter that admits `undefined` but cannot be omitted takes
   `Option<AliasKind>`: the trait asks only `IntoWasmAbi` of its
   implementations, since `f64` has no `OptionIntoWasmAbi`.
-* `<Alias>Kind` claims its name before any read enum is named, so a
-  getter-named enum that would collide is the one prefixed.
+* `<Alias>Kind` claims its name before any enum is named by its arms, so
+  an arm-spelled name that would collide is the one numbered. Two
+  aliases of one name are numbered from the root inwards, whichever is
+  declared first: a root `type Value` is `ValueKind`, and a namespace's
+  `Shadow.Value` is `ValueKind2`.
 
 ### `_with_<type>` suffix vocabulary
 
@@ -2944,7 +3035,7 @@ promise object itself, keeps the inside-generic wrappers:
 | `Promise<string \| null>`       | `Result<Option<String>, E>`   | `Promise<Option<String>>`     | `Promise<JsNullable<JsString>>` |
 | `Promise<number \| undefined>`  | `Result<Option<f64>, E>`      | `Promise<Option<f64>>`        | `Promise<JsOption<Number>>`  |
 | `Promise<Foo[]>`                | `Result<Vec<Foo>, E>`         | `Promise<Vec<Foo>>`           | `Promise<Array<Foo>>`        |
-| `Promise<A \| B>` (erased)      | `Result<<name>Kind, E>`       | `Promise<<name>Kind>`         | `Promise<JsValue>`           |
+| `Promise<A \| B>` (erased)      | `Result<AOrB, E>`             | `Promise<AOrB>`               | `Promise<JsValue>`           |
 | `Promise<Foo>` (named JS type)  | `Result<Foo, E>`              | `Promise<Foo>`                | `Promise<Foo>`               |
 
 The awaited value's own empties use the [read carrier](#reads)
@@ -4020,12 +4111,12 @@ impl KVNamespace {
   pass a string literal of their own, as the IR states them: one
   overload per literal (`@js(args = (_, "json")) get(key)`). One
   overload's literal union is the IR's, taken whole
-  (`CompressionStream::new(format: CompressionStreamFormat)`), a
-  number literal union a C-style one (`enum StepDirection { N0 = 0, N1 = 1 }`),
+  (`CompressionStream::new(format: GzipOrDeflateOrDeflateRaw)`), a
+  number literal union a C-style one (`enum V0OrV1 { N0 = 0, N1 = 1 }`),
   and it stays whole beside another overload's lone literal:
   `exportKey(format: "jwk", …)` beside `exportKey(format: "raw" |
   "pkcs8" | "spki", …)` is `export_key_jwk(key)` and
-  `export_key(format: SubtleCryptoFormat, key)`. A union holding a plain
+  `export_key(format: RawOrPkcs8OrSpki, key)`. A union holding a plain
   `string` arm (`"a" | "b" | string`) keeps the plain `&str` binding,
   since the plain form already covers it.
 * A **lone literal** is the cohort of one. A parameter that can hold
@@ -4097,7 +4188,7 @@ impl KVNamespace {
   constructor keeps its `_typed` twin (`LoneClass::<T>::new_typed()`).
 * Literal unions repeated across overloads (`tag(m: "a" | "b")` beside
   `tag(m: "b" | "c")`) are an enum each, as the IR has a union each: `tag(m:
-  RepeatsM)` and `tag_with_repeats_tag_m(m: RepeatsTagM)`. A merged
+  AOrB)` and `tag_with_b_or_c(m: BOrC)`. A merged
   declaration's copy of an overload is the one overload.
 * Each wrapper is named `<base>_<literal>` in snake case, followed by
   the `_with_` suffix the remaining parameters earn among the plain
@@ -4125,7 +4216,7 @@ impl KVNamespace {
   these public variants.
 * A plain `null` arm beside the enum keeps `_with_null` (see
   [Writes](#writes)): `mode(kind: "x" | "y" | null)` gives `mode(kind:
-  ClashKind)` and `mode_with_null()`.
+  XOrY)` and `mode_with_null()`.
 * A generic receiver (`KVStore<Key>`) gives `impl<Key: JsGeneric>
   KVStore<Key>`; the method's own type parameters stay on the wrapper
   fn. A static's wrappers go where wasm-bindgen puts the static: one
@@ -4144,11 +4235,11 @@ impl KVNamespace {
 
   ```rust
   extern "C" {
-      pub fn pick(this: &Picker, kind: PickerKind, x: &ArrayBuffer);
-      fn __pick_with_null(this: &Picker, kind: PickerKind, x: &JsValue);
+      pub fn pick(this: &Picker, kind: AOrB, x: &ArrayBuffer);
+      fn __pick_with_null(this: &Picker, kind: AOrB, x: &JsValue);
   }
   impl Picker {
-      pub fn pick_with_null(&self, kind: PickerKind) {
+      pub fn pick_with_null(&self, kind: AOrB) {
           self.__pick_with_null(kind, &JsValue::NULL)
       }
   }
@@ -4529,14 +4620,14 @@ emits:
 ```rust
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum EmailAttachmentContentKind {
+pub enum StrOrBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
     ArrayBufferView(Uint8Array),
 }
 
 // inside the extern block:
-pub fn content(this: &EmailAttachment) -> EmailAttachmentContentKind;
+pub fn content(this: &EmailAttachment) -> StrOrBuffer;
 ```
 
 #### Derives
@@ -4552,12 +4643,12 @@ compared, printed and kept. One of only literal variants (`"a" | "b"`,
 ```rust
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OverflowOptionsOverflow {
+pub enum ConstrainOrReject {
     Constrain = "constrain",
     Reject = "reject",
 }
 
-assert_eq!(options.overflow(), Some(OverflowOptionsOverflow::Constrain));
+assert_eq!(options.overflow(), Some(ConstrainOrReject::Constrain));
 ```
 
 #### Shape arms go last
@@ -4581,13 +4672,13 @@ declare function pickAny(): RoundingOptions | Init | Ticket;
 ```rust
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum PickKind {
+pub enum RoundingOptionsOrTicket {
     Ticket(Ticket),
     RoundingOptions(RoundingOptions),
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum PickAnyKind {
+pub enum TicketOrObject {
     Ticket(Ticket),
     Object(Object),
 }
@@ -4599,67 +4690,98 @@ The IR names no union ([IR.md §8](IR.md#unions)): it writes one by its
 arms where it's used, and a union alias where a use names the alias. The
 enum's name is Rust's.
 
-A union of literals alone (`"a" | "b"`, `0 | 1 | 2`, `"a" | string`) is
-named for where it's used, as an
-[anonymous interface](#anonymous-interface-synthesis) is: its owner,
-then the property or parameter.
+An enum is named by the first top-level `type` alias without type
+parameters whose target is its union, in declaration order, whichever
+use reads it first, and by its arms where no alias is of it.
 
-| Use                                      | Enum                       |
-| ---------------------------------------- | -------------------------- |
-| `EmailAttachment.disposition`            | `EmailAttachmentDisposition` |
-| `new CompressionStream(format)`          | `CompressionStreamFormat`  |
-| `Canvas.draw(mode)`                      | `CanvasMode`               |
-| `Canvas.clear(mode)`, of other literals  | `CanvasClearMode`          |
-| `Canvas.draw()`'s result                 | `CanvasDrawReturn`         |
-| `align(where)`, a function               | `AlignWhere`               |
-| `paint()`'s result                       | `PaintReturn`              |
-| `theme`, a variable                      | `Theme`                    |
+```ts
+type IDBValidKey = number | string | Date | any[];
+type L = "p" | 1;
+type KeepAlive = 0 | 1;
+interface Cursor {
+  readonly key: IDBValidKey;
+  readonly primary: number | string | Date | any[];
+  readonly l: L;
+  readonly keepAlive: KeepAlive;
+}
+```
 
-* The member comes between the owner and a parameter only where the
-  shorter name is taken, and a result takes `Return` after its callable.
-  A name still taken is numbered (`CanvasClearMode2`).
-* Uses that ask for one name share the enum when their literals are the
-  same: a property's getter and setter, an overload's expansions, a
-  parameter and a property of one name under one owner. Any other use
-  has its own, so `DecompressionStream`'s `format` is
-  `DecompressionStreamFormat`, though its literals are
-  `CompressionStreamFormat`'s. An enum shared under its first use's name
-  would read as that use's everywhere else, and one named by its literals
-  (`GzipOrDeflateOrDeflateRaw`) says nothing of where a value goes.
-* A TS alias keeps its name where a use names it: with
-  `type Format = "gzip" | "deflate"`, `format: Format` is `Format`. A
-  union of those two written in place is its own use's, as it is in the
-  IR (IR.md §3).
-* A literal type argument isn't a use of this kind. It's spelled by its
-  literals (`RoundingOptions<"year" | "month">` → `YearOrMonth`), as the
-  instantiation it names is (`PluralYearOrMonth`), and a union of named
-  literal enums by its members (`DateUnit | TimeUnit` →
-  `DateUnitOrTimeUnit`).
-* Each use is its own: two properties of one interface
-  holding the same literals are two enums (`Reasoning.summary` is
-  `ReasoningSummary` beside `ReasoningGenerateSummary`), as are a
-  parameter and its callable's result (`swap(mode)` takes
-  `ReasoningMode` and returns `ReasoningSwapReturn`).
+```rust
+pub fn key(this: &Cursor) -> IDBValidKey;
+pub fn primary(this: &Cursor) -> IDBValidKey;
+pub fn l(this: &Cursor) -> L;
+pub fn keep_alive(this: &Cursor) -> KeepAlive;
 
-A union with a member that isn't a literal is `<Anchor>Kind` (`Kind`
-being the Rust idiom for a discriminated enum), where the anchor is the
-JS name of the property or callable: `content` → `ContentKind`,
-`fetch()` → `FetchKind`. An owner already ending in the anchor, or an
-anchor of `kind` itself, isn't repeated (`KVNamespace.kind` →
-`KVNamespaceKind`). One that two or more anchors share is spelled by its
-arms instead (`FileOrStr`), up to 32 characters.
+pub enum IDBValidKey { F64(f64), String(String), Date(Date), VecOfJsValue(Vec<JsValue>) }
+pub enum L { P = "p", F64(f64) }
+#[repr(u32)]
+pub enum KeepAlive { N0 = 0u32, N1 = 1u32 }
+```
 
-Its collisions resolve in three steps, most-simple to most-qualified:
+* The union written in place with an alias's arms takes the alias's
+  enum (`primary` above): with `type Format = "gzip" | "deflate"`,
+  `format: Format` and a `"gzip" | "deflate"` written in place are both
+  `Format`.
+* A later alias of the same union is a Rust alias of the first's enum:
+  a second `type Key = number | string | Date | any[]` is
+  `pub type Key = IDBValidKey;`.
+* An alias of integer literals alone is its own enum, as an alias of
+  string literals is, its variants named for the values (`N0`, `N1`,
+  `Neg1`) under the `#[repr(u32)]` / `#[repr(i32)]` their range asks.
+  Each such alias is an enum of its own, two of the same literals
+  included.
+* Under per-monomorphization an alias that is an
+  [argument enum](#named-union-aliases) (`type Body = string | Blob`)
+  keeps its trait under the alias's name and its enum as `<Alias>Kind`.
 
-1. Bare anchor (`ContentKind`).
-2. Owner-prefixed (`EmailAttachmentContentKind`) — when a different
-   union already claimed the bare anchor.
-3. Numeric suffix (`ContentKind2`) — for a use with no owner, or when
-   the owner-prefixed name is taken too.
+A union no alias names is named by its arms, in the order written,
+joined with `Or`. The spelling is the IR's shared naming helper's, the
+one the Kotlin and Zena generators name the same union by:
 
-First-seen wins on the bare anchor.
+| Union                                      | Enum                 |
+| ------------------------------------------ | -------------------- |
+| `string \| Blob`                           | `StrOrBlob`          |
+| `string \| ArrayBuffer \| ArrayBufferView` | `StrOrBuffer`        |
+| `string \| any[]`                          | `StrOrAnyArray`      |
+| `Blob[] \| string`                         | `BlobArrayOrStr`     |
+| `Code \| "T1"`, `Code` an enum             | `CodeOrT1`           |
+| `"inline" \| "attachment"`                 | `InlineOrAttachment` |
+| `0 \| 1 \| 2`                              | `V0OrV1OrV2`         |
+| `-1 \| 0 \| 1`                             | `Neg1OrV0OrV1`       |
+| `"fast" \| "slow" \| string`               | `FastOrSlow`         |
+| `"minute" \| string`                       | `MinuteOrStr`        |
+| `"auto" \| 1`, `"auto" \| number`          | `AutoOrF64`          |
+| `true \| "x" \| "y"`                       | `BoolOrXOrY`         |
 
-Its identity is the **ordered member list**, so two erasing unions with
+* String literals beside `string` are named by the literals alone when
+  there are two or more, and with `Str` when there is one.
+* A number or boolean literal beside another kind of arm is named by
+  its primitive. Integer literals alone are named by their values.
+* A union whose shapes share the one `Object` arm
+  ([shape arms go last](#shape-arms-go-last)) is named by the arms it
+  reads as: `RoundingOptions | Init | Ticket` is `TicketOrObject`, and
+  `Alpha | string | Beta` and `Beta | Gamma | string`, over three
+  shapes, are the one `StrOrObject`.
+* A name already taken gets a digit suffix: `"code" | "T1"` beside
+  `Code | "T1"` is `CodeOrT12`. Unions whose arms name different
+  declarations are different enums, so `Foo | Bar` inside a namespace
+  declaring its own `Foo` is `FooOrBar2 { Foo(shadow::Foo), Bar(Bar) }`
+  beside the root's `FooOrBar`.
+* The name says nothing of where the union is used, and every use of
+  the same arms takes the one enum: two properties and a parameter of
+  `"auto" | "concise"` are all `AutoOrConcise`, and
+  `DecompressionStream`'s `format` takes `CompressionStream`'s
+  `GzipOrDeflateOrDeflateRaw`.
+* A literal type argument is named the same way
+  (`RoundingOptions<"year" | "month">` → `YearOrMonth`), and so is the
+  instantiation it names (`YearOrMonthOrYearsOrMonths`). An alias in
+  the argument counts as the literals it names (`B<M | "e">` with
+  `type M = "a" | "b"` → `B<AOrBOrE>`), and an argument whose literals
+  are exactly an alias's is that alias's enum (`"year" | "month"`
+  beside `type DateUnit = "year" | "month"` → `DateUnit`). Without
+  per-monomorphization such an argument is `JsString`.
+
+An enum's identity is the **ordered member list**, so two unions with
 the same members in the same order share a single synthesised enum
 (and hence a single name). Order matters at runtime — the wasm-bindgen
 dispatch tries variants in source order. The IR's union lists its arms in
@@ -4690,8 +4812,8 @@ by its arms as it does any other
 literal union is written the same way, integers and open sets included
 (`0 | 1 | 2`, `"minute" | Str`). No union takes another's name: an
 anonymous union of the same members, before the utility or after it, in
-a namespace or at the root, is the one type in the IR, and each is its
-own use's in Rust.
+a namespace or at the root, is the one type in the IR, and the one
+enum in Rust, named by its arms (`StrOrF64OrBool`).
 
 A setter takes the union its getter returns. These are written arm by
 arm, as any anonymous union in their place is:
@@ -4743,12 +4865,12 @@ generic containers because wasm-bindgen requires `T: JsGeneric` for
 `Promise<T>` / `Map<K, V>` / etc. and a synthesised enum doesn't
 qualify. The awaited value of an `async fn` is a top-level return and
 does synthesise (`fetchValue(): Promise<32 | "foo">` →
-`Result<FetchValueKind, E>`).
+`Result<F64OrFoo, E>`).
 
 A read admitting an empty synthesises the enum for its other members,
 inside its [read carrier](#reads), for a getter, a callable's result and
 an awaited value alike: `find(): string | ArrayBuffer | null` →
-`Option<FindKind>`.
+`Option<StrOrArrayBuffer>`.
 
 #### Union aliases flatten into the read
 
@@ -4761,6 +4883,12 @@ differently at the use site (a namespace shadowing one of them) stays
 whole, as it does for [writes](#type-aliases-and-export--x-as-y-). A
 read of `x: Mode | Foo` with `type Mode = 0 | 1` is the same read as
 `x: 0 | 1 | Foo`.
+
+An alias declared in a namespace flattens the same way, named inside
+the namespace or through a qualified reference: with `namespace NS {
+type Keyish = number | string | any[] }`, a `Keyish` property inside
+`NS`, an `NS.Keyish` property or result outside it, and the union
+written in place all read `F64OrStrOrAnyArray`.
 
 #### Arms a read can tell apart
 
@@ -4796,13 +4924,13 @@ declare namespace Temporal {
 ```
 
 ```rust
-pub fn relative_to(this: &DurationRelativeToOptions) -> Option<RelativeToKind>;
+pub fn relative_to(this: &DurationRelativeToOptions) -> Option<ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject>;
 // The alias read whole is its own enum.
 pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLike>;
 
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum RelativeToKind {
+pub enum ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject {
     ZonedDateTime(temporal::ZonedDateTime),
     String(String),
     PlainDate(temporal::PlainDate),
@@ -4819,15 +4947,18 @@ A synthesised enum can mix two variant forms in the same body:
   integer literal members of a C-style enum. The variant name is
   PascalCased from the literal value (`N1`, `Neg1` for numbers); the
   discriminant is the literal itself, which wasm-bindgen routes as
-  the literal value at the FFI boundary.
+  the literal value at the FFI boundary. An alias of literals names
+  its variants as a union written in place does: two literals of one
+  PascalCased name are numbered (`"a b"` and `"A_B"` are `AB` and
+  `AB2`), and the empty string is `Empty`.
   ```rs
-  pub enum MessageRole {
+  pub enum UserOrAssistantOrSystem {
       User = "user",
       Assistant = "assistant",
       System = "system",
   }
 
-  pub enum StepDirection {
+  pub enum Neg1OrV0OrV1 {
       Neg1 = -1,
       N0 = 0,
       N1 = 1,
@@ -5635,7 +5766,26 @@ pub enum Color {
 ```
 
 Numeric enums lower similarly with explicit discriminant values and a
-`#[repr(u32)]` / `#[repr(i32)]` chosen from the value range.
+`#[repr(u32)]` / `#[repr(i32)]` chosen from the value range. A type
+alias over integer literals alone is such an enum too, its variants
+named for the values:
+
+```ts
+type KeepAlive = 0 | 1;
+type Step = -1 | 0 | 1;
+```
+
+```rust
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum KeepAlive {
+    N0 = 0u32,
+    N1 = 1u32,
+}
+#[repr(i32)]
+pub enum Step { Neg1 = -1i32, N0 = 0i32, N1 = 1i32 }
+```
 
 ### Member aliases and constant initialisers
 
@@ -5817,10 +5967,10 @@ interface Named extends Omit<Options, "size"> { label?: string }
 emits:
 
 ```rust
-pub fn round_to(unit: ExcludeUnitHour);
+pub fn round_to(unit: MinuteOrSecond);
 pub fn configure(partial: &PartialOptions, picked: &PickOptionsName);
 
-pub enum ExcludeUnitHour { Minute = "minute", Second = "second" }
+pub enum MinuteOrSecond { Minute = "minute", Second = "second" }
 pub enum OptionKey { Name = "name", Size = "size", Fixed = "fixed" }
 
 // All-optional dictionaries with builders:
@@ -5831,15 +5981,18 @@ pub type Sized_;           // size? (`Sized` is in the prelude)
 // `Named` has `label`, `name` and `fixed` as its own members and no parent.
 ```
 
-* **A result named by a reference takes the reference's spelling.** A
-  string-literal result named at a use site by a reference, `keyof` or
-  indexed access becomes a string enum of that spelling, PascalCased with
-  its arguments: `Exclude<Unit, "hour">` is `ExcludeUnitHour`,
-  `Plural<"day" | TimeUnit>` is `PluralDayOrTimeUnit`, `keyof Extended` is
-  `KeyOfExtended`. An object result becomes a dictionary interface the same
-  way (`PartialOptions`). An inline union that evaluates to literals stays
-  inline, so a `"auto" | Plural<U>` field still gets its own
-  [`<Field>Kind`](#erased-return-position-unions-become-dynamic-union-enums).
+* **An object result named by a reference takes the reference's
+  spelling.** An object result named at a use site by a reference becomes
+  a dictionary interface of that spelling, PascalCased with its
+  arguments: `Partial<Options>` is `PartialOptions`. A literal result is
+  a union like any other,
+  [named](#erased-return-position-unions-become-dynamic-union-enums) by
+  an alias of it or by its literals: `Exclude<Unit, "hour">` is
+  `MinuteOrSecond`, `keyof Extended` is `ExtraOrNameOrSizeOrFixed`, and
+  `Extract<Unit | "day", Unit>`, every literal of `Unit`, is `Unit`. An
+  inline union that evaluates to literals is named the same way, so a
+  `"auto" | Plural<U>` field is
+  `AutoOrHourOrMinuteOrSecondOrHoursOrMinutesOrSeconds`.
   An object utility names its dictionary wherever it is written, not only
   where it is the whole type: `Partial<Options>[]`,
   `Promise<Partial<Options>>` and `() => Partial<Options>` hold the
@@ -5849,7 +6002,7 @@ pub type Sized_;           // size? (`Sized` is in the prelude)
   `Opt<Options>` is an array of `PartialOptions` too.
 * **A spelling names by its words.** The characters an identifier can't
   hold separate the words of a literal, so `NonNullable<"text/plain" |
-  "a.b" | null>` is `NonNullableTextPlainOrABOrNull`. A literal without a
+  "a.b" | null>` is `TextPlainOrAB`. A literal without a
   word is its symbols spelled out (`"*"` is `Star`), or `Empty`. An
   argument with no spelling of its own, an inline object, function or
   tuple type, is the words of its text: `Promise<{ value: string; ms?:
@@ -5857,16 +6010,15 @@ pub type Sized_;           // size? (`Sized` is in the prelude)
   an identifier however the reference is spelled, so inside a namespace or
   a `declare module` it names the declaration beside it. Two results whose
   spellings have the same words are numbered: `Exclude<"b.c" | "d" | "e",
-  "e">` is `ExcludeBCOrDOrEE` and `Exclude<"b-c" | "d" | "e", "e">` is
-  `ExcludeBCOrDOrEE2`.
+  "e">` is `BCOrD` and `Exclude<"b-c" | "d" | "e", "e">` is
+  `BCOrD2`.
 * **An argument filling the alias's role replaces it.** A one-argument
   alias name is read as its first PascalCase word, the head, then the
   role its argument plays. When the role's last word is also a word of
   the argument's spelling, the argument names the role, and the result is
   the head followed by the argument: `PartialTemporalLike<ZonedDateTimeLikeObject>`
   is `PartialZonedDateTimeLikeObject` (role `TemporalLike`, argument
-  `…LikeObject`), and `PluralizeUnit<"day" | TimeUnit>` is
-  `PluralizeDayOrTimeUnit` (role `Unit`). Otherwise, or with a one-word
+  `…LikeObject`). Otherwise, or with a one-word
   alias name (`Plural`) or several arguments, the name is the alias
   followed by its arguments, as is a short name some declaration or
   another instantiation already has. An instantiation keeps its name at
