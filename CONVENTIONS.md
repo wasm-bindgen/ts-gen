@@ -291,7 +291,9 @@ setter keeps its `null` arm in either mode, as below.
 * **A required `x: T | undefined` is written as `x?: T` is**: through
   the builder or setter. Leaving the property unset is one of its
   values, so it is not a factory argument. A required
-  `x: null | undefined` has the builder's `x_with_null()` alone.
+  `x: null | undefined` has `null` as the one value to write, which the
+  IR's constructor fills (`x = null`): each factory writes it, and the
+  builder has no method for it.
 * A discriminated-union branch whose property is required in one
   branch and optional in another has a merged setter of the optional
   shape; the branch factory keeps the branch's own type (a `null` branch
@@ -1431,11 +1433,16 @@ F64OrAuto)` and `new_with_f64(count: f64, width: f64)`, and
 `new_auto(width: F64OrAuto)` and `new_auto_with_f64(width: f64)`, which
 write `"auto"` through the private `__set_count_str`.
 
+A boolean literal beside string literals is told the same way: `mode:
+true | "x" | "y"`, whose setter writes less than its getter reads, has
+`new(mode: BoolOrXOrY)` and `new_with_bool(mode: bool)`, and
+`new_true()` beside them. So is a literal beside an enum that already
+holds it: `code: Code | "a"` has `new(code: Code)` and
+`new_with_str(code: &str)`, and `new_a()`.
+
 A dictionary whose constructors the IR leaves open
 ([IR lowering warnings](#ir-lowering-warnings)) has `new()` alone, and
-each required field is a method of its builder: `mode: true | "x" |
-"y"`, whose setter writes less than its getter reads, is the builder's
-`mode(BoolOrXOrY)` and `mode_with_bool(bool)`.
+each required field is a method of its builder.
 
 ### Per-branch required fields in discriminated unions
 
@@ -5159,9 +5166,10 @@ declaration the use site neither sees nor imports is not found, even
 when nothing else has its name and another file or module declares it:
 a module file's or `declare module` block's unexported declarations, or
 a module's exports from a script. TypeScript reports "Cannot find name";
-ts-gen reports an error and binds the name like any other unknown one,
-through the external map or a `use JsValue as Name;` alias, so the output
-still compiles:
+ts-gen declares the name as a class of no members and warns of it, and
+binds it like any other name nothing declares, through the external map
+or as an [opaque type of its own](#external-type-mapping-and-web-platform-defaults),
+so the output still compiles:
 
 ```ts
 // a.d.ts, a module file with --lib-name
@@ -5173,11 +5181,11 @@ export declare function useShared(s: Shared): void;
 ```
 
 ```text
-error: Unresolved type `Shared`. Use --external to map this type.
+`Shared` is declared nowhere in the input, so it is an empty class
 ```
 
 ```rust
-use JsValue as Shared;
+pub type Shared;
 pub fn use_shared(s: &Shared);
 ```
 
@@ -6238,10 +6246,35 @@ The resolution order at each use site is:
 
    The `js_sys` defaults survive `--no-web-sys`, as they need nothing
    beyond js-sys.
-4. **Fallback**: emit a `#[allow(dead_code)] use JsValue as Foo;`
-   alias plus an error diagnostic so the output still compiles while
-   surfacing the missing mapping. A qualified name erases to `JsValue`
-   in place.
+4. **Fallback**: a lib name none of these maps (`ArrayIterator`) is a
+   `#[allow(dead_code)] use JsValue as Foo;` alias plus an error
+   diagnostic, so the output still compiles while surfacing the missing
+   mapping. A qualified name erases to `JsValue` in place.
+
+A name nothing declares, in the input or the lib, is in the IR a class
+of no members at the root, as `declare class Empty {}` is, and nothing
+there tells the two apart. So a memberless class or interface at the
+root is told by its name alone: it is the lib type of that name where a
+step above knows the name, whatever the input says of it, and any other
+is a declaration, emitted as an opaque type wherever it stands among the
+rest:
+
+```ts
+declare function make(): Empty;
+declare class Empty {}
+declare function useSecret(s: Secret): void;
+declare class Response {}
+declare function load(): Response;
+```
+
+```rust
+use ::web_sys::Response;
+pub type Empty;
+pub type Secret;
+pub fn make() -> Empty;
+pub fn use_secret(s: &Secret);
+pub fn load() -> Response;
+```
 
 User mappings always override the defaults. The `js_sys` short-circuit
 is unaffected by `--no-web-sys` — those names are part of the
