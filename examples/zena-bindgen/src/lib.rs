@@ -298,7 +298,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -432,6 +432,7 @@ const RUNTIME: &[&str] = &[
     "__tw_await_null",
     "__tw_await_null_ref",
     "__tw_await_with",
+    "__tw_err_fail",
     "__tw_promise",
     "__tw_promise_null",
     "__tw_promise_with",
@@ -3762,12 +3763,51 @@ impl<'a> Gen<'a> {
         let as_itself = match &value.kind {
             Kind::Array { .. } | Kind::Vec { .. } => false,
             Kind::Unit | Kind::NullScalar(..) | Kind::Str { .. } | Kind::Host { .. } => true,
-            _ => self.direct(value),
+            _ => self.direct(value) || payload_enum(value).is_some(),
         };
         if !as_itself {
             return skip(format!("a future of `{}`, which is converted", value.ty));
         }
         self.nullable_surface(value)
+    }
+
+    /// The Zena future of a payload enum over a JS future: `get` at the
+    /// enum's spelling gives its arm and slots, which its decoder reads.
+    fn enum_await(&mut self, value: &Repr, layout: &EnumLayout, error: &EnumLayout) -> R<String> {
+        let Origin::Err = error.origin else {
+            return skip(format!(
+                "a future of `{}`, which is converted, rejecting with `{}`",
+                value.ty, error.path
+            ));
+        };
+        self.uses_async();
+        let name = self.enum_name(layout)?;
+        let wait = format!("__tw_await_enum_{name}");
+        if self.helper_done.contains(&wait) {
+            return Ok(wait);
+        }
+        let decode = self.enum_decoder(layout)?;
+        let Shape::Payload { slots } = &layout.shape else {
+            unreachable!()
+        };
+        let mut wires = String::new();
+        let mut vals = String::new();
+        for (i, s) in slots.iter().enumerate() {
+            let _ = write!(wires, ", {}", wire_type(s)?);
+            let _ = write!(vals, ", s{i}");
+        }
+        let ty = value.erased.as_deref().unwrap_or(&value.ty);
+        let get = ts_gen_abi::protocol::future_get(ty, ERR);
+        let _ = writeln!(
+            self.helpers,
+            "@external({}, {}, \"tw, throws:err\")\ndeclare function __tw_future_get_enum_{name}(future: externref): inline (i32, i32{wires});\n\n\
+             function __tw_enum_{name}_get(future: externref, completer: Completer<{name}>): boolean {{\n  let (present, arm{vals}) = __tw_future_get_enum_{name}(future);\n  if (present == 0) {{\n    return false;\n  }}\n  completer.complete(({decode}(arm{vals}) as {name}));\n  return true;\n}}\n\n\
+             export function {wait}(future: externref): Future<{name}> {{\n  return __tw_await_with<{name}>(\n      future, (f: externref, c: Completer<{name}>): boolean => __tw_enum_{name}_get(f, c), __tw_err_fail);\n}}\n",
+            zena_string(&get.module),
+            zena_string(&brace_escape(&get.name)),
+        );
+        self.helper_done.insert(wait.clone());
+        Ok(wait)
     }
 
     /// A future's value as the type argument `get<{T}>` and `resolve<{T}>`
@@ -3784,8 +3824,16 @@ impl<'a> Gen<'a> {
         x: &str,
         nullable: bool,
     ) -> R<String> {
-        let t = self.future_arg(value)?;
-        let mut future = self.awaited(error, &t, value.js_null, &format!("{x} as externref"))?;
+        let mut future = match payload_enum(value) {
+            Some(layout) => format!(
+                "{}({x} as externref)",
+                self.enum_await(value, layout, error)?
+            ),
+            None => {
+                let t = self.future_arg(value)?;
+                self.awaited(error, &t, value.js_null, &format!("{x} as externref"))?
+            }
+        };
         if bare_any(value) {
             future = format!("__tw_any_in({future})");
         }
@@ -3798,6 +3846,12 @@ impl<'a> Gen<'a> {
 
     /// The JS future over a Zena future `v`.
     fn future_out(&mut self, value: &Repr, error: &EnumLayout, v: &str) -> R<String> {
+        if payload_enum(value).is_some() {
+            return skip(format!(
+                "a future of `{}`, which is converted, to JS",
+                value.ty
+            ));
+        }
         let t = self.future_arg(value)?;
         let v = if bare_any(value) {
             format!("__tw_any_out({v})")
@@ -5008,6 +5062,22 @@ fn field_name(i: usize, n: usize) -> String {
 }
 
 /// Whether a value is an `Any` with no empty, whose `null` is a value.
+/// The layout of a declared enum or a union with payloads, where it has
+/// no none: a value its encoder and decoder convert.
+fn payload_enum(r: &Repr) -> Option<&EnumLayout> {
+    match &r.kind {
+        Kind::Enum {
+            layout,
+            nullable: false,
+        } if matches!(layout.shape, Shape::Payload { .. })
+            && matches!(layout.origin, Origin::Decl(_) | Origin::Union { .. }) =>
+        {
+            Some(layout)
+        }
+        _ => None,
+    }
+}
+
 fn bare_any(r: &Repr) -> bool {
     matches!(
         r.kind,

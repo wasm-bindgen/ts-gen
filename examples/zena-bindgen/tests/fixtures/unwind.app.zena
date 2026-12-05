@@ -5,6 +5,7 @@ import { Option, Some, None, none, some } from 'zena:core';
 import {
   boom, later, typed, mistyped, mistypedAs, maybe, maybeAs, maybeOf, orNull, orNullAs, orNullOf, anyOf, pick, which,
   ArrayBuffer, KV, bufferAs, anyOrNull, settled, settledOf, settledAs, settledBy, settledByOf,
+  either, F64OrStr, F64OrStrF64, F64OrStrStr,
   ErrException, ErrArm,
   TypeErrException, TypeErrArm,
 } from './unwind.zena';
@@ -254,4 +255,27 @@ export function threeStates(): String {
   let read = `${state(pick(-1.0))}, ${state(pick(0.0))}, ${state(pick(2.0))}`;
   let missing = which(some<String | null>(null));
   return `${read}; ${missing}, ${which(none)}, ${which(some<String | null>("text"))}`;
+}
+
+function arm(value: F64OrStr): String {
+  return match (value) {
+    case F64OrStrF64 as n: if (n.value == 2.0) "the number two" else "another number"
+    case F64OrStrStr as s: `the string ${s.value}`
+  };
+}
+
+// A `future<A | B>` awaits to the arm its value is, and fails on a value
+// that is neither.
+export async function unionValue(): Future<String> {
+  let number = arm(await either(2.0));
+  let text = arm(await either(-1.0));
+  try {
+    await either(0.0);
+    return "returned";
+  } catch (e) {
+    if (e is ErrException && e.arm == ErrArm.TypeError) {
+      return `${number}, ${text}, err's TypeError`;
+    }
+    return "another error";
+  }
 }

@@ -1430,6 +1430,19 @@ fn any_value_awaits() {
     );
 }
 
+/// A `future<A | B>` awaits to the arm its value is, and a value that is
+/// neither fails it.
+#[test]
+fn union_value_awaits() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "unwind", &["unionValue"]),
+        "unionValue: the number two, the string text, err's TypeError\n"
+    );
+}
+
 /// A `T?!` reads and writes its three states: `undefined`, `null` and a
 /// value.
 #[test]

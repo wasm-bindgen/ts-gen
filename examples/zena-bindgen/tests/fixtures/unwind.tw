@@ -16,6 +16,8 @@ maybeOf<T>(n: f64): future<T?>;
 orNull(n: f64): future<f64!>;
 orNullAs(n: f64): future<f64!, TypeErr>;
 orNullOf<T>(n: f64): future<T!>;
+/// Fulfils with a string for a negative `n`, a boolean for 0, and else `n`.
+either(n: f64): future<f64 | str>;
 get KV(): KVNamespace;
 /// `KV`'s `get`, rejecting as a `TypeErr`.
 bufferAs(key: str): future<ArrayBuffer!, TypeErr>;
@@ -74,3 +76,4 @@ export nullSettles(): future<str>;
 export anyValue(): future<str>;
 export anyNull(): future<Any>;
 export threeStates(): str;
+export unionValue(): future<str>;
