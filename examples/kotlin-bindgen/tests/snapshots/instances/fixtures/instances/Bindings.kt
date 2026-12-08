@@ -105,6 +105,40 @@ val Square.sides: Double
         return r0
     }
 
+/**
+ * A discriminated union is one dictionary, tested by each branch.
+ */
+external interface Reply : JsAny
+
+var Reply.ok: Boolean
+    get() {
+        val r0 = fixtures.instances.flat.Reply_get_ok(this)
+        return (r0 != 0)
+    }
+    set(value) {
+        fixtures.instances.flat.Reply_set_ok_bool(this, (if (value) 1 else 0))
+    }
+
+val Reply.value: String?
+    get() {
+        val r0 = fixtures.instances.flat.Reply_get_value(this)
+        return r0?.unsafeCast<JsString>()?.toString()
+    }
+
+fun Reply.setValue(value: String) {
+    fixtures.instances.flat.Reply_set_value_str(this, value.toJsString())
+}
+
+val Reply.error: String?
+    get() {
+        val r0 = fixtures.instances.flat.Reply_get_error(this)
+        return r0?.unsafeCast<JsString>()?.toString()
+    }
+
+fun Reply.setError(value: String) {
+    fixtures.instances.flat.Reply_set_error_str(this, value.toJsString())
+}
+
 fun Ok(): Ok {
     val r0 = fixtures.instances.flat.Ok_new()
     return r0!!.unsafeCast<Ok>()
@@ -135,10 +169,20 @@ fun Square(): Square {
     return r0!!.unsafeCast<Square>()
 }
 
+fun Reply(): Reply {
+    val r0 = fixtures.instances.flat.Reply_new()
+    return r0!!.unsafeCast<Reply>()
+}
+
+fun reply(): Reply {
+    val r2 = try { fixtures.instances.flat.reply() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r2!!.unsafeCast<Reply>()
+}
+
 fun result(): OkOrFail {
-    val r2 = try { fixtures.instances.flat.result() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    val s3 = fixtures.instances.flat.ret_externref()
-    return decodeOkOrFail(r2, s3)!!
+    val r0 = try { fixtures.instances.flat.result() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val s1 = fixtures.instances.flat.ret_externref()
+    return decodeOkOrFail(r0, s1)!!
 }
 
 fun poll(): PollKind {

@@ -91,6 +91,34 @@ external fun Square_new(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Square_get_sides(p0: JsAny?): Double
 
+/** tw:js/global Reply.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_new(): JsAny?
+
+/** tw:js/global Reply#set:ok(bool) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_set_ok_bool(p0: JsAny?, p1: Int)
+
+/** tw:js/global Reply#get:ok() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_get_ok(p0: JsAny?): Int
+
+/** tw:js/global Reply#get:value() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_get_value(p0: JsAny?): JsAny?
+
+/** tw:js/global Reply#set:value(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_set_value_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Reply#get:error() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_get_error(p0: JsAny?): JsAny?
+
+/** tw:js/global Reply#set:error(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_set_error_str(p0: JsAny?, p1: JsAny?)
+
 /** tw:err err */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun err_err(p0: JsAny?): Int
@@ -98,6 +126,10 @@ external fun err_err(p0: JsAny?): Int
 /** tw:ret externref */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
+
+/** tw:js/global reply() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun reply(): JsAny?
 
 /** tw:js/global result() */
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
