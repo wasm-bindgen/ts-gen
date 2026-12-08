@@ -53,6 +53,52 @@ pub fn class(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Head {
     }
 }
 
+/// The class an arm with the test `preds` and no `new` constructs: the
+/// first alternative's, `None` when it names none (IR.md §15).
+pub fn constructs(symbols: &Symbols<'_>, preds: &[InstancePred], cx: &Context<'_>) -> Option<Head> {
+    alts(symbols, preds, cx)?.into_iter().next()?.head
+}
+
+/// Whether every value that passes `a` passes `b`: each alternative of
+/// `a` tests for the class of one of `b`'s, or a subclass of it, and for
+/// every property that one does.
+pub fn implies(symbols: &Symbols<'_>, a: &[Alt], b: &[Alt]) -> bool {
+    a.iter().all(|x| {
+        b.iter().any(|y| {
+            let head = match (&x.head, &y.head) {
+                (_, None) => true,
+                (None, Some(_)) => false,
+                (Some(x), Some(y)) => is_a(symbols, x, y, 0),
+            };
+            head && y.props.iter().all(|p| x.props.contains(p))
+        })
+    })
+}
+
+fn is_a(symbols: &Symbols<'_>, sub: &Head, sup: &Head, depth: usize) -> bool {
+    if sub == sup {
+        return true;
+    }
+    let (Head::Class(loc, lib), Head::Class(..)) = (sub, sup) else {
+        return false;
+    };
+    let cx = Context {
+        lib: *lib,
+        ..Context::default()
+    };
+    let path = loc.absolute();
+    let (Some((_, TypeDecl::Class(c))), Some(inside)) =
+        (symbols.resolve_decl(&path, &cx), symbols.inside(&path, &cx))
+    else {
+        return false;
+    };
+    depth < 32
+        && c.extends.iter().any(|p| {
+            let parent = class(symbols, &p.path, &inside);
+            matches!(parent, Head::Class(..)) && is_a(symbols, &parent, sup, depth + 1)
+        })
+}
+
 /// A test as it's written, for telling two apart.
 pub fn spell(alts: &[Alt]) -> String {
     let alts: Vec<String> = alts

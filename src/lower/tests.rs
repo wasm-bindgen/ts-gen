@@ -1291,8 +1291,8 @@ declare function f(): void;
     assert_eq!(
         enum_arms(&text, "DerivedOrBaseErr"),
         [
-            "@js(instance = Derived, new = Derived) Derived(Str);",
-            "@js(instance = Base, new = Base) Base(Str);"
+            "@js(instance = Derived) Derived(Str);",
+            "@js(instance = Base) Base(Str);"
         ]
     );
 }
@@ -1310,7 +1310,7 @@ interface Wide { a: 1 | 2 | 3; b: "x" | "y"; c: true; }
 interface NotFound extends Error { readonly name: "NotFound"; }
 interface Plain { kind: string; }
 interface Dashed { "a-b": 1; }
-interface Consts { readonly A: 1; readonly B: 2; readonly C: 3; readonly D: 4; readonly E: 5; }
+interface Consts { readonly A: 1; readonly B: 2; readonly C: 3; readonly D: 4; readonly on: true; readonly type: "consts"; }
 declare function f(a: Square, b: Red, c: Sub, d: Ok, e: Either, g: Wide, h: NotFound, i: Plain, j: Dashed, k: Consts): void;
 "#);
     let tests: Vec<&str> = text
@@ -1328,11 +1328,27 @@ declare function f(a: Square, b: Red, c: Sub, d: Ok, e: Either, g: Wide, h: NotF
             // Past four alternatives, only the single literals are read.
             "@js(instance = [c = true])",
             "@js(instance = Error[name = \"NotFound\"])",
-            // An interface of constants is read by its first four.
-            "@js(instance = [A = 1, B = 2, C = 3, D = 4])",
+            // Past four properties, a string is read before a boolean
+            // before a number.
+            "@js(instance = [type = \"consts\", on = true, A = 1, B = 2])",
         ]
     );
     assert_lines(&text, &["interface Plain {", "interface Dashed {"]);
+}
+
+#[test]
+fn a_discriminated_union_is_tested_by_each_branch() {
+    let text = ir(r#"
+type Result = { ok: true; kind: "value"; value: string } | { ok: false; kind: "error"; error: string };
+type Many = { t: "a" } | { t: "b" } | { t: "c" } | { t: "d" } | { t: "e" };
+declare function f(): Result;
+declare function g(): Many;
+"#);
+    assert_lines(
+        &text,
+        &["@js(instance = [ok = true, kind = \"value\"] | [ok = false, kind = \"error\"])"],
+    );
+    assert_eq!(text.matches("instance").count(), 1, "{text}");
 }
 
 #[test]
@@ -1356,7 +1372,7 @@ declare function result(): Ok | Fail;
 }
 
 #[test]
-fn a_throws_arm_states_the_class_it_makes() {
+fn a_throws_arm_passes_its_class_the_properties_it_is_tested_by() {
     let text = ir(r#"
 declare class DOMException extends Error {
   constructor(message?: string, name?: string);
@@ -1385,13 +1401,13 @@ declare function f(): void;
     assert_eq!(
         arms,
         [
-            // An interface is made as the class it's tested as, with the
-            // properties its test reads that a constructor takes by name.
-            "@js(instance = TimeoutError, new = DOMException, args = ($payload, \"AbortError\")) TimeoutError(Str);",
-            "@js(instance = AbortError, new = DOMException, args = ($payload, \"AbortError\")) AbortError(Str);",
-            "@js(instance = DOMException, new = DOMException) DOMException(Str);",
-            "@js(instance = Seven, new = Coded, args = ($payload, undefined, 7)) Seven(Str);",
-            "@js(instance = Tagged, new = Bare) Tagged(Str);",
+            // The class is the one the test reads first: `args` pass
+            // the properties tested that its constructor takes by name.
+            "@js(instance = TimeoutError, args = ($payload, \"AbortError\")) TimeoutError(Str);",
+            "@js(instance = AbortError, args = ($payload, \"AbortError\")) AbortError(Str);",
+            "@js(instance = DOMException) DOMException(Str);",
+            "@js(instance = Seven, args = ($payload, undefined, 7)) Seven(Str);",
+            "@js(instance = Tagged) Tagged(Str);",
         ]
     );
 }

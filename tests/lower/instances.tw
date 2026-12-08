@@ -62,6 +62,20 @@ interface Square extends Shape {
   get sides(): f64;
 }
 
+/// A discriminated union is one dictionary, tested by each branch.
+@js(instance = [ok = true] | [ok = false])
+interface Reply {
+  @js(object)
+  new();
+  get ok(): bool;
+  set ok(value: bool);
+  get value(): str?;
+  set value(value: str);
+  get error(): str?;
+  set error(value: str);
+}
+
+reply(): Reply throws;
 result(): OkOrFail throws;
 poll(): PollKind throws;
 fatal(): OkOrFatal throws;

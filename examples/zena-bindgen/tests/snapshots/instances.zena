@@ -134,6 +134,37 @@ export extension class Square extends Shape {
   new() : super.__wrap(__Square_new());
 }
 
+/**
+ * A discriminated union is one dictionary, tested by each branch.
+ */
+export extension class Reply on externref {
+  error: String | null {
+    get {
+      return __Reply_error((this as externref));
+    }
+  }
+  setError(value: String): void {
+    __Reply_error2((this as externref), value);
+  }
+  ok: boolean {
+    get {
+      return __Reply_ok((this as externref));
+    }
+    set(value) {
+      __Reply_ok2((this as externref), value);
+    }
+  }
+  value: String | null {
+    get {
+      return __Reply_value((this as externref));
+    }
+  }
+  setValue(value: String): void {
+    __Reply_value2((this as externref), value);
+  }
+  new() : super(__Reply_new());
+}
+
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -213,6 +244,30 @@ declare function __Square_new(): externref;
 @external("tw:js/global", "Square#get:sides()", "tw")
 declare function __Square_sides(p0: externref): f64;
 
+@external("tw:js/global", "Reply.new()", "tw")
+declare function __Reply_new(): externref;
+
+@external("tw:js/global", "Reply#get:ok()", "tw")
+declare function __Reply_ok(p0: externref): boolean;
+
+@external("tw:js/global", "Reply#set:ok(bool)", "tw")
+declare function __Reply_ok2(p0: externref, p1: boolean): void;
+
+@external("tw:js/global", "Reply#get:value()", "tw")
+declare function __Reply_value(p0: externref): String | null;
+
+@external("tw:js/global", "Reply#set:value(str)", "tw")
+declare function __Reply_value2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "Reply#get:error()", "tw")
+declare function __Reply_error(p0: externref): String | null;
+
+@external("tw:js/global", "Reply#set:error(str)", "tw")
+declare function __Reply_error2(p0: externref, p1: String): void;
+
+@external("tw:js/global", "reply()", "tw, throws:err")
+declare function __reply(): Reply;
+
 @external("tw:js/global", "result()", "tw, throws:err")
 declare function __result(): inline (i32, externref | null);
 
@@ -258,6 +313,10 @@ export function __OkOrFail_encode(v: OkOrFail | null): inline (i32, externref | 
   if (v is OkOrFailOk) { return (1, ((v as OkOrFailOk).value as externref)); }
   if (v is OkOrFailFail) { return (2, ((v as OkOrFailFail).value as externref)); }
   return (0, null);
+}
+
+export function reply(): Reply {
+  return __reply();
 }
 
 export function result(): OkOrFail {

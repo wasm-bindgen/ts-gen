@@ -729,8 +729,9 @@ impl<'a, 'b> Glue<'a, 'b> {
         Ok(b.finish("function $outgoing(e)"))
     }
 
-    /// Makes an arm's JS error (§15): `new <its new>(<its args>)`, `Error`
-    /// and the message where it states neither. Its `instance` isn't read.
+    /// Makes an arm's JS error (§15): `new <class>(<its args>)`, the
+    /// class its `new`, else the first one its `instance` tests for, else
+    /// `Error`, and the message where it states no `args`.
     pub(crate) fn error_out(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
         let key = format!("eout {}", e.id());
         let e = e.clone();
@@ -739,15 +740,10 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line("const msg = m == null ? \"\" : String(m);");
             b.open("switch (arm) {");
             for a in &e.arms {
-                let (new, args) = (a.js.new_value(), a.js.args());
-                if new.is_none() && args.is_none() {
-                    continue;
-                }
-                let class = match new {
-                    Some(p) => {
-                        let head = g.arm_class(&e, a, p)?;
-                        g.head_value(&head)?
-                    }
+                let args = a.js.args();
+                let class = match g.arm_class(&e, a)? {
+                    Some(head) => g.head_value(&head)?,
+                    None if args.is_none() => continue,
                     None => "Error".into(),
                 };
                 let args = match args {

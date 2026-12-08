@@ -91,7 +91,7 @@ interface Lookup {
 }
 
 enum TypeErr {
-  @js(instance = TypeError, new = TypeError) TypeError(Str);
+  @js(instance = TypeError) TypeError(Str);
   @fallback Error(Str);
 }
 

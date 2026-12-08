@@ -359,13 +359,13 @@ let $cls1 = null;
 const $tag0 = new WebAssembly.Tag({ parameters: ["i32", "externref"] });
 
 function $h1(v, cx) {
-  if (($isObject(v) && v.kind === "fail" || $isObject(v) && v.kind === "fatal" && v.code === 1)) {
-    const t1 = $tested(v, ($isObject(v) && v.kind === "fail" || $isObject(v) && v.kind === "fatal" && v.code === 1), "Fail");
-    return [2, t1];
-  }
   if (($isObject(v) && v.kind === "ok")) {
-    const t2 = $tested(v, ($isObject(v) && v.kind === "ok"), "Ok");
-    return [1, t2];
+    const t1 = $tested(v, ($isObject(v) && v.kind === "ok"), "Ok");
+    return [1, t1];
+  }
+  if (($isObject(v) && v.kind === "fail" || $isObject(v) && v.kind === "fatal" && v.code === 1)) {
+    const t2 = $tested(v, ($isObject(v) && v.kind === "fail" || $isObject(v) && v.kind === "fatal" && v.code === 1), "Fail");
+    return [2, t2];
   }
   $fail("Outcome", v);
 }
@@ -379,17 +379,17 @@ function $h2(v, cx) {
     const t2 = $tested(v, ($isValue(v, $cls0) && v.sides === 4), "Square");
     return [3, t2, 0];
   }
+  if ($isInstance(v, $cls0)) {
+    const t3 = $instance(v, $cls0, "Shape");
+    return [2, t3, 0];
+  }
   if (($isObject(v) && v.tagged === true)) {
-    const t3 = $some(v, "Plain");
-    return [5, t3, 0];
+    const t4 = $some(v, "Plain");
+    return [5, t4, 0];
   }
   if (($isInstance(v, $cls1) && v.tag === "a")) {
-    const t4 = $tested(v, ($isValue(v, $cls1) && v.tag === "a"), "TaggedAbsent");
-    return [7, t4, 0];
-  }
-  if ($isInstance(v, $cls0)) {
-    const t5 = $instance(v, $cls0, "Shape");
-    return [2, t5, 0];
+    const t5 = $tested(v, ($isValue(v, $cls1) && v.tag === "a"), "TaggedAbsent");
+    return [7, t5, 0];
   }
   if ($isObject(v)) {
     const t6 = $some(v, "Plain");
@@ -403,8 +403,8 @@ function $h2(v, cx) {
 }
 
 function $h3(e) {
-  if ($test(() => ($isInstance(e, globalThis.RangeError) && e.coded === true && e.code === 7))) return [3, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.DOMException) && e.name === "AbortError"))) return [2, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.RangeError) && e.coded === true && e.code === 7))) return [3, $message(e)];
   if ($test(() => ($isObject(e) && e.kind === "soft"))) return [4, $message(e)];
   if ($test(() => ($isObject(e) && e.kind === "only"))) return [5, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.TypeError) && e.code === 1))) return [6, $message(e)];

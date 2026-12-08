@@ -116,46 +116,46 @@ fetch(input: str): future<str>;
 fetch(input: str, init: RequestInit?): future<str>;
 
 enum DOMExceptionErr extends err {
-  @js(instance = DOMException, new = DOMException) DOMException(Str);
+  @js(instance = DOMException) DOMException(Str);
 }
 
 enum DOMExceptionOrQuotaExceededErr extends err {
-  @js(instance = DOMException, new = DOMException) DOMException(Str);
-  @js(instance = QuotaExceededError, new = QuotaExceededError) QuotaExceededError(Str);
+  @js(instance = DOMException) DOMException(Str);
+  @js(instance = QuotaExceededError) QuotaExceededError(Str);
 }
 
 enum TypeErr {
-  @js(instance = TypeError, new = TypeError) TypeError(Str);
+  @js(instance = TypeError) TypeError(Str);
   @fallback Error(Str);
 }
 
 enum TypeOrRangeErr {
-  @js(instance = TypeError, new = TypeError) TypeError(Str);
-  @js(instance = RangeError, new = RangeError) RangeError(Str);
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = RangeError) RangeError(Str);
   @fallback Error(Str);
 }
 
 enum ErrorErr extends err {}
 
 enum TypeOrAbortErr {
-  @js(instance = TypeError, new = TypeError) TypeError(Str);
-  @js(instance = AbortError, new = DOMException, args = ($payload, "AbortError")) AbortError(Str);
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = AbortError, args = ($payload, "AbortError")) AbortError(Str);
   @fallback Error(Str);
 }
 
 enum AbortOrDOMExceptionErr extends err {
-  @js(instance = AbortError, new = DOMException, args = ($payload, "AbortError")) AbortError(Str);
-  @js(instance = DOMException, new = DOMException) DOMException(Str);
+  @js(instance = AbortError, args = ($payload, "AbortError")) AbortError(Str);
+  @js(instance = DOMException) DOMException(Str);
 }
 
 enum NotReadyOrTimeoutErr extends err {
-  @js(instance = NotReadyError, new = Error) NotReadyError(Str);
-  @js(instance = TimeoutError, new = DOMException, args = ($payload, "AbortError")) TimeoutError(Str);
+  @js(instance = NotReadyError) NotReadyError(Str);
+  @js(instance = TimeoutError, args = ($payload, "AbortError")) TimeoutError(Str);
 }
 
 enum StorageOrDOMExceptionErr extends err {
-  @js(instance = StorageError, new = StorageError) StorageError(Str);
-  @js(instance = DOMException, new = DOMException) DOMException(Str);
+  @js(instance = StorageError) StorageError(Str);
+  @js(instance = DOMException) DOMException(Str);
 }
 
 class Error {}

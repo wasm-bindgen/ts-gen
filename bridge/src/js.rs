@@ -2228,9 +2228,16 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
     }
 
-    /// The class an arm's `new` names (§15).
-    pub(crate) fn arm_class(&self, e: &EnumLayout, a: &ArmLayout, p: &Path) -> Result<Head> {
-        self.in_arm(e, a, |symbols, cx| instance::class(symbols, p, cx))
+    /// The class an arm's JS error is made of (§15): its `new`, else the
+    /// first its `instance` tests for.
+    pub(crate) fn arm_class(&self, e: &EnumLayout, a: &ArmLayout) -> Result<Option<Head>> {
+        self.in_arm(e, a, |symbols, cx| {
+            match (a.js.new_value(), a.js.instance()) {
+                (Some(p), _) => Some(instance::class(symbols, p, cx)),
+                (None, Some(preds)) => instance::constructs(symbols, preds, cx),
+                (None, None) => None,
+            }
+        })
     }
 
     /// The test a class or interface gives itself with `instance` (§4).

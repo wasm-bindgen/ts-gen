@@ -1,7 +1,7 @@
 ir 1;
 
 enum ProbeError extends err {
-  @js(instance = RangeError, new = RangeError) Busy(Str);
+  @js(instance = RangeError) Busy(Str);
 }
 
 enum Mode {

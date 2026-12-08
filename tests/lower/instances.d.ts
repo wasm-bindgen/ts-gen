@@ -34,6 +34,10 @@ interface Square extends Shape {
   readonly sides: 4;
 }
 
+/** A discriminated union is one dictionary, tested by each branch. */
+type Reply = { ok: true; value: string } | { ok: false; error: string };
+
+declare function reply(): Reply;
 declare function result(): Ok | Fail;
 declare function poll(): Ok | Pending | Plain;
 declare function fatal(): Ok | Fatal;

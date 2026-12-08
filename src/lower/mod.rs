@@ -954,7 +954,7 @@ impl<'a> Lowerer<'a> {
             TypeKind::Class(_) => {
                 self.classes.insert((place.module.clone(), path.clone()));
             }
-            TypeKind::Interface(_) if self.is_tested(id, 0) => {
+            TypeKind::Interface(_) | TypeKind::DiscriminatedUnion(_) if self.is_tested(id, 0) => {
                 self.tested.insert((place.module.clone(), path.clone()));
             }
             TypeKind::StringEnum(e) => {

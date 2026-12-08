@@ -462,7 +462,10 @@ what TypeScript narrows a union by. Its path is the first parent a value
 can be tested as, a class or an interface that has an `instance`, and an
 interface that only extends such an interface is tested as it. A property
 of several literals makes an alternative of each, up to four in all, and
-the first four such properties are the ones read.
+four such properties are read, a string before a boolean before a number
+where there are more. A discriminated union of object types, which reads
+as one interface, has an alternative of each branch, by the literal each
+discriminator has there, up to four branches.
 
 ## 5. Modules and import modules
 
@@ -913,9 +916,9 @@ written:
 * A union of literals alone shares its enum by the set it holds
   (CONVENTIONS.md: Naming), listed as its first use writes them, after
   the arms of the literal enums it extends (see Inheritance).
-* A `throws` enum ([§15](#15-exceptions)) isn't listed as written: its
-  arms are tested as they're listed, so a subclass comes before the class
-  it extends, and an interface before the class its `instance` tests.
+* A `throws` enum ([§15](#15-exceptions)) isn't listed as written: a
+  subclass comes before the class it extends, and an interface before
+  the class its `instance` tests.
 
 A union with a value type, written in another order, is another enum. The
 order gives each arm its index, and is the order a generator lists the
@@ -1017,11 +1020,14 @@ Within each discrimination tier (the child's arms, then the base arms,
 kind, so a structural test never catches a value a nominal one would:
 
 1. unit arms with a `@js` literal;
-2. nominal tests: an `instance`, the arm's own or its type's, the one
-   that tests more properties first, since it narrows another; then
-   classes, `T[]`,
-   `arr<T>` and tuples (including an arm with several fields), `fn(...)`,
-   `future<T, E>`;
+2. nominal tests: an `instance`, the arm's own or its type's, classes,
+   `T[]`, `arr<T>` and tuples (including an arm with several fields),
+   `fn(...)`, `future<T, E>`. An arm whose test narrows another's is
+   moved ahead of it: every value it takes, the other would, since each
+   of its alternatives tests for the class of one of the other's, or a
+   subclass, and for every property that one does. So a subclass is read
+   before its class, and `Shape[sides = 4]` before `Shape`, however
+   they're listed;
 3. structural tests: interfaces with no `instance`;
 4. `typeof` primitives (and their boxes);
 5. `Any` and type parameters.
@@ -1091,7 +1097,7 @@ The wire is `(i32 arm, i32, i32, externref)`. For JS
 
 ```ts
 enum KvError extends err {
-  @js(instance = DOMException[name = "NotFoundError"], new = DOMException, args = ($payload, "NotFoundError"))
+  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
   NotFound(Str);
 }
 ```
@@ -2341,12 +2347,12 @@ So its tag is `(i32, externref)` in every profile.
 
 ```ts builtin
 enum err {
-  @js(instance = TypeError | RangeError, new = TypeError) TypeError(Str);
+  @js(instance = TypeError | RangeError) TypeError(Str);
   @fallback Error(Str);
 }
 ```
 
-* `instance = A | B` matches either class incoming, and `new` is the one
+* `instance = A | B` matches either class incoming, and the first one is
   constructed outgoing. So a host `RangeError` round-trips as a
   `TypeError`, which is accepted.
 * Specific enums extend it and inherit both arms, including the fallback.
@@ -2362,9 +2368,9 @@ one.
 
 ```ts
 enum KvError extends err {
-  @js(instance = DOMException[name = "NotFoundError"], new = DOMException, args = ($payload, "NotFoundError"))
+  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
   NotFound(Str);
-  @js(instance = RangeError[code = 7], new = RangeError) Coded(Str);
+  @js(instance = RangeError[code = 7]) Coded(Str);
 }
 ```
 
@@ -2379,26 +2385,25 @@ enum KvError extends err {
   `String(err)`, and a throwing `String(err)` falls back to
   `'unknown error'`. The message is a boxed `Str`: no allocation on the
   error path, and it's unboxed lazily.
-* **Outgoing (tag → JS):** the bridge constructs
-  `new <new>(<args>)`, which an arm states apart from its test: an
-  `instance` says what a value is, not how one is made, and is never read
-  to make one. It does so when it throws the error, and making it runs
-  user code: what that throws is thrown in its place.
-  * `new = <path>` is the class: an IR class, by its JS value, or else a
-    JS global, and not an interface, which has no constructor. Without it
-    the class is `Error`.
+* **Outgoing (tag → JS):** the bridge constructs `new <class>(<args>)`.
+  It does so when it throws the error, and making it runs user code: what
+  that throws is thrown in its place.
+  * The class is the arm's `new = <path>`: an IR class, by its JS value,
+    or else a JS global, and not an interface, which has no constructor.
+    Without a `new` it is the class the first alternative of its
+    `instance` tests for, and `Error` when that names none or the arm has
+    no `instance`.
   * `args = (...)` is the whole call. Its elements are `$payload`, the
     arm's message, constants and `undefined`:
     `new DOMException(message, "NotFoundError")`. Without it the call
     takes the message alone.
 
-  So an arm with neither is `new Error(message)`, whatever it tests, and
-  an arm that should be read back as itself states a `new` and `args`
-  that pass its `instance`.
+  Nothing else is read from the `instance`: the properties it tests
+  aren't set on the error, so an arm that should be read back as itself
+  passes them as `args`, where its class takes them.
 
-The producer writes `new` for an arm of a class, or of an interface whose
-`instance` tests it as one, and `args` where that class declares a
-constructor taking `message` and, by name, a property the test reads.
+The producer writes the `args` of an arm whose class declares a
+constructor taking `message` and, by name, a property its test reads.
 
 ### `throws = js`
 
@@ -2708,7 +2713,7 @@ Example:
 
 ```ts
 enum KvError extends err {
-  @js(instance = DOMException[name = "NotFoundError"], new = DOMException, args = ($payload, "NotFoundError"))
+  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
   NotFound(Str);
 }
 class Kv {
@@ -3316,7 +3321,7 @@ Notation in the tables:
 ir 1;
 
 enum FetchError extends err {
-  @js(instance = DOMException[name = "AbortError"], new = DOMException, args = ($payload, "AbortError"))
+  @js(instance = DOMException[name = "AbortError"], args = ($payload, "AbortError"))
   Aborted(Str);
 }
 

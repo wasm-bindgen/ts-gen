@@ -798,10 +798,10 @@ fn err_decl() -> Enum {
         arms: vec![
             arm(
                 "TypeError",
-                vec![
-                    JsEntry::Instance(vec![class("TypeError"), class("RangeError")]),
-                    JsEntry::New(Path::new(["TypeError"])),
-                ],
+                vec![JsEntry::Instance(vec![
+                    class("TypeError"),
+                    class("RangeError"),
+                ])],
                 false,
             ),
             arm("Error", Vec::new(), true),

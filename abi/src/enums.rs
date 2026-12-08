@@ -10,6 +10,7 @@
 use std::fmt;
 use std::sync::OnceLock;
 
+use crate::instance::{Alt, Head};
 use crate::ir::*;
 use crate::resolve::{Context, Location, Symbols, Target, TypeDecl};
 use crate::text::Error;
@@ -21,7 +22,7 @@ pub const FALLBACK: i64 = -1;
 ///
 /// ```ts
 /// enum err {
-///   @js(instance = TypeError | RangeError, new = TypeError) TypeError(Str);
+///   @js(instance = TypeError | RangeError) TypeError(Str);
 ///   @fallback Error(Str);
 /// }
 /// ```
@@ -42,10 +43,10 @@ pub fn builtin_err() -> &'static Enum {
                 Arm {
                     meta: Meta {
                         attrs: Attrs {
-                            js: vec![
-                                JsEntry::Instance(vec![class("TypeError"), class("RangeError")]),
-                                JsEntry::New(Path::new(["TypeError"])),
-                            ],
+                            js: vec![JsEntry::Instance(vec![
+                                class("TypeError"),
+                                class("RangeError"),
+                            ])],
                             ..Attrs::default()
                         },
                         ..Meta::default()
@@ -299,24 +300,69 @@ impl<'a> Flattener<'_, 'a> {
         }
     }
 
-    /// How many properties the arm's `instance`, its own or its payload
-    /// type's, tests: one test narrows another by reading more.
-    fn props_tested(&self, a: &FlatArm<'a>) -> usize {
+    /// What a nominal arm tests an object by: its `instance`, its own or
+    /// its payload type's, or else the class it holds.
+    fn tested_as(&self, a: &FlatArm<'a>) -> Option<Vec<Alt>> {
         let cx = a.owner.context();
-        let alts = match (a.arm.meta.attrs.js.instance(), a.arm.payload.as_slice()) {
-            (Some(preds), _) => crate::instance::alts(self.symbols, preds, &cx),
-            (None, [Type::Named(r)]) => crate::instance::of_type(self.symbols, &r.path, &cx),
-            (None, [Type::Nullable(t, _)]) => match &**t {
-                Type::Named(r) => crate::instance::of_type(self.symbols, &r.path, &cx),
-                _ => None,
-            },
-            _ => None,
+        if let Some(preds) = a.arm.meta.attrs.js.instance() {
+            return crate::instance::alts(self.symbols, preds, &cx);
+        }
+        let [Type::Named(r)] = a.arm.payload.as_slice() else {
+            return None;
         };
-        alts.into_iter()
-            .flatten()
-            .map(|a| a.props.len())
-            .max()
-            .unwrap_or(0)
+        crate::instance::of_type(self.symbols, &r.path, &cx).or_else(
+            || match crate::instance::class(self.symbols, &r.path, &cx) {
+                head @ Head::Class(..) => Some(vec![Alt {
+                    head: Some(head),
+                    props: Vec::new(),
+                }]),
+                Head::Global(_) => None,
+            },
+        )
+    }
+
+    /// Moves a nominal arm of `order` whose test narrows another's ahead
+    /// of it: every value it takes, the other would. The rest keep their
+    /// order.
+    fn narrowing_first(&self, arms: &[FlatArm<'a>], order: &mut [usize]) {
+        let at: Vec<usize> = (0..order.len())
+            .filter(|&k| self.test_rank(&arms[order[k]]) == 1)
+            .collect();
+        let tests: Vec<Option<Vec<Alt>>> = at
+            .iter()
+            .map(|&k| self.tested_as(&arms[order[k]]))
+            .collect();
+        let narrows = |x: usize, y: usize| match (&tests[x], &tests[y]) {
+            (Some(a), Some(b)) => {
+                crate::instance::implies(self.symbols, a, b)
+                    && !crate::instance::implies(self.symbols, b, a)
+            }
+            _ => false,
+        };
+        fn visit(
+            n: usize,
+            narrows: &dyn Fn(usize, usize) -> bool,
+            seen: &mut Vec<bool>,
+            out: &mut Vec<usize>,
+        ) {
+            if std::mem::replace(&mut seen[n], true) {
+                return;
+            }
+            for m in 0..seen.len() {
+                if narrows(m, n) {
+                    visit(m, narrows, seen, out);
+                }
+            }
+            out.push(n);
+        }
+        let (mut seen, mut sorted) = (vec![false; at.len()], Vec::new());
+        for n in 0..at.len() {
+            visit(n, &narrows, &mut seen, &mut sorted);
+        }
+        let moved: Vec<usize> = sorted.iter().map(|&n| order[at[n]]).collect();
+        for (&k, i) in at.iter().zip(moved) {
+            order[k] = i;
+        }
     }
 
     fn flatten(&mut self, this: EnumRef<'a>, stack: &mut Vec<EnumRef<'a>>) -> Option<Flat<'a>> {
@@ -581,19 +627,16 @@ impl<'a> Flattener<'_, 'a> {
         }
 
         // A `buffer` is tested before the other structural arms, which
-        // take any object, and the test of more properties before the
-        // nominal one it narrows.
+        // take any object.
         let rank = |i: usize| {
             let buffer =
                 matches!(arms[i].arm.payload.as_slice(), [t] if crate::union::is_buffer(t));
-            (
-                self.test_rank(&arms[i]),
-                std::cmp::Reverse(self.props_tested(&arms[i])),
-                !buffer,
-            )
+            (self.test_rank(&arms[i]), !buffer)
         };
         own_disc.sort_by_key(|&i| rank(i));
         discrimination.sort_by_key(|&i| rank(i));
+        self.narrowing_first(&arms, &mut own_disc);
+        self.narrowing_first(&arms, &mut discrimination);
         let own_tier = own_disc.len();
         let ranks = arms.iter().map(|a| self.test_rank(a)).collect();
         let mut order = own_disc;
