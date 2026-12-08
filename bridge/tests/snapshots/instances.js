@@ -408,6 +408,7 @@ function $h3(e) {
   if ($test(() => ($isObject(e) && e.kind === "soft"))) return [4, $message(e)];
   if ($test(() => ($isObject(e) && e.kind === "only"))) return [5, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.TypeError) && e.code === 1))) return [6, $message(e)];
+  if ($test(() => $isInstance(e, globalThis.Plain))) return [7, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
 }

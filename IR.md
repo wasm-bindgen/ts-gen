@@ -2391,8 +2391,8 @@ enum KvError extends err {
   * The class is the arm's `new = <path>`: an IR class, by its JS value,
     or else a JS global, and not an interface, which has no constructor.
     Without a `new` it is the class the first alternative of its
-    `instance` tests for, and `Error` when that names none or the arm has
-    no `instance`.
+    `instance` tests for, and `Error` when that names none, or an
+    interface with no `instance`, or the arm has no `instance`.
   * `args = (...)` is the whole call. Its elements are `$payload`, the
     arm's message, constants and `undefined`:
     `new DOMException(message, "NotFoundError")`. Without it the call

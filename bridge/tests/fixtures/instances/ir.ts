@@ -30,6 +30,7 @@ enum Fault extends err {
   @js(instance = [kind = "soft"]) Soft(Str);
   @js(instance = [kind = "only"], args = ("only")) Only(Str);
   @js(instance = TypeError[code = 1], new = Made, args = ("fixed", undefined, $payload)) Fixed(Str);
+  @js(instance = Plain) Bare(Str);
 }
 @js(name = "MadeError") class Made {}
 

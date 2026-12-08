@@ -2168,7 +2168,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                     let is = if value { "$isValue" } else { "$isInstance" };
                     format!("{is}({v}, {c})")
                 }
-                Some(h @ Head::Global(_)) => format!("$isInstance({v}, {})", self.head_value(h)?),
+                Some(h @ (Head::Global(_) | Head::Interface(_))) => {
+                    format!("$isInstance({v}, {})", self.head_value(h)?)
+                }
                 None => format!("$isObject({v})"),
             };
             for (k, l) in &a.props {
@@ -2187,7 +2189,7 @@ impl<'a, 'b> Glue<'a, 'b> {
     pub(crate) fn head_value(&mut self, h: &Head) -> Result<String> {
         match h {
             Head::Class(loc, lib) => self.decl_value_in(loc, *lib),
-            Head::Global(p) => {
+            Head::Global(p) | Head::Interface(p) => {
                 let module = match &p.base {
                     Base::Module(spec) | Base::Lib(_, Some(spec)) => Some(spec.as_str()),
                     _ => None,

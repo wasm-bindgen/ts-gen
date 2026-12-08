@@ -316,7 +316,7 @@ impl<'a> Flattener<'_, 'a> {
                     head: Some(head),
                     props: Vec::new(),
                 }]),
-                Head::Global(_) => None,
+                Head::Global(_) | Head::Interface(_) => None,
             },
         )
     }

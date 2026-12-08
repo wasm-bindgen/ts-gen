@@ -135,6 +135,8 @@ const made = (arm, C, message) => {
 made(3, RangeError, "gone");
 made(4, Error, "gone");
 made(5, Error, "only");
+// An interface with no test names no class to make.
+made(7, Error, "gone");
 // An IR class is made by its JS name.
 assert.deepEqual(made(6, MadeError, "fixed").args, ["fixed", undefined, "gone"]);
 

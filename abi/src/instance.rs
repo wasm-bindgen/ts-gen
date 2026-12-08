@@ -11,6 +11,9 @@ pub enum Head {
     Class(Location, Option<usize>),
     /// A path that names no IR class: a JS global.
     Global(Path),
+    /// An interface with no `instance`: tested as the JS global of its
+    /// name, which is no class to construct.
+    Interface(Path),
 }
 
 /// One alternative of a test: an instance of `head`, any object when it
@@ -54,9 +57,14 @@ pub fn class(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Head {
 }
 
 /// The class an arm with the test `preds` and no `new` constructs: the
-/// first alternative's, `None` when it names none (IR.md §15).
+/// first alternative's, `None` when it names none, or an interface with
+/// no test of its own (IR.md §15).
 pub fn constructs(symbols: &Symbols<'_>, preds: &[InstancePred], cx: &Context<'_>) -> Option<Head> {
-    alts(symbols, preds, cx)?.into_iter().next()?.head
+    alts(symbols, preds, cx)?
+        .into_iter()
+        .next()?
+        .head
+        .filter(|h| !matches!(h, Head::Interface(_)))
 }
 
 /// Whether every value that passes `a` passes `b`: each alternative of
@@ -106,7 +114,7 @@ pub fn spell(alts: &[Alt]) -> String {
         .map(|a| {
             let mut s = match &a.head {
                 Some(Head::Class(loc, _)) => crate::key::location(loc),
-                Some(Head::Global(p)) => p.segments.join("."),
+                Some(Head::Global(p) | Head::Interface(p)) => p.segments.join("."),
                 None => String::new(),
             };
             if !a.props.is_empty() {
@@ -184,7 +192,6 @@ fn head(
             alts
         }
         None if class => Some(one(Head::Class(loc, lib))),
-        // An interface with no test has no JS value either.
-        None => Some(one(Head::Global(path.clone()))),
+        None => Some(one(Head::Interface(path.clone()))),
     }
 }
