@@ -213,16 +213,6 @@ function $constants(table, at) {
   table.set(at + 3, false);
 }
 
-// A language error as its JS error class, with the properties its test
-// reads (§15).
-function $construct(C, msg, props) {
-  const e = new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
-}
-
 function $cxPush(cx, kind, p, size, align) {
   const a = cx.a;
   const n = cx.n;
@@ -540,8 +530,8 @@ let $cls0 = null;
 function $h1(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
-    case 2: return $construct(globalThis.DOMException, msg, { "name": "NotFoundError" });
+    case 1: return new globalThis.TypeError(msg);
+    case 2: return new globalThis.DOMException(msg, "NotFoundError");
   }
   return new Error(msg);
 }

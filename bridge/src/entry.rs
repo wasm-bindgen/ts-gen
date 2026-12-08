@@ -729,9 +729,8 @@ impl<'a, 'b> Glue<'a, 'b> {
         Ok(b.finish("function $outgoing(e)"))
     }
 
-    /// Makes an arm's JS error (§15): its `new`, else the first class of
-    /// its `instance`, constructed with its `args`, else with the message
-    /// and then the properties its `instance` tests.
+    /// Makes an arm's JS error (§15): `new <its new>(<its args>)`, `Error`
+    /// and the message where it states neither. Its `instance` isn't read.
     pub(crate) fn error_out(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
         let key = format!("eout {}", e.id());
         let e = e.clone();
@@ -740,49 +739,30 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line("const msg = m == null ? \"\" : String(m);");
             b.open("switch (arm) {");
             for a in &e.arms {
-                let first = g.arm_alts(&e, a)?.and_then(|alts| alts.into_iter().next());
-                let class = match (a.js.new_value(), &first) {
-                    (Some(p), _) => {
-                        let module = match &p.base {
-                            ts_gen_abi::ir::Base::Module(spec)
-                            | ts_gen_abi::ir::Base::Lib(_, Some(spec)) => Some(spec.as_str()),
-                            _ => None,
-                        };
-                        g.path_value(module, &p.segments)?
+                let (new, args) = (a.js.new_value(), a.js.args());
+                if new.is_none() && args.is_none() {
+                    continue;
+                }
+                let class = match new {
+                    Some(p) => {
+                        let head = g.arm_class(&e, a, p)?;
+                        g.head_value(&head)?
                     }
-                    (None, Some(alt)) => match &alt.head {
-                        Some(h) => g.head_value(h)?,
-                        None => "Error".into(),
-                    },
-                    (None, None) if a.js.args().is_some() => "Error".into(),
-                    (None, None) => continue,
+                    None => "Error".into(),
                 };
-                if let Some(args) = a.js.args() {
-                    let args: Vec<String> = args
+                let args = match args {
+                    Some(args) => args
                         .iter()
                         .map(|t| match t {
                             Telem::Lit(l) => lit(l),
                             Telem::Param(_) => "msg".into(),
                             _ => "undefined".into(),
                         })
-                        .collect();
-                    b.line(format!(
-                        "case {}: return new {class}({});",
-                        a.index,
-                        args.join(", ")
-                    ));
-                    continue;
-                }
-                let props: Vec<String> = first
-                    .iter()
-                    .flat_map(|alt| &alt.props)
-                    .map(|(k, l)| format!("{}: {}", js_str(k), lit(l)))
-                    .collect();
-                b.line(format!(
-                    "case {}: return $construct({class}, msg, {{ {} }});",
-                    a.index,
-                    props.join(", ")
-                ));
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    None => "msg".into(),
+                };
+                b.line(format!("case {}: return new {class}({args});", a.index));
             }
             b.close("}");
             b.line("return new Error(msg);");

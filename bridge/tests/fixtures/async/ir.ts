@@ -1,7 +1,7 @@
 ir 1;
 
 enum FetchError extends err {
-  @js(instance = DOMException[name = "AbortError"]) Aborted(Str);
+  @js(instance = DOMException[name = "AbortError"], new = DOMException, args = ($payload, "AbortError")) Aborted(Str);
 }
 
 class AbortController {

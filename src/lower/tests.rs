@@ -1291,8 +1291,8 @@ declare function f(): void;
     assert_eq!(
         enum_arms(&text, "DerivedOrBaseErr"),
         [
-            "@js(instance = Derived) Derived(Str);",
-            "@js(instance = Base) Base(Str);"
+            "@js(instance = Derived, new = Derived) Derived(Str);",
+            "@js(instance = Base, new = Base) Base(Str);"
         ]
     );
 }
@@ -1356,7 +1356,7 @@ declare function result(): Ok | Fail;
 }
 
 #[test]
-fn a_throws_arm_makes_its_class_with_the_properties_it_is_tested_by() {
+fn a_throws_arm_states_the_class_it_makes() {
     let text = ir(r#"
 declare class DOMException extends Error {
   constructor(message?: string, name?: string);
@@ -1385,12 +1385,13 @@ declare function f(): void;
     assert_eq!(
         arms,
         [
-            // No constructor parameter is `code`: it's defined on the error.
-            "@js(instance = TimeoutError) TimeoutError(Str);",
-            "@js(instance = AbortError, args = ($payload, \"AbortError\")) AbortError(Str);",
-            "@js(instance = DOMException) DOMException(Str);",
-            "@js(instance = Seven, args = ($payload, undefined, 7)) Seven(Str);",
-            "@js(instance = Tagged) Tagged(Str);",
+            // An interface is made as the class it's tested as, with the
+            // properties its test reads that a constructor takes by name.
+            "@js(instance = TimeoutError, new = DOMException, args = ($payload, \"AbortError\")) TimeoutError(Str);",
+            "@js(instance = AbortError, new = DOMException, args = ($payload, \"AbortError\")) AbortError(Str);",
+            "@js(instance = DOMException, new = DOMException) DOMException(Str);",
+            "@js(instance = Seven, new = Coded, args = ($payload, undefined, 7)) Seven(Str);",
+            "@js(instance = Tagged, new = Bare) Tagged(Str);",
         ]
     );
 }

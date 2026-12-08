@@ -456,6 +456,10 @@ fn an_error_arm_states_what_it_constructs() {
         "`new` and `args` make the JS error of a `(Str)` arm, which `A` isn't",
     );
     bad(
+        "interface I {}\nenum E extends err { @js(instance = I, new = I) A(Str); }",
+        "the `new` of arm `A` names the interface `I`, which has no constructor",
+    );
+    bad(
         "enum E extends err { @js(instance = TypeError, args = (msg)) A(Str); }",
         "the `args` of arm `A` are `$payload` and constants",
     );

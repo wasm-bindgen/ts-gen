@@ -251,16 +251,6 @@ function $constants(table, at) {
   table.set(at + 3, false);
 }
 
-// A language error as its JS error class, with the properties its test
-// reads (§15).
-function $construct(C, msg, props) {
-  const e = new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
-}
-
 function $cxPush(cx, kind, p, size, align) {
   const a = cx.a;
   const n = cx.n;
@@ -405,7 +395,7 @@ function $h3(e) {
   if ($test(() => ($isInstance(e, globalThis.RangeError) && e.coded === true && e.code === 7))) return [3, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.DOMException) && e.name === "AbortError"))) return [2, $message(e)];
   if ($test(() => ($isObject(e) && e.kind === "soft"))) return [4, $message(e)];
-  if ($test(() => ($isObject(e) && e.kind === "hard"))) return [5, $message(e)];
+  if ($test(() => ($isObject(e) && e.kind === "only"))) return [5, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.TypeError) && e.code === 1))) return [6, $message(e)];
   if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
@@ -414,12 +404,11 @@ function $h3(e) {
 function $h4(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
+    case 1: return new globalThis.TypeError(msg);
     case 2: return new globalThis.DOMException(msg, "AbortError");
-    case 3: return $construct(globalThis.RangeError, msg, { "coded": true, "code": 7 });
-    case 4: return $construct(Error, msg, { "kind": "soft" });
-    case 5: return $construct(globalThis.RangeError, msg, { "kind": "hard" });
-    case 6: return new globalThis.RangeError("fixed", undefined, msg);
+    case 3: return new globalThis.RangeError(msg);
+    case 5: return new Error("only");
+    case 6: return new globalThis.MadeError("fixed", undefined, msg);
   }
   return new Error(msg);
 }

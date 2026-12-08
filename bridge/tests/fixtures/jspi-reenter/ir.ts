@@ -1,7 +1,7 @@
 ir 1;
 
 enum KvError extends err {
-  @js(instance = DOMException[name = "NotFoundError"]) NotFound(Str);
+  @js(instance = DOMException[name = "NotFoundError"], new = DOMException, args = ($payload, "NotFoundError")) NotFound(Str);
 }
 
 class Api {

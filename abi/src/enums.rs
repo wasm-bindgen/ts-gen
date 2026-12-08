@@ -21,7 +21,7 @@ pub const FALLBACK: i64 = -1;
 ///
 /// ```ts
 /// enum err {
-///   @js(instance = TypeError | RangeError) TypeError(Str);
+///   @js(instance = TypeError | RangeError, new = TypeError) TypeError(Str);
 ///   @fallback Error(Str);
 /// }
 /// ```
@@ -42,10 +42,10 @@ pub fn builtin_err() -> &'static Enum {
                 Arm {
                     meta: Meta {
                         attrs: Attrs {
-                            js: vec![JsEntry::Instance(vec![
-                                class("TypeError"),
-                                class("RangeError"),
-                            ])],
+                            js: vec![
+                                JsEntry::Instance(vec![class("TypeError"), class("RangeError")]),
+                                JsEntry::New(Path::new(["TypeError"])),
+                            ],
                             ..Attrs::default()
                         },
                         ..Meta::default()

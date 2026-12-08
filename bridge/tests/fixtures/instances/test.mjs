@@ -1,9 +1,15 @@
 import { assert, lang, bridge } from "./harness.mjs";
 
 class Shape {}
+class MadeError extends Error {
+  constructor(...args) {
+    super(args[0]);
+    this.args = args;
+  }
+}
 let next;
 const ret = () => (typeof next === "function" ? next() : next);
-Object.assign(globalThis, { Shape, outcome: ret, thing: ret, square: ret, ok: ret, risky: ret });
+Object.assign(globalThis, { Shape, MadeError, outcome: ret, thing: ret, square: ret, ok: ret, risky: ret });
 
 const { instantiate, take, fail } = await bridge();
 const fs = await import("node:fs");
@@ -93,11 +99,11 @@ assert.deepEqual(raise(new DOMException("m", "DataError")), [-1, "m"]);
 assert.deepEqual(raise(coded(RangeError, { coded: true, code: 7 })), [3, "m"]);
 assert.deepEqual(raise(coded(RangeError, { code: 7 })), [1, "m"]);
 assert.deepEqual(raise({ kind: "soft", message: "m" }), [4, "m"]);
-assert.deepEqual(raise(coded(Error, { kind: "hard" })), [5, "m"]);
+assert.deepEqual(raise(coded(Error, { kind: "only" })), [5, "m"]);
 assert.deepEqual(raise(coded(TypeError, { code: 1 })), [6, "m"]);
 
-// Leaving, `args` are the constructor's; without them it takes the
-// message and the properties tested are defined on what it makes.
+// Leaving, an arm is `new <its new>(<its args>)`, `Error` and the message
+// where it states neither: what its `instance` tests isn't read.
 const left = (arm) => {
   try {
     L.balanced(() => fail(arm));
@@ -106,33 +112,21 @@ const left = (arm) => {
   }
   assert.fail("didn't throw");
 };
-const own = (e, k) => Object.getOwnPropertyDescriptor(e, k)?.value;
+const made = (arm, C, message) => {
+  const e = left(arm);
+  assert.equal(Object.getPrototypeOf(e), C.prototype);
+  assert.equal(e.message, message);
+  assert.deepEqual(Object.keys(e), C === MadeError ? ["args"] : []);
+  return e;
+};
 {
-  const e = left(2);
-  assert.ok(e instanceof DOMException);
-  assert.deepEqual([e.name, e.message, e.code], ["AbortError", "gone", 20]);
-  assert.equal(Object.hasOwn(e, "name"), false);
+  const e = made(2, DOMException, "gone");
+  assert.deepEqual([e.name, e.code], ["AbortError", 20]);
 }
-{
-  const e = left(3);
-  assert.equal(Object.getPrototypeOf(e), RangeError.prototype);
-  assert.deepEqual([e.message, own(e, "coded"), own(e, "code")], ["gone", true, 7]);
-}
-{
-  const e = left(4);
-  assert.equal(Object.getPrototypeOf(e), Error.prototype);
-  assert.deepEqual([e.message, own(e, "kind")], ["gone", "soft"]);
-}
-{
-  const e = left(5);
-  assert.equal(Object.getPrototypeOf(e), RangeError.prototype);
-  assert.deepEqual([e.message, own(e, "kind")], ["gone", "hard"]);
-}
-{
-  const e = left(6);
-  assert.equal(Object.getPrototypeOf(e), RangeError.prototype);
-  assert.equal(e.message, "fixed");
-  assert.equal(Object.hasOwn(e, "code"), false);
-}
+made(3, RangeError, "gone");
+made(4, Error, "gone");
+made(5, Error, "only");
+// An IR class is made by its JS name.
+assert.deepEqual(made(6, MadeError, "fixed").args, ["fixed", undefined, "gone"]);
 
 console.log("ok");

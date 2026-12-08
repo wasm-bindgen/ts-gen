@@ -42,6 +42,17 @@ pub fn of_type(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<V
     alts(symbols, &[pred], cx)
 }
 
+/// The class an error arm's `new` names in `cx` (IR.md §15): an IR
+/// class, or else a JS global. An `instance` it may have isn't read.
+pub fn class(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Head {
+    match symbols.resolve_decl(path, cx) {
+        Some((loc, TypeDecl::Class(c))) if c.kind == ClassKind::Class => {
+            Head::Class(loc, symbols.lib_of(path, cx))
+        }
+        _ => Head::Global(path.clone()),
+    }
+}
+
 /// A test as it's written, for telling two apart.
 pub fn spell(alts: &[Alt]) -> String {
     let alts: Vec<String> = alts

@@ -21,12 +21,13 @@ enum Thing {
   N(f64);
 }
 enum Fault extends err {
-  @js(instance = DOMException[name = "AbortError"], args = ($payload, "AbortError")) Abort(Str);
-  @js(instance = Coded[code = 7]) Seven(Str);
+  @js(instance = DOMException[name = "AbortError"], new = DOMException, args = ($payload, "AbortError")) Abort(Str);
+  @js(instance = Coded[code = 7], new = RangeError) Seven(Str);
   @js(instance = [kind = "soft"]) Soft(Str);
-  @js(instance = [kind = "hard"], new = RangeError) Hard(Str);
-  @js(instance = TypeError[code = 1], new = RangeError, args = ("fixed", undefined, $payload)) Fixed(Str);
+  @js(instance = [kind = "only"], args = ("only")) Only(Str);
+  @js(instance = TypeError[code = 1], new = Made, args = ("fixed", undefined, $payload)) Fixed(Str);
 }
+@js(name = "MadeError") class Made {}
 
 outcome(): Outcome;
 thing(): Thing;

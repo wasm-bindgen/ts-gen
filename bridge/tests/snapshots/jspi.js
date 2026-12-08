@@ -360,16 +360,6 @@ class $Handles {
 // The constructor `tw:new` names, read by the next exported constructor.
 let $newArm;
 
-// A language error as its JS error class, with the properties its test
-// reads (§15).
-function $construct(C, msg, props) {
-  const e = new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
-}
-
 // The cleanup stack (IR.md §15): `kind, ptr, size, align` records of the
 // allocations conversions make, memory (0), table slots (1), or the `size`
 // strings of an `arr<str>` at `ptr` (2), below `n`.
@@ -899,7 +889,7 @@ function $h3(env) {
 function $h5(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
+    case 1: return new globalThis.TypeError(msg);
   }
   return new Error(msg);
 }

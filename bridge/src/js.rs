@@ -20,7 +20,7 @@ use ts_gen_abi::layout::{
     Shape, Signature,
 };
 use ts_gen_abi::profile::{BoxNone, Carrier, Encoding, Refs, StrCarrier, Throws, Validation};
-use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
+use ts_gen_abi::resolve::{Context, Location, Symbols, Target, TypeDecl};
 use ts_gen_abi::text;
 
 use crate::entry::ExportClass;
@@ -2175,29 +2175,50 @@ impl<'a, 'b> Glue<'a, 'b> {
     pub(crate) fn head_value(&mut self, h: &Head) -> Result<String> {
         match h {
             Head::Class(loc, lib) => self.decl_value_in(loc, *lib),
-            Head::Global(p) => self.path_value(None, &p.segments),
+            Head::Global(p) => {
+                let module = match &p.base {
+                    Base::Module(spec) | Base::Lib(_, Some(spec)) => Some(spec.as_str()),
+                    _ => None,
+                };
+                self.path_value(module, &p.segments)
+            }
         }
     }
 
-    /// The alternatives of an arm's own `instance`, read where the enum
-    /// that declares the arm is.
-    pub(crate) fn arm_alts(&self, e: &EnumLayout, a: &ArmLayout) -> Result<Option<Vec<Alt>>> {
-        let Some(preds) = a.js.instance() else {
-            return Ok(None);
-        };
+    /// `f` of the context an arm's paths are written in: the enum's that
+    /// declares it.
+    fn in_arm<R>(
+        &self,
+        e: &EnumLayout,
+        a: &ArmLayout,
+        f: impl FnOnce(&Symbols<'_>, &Context<'_>) -> R,
+    ) -> Result<R> {
         let flat = self.flat_of(e)?;
         let cx = flat
             .as_ref()
             .and_then(|f| f.arms.iter().find(|x| x.arm.name == a.name))
             .map(|x| x.owner.context())
             .unwrap_or_default();
-        match instance::alts(&self.l.keys.symbols, preds, &cx) {
+        Ok(f(&self.l.keys.symbols, &cx))
+    }
+
+    /// The alternatives of an arm's own `instance`.
+    pub(crate) fn arm_alts(&self, e: &EnumLayout, a: &ArmLayout) -> Result<Option<Vec<Alt>>> {
+        let Some(preds) = a.js.instance() else {
+            return Ok(None);
+        };
+        match self.in_arm(e, a, |symbols, cx| instance::alts(symbols, preds, cx))? {
             Some(alts) => Ok(Some(alts)),
             None => Err(Error::Import(format!(
                 "the `instance` of arm `{}` of `{}` is written in terms of itself",
                 a.name, e.path
             ))),
         }
+    }
+
+    /// The class an arm's `new` names (§15).
+    pub(crate) fn arm_class(&self, e: &EnumLayout, a: &ArmLayout, p: &Path) -> Result<Head> {
+        self.in_arm(e, a, |symbols, cx| instance::class(symbols, p, cx))
     }
 
     /// The test a class or interface gives itself with `instance` (§4).

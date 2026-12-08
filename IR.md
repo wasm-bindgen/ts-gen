@@ -1088,7 +1088,8 @@ The wire is `(i32 arm, i32, i32, externref)`. For JS
 
 ```ts
 enum KvError extends err {
-  @js(instance = DOMException[name = "NotFoundError"]) NotFound(Str);
+  @js(instance = DOMException[name = "NotFoundError"], new = DOMException, args = ($payload, "NotFoundError"))
+  NotFound(Str);
 }
 ```
 
@@ -2337,12 +2338,12 @@ So its tag is `(i32, externref)` in every profile.
 
 ```ts builtin
 enum err {
-  @js(instance = TypeError | RangeError) TypeError(Str);
+  @js(instance = TypeError | RangeError, new = TypeError) TypeError(Str);
   @fallback Error(Str);
 }
 ```
 
-* `instance = A | B` matches either class incoming, and the first one is
+* `instance = A | B` matches either class incoming, and `new` is the one
   constructed outgoing. So a host `RangeError` round-trips as a
   `TypeError`, which is accepted.
 * Specific enums extend it and inherit both arms, including the fallback.
@@ -2358,9 +2359,9 @@ one.
 
 ```ts
 enum KvError extends err {
-  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
+  @js(instance = DOMException[name = "NotFoundError"], new = DOMException, args = ($payload, "NotFoundError"))
   NotFound(Str);
-  @js(instance = RangeError[code = 7]) Coded(Str);
+  @js(instance = RangeError[code = 7], new = RangeError) Coded(Str);
 }
 ```
 
@@ -2375,24 +2376,26 @@ enum KvError extends err {
   `String(err)`, and a throwing `String(err)` falls back to
   `'unknown error'`. The message is a boxed `Str`: no allocation on the
   error path, and it's unboxed lazily.
-* **Outgoing (tag → JS):** the bridge constructs the arm's class: its
-  `new = <path>`, a path of JS names as a constructor's is
-  ([§6](#6-members-and-keys)), and otherwise the class of the first
-  alternative of its `instance`, `Error` when that names none. An arm with
-  no `@js` constructs `new Error(message)`. It does so when it throws the
-  error, and making it runs user code: what that throws is thrown in its
-  place.
-  * With no `args`, it's `new <class>(message)`, and for each property
-    that alternative tests which the new instance doesn't already satisfy,
-    the bridge defines an own data property (`Object.defineProperty`),
-    since such properties are often read-only accessors on the prototype.
-  * `args = (...)` is the whole call, and nothing is defined after it. Its
-    elements are `$payload`, the arm's message, constants and `undefined`:
-    `new DOMException(message, "NotFoundError")`, which gives a
-    `DOMException` its `code` as well.
+* **Outgoing (tag → JS):** the bridge constructs
+  `new <new>(<args>)`, which an arm states apart from its test: an
+  `instance` says what a value is, not how one is made, and is never read
+  to make one. It does so when it throws the error, and making it runs
+  user code: what that throws is thrown in its place.
+  * `new = <path>` is the class: an IR class, by its JS value, or else a
+    JS global, and not an interface, which has no constructor. Without it
+    the class is `Error`.
+  * `args = (...)` is the whole call. Its elements are `$payload`, the
+    arm's message, constants and `undefined`:
+    `new DOMException(message, "NotFoundError")`. Without it the call
+    takes the message alone.
 
-The producer writes the `args` of an arm whose class declares a
-constructor taking `message` and, by name, every property its test reads.
+  So an arm with neither is `new Error(message)`, whatever it tests, and
+  an arm that should be read back as itself states a `new` and `args`
+  that pass its `instance`.
+
+The producer writes `new` for an arm of a class, or of an interface whose
+`instance` tests it as one, and `args` where that class declares a
+constructor taking `message` and, by name, a property the test reads.
 
 ### `throws = js`
 
@@ -2702,7 +2705,7 @@ Example:
 
 ```ts
 enum KvError extends err {
-  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
+  @js(instance = DOMException[name = "NotFoundError"], new = DOMException, args = ($payload, "NotFoundError"))
   NotFound(Str);
 }
 class Kv {
@@ -3310,7 +3313,8 @@ Notation in the tables:
 ir 1;
 
 enum FetchError extends err {
-  @js(instance = DOMException[name = "AbortError"]) Aborted(Str);
+  @js(instance = DOMException[name = "AbortError"], new = DOMException, args = ($payload, "AbortError"))
+  Aborted(Str);
 }
 
 class Request {

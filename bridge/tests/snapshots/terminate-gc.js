@@ -308,16 +308,6 @@ class $Handles {
   }
 }
 
-// A language error as its JS error class, with the properties its test
-// reads (§15).
-function $construct(C, msg, props) {
-  const e = new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
-}
-
 // A future the language holds (IR.md §16): a promise, with its state and
 // raw settlement kept for the language's synchronous reads. `check` is a
 // `future<never>`'s rule, which rejects a resolution.
@@ -535,7 +525,7 @@ function $h6(v, cx) {
 function $h7(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
+    case 1: return new globalThis.TypeError(msg);
   }
   return new Error(msg);
 }

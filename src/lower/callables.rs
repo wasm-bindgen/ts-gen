@@ -353,78 +353,86 @@ impl Lowerer<'_> {
     }
 
     /// Whether a heritage clause the source doesn't declare names a class
-    /// with a JS value: a standard error, or a class of a `with` lib.
+    /// with a JS value.
     fn names_class(&self, h: &Heritage) -> bool {
         let TypeRef::Reference { segments, .. } = &h.type_ref else {
             return false;
         };
-        let name = segments.join(".");
-        match self.lib_types.get(&name) {
+        self.is_class_name(&segments.join("."))
+    }
+
+    /// Whether a name the source doesn't declare is a class with a JS
+    /// value: a standard error, or a class of a `with` lib.
+    fn is_class_name(&self, name: &str) -> bool {
+        match self.lib_types.get(name) {
             Some((_, _, kind)) => *kind == Some(abi::ClassKind::Class),
-            None => STANDARD_ERRORS.contains(&name.as_str()),
+            None => STANDARD_ERRORS.contains(&name),
         }
     }
 
-    /// The class an interface with an `instance` is tested as, where the
-    /// source declares it, with the properties its first alternative
-    /// reads there.
-    fn tested_as(
-        &self,
+    /// What an error arm of the type `c` constructs (IR.md §15): `new`,
+    /// the class `c` is or the one an interface with an `instance` is
+    /// tested as, and `args` where that class declares a constructor
+    /// taking the message and, by name, a property the test reads:
+    /// `new DOMException(message, "AbortError")`. A type with no class
+    /// states neither, and is an `Error`.
+    fn error_new(&mut self, c: &abi::Path, cx: &Tcx) -> Vec<abi::JsEntry> {
+        let id = self
+            .resolve_id(&c.segments, cx)
+            .filter(|id| !self.gctx.builtin_type_ids.contains(id));
+        let Some(id) = id else {
+            return match self.is_class_name(&c.segments.join(".")) {
+                true => vec![abi::JsEntry::New(c.clone())],
+                false => Vec::new(),
+            };
+        };
+        let Some(made) = self.constructed(id, c, cx, 0) else {
+            return Vec::new();
+        };
+        let gctx = self.gctx;
+        let args = made.decl.and_then(|id| match &gctx.get_type(id).kind {
+            TypeKind::Class(d) => constructor_args(d, &made.props),
+            _ => None,
+        });
+        std::iter::once(abi::JsEntry::New(made.class))
+            .chain(args)
+            .collect()
+    }
+
+    /// The class the type `id`, written `path` at `cx`, is constructed as.
+    fn constructed(
+        &mut self,
         id: TypeId,
+        path: &abi::Path,
+        cx: &Tcx,
         depth: usize,
-    ) -> Option<(&ClassDecl, Vec<(String, abi::Literal)>)> {
-        match &self.gctx.get_type(id).kind {
-            TypeKind::Class(c) => Some((c, Vec::new())),
+    ) -> Option<Constructed> {
+        let gctx = self.gctx;
+        match &gctx.get_type(id).kind {
+            TypeKind::Class(_) => Some(Constructed {
+                class: path.clone(),
+                decl: Some(id),
+                props: Vec::new(),
+            }),
             TypeKind::Interface(i) if depth < 16 => {
-                let (_, parent) = self.tested_parent(i)?;
-                let (class, mut props) = self.tested_as(parent?, depth + 1)?;
+                let (n, parent) = self.tested_parent(i)?;
+                let h = &i.extends[n];
+                let class = self.parent(&h.type_ref, &cx.at(h.scope))?.path;
+                let mut made = match parent {
+                    Some(parent) => self.constructed(parent, &class, cx, depth + 1)?,
+                    None => Constructed {
+                        class,
+                        decl: None,
+                        props: Vec::new(),
+                    },
+                };
                 for (name, literals) in literal_props(i) {
-                    props.push((name, literals.into_iter().next()?));
+                    made.props.push((name, literals.into_iter().next()?));
                 }
-                Some((class, props))
+                Some(made)
             }
             _ => None,
         }
-    }
-
-    /// The `args` an error arm's JS error is constructed with (IR.md
-    /// §15), where the class it's tested as declares a constructor taking
-    /// the message and, by name, every property the test reads:
-    /// `new DOMException(message, "AbortError")`. Without them the bridge
-    /// defines the properties on `new C(message)`.
-    fn error_args(&self, class: &abi::Path, cx: &Tcx) -> Option<abi::JsEntry> {
-        let (class, props) = self.tested_as(self.resolve_id(&class.segments, cx)?, 0)?;
-        if props.is_empty() {
-            return None;
-        }
-        class.members.iter().find_map(|m| {
-            let Member::Constructor(ctor) = m else {
-                return None;
-            };
-            let mut args = Vec::new();
-            let (mut message, mut read) = (false, 0);
-            for p in &ctor.params {
-                let name = p.js_name.as_deref().unwrap_or(&p.name);
-                let prop = props.iter().find(|(k, _)| k == name);
-                match prop {
-                    _ if p.variadic => return None,
-                    _ if name == "message" && !message => {
-                        message = true;
-                        args.push(abi::Telem::Param(abi::PAYLOAD.into()));
-                    }
-                    Some((_, l)) => {
-                        read += 1;
-                        args.push(abi::Telem::Lit(l.clone()));
-                    }
-                    None if p.optional => args.push(abi::Telem::Undefined),
-                    None => return None,
-                }
-            }
-            while args.last() == Some(&abi::Telem::Undefined) {
-                args.pop();
-            }
-            (message && read == props.len()).then_some(abi::JsEntry::Args(args))
-        })
     }
 
     /// The `instance` of an interface that declares properties of literal
@@ -1711,7 +1719,7 @@ impl Lowerer<'_> {
                     || n == "Error"
                     || out.iter().any(|a| a.name == n)
             });
-            let args = self.error_args(&c, cx);
+            let new = self.error_new(&c, cx);
             let instance = abi::JsEntry::Instance(vec![abi::InstancePred {
                 of: Some(c),
                 props: Vec::new(),
@@ -1719,7 +1727,7 @@ impl Lowerer<'_> {
             out.push(abi::Arm {
                 meta: abi::Meta {
                     attrs: abi::Attrs {
-                        js: std::iter::once(instance).chain(args).collect(),
+                        js: std::iter::once(instance).chain(new).collect(),
                         ..Default::default()
                     },
                     ..Default::default()
@@ -3024,6 +3032,48 @@ fn literal_props(i: &InterfaceDecl) -> Vec<(String, Vec<abi::Literal>)> {
     // An interface of constants isn't told apart by all of them.
     props.truncate(4);
     props
+}
+
+/// The class an error arm constructs.
+struct Constructed {
+    class: abi::Path,
+    /// Its declaration, where the source has one.
+    decl: Option<TypeId>,
+    /// What the first alternative of the arm's test reads past the class.
+    props: Vec<(String, abi::Literal)>,
+}
+
+/// The `args` that construct `class` with the message and each of `props`
+/// one of its constructors takes by name. `None` where no constructor
+/// takes the message and one of them, or one takes what neither gives.
+fn constructor_args(class: &ClassDecl, props: &[(String, abi::Literal)]) -> Option<abi::JsEntry> {
+    class.members.iter().find_map(|m| {
+        let Member::Constructor(ctor) = m else {
+            return None;
+        };
+        let mut args = Vec::new();
+        let (mut message, mut read) = (false, false);
+        for p in &ctor.params {
+            let name = p.js_name.as_deref().unwrap_or(&p.name);
+            match props.iter().find(|(k, _)| k == name) {
+                _ if p.variadic => return None,
+                _ if name == "message" && !message => {
+                    message = true;
+                    args.push(abi::Telem::Param(abi::PAYLOAD.into()));
+                }
+                Some((_, l)) => {
+                    read = true;
+                    args.push(abi::Telem::Lit(l.clone()));
+                }
+                None if p.optional => args.push(abi::Telem::Undefined),
+                None => return None,
+            }
+        }
+        while args.last() == Some(&abi::Telem::Undefined) {
+            args.pop();
+        }
+        (message && read).then_some(abi::JsEntry::Args(args))
+    })
 }
 
 /// The error classes every JS host has, declared or not.

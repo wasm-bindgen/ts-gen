@@ -866,7 +866,19 @@ impl<'a> Validator<'a> {
                         a.name
                     ),
                 ),
-                JsEntry::New(_) => {}
+                JsEntry::New(p) => {
+                    if let Some((_, TypeDecl::Class(c))) = self.symbols.resolve_decl(p, cx) {
+                        if c.kind == ClassKind::Interface {
+                            self.err(
+                                span,
+                                format!(
+                                    "the `new` of arm `{}` names the interface `{}`, which has no constructor",
+                                    a.name, c.name
+                                ),
+                            );
+                        }
+                    }
+                }
                 JsEntry::Args(t) => {
                     let ok = |e: &Telem| match e {
                         Telem::Param(p) => p == PAYLOAD,

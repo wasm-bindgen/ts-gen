@@ -304,7 +304,7 @@ for (const [key, wire] of [["listenOpt(fn(u32)?)", [324]], ["listenBoth(fn(u32)?
 // Callbacks share the entry error membrane.
 thrown = new WebAssembly.Exception(L.ex["tag:KvError"], L.payload(3, "coded"));
 L.call("Target#listen(fn(u32))", t, 316);
-assert.throws(() => t.listened(1), (e) => e instanceof RangeError && e.code === 7 && e.message === "coded");
+assert.throws(() => t.listened(1), (e) => e instanceof RangeError && e.message === "coded");
 thrown = null;
 
 // Finalizers: each collected wrapper drops its handle once; destroyed

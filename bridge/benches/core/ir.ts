@@ -7,7 +7,7 @@ enum Body {
   Stream(Req);
 }
 enum Oops extends err {
-  @js(instance = RangeError) Range(Str);
+  @js(instance = RangeError, new = RangeError) Range(Str);
 }
 class Map<K, V> {
   get(key: K): V?;
