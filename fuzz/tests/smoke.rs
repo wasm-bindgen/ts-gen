@@ -90,7 +90,7 @@ const CONSTRUCTS: &[&str] = &[
     "Lit",
     "Index",
     "Literal",
-    "ClassPred",
+    "InstancePred",
     "Name",
     "Object",
     "Symbol",

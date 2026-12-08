@@ -8,6 +8,7 @@ mod parse;
 mod print;
 
 pub(crate) use print::expr as print_expr;
+pub(crate) use print::literal;
 
 use std::fmt::{self, Write};
 

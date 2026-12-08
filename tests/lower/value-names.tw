@@ -71,6 +71,7 @@ interface Reply {
 @js(name = "Tally")
 get tally(): f64;
 
+@js(instance = [SKIP = 1])
 interface Filter2 {
   @js(object)
   new();

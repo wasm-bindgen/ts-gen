@@ -8,6 +8,7 @@
 //! * [`resolve`]: what a type path names, and [`alias`], an IR with its
 //!   aliases expanded;
 //! * [`key`]: canonical type spelling, member keys and import modules;
+//! * [`instance`]: the test that a JS value is a class, interface or arm;
 //! * [`protocol`]: the `tw` protocol names;
 //! * [`profile`]: the profile shared by the bridge and language generators.
 //!
@@ -18,6 +19,7 @@
 
 pub mod alias;
 pub mod enums;
+pub mod instance;
 pub mod ir;
 pub mod json;
 pub mod key;

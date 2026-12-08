@@ -2792,8 +2792,8 @@ impl Lowerer<'_> {
         }
     }
 
-    /// Whether `t`, read at `from`, names an interface, which the bridge
-    /// tests for as any non-null object.
+    /// Whether `t`, read at `from`, names an interface with no `instance`,
+    /// which the bridge tests for as any non-null object.
     fn is_interface(&self, t: &abi::Type, from: &Place) -> bool {
         let abi::Type::Named(r) = t else {
             return false;
@@ -2807,7 +2807,10 @@ impl Lowerer<'_> {
             }
         }
         self.type_key(t, from).is_some_and(|k| {
-            !self.classes.contains(&k) && !self.enums.contains(&k) && !self.fn_aliases.contains(&k)
+            !self.classes.contains(&k)
+                && !self.tested.contains(&k)
+                && !self.enums.contains(&k)
+                && !self.fn_aliases.contains(&k)
         })
     }
 

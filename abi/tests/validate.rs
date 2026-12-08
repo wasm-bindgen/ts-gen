@@ -82,6 +82,10 @@ fn renames_are_one_segment() {
     );
     bad(
         "@js(object) class A {}",
+        "only `@js(name = ...)` and `@js(instance = ...)` apply to a class or interface",
+    );
+    bad(
+        "@js(object) namespace n {}",
         "only `@js(name = ...)` applies to a declaration",
     );
 }
@@ -303,7 +307,7 @@ fn enum_literals() {
     );
     bad(
         "enum M { @js(\"a\") A; @js(name = \"x\") B; }",
-        "takes only a literal or an error class match",
+        "takes only a literal, an `instance`",
     );
 }
 
@@ -363,7 +367,7 @@ fn enum_fallbacks() {
 
 #[test]
 fn enum_hierarchies() {
-    ok("enum KvError extends err { @js(DOMException[name = \"NotFoundError\"]) NotFound(Str); }");
+    ok("enum KvError extends err { @js(instance = DOMException[name = \"NotFoundError\"]) NotFound(Str); }");
     bad(
         "enum E extends Missing { @js(\"a\") A; }",
         "`Missing`, which isn't declared",
@@ -402,16 +406,67 @@ fn enum_aliases() {
 
 #[test]
 fn error_class_matches_need_a_payload() {
-    ok("enum E extends err { @js(TypeError) Bad(Str); }");
-    bad("enum E { @js(TypeError) Bad; }", "needs a `(Str)` payload");
+    ok("enum E extends err { @js(instance = TypeError) Bad(Str); }");
+    bad(
+        "enum E { @js(instance = TypeError) Bad; }",
+        "an `instance` tests a payload",
+    );
+}
+
+#[test]
+fn instances() {
+    ok("class Shape {}\n@js(instance = Shape[sides = 4]) interface Square extends Shape {}\n@js(instance = Square[color = \"red\"] | [kind = \"red\"]) interface Red {}\nenum E { @js(instance = Red[n = 1]) R(Any); S(Square); }");
+    // In its own test a class names its JS value.
+    ok("@js(instance = Tagged[tag = true]) class Tagged {}");
+    bad(
+        "@js(instance = I[k = 1]) interface I {}",
+        "the `instance` of `I` is written in terms of itself",
+    );
+    bad(
+        "@js(instance = B) class A {}\n@js(instance = A) interface B {}",
+        "written in terms of itself",
+    );
+    bad(
+        "enum E { @js(instance = I) A(Any); }\n@js(instance = J) interface I {}\n@js(instance = I) interface J {}",
+        "the `instance` of arm `A` is written in terms of itself",
+    );
+    bad(
+        "@js(instance = TypeError) export class C { new(); }",
+        "`C` is exported",
+    );
+    bad(
+        "@js(instance = TypeError) f(): u8;",
+        "`instance` goes on a class, an interface or an enum arm",
+    );
+    bad(
+        "@js(instance = TypeError) namespace n {}",
+        "only `@js(name = ...)`",
+    );
+}
+
+#[test]
+fn an_error_arm_states_what_it_constructs() {
+    ok("enum E extends err {\n  @js(instance = [code = 1], new = RangeError, args = ($payload, \"x\", 1, true, undefined)) A(Str);\n  @js(instance = TypeError, new = RangeError) B(Str);\n  @js(instance = DOMException[name = \"AbortError\"], args = ($payload, \"AbortError\")) C(Str);\n}");
+    bad(
+        "class C {}\nenum E { @js(instance = TypeError, new = TypeError) A(C); }",
+        "`new` and `args` make the JS error of a `(Str)` arm, which `A` isn't",
+    );
+    bad(
+        "class C {}\nenum E { @js(instance = TypeError, args = ($payload)) A(C); }",
+        "`new` and `args` make the JS error of a `(Str)` arm, which `A` isn't",
+    );
+    bad(
+        "enum E extends err { @js(instance = TypeError, args = (msg)) A(Str); }",
+        "the `args` of arm `A` are `$payload` and constants",
+    );
 }
 
 #[test]
 fn throws_enums() {
-    ok("enum KvError extends err { @js(DOMException) NotFound(Str); }\nf() throws KvError;\ng(): future<u8, KvError>;\nh(cb: fn() -> unit throws KvError);\ni() throws;");
-    ok("enum Own { @js(TypeError) T(Str); @fallback Other(Str); }\nf() throws Own;");
+    ok("enum KvError extends err { @js(instance = DOMException) NotFound(Str); }\nf() throws KvError;\ng(): future<u8, KvError>;\nh(cb: fn() -> unit throws KvError);\ni() throws;");
+    ok("enum Own { @js(instance = TypeError) T(Str); @fallback Other(Str); }\nf() throws Own;");
     bad(
-        "enum E { @js(TypeError) T(Str); }\nf() throws E;",
+        "enum E { @js(instance = TypeError) T(Str); }\nf() throws E;",
         "must end in a `@fallback`",
     );
     bad(
@@ -508,10 +563,7 @@ fn attributes_belong_somewhere() {
     bad("@once f();", "`@once` goes inline on a callback parameter");
     bad("@once class A {}", "`@once` goes inline");
     bad("enum M { @once @js(\"a\") A; }", "`@once` goes inline");
-    bad(
-        "@js(\"x\") f();",
-        "literals and error class matches go on enum arms",
-    );
+    bad("@js(\"x\") f();", "a literal goes on an enum arm");
 }
 
 #[test]
@@ -745,7 +797,7 @@ fn export_classes() {
 
 #[test]
 fn the_end_to_end_example_validates_in_full() {
-    ok("enum FetchError extends err {\n  @js(DOMException[name = \"AbortError\"]) Aborted(Str);\n}\nclass AbortSignal { static any(signals: arr<AbortSignal>): AbortSignal; }\nclass AbortController { new(); get signal(): AbortSignal; abort(); }\ninterface RequestInit { get signal(): AbortSignal?; set signal(v: AbortSignal); }\nclass Env {}\nclass ExecutionContext {}\nclass Request {\n  get url(): str;\n}\nclass Response {\n  new(body: str);\n}\n@js(\n  let c = AbortController.new(),\n  args = (input, init? { signal = AbortSignal.any([init.signal, c.signal]) }),\n  cancel = c.abort,\n)\nfetch(input: Request, init: RequestInit?): future<Response, FetchError>;\nexport namespace default {\n  fetch(request: Request, env: Env, ctx: ExecutionContext): future<Response>;\n}\n");
+    ok("enum FetchError extends err {\n  @js(instance = DOMException[name = \"AbortError\"]) Aborted(Str);\n}\nclass AbortSignal { static any(signals: arr<AbortSignal>): AbortSignal; }\nclass AbortController { new(); get signal(): AbortSignal; abort(); }\ninterface RequestInit { get signal(): AbortSignal?; set signal(v: AbortSignal); }\nclass Env {}\nclass ExecutionContext {}\nclass Request {\n  get url(): str;\n}\nclass Response {\n  new(body: str);\n}\n@js(\n  let c = AbortController.new(),\n  args = (input, init? { signal = AbortSignal.any([init.signal, c.signal]) }),\n  cancel = c.abort,\n)\nfetch(input: Request, init: RequestInit?): future<Response, FetchError>;\nexport namespace default {\n  fetch(request: Request, env: Env, ctx: ExecutionContext): future<Response>;\n}\n");
 }
 
 #[test]

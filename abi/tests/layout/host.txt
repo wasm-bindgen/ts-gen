@@ -17,6 +17,10 @@ import tw:js/global foo.baz(): ()
 import tw:js/global Response.new(str): (externref) -> (externref)
 import tw:js/global Response#get:status(): (externref) -> (i32)
 
+## `instance`
+import tw:js/global AbortError#get:name(): (externref) -> (externref)
+import tw:js/global Ok#get:kind(): (externref) -> (externref)
+
 ## 5. Modules and import modules
 import cloudflare:workers DurableObject.new(DurableObjectState,Env): (externref, externref) -> (externref)
 import cloudflare:workers DurableObject#get:ctx(): (externref) -> (externref)
@@ -50,6 +54,14 @@ enum Flags: (i32)
   enum Flags: carrier u32; Read=1 Write=2 ReadWrite=3
 enum Body: (i32, externref)
   enum Body: slots (externref); Text=1[0] Bytes=2[0] Stream=3[0]
+
+## Flattened payload enums
+import tw:js/global Ok#get:kind(): (externref) -> (externref)
+import tw:js/global Ok#get:value(): (externref) -> (externref)
+import tw:js/global Fail#get:kind(): (externref) -> (externref)
+import tw:js/global Fail#get:reason(): (externref) -> (externref)
+enum OkOrFail: (i32, externref)
+  enum OkOrFail: slots (externref); Ok=1[0] Fail=2[0]
 
 ## Inheritance
 enum KvError: (i32, externref)
@@ -100,6 +112,10 @@ import tw:js/global RoundingOptions#set:smallestUnit(PluralUnit): (externref, ex
 ## The built-in `err`
 enum err: (i32, externref)
   enum err: slots (externref); TypeError=1[0] Error=-1[0]
+
+## Mapping
+enum KvError: (i32, externref)
+  enum KvError: slots (externref); TypeError=1[0] Error=-1[0] NotFound=2[0] Coded=3[0]
 
 ## Bridge unwind and memory safety
 import tw:js/global Kv#get(str): (externref, externref) -> (externref) throws KvError

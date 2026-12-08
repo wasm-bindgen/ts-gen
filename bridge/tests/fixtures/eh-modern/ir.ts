@@ -1,7 +1,7 @@
 ir 1;
 
 enum KvError extends err {
-  @js(DOMException[name = "NotFoundError"]) NotFound(Str);
+  @js(instance = DOMException[name = "NotFoundError"]) NotFound(Str);
 }
 
 class Kv {

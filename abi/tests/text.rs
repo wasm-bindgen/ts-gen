@@ -175,16 +175,16 @@ fn sample_reads_as_written() {
     assert_eq!(enums[3].extends, [Path::err(), Path::new(["ns", "Base"])]);
     assert_eq!(
         enums[3].arms[0].meta.attrs.js,
-        [JsEntry::Class(vec![
-            ClassPred {
-                class: Path::new(["DOMException"]),
+        [JsEntry::Instance(vec![
+            InstancePred {
+                of: Some(Path::new(["DOMException"])),
                 props: vec![
                     ("name".into(), Literal::Str("NotFoundError".into())),
                     ("code".into(), Literal::Int(8)),
                 ],
             },
-            ClassPred {
-                class: Path::new(["TypeError"]),
+            InstancePred {
+                of: Some(Path::new(["TypeError"])),
                 props: vec![],
             },
         ])]
@@ -562,15 +562,15 @@ fn a_function_result_keeps_its_bare_throws() {
 }
 
 #[test]
-fn an_error_class_takes_any_path() {
-    let src = "ir 1;\n\nenum E {\n  @js(.A) A(Str);\n  @js(\"m\".B | \"c-d\"[name = \"x\"]) B(Str);\n  @js(\"e-f\" | A) C(Str);\n  @js(\"lit\") D;\n}\n";
+fn an_instance_takes_any_path() {
+    let src = "ir 1;\n\nenum E {\n  @js(instance = .A) A(Str);\n  @js(instance = \"m\".B | \"c-d\"[name = \"x\"]) B(Str);\n  @js(instance = \"e-f\" | A | [k = 1]) C(Str);\n  @js(\"lit\") D;\n}\n";
     let ir = parse(src);
     let Decl::Enum(e) = &ir.items[0] else {
         panic!()
     };
     let classes = |arm: usize| -> Vec<Path> {
-        let preds = e.arms[arm].meta.attrs.js.classes().unwrap();
-        preds.iter().map(|p| p.class.clone()).collect()
+        let preds = e.arms[arm].meta.attrs.js.instance().unwrap();
+        preds.iter().filter_map(|p| p.of.clone()).collect()
     };
     assert_eq!(classes(0), [Path::rooted(["A"])]);
     assert_eq!(
@@ -580,6 +580,48 @@ fn an_error_class_takes_any_path() {
     assert_eq!(classes(2), [Path::new(["e-f"]), Path::new(["A"])]);
     assert_eq!(e.arms[3].meta.attrs.js.literal(), Some("lit"));
     assert_eq!(text::print(&ir), src);
+}
+
+#[test]
+fn an_instance_goes_on_a_declaration() {
+    let src = "ir 1;\n\nclass Shape {}\n\n@js(instance = Shape[sides = 4, regular = true] | [kind = \"square\", n = -1])\ninterface Square extends Shape {}\n\n@js(name = \"T\", instance = Tagged[tag = true])\nclass Tagged {}\n\nenum E extends err {\n  @js(instance = [code = 1], new = RangeError, args = ($payload, \"x\", undefined)) A(Str);\n}\n";
+    let ir = parse(src);
+    let Decl::Class(c) = &ir.items[1] else {
+        panic!()
+    };
+    assert_eq!(
+        c.meta.attrs.js.instance().unwrap(),
+        [
+            InstancePred {
+                of: Some(Path::new(["Shape"])),
+                props: vec![
+                    ("sides".into(), Literal::Int(4)),
+                    ("regular".into(), Literal::Bool(true)),
+                ],
+            },
+            InstancePred {
+                of: None,
+                props: vec![
+                    ("kind".into(), Literal::Str("square".into())),
+                    ("n".into(), Literal::Int(-1)),
+                ],
+            },
+        ]
+    );
+    let Decl::Enum(e) = &ir.items[3] else {
+        panic!()
+    };
+    assert_eq!(
+        e.arms[0].meta.attrs.js.args().unwrap(),
+        [
+            Telem::Param(PAYLOAD.into()),
+            Telem::Lit(Literal::Str("x".into())),
+            Telem::Undefined,
+        ]
+    );
+    let printed = text::print(&ir);
+    assert_eq!(text::print(&parse(&printed)), printed);
+    assert_eq!(printed, src);
 }
 
 #[test]

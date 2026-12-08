@@ -82,6 +82,7 @@ interface Store {
   lock(): str throws;
 }
 
+@js(instance = [mode = "byob"])
 interface StoreReader {
   @js(object)
   new();
@@ -106,6 +107,7 @@ interface StoreWriteOptions {
   set ttl(value: f64);
 }
 
+@js(instance = [mode = "byob"])
 interface StoreGetReaderOptions {
   @js(object)
   new();
@@ -114,6 +116,7 @@ interface StoreGetReaderOptions {
   set modeByob();
 }
 
+@js(instance = [mode = "exclusive"])
 interface StoreHow {
   @js(object)
   new();

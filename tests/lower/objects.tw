@@ -48,6 +48,7 @@ interface Search {
   set ranking(value: SearchRanking);
 }
 
+@js(instance = [stream = true])
 interface Streaming {
   @js(object)
   new();

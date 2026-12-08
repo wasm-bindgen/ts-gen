@@ -85,7 +85,7 @@ enum Body {
 }
 
 enum KvError extends err, ns.Base {
-  @js(DOMException[name = "NotFoundError", code = 8] | TypeError) NotFound(Str);
+  @js(instance = DOMException[name = "NotFoundError", code = 8] | TypeError) NotFound(Str);
 }
 
 @js(let c = AbortController.new(), args = (input, init? { signal = c.signal, "x-y" = 1 }), cancel = $result.cancel)

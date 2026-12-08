@@ -6,6 +6,10 @@
 // per class, a subclass first, unless it names `TypeError` or `RangeError`,
 // which `err` folds together: then it has an arm per class and its own
 // `@fallback Error`.
+// An interface has no JS value to test. One that declares properties of
+// literal types has an `instance`: the class it extends, with those
+// properties. Its arm is tested before that class's, and its error is made
+// by the class's constructor where that takes the properties by name.
 // A future-returning call taking a dictionary with an `AbortSignal`
 // `signal` aborts through a fresh controller when the future is dropped,
 // whose signal joins the one the caller passes.
@@ -32,6 +36,25 @@ interface Kv {
   /** @throws {Error} */
   close(): void;
   count(): number;
+  /** @throws {AbortError | TypeError} */
+  watch(key: string): Promise<string>;
+  /** @throws {DOMException | AbortError} */
+  stop(): void;
+  /** @throws {NotReadyError | TimeoutError} */
+  ready(): void;
+}
+/** A `DOMException` named `AbortError`. */
+interface AbortError extends DOMException {
+  readonly name: "AbortError";
+}
+/** An `AbortError` of one code, through the interface it extends. */
+interface TimeoutError extends AbortError {
+  readonly code: 23;
+}
+/** A standard error told by its properties, which its constructor doesn't take. */
+interface NotReadyError extends Error {
+  readonly name: "NotReadyError";
+  readonly retry: true;
 }
 declare class StorageError extends DOMException {}
 /** @throws {DOMException | StorageError} */

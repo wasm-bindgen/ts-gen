@@ -107,9 +107,17 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
             continue;
         }
         let acx = a.owner.context();
-        let test = match a.arm.payload.as_slice() {
-            [t] => test(symbols, t, &acx),
-            ts => Some(format!("{TUPLE}{}", ts.len())),
+        let own = a
+            .arm
+            .meta
+            .attrs
+            .js
+            .instance()
+            .and_then(|preds| crate::instance::alts(symbols, preds, &acx));
+        let test = match (own, a.arm.payload.as_slice()) {
+            (Some(alts), _) => Some(format!("`{}`", crate::instance::spell(&alts))),
+            (None, [t]) => test(symbols, t, &acx),
+            (None, ts) => Some(format!("{TUPLE}{}", ts.len())),
         };
         let Some(test) = test else { continue };
         // An array's test passes a tuple of any length.
@@ -148,6 +156,10 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
         Type::Any | Type::Nullable(..) => "anything".into(),
         Type::Named(r) => match symbols.resolve_decl(&r.path, cx) {
             Some((_, TypeDecl::Enum(_))) => return None,
+            Some((_, TypeDecl::Class(c))) if c.meta.attrs.js.instance().is_some() => {
+                let alts = crate::instance::of_type(symbols, &r.path, cx)?;
+                format!("`{}`", crate::instance::spell(&alts))
+            }
             Some((_, TypeDecl::Class(c))) if c.kind == ClassKind::Interface => "an object".into(),
             Some((loc, TypeDecl::Class(_))) => format!("`{}`", crate::key::location(&loc)),
             _ => return None,

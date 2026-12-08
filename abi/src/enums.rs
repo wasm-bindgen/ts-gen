@@ -21,15 +21,15 @@ pub const FALLBACK: i64 = -1;
 ///
 /// ```ts
 /// enum err {
-///   @js(TypeError | RangeError) TypeError(Str);
+///   @js(instance = TypeError | RangeError) TypeError(Str);
 ///   @fallback Error(Str);
 /// }
 /// ```
 pub fn builtin_err() -> &'static Enum {
     static ERR_ENUM: OnceLock<Enum> = OnceLock::new();
     ERR_ENUM.get_or_init(|| {
-        let class = |name: &str| ClassPred {
-            class: Path::new([name]),
+        let class = |name: &str| InstancePred {
+            of: Some(Path::new([name])),
             props: Vec::new(),
         };
         Enum {
@@ -42,7 +42,7 @@ pub fn builtin_err() -> &'static Enum {
                 Arm {
                     meta: Meta {
                         attrs: Attrs {
-                            js: vec![JsEntry::Class(vec![
+                            js: vec![JsEntry::Instance(vec![
                                 class("TypeError"),
                                 class("RangeError"),
                             ])],
@@ -251,12 +251,16 @@ impl<'a> Flattener<'_, 'a> {
     }
 
     /// Where an arm's test runs within its discrimination tier (IR.md §8):
-    /// literals, then nominal tests (`instanceof`, `Array.isArray`, function
-    /// and thenable), then structural ones (interfaces and nested enums),
+    /// literals, then nominal tests (`instanceof`, an `instance`,
+    /// `Array.isArray`, function and thenable), then structural ones
+    /// (interfaces with no `instance`, and nested enums),
     /// then `typeof` primitives, then `Any`. A nominal test never matches
     /// what an earlier structural one would have caught by mistake. A
     /// `buffer` is structural: it takes every view class.
     fn test_rank(&self, a: &FlatArm<'a>) -> u8 {
+        if !a.arm.payload.is_empty() && a.arm.meta.attrs.js.instance().is_some() {
+            return 1;
+        }
         let t = match a.arm.payload.as_slice() {
             [] => return 0,
             // Several fields are a tuple.
@@ -282,13 +286,37 @@ impl<'a> Flattener<'_, 'a> {
                 {
                     3
                 }
-                Some(Target::Decl(_, TypeDecl::Class(c))) if c.kind == ClassKind::Class => 1,
+                Some(Target::Decl(_, TypeDecl::Class(c)))
+                    if c.kind == ClassKind::Class || c.meta.attrs.js.instance().is_some() =>
+                {
+                    1
+                }
                 Some(Target::TypeParam | Target::Assoc) => 4,
                 _ => 2,
             },
             Type::Any => 4,
             _ => 3,
         }
+    }
+
+    /// How many properties the arm's `instance`, its own or its payload
+    /// type's, tests: one test narrows another by reading more.
+    fn props_tested(&self, a: &FlatArm<'a>) -> usize {
+        let cx = a.owner.context();
+        let alts = match (a.arm.meta.attrs.js.instance(), a.arm.payload.as_slice()) {
+            (Some(preds), _) => crate::instance::alts(self.symbols, preds, &cx),
+            (None, [Type::Named(r)]) => crate::instance::of_type(self.symbols, &r.path, &cx),
+            (None, [Type::Nullable(t, _)]) => match &**t {
+                Type::Named(r) => crate::instance::of_type(self.symbols, &r.path, &cx),
+                _ => None,
+            },
+            _ => None,
+        };
+        alts.into_iter()
+            .flatten()
+            .map(|a| a.props.len())
+            .max()
+            .unwrap_or(0)
     }
 
     fn flatten(&mut self, this: EnumRef<'a>, stack: &mut Vec<EnumRef<'a>>) -> Option<Flat<'a>> {
@@ -553,11 +581,16 @@ impl<'a> Flattener<'_, 'a> {
         }
 
         // A `buffer` is tested before the other structural arms, which
-        // take any object.
+        // take any object, and the test of more properties before the
+        // nominal one it narrows.
         let rank = |i: usize| {
             let buffer =
                 matches!(arms[i].arm.payload.as_slice(), [t] if crate::union::is_buffer(t));
-            (self.test_rank(&arms[i]), !buffer)
+            (
+                self.test_rank(&arms[i]),
+                std::cmp::Reverse(self.props_tested(&arms[i])),
+                !buffer,
+            )
         };
         own_disc.sort_by_key(|&i| rank(i));
         discrimination.sort_by_key(|&i| rank(i));

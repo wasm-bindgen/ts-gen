@@ -1406,13 +1406,13 @@ impl Valid<'_, '_> {
             }
             Shape::Error => {
                 for _ in 0..self.src.count(2) + usize::from(base.is_none()) {
-                    let class = Path::new([*self.src.pick(ERROR_CLASSES)]);
+                    let of = Some(Path::new([*self.src.pick(ERROR_CLASSES)]));
                     let props = match self.src.chance(96) {
                         true => vec![("name".to_string(), Literal::Str(self.fresh("Err")))],
                         false => Vec::new(),
                     };
                     arms.push(Arm {
-                        meta: js(vec![JsEntry::Class(vec![ClassPred { class, props }])]),
+                        meta: js(vec![JsEntry::Instance(vec![InstancePred { of, props }])]),
                         name: self.fresh("Arm"),
                         payload: vec![Type::StrBox],
                         value: None,

@@ -6268,7 +6268,10 @@ lists them for workers-types. The kinds are:
   * A payload enum with arms the bridge tests the same way, such as two
     interfaces (any object), two numbers, two arrays or two tuples of one
     length: reading one, the first of them in discrimination order takes
-    every value of the others (IR.md §8). An array ahead of a tuple is
+    every value of the others (IR.md §8). An interface that declares a
+    required property of a literal type (`kind: "ok"`) is tested by it
+    (`@js(instance = ...)`, IR.md §4), so two of them are only reported
+    when they declare the same literals. An array ahead of a tuple is
     reported with it, as it takes the tuple too. The warning is located
     at each member that reads the enum, by its key
     (`` `RequestInit#get:body()` ``), and names the result or the

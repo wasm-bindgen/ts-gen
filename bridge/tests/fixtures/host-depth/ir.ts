@@ -32,7 +32,7 @@ enum Cell {
   Text(str);
 }
 enum Reason extends err {
-  @js(DOMException[name = "AbortError"]) Aborted(Str);
+  @js(instance = DOMException[name = "AbortError"]) Aborted(Str);
 }
 enum Part {
   Rows(arr<(str, str)>);

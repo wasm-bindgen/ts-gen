@@ -110,7 +110,7 @@ fn payload_shape() {
 #[test]
 fn kv_error_extends_err() {
     let ir = parse(
-        "enum KvError extends err { @js(DOMException[name = \"NotFoundError\"]) NotFound(Str); }",
+        "enum KvError extends err { @js(instance = DOMException[name = \"NotFoundError\"]) NotFound(Str); }",
     );
     let s = Symbols::new(&ir);
     let f = flat(&s, "KvError");
@@ -138,9 +138,9 @@ fn the_builtin_err() {
 #[test]
 fn deep_hierarchies() {
     let ir = parse(
-        "enum A extends err { @js(SyntaxError) Syntax(Str); }\n\
-         enum B extends A { @js(DOMException[name = \"AbortError\"]) Aborted(Str); Halt = .Aborted; }\n\
-         namespace n { enum C extends B { @js(DOMException) Dom(Str); } }",
+        "enum A extends err { @js(instance = SyntaxError) Syntax(Str); }\n\
+         enum B extends A { @js(instance = DOMException[name = \"AbortError\"]) Aborted(Str); Halt = .Aborted; }\n\
+         namespace n { enum C extends B { @js(instance = DOMException) Dom(Str); } }",
     );
     let s = Symbols::new(&ir);
     let f = flat(&s, "n.C");
@@ -167,9 +167,9 @@ fn deep_hierarchies() {
 #[test]
 fn diamonds() {
     let ir = parse(
-        "enum A extends err { @js(SyntaxError) Syntax(Str); }\n\
+        "enum A extends err { @js(instance = SyntaxError) Syntax(Str); }\n\
          enum B extends A {}\n\
-         enum C extends A, B { @js(EvalError) Eval(Str); }",
+         enum C extends A, B { @js(instance = EvalError) Eval(Str); }",
     );
     let s = Symbols::new(&ir);
     let f = flat(&s, "C");
@@ -188,8 +188,8 @@ fn diamonds() {
 #[test]
 fn conversions() {
     let ir = parse(
-        "enum A extends err { @js(SyntaxError) Syntax(Str); }\n\
-         enum B extends A { @js(EvalError) Eval(Str); }",
+        "enum A extends err { @js(instance = SyntaxError) Syntax(Str); }\n\
+         enum B extends A { @js(instance = EvalError) Eval(Str); }",
     );
     let s = Symbols::new(&ir);
     let f = flat(&s, "B");
@@ -236,6 +236,25 @@ fn carrier_ranges() {
     assert!(!enums::fits(Scalar::U32, -1));
     assert!(enums::fits(Scalar::I8, -128));
     assert!(enums::fits(Scalar::I64, i64::MIN));
+}
+
+#[test]
+fn the_test_of_more_properties_comes_first() {
+    let ir = parse(
+        "class Shape {}\ninterface Plain {}\n\
+         @js(instance = Shape[sides = 4]) interface Square extends Shape {}\n\
+         @js(instance = Square[color = \"red\"]) interface Red extends Square {}\n\
+         @js(instance = [kind = \"ok\"]) interface Ok {}\n\
+         enum Thing { Plain(Plain); Shape(Shape); Square(Square); Ok(Ok); Red(Red); \
+         @js(instance = [a = 1, b = 2, c = 3] | [a = 0]) Tagged(Plain); N(f64); }",
+    );
+    let s = Symbols::new(&ir);
+    let f = flat(&s, "Thing");
+    assert_eq!(
+        order(&f),
+        ["Tagged", "Red", "Square", "Ok", "Shape", "Plain", "N"]
+    );
+    assert_eq!(f.arm("Plain").unwrap().value, 1);
 }
 
 #[test]

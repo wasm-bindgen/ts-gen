@@ -615,6 +615,9 @@ pub(crate) struct Lowerer<'a> {
     class_values: Vec<(TypeId, Place)>,
     /// The full path of every class, for namespace folding.
     classes: HashSet<(Option<String>, Vec<String>)>,
+    /// The full path of every interface with an `instance` (IR.md §4),
+    /// which the bridge tells from another object as it does a class.
+    tested: HashSet<(Option<String>, Vec<String>)>,
     /// Every type name used anywhere, so synthesized names stay unique
     /// across the output.
     taken: HashSet<String>,
@@ -740,6 +743,7 @@ impl<'a> Lowerer<'a> {
             stating: None,
             class_values: Vec::new(),
             classes: HashSet::new(),
+            tested: HashSet::new(),
             // A synthesized name mustn't shadow a lib's global (`Object`).
             taken: opts
                 .with
@@ -949,6 +953,9 @@ impl<'a> Lowerer<'a> {
         match &decl.kind {
             TypeKind::Class(_) => {
                 self.classes.insert((place.module.clone(), path.clone()));
+            }
+            TypeKind::Interface(_) if self.is_tested(id, 0) => {
+                self.tested.insert((place.module.clone(), path.clone()));
             }
             TypeKind::StringEnum(e) => {
                 self.enums.insert((place.module.clone(), path.clone()));

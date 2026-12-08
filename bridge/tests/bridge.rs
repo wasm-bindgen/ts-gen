@@ -894,6 +894,7 @@ fixtures! {
     nested_enums => "nested-enums",
     absent_classes => "absent-classes",
     absent_classes_host => "absent-classes-host",
+    instances => "instances",
     erased_futures => "erased-futures",
     erased_futures_gc => "erased-futures-gc",
     erased_callbacks => "erased-callbacks",
@@ -1224,7 +1225,7 @@ fn exports_need_their_conversions() {
 #[test]
 fn spill_and_js_throws_need_their_settings() {
     let ir = text::parse(
-        "ir 1;\nenum E extends err { @js(RangeError) R(Str); }\nclass C { f(): (u32, str); }",
+        "ir 1;\nenum E extends err { @js(instance = RangeError) R(Str); }\nclass C { f(): (u32, str); }",
     )
     .unwrap();
     let err = |profile: &str, module: &str| {
@@ -1382,7 +1383,7 @@ fn mono_variants_respect_concrete_bounds() {
 #[test]
 fn an_enum_of_a_module_resolves() {
     let ir = text::parse(
-        "ir 1;\nf() throws \"m\".E;\nmodule \"m\" { enum E extends err { @js(TypeError) T(Str); } }",
+        "ir 1;\nf() throws \"m\".E;\nmodule \"m\" { enum E extends err { @js(instance = TypeError) T(Str); } }",
     )
     .unwrap();
     let p = Profile::all_host();

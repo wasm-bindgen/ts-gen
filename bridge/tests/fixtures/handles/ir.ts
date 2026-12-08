@@ -1,8 +1,8 @@
 ir 1;
 
 enum KvError extends err {
-  @js(DOMException[name = "NotFoundError"]) NotFound(Str);
-  @js(RangeError[code = 7]) Coded(Str);
+  @js(instance = DOMException[name = "NotFoundError"]) NotFound(Str);
+  @js(instance = RangeError[code = 7]) Coded(Str);
 }
 
 export class Counter {

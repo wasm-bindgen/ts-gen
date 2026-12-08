@@ -180,6 +180,45 @@ fn arms_derive_distinct_keys() {
 }
 
 #[test]
+fn an_instance_reads_through_the_declarations_it_names() {
+    use ts_gen_abi::instance;
+    use ts_gen_abi::resolve::{Context, Symbols};
+    let ir = parse(
+        "class Shape {}\ninterface Plain {}\n\
+         @js(instance = Shape[sides = 4]) interface Square extends Shape {}\n\
+         @js(instance = Square[color = \"red\", sides = 4]) interface Red extends Square {}\n\
+         @js(instance = [kind = \"fail\"] | [kind = \"fatal\"]) interface Fail {}\n\
+         @js(instance = Fail[code = 1] | Red | TypeError | Plain[x = true]) interface Mixed {}\n\
+         @js(instance = Tagged[tag = true]) class Tagged {}\n\
+         @js(instance = B) interface A {}\n@js(instance = A) interface B {}\n\
+         namespace ns { class Shape {}\n@js(instance = Shape) interface Inner {} }",
+    );
+    let symbols = Symbols::new(&ir);
+    let cx = Context::default();
+    let spell = |name: &str| {
+        instance::of_type(&symbols, &Path::new(name.split('.')), &cx)
+            .map(|alts| instance::spell(&alts))
+    };
+    assert_eq!(spell("Shape"), None);
+    assert_eq!(spell("Plain"), None);
+    assert_eq!(spell("Red").unwrap(), "Shape[sides = 4, color = \"red\"]");
+    // Properties are tested with each alternative of the test they're
+    // added to. An interface with no test is a JS global, as `TypeError` is.
+    assert_eq!(
+        spell("Mixed").unwrap(),
+        "[kind = \"fail\", code = 1] | [kind = \"fatal\", code = 1] | Shape[sides = 4, color = \"red\"] | TypeError | Plain[x = true]"
+    );
+    assert_eq!(spell("Tagged").unwrap(), "Tagged[tag = true]");
+    // A path is read where the declaration that writes it is.
+    assert_eq!(spell("ns.Inner").unwrap(), "ns.Shape");
+    let preds = [InstancePred {
+        of: Some(Path::new(["A"])),
+        props: Vec::new(),
+    }];
+    assert_eq!(instance::alts(&symbols, &preds, &cx), None);
+}
+
+#[test]
 fn indistinct() {
     use ts_gen_abi::enums;
     use ts_gen_abi::resolve::{Context, Symbols};
@@ -193,6 +232,11 @@ enum Loose {{ Id(Id); Flag(bool); @fallback Other(bool); }}
 enum Tuples {{ Pair((str, f64)); Triple((str, f64, bool)); Swap((f64, str)); Many(arr<str>); Fields(str, bool); }}
 enum Hidden {{ Many(arr<str>); Pair((str, f64)); }}
 enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
+@js(instance = [kind = \"a\"]) interface Ta {{}}
+@js(instance = [kind = \"b\"]) interface Tb {{}}
+@js(instance = Ta) interface Tc {{}}
+enum Tagged {{ A(Ta); B(Tb); Plain(Ia); @js(instance = Stream[kind = \"a\"]) S(Ia); Stream(Stream); }}
+enum Same {{ A(Ta); C(Tc); @js(instance = [kind = \"a\"]) Own(Ib); }}
 "
     ));
     let symbols = Symbols::new(&ir);
@@ -222,6 +266,10 @@ enum Shown {{ Pair((str, f64)); Many(arr<str>); }}
     // An array's test passes every tuple, so one tested first hides them.
     assert_eq!(sets("Hidden"), ["an array: Many Pair"]);
     assert_eq!(sets("Shown"), Vec::<String>::new());
+    // An `instance`, the arm's own or its type's, is told apart as it's
+    // written out.
+    assert_eq!(sets("Tagged"), Vec::<String>::new());
+    assert_eq!(sets("Same"), ["`[kind = \"a\"]`: A C Own"]);
 }
 
 #[test]

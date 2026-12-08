@@ -554,7 +554,7 @@ pub const MUTATIONS: &[Mutation] = &[
     },
     Mutation {
         name: "literal-on-a-member",
-        rule: "literals and error class matches go on enum arms",
+        rule: "a literal goes on an enum arm",
         apply: |ir, src| {
             plain(ir, src, &mut |m| {
                 m.meta.attrs.js.push(JsEntry::Literal("x".into()))

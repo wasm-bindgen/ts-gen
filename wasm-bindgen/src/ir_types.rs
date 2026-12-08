@@ -564,16 +564,14 @@ fn throws_classes(cx: &Cx<'_>, p: &abi::Path) -> Option<TypeRef> {
         .filter(|a| !a.meta.attrs.fallback)
         .filter_map(|a| {
             a.meta.attrs.js.iter().find_map(|j| match j {
-                abi::JsEntry::Class(preds) => preds.first(),
+                abi::JsEntry::Instance(preds) => preds.first().and_then(|p| p.of.as_ref()),
                 _ => None,
             })
         })
-        .map(|pred| {
-            named(cx, &pred.class)
+        .map(|of| {
+            named(cx, of)
                 .filter(|t| declared(t).is_none())
-                .unwrap_or_else(|| {
-                    TypeRef::ident(pred.class.segments.last().cloned().unwrap_or_default())
-                })
+                .unwrap_or_else(|| TypeRef::ident(of.segments.last().cloned().unwrap_or_default()))
         })
         .collect();
     match classes.len() {

@@ -1290,7 +1290,108 @@ declare function f(): void;
 "#);
     assert_eq!(
         enum_arms(&text, "DerivedOrBaseErr"),
-        ["@js(Derived) Derived(Str);", "@js(Base) Base(Str);"]
+        [
+            "@js(instance = Derived) Derived(Str);",
+            "@js(instance = Base) Base(Str);"
+        ]
+    );
+}
+
+#[test]
+fn an_interface_is_tested_by_its_literal_properties() {
+    let text = ir(r#"
+declare class Shape {}
+interface Square extends Shape { readonly sides: 4; }
+interface Red extends Square { readonly color: "red"; }
+interface Sub extends Red {}
+interface Ok { kind: "ok"; value: string; }
+interface Either { kind: "a" | "b"; done: false; note?: "x"; }
+interface Wide { a: 1 | 2 | 3; b: "x" | "y"; c: true; }
+interface NotFound extends Error { readonly name: "NotFound"; }
+interface Plain { kind: string; }
+interface Dashed { "a-b": 1; }
+interface Consts { readonly A: 1; readonly B: 2; readonly C: 3; readonly D: 4; readonly E: 5; }
+declare function f(a: Square, b: Red, c: Sub, d: Ok, e: Either, g: Wide, h: NotFound, i: Plain, j: Dashed, k: Consts): void;
+"#);
+    let tests: Vec<&str> = text
+        .lines()
+        .filter(|l| l.starts_with("@js(instance"))
+        .collect();
+    assert_eq!(
+        tests,
+        [
+            "@js(instance = Shape[sides = 4])",
+            "@js(instance = Square[color = \"red\"])",
+            "@js(instance = Red)",
+            "@js(instance = [kind = \"ok\"])",
+            "@js(instance = [kind = \"a\", done = false] | [kind = \"b\", done = false])",
+            // Past four alternatives, only the single literals are read.
+            "@js(instance = [c = true])",
+            "@js(instance = Error[name = \"NotFound\"])",
+            // An interface of constants is read by its first four.
+            "@js(instance = [A = 1, B = 2, C = 3, D = 4])",
+        ]
+    );
+    assert_lines(&text, &["interface Plain {", "interface Dashed {"]);
+}
+
+#[test]
+fn a_union_of_tested_interfaces_is_an_enum_of_them() {
+    let text = union_ir(
+        r#"
+interface Ok { kind: "ok"; }
+interface Fail { kind: "fail"; }
+declare function send(outcome: Ok | Fail): void;
+declare function result(): Ok | Fail;
+"#,
+    );
+    assert_eq!(enum_arms(&text, "OkOrFail"), ["Ok(Ok);", "Fail(Fail);"]);
+    assert_lines(
+        &text,
+        &[
+            "send(outcome: union OkOrFail) throws;",
+            "result(): OkOrFail throws;",
+        ],
+    );
+}
+
+#[test]
+fn a_throws_arm_makes_its_class_with_the_properties_it_is_tested_by() {
+    let text = ir(r#"
+declare class DOMException extends Error {
+  constructor(message?: string, name?: string);
+  readonly name: string;
+  readonly code: number;
+}
+declare class Coded extends Error {
+  constructor(message?: string, options?: object, code?: number, cause?: Error);
+  readonly code: number;
+}
+declare class Bare extends Error {
+  constructor(message?: string);
+}
+interface AbortError extends DOMException { readonly name: "AbortError"; }
+interface TimeoutError extends AbortError { readonly code: 23; }
+interface Seven extends Coded { readonly code: 7; }
+interface Tagged extends Bare { readonly tag: true; }
+/** @throws {DOMException | TimeoutError | AbortError | Seven | Tagged} */
+declare function f(): void;
+"#);
+    let arms = text
+        .lines()
+        .filter(|l| l.ends_with("(Str);"))
+        .map(str::trim)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        arms,
+        [
+            // No constructor parameter is `code`: it's defined on the error.
+            "@js(instance = TimeoutError) TimeoutError(Str);",
+            "@js(instance = AbortError, args = ($payload, \"AbortError\")) AbortError(Str);",
+            "@js(instance = DOMException) DOMException(Str);",
+            "@js(instance = Seven, args = ($payload, undefined, 7)) Seven(Str);",
+            "@js(instance = Tagged) Tagged(Str);",
+        ]
     );
 }
 

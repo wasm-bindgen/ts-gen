@@ -177,11 +177,11 @@ impl IrDecls {
             };
             for arm in &flat.arms {
                 let class = arm.arm.meta.attrs.js.iter().find_map(|j| match j {
-                    abi::JsEntry::Class(preds) => preds.first(),
+                    abi::JsEntry::Instance(preds) => preds.first().and_then(|p| p.of.as_ref()),
                     _ => None,
                 });
                 let class = match class {
-                    Some(pred) => {
+                    Some(of) => {
                         let owner = arm.owner.loc.as_ref();
                         let cx = Context {
                             module: owner.and_then(|l| l.module.as_deref()),
@@ -195,9 +195,9 @@ impl IrDecls {
                                 .unwrap_or_default(),
                             ..Default::default()
                         };
-                        match symbols.resolve_decl(&pred.class, &cx) {
+                        match symbols.resolve_decl(of, &cx) {
                             Some((loc, _)) if self.ids.contains_key(&loc) => Ok(self.ids[&loc]),
-                            _ => Err(pred.class.segments.last().cloned().unwrap_or_default()),
+                            _ => Err(of.segments.last().cloned().unwrap_or_default()),
                         }
                     }
                     None if arm.is_fallback() => Err("Error".to_string()),

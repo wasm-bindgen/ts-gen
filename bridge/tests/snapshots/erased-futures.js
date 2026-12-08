@@ -242,9 +242,10 @@ function $fn(v, what) {
   return v;
 }
 
-// A language error as its JS error class (§15).
+// A language error as its JS error class, with the properties its test
+// reads (§15).
 function $construct(C, msg, props) {
-  const e = C === globalThis.DOMException ? new C(msg, props.name) : new C(msg);
+  const e = new C(msg);
   for (const k in props) {
     if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
   }
@@ -431,7 +432,7 @@ let $cls0 = null;
 const $tag0 = new WebAssembly.Tag({ parameters: ["i32", "externref"] });
 
 function $h1(e) {
-  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
