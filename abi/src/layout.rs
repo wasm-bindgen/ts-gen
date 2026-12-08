@@ -579,7 +579,7 @@ pub struct ArmLayout {
     /// The index (from 1, `@fallback` -1) or the carrier's value.
     pub index: i64,
     pub fallback: bool,
-    /// The arm's `@js` entries (literals, class matches).
+    /// The arm's `@js` entries (a literal, an `instance`, `new`, `args`).
     pub js: Vec<JsEntry>,
     pub payload: Vec<Repr>,
     /// For each wire value of the payload, in order, the slot it uses.
@@ -772,8 +772,8 @@ pub fn gc_str(enc: Encoding) -> Def {
 
 /// The built-in error enum (§15).
 fn err_decl() -> Enum {
-    let class = |n: &str| ClassPred {
-        class: Path::new([n]),
+    let class = |n: &str| InstancePred {
+        of: Some(Path::new([n])),
         props: Vec::new(),
     };
     let arm = |name: &str, js: Vec<JsEntry>, fallback: bool| Arm {
@@ -798,7 +798,7 @@ fn err_decl() -> Enum {
         arms: vec![
             arm(
                 "TypeError",
-                vec![JsEntry::Class(vec![
+                vec![JsEntry::Instance(vec![
                     class("TypeError"),
                     class("RangeError"),
                 ])],

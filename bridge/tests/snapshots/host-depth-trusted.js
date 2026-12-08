@@ -709,10 +709,10 @@ function $h48(v) {
 }
 
 function $h51(v) {
-  if ((($isInstance(v, globalThis.DOMException) && v.name === "AbortError"))) {
+  if (($isInstance(v, globalThis.DOMException) && v.name === "AbortError")) {
     return v;
   }
-  if ((($isInstance(v, globalThis.TypeError)) || ($isInstance(v, globalThis.RangeError)))) {
+  if (($isInstance(v, globalThis.TypeError) || $isInstance(v, globalThis.RangeError))) {
     return v;
   }
   {

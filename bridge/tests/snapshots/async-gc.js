@@ -182,15 +182,6 @@ function $constants(table, at) {
   table.set(at + 3, false);
 }
 
-// A language error as its JS error class (§15).
-function $construct(C, msg, props) {
-  const e = C === globalThis.DOMException ? new C(msg, props.name) : new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
-}
-
 // The bridge's return area, the first bytes of its scratch memory, where a
 // JS import writes its results past the first.
 let $ra = null;
@@ -468,7 +459,7 @@ function $h1(v, cx) {
 }
 
 function $h2(e) {
-  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
@@ -486,7 +477,7 @@ function $h3(x0, len) {
 function $h4(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
+    case 1: return new globalThis.TypeError(msg);
   }
   return new Error(msg);
 }

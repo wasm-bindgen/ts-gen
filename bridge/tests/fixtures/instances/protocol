@@ -1,0 +1,7 @@
+tw:instanceof Shape
+tw:instanceof Square
+tw:instanceof RedSquare
+tw:instanceof Ok
+tw:instanceof Fail
+tw:instanceof TaggedAbsent
+tw:tag Fault

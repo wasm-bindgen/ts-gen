@@ -88,6 +88,73 @@ fun Kv.count(): Double {
     return r0
 }
 
+/**
+ * ## Errors
+ *
+ * * `AbortError | TypeError`
+ */
+fun Kv.watch(key: String): tsgen.runtime.Future<String> {
+    val r0 = fixtures.errors.flat.Kv_watch_str(this, key.toJsString())
+    return tsgen.runtime.Future<String>(r0!!, { f -> val r3 = try { fixtures.errors.flat.get_str_TypeOrAbortErr(f) } catch (e: kotlin.js.JsException) { throw raiseTypeOrAbortErr(e) }; val s4 = fixtures.errors.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<JsString>().toString()) }, { f -> futureErrorTypeOrAbortErr(f) })
+}
+
+/**
+ * ## Errors
+ *
+ * * `DOMException | AbortError`
+ */
+fun Kv.stop() {
+    try { fixtures.errors.flat.Kv_stop(this) } catch (e: kotlin.js.JsException) { throw raiseAbortOrDOMExceptionErr(e) }
+}
+
+/**
+ * ## Errors
+ *
+ * * `NotReadyError | TimeoutError`
+ */
+fun Kv.ready() {
+    try { fixtures.errors.flat.Kv_ready(this) } catch (e: kotlin.js.JsException) { throw raiseNotReadyOrTimeoutErr(e) }
+}
+
+/**
+ * A `DOMException` named `AbortError`.
+ */
+external interface AbortError : DOMException
+
+val AbortError.name: String
+    get() {
+        val r0 = fixtures.errors.flat.AbortError_get_name(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+
+/**
+ * An `AbortError` of one code, through the interface it extends.
+ */
+external interface TimeoutError : AbortError
+
+val TimeoutError.code: Double
+    get() {
+        val r0 = fixtures.errors.flat.TimeoutError_get_code(this)
+        return r0
+    }
+
+/**
+ * A standard error told by its properties, which its constructor doesn't take.
+ */
+external interface NotReadyError : Error
+
+val NotReadyError.name: String
+    get() {
+        val r0 = fixtures.errors.flat.NotReadyError_get_name(this)
+        return r0!!.unsafeCast<JsString>().toString()
+    }
+
+val NotReadyError.retry: Boolean
+    get() {
+        val r0 = fixtures.errors.flat.NotReadyError_get_retry(this)
+        return (r0 != 0)
+    }
+
 external interface StorageError : DOMException
 
 external interface AbortSignal : JsAny
@@ -157,6 +224,21 @@ fun DOMException(message: String): DOMException {
 fun DOMException(message: String?, name: String): DOMException {
     val r0 = try { fixtures.errors.flat.DOMException_new_str_str(message?.toJsString(), name.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<DOMException>()
+}
+
+fun AbortError(): AbortError {
+    val r0 = fixtures.errors.flat.AbortError_new()
+    return r0!!.unsafeCast<AbortError>()
+}
+
+fun TimeoutError(): TimeoutError {
+    val r0 = fixtures.errors.flat.TimeoutError_new()
+    return r0!!.unsafeCast<TimeoutError>()
+}
+
+fun NotReadyError(): NotReadyError {
+    val r0 = fixtures.errors.flat.NotReadyError_new()
+    return r0!!.unsafeCast<NotReadyError>()
 }
 
 /**
@@ -251,6 +333,45 @@ fun JsAny.toErrorErr(): ErrorErr {
     val r1 = fixtures.errors.flat.unbox_ErrorErr(this)
     val s2 = fixtures.errors.flat.ret_externref()
     return decodeErrorErr(r1, s2)!!
+}
+
+/** `TypeOrAbortErr` as its box: its arm's JS value. */
+fun TypeOrAbortErr.toJs(): JsAny {
+    val w0 = encodeTypeOrAbortErr(this)
+    return fixtures.errors.flat.box_TypeOrAbortErr(w0.arm, w0.s0)!!
+}
+
+/** The `TypeOrAbortErr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTypeOrAbortErr(): TypeOrAbortErr {
+    val r1 = fixtures.errors.flat.unbox_TypeOrAbortErr(this)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return decodeTypeOrAbortErr(r1, s2)!!
+}
+
+/** `AbortOrDOMExceptionErr` as its box: its arm's JS value. */
+fun AbortOrDOMExceptionErr.toJs(): JsAny {
+    val w0 = encodeAbortOrDOMExceptionErr(this)
+    return fixtures.errors.flat.box_AbortOrDOMExceptionErr(w0.arm, w0.s0)!!
+}
+
+/** The `AbortOrDOMExceptionErr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAbortOrDOMExceptionErr(): AbortOrDOMExceptionErr {
+    val r1 = fixtures.errors.flat.unbox_AbortOrDOMExceptionErr(this)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return decodeAbortOrDOMExceptionErr(r1, s2)!!
+}
+
+/** `NotReadyOrTimeoutErr` as its box: its arm's JS value. */
+fun NotReadyOrTimeoutErr.toJs(): JsAny {
+    val w0 = encodeNotReadyOrTimeoutErr(this)
+    return fixtures.errors.flat.box_NotReadyOrTimeoutErr(w0.arm, w0.s0)!!
+}
+
+/** The `NotReadyOrTimeoutErr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toNotReadyOrTimeoutErr(): NotReadyOrTimeoutErr {
+    val r1 = fixtures.errors.flat.unbox_NotReadyOrTimeoutErr(this)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return decodeNotReadyOrTimeoutErr(r1, s2)!!
 }
 
 /** `StorageOrDOMExceptionErr` as its box: its arm's JS value. */
@@ -376,6 +497,81 @@ fun decodeErrorErr(arm: Int, s0: JsAny?): ErrorErr? = when (arm) {
     1 -> ErrorErr.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> ErrorErr.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("ErrorErr: arm $arm")
+}
+
+sealed interface TypeOrAbortErr {
+    data class TypeError(val value: JsString) : TypeOrAbortErr
+    data class AbortError(val value: JsString) : TypeOrAbortErr
+    data class Error(val value: JsString) : TypeOrAbortErr
+}
+
+class TypeOrAbortErrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeTypeOrAbortErr(v: TypeOrAbortErr?): TypeOrAbortErrWire = when (v) {
+    null -> TypeOrAbortErrWire(0, null)
+    is TypeOrAbortErr.TypeError -> TypeOrAbortErrWire(1, v.value)
+    is TypeOrAbortErr.AbortError -> TypeOrAbortErrWire(2, v.value)
+    is TypeOrAbortErr.Error -> TypeOrAbortErrWire(-1, v.value)
+}
+
+fun decodeTypeOrAbortErr(arm: Int, s0: JsAny?): TypeOrAbortErr? = when (arm) {
+    0 -> null
+    1 -> TypeOrAbortErr.TypeError(s0!!.unsafeCast<JsString>())
+    2 -> TypeOrAbortErr.AbortError(s0!!.unsafeCast<JsString>())
+    -1 -> TypeOrAbortErr.Error(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("TypeOrAbortErr: arm $arm")
+}
+
+sealed interface AbortOrDOMExceptionErr {
+    data class TypeError(val value: JsString) : AbortOrDOMExceptionErr
+    data class Error(val value: JsString) : AbortOrDOMExceptionErr
+    data class AbortError(val value: JsString) : AbortOrDOMExceptionErr
+    data class DOMException(val value: JsString) : AbortOrDOMExceptionErr
+}
+
+class AbortOrDOMExceptionErrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeAbortOrDOMExceptionErr(v: AbortOrDOMExceptionErr?): AbortOrDOMExceptionErrWire = when (v) {
+    null -> AbortOrDOMExceptionErrWire(0, null)
+    is AbortOrDOMExceptionErr.TypeError -> AbortOrDOMExceptionErrWire(1, v.value)
+    is AbortOrDOMExceptionErr.Error -> AbortOrDOMExceptionErrWire(-1, v.value)
+    is AbortOrDOMExceptionErr.AbortError -> AbortOrDOMExceptionErrWire(2, v.value)
+    is AbortOrDOMExceptionErr.DOMException -> AbortOrDOMExceptionErrWire(3, v.value)
+}
+
+fun decodeAbortOrDOMExceptionErr(arm: Int, s0: JsAny?): AbortOrDOMExceptionErr? = when (arm) {
+    0 -> null
+    1 -> AbortOrDOMExceptionErr.TypeError(s0!!.unsafeCast<JsString>())
+    -1 -> AbortOrDOMExceptionErr.Error(s0!!.unsafeCast<JsString>())
+    2 -> AbortOrDOMExceptionErr.AbortError(s0!!.unsafeCast<JsString>())
+    3 -> AbortOrDOMExceptionErr.DOMException(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("AbortOrDOMExceptionErr: arm $arm")
+}
+
+sealed interface NotReadyOrTimeoutErr {
+    data class TypeError(val value: JsString) : NotReadyOrTimeoutErr
+    data class Error(val value: JsString) : NotReadyOrTimeoutErr
+    data class NotReadyError(val value: JsString) : NotReadyOrTimeoutErr
+    data class TimeoutError(val value: JsString) : NotReadyOrTimeoutErr
+}
+
+class NotReadyOrTimeoutErrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeNotReadyOrTimeoutErr(v: NotReadyOrTimeoutErr?): NotReadyOrTimeoutErrWire = when (v) {
+    null -> NotReadyOrTimeoutErrWire(0, null)
+    is NotReadyOrTimeoutErr.TypeError -> NotReadyOrTimeoutErrWire(1, v.value)
+    is NotReadyOrTimeoutErr.Error -> NotReadyOrTimeoutErrWire(-1, v.value)
+    is NotReadyOrTimeoutErr.NotReadyError -> NotReadyOrTimeoutErrWire(2, v.value)
+    is NotReadyOrTimeoutErr.TimeoutError -> NotReadyOrTimeoutErrWire(3, v.value)
+}
+
+fun decodeNotReadyOrTimeoutErr(arm: Int, s0: JsAny?): NotReadyOrTimeoutErr? = when (arm) {
+    0 -> null
+    1 -> NotReadyOrTimeoutErr.TypeError(s0!!.unsafeCast<JsString>())
+    -1 -> NotReadyOrTimeoutErr.Error(s0!!.unsafeCast<JsString>())
+    2 -> NotReadyOrTimeoutErr.NotReadyError(s0!!.unsafeCast<JsString>())
+    3 -> NotReadyOrTimeoutErr.TimeoutError(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("NotReadyOrTimeoutErr: arm $arm")
 }
 
 sealed interface StorageOrDOMExceptionErr {
@@ -540,6 +736,68 @@ fun raiseErrorErr(e: kotlin.js.JsException): ErrorErrException {
     val r0 = fixtures.errors.flat.err_ErrorErr(e.thrownValue)
     val s1 = fixtures.errors.flat.ret_externref()
     return ErrorErrException(decodeErrorErr(r0, s1)!!)
+}
+
+/** `TypeOrAbortErr`, thrown across the boundary. */
+class TypeOrAbortErrException(val error: TypeOrAbortErr) : kotlin.Exception(typeOrAbortErrMessage(error))
+
+private fun typeOrAbortErrMessage(error: TypeOrAbortErr): String = when (error) {
+    is TypeOrAbortErr.TypeError -> error.value.toString()
+    is TypeOrAbortErr.AbortError -> error.value.toString()
+    is TypeOrAbortErr.Error -> error.value.toString()
+}
+
+/** `e` as `TypeOrAbortErr`: its own error, or the fallback arm with its message. */
+fun toTypeOrAbortErr(e: kotlin.Throwable): TypeOrAbortErr = if (e is TypeOrAbortErrException) e.error else TypeOrAbortErr.Error((e.message ?: e.toString()).toJsString())
+
+fun raiseTypeOrAbortErr(e: kotlin.js.JsException): TypeOrAbortErrException {
+    val r1 = fixtures.errors.flat.err_TypeOrAbortErr(e.thrownValue)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return TypeOrAbortErrException(decodeTypeOrAbortErr(r1, s2)!!)
+}
+
+fun futureErrorTypeOrAbortErr(f: JsAny): TypeOrAbortErrException {
+    val r5 = fixtures.errors.flat.error_TypeOrAbortErr(f)
+    val s6 = fixtures.errors.flat.ret_externref()
+    return TypeOrAbortErrException(decodeTypeOrAbortErr(r5, s6)!!)
+}
+
+/** `AbortOrDOMExceptionErr`, thrown across the boundary. */
+class AbortOrDOMExceptionErrException(val error: AbortOrDOMExceptionErr) : kotlin.Exception(abortOrDOMExceptionErrMessage(error))
+
+private fun abortOrDOMExceptionErrMessage(error: AbortOrDOMExceptionErr): String = when (error) {
+    is AbortOrDOMExceptionErr.TypeError -> error.value.toString()
+    is AbortOrDOMExceptionErr.Error -> error.value.toString()
+    is AbortOrDOMExceptionErr.AbortError -> error.value.toString()
+    is AbortOrDOMExceptionErr.DOMException -> error.value.toString()
+}
+
+/** `e` as `AbortOrDOMExceptionErr`: its own error, or the fallback arm with its message. */
+fun toAbortOrDOMExceptionErr(e: kotlin.Throwable): AbortOrDOMExceptionErr = if (e is AbortOrDOMExceptionErrException) e.error else AbortOrDOMExceptionErr.Error((e.message ?: e.toString()).toJsString())
+
+fun raiseAbortOrDOMExceptionErr(e: kotlin.js.JsException): AbortOrDOMExceptionErrException {
+    val r0 = fixtures.errors.flat.err_AbortOrDOMExceptionErr(e.thrownValue)
+    val s1 = fixtures.errors.flat.ret_externref()
+    return AbortOrDOMExceptionErrException(decodeAbortOrDOMExceptionErr(r0, s1)!!)
+}
+
+/** `NotReadyOrTimeoutErr`, thrown across the boundary. */
+class NotReadyOrTimeoutErrException(val error: NotReadyOrTimeoutErr) : kotlin.Exception(notReadyOrTimeoutErrMessage(error))
+
+private fun notReadyOrTimeoutErrMessage(error: NotReadyOrTimeoutErr): String = when (error) {
+    is NotReadyOrTimeoutErr.TypeError -> error.value.toString()
+    is NotReadyOrTimeoutErr.Error -> error.value.toString()
+    is NotReadyOrTimeoutErr.NotReadyError -> error.value.toString()
+    is NotReadyOrTimeoutErr.TimeoutError -> error.value.toString()
+}
+
+/** `e` as `NotReadyOrTimeoutErr`: its own error, or the fallback arm with its message. */
+fun toNotReadyOrTimeoutErr(e: kotlin.Throwable): NotReadyOrTimeoutErr = if (e is NotReadyOrTimeoutErrException) e.error else NotReadyOrTimeoutErr.Error((e.message ?: e.toString()).toJsString())
+
+fun raiseNotReadyOrTimeoutErr(e: kotlin.js.JsException): NotReadyOrTimeoutErrException {
+    val r0 = fixtures.errors.flat.err_NotReadyOrTimeoutErr(e.thrownValue)
+    val s1 = fixtures.errors.flat.ret_externref()
+    return NotReadyOrTimeoutErrException(decodeNotReadyOrTimeoutErr(r0, s1)!!)
 }
 
 /** `StorageOrDOMExceptionErr`, thrown across the boundary. */

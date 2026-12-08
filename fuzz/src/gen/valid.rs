@@ -1196,6 +1196,29 @@ impl Valid<'_, '_> {
         }
     }
 
+    /// An `instance` test (§4) of `of` and `props`, with a property or an
+    /// alternative more, each of any object where `of` is none. What is
+    /// added goes by the names given so far, and takes nothing from the
+    /// source: the declarations after it are drawn as they were.
+    fn instance(&mut self, of: Option<Path>, mut props: Vec<(String, Literal)>) -> JsEntry {
+        let n = self.next;
+        if n.is_multiple_of(3) {
+            props.push(("code".to_string(), Literal::Int((n % 8) as i64)));
+        }
+        if of.is_none() && props.is_empty() {
+            props.push(("name".to_string(), Literal::Str(self.fresh("Err"))));
+        }
+        let mut preds = vec![InstancePred { of, props }];
+        if n % 4 == 1 {
+            let kind = ("kind".to_string(), Literal::Str(self.fresh("Err")));
+            preds.push(InstancePred {
+                of: None,
+                props: vec![kind],
+            });
+        }
+        JsEntry::Instance(preds)
+    }
+
     fn class(&mut self, c: usize) -> Class {
         let sig = &self.world.classes[c];
         if sig.map {
@@ -1280,8 +1303,17 @@ impl Valid<'_, '_> {
         }
         self.shadow.clear();
         self.owner = None;
+        // An imported class or interface may state its own test (§4).
+        let meta = match !export && self.next.is_multiple_of(5) {
+            true => {
+                let global = ERROR_CLASSES[self.next as usize % ERROR_CLASSES.len()];
+                let of = (self.next.is_multiple_of(2)).then(|| Path::new([global]));
+                js(vec![self.instance(of, Vec::new())])
+            }
+            false => meta(),
+        };
         Class {
-            meta: meta(),
+            meta,
             kind,
             export,
             name,
@@ -1393,8 +1425,13 @@ impl Valid<'_, '_> {
                 }
                 payloads.truncate(1 + self.src.count(payloads.len() - 1));
                 for payload in payloads {
+                    // An arm's own test, in place of its payload's (§8).
+                    let meta = match self.next.is_multiple_of(6) {
+                        true => js(vec![self.instance(None, Vec::new())]),
+                        false => meta(),
+                    };
                     arms.push(Arm {
-                        meta: meta(),
+                        meta,
                         name: self.fresh("Arm"),
                         payload: vec![payload],
                         value: None,
@@ -1406,13 +1443,26 @@ impl Valid<'_, '_> {
             }
             Shape::Error => {
                 for _ in 0..self.src.count(2) + usize::from(base.is_none()) {
-                    let class = Path::new([*self.src.pick(ERROR_CLASSES)]);
+                    let of = Some(Path::new([*self.src.pick(ERROR_CLASSES)]));
                     let props = match self.src.chance(96) {
                         true => vec![("name".to_string(), Literal::Str(self.fresh("Err")))],
                         false => Vec::new(),
                     };
+                    let mut entries = vec![self.instance(of, props)];
+                    // What it constructs, apart from what it tests (§15).
+                    if self.next.is_multiple_of(4) {
+                        let class = ERROR_CLASSES[self.next as usize % ERROR_CLASSES.len()];
+                        entries.push(JsEntry::New(Path::new([class])));
+                    }
+                    if self.next % 5 < 2 {
+                        entries.push(JsEntry::Args(vec![
+                            Telem::Param(PAYLOAD.into()),
+                            Telem::Lit(Literal::Str(self.fresh("Err"))),
+                            Telem::Undefined,
+                        ]));
+                    }
                     arms.push(Arm {
-                        meta: js(vec![JsEntry::Class(vec![ClassPred { class, props }])]),
+                        meta: js(entries),
                         name: self.fresh("Arm"),
                         payload: vec![Type::StrBox],
                         value: None,

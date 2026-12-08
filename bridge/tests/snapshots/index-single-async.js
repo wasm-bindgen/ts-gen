@@ -395,15 +395,6 @@ class $Handles {
   }
 }
 
-// A language error as its JS error class (§15).
-function $construct(C, msg, props) {
-  const e = C === globalThis.DOMException ? new C(msg, props.name) : new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
-}
-
 // The cleanup stack (IR.md §15): `kind, ptr, size, align` records of the
 // allocations conversions make, memory (0), table slots (1), or the `size`
 // strings of an `arr<str>` at `ptr` (2), below `n`.
@@ -917,7 +908,7 @@ function $h1(x0, len) {
 }
 
 function $h2(e) {
-  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
@@ -954,8 +945,8 @@ function $h3(env) {
 }
 
 function $h5(e) {
-  if ($test(() => (($isInstance(e, globalThis.DOMException) && e.name === "AbortError")))) return [2, $message(e)];
-  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.DOMException) && e.name === "AbortError"))) return [2, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
@@ -973,7 +964,7 @@ function $h6(x0, len) {
 function $h7(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
+    case 1: return new globalThis.TypeError(msg);
   }
   return new Error(msg);
 }
@@ -981,8 +972,8 @@ function $h7(arm, m) {
 function $h8(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
-    case 2: return $construct(globalThis.DOMException, msg, { "name": "AbortError" });
+    case 1: return new globalThis.TypeError(msg);
+    case 2: return new globalThis.DOMException(msg, "AbortError");
   }
   return new Error(msg);
 }

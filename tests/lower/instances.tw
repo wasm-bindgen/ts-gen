@@ -1,0 +1,109 @@
+// `Ok.Kind`: the literal type `"ok"` widens to `str`
+// `Fail.Kind`: the literal type `"fail"` widens to `str`
+// `Pending.Done`: the literal type `false` widens to `bool`
+// `Plain.Kind`: the literal type `"plain"` widens to `str`
+// `Square.Sides`: the literal type `4` widens to `f64`
+ir 1;
+
+@js(instance = [kind = "ok"])
+interface Ok {
+  @js(object)
+  new();
+  get kind(): str;
+  get value(): str;
+  set value(value: str);
+}
+
+@js(instance = [kind = "fail"])
+interface Fail {
+  @js(object)
+  new();
+  get kind(): str;
+  get reason(): str;
+  set reason(value: str);
+}
+
+@js(instance = [kind = "queued", done = false] | [kind = "running", done = false])
+interface Pending {
+  @js(object)
+  new();
+  get kind(): PendingKind;
+  get done(): bool;
+}
+
+/// Tested as the `Fail` it extends.
+@js(instance = Fail)
+interface Fatal extends Fail {
+  @js(object)
+  new();
+  get code(): f64;
+  set code(value: f64);
+}
+
+/// No literal a value must have: any object.
+interface Plain {
+  @js(object)
+  new();
+  get kind(): str?;
+  @js(name = "kind", args = ("plain"))
+  set kindPlain();
+  get label(): str;
+  set label(value: str);
+}
+
+class Shape {
+  get sides(): f64;
+}
+
+@js(instance = Shape[sides = 4])
+interface Square extends Shape {
+  @js(object)
+  new();
+  get sides(): f64;
+}
+
+/// A discriminated union is one dictionary, tested by each branch.
+@js(instance = [ok = true] | [ok = false])
+interface Reply {
+  @js(object)
+  new();
+  get ok(): bool;
+  set ok(value: bool);
+  get value(): str?;
+  set value(value: str);
+  get error(): str?;
+  set error(value: str);
+}
+
+reply(): Reply throws;
+result(): OkOrFail throws;
+poll(): PollKind throws;
+fatal(): OkOrFatal throws;
+shape(): ShapeOrSquare throws;
+send(outcome: union OkOrFail) throws;
+
+enum PendingKind {
+  @js("queued") Queued;
+  @js("running") Running;
+}
+
+enum OkOrFail {
+  Ok(Ok);
+  Fail(Fail);
+}
+
+enum PollKind {
+  Ok(Ok);
+  Pending(Pending);
+  Plain(Plain);
+}
+
+enum OkOrFatal {
+  Ok(Ok);
+  Fatal(Fatal);
+}
+
+enum ShapeOrSquare {
+  Shape(Shape);
+  Square(Square);
+}

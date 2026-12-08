@@ -77,24 +77,24 @@ interface Store {
 openStore(name: str): future<Store, DOMExceptionErr>;
 
 enum TypeErr {
-  @js(TypeError) TypeError(Str);
+  @js(instance = TypeError) TypeError(Str);
   @fallback Error(Str);
 }
 
 enum RangeErr {
-  @js(RangeError) RangeError(Str);
+  @js(instance = RangeError) RangeError(Str);
   @fallback Error(Str);
 }
 
 enum TypeOrRangeOrDOMExceptionErr {
-  @js(TypeError) TypeError(Str);
-  @js(RangeError) RangeError(Str);
-  @js(DOMException) DOMException(Str);
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = RangeError) RangeError(Str);
+  @js(instance = DOMException) DOMException(Str);
   @fallback Error(Str);
 }
 
 enum DOMExceptionErr extends err {
-  @js(DOMException) DOMException(Str);
+  @js(instance = DOMException) DOMException(Str);
 }
 
 class Error {}

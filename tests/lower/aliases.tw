@@ -45,6 +45,7 @@ read(): ArrayBuffer throws;
 view(): ArrayBufferView throws;
 fields(): Record<FieldsKind> throws;
 
+@js(instance = [mode = "on"] | [mode = "off"])
 interface Flag {
   @js(object)
   new();

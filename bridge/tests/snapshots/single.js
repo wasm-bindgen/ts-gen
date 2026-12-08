@@ -315,15 +315,6 @@ class $Handles {
   }
 }
 
-// A language error as its JS error class (§15).
-function $construct(C, msg, props) {
-  const e = C === globalThis.DOMException ? new C(msg, props.name) : new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
-}
-
 // A future the language holds (IR.md §16): a promise, with its state and
 // raw settlement kept for the language's synchronous reads. `check` is a
 // `future<never>`'s rule, which rejects a resolution.
@@ -505,16 +496,16 @@ function $h1(env) {
 }
 
 function $h3(e) {
-  if ($test(() => (($isInstance(e, globalThis.DOMException) && e.name === "NotFoundError")))) return [2, $message(e)];
-  if ($test(() => (($isInstance(e, globalThis.TypeError)) || ($isInstance(e, globalThis.RangeError))))) return [1, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.DOMException) && e.name === "NotFoundError"))) return [2, $message(e)];
+  if ($test(() => ($isInstance(e, globalThis.TypeError) || $isInstance(e, globalThis.RangeError)))) return [1, $message(e)];
   return [-1, $message(e)];
 }
 
 function $h4(arm, m) {
   const msg = m == null ? "" : String(m);
   switch (arm) {
-    case 1: return $construct(globalThis.TypeError, msg, {  });
-    case 2: return $construct(globalThis.DOMException, msg, { "name": "NotFoundError" });
+    case 1: return new globalThis.TypeError(msg);
+    case 2: return new globalThis.DOMException(msg, "NotFoundError");
   }
   return new Error(msg);
 }

@@ -12,6 +12,7 @@ use std::fmt::Write;
 use std::rc::Rc;
 
 use ts_gen_abi::enums;
+use ts_gen_abi::instance::{self, Alt, Head};
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{location, Keyed, Role, Trust};
 use ts_gen_abi::layout::{
@@ -19,7 +20,7 @@ use ts_gen_abi::layout::{
     Shape, Signature,
 };
 use ts_gen_abi::profile::{BoxNone, Carrier, Encoding, Refs, StrCarrier, Throws, Validation};
-use ts_gen_abi::resolve::{Context, Location, Target, TypeDecl};
+use ts_gen_abi::resolve::{Context, Location, Symbols, Target, TypeDecl};
 use ts_gen_abi::text;
 
 use crate::entry::ExportClass;
@@ -557,7 +558,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                 )))
             }
         };
-        let v = self.decl_expr(&loc, lib, opt_prop)?;
+        self.located_class(&loc, lib)
+    }
+
+    /// The variable holding the value of the class at `loc`, read once at
+    /// instantiation: `null` when its path doesn't hold a function (§8).
+    fn located_class(&mut self, loc: &Location, lib: Option<usize>) -> Result<String> {
+        let v = self.decl_expr(loc, lib, opt_prop)?;
         let i = match self.classes.iter().position(|c| *c == v) {
             Some(i) => i,
             None => {
@@ -566,15 +573,6 @@ impl<'a, 'b> Glue<'a, 'b> {
             }
         };
         Ok(format!("$cls{i}"))
-    }
-
-    /// An error class match names an IR class, or else a JS global such as
-    /// the built-in `err`'s `TypeError` (§15).
-    pub(crate) fn error_class(&mut self, path: &Path) -> Result<String> {
-        match self.l.keys.symbols.resolve_decl(path, &Context::default()) {
-            Some((loc, TypeDecl::Class(_))) => self.decl_value(&loc),
-            _ => self.path_value(None, &path.segments),
-        }
     }
 
     // Wire → JS.
@@ -1425,6 +1423,11 @@ impl<'a, 'b> Glue<'a, 'b> {
                 } else {
                     match of {
                         of if of.symbol() => format!("$symbol({v}, {what})"),
+                        Host::Class { path, lib, .. } if self.type_alts(path, *lib).is_some() => {
+                            let alts = self.type_alts(path, *lib).expect("checked");
+                            let t = self.instance_test(&alts, v, true)?;
+                            format!("$tested({v}, {t}, {what})")
+                        }
                         Host::Class {
                             path,
                             lib,
@@ -2029,6 +2032,10 @@ impl<'a, 'b> Glue<'a, 'b> {
             }
             Kind::Host { of, .. } => match of {
                 of if of.symbol() => format!("typeof {v} === \"symbol\""),
+                Host::Class { path, lib, .. } if self.type_alts(path, *lib).is_some() => {
+                    let alts = self.type_alts(path, *lib).expect("checked");
+                    self.instance_test(&alts, v, !arm)?
+                }
                 Host::Class {
                     path,
                     lib,
@@ -2130,8 +2137,8 @@ impl<'a, 'b> Glue<'a, 'b> {
         if let Some(l) = a.js.literal() {
             return Ok(format!("{v} === {}", js_str(l)));
         }
-        if let Some(preds) = a.js.classes() {
-            return self.class_test(preds, v);
+        if let Some(alts) = self.arm_alts(e, a)? {
+            return self.instance_test(&alts, v, false);
         }
         if e.origin == Origin::Nested {
             return Ok(if a.payload.is_empty() {
@@ -2147,19 +2154,104 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
     }
 
-    /// `@js(C[p = lit, ...] | ...)`: an `instanceof` one of the classes,
-    /// then that class's property predicates.
-    fn class_test(&mut self, preds: &[ClassPred], v: &str) -> Result<String> {
-        let mut alts = Vec::new();
-        for p in preds {
-            let c = self.error_class(&p.class)?;
-            let mut t = format!("$isInstance({v}, {c})");
-            for (k, l) in &p.props {
+    /// An `instance` test (§4): an `instanceof` one of the alternatives'
+    /// classes, any object for one that names none, then its property
+    /// predicates. As a `value` check, a class with no value at runtime
+    /// takes any object, as its own check does (§8). As an arm's test it
+    /// never matches.
+    pub(crate) fn instance_test(&mut self, alts: &[Alt], v: &str, value: bool) -> Result<String> {
+        let mut out = Vec::new();
+        for a in alts {
+            let mut t = match &a.head {
+                Some(Head::Class(loc, lib)) => {
+                    let c = self.located_class(loc, *lib)?;
+                    let is = if value { "$isValue" } else { "$isInstance" };
+                    format!("{is}({v}, {c})")
+                }
+                Some(h @ (Head::Global(_) | Head::Interface(_))) => {
+                    format!("$isInstance({v}, {})", self.head_value(h)?)
+                }
+                None => format!("$isObject({v})"),
+            };
+            for (k, l) in &a.props {
                 let _ = write!(t, " && {} === {}", prop(v, k), lit(l));
             }
-            alts.push(format!("({t})"));
+            out.push(t);
         }
-        Ok(format!("({})", alts.join(" || ")))
+        Ok(match (alts, out.as_slice()) {
+            ([a], [t]) if a.props.is_empty() => t.clone(),
+            _ => format!("({})", out.join(" || ")),
+        })
+    }
+
+    /// The JS value a path names where it's read: an IR class's, or else
+    /// a JS global, such as the built-in `err`'s `TypeError` (§15).
+    pub(crate) fn head_value(&mut self, h: &Head) -> Result<String> {
+        match h {
+            Head::Class(loc, lib) => self.decl_value_in(loc, *lib),
+            Head::Global(p) | Head::Interface(p) => {
+                let module = match &p.base {
+                    Base::Module(spec) | Base::Lib(_, Some(spec)) => Some(spec.as_str()),
+                    _ => None,
+                };
+                self.path_value(module, &p.segments)
+            }
+        }
+    }
+
+    /// `f` of the context an arm's paths are written in: the enum's that
+    /// declares it.
+    fn in_arm<R>(
+        &self,
+        e: &EnumLayout,
+        a: &ArmLayout,
+        f: impl FnOnce(&Symbols<'_>, &Context<'_>) -> R,
+    ) -> Result<R> {
+        let flat = self.flat_of(e)?;
+        let cx = flat
+            .as_ref()
+            .and_then(|f| f.arms.iter().find(|x| x.arm.name == a.name))
+            .map(|x| x.owner.context())
+            .unwrap_or_default();
+        Ok(f(&self.l.keys.symbols, &cx))
+    }
+
+    /// The alternatives of an arm's own `instance`.
+    pub(crate) fn arm_alts(&self, e: &EnumLayout, a: &ArmLayout) -> Result<Option<Vec<Alt>>> {
+        let Some(preds) = a.js.instance() else {
+            return Ok(None);
+        };
+        match self.in_arm(e, a, |symbols, cx| instance::alts(symbols, preds, cx))? {
+            Some(alts) => Ok(Some(alts)),
+            None => Err(Error::Import(format!(
+                "the `instance` of arm `{}` of `{}` is written in terms of itself",
+                a.name, e.path
+            ))),
+        }
+    }
+
+    /// The class an arm's JS error is made of (§15): its `new`, else the
+    /// first its `instance` tests for.
+    pub(crate) fn arm_class(&self, e: &EnumLayout, a: &ArmLayout) -> Result<Option<Head>> {
+        self.in_arm(e, a, |symbols, cx| {
+            match (a.js.new_value(), a.js.instance()) {
+                (Some(p), _) => Some(instance::class(symbols, p, cx)),
+                (None, Some(preds)) => instance::constructs(symbols, preds, cx),
+                (None, None) => None,
+            }
+        })
+    }
+
+    /// The test a class or interface gives itself with `instance` (§4).
+    fn type_alts(&self, canonical: &str, lib: Option<usize>) -> Option<Vec<Alt>> {
+        let Ok(Type::Named(r)) = text::parse_type(canonical) else {
+            return None;
+        };
+        let cx = Context {
+            lib,
+            ..Context::default()
+        };
+        instance::of_type(&self.l.keys.symbols, &r.path, &cx)
     }
 
     /// The enum and arm a leaf's route ends at.
@@ -2276,8 +2368,8 @@ impl<'a, 'b> Glue<'a, 'b> {
                     return Ok(b.finish(&format!("function {name}(e)")));
                 }
                 // A test that throws doesn't match (§15).
-                if let Some(preds) = a.js.classes() {
-                    let t = g.class_test(preds, "e")?;
+                if let Some(alts) = g.arm_alts(&e, a)? {
+                    let t = g.instance_test(&alts, "e", false)?;
                     b.line(format!(
                         "if ($test(() => {t})) return [{}, $message(e)];",
                         a.index
@@ -2303,8 +2395,12 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         match &func.op {
             Op::InstanceOf(path) => {
-                let c = self.class_check(path, None)?;
-                b.line(format!("return $isInstance(v, {c}) ? 1 : 0;"));
+                let own = instance::of_type(&self.l.keys.symbols, path, &Context::default());
+                let test = match own {
+                    Some(alts) => self.instance_test(&alts, "v", false)?,
+                    None => format!("$isInstance(v, {})", self.class_check(path, None)?),
+                };
+                b.line(format!("return {test} ? 1 : 0;"));
                 return Ok(b.finish(&format!("function {name}(v)")));
             }
             Op::ArrLen => {

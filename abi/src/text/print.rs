@@ -487,7 +487,7 @@ pub(super) fn ty(t: &Type) -> String {
     }
 }
 
-fn literal(l: &Literal) -> String {
+pub(crate) fn literal(l: &Literal) -> String {
     match l {
         Literal::Str(s) => quote(s),
         Literal::Int(n) => n.to_string(),
@@ -540,11 +540,11 @@ fn template(ts: &[Telem]) -> String {
 fn js_entry(e: &JsEntry) -> String {
     match e {
         JsEntry::Literal(s) => quote(s),
-        JsEntry::Class(preds) => {
+        JsEntry::Instance(preds) => {
             let preds: Vec<String> = preds
                 .iter()
                 .map(|p| {
-                    let mut s = path(&p.class);
+                    let mut s = p.of.as_ref().map(path).unwrap_or_default();
                     if !p.props.is_empty() {
                         let props: Vec<String> = p
                             .props
@@ -556,7 +556,7 @@ fn js_entry(e: &JsEntry) -> String {
                     s
                 })
                 .collect();
-            preds.join(" | ")
+            format!("instance = {}", preds.join(" | "))
         }
         JsEntry::Name(n) => format!("name = {}", quote(n)),
         JsEntry::Object => "object".into(),

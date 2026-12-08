@@ -1,7 +1,7 @@
 ir 1;
 
 enum KvError extends err {
-  @js(RangeError[code = 7]) Coded(Str);
+  @js(instance = RangeError[code = 7]) Coded(Str);
 }
 
 export class Counter {

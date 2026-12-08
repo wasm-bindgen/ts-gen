@@ -142,7 +142,7 @@ fn err_and_its_children_share_the_tag_wire() {
     let ir = parse(
         r#"
 enum KvError extends err {
-  @js(DOMException[name = "NotFoundError"]) NotFound(Str);
+  @js(instance = DOMException[name = "NotFoundError"]) NotFound(Str);
 }
 class Kv {
   get(key: str): str throws KvError;
@@ -829,7 +829,7 @@ fn end_to_end_example() {
     let ir = parse(
         r#"
 enum FetchError extends err {
-  @js(DOMException[name = "AbortError"]) Aborted(Str);
+  @js(instance = DOMException[name = "AbortError"]) Aborted(Str);
 }
 class Request {
   get url(): str;

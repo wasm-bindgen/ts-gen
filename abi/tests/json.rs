@@ -904,7 +904,7 @@ fn strings(j: &Json, at: &str, out: &mut Vec<(String, String)>) {
 fn no_protocol_name_is_left_at_its_default() {
     use ts_gen_abi::protocol::*;
     let ir = text::parse(
-        "ir 1;\n\nenum E { @js(TypeError) A(Str); @fallback B(Str); }\n\nexport class C {\n  new();\n}\n\n\
+        "ir 1;\n\nenum E { @js(instance = TypeError) A(Str); @fallback B(Str); }\n\nexport class C {\n  new();\n}\n\n\
          f(cb: fn(u8) -> u8 throws E): fn(str);\n\ng(b: U8?): future<Str, E>;\n\n\
          h(c: C?) throws E;\n\nexport x(e: E): fn(u8) -> u8 throws E;\n",
     )

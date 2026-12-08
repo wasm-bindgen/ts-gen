@@ -154,7 +154,10 @@ impl Names<'_> {
     fn meta(&mut self, meta: &abi::Meta, cx: &Context<'_>) {
         for entry in &meta.attrs.js {
             match entry {
-                abi::JsEntry::Class(preds) => preds.iter().for_each(|p| self.path(&p.class, cx)),
+                abi::JsEntry::Instance(preds) => preds
+                    .iter()
+                    .filter_map(|p| p.of.as_ref())
+                    .for_each(|p| self.path(p, cx)),
                 abi::JsEntry::Args(ts) | abi::JsEntry::Super(ts) => {
                     for t in ts {
                         match t {
@@ -220,6 +223,7 @@ impl Names<'_> {
             match d {
                 abi::Decl::Class(c) => {
                     let cx = cx.with_class(c);
+                    self.meta(&c.meta, &cx);
                     self.tparams(&c.tparams, &cx);
                     for parent in &c.extends {
                         self.path(&parent.path, &cx);

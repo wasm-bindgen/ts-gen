@@ -729,8 +729,9 @@ impl<'a, 'b> Glue<'a, 'b> {
         Ok(b.finish("function $outgoing(e)"))
     }
 
-    /// Constructs an arm's first class with the message, satisfying its
-    /// predicates.
+    /// Makes an arm's JS error (§15): `new <class>(<its args>)`, the
+    /// class its `new`, else the first one its `instance` tests for, else
+    /// `Error`, and the message where it states no `args`.
     pub(crate) fn error_out(&mut self, e: &Rc<EnumLayout>) -> Result<String> {
         let key = format!("eout {}", e.id());
         let e = e.clone();
@@ -739,19 +740,25 @@ impl<'a, 'b> Glue<'a, 'b> {
             b.line("const msg = m == null ? \"\" : String(m);");
             b.open("switch (arm) {");
             for a in &e.arms {
-                let pred = a.js.classes().and_then(<[_]>::first);
-                let Some(p) = pred else { continue };
-                let c = g.error_class(&p.class)?;
-                let props: Vec<String> = p
-                    .props
-                    .iter()
-                    .map(|(k, l)| format!("{}: {}", js_str(k), lit(l)))
-                    .collect();
-                b.line(format!(
-                    "case {}: return $construct({c}, msg, {{ {} }});",
-                    a.index,
-                    props.join(", ")
-                ));
+                let args = a.js.args();
+                let class = match g.arm_class(&e, a)? {
+                    Some(head) => g.head_value(&head)?,
+                    None if args.is_none() => continue,
+                    None => "Error".into(),
+                };
+                let args = match args {
+                    Some(args) => args
+                        .iter()
+                        .map(|t| match t {
+                            Telem::Lit(l) => lit(l),
+                            Telem::Param(_) => "msg".into(),
+                            _ => "undefined".into(),
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    None => "msg".into(),
+                };
+                b.line(format!("case {}: return new {class}({args});", a.index));
             }
             b.close("}");
             b.line("return new Error(msg);");

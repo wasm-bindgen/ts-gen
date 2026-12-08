@@ -875,25 +875,20 @@ impl<'a> Parser<'a> {
     }
 
     fn js_entry(&mut self) -> Res<JsEntry> {
-        // A string before `.`, `[` or `|` heads a class match.
-        if let (Tok::Str(s), false) = (
-            self.peek(),
-            matches!(self.peek_at(1), Tok::P("." | "[" | "|")),
-        ) {
+        if let Tok::Str(s) = self.peek() {
+            let s = s.clone();
             self.bump();
-            return Ok(JsEntry::Literal(s.clone()));
+            return Ok(JsEntry::Literal(s));
         }
         if self.is_kw("null") && matches!(self.peek_at(1), Tok::P(",") | Tok::P(")")) {
             return self.js_null(self.here());
         }
         let keyed = is_p(self.peek_at(1), "=");
         let bare = matches!(self.peek_at(1), Tok::P(",") | Tok::P(")"));
-        let id = match self.peek() {
-            Tok::Ident(id) => id.as_str(),
-            Tok::Str(_) | Tok::P(".") => "",
-            _ => return self.unexpected("a `@js` entry"),
+        let Tok::Ident(id) = self.peek() else {
+            return self.unexpected("a `@js` entry");
         };
-        match id {
+        match id.as_str() {
             "name" if keyed => {
                 self.bump();
                 self.bump();
@@ -946,10 +941,15 @@ impl<'a> Parser<'a> {
                 self.bump();
                 Ok(JsEntry::Index)
             }
-            _ => {
+            "instance" if keyed => {
+                self.bump();
+                self.bump();
                 let mut preds = Vec::new();
                 loop {
-                    let class = self.path("an error class")?;
+                    let of = match self.is("[") {
+                        true => None,
+                        false => Some(self.path("a class")?),
+                    };
                     let mut props = Vec::new();
                     if self.eat("[") {
                         props = self.list("]", false, |p| {
@@ -959,13 +959,14 @@ impl<'a> Parser<'a> {
                         })?;
                         self.expect("]")?;
                     }
-                    preds.push(ClassPred { class, props });
+                    preds.push(InstancePred { of, props });
                     if !self.eat("|") {
                         break;
                     }
                 }
-                Ok(JsEntry::Class(preds))
+                Ok(JsEntry::Instance(preds))
             }
+            _ => self.unexpected("a `@js` entry"),
         }
     }
 

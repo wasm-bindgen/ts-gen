@@ -395,7 +395,7 @@ its `module` block or rooted.
   `Symbol.hasInstance`) reads as 0. Downcasting is that check followed by an
   unchecked cast in the language.
 * `interface` is **structural**. It never gets a check, and casts to it are
-  free and unchecked.
+  free and unchecked, unless it has an `instance` (below).
 * `extends A, B` is an ordered list, and the first parent is primary (Rust
   generators use it for `Deref`).
   * Upcasting along `extends` is free.
@@ -412,6 +412,60 @@ class Response extends Body {
 
 `Response` values are `externref`. `("tw:instanceof", "Response")` checks
 them. Passing a `Response` where a `Body` is expected needs no conversion.
+
+### `instance`
+
+`@js(instance = ...)` on a class or an interface is the test that a JS
+value is one, in place of the test its kind gives it:
+
+```ts
+@js(instance = DOMException[name = "AbortError"])
+interface AbortError extends DOMException {
+  get name(): str;
+}
+
+@js(instance = [kind = "ok"])
+interface Ok {
+  get kind(): str;
+}
+```
+
+* The test is alternatives joined by `|`, and a value passes the first it
+  passes. Each is a path, property predicates in brackets, or both:
+  `value instanceof <path>`, then `value.<prop> === <literal>` for each. One
+  with no path takes any non-null object.
+* A path names an IR class, tested by `instanceof` its JS value; a class or
+  interface with an `instance`, tested by that, so a test is written in
+  terms of another (`AbortError[code = 23]`); or else a JS global
+  (`TypeError`, where no IR declares it). An interface with no `instance`
+  has no JS value: named in a test it's a global too, and matches nothing.
+  In its own `instance` a class names its JS value. Any other test written
+  in terms of itself is a validation error.
+* A class with no value at runtime ([§8](#8-enums)) heads a test as it is
+  tested itself: a value check takes any object for it, and still reads
+  the properties, and an arm test and `tw:instanceof` never match.
+* A property is read as written: a read that throws (a proxy, a getter)
+  throws from the conversion, except in an error arm's test, which then
+  doesn't match ([§15](#15-exceptions)).
+* It is the declaration's test wherever one is derived from the type: the
+  `("tw:instanceof", "<path>")` check, which an interface with an `instance`
+  has too; the value check of a result or argument
+  ([§10](#10-primitives-and-validation)); and the arm test of an enum arm
+  that holds it ([§8](#8-enums)), so a union of interfaces is
+  discriminated by their properties.
+* An exported class ([§17](#17-exports)) has none: the language makes its
+  instances.
+
+The producer gives an `instance` to an interface that declares a required
+property of a literal type (a string, a boolean or an integer), which is
+what TypeScript narrows a union by. Its path is the first parent a value
+can be tested as, a class or an interface that has an `instance`, and an
+interface that only extends such an interface is tested as it. A property
+of several literals makes an alternative of each, up to four in all, and
+four such properties are read, a string before a boolean before a number
+where there are more. A discriminated union of object types, which reads
+as one interface, has an alternative of each branch, by the literal each
+discriminator has there, up to four branches.
 
 ## 5. Modules and import modules
 
@@ -784,8 +838,10 @@ getReaderByob(): ReadableStreamBYOBReader;
 * `name = "..."` renames, and only renames.
 * `object`, `new = ...`, `symbol = ...` and `index` (§6).
 * A string literal on an enum arm ([§8](#8-enums)).
-* An error class match on an enum arm, with optional property predicates:
-  `@js(DOMException[name = "NotFoundError"])` ([§15](#15-exceptions)).
+* `instance = ...` on a class, an interface or an enum arm: the test that a
+  JS value is one ([§4](#instance)).
+* `new = ...` and `args = (...)` on a `(Str)` enum arm: how its JS error is
+  made ([§15](#15-exceptions)).
 
 **Parameter attributes** are written inline before the parameter:
 `@js(unshared)` (§11) and `@once` ([§14](#14-handles)). `@once` needs a
@@ -860,9 +916,9 @@ written:
 * A union of literals alone shares its enum by the set it holds
   (CONVENTIONS.md: Naming), listed as its first use writes them, after
   the arms of the literal enums it extends (see Inheritance).
-* A `throws` enum ([§15](#15-exceptions)) isn't listed as written: its
-  class matches are tested as they're listed, so a subclass comes before
-  the class it extends.
+* A `throws` enum ([§15](#15-exceptions)) isn't listed as written: a
+  subclass comes before the class it extends, and an interface before
+  the class its `instance` tests.
 
 A union with a value type, written in another order, is another enum. The
 order gives each arm its index, and is the order a generator lists the
@@ -927,11 +983,14 @@ language generator use it.
 crossing: it runs the arm tests, fills that arm's slots, and returns. The
 language only matches on the arm index.
 
-Arm tests are derived from the arm type:
+An arm's test is its own `@js(instance = ...)` ([§4](#instance)), which
+an arm with a payload may have, and otherwise is derived from the arm
+type:
 
 | arm | test |
 |---|---|
 | unit with `@js("lit")` | `=== lit`, before any other test |
+| class or interface with an `instance` | that test |
 | class | `instanceof` |
 | interface | non-null object |
 | `str`, numbers, `bool`, `i64`/`u64`, std `Symbol` | `typeof` (plus the scalar validation) |
@@ -961,9 +1020,15 @@ Within each discrimination tier (the child's arms, then the base arms,
 kind, so a structural test never catches a value a nominal one would:
 
 1. unit arms with a `@js` literal;
-2. nominal tests: classes, `T[]`, `arr<T>` and tuples (including an arm
-   with several fields), `fn(...)`, `future<T, E>`;
-3. structural tests: interfaces;
+2. nominal tests: an `instance`, the arm's own or its type's, classes,
+   `T[]`, `arr<T>` and tuples (including an arm with several fields),
+   `fn(...)`, `future<T, E>`. An arm whose test narrows another's is
+   moved ahead of it: every value it takes, the other would, since each
+   of its alternatives tests for the class of one of the other's, or a
+   subclass, and for every property that one does. So a subclass is read
+   before its class, and `Shape[sides = 4]` before `Shape`, however
+   they're listed;
+3. structural tests: interfaces with no `instance`;
 4. `typeof` primitives (and their boxes);
 5. `Any` and type parameters.
 
@@ -988,8 +1053,8 @@ is tested before its `ArrayBufferView` arm (an interface) even when it's
 declared after it. A `buffer` arm is tested after the classes, since it
 takes every view class, and before the interfaces.
 
-Two arms with the same test, such as two interfaces, two numbers, two
-arrays or two tuples of one length, can't be told apart: the first in this
+Two arms with the same test, such as two interfaces with no `instance`,
+two numbers, two arrays or two tuples of one length, can't be told apart: the first in this
 order takes every value that passes the test, and the others are never
 read. An array arm tested ahead of a tuple arm takes every tuple as well.
 Writing the enum is unaffected, since the language names the arm.
@@ -997,7 +1062,24 @@ The producer warns of each member that reads such an enum (CONVENTIONS.md:
 IR lowering warnings).
 
 Arm tests are dispatch, not validation, so they run in every validation
-setting. Tagged unions (`@js(when)`) are deferred.
+setting. A tagged union is one of interfaces with an `instance`:
+
+```ts
+@js(instance = [kind = "ok"])
+interface Ok {
+  get kind(): str;
+  get value(): str;
+}
+@js(instance = [kind = "fail"])
+interface Fail {
+  get kind(): str;
+  get reason(): str;
+}
+enum OkOrFail {
+  Ok(Ok);
+  Fail(Fail);
+}
+```
 
 Example: `Body` in the linear profile.
 
@@ -1015,7 +1097,8 @@ The wire is `(i32 arm, i32, i32, externref)`. For JS
 
 ```ts
 enum KvError extends err {
-  @js(DOMException[name = "NotFoundError"]) NotFound(Str);
+  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
+  NotFound(Str);
 }
 ```
 
@@ -2264,14 +2347,14 @@ So its tag is `(i32, externref)` in every profile.
 
 ```ts builtin
 enum err {
-  @js(TypeError | RangeError) TypeError(Str);
+  @js(instance = TypeError | RangeError) TypeError(Str);
   @fallback Error(Str);
 }
 ```
 
-* `@js(A | B)` matches either class incoming, and constructs the first one
-  outgoing. So a host `RangeError` round-trips as a `TypeError`, which is
-  accepted.
+* `instance = A | B` matches either class incoming, and the first one is
+  constructed outgoing. So a host `RangeError` round-trips as a
+  `TypeError`, which is accepted.
 * Specific enums extend it and inherit both arms, including the fallback.
 * It's **minimal and frozen**: adding base arms would shift every child's
   indices.
@@ -2279,18 +2362,22 @@ enum err {
 
 ### Mapping
 
-Arms map to JS errors through `@js(<class>[<prop> = <lit>, …] | …)`. The
-bracketed property predicates are optional. A class path that resolves to
-an IR class uses that class's JS value; any other path names a JS global
-(`TypeError`, `DOMException`), which is how the built-in `err` refers to
-the standard error classes.
+An arm maps to JS errors through its `@js`: `instance` is the test of an
+incoming error ([§4](#instance)), and `new` and `args` make the outgoing
+one.
+
+```ts
+enum KvError extends err {
+  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
+  NotFound(Str);
+  @js(instance = RangeError[code = 7]) Coded(Str);
+}
+```
 
 * **Incoming (JS → tag):** the bridge tests arms in discrimination order
-  ([§8](#8-enums)): `value instanceof <class>` for one of the classes, then
-  that class's predicates (`value.name === "NotFoundError"`). An arm with no
-  `@js` never matches, except `@fallback`, which matches anything. A test
-  that throws (a throwing getter, a proxy) doesn't match, under every
-  profile.
+  ([§8](#8-enums)), each by its `instance`. An arm with none never matches,
+  except `@fallback`, which matches anything. A test that throws (a
+  throwing getter, a proxy) doesn't match, under every profile.
 * **Message extraction** for a `(Str)` arm: `err.message || String(err) ||
   'unknown error'`. Reading `message` and calling `String(err)` both run
   user code and can throw (a throwing getter or `toString`), so each is
@@ -2298,15 +2385,25 @@ the standard error classes.
   `String(err)`, and a throwing `String(err)` falls back to
   `'unknown error'`. The message is a boxed `Str`: no allocation on the
   error path, and it's unboxed lazily.
-* **Outgoing (tag → JS):** the bridge constructs the arm's first class with
-  the message (`new TypeError(message)`). An arm with no `@js` constructs
-  `new Error(message)`. It does so when it throws the error, and making it
-  runs user code: what that throws is thrown in its place.
-  * `DOMException` takes its `name` predicate as the constructor's second
-    argument: `new DOMException(message, name)`.
-  * For every other predicate the new instance doesn't already satisfy, the
-    bridge defines an own data property (`Object.defineProperty`), since
-    such properties are often read-only accessors on the prototype.
+* **Outgoing (tag → JS):** the bridge constructs `new <class>(<args>)`.
+  It does so when it throws the error, and making it runs user code: what
+  that throws is thrown in its place.
+  * The class is the arm's `new = <path>`: an IR class, by its JS value,
+    or else a JS global, and not an interface, which has no constructor.
+    Without a `new` it is the class the first alternative of its
+    `instance` tests for, and `Error` when that names none, or an
+    interface with no `instance`, or the arm has no `instance`.
+  * `args = (...)` is the whole call. Its elements are `$payload`, the
+    arm's message, constants and `undefined`:
+    `new DOMException(message, "NotFoundError")`. Without it the call
+    takes the message alone.
+
+  Nothing else is read from the `instance`: the properties it tests
+  aren't set on the error, so an arm that should be read back as itself
+  passes them as `args`, where its class takes them.
+
+The producer writes the `args` of an arm whose class declares a
+constructor taking `message` and, by name, a property its test reads.
 
 ### `throws = js`
 
@@ -2616,7 +2713,8 @@ Example:
 
 ```ts
 enum KvError extends err {
-  @js(DOMException[name = "NotFoundError"]) NotFound(Str);
+  @js(instance = DOMException[name = "NotFoundError"], args = ($payload, "NotFoundError"))
+  NotFound(Str);
 }
 class Kv {
   get(key: str): str throws KvError;
@@ -3223,7 +3321,8 @@ Notation in the tables:
 ir 1;
 
 enum FetchError extends err {
-  @js(DOMException[name = "AbortError"]) Aborted(Str);
+  @js(instance = DOMException[name = "AbortError"], args = ($payload, "AbortError"))
+  Aborted(Str);
 }
 
 class Request {
@@ -3325,16 +3424,17 @@ typeref     = path ("<" type ("," type)* ">")?
 path        = ("." | string ".")? name ("." name)*
 name        = ident | string
 jsentry     = string                                    // enum arm literal
-            | classmatch                                // error arm
+            | "instance" "=" instance
             | "name" "=" string | "object" | "index"
             | "symbol" "=" ident | "this" "=" ident
             | "new" "=" name ("." name)*
             | "args" "=" "(" tmpl? ")" | "super" "=" "(" tmpl? ")"
             | "let" ident "=" expr | "cancel" "=" expr
-classmatch  = classpred ("|" classpred)*
-classpred   = path ("[" ident "=" literal ("," ident "=" literal)* "]")?
+instance    = pred ("|" pred)*
+pred        = path props? | props
+props       = "[" ident "=" literal ("," ident "=" literal)* "]"
 tmpl        = telem ("," telem)* ","?
-telem       = ident | literal | "undefined" | "..." ident
+telem       = ident | "$payload" | literal | "undefined" | "..." ident
             | ident "?" "{" ident "=" expr ("," ident "=" expr)* "}"
             | expr
 expr        = literal | "[" (expr ("," expr)*)? "]"
@@ -3369,7 +3469,6 @@ Deferred, and not part of this version:
 * reinit after termination (it needs a bulk destroy of every handle, plus
   an instance generation so stale finalizers can't reach the new instance);
 * multiple memories, and table64;
-* tagged unions (`@js(when)`);
 * JS-side cancellation of language-created futures;
 * custom descriptors for exported classes;
 * language-built GC scalar boxes as an optional fast path (`tw:unbox` would

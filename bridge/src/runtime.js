@@ -115,6 +115,12 @@ function $some(v, what) {
   return v;
 }
 
+// A value of a type with an `instance`, which `ok` is the test of (§4).
+function $tested(v, ok, what) {
+  if (!ok) $fail(what, v);
+  return v;
+}
+
 // Whether `a` holds nothing past its first `n` arguments but `undefined`s.
 function $upTo(a, n) {
   for (let i = n; i < a.length; i++) {
@@ -513,15 +519,6 @@ let $newArm;
 function $fn(v, what) {
   if (typeof v !== "function") $fail(what, v);
   return v;
-}
-
-// A language error as its JS error class (§15).
-function $construct(C, msg, props) {
-  const e = C === globalThis.DOMException ? new C(msg, props.name) : new C(msg);
-  for (const k in props) {
-    if (e[k] !== props[k]) Object.defineProperty(e, k, { value: props[k], configurable: true, writable: true });
-  }
-  return e;
 }
 
 // The cleanup stack (IR.md §15): `kind, ptr, size, align` records of the

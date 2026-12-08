@@ -5579,6 +5579,7 @@ interface IteratorYieldResult<TYield> {
   set value(value: TYield);
 }
 
+@js(instance = [done = true])
 interface IteratorReturnResult<TReturn> {
   @js(object)
   new();
@@ -6591,7 +6592,7 @@ enum SymbolToPrimitiveKind {
 }
 
 enum TypeErr {
-  @js(TypeError) TypeError(Str);
+  @js(instance = TypeError) TypeError(Str);
   @fallback Error(Str);
 }
 

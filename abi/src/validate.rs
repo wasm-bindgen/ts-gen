@@ -263,10 +263,32 @@ impl<'a> Validator<'a> {
             return;
         }
         for j in &meta.attrs.js {
-            match j {
-                JsEntry::Name(n) => self.rename(meta.span, n),
+            match (j, d) {
+                (JsEntry::Name(n), _) => self.rename(meta.span, n),
+                (JsEntry::Instance(_), Decl::Class(_)) => {}
+                (_, Decl::Class(_)) => self.err(
+                    meta.span,
+                    "only `@js(name = ...)` and `@js(instance = ...)` apply to a class or interface",
+                ),
                 _ => self.err(meta.span, "only `@js(name = ...)` applies to a declaration"),
             }
+        }
+    }
+
+    /// An `instance` test: each alternative tests something, and no
+    /// declaration's test is written in terms of itself.
+    fn instance(&self, span: Span, what: &str, preds: &[InstancePred], cx: &Context<'a>) {
+        if preds.iter().any(|p| p.of.is_none() && p.props.is_empty()) {
+            self.err(
+                span,
+                format!("the `instance` of {what} has an alternative that tests nothing"),
+            );
+        }
+        if crate::instance::alts(&self.symbols, preds, cx).is_none() {
+            self.err(
+                span,
+                format!("the `instance` of {what} is written in terms of itself"),
+            );
         }
     }
 
@@ -610,6 +632,16 @@ impl<'a> Validator<'a> {
                 );
             }
         }
+        if let Some(preds) = c.meta.attrs.js.instance() {
+            let what = format!("`{}`", c.name);
+            if c.export {
+                self.err(
+                    span,
+                    format!("{what} is exported: the language makes its instances, and it has no `instance`"),
+                );
+            }
+            self.instance(span, &what, preds, &ccx);
+        }
         if c.export {
             self.export_class(c, cx);
         }
@@ -817,18 +849,56 @@ impl<'a> Validator<'a> {
                     ),
                 ),
                 JsEntry::Literal(_) => literals += 1,
-                JsEntry::Class(_) if unit => self.err(
+                JsEntry::Instance(_) if unit => self.err(
                     span,
                     format!(
-                        "an error class match needs a `(Str)` payload, which `{}` lacks",
+                        "an `instance` tests a payload, which arm `{}` lacks",
                         a.name
                     ),
                 ),
-                JsEntry::Class(_) => {}
+                JsEntry::Instance(preds) => {
+                    self.instance(span, &format!("arm `{}`", a.name), preds, cx)
+                }
+                JsEntry::New(_) | JsEntry::Args(_) if a.payload != [Type::StrBox] => self.err(
+                    span,
+                    format!(
+                        "`new` and `args` make the JS error of a `(Str)` arm, which `{}` isn't",
+                        a.name
+                    ),
+                ),
+                JsEntry::New(p) => {
+                    if let Some((_, TypeDecl::Class(c))) = self.symbols.resolve_decl(p, cx) {
+                        if c.kind == ClassKind::Interface {
+                            self.err(
+                                span,
+                                format!(
+                                    "the `new` of arm `{}` names the interface `{}`, which has no constructor",
+                                    a.name, c.name
+                                ),
+                            );
+                        }
+                    }
+                }
+                JsEntry::Args(t) => {
+                    let ok = |e: &Telem| match e {
+                        Telem::Param(p) => p == PAYLOAD,
+                        Telem::Lit(_) | Telem::Undefined => true,
+                        _ => false,
+                    };
+                    if !t.iter().all(ok) {
+                        self.err(
+                            span,
+                            format!(
+                                "the `args` of arm `{}` are `{PAYLOAD}` and constants",
+                                a.name
+                            ),
+                        );
+                    }
+                }
                 _ => self.err(
                     span,
                     format!(
-                        "arm `{}` takes only a literal or an error class match",
+                        "arm `{}` takes only a literal, an `instance`, and a `(Str)` arm's `new` and `args`",
                         a.name
                     ),
                 ),
@@ -1001,10 +1071,16 @@ impl<'a> Validator<'a> {
         let mut args: Option<&'a [Telem]> = None;
         for j in &m.meta.attrs.js {
             let kind = match j {
-                JsEntry::Literal(_) | JsEntry::Class(_) => {
+                JsEntry::Literal(_) => {
+                    self.err(span, format!("`{label}`: a literal goes on an enum arm"));
+                    continue;
+                }
+                JsEntry::Instance(_) => {
                     self.err(
                         span,
-                        format!("`{label}`: literals and error class matches go on enum arms"),
+                        format!(
+                            "`{label}`: `instance` goes on a class, an interface or an enum arm"
+                        ),
                     );
                     continue;
                 }

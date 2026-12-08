@@ -621,9 +621,10 @@ pub struct FnType {
 pub enum JsEntry {
     /// `@js("GET")`: an enum arm's JS literal.
     Literal(String),
-    /// `@js(TypeError | DOMException[name = "NotFoundError"])`: an error
-    /// arm's class match.
-    Class(Vec<ClassPred>),
+    /// `instance = TypeError | DOMException[name = "NotFoundError"]`: the
+    /// test that a JS value is the class, interface or enum arm it is
+    /// written on (§4).
+    Instance(Vec<InstancePred>),
     /// `name = "..."`: a rename, and only a rename.
     Name(String),
     Object,
@@ -637,7 +638,8 @@ pub enum JsEntry {
     Let(String, Expr),
     Cancel(Expr),
     /// `new = a.b`: a constructor runs `new a.b(...)`, the JS value at that
-    /// path of JS names, instead of `new` on its class (§6).
+    /// path of JS names, instead of `new` on its class (§6). On an error
+    /// arm, the class its JS error is made of (§15).
     New(Path),
 }
 
@@ -650,7 +652,7 @@ pub trait JsEntries {
     fn super_args(&self) -> Option<&[Telem]>;
     fn cancel(&self) -> Option<&Expr>;
     fn literal(&self) -> Option<&str>;
-    fn classes(&self) -> Option<&[ClassPred]>;
+    fn instance(&self) -> Option<&[InstancePred]>;
 }
 
 impl JsEntries for [JsEntry] {
@@ -696,17 +698,24 @@ impl JsEntries for [JsEntry] {
             _ => None,
         })
     }
-    fn classes(&self) -> Option<&[ClassPred]> {
+    fn instance(&self) -> Option<&[InstancePred]> {
         self.iter().find_map(|j| match j {
-            JsEntry::Class(p) => Some(p.as_slice()),
+            JsEntry::Instance(p) => Some(p.as_slice()),
             _ => None,
         })
     }
 }
 
+/// In an error arm's `args`, the arm's `(Str)` payload: its message (§15).
+pub const PAYLOAD: &str = "$payload";
+
+/// One alternative of an `instance` test: a value that is an instance of
+/// `of`, when it names one, and has each property `===` its literal.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ClassPred {
-    pub class: Path,
+pub struct InstancePred {
+    /// A class, an interface with an `instance` of its own, or else a JS
+    /// global. `None` tests the properties of any object.
+    pub of: Option<Path>,
     pub props: Vec<(String, Literal)>,
 }
 

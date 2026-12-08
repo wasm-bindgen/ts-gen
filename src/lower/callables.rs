@@ -22,9 +22,9 @@ use super::types::{
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
 use crate::ir::{
-    ClassDecl, DiscriminatedUnionDecl, FunctionDecl, InterfaceClassification, InterfaceDecl,
-    Member, NumericEnumDecl, Param, SharedMemory, SliceModeHint, StringEnumDecl, Throws, TypeKind,
-    TypeParam, TypeRef, VariableDecl,
+    ClassDecl, DiscriminatedUnionDecl, FunctionDecl, Heritage, InterfaceClassification,
+    InterfaceDecl, Member, NumericEnumDecl, Param, SharedMemory, SliceModeHint, StringEnumDecl,
+    Throws, TypeKind, TypeParam, TypeRef, VariableDecl,
 };
 use crate::parse::scope::ScopeId;
 
@@ -270,11 +270,13 @@ impl Lowerer<'_> {
         let mut cx = Tcx::owned(i.body_scope, &place, &i.js_name, &ir);
         cx.subst = self.defaults(&i.type_params, &cx);
         cx.this = self.this_type(id, &tparams, &place);
-        let extends = i
+        let parents: Vec<(&Heritage, abi::TypeRef)> = i
             .extends
             .iter()
-            .filter_map(|h| self.parent(&h.type_ref, &cx.at(h.scope)))
+            .filter_map(|h| Some((h, self.parent(&h.type_ref, &cx.at(h.scope))?)))
             .collect();
+        let instance = self.interface_instance(i, &parents);
+        let extends = parents.into_iter().map(|(_, r)| r).collect();
         let mut out = Vec::new();
         if self.is_dictionary(id, 0) {
             out.push(Overload::plain(object_ctor()));
@@ -288,9 +290,11 @@ impl Lowerer<'_> {
         symbol_keys(&mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let out = out.into_iter().map(|o| o.member).collect();
+        let mut meta = self.decl_meta(id, doc, &i.js_name);
+        meta.attrs.js.extend(instance);
         abi::Class {
             assoc: Vec::new(),
-            meta: self.decl_meta(id, doc, &i.js_name),
+            meta,
             kind: abi::ClassKind::Interface,
             export: false,
             name: self.info[&id].name.clone(),
@@ -298,6 +302,182 @@ impl Lowerer<'_> {
             extends,
             members: out,
         }
+    }
+
+    /// The source's declaration a heritage clause names.
+    fn heritage_id(&self, h: &Heritage) -> Option<TypeId> {
+        let TypeRef::Reference { segments, .. } = &h.type_ref else {
+            return None;
+        };
+        let cx = Tcx::new(h.scope, &Place::default(), "");
+        let id = match segments.as_slice() {
+            // A class's `extends` holds a qualified name as one segment.
+            [one] if one.contains('.') => {
+                let segments: Vec<String> = one.split('.').map(String::from).collect();
+                self.resolve_id(&segments, &cx)
+            }
+            _ => self.resolve_id(segments, &cx),
+        };
+        id.filter(|id| !self.gctx.builtin_type_ids.contains(id))
+    }
+
+    /// Whether an interface has an `instance` (IR.md §4): it declares a
+    /// property of a literal type, or an interface it extends does.
+    pub(crate) fn is_tested(&self, id: TypeId, depth: usize) -> bool {
+        let i = match &self.gctx.get_type(id).kind {
+            TypeKind::Interface(i) => i,
+            TypeKind::DiscriminatedUnion(d) => return union_instance(d).is_some(),
+            _ => return false,
+        };
+        !literal_props(i).is_empty()
+            || depth < 16
+                && i.extends.iter().any(|h| {
+                    self.heritage_id(h)
+                        .is_some_and(|p| self.is_tested(p, depth + 1))
+                })
+    }
+
+    /// The parent an interface's values are tested as: the first that is
+    /// a class, or an interface with an `instance`. Its place in
+    /// `extends`, with its declaration where the source has one.
+    fn tested_parent(&self, i: &InterfaceDecl) -> Option<(usize, Option<TypeId>)> {
+        i.extends
+            .iter()
+            .enumerate()
+            .find_map(|(n, h)| match self.heritage_id(h) {
+                Some(id) => match &self.gctx.get_type(id).kind {
+                    TypeKind::Class(_) => Some((n, Some(id))),
+                    TypeKind::Interface(_) if self.is_tested(id, 0) => Some((n, Some(id))),
+                    _ => None,
+                },
+                None => self.names_class(h).then_some((n, None)),
+            })
+    }
+
+    /// Whether a heritage clause the source doesn't declare names a class
+    /// with a JS value: a standard error, or a class of a `with` lib.
+    fn names_class(&self, h: &Heritage) -> bool {
+        let TypeRef::Reference { segments, .. } = &h.type_ref else {
+            return false;
+        };
+        let name = segments.join(".");
+        match self.lib_types.get(&name) {
+            Some((_, _, kind)) => *kind == Some(abi::ClassKind::Class),
+            None => STANDARD_ERRORS.contains(&name.as_str()),
+        }
+    }
+
+    /// The class an interface with an `instance` is tested as, where the
+    /// source declares it, with the properties its first alternative
+    /// reads there.
+    fn tested_as(
+        &self,
+        id: TypeId,
+        depth: usize,
+    ) -> Option<(&ClassDecl, Vec<(String, abi::Literal)>)> {
+        match &self.gctx.get_type(id).kind {
+            TypeKind::Class(c) => Some((c, Vec::new())),
+            TypeKind::Interface(i) if depth < 16 => {
+                let (_, parent) = self.tested_parent(i)?;
+                let (class, mut props) = self.tested_as(parent?, depth + 1)?;
+                for (name, literals) in literal_props(i) {
+                    props.push((name, literals.into_iter().next()?));
+                }
+                Some((class, props))
+            }
+            _ => None,
+        }
+    }
+
+    /// The `args` an error arm's JS error is constructed with (IR.md
+    /// §15), where the class it's tested as declares a constructor taking
+    /// the message and, by name, a property the test reads:
+    /// `new DOMException(message, "AbortError")`. Without them the class
+    /// is constructed with the message alone.
+    fn error_args(&self, class: &abi::Path, cx: &Tcx) -> Option<abi::JsEntry> {
+        let (class, props) = self.tested_as(self.resolve_id(&class.segments, cx)?, 0)?;
+        class.members.iter().find_map(|m| {
+            let Member::Constructor(ctor) = m else {
+                return None;
+            };
+            let mut args = Vec::new();
+            let (mut message, mut read) = (false, false);
+            for p in &ctor.params {
+                let name = p.js_name.as_deref().unwrap_or(&p.name);
+                match props.iter().find(|(k, _)| k == name) {
+                    _ if p.variadic => return None,
+                    _ if name == "message" && !message => {
+                        message = true;
+                        args.push(abi::Telem::Param(abi::PAYLOAD.into()));
+                    }
+                    Some((_, l)) => {
+                        read = true;
+                        args.push(abi::Telem::Lit(l.clone()));
+                    }
+                    None if p.optional => args.push(abi::Telem::Undefined),
+                    None => return None,
+                }
+            }
+            while args.last() == Some(&abi::Telem::Undefined) {
+                args.pop();
+            }
+            (message && read).then_some(abi::JsEntry::Args(args))
+        })
+    }
+
+    /// The `instance` of an interface that declares properties of literal
+    /// types: the first parent a value can be tested as, a class or an
+    /// interface with an `instance` of its own, and those properties. A
+    /// property typed by several literals makes an alternative of each.
+    ///
+    /// ```ts
+    /// interface AbortError extends DOMException {
+    ///   readonly name: "AbortError";
+    /// }
+    /// ```
+    ///
+    /// is `@js(instance = DOMException[name = "AbortError"])`.
+    fn interface_instance(
+        &self,
+        i: &InterfaceDecl,
+        parents: &[(&Heritage, abi::TypeRef)],
+    ) -> Option<abi::JsEntry> {
+        let head = self.tested_parent(i);
+        let props = literal_props(i);
+        // With no property of its own it has the test of an interface.
+        let inherited = head.is_some_and(|(_, id)| {
+            id.is_some_and(|id| matches!(self.gctx.get_type(id).kind, TypeKind::Interface(_)))
+        });
+        if props.is_empty() && !inherited {
+            return None;
+        }
+        let of = head.and_then(|(n, _)| {
+            parents
+                .iter()
+                .find(|(h, _)| std::ptr::eq(*h, &i.extends[n]))
+                .map(|(_, r)| r.path.clone())
+        });
+        let mut alts: Vec<Vec<(String, abi::Literal)>> = vec![Vec::new()];
+        for (name, literals) in &props {
+            alts = alts
+                .iter()
+                .flat_map(|a| {
+                    literals.iter().map(move |l| {
+                        let mut a = a.clone();
+                        a.push((name.clone(), l.clone()));
+                        a
+                    })
+                })
+                .collect();
+        }
+        Some(abi::JsEntry::Instance(
+            alts.into_iter()
+                .map(|props| abi::InstancePred {
+                    of: of.clone(),
+                    props,
+                })
+                .collect(),
+        ))
     }
 
     /// Whether an interface is a dictionary: properties alone, or an empty
@@ -345,9 +525,11 @@ impl Lowerer<'_> {
         }
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let out = out.into_iter().map(|o| o.member).collect();
+        let mut meta = self.decl_meta(id, doc, &d.js_name);
+        meta.attrs.js.extend(union_instance(d));
         abi::Class {
             assoc: Vec::new(),
-            meta: self.decl_meta(id, doc, &d.js_name),
+            meta,
             kind: abi::ClassKind::Interface,
             export: false,
             name: self.info[&id].name.clone(),
@@ -1529,13 +1711,15 @@ impl Lowerer<'_> {
                     || n == "Error"
                     || out.iter().any(|a| a.name == n)
             });
+            let args = self.error_args(&c, cx);
+            let instance = abi::JsEntry::Instance(vec![abi::InstancePred {
+                of: Some(c),
+                props: Vec::new(),
+            }]);
             out.push(abi::Arm {
                 meta: abi::Meta {
                     attrs: abi::Attrs {
-                        js: vec![abi::JsEntry::Class(vec![abi::ClassPred {
-                            class: c,
-                            props: Vec::new(),
-                        }])],
+                        js: std::iter::once(instance).chain(args).collect(),
                         ..Default::default()
                     },
                     ..Default::default()
@@ -1589,24 +1773,29 @@ impl Lowerer<'_> {
         *classes = out;
     }
 
-    /// Whether the class `sub` extends `sup`, through the TS declarations.
+    /// Whether `sub` extends `sup`, through the TS declarations: a class
+    /// its parent, an interface each of its.
     fn extends_class(&self, sub: &abi::Path, sup: &abi::Path, cx: &Tcx) -> bool {
-        let mut at = self.resolve_id(&sub.segments, cx);
-        for _ in 0..32 {
-            let Some(id) = at else { return false };
-            let TypeKind::Class(c) = &self.gctx.get_type(id).kind else {
-                return false;
-            };
-            let Some(TypeRef::Reference { segments, .. }) = c.extends.as_ref().map(|h| &h.type_ref)
-            else {
-                return false;
-            };
-            if segments.last() == sup.segments.last() {
-                return true;
-            }
-            at = self.resolve_id(segments, &cx.at(c.extends.as_ref().unwrap().scope));
-        }
-        false
+        self.resolve_id(&sub.segments, cx)
+            .is_some_and(|id| self.extends_named(id, sup, 0))
+    }
+
+    fn extends_named(&self, id: TypeId, sup: &abi::Path, depth: usize) -> bool {
+        let parents: Vec<&Heritage> = match &self.gctx.get_type(id).kind {
+            TypeKind::Class(c) => c.extends.iter().collect(),
+            TypeKind::Interface(i) => i.extends.iter().collect(),
+            _ => return false,
+        };
+        depth < 32
+            && parents.into_iter().any(|h| {
+                let TypeRef::Reference { segments, .. } = &h.type_ref else {
+                    return false;
+                };
+                segments.last() == sup.segments.last()
+                    || self
+                        .heritage_id(h)
+                        .is_some_and(|p| self.extends_named(p, sup, depth + 1))
+            })
     }
 
     /// The parameter whose dictionary takes an `AbortSignal` as `signal`,
@@ -2801,3 +2990,90 @@ fn same_overload(a: &abi::Member, b: &abi::Member) -> bool {
     };
     strip(a) == strip(b)
 }
+
+fn literal(t: &TypeRef) -> Option<abi::Literal> {
+    match t {
+        TypeRef::StringLiteral(s) => Some(abi::Literal::Str(s.clone())),
+        TypeRef::BooleanLiteral(b) => Some(abi::Literal::Bool(*b)),
+        TypeRef::NumberLiteral(n) if n.fract() == 0.0 && n.abs() < 9e15 => {
+            Some(abi::Literal::Int(*n as i64))
+        }
+        _ => None,
+    }
+}
+
+/// The `instance` of a discriminated union, which reads as one dictionary
+/// (IR.md §4): an alternative of each branch, by the literal each
+/// discriminator has there. None past four branches.
+fn union_instance(d: &DiscriminatedUnionDecl) -> Option<abi::JsEntry> {
+    let mut alts: Vec<abi::InstancePred> = Vec::new();
+    for branch in &d.branches {
+        let props: Vec<(String, abi::Literal)> = d
+            .discriminators
+            .iter()
+            .filter(|name| ts_gen_abi::text::is_ident(name))
+            .take(4)
+            .map(|name| {
+                branch.iter().find_map(|m| match m {
+                    Member::Getter(g) if g.js_name == *name && !g.optional => {
+                        Some((name.clone(), literal(&g.type_ref)?))
+                    }
+                    _ => None,
+                })
+            })
+            .collect::<Option<_>>()?;
+        let alt = abi::InstancePred { of: None, props };
+        if !alts.contains(&alt) {
+            alts.push(alt);
+        }
+    }
+    let tests = !alts.is_empty() && alts.iter().all(|a| !a.props.is_empty());
+    (tests && alts.len() <= 4).then_some(abi::JsEntry::Instance(alts))
+}
+
+/// The properties of an interface that tell its values from another
+/// object's: each required one typed by string, boolean or integer
+/// literals, with those literals, where they make few alternatives.
+fn literal_props(i: &InterfaceDecl) -> Vec<(String, Vec<abi::Literal>)> {
+    let mut props: Vec<(String, Vec<abi::Literal>)> = i
+        .members
+        .iter()
+        .filter_map(|m| match m {
+            Member::Getter(g) if !g.optional && ts_gen_abi::text::is_ident(&g.js_name) => {
+                let literals: Option<Vec<abi::Literal>> = match &g.type_ref {
+                    TypeRef::Union(u) => u.members().iter().map(literal).collect(),
+                    t => literal(t).map(|l| vec![l]),
+                };
+                Some((g.js_name.clone(), literals?))
+            }
+            _ => None,
+        })
+        .collect();
+    // More alternatives than these are no test to write out.
+    if props.iter().map(|(_, ls)| ls.len()).product::<usize>() > 4 {
+        props.retain(|(_, ls)| ls.len() == 1);
+    }
+    // An interface of constants isn't told apart by all of them: a tag
+    // is a string before it is a boolean or a number.
+    if props.len() > 4 {
+        props.sort_by_key(|(_, ls)| match ls[0] {
+            abi::Literal::Str(_) => 0,
+            abi::Literal::Bool(_) => 1,
+            _ => 2,
+        });
+        props.truncate(4);
+    }
+    props
+}
+
+/// The error classes every JS host has, declared or not.
+const STANDARD_ERRORS: &[&str] = &[
+    "Error",
+    "AggregateError",
+    "EvalError",
+    "RangeError",
+    "ReferenceError",
+    "SyntaxError",
+    "TypeError",
+    "URIError",
+];

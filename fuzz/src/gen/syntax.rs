@@ -460,33 +460,22 @@ impl Syntax<'_, '_> {
             .collect()
     }
 
-    fn class_pred(&mut self) -> ClassPred {
-        ClassPred {
-            class: self.path(),
-            props: (0..self.src.count(2))
-                .map(|_| (ident(self.src), self.literal()))
-                .collect(),
-        }
+    fn instance_pred(&mut self) -> InstancePred {
+        let props: Vec<(String, Literal)> = (0..self.src.count(2))
+            .map(|_| (ident(self.src), self.literal()))
+            .collect();
+        // Only one that tests a property can name no class.
+        let of = match !props.is_empty() && self.src.chance(64) {
+            true => None,
+            false => Some(self.path()),
+        };
+        InstancePred { of, props }
     }
 
-    fn class_match(&mut self) -> Vec<ClassPred> {
-        let mut preds: Vec<ClassPred> = (0..1 + self.src.count(2))
-            .map(|_| self.class_pred())
-            .collect();
-        // A lone string is a literal, and a lone `object`, `index` or
-        // `null` is that entry.
-        if let [ClassPred { class, props }] = preds.as_mut_slice() {
-            if let (Base::Lexical, [name], true) =
-                (&class.base, class.segments.as_mut_slice(), props.is_empty())
-            {
-                if !ts_gen_abi::text::is_ident(name)
-                    || matches!(name.as_str(), "object" | "index" | "null")
-                {
-                    *name = "A".into();
-                }
-            }
-        }
-        preds
+    fn instance(&mut self) -> Vec<InstancePred> {
+        (0..1 + self.src.count(2))
+            .map(|_| self.instance_pred())
+            .collect()
     }
 
     fn js_entry(&mut self) -> JsEntry {
@@ -502,7 +491,7 @@ impl Syntax<'_, '_> {
             8 => JsEntry::Let(ident(self.src), self.expr(2)),
             9 => JsEntry::Cancel(self.expr(2)),
             10 => JsEntry::New(self.path()),
-            _ => JsEntry::Class(self.class_match()),
+            _ => JsEntry::Instance(self.instance()),
         }
     }
 }

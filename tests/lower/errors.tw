@@ -1,3 +1,7 @@
+// `AbortError.Name`: the literal type `"AbortError"` widens to `str`
+// `TimeoutError.Code`: the literal type `23` widens to `f64`
+// `NotReadyError.Name`: the literal type `"NotReadyError"` widens to `str`
+// `NotReadyError.Retry`: the literal type `true` widens to `bool`
 ir 1;
 
 class DOMException extends Error {
@@ -39,6 +43,43 @@ interface Kv {
   /// * `Error`
   close() throws ErrorErr;
   count(): f64 throws;
+  /// ## Errors
+  ///
+  /// * `AbortError | TypeError`
+  watch(key: str): future<str, TypeOrAbortErr>;
+  /// ## Errors
+  ///
+  /// * `DOMException | AbortError`
+  stop() throws AbortOrDOMExceptionErr;
+  /// ## Errors
+  ///
+  /// * `NotReadyError | TimeoutError`
+  ready() throws NotReadyOrTimeoutErr;
+}
+
+/// A `DOMException` named `AbortError`.
+@js(instance = DOMException[name = "AbortError"])
+interface AbortError extends DOMException {
+  @js(object)
+  new();
+  get name(): str;
+}
+
+/// An `AbortError` of one code, through the interface it extends.
+@js(instance = AbortError[code = 23])
+interface TimeoutError extends AbortError {
+  @js(object)
+  new();
+  get code(): f64;
+}
+
+/// A standard error told by its properties, which its constructor doesn't take.
+@js(instance = Error[name = "NotReadyError", retry = true])
+interface NotReadyError extends Error {
+  @js(object)
+  new();
+  get name(): str;
+  get retry(): bool;
 }
 
 class StorageError extends DOMException {}
@@ -75,30 +116,46 @@ fetch(input: str): future<str>;
 fetch(input: str, init: RequestInit?): future<str>;
 
 enum DOMExceptionErr extends err {
-  @js(DOMException) DOMException(Str);
+  @js(instance = DOMException) DOMException(Str);
 }
 
 enum DOMExceptionOrQuotaExceededErr extends err {
-  @js(DOMException) DOMException(Str);
-  @js(QuotaExceededError) QuotaExceededError(Str);
+  @js(instance = DOMException) DOMException(Str);
+  @js(instance = QuotaExceededError) QuotaExceededError(Str);
 }
 
 enum TypeErr {
-  @js(TypeError) TypeError(Str);
+  @js(instance = TypeError) TypeError(Str);
   @fallback Error(Str);
 }
 
 enum TypeOrRangeErr {
-  @js(TypeError) TypeError(Str);
-  @js(RangeError) RangeError(Str);
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = RangeError) RangeError(Str);
   @fallback Error(Str);
 }
 
 enum ErrorErr extends err {}
 
+enum TypeOrAbortErr {
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = AbortError, args = ($payload, "AbortError")) AbortError(Str);
+  @fallback Error(Str);
+}
+
+enum AbortOrDOMExceptionErr extends err {
+  @js(instance = AbortError, args = ($payload, "AbortError")) AbortError(Str);
+  @js(instance = DOMException) DOMException(Str);
+}
+
+enum NotReadyOrTimeoutErr extends err {
+  @js(instance = NotReadyError) NotReadyError(Str);
+  @js(instance = TimeoutError, args = ($payload, "AbortError")) TimeoutError(Str);
+}
+
 enum StorageOrDOMExceptionErr extends err {
-  @js(StorageError) StorageError(Str);
-  @js(DOMException) DOMException(Str);
+  @js(instance = StorageError) StorageError(Str);
+  @js(instance = DOMException) DOMException(Str);
 }
 
 class Error {}

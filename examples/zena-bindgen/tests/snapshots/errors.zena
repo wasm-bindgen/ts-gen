@@ -320,6 +320,26 @@ export sealed class ErrorErr {
   case ErrorErrError(value: externref)
 }
 
+export sealed class TypeOrAbortErr {
+  case TypeOrAbortErrTypeError(value: externref)
+  case TypeOrAbortErrAbortError(value: externref)
+  case TypeOrAbortErrError(value: externref)
+}
+
+export sealed class AbortOrDOMExceptionErr {
+  case AbortOrDOMExceptionErrTypeError(value: externref)
+  case AbortOrDOMExceptionErrError(value: externref)
+  case AbortOrDOMExceptionErrAbortError(value: externref)
+  case AbortOrDOMExceptionErrDOMException(value: externref)
+}
+
+export sealed class NotReadyOrTimeoutErr {
+  case NotReadyOrTimeoutErrTypeError(value: externref)
+  case NotReadyOrTimeoutErrError(value: externref)
+  case NotReadyOrTimeoutErrNotReadyError(value: externref)
+  case NotReadyOrTimeoutErrTimeoutError(value: externref)
+}
+
 export sealed class StorageOrDOMExceptionErr {
   case StorageOrDOMExceptionErrTypeError(value: externref)
   case StorageOrDOMExceptionErrError(value: externref)
@@ -424,6 +444,50 @@ export class ErrorErrException extends Error {
   new(arm: ErrorErrArm, message: String) : arm = arm, super(message) {}
 }
 
+/** The arms of `TypeOrAbortErr`, as its tag carries them. */
+export enum TypeOrAbortErrArm {
+  TypeError = 1,
+  AbortError = 2,
+  Error = -1,
+}
+
+/** `TypeOrAbortErr` thrown: its arm and message. The bridge throws and catches it as the tag `("tw:tag", "TypeOrAbortErr")`. */
+@external("tw:tag", "TypeOrAbortErr", "tw")
+export class TypeOrAbortErrException extends Error {
+  arm: TypeOrAbortErrArm;
+  new(arm: TypeOrAbortErrArm, message: String) : arm = arm, super(message) {}
+}
+
+/** The arms of `AbortOrDOMExceptionErr`, as its tag carries them. */
+export enum AbortOrDOMExceptionErrArm {
+  TypeError = 1,
+  Error = -1,
+  AbortError = 2,
+  DOMException = 3,
+}
+
+/** `AbortOrDOMExceptionErr` thrown: its arm and message. The bridge throws and catches it as the tag `("tw:tag", "AbortOrDOMExceptionErr")`. */
+@external("tw:tag", "AbortOrDOMExceptionErr", "tw")
+export class AbortOrDOMExceptionErrException extends Error {
+  arm: AbortOrDOMExceptionErrArm;
+  new(arm: AbortOrDOMExceptionErrArm, message: String) : arm = arm, super(message) {}
+}
+
+/** The arms of `NotReadyOrTimeoutErr`, as its tag carries them. */
+export enum NotReadyOrTimeoutErrArm {
+  TypeError = 1,
+  Error = -1,
+  NotReadyError = 2,
+  TimeoutError = 3,
+}
+
+/** `NotReadyOrTimeoutErr` thrown: its arm and message. The bridge throws and catches it as the tag `("tw:tag", "NotReadyOrTimeoutErr")`. */
+@external("tw:tag", "NotReadyOrTimeoutErr", "tw")
+export class NotReadyOrTimeoutErrException extends Error {
+  arm: NotReadyOrTimeoutErrArm;
+  new(arm: NotReadyOrTimeoutErrArm, message: String) : arm = arm, super(message) {}
+}
+
 export extension class Kv on externref {
   /**
    * ## Errors
@@ -488,6 +552,73 @@ export extension class Kv on externref {
   count(): f64 {
     return __Kv_count((this as externref));
   }
+  /**
+   * ## Errors
+   *
+   * * `AbortError | TypeError`
+   */
+  watch(key: String): Future<String> {
+    let r0 = __Kv_watch((this as externref), key);
+    return __tw_await_TypeOrAbortErr<String>(r0 as externref);
+  }
+  /**
+   * ## Errors
+   *
+   * * `DOMException | AbortError`
+   */
+  stop(): void {
+    __Kv_stop((this as externref));
+  }
+  /**
+   * ## Errors
+   *
+   * * `NotReadyError | TimeoutError`
+   */
+  ready(): void {
+    __Kv_ready((this as externref));
+  }
+}
+
+/**
+ * A `DOMException` named `AbortError`.
+ */
+export extension class AbortError extends DOMException {
+  new __wrap(value: externref) : super.__wrap(value);
+  name: String {
+    get {
+      return __AbortError_name((this as externref));
+    }
+  }
+  new() : super.__wrap(__AbortError_new());
+}
+
+/**
+ * An `AbortError` of one code, through the interface it extends.
+ */
+export extension class TimeoutError extends AbortError {
+  code: f64 {
+    get {
+      return __TimeoutError_code((this as externref));
+    }
+  }
+  new() : super.__wrap(__TimeoutError_new());
+}
+
+/**
+ * A standard error told by its properties, which its constructor doesn't take.
+ */
+export extension class NotReadyError extends Error2 {
+  name: String {
+    get {
+      return __NotReadyError_name((this as externref));
+    }
+  }
+  retry: boolean {
+    get {
+      return __NotReadyError_retry((this as externref));
+    }
+  }
+  new() : super.__wrap(__NotReadyError_new());
 }
 
 export extension class StorageError extends DOMException {
@@ -595,6 +726,36 @@ declare function __Kv_close(p0: externref): void;
 @external("tw:js/global", "Kv#count()", "tw, throws:err")
 declare function __Kv_count(p0: externref): f64;
 
+@external("tw:js/global", "Kv#watch(str)", "tw")
+declare function __Kv_watch(p0: externref, p1: String): externref;
+
+@external("tw:js/global", "Kv#stop()", "tw, throws:AbortOrDOMExceptionErr")
+declare function __Kv_stop(p0: externref): void;
+
+@external("tw:js/global", "Kv#ready()", "tw, throws:NotReadyOrTimeoutErr")
+declare function __Kv_ready(p0: externref): void;
+
+@external("tw:js/global", "AbortError.new()", "tw")
+declare function __AbortError_new(): externref;
+
+@external("tw:js/global", "AbortError#get:name()", "tw")
+declare function __AbortError_name(p0: externref): String;
+
+@external("tw:js/global", "TimeoutError.new()", "tw")
+declare function __TimeoutError_new(): externref;
+
+@external("tw:js/global", "TimeoutError#get:code()", "tw")
+declare function __TimeoutError_code(p0: externref): f64;
+
+@external("tw:js/global", "NotReadyError.new()", "tw")
+declare function __NotReadyError_new(): externref;
+
+@external("tw:js/global", "NotReadyError#get:name()", "tw")
+declare function __NotReadyError_name(p0: externref): String;
+
+@external("tw:js/global", "NotReadyError#get:retry()", "tw")
+declare function __NotReadyError_retry(p0: externref): boolean;
+
 @external("tw:js/global", "AbortSignal.any(arr<AbortSignal>)", "tw, throws:err")
 declare function __AbortSignal_any(p0: FixedArray<AbortSignal>): AbortSignal;
 
@@ -684,6 +845,46 @@ export function __str_array_in(a: array<var externref | null>): FixedArray<Strin
     out[i] = String.fromHandle(e as externref);
   }
   return out;
+}
+
+@external("tw:future", "get<{T},TypeOrAbortErr>", "tw, throws:TypeOrAbortErr")
+declare function __tw_future_get_TypeOrAbortErr<T>(future: externref): inline (i32, T);
+
+@external("tw:future", "error<TypeOrAbortErr>", "tw")
+declare function __tw_future_error_TypeOrAbortErr(future: externref): inline (i32, String);
+
+@external("tw:future", "reject<TypeOrAbortErr>", "tw")
+declare function __tw_future_reject_TypeOrAbortErr(resolver: externref, arm: i32, message: String): void;
+
+function __tw_TypeOrAbortErr_get<T>(future: externref, completer: Completer<T>): boolean {
+  let (present, value) = __tw_future_get_TypeOrAbortErr<T>(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete(value);
+  return true;
+}
+
+function __tw_TypeOrAbortErr_fail(future: externref): Error {
+  let (arm, message) = __tw_future_error_TypeOrAbortErr(future);
+  return new TypeOrAbortErrException(arm as TypeOrAbortErrArm, message);
+}
+
+function __tw_TypeOrAbortErr_reject(resolver: externref, e: Error): void {
+  if (e is TypeOrAbortErrException) {
+    __tw_future_reject_TypeOrAbortErr(resolver, e.arm as i32, e.message);
+  } else {
+    __tw_future_reject_TypeOrAbortErr(resolver, TypeOrAbortErrArm.Error as i32, e.message);
+  }
+}
+
+export function __tw_await_TypeOrAbortErr<T>(future: externref): Future<T> {
+  return __tw_await_with<T>(
+      future, (f: externref, c: Completer<T>): boolean => __tw_TypeOrAbortErr_get<T>(f, c), __tw_TypeOrAbortErr_fail);
+}
+
+export function __tw_promise_TypeOrAbortErr<T>(future: Future<T>): externref {
+  return __tw_promise_with<T>(future, __tw_TypeOrAbortErr_reject);
 }
 
 /**
