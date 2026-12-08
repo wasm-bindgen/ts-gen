@@ -431,7 +431,14 @@ mod generators {
             lines(&log)[4..],
             ["--export", ".Win", ".f", "--export", "Other"]
         );
-        for none in [&["--export", "none.d.ts"][..], &["--export=none.d.ts"]] {
+        // `-E<value>` is the same value too.
+        stdout(&run(&["-Eb.d.ts", "-EOther"]).output().unwrap());
+        assert_eq!(lines(&log)[4..], ["-E", ".Win", ".f", "-E", "Other"]);
+        for none in [
+            &["--export", "none.d.ts"][..],
+            &["--export=none.d.ts"],
+            &["-Enone.d.ts"],
+        ] {
             let e = error(&mut run(none));
             assert!(
                 e.contains("--export: the files named declare no global"),
