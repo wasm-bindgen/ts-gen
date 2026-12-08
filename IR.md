@@ -441,6 +441,9 @@ interface Ok {
   has no JS value: named in a test it's a global too, and matches nothing.
   In its own `instance` a class names its JS value. Any other test written
   in terms of itself is a validation error.
+* A class with no value at runtime ([§8](#8-enums)) heads a test as it is
+  tested itself: a value check takes any object for it, and still reads
+  the properties, and an arm test and `tw:instanceof` never match.
 * A property is read as written: a read that throws (a proxy, a getter)
   throws from the conversion, except in an error arm's test, which then
   doesn't match ([§15](#15-exceptions)).

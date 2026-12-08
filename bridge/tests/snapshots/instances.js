@@ -75,6 +75,12 @@ function $test(f) {
   }
 }
 
+// Whether `v` is a valid value of class `C`: an instance, or any object
+// when the class has no value (§8).
+function $isValue(v, C) {
+  return C === null ? $isObject(v) : v instanceof C;
+}
+
 function $isObject(v) {
   return (typeof v === "object" && v !== null) || typeof v === "function";
 }
@@ -348,6 +354,7 @@ function $checkLive() {
 }
 
 let $cls0 = null;
+let $cls1 = null;
 // tag:Fault
 const $tag0 = new WebAssembly.Tag({ parameters: ["i32", "externref"] });
 
@@ -364,29 +371,33 @@ function $h1(v, cx) {
 }
 
 function $h2(v, cx) {
-  if (($isInstance(v, globalThis.Shape) && v.sides === 4 && v.color === "red")) {
-    const t1 = $tested(v, ($isInstance(v, globalThis.Shape) && v.sides === 4 && v.color === "red"), "RedSquare");
+  if (($isInstance(v, $cls0) && v.sides === 4 && v.color === "red")) {
+    const t1 = $tested(v, ($isValue(v, $cls0) && v.sides === 4 && v.color === "red"), "RedSquare");
     return [4, t1, 0];
   }
-  if (($isInstance(v, globalThis.Shape) && v.sides === 4)) {
-    const t2 = $tested(v, ($isInstance(v, globalThis.Shape) && v.sides === 4), "Square");
+  if (($isInstance(v, $cls0) && v.sides === 4)) {
+    const t2 = $tested(v, ($isValue(v, $cls0) && v.sides === 4), "Square");
     return [3, t2, 0];
   }
   if (($isObject(v) && v.tagged === true)) {
     const t3 = $some(v, "Plain");
     return [5, t3, 0];
   }
+  if (($isInstance(v, $cls1) && v.tag === "a")) {
+    const t4 = $tested(v, ($isValue(v, $cls1) && v.tag === "a"), "TaggedAbsent");
+    return [7, t4, 0];
+  }
   if ($isInstance(v, $cls0)) {
-    const t4 = $instance(v, $cls0, "Shape");
-    return [2, t4, 0];
+    const t5 = $instance(v, $cls0, "Shape");
+    return [2, t5, 0];
   }
   if ($isObject(v)) {
-    const t5 = $some(v, "Plain");
-    return [1, t5, 0];
+    const t6 = $some(v, "Plain");
+    return [1, t6, 0];
   }
   if (typeof v === "number") {
-    const t6 = $num(v, "f64");
-    return [6, null, t6];
+    const t7 = $num(v, "f64");
+    return [6, null, t7];
   }
   $fail("Thing", v);
 }
@@ -440,7 +451,7 @@ function $f1() {
 // ("tw:js/global", "square()")
 function $f2() {
   const r = globalThis.square();
-  const t1 = $tested(r, ($isInstance(r, globalThis.Shape) && r.sides === 4), "Square");
+  const t1 = $tested(r, ($isValue(r, $cls0) && r.sides === 4), "Square");
   return t1;
 }
 
@@ -451,8 +462,15 @@ function $f3() {
   return t1;
 }
 
-// ("tw:js/global", "risky()")
+// ("tw:js/global", "tagged()")
 function $f4() {
+  const r = globalThis.tagged();
+  const t1 = $tested(r, ($isValue(r, $cls1) && r.tag === "a"), "TaggedAbsent");
+  return t1;
+}
+
+// ("tw:js/global", "risky()")
+function $f5() {
   try {
     globalThis.risky();
   } catch (e) {
@@ -464,28 +482,33 @@ function $f4() {
 }
 
 // ("tw:instanceof", "Shape")
-function $f5(v) {
+function $f6(v) {
   return $isInstance(v, $cls0) ? 1 : 0;
 }
 
 // ("tw:instanceof", "Square")
-function $f6(v) {
-  return ($isInstance(v, globalThis.Shape) && v.sides === 4) ? 1 : 0;
+function $f7(v) {
+  return ($isInstance(v, $cls0) && v.sides === 4) ? 1 : 0;
 }
 
 // ("tw:instanceof", "RedSquare")
-function $f7(v) {
-  return ($isInstance(v, globalThis.Shape) && v.sides === 4 && v.color === "red") ? 1 : 0;
+function $f8(v) {
+  return ($isInstance(v, $cls0) && v.sides === 4 && v.color === "red") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Ok")
-function $f8(v) {
+function $f9(v) {
   return ($isObject(v) && v.kind === "ok") ? 1 : 0;
 }
 
 // ("tw:instanceof", "Fail")
-function $f9(v) {
+function $f10(v) {
   return ($isObject(v) && v.kind === "fail" || $isObject(v) && v.kind === "fatal" && v.code === 1) ? 1 : 0;
+}
+
+// ("tw:instanceof", "TaggedAbsent")
+function $f11(v) {
+  return ($isInstance(v, $cls1) && v.tag === "a") ? 1 : 0;
 }
 
 function $outgoing(e) {
@@ -542,6 +565,7 @@ export { $X0 as take, $X1 as fail };
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Shape);
+  $cls1 = $class(globalThis.Absent);
   $B = new WebAssembly.Instance(bridge, {
     "tw:glue": { r0: $f0, r1: $f1, throw_value: $throwValue },
   }).exports;
@@ -555,14 +579,16 @@ export function instantiate(language, bridge, imports = {}) {
       "thing()": $B.f1,
       "square()": $f2,
       "ok()": $f3,
-      "risky()": $f4,
+      "tagged()": $f4,
+      "risky()": $f5,
     },
     "tw:instanceof": {
-      "Shape": $f5,
-      "Square": $f6,
-      "RedSquare": $f7,
-      "Ok": $f8,
-      "Fail": $f9,
+      "Shape": $f6,
+      "Square": $f7,
+      "RedSquare": $f8,
+      "Ok": $f9,
+      "Fail": $f10,
+      "TaggedAbsent": $f11,
     },
     "tw:tag": {
       "Fault": $tag0,

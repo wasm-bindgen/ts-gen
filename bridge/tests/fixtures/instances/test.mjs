@@ -9,7 +9,7 @@ class MadeError extends Error {
 }
 let next;
 const ret = () => (typeof next === "function" ? next() : next);
-Object.assign(globalThis, { Shape, MadeError, outcome: ret, thing: ret, square: ret, ok: ret, risky: ret });
+Object.assign(globalThis, { Shape, MadeError, outcome: ret, thing: ret, square: ret, ok: ret, tagged: ret, risky: ret });
 
 const { instantiate, take, fail } = await bridge();
 const fs = await import("node:fs");
@@ -74,6 +74,15 @@ assert.equal(L.call("instanceof:RedSquare", red), 1);
 assert.equal(L.call("instanceof:Ok", okv), 1);
 assert.equal(L.call("instanceof:Ok", 5), 0);
 assert.equal(L.call("instanceof:Fail", { kind: "fatal", code: 1 }), 1);
+
+// A class with no value checks as an interface (§8), so a test it heads
+// reads its properties of any object. Its arm never matches.
+const ta = { tag: "a" };
+assert.equal(call("tagged()", ta), ta);
+L.throwsType(() => call("tagged()", { tag: "b" }), /TaggedAbsent/);
+L.throwsType(() => call("tagged()", null), /TaggedAbsent/);
+assert.deepEqual(call("thing()", ta), [1, ta, 0]);
+assert.equal(L.call("instanceof:TaggedAbsent", ta), 0);
 
 // A thrown value picks its arm by the arm's `instance`.
 const tag = L.ex["tag:Fault"];

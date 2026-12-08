@@ -558,7 +558,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                 )))
             }
         };
-        let v = self.decl_expr(&loc, lib, opt_prop)?;
+        self.located_class(&loc, lib)
+    }
+
+    /// The variable holding the value of the class at `loc`, read once at
+    /// instantiation: `null` when its path doesn't hold a function (§8).
+    fn located_class(&mut self, loc: &Location, lib: Option<usize>) -> Result<String> {
+        let v = self.decl_expr(loc, lib, opt_prop)?;
         let i = match self.classes.iter().position(|c| *c == v) {
             Some(i) => i,
             None => {
@@ -1419,7 +1425,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                         of if of.symbol() => format!("$symbol({v}, {what})"),
                         Host::Class { path, lib, .. } if self.type_alts(path, *lib).is_some() => {
                             let alts = self.type_alts(path, *lib).expect("checked");
-                            let t = self.instance_test(&alts, v)?;
+                            let t = self.instance_test(&alts, v, true)?;
                             format!("$tested({v}, {t}, {what})")
                         }
                         Host::Class {
@@ -2028,7 +2034,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 of if of.symbol() => format!("typeof {v} === \"symbol\""),
                 Host::Class { path, lib, .. } if self.type_alts(path, *lib).is_some() => {
                     let alts = self.type_alts(path, *lib).expect("checked");
-                    self.instance_test(&alts, v)?
+                    self.instance_test(&alts, v, !arm)?
                 }
                 Host::Class {
                     path,
@@ -2132,7 +2138,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             return Ok(format!("{v} === {}", js_str(l)));
         }
         if let Some(alts) = self.arm_alts(e, a)? {
-            return self.instance_test(&alts, v);
+            return self.instance_test(&alts, v, false);
         }
         if e.origin == Origin::Nested {
             return Ok(if a.payload.is_empty() {
@@ -2150,12 +2156,19 @@ impl<'a, 'b> Glue<'a, 'b> {
 
     /// An `instance` test (§4): an `instanceof` one of the alternatives'
     /// classes, any object for one that names none, then its property
-    /// predicates.
-    pub(crate) fn instance_test(&mut self, alts: &[Alt], v: &str) -> Result<String> {
+    /// predicates. As a `value` check, a class with no value at runtime
+    /// takes any object, as its own check does (§8). As an arm's test it
+    /// never matches.
+    pub(crate) fn instance_test(&mut self, alts: &[Alt], v: &str, value: bool) -> Result<String> {
         let mut out = Vec::new();
         for a in alts {
             let mut t = match &a.head {
-                Some(h) => format!("$isInstance({v}, {})", self.head_value(h)?),
+                Some(Head::Class(loc, lib)) => {
+                    let c = self.located_class(loc, *lib)?;
+                    let is = if value { "$isValue" } else { "$isInstance" };
+                    format!("{is}({v}, {c})")
+                }
+                Some(h @ Head::Global(_)) => format!("$isInstance({v}, {})", self.head_value(h)?),
                 None => format!("$isObject({v})"),
             };
             for (k, l) in &a.props {
@@ -2169,9 +2182,8 @@ impl<'a, 'b> Glue<'a, 'b> {
         })
     }
 
-    /// The JS value a test's alternative is an `instanceof`: an IR
-    /// class's, or else a JS global, such as the built-in `err`'s
-    /// `TypeError` (§15).
+    /// The JS value a path names where it's read: an IR class's, or else
+    /// a JS global, such as the built-in `err`'s `TypeError` (§15).
     pub(crate) fn head_value(&mut self, h: &Head) -> Result<String> {
         match h {
             Head::Class(loc, lib) => self.decl_value_in(loc, *lib),
@@ -2348,7 +2360,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 }
                 // A test that throws doesn't match (§15).
                 if let Some(alts) = g.arm_alts(&e, a)? {
-                    let t = g.instance_test(&alts, "e")?;
+                    let t = g.instance_test(&alts, "e", false)?;
                     b.line(format!(
                         "if ($test(() => {t})) return [{}, $message(e)];",
                         a.index
@@ -2376,7 +2388,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             Op::InstanceOf(path) => {
                 let own = instance::of_type(&self.l.keys.symbols, path, &Context::default());
                 let test = match own {
-                    Some(alts) => self.instance_test(&alts, "v")?,
+                    Some(alts) => self.instance_test(&alts, "v", false)?,
                     None => format!("$isInstance(v, {})", self.class_check(path, None)?),
                 };
                 b.line(format!("return {test} ? 1 : 0;"));
