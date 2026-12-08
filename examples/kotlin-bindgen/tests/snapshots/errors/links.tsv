@@ -19,6 +19,14 @@ js_code	fixtures.errors.flat.Kv_grow	tw:js/global	Kv#grow()
 js_code	fixtures.errors.flat.Kv_close	tw:js/global	Kv#close()
 js_code	fixtures.errors.flat.err_ErrorErr	tw:err	ErrorErr
 js_code	fixtures.errors.flat.Kv_count	tw:js/global	Kv#count()
+js_code	fixtures.errors.flat.Kv_watch_str	tw:js/global	Kv#watch(str)
+js_code	fixtures.errors.flat.get_str_TypeOrAbortErr	tw:future	get<str,TypeOrAbortErr>
+js_code	fixtures.errors.flat.err_TypeOrAbortErr	tw:err	TypeOrAbortErr
+js_code	fixtures.errors.flat.error_TypeOrAbortErr	tw:future	error<TypeOrAbortErr>
+js_code	fixtures.errors.flat.Kv_stop	tw:js/global	Kv#stop()
+js_code	fixtures.errors.flat.err_AbortOrDOMExceptionErr	tw:err	AbortOrDOMExceptionErr
+js_code	fixtures.errors.flat.AbortError_new	tw:js/global	AbortError.new()
+js_code	fixtures.errors.flat.AbortError_get_name	tw:js/global	AbortError#get:name()
 js_code	fixtures.errors.flat.open	tw:js/global	open()
 js_code	fixtures.errors.flat.err_StorageOrDOMExceptionErr	tw:err	StorageOrDOMExceptionErr
 js_code	fixtures.errors.flat.AbortSignal_any_arr_AbortSignal	tw:js/global	AbortSignal.any(arr<AbortSignal>)
@@ -46,6 +54,10 @@ js_code	fixtures.errors.flat.unbox_TypeOrRangeErr	tw:unbox	TypeOrRangeErr
 js_code	fixtures.errors.flat.box_TypeOrRangeErr	tw:box	TypeOrRangeErr
 js_code	fixtures.errors.flat.unbox_ErrorErr	tw:unbox	ErrorErr
 js_code	fixtures.errors.flat.box_ErrorErr	tw:box	ErrorErr
+js_code	fixtures.errors.flat.unbox_TypeOrAbortErr	tw:unbox	TypeOrAbortErr
+js_code	fixtures.errors.flat.box_TypeOrAbortErr	tw:box	TypeOrAbortErr
+js_code	fixtures.errors.flat.unbox_AbortOrDOMExceptionErr	tw:unbox	AbortOrDOMExceptionErr
+js_code	fixtures.errors.flat.box_AbortOrDOMExceptionErr	tw:box	AbortOrDOMExceptionErr
 js_code	fixtures.errors.flat.unbox_StorageOrDOMExceptionErr	tw:unbox	StorageOrDOMExceptionErr
 js_code	fixtures.errors.flat.box_StorageOrDOMExceptionErr	tw:box	StorageOrDOMExceptionErr
 js_code	tsgen.runtime.futureState	tw:future	state

@@ -1529,13 +1529,11 @@ impl Lowerer<'_> {
                     || n == "Error"
                     || out.iter().any(|a| a.name == n)
             });
+            let pred = self.throws_pred(c, cx);
             out.push(abi::Arm {
                 meta: abi::Meta {
                     attrs: abi::Attrs {
-                        js: vec![abi::JsEntry::Class(vec![abi::ClassPred {
-                            class: c,
-                            props: Vec::new(),
-                        }])],
+                        js: vec![abi::JsEntry::Class(vec![pred])],
                         ..Default::default()
                     },
                     ..Default::default()
@@ -1590,23 +1588,106 @@ impl Lowerer<'_> {
     }
 
     /// Whether the class `sub` extends `sup`, through the TS declarations.
+    /// An interface that extends one class ([`Self::throws_pred`]) counts as
+    /// a subclass of it.
     fn extends_class(&self, sub: &abi::Path, sup: &abi::Path, cx: &Tcx) -> bool {
         let mut at = self.resolve_id(&sub.segments, cx);
         for _ in 0..32 {
             let Some(id) = at else { return false };
-            let TypeKind::Class(c) = &self.gctx.get_type(id).kind else {
-                return false;
+            let parent = match &self.gctx.get_type(id).kind {
+                TypeKind::Class(c) => c.extends.as_ref(),
+                TypeKind::Interface(i) => match i.extends.as_slice() {
+                    [h] => Some(h),
+                    _ => None,
+                },
+                _ => None,
             };
-            let Some(TypeRef::Reference { segments, .. }) = c.extends.as_ref().map(|h| &h.type_ref)
+            let Some(
+                h @ crate::ir::Heritage {
+                    type_ref: TypeRef::Reference { segments, .. },
+                    ..
+                },
+            ) = parent
             else {
                 return false;
             };
             if segments.last() == sup.segments.last() {
                 return true;
             }
-            at = self.resolve_id(segments, &cx.at(c.extends.as_ref().unwrap().scope));
+            at = self.resolve_id(segments, &cx.at(h.scope));
         }
         false
+    }
+
+    /// The test of a `@throws` arm. A class is tested with `instanceof`. An
+    /// interface names no JS value, so one that extends a single class and
+    /// declares properties of literal types is that class, tested on those
+    /// properties too:
+    ///
+    /// ```ts
+    /// interface AbortError extends DOMException {
+    ///   readonly name: "AbortError";
+    /// }
+    /// ```
+    ///
+    /// is the arm `@js(DOMException[name = "AbortError"])`.
+    fn throws_pred(&mut self, c: abi::Path, cx: &Tcx) -> abi::ClassPred {
+        let gctx = self.gctx;
+        let interface =
+            self.resolve_id(&c.segments, cx)
+                .and_then(|id| match &gctx.get_type(id).kind {
+                    TypeKind::Interface(i) => Some(i),
+                    _ => None,
+                });
+        let Some(InterfaceDecl {
+            extends, members, ..
+        }) = interface
+        else {
+            return abi::ClassPred {
+                class: c,
+                props: Vec::new(),
+            };
+        };
+        let props: Vec<(String, abi::Literal)> = members
+            .iter()
+            .filter_map(|m| match m {
+                Member::Getter(g) => Some((g.js_name.clone(), &g.type_ref)),
+                _ => None,
+            })
+            .filter_map(|(name, t)| {
+                let lit = match t {
+                    TypeRef::StringLiteral(s) => abi::Literal::Str(s.clone()),
+                    TypeRef::BooleanLiteral(b) => abi::Literal::Bool(*b),
+                    TypeRef::NumberLiteral(n) if n.fract() == 0.0 => abi::Literal::Int(*n as i64),
+                    _ => return None,
+                };
+                Some((name, lit))
+            })
+            .collect();
+        let class = match extends.as_slice() {
+            [h] if !props.is_empty() => {
+                let mut raw = Vec::new();
+                self.leaves(&h.type_ref, &cx.at(h.scope), &mut raw);
+                match raw.as_slice() {
+                    [(Leaf::Ty(abi::Type::Named(r)), _)]
+                        if self.resolve_id(&r.path.segments, cx).is_some_and(|id| {
+                            matches!(gctx.get_type(id).kind, TypeKind::Class(_))
+                        }) =>
+                    {
+                        Some(r.path.clone())
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
+        };
+        match class {
+            Some(class) => abi::ClassPred { class, props },
+            None => abi::ClassPred {
+                class: c,
+                props: Vec::new(),
+            },
+        }
     }
 
     /// The parameter whose dictionary takes an `AbortSignal` as `signal`,

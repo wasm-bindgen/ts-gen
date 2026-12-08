@@ -122,6 +122,48 @@ external fun Kv_close(p0: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Kv_count(p0: JsAny?): Double
 
+/** tw:future get<str,TypeOrAbortErr> */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun get_str_TypeOrAbortErr(p0: JsAny?): Int
+
+/** tw:err TypeOrAbortErr */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun err_TypeOrAbortErr(p0: JsAny?): Int
+
+/** tw:future error<TypeOrAbortErr> */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun error_TypeOrAbortErr(p0: JsAny?): Int
+
+/**
+ * ## Errors
+ *
+ * * `AbortError | TypeError`
+ */
+/** tw:js/global Kv#watch(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Kv_watch_str(p0: JsAny?, p1: JsAny?): JsAny?
+
+/** tw:err AbortOrDOMExceptionErr */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun err_AbortOrDOMExceptionErr(p0: JsAny?): Int
+
+/**
+ * ## Errors
+ *
+ * * `DOMException | AbortError`
+ */
+/** tw:js/global Kv#stop() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Kv_stop(p0: JsAny?)
+
+/** tw:js/global AbortError.new() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun AbortError_new(): JsAny?
+
+/** tw:js/global AbortError#get:name() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun AbortError_get_name(p0: JsAny?): JsAny?
+
 /** tw:err StorageOrDOMExceptionErr */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun err_StorageOrDOMExceptionErr(p0: JsAny?): Int
@@ -234,6 +276,22 @@ external fun unbox_ErrorErr(p0: JsAny?): Int
 /** tw:box ErrorErr */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_ErrorErr(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox TypeOrAbortErr */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_TypeOrAbortErr(p0: JsAny?): Int
+
+/** tw:box TypeOrAbortErr */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_TypeOrAbortErr(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox AbortOrDOMExceptionErr */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun unbox_AbortOrDOMExceptionErr(p0: JsAny?): Int
+
+/** tw:box AbortOrDOMExceptionErr */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_AbortOrDOMExceptionErr(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:unbox StorageOrDOMExceptionErr */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

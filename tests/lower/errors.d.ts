@@ -32,6 +32,14 @@ interface Kv {
   /** @throws {Error} */
   close(): void;
   count(): number;
+  /** @throws {AbortError | TypeError} */
+  watch(key: string): Promise<string>;
+  /** @throws {DOMException | AbortError} */
+  stop(): void;
+}
+/** A `DOMException` named `AbortError`: `@throws` tests its `name`. */
+interface AbortError extends DOMException {
+  readonly name: "AbortError";
 }
 declare class StorageError extends DOMException {}
 /** @throws {DOMException | StorageError} */
