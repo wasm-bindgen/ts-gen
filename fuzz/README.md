@@ -17,7 +17,7 @@ just fuzz --list
 A failure prints its oracle, its seed and its reduced input, and
 `just fuzz <oracle> --seed <n>` replays it. `just test` runs every oracle
 over a fixed range of seeds (`FUZZ_SEEDS` widens it), and CI fuzzes each
-change for four minutes.
+change for what its build leaves of five minutes.
 
 | oracle | checks |
 |---|---|
