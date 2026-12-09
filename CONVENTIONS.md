@@ -4192,6 +4192,7 @@ what actually gets emitted as public Rust code. Three forms:
   globals as a declaration (`--export .Request .fetch`, see [Root
   selection](#root-selection)). A file with no global of its own adds
   nothing, and it is an error when that leaves no `--export` at all.
+  So is a file when the input is itself an IR.
 * **Module specifier** (e.g. `--export cloudflare:email`) — emit that
   module's declarations in its `pub mod`, attribute-attached.
 * **Declaration name** (e.g. `--export Request`, `--export

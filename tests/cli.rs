@@ -554,6 +554,19 @@ mod generators {
                 "{e}"
             );
         }
+        // An IR has no record of files.
+        std::fs::write(d.join("api.tw"), "ir 1;\nclass Foo {}\n").unwrap();
+        let mut ir = bin();
+        ir.env("TS_GEN_FAKE", d.join("generator"))
+            .env("LOG", &log)
+            .current_dir(&d)
+            .args(["--lang", "fake", "-i", "api.tw", "--"])
+            .args(["--export", "a.d.ts", "Foo"]);
+        let e = error(&mut ir);
+        assert!(
+            e.contains("--export: `a.d.ts` is a file, and the input is an IR"),
+            "{e}"
+        );
     }
 
     /// What the lowering warns of is printed here, once, as `--ir` prints
