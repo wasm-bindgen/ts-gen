@@ -69,8 +69,13 @@ console.log("done");
 // A key's variant supplies it, and reads its own property's type.
 assert.equal(L.call('Shape.read<"width">(K)'), 7);
 assert.equal(L.takeStr(...L.call('Shape.read<"label">(K)')), "sq");
-// Erased, a key is a string and the result any of the properties.
-assert.equal(L.call("Shape.read(K)", ...L.str("width")), 7);
-assert.equal(L.call("Shape.read(K)", ...L.str("label")), "sq");
+// Erased, a key is a string and the result the union of the properties'
+// types, `u32 | str`.
+const read = (key, name) => {
+  const [arm, a, b] = L.call(key, ...L.str(name));
+  return arm === 1 ? a : L.takeStr(a, b);
+};
+assert.equal(read("Shape.read(K)", "width"), 7);
+assert.equal(read("Shape.read(K)", "label"), "sq");
 // A variant may leave its key a value.
-assert.equal(L.call("Shape.read<str>(K)", ...L.str("label")), "sq");
+assert.equal(read("Shape.read<str>(K)", "label"), "sq");

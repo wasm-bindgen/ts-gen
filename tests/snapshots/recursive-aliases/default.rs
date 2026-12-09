@@ -4,20 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Next<T> = Function<fn(Next<T>) -> Undefined>;
-#[allow(dead_code)]
-pub type Ping = Function<fn(Pong) -> Undefined>;
-#[allow(dead_code)]
-pub type Pong = Function<fn(Ping) -> Undefined>;
-#[allow(dead_code)]
-pub type Grow<T> = Function<fn(Grow<Array<T>>) -> Undefined>;
-#[allow(dead_code)]
-pub type Boxed<T> = Array<T>;
-#[allow(dead_code)]
-pub type Wrapped = Function<fn(Array<Wrapped>) -> Undefined>;
-#[allow(dead_code)]
-pub type Step = Next<Number>;
 pub mod tree {
     #[allow(unused_imports)]
     use super::*;
@@ -84,3 +70,17 @@ extern "C" {
         leaf: &tree::Leaf,
     ) -> Result<(), JsValue>;
 }
+#[allow(dead_code)]
+pub type Next<T> = Function<fn(Next<T>) -> Undefined>;
+#[allow(dead_code)]
+pub type Pong = Function<fn(Ping) -> Undefined>;
+#[allow(dead_code)]
+pub type Ping = Function<fn(Pong) -> Undefined>;
+#[allow(dead_code)]
+pub type Grow<T> = Function<fn(Grow<Array<T>>) -> Undefined>;
+#[allow(dead_code)]
+pub type Wrapped = Function<fn(Array<Wrapped>) -> Undefined>;
+#[allow(dead_code)]
+pub type Step = Next<Number>;
+#[allow(dead_code)]
+pub type Boxed<T> = Array<T>;

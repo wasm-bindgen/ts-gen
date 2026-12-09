@@ -1,0 +1,29 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface WebSocket {
+  send(data: str) throws;
+}
+
+class WebSocketPair {
+  new() throws;
+  get "0"(): WebSocket;
+  set "0"(value: WebSocket);
+  get "1"(): WebSocket;
+  set "1"(value: WebSocket);
+}
+
+interface Socket {
+  @js(object = { readable = readable })
+  new(readable: bool);
+  get readable(): bool;
+}
+
+class TcpSocket extends Socket {
+  new(address: str) throws;
+  static get defaultPort(): f64;
+}
+
+class Registry {
+  static get size(): f64;
+}

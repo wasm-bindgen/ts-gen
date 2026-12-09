@@ -1,0 +1,75 @@
+ir 1;
+
+/// A holder of `undefined` for a negative `n`, of `null` for 0, and else
+/// of an `A`.
+heldA(n: f64): Holder<A!>;
+heldOpt(n: f64): Holder<A?>;
+get KV(): KVNamespace;
+/// Names `map`'s value at `key`: `undefined`, `null`, or the string.
+valueAt(map: Map<Str, Str!>, key: str): str;
+/// The other types a `T!` argument is over: every JS value, an enum, a
+/// future's value, and a class with a `T!` argument of its own.
+heldAny(): Holder<Any!>;
+heldEntry(): Holder<Entry!>;
+heldLater(): Holder<future<A!>>;
+heldHolder(): Holder<Holder<A!>!>;
+/// lib.dom's `URLPatternComponentResult`, whose groups hold `undefined` at
+/// `unmatched` and else the key.
+get matched(): URLPatternComponentResult;
+/// Names `groups`' value at `key`: `undefined`, or the string.
+groupAt(groups: Record<Str?>, key: str): str;
+/// No Zena type lays out as a scalar's `T!`, and none spells a type
+/// parameter's.
+heldNumber(): Holder<F64!>;
+heldOf<T>(): Holder<T!>;
+
+class A {}
+
+type Entry = str | f64;
+
+class Holder<T> {
+  get(): T throws;
+  set(value: T);
+  /// Names what it holds: `undefined`, `null`, or `a value`.
+  get holds(): str;
+}
+
+/// workers-types' `KVNamespace`, less all but two overloads of `get`.
+interface KVNamespace {
+  /// `get(key: Array<Key>, type: "text"): Promise<Map<string, string | null>>`.
+  /// The map holds `undefined` at `missing`, `null` at `absent`, and else
+  /// the key.
+  @js(name = "get", args = (key, "text"))
+  getText(key: arr<str>): future<Map<Str, Str!>>;
+  /// `get<ExpectedValue>(key: Array<Key>, type: "json"): Promise<Map<string, ExpectedValue | null>>`.
+  @js(name = "get", args = (key, "json"))
+  getJson<ExpectedValue = Any>(key: arr<str>): future<Map<Str, ExpectedValue!>>;
+}
+
+/// lib.dom's `URLPatternComponentResult`, less `input`: its `groups` is a
+/// `Record<string, string | undefined>`.
+interface URLPatternComponentResult {
+  get groups(): Record<Str?>;
+}
+
+/// `Record<string, V>`: `at` reads its `V` under a `?` of its own.
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+/// The standard library's `Map`, less all but these.
+class Map<K, V> {
+  forEach(callbackfn: fn(V, K, Map<K, V>)) throws;
+  get(key: K): V? throws;
+  set(key: K, value: V): Map<K, V> throws;
+}
+
+export nullArgument(): str;
+export optionalArgument(): str;
+export nullWritten(): str;
+export nullValues(): future<str>;
+export undefinedValue(): future<str>;
+export optionalValues(): str;

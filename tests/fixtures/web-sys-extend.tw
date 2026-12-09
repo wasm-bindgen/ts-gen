@@ -1,0 +1,43 @@
+// ts-gen-wasm-bindgen --external Response=::web_sys::Response,Request=::web_sys::Request,RequestInit=::web_sys::RequestInit,Headers=::web_sys::Headers,ReadableStream=::web_sys::ReadableStream,WritableStream=::web_sys::WritableStream,AbortSignal=::web_sys::AbortSignal,Blob=::web_sys::Blob,FormData=::web_sys::FormData,Body=::web_sys::Body
+// `FetchOptions`: its parent `RequestInit` isn't an interface of the input, so `new()` builds the empty object and requires nothing
+// `RequestInit` is declared nowhere in the input, so it is an empty class
+ir 1;
+with std;
+
+/// Options for fetch, extending the standard RequestInit.
+interface FetchOptions extends RequestInit {
+  @js(object)
+  new();
+  /// Number of times to retry on failure.
+  get retries(): f64?;
+  set retries(value: f64);
+  /// Timeout in milliseconds.
+  get timeout(): f64?;
+  set timeout(value: f64);
+  /// Custom priority hint.
+  get priority(): str?;
+  set priority(value: str);
+}
+
+/// Extended response with additional convenience methods.
+interface ResponseExt extends Response {
+  /// Parse the body as JSON and return a typed result.
+  jsonExt<T>(): future<T>;
+  /// Get the response body as a Uint8Array.
+  bytes(): future<ArrayBuffer>;
+  /// Whether the response was served from cache.
+  get cached(): bool;
+  /// Timing info in milliseconds.
+  get timing(): f64;
+}
+
+/// Perform a fetch with extended options, returning an extended response.
+fetch(input: union Request | str): future<ResponseExt>;
+/// Perform a fetch with extended options, returning an extended response.
+fetch(input: union Request | str, init: FetchOptions): future<ResponseExt>;
+
+class RequestInit {}
+
+class Response {}
+
+class Request {}

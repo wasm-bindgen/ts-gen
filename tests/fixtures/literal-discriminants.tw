@@ -1,0 +1,46 @@
+// ts-gen-wasm-bindgen --lib-name literal-discriminants --export literal-discriminants
+// `Scaled.Scale`: the literal type `-1 | 0.5` widens to `f64`
+// `Ratio`: the literal type `0.5 | 1` widens to `f64`
+// `Size`: the literal type `0` widens to `f64`
+// `Repeat`: the literal type `true` widens to `bool`
+// `Flag`: the literal type `false` widens to `bool`
+ir 1;
+with std;
+
+module "literal-discriminants" {
+  interface Options {
+    @js(object = { keepAlive = keepAlive })
+    new(keepAlive: KeepAlive);
+    get keepAlive(): KeepAlive;
+    set keepAlive(value: KeepAlive);
+    get label(): str?;
+    set label(value: str);
+  }
+
+  interface Scaled {
+    @js(object = { scale = scale })
+    new(scale: f64);
+    get scale(): f64;
+    set scale(value: f64);
+  }
+
+  level(): 0 | 1 | 2 throws;
+  direction(): -1 | 0 | 1 throws;
+
+  interface Feedback {
+    @js(object = { value = value })
+    new(value: (-1 | 1)!);
+    get value(): (-1 | 1)!;
+  }
+
+  ratio(): f64 throws;
+  count(): f64 throws;
+  wide(): 0 | 4294967296 throws;
+  size(): "auto" | f64 throws;
+  repeat(): bool | "x" | "y" throws;
+  flag(): bool | ArrayBuffer throws;
+
+  type KeepAlive = 0 | 1 | 2;
+
+  export { level, direction, ratio, count, wide, size, repeat, flag, KeepAlive, Options, Scaled, Feedback };
+}

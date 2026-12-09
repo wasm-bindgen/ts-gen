@@ -49,7 +49,7 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Slot<T = JsString>;
+    pub type Slot<T = String>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new<T>(value: T) -> Result<Slot<T>, JsValue>
     where
@@ -67,7 +67,7 @@ extern "C" {
 extern "C" {
     # [wasm_bindgen (extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Channel<I = JsString, O = I>;
+    pub type Channel<I = String, O = I>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<Channel, JsValue>;
     #[wasm_bindgen(constructor, catch)]

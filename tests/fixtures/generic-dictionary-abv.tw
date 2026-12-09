@@ -1,0 +1,32 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+interface U {
+  @js(object = { u = u })
+  new(u: str);
+  get u(): str;
+  set u(value: str);
+}
+
+interface GenAbv<T> {
+  @js(object)
+  new();
+  get value(): T?;
+  set value(value: T);
+  get data(): ArrayBufferView?;
+  set data(value: ArrayBufferView);
+}
+
+interface ReqAbv<T> {
+  @js(object = { value = value, data = data, other = other, owner = owner })
+  new(value: T, data: ArrayBufferView, other: ArrayBufferView, owner: U);
+  get value(): T;
+  set value(value: T);
+  get data(): ArrayBufferView;
+  set data(value: ArrayBufferView);
+  get other(): ArrayBufferView;
+  set other(value: ArrayBufferView);
+  get owner(): U;
+  set owner(value: U);
+}

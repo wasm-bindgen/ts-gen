@@ -1,7 +1,6 @@
 #![cfg(target_arch = "wasm32")]
 
 use js_sys::{BigInt, JsString, Uint8Array, Uint8ClampedArray};
-use wasm_bindgen::Clamped;
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::slice_args::*;
@@ -24,37 +23,32 @@ fn slice_arguments_arrive_as_arrays() {
 
 #[wasm_bindgen_test]
 fn typed_array_unions_pass_a_typed_copy() {
-    assert_eq!(bytes(&[1, 2]), "Uint8Array(1,2)");
+    assert_eq!(bytes_with_slice(&[1, 2]), "Uint8Array(1,2)");
+    assert_eq!(bytes(&Uint8Array::new_from_slice(&[3])), "Uint8Array(3)");
+    assert_eq!(words_with_slice(&[-1]), "BigInt64Array(-1)");
     assert_eq!(
-        bytes_with_uint8_array(&Uint8Array::new_from_slice(&[3])),
-        "Uint8Array(3)"
-    );
-    assert_eq!(words(&[-1]), "BigInt64Array(-1)");
-    assert_eq!(
-        unsigned(&[u64::MAX]),
+        unsigned_with_slice(&[u64::MAX]),
         "BigUint64Array(18446744073709551615)"
     );
-    assert_eq!(buffered(&[4]), "Uint8Array(4)");
-    assert_eq!(clamped(Clamped(&[5, 255])), "Uint8ClampedArray(5,255)");
+    assert_eq!(buffered_with_slice(&[4]), "Uint8Array(4)");
+    // The IR doesn't pair a `Uint8ClampedArray` with `number[]`.
+    assert_eq!(clamped_with_slice(&[5.0, 255.0]), "Array(5,255)");
     assert_eq!(
-        clamped_with_uint8_clamped_array(&Uint8ClampedArray::new_from_slice(&[6])),
+        clamped(&Uint8ClampedArray::new_from_slice(&[6])),
         "Uint8ClampedArray(6)"
     );
-    assert_eq!(pixels(&[7]), "Uint8Array(7)");
+    assert_eq!(pixels_with_slice(&[7]), "Uint8Array(7)");
     assert_eq!(floats(), "none");
     assert_eq!(floats_with_slice(&[0.5]), "Float64Array(0.5)");
     assert_eq!(maybe_bytes_with_slice(&[5]), "Uint8Array(5)");
     assert_eq!(maybe_bytes(), "none");
-    assert_eq!(
-        maybe_clamped_with_slice(Clamped(&[6])),
-        "Uint8ClampedArray(6)"
-    );
+    assert_eq!(maybe_clamped_with_slice(&[6.0]), "Array(6)");
     assert_eq!(maybe_clamped(), "none");
 }
 
 #[wasm_bindgen_test]
 fn slice_modes_are_per_argument() {
-    assert_eq!(mixed(&[1.0], &[2]), "Array(1)|Uint8Array(2)");
+    assert_eq!(mixed_with_slice(&[1.0], &[2]), "Array(1)|Uint8Array(2)");
 }
 
 #[wasm_bindgen_test]
@@ -69,9 +63,9 @@ fn generic_array_spellings_lower_like_arrays() {
 #[wasm_bindgen_test]
 fn a_buffer_is_written_as_either_class() {
     let bytes = Uint8Array::new_from_slice(&[1, 2]);
-    assert_eq!(hash(&bytes), "Uint8Array(1,2)");
-    assert_eq!(hash(bytes.buffer()), "ArrayBuffer(1,2)");
-    assert_eq!(peek(&bytes), "Uint8Array(1,2)");
+    assert_eq!(hash_with_typed_array(&bytes), "Uint8Array(1,2)");
+    assert_eq!(hash(&bytes.buffer()), "ArrayBuffer(1,2)");
+    assert_eq!(peek_with_typed_array(&bytes), "Uint8Array(1,2)");
     assert_eq!(store("k", "v"), "k=v");
     assert_eq!(
         store_with_array_buffer("k", &bytes.buffer()),
@@ -84,7 +78,9 @@ fn a_buffer_is_written_as_either_class() {
     assert_eq!(peek_bytes(&bytes.buffer()), "whole:ArrayBuffer(1,2)");
     assert_eq!(peek_bytes_with_typed_array(&bytes), "whole:Uint8Array(1,2)");
     assert_eq!(peek_bytes_with_uint8_array(&bytes), "whole:Uint8Array(1,2)");
-    assert_eq!(peek_bytes_with_slice(&[1, 2]), "view:Uint8Array(1,2)");
+    // The `Uint8Array`'s copy is the slice, and the view is named after it.
+    assert_eq!(peek_bytes_with_slice(&[1, 2]), "whole:Uint8Array(1,2)");
+    assert_eq!(peek_bytes_with_data_slice(&[1, 2]), "view:Uint8Array(1,2)");
     let mut written = [1, 2, 3];
     scramble_with_slice(&mut written);
     assert_eq!(written, [3, 2, 1]);
@@ -98,11 +94,11 @@ async fn a_buffer_reads_as_its_bytes_or_its_handle() {
     assert_eq!(echo_with_slice(&[5, 6]), [5, 6]);
     assert!(matches!(
         echo_js_buffer(&bytes.buffer()),
-        EchoReturnKind::ArrayBuffer(b) if b.byte_length() == 2
+        Buffer::ArrayBuffer(b) if b.byte_length() == 2
     ));
     assert!(matches!(
         echo_with_typed_array_js_buffer(&bytes),
-        EchoReturnKind::Uint8Array(b) if b.to_vec() == [1, 2]
+        Buffer::Uint8Array(b) if b.to_vec() == [1, 2]
     ));
     // A view is its own window of its buffer, whatever its element.
     assert_eq!(slab("buffer"), [1, 2, 3]);

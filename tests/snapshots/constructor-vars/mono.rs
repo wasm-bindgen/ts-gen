@@ -66,20 +66,6 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn w(this: &W) -> Result<(), JsValue>;
 }
-pub mod m {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(module = "m", experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type W;
-        #[wasm_bindgen(constructor, catch)]
-        pub fn new() -> Result<W, JsValue>;
-        # [wasm_bindgen (static_method_of = W , catch)]
-        pub fn make() -> Result<super::W, JsValue>;
-    }
-}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -95,10 +81,6 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn m(this: &Multi) -> Result<(), JsValue>;
 }
-pub mod ctors {
-    #[allow(unused_imports)]
-    use super::*;
-}
 pub mod q {
     #[allow(unused_imports)]
     use super::*;
@@ -113,5 +95,19 @@ pub mod q {
         pub fn make() -> Result<Qual, JsValue>;
         #[wasm_bindgen(method, catch)]
         pub fn q(this: &Qual) -> Result<(), JsValue>;
+    }
+}
+pub mod m {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(module = "m", experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type W;
+        #[wasm_bindgen(constructor, catch)]
+        pub fn new() -> Result<W, JsValue>;
+        # [wasm_bindgen (static_method_of = W , catch)]
+        pub fn make() -> Result<super::W, JsValue>;
     }
 }

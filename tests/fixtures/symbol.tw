@@ -1,0 +1,30 @@
+// ts-gen-wasm-bindgen --lib-name symbol --export symbol
+ir 1;
+with std;
+
+module "symbol" {
+  describe(value: Symbol): str throws;
+  create(): Symbol throws;
+  create(description: str): Symbol throws;
+  find(name: str): Symbol! throws;
+  all(): arr<Symbol> throws;
+  forEach(callback: fn(Symbol)) throws;
+  setKey(key: union str | Symbol) throws;
+  lookup(): str | Symbol throws;
+  get marker(): Symbol;
+
+  class Kinded {
+    static get kind(): Symbol;
+  }
+
+  interface Tagged {
+    @js(object = { tag = tag })
+    new(tag: Symbol);
+    get tag(): Symbol;
+    set tag(value: Symbol);
+    get alias(): Symbol?;
+    set alias(value: Symbol);
+  }
+
+  export { describe, create, find, all, forEach, setKey, lookup, marker, Kinded, Tagged };
+}

@@ -60,18 +60,18 @@ fun rejectLater(): tsgen.runtime.Future<Nothing> {
     return tsgen.runtime.Future<Nothing>(r0!!, { f -> val r1 = try { fixtures.never.flat.get_never(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r1 == 0) null else error("a never future resolved") }, { f -> futureErrorErr(f) })
 }
 
-fun A(): A {
-    val r0 = fixtures.never.flat.A_new()
+fun A(a: String): A {
+    val r0 = fixtures.never.flat.A_new_str(a.toJsString())
     return r0!!.unsafeCast<A>()
 }
 
-fun B(): B {
-    val r0 = fixtures.never.flat.B_new()
+fun B(b: String): B {
+    val r0 = fixtures.never.flat.B_new_str(b.toJsString())
     return r0!!.unsafeCast<B>()
 }
 
-fun <T : JsAny?> Result(): Result<T> {
-    val r0 = fixtures.never.flat.Result_new()
+fun <T : JsAny?> Result(value: T, both: List<A>): Result<T> {
+    val r0 = fixtures.never.flat.Result_new_T_arr_A(value, both.toJsArray())
     return r0!!.unsafeCast<Result<T>>()
 }
 

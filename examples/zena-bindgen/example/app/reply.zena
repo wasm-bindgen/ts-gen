@@ -1,8 +1,8 @@
 // What the routes share: the handler's types, a text reply, the helper.
 import { Future } from 'zena:async';
 import {
-  BodyInitStr, CfPropertiesBox, Env, ExecutionContext, Headers, HeadersInitHeaders, IncomingRequestCfProperties,
-  Request, RequestInfoStr, RequestInit, Response, ResponseInit
+  BodyInitStr, IncomingRequestCfPropertiesOrRequestInitCfPropertiesBox, Env, ExecutionContext, Headers, HeadersInitHeaders, IncomingRequestCfProperties,
+  Request, RequestOrStrStr, RequestInit, Response, ResponseInit
 } from '../bindings.zena';
 
 /** The request and context a fetch handler is given. */
@@ -10,7 +10,7 @@ export type Req = Request<externref, IncomingRequestCfProperties<externref>>;
 export type Ctx = ExecutionContext<externref>;
 
 /** The request a Durable Object's fetch is given. */
-export type ObjectReq = Request<externref, CfPropertiesBox>;
+export type ObjectReq = Request<externref, IncomingRequestCfPropertiesOrRequestInitCfPropertiesBox>;
 
 /** A plain-text response with a status. */
 export function reply(status: u16, body: String): Response {
@@ -28,8 +28,8 @@ export function ok(body: String): Response {
 
 /** Leaves a note with the helper service, which the tour reads back. */
 export async function note(env: Env, text: String): Future<void> {
-  let init = new RequestInit<CfPropertiesBox>();
+  let init = new RequestInit<IncomingRequestCfPropertiesOrRequestInitCfPropertiesBox>();
   init.setMethod("POST");
   init.body = new BodyInitStr(text);
-  await env.HELPER.fetch(new RequestInfoStr("http://helper/note"), init);
+  await env.HELPER.fetch(new RequestOrStrStr("http://helper/note"), init);
 }

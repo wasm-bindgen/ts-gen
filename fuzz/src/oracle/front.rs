@@ -2,14 +2,13 @@
 //! producer), and TypeScript to Rust (the Rust generator, which reads the
 //! parse and the IR together).
 //!
-//! The metamorphic oracles state what IR.md §9, §16 and CONVENTIONS.md
+//! The metamorphic oracles state what IR.md §9, §16 and LOWERING.md
 //! say of one TypeScript type in two positions, or under two doc
 //! comments, and compare what the producer made of each.
 
 use std::collections::HashMap;
 
 use ts_gen::lower::{lower_with, Options};
-use ts_gen::util::diagnostics::DiagnosticLevel;
 use ts_gen_abi::ir::*;
 use ts_gen_abi::key::{Keyed, Keys};
 use ts_gen_abi::resolve::{Context, Target, TypeDecl};
@@ -144,7 +143,7 @@ fn js_name(m: &Member) -> &str {
 }
 
 /// `@js(args = (...))`: the member passes a constant.
-fn args(m: &Member) -> Option<&[Telem]> {
+fn args(m: &Member) -> Option<&[Expr]> {
     m.meta.attrs.js.args()
 }
 
@@ -237,9 +236,7 @@ impl<'a> Sib<'a> {
                     e.arms.iter().map(arm).collect()
                 }
                 TypeDecl::Class(c)
-                    if c.members
-                        .iter()
-                        .any(|m| m.meta.attrs.js.contains(&JsEntry::Object)) =>
+                    if c.members.iter().any(|m| m.meta.attrs.js.object().is_some()) =>
                 {
                     let field = |m: &Member| {
                         let ps: Vec<String> = m.params.iter().map(|p| spell(&p.ty)).collect();
@@ -495,7 +492,7 @@ impl<'a> Sib<'a> {
                     };
                     arms.push(format!("{union}{}", text::print_type(&ty)));
                 }
-                ([], Some([Telem::Lit(Literal::Null)])) if but_null => {}
+                ([], Some([Expr::Lit(Literal::Null)])) if but_null => {}
                 ([], Some(args)) => arms.push(format!("{args:?}")),
                 _ => {}
             }
@@ -657,16 +654,8 @@ impl<'a> Sib<'a> {
         }
     }
 
-    /// `name` is `base` but for what its future rejects with, `rejects`,
-    /// and what calling it throws.
-    fn fails(
-        &self,
-        relation: &str,
-        name: &str,
-        base: &str,
-        rejects: &Path,
-        throws: Option<&Path>,
-    ) -> Result<(), Failure> {
+    /// `name` is `base` but for what its future rejects with, `rejects`.
+    fn fails(&self, relation: &str, name: &str, base: &str, rejects: &Path) -> Result<(), Failure> {
         let (Some(k), Some(b)) = (self.plain(name), self.plain(base)) else {
             return Ok(());
         };
@@ -675,7 +664,6 @@ impl<'a> Sib<'a> {
             return Ok(());
         };
         *e = rejects.clone();
-        want.throws = throws.cloned();
         let (got, want) = (self.reading(k), self.reading_of(want, b));
         if got == want {
             return Ok(());
@@ -684,74 +672,46 @@ impl<'a> Sib<'a> {
         Err(self.fail(relation, detail))
     }
 
-    /// CONVENTIONS.md, "`@tw-rejects {E}`": the table of what a
-    /// callable returning a `Promise` lowers to under each of its two
-    /// tags, where `E` is the enum a tag's type names, the same under
-    /// either. Its forms are `@throws`'s: "`@throws {never | TypeError}`
-    /// collapse to `@throws {TypeError}`", "several lines as one union",
-    /// and "a line that names no type ... names no rejection ... `never`,
-    /// on another line or in the `@throws` beside it, then stands".
+    /// LOWERING.md, "`@throws` JSDoc": "on a callable
+    /// returning a `Promise`, `@throws` names what the promise rejects
+    /// with", in its forms: "`@throws {never | TypeError}` collapse to
+    /// `@throws {TypeError}`", "multiple `@throws` lines aggregate into
+    /// one effective union", and "pure prose, no structured type
+    /// extracted", beside which `never` on another line stands.
     fn rejects(&self) -> Result<(), Failure> {
         let never = Path::never();
-        let (Some(e), Some(x)) = (self.rejection("later_re"), self.rejection("later_tx")) else {
+        let (Some(e), Some(x)) = (self.rejection("later_te"), self.rejection("later_tx")) else {
             return Ok(());
         };
-        let relation = "`@throws {E}` and `@tw-rejects {E}` name a `Promise`'s rejection";
-        for (name, rejects) in [("later_re", &e), ("later_tx", &x)] {
+        let relation = "`@throws {E}` names a `Promise`'s rejection";
+        for (name, rejects) in [("later_te", &e), ("later_tx", &x)] {
             if rejects.is_err() || rejects.is_never() {
                 let rejects = text::print_path(rejects);
                 let detail = format!("`{name}` rejects with `{rejects}`");
                 return Err(self.fail(relation, detail));
             }
         }
-        let relation = "a `Promise`'s tags change what it rejects with and what its call throws, as the table of `@tw-rejects` has them";
-        let rows = [
-            ("later_tn", &never, None),
-            ("later_rn", &never, None),
-            ("later_te", &e, None),
-            ("later_re", &e, None),
-            ("later_tx", &x, None),
-            ("later_tx_re", &e, Some(&x)),
-            ("later_tn_re", &e, None),
-            ("later_tx_rn", &never, Some(&x)),
-        ];
-        for (name, rejects, throws) in rows {
-            self.fails(relation, name, "later", rejects, throws)?;
+        let relation =
+            "a `Promise`'s `@throws` changes what it rejects with, and its call throws nothing";
+        let rows = [("later_tn", &never), ("later_te", &e), ("later_tx", &x)];
+        for (name, rejects) in rows {
+            self.fails(relation, name, "later", rejects)?;
         }
-        let relation = "`never` beside a type names the type, lines of one tag are one union, and a line with no type names nothing";
+        let relation = "`never` beside a type names the type, lines are one union, and a line with no type names nothing";
         for (a, b) in [
-            ("later_rm", "later_re"),
-            ("later_rx_re", "later_ru"),
-            ("later_ru", "later_tu"),
-            ("later_rp", "later"),
-            ("later_rn_rp", "later_rn"),
-            ("later_tn_rp", "later_tn"),
+            ("later_tm", "later_te"),
+            ("later_tx_te", "later_tu"),
+            ("later_tp", "later"),
+            ("later_tn_tp", "later_tn"),
         ] {
             self.alike(relation, a, b)?;
         }
         // §3: an alias is another name for its type.
-        let relation = "a `Promise`'s tags read through `type SP = Promise<T>`";
-        for name in rows.iter().map(|(name, ..)| *name).chain(["later"]) {
+        let relation = "a `Promise`'s `@throws` reads through `type SP = Promise<T>`";
+        for name in rows.iter().map(|(name, _)| *name).chain(["later"]) {
             self.alike(relation, name, &format!("{name}_s"))?;
         }
         Ok(())
-    }
-
-    /// CONVENTIONS.md, "`@tw-rejects {E}`": "only a method or a function
-    /// takes the tag. On one that doesn't return a `Promise` it's
-    /// ignored ... so it is on a property".
-    fn unrejected(&self) -> Result<(), Failure> {
-        let relation = "`@tw-rejects` is ignored where no `Promise` is returned, and on a property";
-        self.alike(relation, "last", "last_re")?;
-        self.alike(relation, "prop", "prop_re")?;
-        match (self.result("res"), self.rejection("later_re")) {
-            (Some(Type::Future(..)), Some(e)) => {
-                let relation = "`@tw-rejects {E}` names a `Promise`'s rejection";
-                self.fails(relation, "res_re", "res", &e, None)
-            }
-            (Some(Type::Future(..)), None) => Ok(()),
-            _ => self.alike(relation, "res", "res_re"),
-        }
     }
 }
 
@@ -769,13 +729,12 @@ const RELATIONS: &[Relation] = &[
     |s| s.nested(),
     |s| s.nullish(),
     |s| s.rejects(),
-    |s| s.unrejected(),
 ];
 
-/// CONVENTIONS.md, "`--annotate` side files": "the tags are applied to
+/// LOWERING.md, "`--annotate` side files": "the tags are applied to
 /// the input's declarations by declaration name and member name", so a
-/// member reads under a side file's `@throws` and `@tw-rejects` as it
-/// does with them written on it.
+/// member reads under a side file's `@throws` as it does with it written
+/// on it.
 fn annotated(sided: &dts::Sided, inline: &Sib<'_>) -> Result<(), Failure> {
     let relation = "a member reads the same under a side file's tags as with them written on it";
     let strict = inline.strict;
@@ -864,7 +823,7 @@ pub const RUST: Oracle = Oracle {
 
 pub const RUST_SIBLINGS: Oracle = Oracle {
     name: "rust-siblings",
-    about: "a member has the same Rust types written out and through an alias, and under `@tw-rejects` and `@throws`",
+    about: "a member has the same Rust types written out and through an alias",
     check: rust_siblings,
     cost: 100,
 };
@@ -875,32 +834,25 @@ struct Generated {
     warnings: Vec<String>,
 }
 
-/// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it, by default
-/// or with `--experimental-generic-mono --fallible`.
+/// The Rust of `dts`, as `ts-gen-wasm-bindgen` generates it from the IR
+/// `ts-gen` hands it, by default or with `--experimental-generic-mono
+/// --fallible`.
 fn generate(dts: &str, mono: bool) -> Result<Generated, Failure> {
+    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
+    let std = STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
     let fails = |e: String| Failure::new(format!("the generator fails\n{e}"), dts);
     let (module, gctx) = ts_gen::parse_source(dts, None).map_err(|e| fails(e.to_string()))?;
-    generated(&module, &gctx, mono).map_err(fails)
-}
-
-/// The Rust of a parse, or the generator's error.
-fn generated(
-    module: &ts_gen::ir::Module,
-    gctx: &ts_gen::context::GlobalContext,
-    mono: bool,
-) -> Result<Generated, String> {
+    let opts = Options {
+        with: vec![std.clone()],
+        ..Default::default()
+    };
+    let ir = lower_with(&module, &gctx, &opts).ir;
     let options = ts_gen_wasm_bindgen::GenerateOptions::new()
         .experimental_generic_mono(mono)
         .fallible(mono);
-    let (rust, diagnostics) =
-        ts_gen_wasm_bindgen::generate_with_diagnostics(module, gctx, &options)
-            .map_err(|e| e.to_string())?;
-    let warnings = diagnostics
-        .diagnostics
-        .into_iter()
-        .filter(|d| d.level == DiagnosticLevel::Warning)
-        .map(|d| d.message)
-        .collect();
+    let (rust, diagnostics) = ts_gen_wasm_bindgen::generate_from_ir(ir, None, |_| {}, &options)
+        .map_err(|e| fails(e.to_string()))?;
+    let warnings = diagnostics.warnings;
     Ok(Generated { rust, warnings })
 }
 
@@ -1106,7 +1058,7 @@ fn unbound(dts: &str, bindings: &Bindings) -> Result<(usize, Vec<String>), Failu
             MemberKind::Set(_) => Form::Set,
             MemberKind::New(_) => Form::New,
         };
-        let written = m.meta.attrs.js.contains(&JsEntry::Object);
+        let written = m.meta.attrs.js.object().is_some();
         if written || gaps::setter_unlooked(form == Form::Set && owner.is_none()) {
             continue;
         }
@@ -1248,8 +1200,7 @@ pub fn compared(dts: &str) -> usize {
 /// `type S`, and `S` itself, which the generator declares, is the type
 /// where it's an argument. A form one of the two has no import of is
 /// `rust-total`'s to find, and where `S` is a type of its own (an enum,
-/// a dictionary) the two name different types of one shape. And what
-/// CONVENTIONS.md says of `@tw-rejects` in Rust: it binds as `@throws`.
+/// a dictionary) the two name different types of one shape.
 fn rust_siblings(src: &mut Source) -> Result<(), Failure> {
     let dts = dts::siblings(src, For::Rust);
     stage(&dts);
@@ -1273,36 +1224,6 @@ fn rust_siblings(src: &mut Source) -> Result<(), Failure> {
                     b.join("\n")
                 );
                 return Err(fail(relation, detail));
-            }
-        }
-        // CONVENTIONS.md, "`@tw-rejects {E}`": "Rust has one error for
-        // what a call throws and what its promise rejects with, so
-        // `@tw-rejects` binds as the `@throws` of the same types does
-        // ... and both tags as the classes of the two together. `never`
-        // in one of the two leaves the other's"; and the tag is ignored
-        // where no `Promise` is returned, and on a property.
-        let relation = "`@tw-rejects` binds as the `@throws` of the same types does";
-        for (rejects, throws) in [
-            ("later_rn", "later_tn"),
-            ("later_re", "later_te"),
-            ("later_ru", "later_tu"),
-            ("later_tx_re", "later_tu"),
-            ("later_tn_re", "later_te"),
-            ("later_tx_rn", "later_tx"),
-            ("last_re", "last"),
-            ("prop_re", "prop"),
-        ] {
-            for form in [Form::Method, Form::Get, Form::Set] {
-                let a = bindings.readings(form, rejects);
-                let b = bindings.readings(form, throws);
-                if !a.is_empty() && !b.is_empty() && a != b {
-                    let detail = format!(
-                        "`{rejects}` is\n{}\nand `{throws}` is\n{}",
-                        a.join("\n"),
-                        b.join("\n")
-                    );
-                    return Err(fail(relation, detail));
-                }
             }
         }
         // With `--experimental-generic-mono` an argument is its own type.

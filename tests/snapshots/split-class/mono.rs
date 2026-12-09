@@ -14,11 +14,16 @@ extern "C" {
         this: &ForwardableEmailMessage,
         message: &cloudflare::email::EmailMessage,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "reply")]
+    #[wasm_bindgen(method, catch, js_name = "reply")]
     pub fn reply_promise(
         this: &ForwardableEmailMessage,
         message: &cloudflare::email::EmailMessage,
     ) -> Promise<Undefined>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn arrival() -> Result<late::Late, JsValue>;
 }
 pub mod cloudflare {
     #[allow(unused_imports)]
@@ -107,9 +112,4 @@ pub mod late {
         #[wasm_bindgen(method, getter)]
         pub fn at(this: &Late) -> f64;
     }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn arrival() -> Result<late::Late, JsValue>;
 }

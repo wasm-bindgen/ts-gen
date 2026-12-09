@@ -1,0 +1,85 @@
+// ts-gen-wasm-bindgen --lib-name promise-returns --export promise-returns --export .promiseReturnsTick
+ir 1;
+
+/// A global function.
+promiseReturnsTick(): future<str>;
+
+module "promise-returns" {
+  type Mode = "fast" | "slow";
+
+  text(): future<str>;
+  count(): future<f64>;
+  flag(): future<bool>;
+  done(): future<unit>;
+  tags(): future<arr<str>>;
+  maybeTags(): future<arr<str>!>;
+  rows(): future<arr<arr<str>>>;
+  lookup(key: str): future<str!>;
+  find(key: str): future<str?>;
+  peek(key: str): future<str?>;
+  mode(): future<Mode>;
+  anything(): future<Any>;
+  identity<T>(value: T): future<T>;
+  /// Rejects: the error comes out of the `await`.
+  reject(message: str): future<str>;
+  /// Throws before returning a promise.
+  throwNow(message: str): future<str>;
+  /// Typed, and throws before returning a promise.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError` — on a malformed input
+  parse(input: str): future<f64, TypeErr>;
+  /// Typed: the rejection is a `RangeError` in every form.
+  ///
+  /// ## Errors
+  ///
+  /// * `RangeError` — on a negative value
+  sqrt(value: f64): future<f64, RangeErr>;
+  /// Plain under every policy.
+  ready(): future<bool, never>;
+  /// Declared `async`, which changes nothing.
+  size(): future<f64>;
+  /// A `null` argument arm gets each form too.
+  store(key: str, value: str!): future<str>;
+  /// A callback's `Promise` is an inner position, the same in every mode.
+  run(callback: fn() -> future<str>): future<str>;
+
+  interface Wrapper<T> {
+    @js(object = { value = value })
+    new(value: T);
+    get value(): T;
+    set value(value: T);
+  }
+
+  boxed(): future<Wrapper<Str>>;
+
+  class Item {
+    new(name: str) throws;
+    get name(): str;
+    rename(name: str): future<Item>;
+    static load(name: str): future<Item>;
+    /// Overloads: each expansion gets each form.
+    describe(): future<str>;
+    describe(prefix: str): future<str>;
+    /// A `Promise`-typed property: a getter, sync in every mode.
+    get loaded(): future<bool>;
+  }
+
+  items(): future<arr<Item>>;
+  maybeItem(name: str): future<Item!>;
+
+  enum TypeErr {
+    @js(instance = TypeError) TypeError(Str);
+    @fallback Error(Str);
+  }
+
+  enum RangeErr {
+    @js(instance = RangeError) RangeError(Str);
+    @fallback Error(Str);
+  }
+
+  type Tag = str;
+
+  export { text, count, flag, done, tags, maybeTags, rows, lookup, find, peek, mode, anything, identity, reject, throwNow, parse, sqrt, ready, size, store, run, boxed, Item, items, maybeItem, Tag, Mode, Wrapper };
+}

@@ -1,0 +1,32 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+interface Writable {
+  write(data: str): bool throws;
+}
+
+enum Priority: i32 {
+  Low = -1;
+  Normal = 0;
+  High = 1;
+}
+
+send(body: BodyInit) throws;
+fetch(input: RequestInfo): future<Response>;
+
+type BodyInit = ReadableStream | str | ArrayBuffer | Blob;
+
+type RequestInfo = str | Request;
+
+type StringOrNumber = str | f64;
+
+type WritableStream = Writable;
+
+class ReadableStream {}
+
+class Blob {}
+
+class Response {}
+
+class Request {}

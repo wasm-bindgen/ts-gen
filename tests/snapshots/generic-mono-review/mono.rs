@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Id = JsString;
 #[wasm_bindgen(module = "generic-mono-review", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -47,9 +45,7 @@ extern "C" {
 #[wasm_bindgen(module = "generic-mono-review", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "asyncByAlias")]
-    pub fn async_by_alias_promise(
-        id: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn async_by_alias_promise(id: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "generic-mono-review", experimental_generic_mono)]
 extern "C" {
@@ -100,6 +96,8 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "shadowsAlias")]
     pub fn shadows_alias<Id>(h: &Holder<Id>) -> Result<Holder<Id>, JsValue>;
 }
+#[allow(dead_code)]
+pub type Id = JsString;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AOrB {

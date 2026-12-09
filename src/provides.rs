@@ -16,8 +16,8 @@ use oxc_span::SourceType;
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    ClassDecl, Heritage, InterfaceDecl, Member, Module, ModuleContext, Param, TypeAliasDecl,
-    TypeKind, TypeParam, TypeRef,
+    ClassDecl, Heritage, InterfaceDecl, Member, Module, Param, TypeAliasDecl, TypeKind, TypeParam,
+    TypeRef,
 };
 use crate::parse::ctx::ParseCtx;
 use crate::parse::docs::DocComments;
@@ -817,7 +817,6 @@ impl Walker<'_, '_> {
         let mut synth = Vec::new();
         let decl = convert_class_decl(
             c,
-            &ModuleContext::Global,
             self.scope,
             &mut ParseCtx {
                 scopes: &mut self.gctx.scopes,

@@ -1,10 +1,11 @@
+// `Keyed[symbol]`: an index signature keyed by neither string nor number is not lowered
 ir 1;
 
 interface Env {
   get vars(): Record<Str>;
   set vars(value: Record<Str>);
   get flags(): NumberRecord<Bool>;
-  lookup(headers: Record<EnvHeadersKind>): Record<Env> throws;
+  lookup(headers: Record<str | arr<str>>): Record<Env> throws;
   configure(options: EnvOptions) throws;
 }
 
@@ -21,8 +22,8 @@ interface Bag {
 }
 
 interface List {
-  @js(object)
-  new();
+  @js(object = { length = length })
+  new(length: f64);
   @js(index)
   at(i: u32): str?;
   @js(index)
@@ -30,9 +31,11 @@ interface List {
   get length(): f64;
 }
 
-enum EnvHeadersKind {
-  Str(str);
-  StrArray(arr<str>);
+interface Keyed {
+  @js(object = { label = label })
+  new(label: str);
+  get label(): str;
+  set label(value: str);
 }
 
 interface Record<V> {

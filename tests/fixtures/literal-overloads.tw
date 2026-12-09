@@ -1,0 +1,221 @@
+// ts-gen-wasm-bindgen --lib-name literal-overloads --export literal-overloads
+// `StoreReader.Mode`: the literal type `"byob"` widens to `str`
+// `StoreOptions.Mode`: the literal type `"byob"` widens to `str`
+// `StoreHow.Mode`: the literal type `"exclusive"` widens to `str`
+ir 1;
+with std;
+
+module "literal-overloads" {
+  interface KVNamespace {
+    get(key: str): future<str!>;
+    @js(name = "get", args = (key, "text"))
+    getText(key: str): future<str!>;
+    @js(name = "get", args = (key, "json"))
+    getJson(key: str): future<Any>;
+    @js(name = "get", args = (key, "arrayBuffer"))
+    getArrayBuffer(key: str): future<ArrayBuffer!>;
+    @js(name = "get", args = (key, "stream"))
+    getStream(key: str): future<Uint8Array!>;
+    @js(name = "get", args = (key, "text"))
+    getText(key: arr<str>): future<Map<Str, Str!>>;
+    @js(name = "get", args = (key, "json"))
+    getJson(key: arr<str>): future<Map<Str, Any>>;
+    /// A literal union is one overload with several arms.
+    mode(kind: "fast" | "safe"): bool throws;
+  }
+
+  interface Headers {
+    @js(args = ("Set-Cookie"))
+    getAll(): arr<str> throws;
+  }
+
+  interface Lone {
+    @js(args = ("r", path))
+    open(path: str): str throws;
+    @js(args = ("start"))
+    seek(): str throws;
+    @js(args = ("start", offset))
+    seek(offset: f64): str throws;
+    @js(args = ("x", "y"))
+    both(): str throws;
+    /// The promise forms follow.
+    @js(args = ("blob"))
+    load(): future<str!>;
+    @js(args = ("all", ...items))
+    spread(items: arr<str>): str throws;
+    close(): str throws;
+    @js(name = "close", args = ("now"))
+    closeNow(): str throws;
+    @js(args = ("a"))
+    get(): f64 throws;
+    get(name: str): str throws;
+    find(name: str): str throws;
+    @js(args = ("b"))
+    find(): f64 throws;
+    @js(name = "reset", args = ("hard"))
+    resetHard(): str throws;
+    @js(name = "reset", args = (null))
+    resetWithNull(): str throws;
+    write(data: union "eof" | ArrayBuffer): str throws;
+    @js(args = ("pdf", options))
+    act(options: str): str throws;
+    @js(args = ("png", scale))
+    act(scale: f64): str throws;
+    @js(args = ("raw", data))
+    put(data: union str | f64): str throws;
+    put(format: f64, data: str, extractable: bool): str throws;
+    /// A `buffer` result still reads as its bytes, beside its handle.
+    @js(args = ("all"))
+    read(): buffer throws;
+  }
+
+  lone(): Lone throws;
+
+  class LoneClass<T = Any> {
+    @js(args = ("only"))
+    new() throws;
+    @js(args = ("only"))
+    static make(): LoneClass<Any> throws;
+    get kind(): str;
+  }
+
+  @js(args = ("only", n))
+  loneFree(n: f64): str throws;
+
+  class SubtleCrypto {
+    @js(args = ("jwk", key))
+    exportKey(key: str): future<Object>;
+    exportKey(format: "raw" | "pkcs8" | "spki", key: str): future<ArrayBuffer>;
+    @js(name = "describe", args = ("jwk"))
+    static describeJwk(): str throws;
+    @js(name = "describe", args = ("raw"))
+    static describeRaw(): str throws;
+  }
+
+  interface KVStore<Key = Any> {
+    @js(name = "get", args = (key, "text"))
+    getText(key: Key): future<str!>;
+    @js(name = "get", args = (key, "json"))
+    getJson<ExpectedValue = Any>(key: Key): future<ExpectedValue!>;
+    /// A `null` arm on a generic receiver keeps the receiver's `Key`.
+    put(key: Key, kind: "a" | "b", value: str!) throws;
+  }
+
+  class Picker {
+    pick(kind: "a" | "b", x: ArrayBuffer!) throws;
+    static make(kind: "a" | "b", x: str!): Picker throws;
+    /// The `null` arm's wrappers and extern drop `T`, which only it named.
+    put<T>(kind: "a" | "b", x: T!) throws;
+    /// Under mono, each `null` arm has a `_js_string` sibling.
+    name(kind: "a" | "b", x: ArrayBuffer!): str throws;
+    /// Each `null` arm is its own promise.
+    load(kind: "a" | "b", x: ArrayBuffer!): future<str!>;
+  }
+
+  interface Clash {
+    mode(kind: ("x" | "y")!) throws;
+    f(x: ArrayBuffer!) throws;
+    f(kind: "a" | "b", x: ArrayBuffer!) throws;
+  }
+
+  interface Repeats {
+    tag(m: "a" | "b"): str throws;
+    tag(m: "b" | "c"): str throws;
+  }
+
+  class Boxed<T = Any> {
+    new(kind: "a" | "b") throws;
+    static label(kind: "a" | "b"): str throws;
+    static of<T>(kind: "a" | "b", value: T): Boxed<T> throws;
+    /// A static's `null` arm lands where its return puts it.
+    static from<T>(kind: "a" | "b", value: T!): Boxed<T> throws;
+  }
+
+  pickFree<T>(kind: "a" | "b", x: T!) throws;
+
+  class Opener {
+    new(kind: "a" | "b", x: ArrayBuffer!) throws;
+  }
+
+  interface GetOptions<Type> {
+    @js(object)
+    new();
+    get type(): Type?;
+    set type(value: Type);
+    get ttl(): f64?;
+    set ttl(value: f64);
+  }
+
+  interface Store {
+    read(key: str): future<str!>;
+    @js(name = "read", args = (key, options? { type = "text" }))
+    readText(key: str, options: GetOptions<Any>?): future<str!>;
+    @js(name = "read", args = (key, options? { type = "json" }))
+    readJson<T = Any>(key: str, options: GetOptions<Any>?): future<T!>;
+    @js(name = "read", args = (key, options? { type = "arrayBuffer" }))
+    readArrayBuffer(key: str, options: GetOptions<Any>?): future<ArrayBuffer!>;
+    @js(args = (options? { type = "lines" }))
+    tail(options: GetOptions<Any>?): str throws;
+    @js(args = (reader? { mode = "byob" }))
+    open(reader: StoreReader?): str throws;
+    getReader(): str throws;
+    @js(name = "getReader", args = (options? { mode = "byob" }), let options = StoreOptions.new())
+    getReaderByob(): f64 throws;
+    @js(args = (how? { mode = "exclusive" }), let how = StoreHow.new())
+    lock(): str throws;
+  }
+
+  @js(instance = [mode = "byob"])
+  interface StoreReader {
+    @js(object = { mode = "byob" })
+    new();
+    get mode(): str;
+    @js(name = "mode", args = ("byob"))
+    set modeByob();
+    get size(): f64?;
+    set size(value: f64);
+  }
+
+  @js(instance = [mode = "byob"])
+  interface StoreOptions {
+    @js(object = { mode = "byob" })
+    new();
+    get mode(): str;
+    @js(name = "mode", args = ("byob"))
+    set modeByob();
+  }
+
+  @js(instance = [mode = "exclusive"])
+  interface StoreHow {
+    @js(object = { mode = "exclusive" })
+    new();
+    get mode(): str;
+    @js(name = "mode", args = ("exclusive"))
+    set modeExclusive();
+  }
+
+  store(): Store throws;
+
+  interface Markup {
+    @js(name = "create", args = ("http://www.w3.org/1999/xhtml", name))
+    createHttpWwwW3Org1999Xhtml(name: str): str throws;
+    @js(name = "create", args = ("http://www.w3.org/2000/svg", name))
+    createHttpWwwW3Org2000Svg(name: str): f64 throws;
+    @js(name = "accept", args = ("text/plain"))
+    acceptTextPlain() throws;
+    @js(name = "accept", args = ("a.b:c"))
+    acceptABC() throws;
+    @js(name = "accept", args = (""))
+    acceptEmpty() throws;
+    @js(name = "accept", args = ("*"))
+    acceptStar() throws;
+    @js(name = "accept", args = ("-"))
+    acceptMinus() throws;
+    @js(name = "parse", args = (options? { type = "text/plain" }))
+    parseTextPlain(options: GetOptions<Any>?): str throws;
+    @js(name = "parse", args = (options? { type = "image/*" }))
+    parseImage(options: GetOptions<Any>?): f64 throws;
+  }
+
+  export { lone, LoneClass, loneFree, SubtleCrypto, Picker, Boxed, pickFree, Opener, store, KVNamespace, Headers, Lone, KVStore, Clash, Repeats, GetOptions, Store, Markup };
+}

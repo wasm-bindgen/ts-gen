@@ -1,3 +1,17 @@
 tw:call fn(Next<f64>,f64)->f64
 export tw:call:fn(Next<f64>,f64)->f64
 export tw:drop:fn(Next<f64>,f64)->f64
+# The erased reading's operations.
+tw:call fn(Grow<Any>)
+export tw:call:fn(Grow<Any>)
+export tw:drop:fn(Grow<Any>)
+tw:call fn(Any,Feed<Any>)
+export tw:call:fn(Any,Feed<Any>)
+export tw:drop:fn(Any,Feed<Any>)
+# `Feed<f64>`'s own, and an instantiation's that only the language names.
+export tw:call:fn(f64,Feed<Any>)
+export tw:drop:fn(f64,Feed<Any>)
+tw:call fn(Grow<arr<f64>>)
+tw:call fn(f64,Feed<arr<f64>>)
+export tw:call:fn(arr<f64>,Feed<Any>)
+export tw:drop:fn(arr<f64>,Feed<Any>)

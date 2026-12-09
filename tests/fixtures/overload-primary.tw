@@ -1,0 +1,51 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface GetOptions {
+  @js(object)
+  new();
+  get range(): str?;
+  set range(value: str);
+}
+
+interface Conditional {
+  @js(object)
+  new();
+  get etag(): str?;
+  set etag(value: str);
+}
+
+interface Algorithm {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+}
+
+interface Store {
+  get(key: str, options: Conditional): future<str!>;
+  get(key: str): future<str>;
+  get(key: str, options: GetOptions): future<str>;
+  first(column: str): future<str!>;
+  first(): future<str!>;
+  put(key: str, value: str): future<unit>;
+  put(key: str, value: str, options: GetOptions): future<unit>;
+  put(entries: Record<Str>): future<unit>;
+  put(entries: Record<Str>, options: GetOptions): future<unit>;
+  find(key: str, options: GetOptions): future<str>;
+  find(key: f64): future<str>;
+  until(other: union Store | str): f64 throws;
+  until(other: union Store | str, options: GetOptions): f64 throws;
+  with(fields: Conditional): Store throws;
+  with(fields: Conditional, options: GetOptions): Store throws;
+  decrypt(algorithm: union str | Algorithm, data: str): future<str>;
+  listen(type: str) throws;
+  listen(type: str, options: union GetOptions | bool) throws;
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}

@@ -1,0 +1,29 @@
+// ts-gen-wasm-bindgen --lib-name ambient-enum-members --export ambient-enum-members
+// parse (x1) warning: Enum `Computed::A` has no constant value, skipping it
+// parse (x1) warning: Enum `Computed::B` has no constant value, skipping it
+// parse (x1) warning: Enum `Computed` has no member with a constant value, erasing it to a number
+// parse (x1) warning: Enum `Mixed::B` has no constant value, skipping it
+// parse (x1) warning: Enum `AfterString::B` has no constant value, skipping it
+ir 1;
+
+module "ambient-enum-members" {
+  enum Mixed: i32 {
+    A = 1;
+    C = 4;
+  }
+
+  enum Numbered: i32 {
+    A = 0;
+    B = 1;
+    C = 10;
+    D = 11;
+  }
+
+  enum AfterString {
+    @js("a") A;
+  }
+
+  useAll(computed: f64, mixed: Mixed, numbered: Numbered, afterString: AfterString) throws;
+
+  export { useAll, Mixed, Numbered, AfterString };
+}

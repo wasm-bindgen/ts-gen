@@ -1,0 +1,11 @@
+// ts-gen-wasm-bindgen --lib-name export-default-module-file --export export-default-module-file
+ir 1;
+
+module "export-default-module-file" {
+  class Widget {
+    new(name: str) throws;
+    static create(): Widget throws;
+  }
+
+  export { Widget as default };
+}

@@ -527,7 +527,9 @@
       "exports": [
         {
           "name": "Buffer",
-          "alias": null
+          "alias": null,
+          "type": "\"node:buffer\".Buffer",
+          "namespace": null
         }
       ],
       "doc": null

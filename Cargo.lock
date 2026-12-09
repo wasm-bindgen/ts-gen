@@ -1167,7 +1167,7 @@ name = "ts-gen-integration-tests"
 version = "0.0.0"
 dependencies = [
  "js-sys",
- "ts-gen",
+ "ts-gen-abi",
  "ts-gen-wasm-bindgen",
  "wasm-bindgen",
  "wasm-bindgen-futures",
@@ -1180,13 +1180,12 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
- "indexmap",
+ "convert_case",
  "prettyplease",
  "proc-macro2",
  "quote",
  "similar",
  "syn 2.0.117",
- "ts-gen",
  "ts-gen-abi",
 ]
 

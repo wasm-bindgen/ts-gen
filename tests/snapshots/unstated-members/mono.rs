@@ -47,6 +47,21 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Wide<T = JsValue>;
     #[wasm_bindgen(method, getter)]
+    pub fn value<T>(this: &Wide<T>) -> Vec<T>
+    where
+        Vec<T>: ::wasm_bindgen::convert::FromWasmAbi;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_value<T>(this: &Wide<T>, #[wasm_bindgen(slice = "array")] val: &[T])
+    where
+        T: ::wasm_bindgen::convert::RefIntoWasmAbi;
+    #[wasm_bindgen(method, catch)]
+    pub fn put<T>(
+        this: &Wide<T>,
+        #[wasm_bindgen(slice = "array")] value: &[T],
+    ) -> Result<(), JsValue>
+    where
+        T: ::wasm_bindgen::convert::RefIntoWasmAbi;
+    #[wasm_bindgen(method, getter)]
     pub fn id<T>(this: &Wide<T>) -> f64;
     #[wasm_bindgen(method, setter)]
     pub fn set_id<T>(this: &Wide<T>, val: f64);

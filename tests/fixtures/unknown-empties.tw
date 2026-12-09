@@ -1,0 +1,12 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class Box<T> {}
+
+u1(): future<Any>;
+u2(): arr<Any> throws;
+u3(): Box<Any> throws;
+u4(cb: fn(Any)) throws;
+u5(cb: fn() -> Any) throws;
+p1(x: Any) throws;
+p2(x: Any) throws;

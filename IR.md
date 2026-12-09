@@ -62,18 +62,18 @@ implement the same imports.
 
 * **TypeScript → IR:** tags in `.d.ts` comments, or producer configuration,
   steer the producer. For example, `@tw-abi u16` on a `number`, `nullish`,
-  `@throws`, `@tw-rejects`. They never appear in the IR.
+  `@throws`. They never appear in the IR.
 * **The IR** has types and `@js(...)` only. There are no ABI attributes:
   `u16` is just a type.
 
 ### Producers, bridges and generators
 
 * **The producer** (ts-gen) writes one canonical IR per `.d.ts`. It
-  declares what the `.d.ts` declares. A type it makes up, the enum of a
-  union no alias names or the empty class of a lib type no `with` lib
-  declares, is declared only where the IR names it: by a member, or by a
-  declaration that is itself there. An index `M[K]` names the enum of
-  `M`'s values, which it reads as erased ([§13](#keys)).
+  declares what the `.d.ts` declares. A union the source writes inline is
+  no declaration: it's a union where it's used ([§8](#unions)). A type it
+  makes up, the empty class of a lib type no `with` lib declares, is
+  declared only where the IR names it: by a member, or by a declaration
+  that is itself there.
 * **Language generators** read the IR and write bindings in their own naming
   (recasing, escaping, presets).
 * **The bridge generator** reads the IR, a [profile](#12-profiles), and the
@@ -153,6 +153,7 @@ an opaque value the bridge hasn't converted
 | `buffer` | — | `ArrayBuffer` or any view of one | its bytes ([§11](#11-sequences-and-memory)) |
 | `(A, B, …)` | `Tuple<A, B, …>` | fixed-length Array | `(A,)` is a one-tuple; `()` is invalid |
 | `enum` path | itself, as a type argument | per arm | the box is the arm's host value ([§13](#13-boxes-reference-wire-types-and-generics)) |
+| `A \| B \| …` | itself, as a type argument | per arm | a union: an enum without a declaration ([§8](#unions)) |
 | class or interface path | itself | the object | always a reference |
 | `Any` | — | any JS value, `null` and `undefined` included ([§9](#9-nullability)) | |
 | std `Symbol` | itself | symbol | a class the bridge tests with `typeof === "symbol"`, not `instanceof` |
@@ -200,6 +201,16 @@ an opaque value the bridge hasn't converted
   str?` returns `str?`. A nullable function type with a result needs
   parentheses: `(fn(Event) -> str)?`. `fn(Event)?` (with no arrow) is a
   nullable function.
+* `|` joins the arms of a union ([§8](#unions)), and binds loosest: a
+  postfix operator applies to the arm it follows, and to the union only
+  in parentheses.
+  * `str | Blob` is a string or a `Blob`, and `(str | Blob)?` a nullable
+    one;
+  * `arr<str | Blob>` is an array of either;
+  * `(A | B) | C` has two arms, the first a union of its own.
+* A function type's result takes a `|` that follows it: `fn(Event) -> str
+  | Blob` returns the union. A function arm with a result is
+  parenthesized where another arm follows: `(fn(Event) -> str) | Blob`.
 * `(T)` groups. `(T,)` is a one-tuple.
 * `*` and `*mut` are prefixes that apply only to a whole `T[]`, and to
   nothing else: `*u8[]` is a view, not an array of pointers, and `*u8` is a
@@ -238,10 +249,17 @@ Keys (§6) and protocol names (§19) print types in canonical form:
   (`fn(Event)`, `fn(Event)->unit|throws:err`);
 * a function-typed operand of `?` or `[]` whose tail would absorb the
   operator is parenthesized (`(fn(Event)->str)?`), as is the element of
-  `*` or `*mut` that isn't a primary type (`*(u8?)[]`).
+  `*` or `*mut` that isn't a primary type (`*(u8?)[]`);
+* a union's arms are in the order written, joined by `|`
+  (`str|Blob|ReadableStream`). A union that is an operand is
+  parenthesized: an arm (`(A|B)|C`), or what a postfix operator follows
+  (`(str|Blob)?`). So is a function-typed arm whose tail would absorb the
+  `|` after it (`(fn(Event)->str)|Blob`). A function type's `|throws:` is
+  never an arm: no arm goes on with `:`.
 
 Examples: `Map<Str,f64>`, `arr<(u32,str)>`, `fn(f64,u32)->Str`,
-`*mut:u8[]`, `fn(Event)->unit|throws:KvError`, `get:"a\u{20}b"()`.
+`*mut:u8[]`, `fn(Event)->unit|throws:KvError`, `get:"a\u{20}b"()`,
+`"start"|"end"`, `(str|Blob)?`.
 
 ### Type aliases
 
@@ -280,41 +298,119 @@ Recursion passes through a type constructor, and every
 recursive alias is a function type, since a back-edge lays out only as a
 function value (§10). These are validation errors:
 
-* `type A = A`, `type A = A?` and `type A = B; type B = A`, with no
-  constructor between;
-* `type Tree = arr<Tree>`, `type A = fn(A)?` and, in
-  `type A = fn(B); type B = arr<A>`, `B`: recursive but not a function
-  type;
+* `type A = A`, `type A = A?`, `type A = A | str` and
+  `type A = B; type B = A`, with no constructor between: a union's arm is
+  the alias still;
+* `type Tree = arr<Tree>`, `type Json = str | arr<Json>`,
+  `type A = fn(A)?` and, in `type A = fn(B); type B = arr<A>`, `B`:
+  recursive but not a function type;
 * `Next<T>` outside an alias, with `T` a type parameter of the member or
   class: its back-edge has no canonical spelling to name a trampoline by.
+
+A back-edge may give the alias other arguments than its reference did,
+and the recursion is valid IR either way:
+
+* it **cycles** when it comes back to arguments it has had:
+  `type Flip<A, B> = fn(Flip<B, A>);` reaches `Flip<f64, str>` and
+  `Flip<str, f64>`, and no others;
+* it **grows** when it doesn't: `type Grow<T> = fn(Grow<arr<T>>);`
+  reaches `Grow<arr<f64>>` from `Grow<f64>`, then `Grow<arr<arr<f64>>>`,
+  each a function type of its own, without end.
+
+The declarations say which. Take each reference, written in the type of
+a recursive alias, to an alias of the same recursion: itself, or one it
+reaches and is reached by. Expand the other aliases its arguments name.
+A type parameter `P` of the alias the reference is written in **feeds**
+the parameter `Q` of the alias it names when `P` appears in the argument
+given for `Q`, or in the default that stands for it. It feeds it
+**nested** when it appears there inside another type: an array, a tuple,
+a function type, a union or a type argument. An argument that is `P`
+itself, under any empties, isn't nested. The recursion, every alias of
+it, grows when a chain of feeds leads from a parameter back to itself,
+and one of them is nested:
+
+| aliases | feeds | |
+|---|---|---|
+| `type Flip<A, B> = fn(Flip<B, A>);` | `A` → `B`, `B` → `A` | cycles |
+| `type Grow<T> = fn(Grow<arr<T>>);` | `T` → `T`, nested | grows |
+| `type Id<X> = X; type Same<T> = fn(Same<Id<T>>);` | `T` → `T` | cycles |
+| `type Swap<T, U> = fn(Swap<U, arr<T>>);` | `T` → `U`, nested; `U` → `T` | grows |
+| `type Fix<T> = fn(Fix<arr<f64>>);` | none | cycles |
+
+A key is finite in both: it spells a back-edge by its path and arguments
+and stops there, so `grow(g: Grow<f64>)` is `grow(fn(Grow<arr<f64>>))`.
+What has no end is the function types a value of a growing alias
+reaches, each with operations of its own (§18). Each is finite, so only
+listing them all is not: a layout stops at the back-edge, which stands
+for one function type whatever its arguments
+([§13](#recursion-that-grows)).
 
 The producer declares every TypeScript alias where it's written, with its
 parameters and their defaults: `type Id = string` is `type Id = str;`, and
 `type Pair<A, B = string> = [A, B]` is `type Pair<A, B = str> = (A, B);`.
-A use names a function alias (`on(h: Handler)`) and reads through any
-other, writing the alias's type with the arguments in place, so
-`list(): Id[]` stays `list(): arr<str>`. A recursive alias that isn't a
-function type reads `Any` where it recurs: `type Tree = Tree[]` is
-`type Tree = arr<Any>;`.
+A use names a function alias (`on(h: Handler)`) or a union alias
+(`send(body: Body)`), and reads through any other, writing the alias's
+type with the arguments in place, so `list(): Id[]` stays
+`list(): arr<str>`. A recursive alias that isn't a function type reads
+`Any` where it recurs: `type Tree = Tree[]` is `type Tree = arr<Any>;`,
+and `type Json = string | Json[]` is `type Json = str | arr<Any>;`.
 
-A union alias its uses read as an enum has no `type`: it is that enum, of
-the alias's name (§8). One that joins into a type has
+An alias of a union is an alias like any other, of a union
+([§8](#unions)): `type Body = string | Blob` is `type Body = str | Blob;`.
+One that joins into a type is that type's
 (`type Bytes = ArrayBuffer | ArrayBufferView` is `type Bytes = buffer;`).
+The alias states the arms alone, and each use its empties:
+`type Body = string | Blob | null` is the same `type Body = str | Blob;`,
+and a use of it is `Body!`.
+
+* **It is transparent.** `send(body: Body)` has the key `send(str|Blob)`,
+  and the wire and the arm tests of `str | Blob` written there: it is the
+  same import as `send(body: str | Blob)`. So a union the source writes
+  inline stays inline, though an alias holds the same arms, and none
+  borrows another's name.
+* **A use names it**, as it names a function alias. A generator that
+  gives an authored name a type of its own (Rust's `enum Body`) finds
+  the name at the use, and binds an inline union its own way. The name is
+  the generator's alone: no key, protocol name or wire reads it. A use
+  that reads the alias's members as its declaration doesn't writes the
+  union in place: as a type argument, where the two stay the classes
+  ([§8](#unions)), `Bytes` above is `ArrayBuffer | ArrayBufferView`.
+* **It may be over its own type parameters**, an arm among them:
+  `type CfProperties<H = unknown> = Incoming<H> | Init` is
+  `type CfProperties<H = Any> = Incoming<H> | Init;`, and
+  `type OneOf<T> = T | number[]` is `type OneOf<T> = T | arr<f64>;`. A
+  reference puts its arguments in place and reads the union there
+  ([§8](#unions)), so `OneOf<str>` is `str | arr<f64>`. A type
+  parameter's default states such an alias as the source writes it
+  ([§13](#defaults)).
+
 The declaration is all an alias adds to the IR, so the producer reports,
 and leaves out, an alias:
 
 * whose type has no IR form (a conditional type) or holds no value
   (`never`, `void`);
-* that is a union over its own type parameters, an enum for each use's
-  arguments;
-* whose type would add an enum, or a lib type's stub, that no use
-  declares, or names a function alias that is left out;
+* whose type would add a lib type's stub that no use declares, or names
+  an alias that is left out;
 * whose name another declaration has.
 
-An alias is a type alone: a `module` block's export list names neither
-it nor a namespace of aliases alone. Where a declared alias shadows a
-name (§4), a path to the outer declaration is written qualified or
-rooted, as past any other declaration.
+An alias is a type alone: a `module` block's export list names it, and
+a namespace of aliases alone, as a type export (§5). Where a declared
+alias shadows a name (§4), a path to the outer declaration is written
+qualified or rooted, as past any other declaration.
+
+Outside a `module` block no list names the exports, so there the producer
+declares a type exported under another name as an alias of that name,
+with the type's parameters: at the root for a file read as a script, and
+in the namespace for one a namespace exports. `export { Writable as
+WritableStream }` beside `interface Writable` is `type WritableStream =
+Writable;`, and `export { Box as Kiste }` is `type Kiste<T> = Box<T>;`.
+It is left out as a written alias is. A name exported as itself and a
+value declare none.
+
+TypeScript doesn't bring an export's name into scope, and the alias
+does. So where a namespace's `export { IRange as Range }` is `type Range
+= IRange;` beside a global `Range`, a member of the namespace that names
+the global writes it rooted: `at(r: .Range): IRange;`.
 
 ## 4. Names and containers
 
@@ -361,6 +457,9 @@ namespace foo {
 
 gives the imports `foo()` and `foo.baz()`. A class or enum merged with a
 namespace folds the namespace's members into its statics.
+
+A namespace has no export list: a type it exports under another name is
+an alias in it (§3).
 
 ### Paths
 
@@ -480,18 +579,69 @@ module "cloudflare:workers" {
 ```
 
 * A `module` block describes a JS module. Its export list names which
-  declarations it exports, and under which names. A member is listed by
-  its JS name: a function renamed apart from its overloads
-  ([§6](#6-members-and-keys)), which that name names all of, or a value
-  renamed beside a type of its name (§4).
+  declarations it exports, and under which names: its types as well as
+  its values.
+* An entry names what the block declares at its top level under that
+  name, all of it:
+  * the class, interface, enum, alias or namespace of that IR name;
+  * the members of that JS name: a function, the functions renamed apart
+    from its overloads ([§6](#6-members-and-keys)), which that name names
+    all of, and a value renamed beside a type of its name (§4);
+  * the value a `@js(new = ...)` constructor runs (§6).
+
+  So a type and the value of its name are one entry, as one export name
+  is both in TypeScript: a class, a function merged with a namespace, or
+  `interface Cloudflare` with `@js(name = "Cloudflare") get cloudflare()`,
+  listed as `Cloudflare`. A declaration renamed (`@js(name = "H")
+  interface H2`) is listed by its IR name: `H2 as H`.
+* It's a validation error for an entry to name nothing, or for two
+  entries to give one export name.
 * Imports key on the **declaration**, never on an export name: an export
   name resolves to the declaration slot (ecma262 ResolveExport). The bridge
   reaches the slot through any export that names it.
-* A declaration the block doesn't export has no JS value, so it's
-  reachable only through its instance members (`#`). It's a validation
-  error for it to be a `class` (whose `("tw:instanceof", ...)` and result
-  checks need the value), to have statics or constructors (other than
-  `@js(object) new()` and `@js(new = ...)`), or to be a top-level member. The producer lowers
+* An entry exports the JS value of what it names, where that binds
+  through one: a class, a function, a getter or setter, a namespace with
+  such a member, and an interface or enum with a static or a constructor
+  (other than `@js(object ...)` and `@js(new = ...)` ones). Anything else
+  is a **type export**: an interface, an enum, an alias (a union alias
+  too), or a namespace of those alone. A type export has no JS value, so
+  it adds no key and no import, and the bridge never reads it. It says
+  only that the module exports the type, and under which name.
+
+  ```ts
+  module "pc" {
+    interface _Foo { get a(): f64; }
+    interface Secret { get a(): f64; }
+    type Either = _Foo | Secret;
+    make(s: Secret): _Foo;
+    export { _Foo as Foo, _Foo as Bar, Either, make };
+  }
+  ```
+
+  * Several entries may name one declaration: it's declared once, and
+    exported under each name. `default` is a name like another
+    (`export { _Foo as default }`).
+  * An interface whose constructor runs another value
+    (`@js(new = Make) new(...)`) is a type export under its own name, and
+    `Make` is the value's entry.
+  * A namespace's entry exports everything in it, under the namespace's
+    export name: `NS.Inner` is exported as a type by `NS`'s entry.
+  * An entry gives its name to all it names, and each of them is exported
+    as that name. A type exported under a name its value isn't exported
+    under has no spelling: the producer leaves that type's name out.
+* A declaration no entry names is **local** to the block (`Secret`). A
+  path names it as it names any declaration: by its name inside the
+  block, and `"pc".Secret` from outside, which the producer writes
+  wherever a signature outside the block reaches it. A generator binding
+  the module declares it without exporting it. A block without a list
+  exports nothing.
+* Only a `module` block has a list. A type the root or a namespace
+  exports under another name is an alias there (§3).
+* A local has no JS value, so it's reachable only through its instance
+  members (`#`). It's a validation error for it to be a `class` (whose
+  `("tw:instanceof", ...)` and result checks need the value), to have
+  statics or constructors (other than `@js(object ...)` and
+  `@js(new = ...)` ones), or to be a top-level member. The producer lowers
   such a type-only class as an `interface`.
 
 ### The import module field
@@ -543,8 +693,8 @@ interface Event {
 ```
 
 * `lib name;` makes an IR a lib: declarations that other IRs share instead
-  of each declaring their own. `std` is the JS standard library, produced
-  from TypeScript's `lib.*.d.ts`.
+  of each declaring their own. `std` is the JS standard library
+  (`abi/std.tw`), produced from TypeScript's `lib.*.d.ts`.
 * `with name;` resolves the IR's paths against the lib `name` too. The IR's
   own declarations come first, then each `with` lib's, in order. Tools are
   handed the lib IRs (`--with std.tw`). A `with` that no supplied lib
@@ -581,17 +731,22 @@ interface Event {
   (static), then the member name (with `get:`, `set:` or `new:` for those
   forms), then the canonical parameter types in parentheses. Each
   parameter type is spelled from its reference, with aliases expanded up
-  to their back-edges ([§3](#type-aliases)).
+  to their back-edges ([§3](#type-aliases)). A union is spelled by its
+  arms, inline or through an alias: `send(str|Blob)`.
 * Results and `throws` are not part of the key.
 * `get`, `set` and `new` are mini-annotations: they tell generators what the
   member is, and generators may use or ignore them.
   * Kotlin folds a matching get/set pair into `var`, and takes the first
     setter when there are several.
 * `new name(...)` exists for constructors whose keys would otherwise collide
-  (hidden constants, §7).
+  (hidden constants, §7), and for the constructors of a discriminated
+  union's branches ([§7](#object-constructors)).
 * Top-level getters and setters are global values. Every read is live.
-* `@js(object) new()`: the bridge creates `{}` instead of calling `new C()`.
-  This is used for dictionary interfaces.
+* `@js(object = { ... }) new(...)`: the bridge builds a plain object of
+  those fields instead of calling `new C()`
+  ([§7](#object-constructors)). It's how a dictionary interface is built,
+  from the properties it requires. `@js(object) new()` is the empty
+  object.
 * `@js(new = a.b) new(...)`: the bridge runs `new a.b(...)`, constructing
   the JS value at that path instead of the class. The result is still the
   enclosing type. It's for constructor-shaped values
@@ -646,8 +801,8 @@ class Headers {
 ### Overloads
 
 * Overloads are allowed. Each is keyed by its signature.
-* A union parameter is one member taking a payload enum, a `union`
-  parameter where it expands (below), not an overload per arm.
+* A union parameter is one member taking the union, a `union` parameter
+  where it expands (below), not an overload per arm.
 * Trailing optional parameters become **arity overloads**. So a parameter's
   `?` only ever means nullable (non-trailing `T | undefined`).
 * Keys can still collide after hidden constants are moved out (below). The
@@ -661,16 +816,17 @@ class Headers {
 
 ### `union` parameters
 
-`x: union E` takes the payload enum `E` expanded: a generator binds one
-overload per arm of `E`. Every arm makes the same JS call, and only the
-argument conversion differs. Without `union`, an enum parameter takes
-`E` whole, as one value.
+`x: union U` takes the union `U` ([§8](#unions)) expanded: a generator
+binds one overload per arm of `U`. Every arm makes the same JS call, and
+only the argument conversion differs. Without `union`, a union parameter
+takes `U` whole, as one value.
 
 ```
-enum BodyInit { Text(str); Bytes(u8[]); Stream(ReadableStream); }
-enum TimeZoneLike { ZonedDateTime(ZonedDateTime); Str(str); }
+type BodyInit = str | u8[] | ReadableStream;
+type TimeZoneLike = ZonedDateTime | str;
 class Response {
   new(body: union BodyInit?);
+  static error(reason: union str | DOMException): Response;
 }
 class Instant {
   toZonedDateTime(timeZone: TimeZoneLike): ZonedDateTime;
@@ -678,21 +834,26 @@ class Instant {
 ```
 
 * `union` is a parameter flag, not part of the type, so not part of
-  keys: the member above is `Response#new(BodyInit?)`.
-* It composes with nullability: `union E?`, `union E!` and `union E?!`.
-* The producer chooses, once for every generator (CONVENTIONS.md: Named
-  union aliases): one without overloads names a binding per arm of a
-  `union` parameter, and takes any other enum as the one type it
-  declares for it. A literal-only enum is always whole, so it can't be
+  keys: the constructor above is `Response.new((str|u8[]|ReadableStream)?)`.
+* It goes before the whole type, inline or an alias, and composes with
+  nullability: `union U?`, `union U!`, `union U?!` and
+  `union (str | Blob)?`.
+* `U` is a union with a value arm, or a payload `enum`, whose arms read
+  the same way (a lone payload is its type, several a tuple).
+* The producer chooses, once for every generator (LOWERING.md: Whole or
+  expanded): one without overloads names a binding per arm of a
+  `union` parameter, and takes any other union as the one type it has
+  for it. A union of literals alone is always whole, so it can't be
   `union`.
 * It says nothing of what the bridge can tell apart (§8). The language
   names the arm it writes, so two arms of one arm test, two numbers or
   two interfaces, are written as any others are.
 * **Derived arm variants.** Each `union` parameter, independently, can
-  take one arm's payload type in place of `E`, keeping its `?`s: a lone
-  payload is its type, several a tuple. Each such key is a valid import,
-  `Response#new(str?)`, `Response#new(u8[]?)` and so on, generated only
-  when a language imports it, as with mono instantiations (§13).
+  take one value arm's type in place of `U`, keeping its `?`s. Each such
+  key is a valid import, `Response.new(str?)`, `Response.new(u8[]?)` and
+  so on, generated only when a language imports it, as with mono
+  instantiations (§13). A literal arm derives none: it's written through
+  `U`.
 * **Derived buffer variants.** A `buffer` parameter, `union` or not, and
   a `buffer` payload an arm variant takes, can each take `ArrayBuffer` or
   `ArrayBufferView` in its place, keeping its `?`s: the object itself,
@@ -704,11 +865,11 @@ Validation:
 
 * `union` applies to top-level import parameters, setters included: not
   nested types, results or export parameters.
-* `E` is a payload enum, and no two of its arms derive the same variant
-  key: two of one payload type as a key spells it (an alias as its type,
-  the parameter's `?` once), or a `buffer` beside a class it's one of. A
-  base's arms and a `@fallback` count; a nested enum is the one type it
-  names.
+* `U` has a value arm, and no two of its arms derive the same variant
+  key: two of one type as a key spells it (an alias as its type, the
+  parameter's `?` once), or a `buffer` beside a class it's one of. A
+  nested union is the one type it is, whole. An enum's base arms and its
+  `@fallback` count.
 * A real overload whose key equals a derived variant key must be the same
   JS call (kind, name and `@js`, parameters matched by position). It then
   stands in for the variant.
@@ -725,14 +886,18 @@ shape** only. Value shapes are types, never attributes.
 | `"text"`, `1`, `true`, `null` | a constant |
 | `undefined` | padding |
 | `...rest` | spread a sequence parameter |
+| `<expr>` | any other expression (below) |
 | order | the order of the JS arguments (reordering is allowed) |
 
-The default is the parameters in order. Each parameter appears **at most
-once**, which makes every template invertible. A bare name is a parameter
-or a `let`; `...rest` is the last element and spreads a sequence
-(`arr<T>`, `T[]`). A view parameter (`*T[]`) is a typed array, so
-`@js(args)` passes it directly. A setter assigns one value, so its
-template is one element that isn't a spread.
+The default is the parameters in order. Each element is an expression
+(below), the one a fill's field and a `let` take, or `...rest`, which is
+the last element and spreads a sequence (`arr<T>`, `T[]`). A bare name is
+a parameter, a `let` or a declaration. Each parameter appears **at most
+once**, which makes every template invertible, and each is read: one that
+neither the template nor a `let` or `cancel` reads is a validation
+error. A view parameter (`*T[]`) is a typed array, so `@js(args)` passes
+it directly. A setter assigns one value, so its template is one element
+that isn't a spread.
 
 **One template serves both directions.** The direction comes from the
 declaration's role:
@@ -752,9 +917,9 @@ declaration's role:
 | order | permute | permute back |
 
 An incoming pattern is a parameter (which binds), a constant, or a constant
-path through IR members (which match). Calls, array literals and paths
-through parameters can't be inverted, so on an export they're validation
-errors, and so is a `let`.
+path through IR members (which match). Calls, array literals, new objects
+and paths through parameters can't be inverted, so on an export they're
+validation errors, and so is a `let`.
 
 **Incoming dispatch.** When several arms share one JS entry point, the
 bridge picks one at runtime. It tests, in order:
@@ -781,15 +946,20 @@ statically.
 | `this = p` | reserved: binding the JS receiver to a parameter is future work (§22), and validation rejects it |
 | `super = (...)` | the `super(...)` arguments of an exported class constructor (§17); the default passes the constructor's arguments through |
 | `let x = <expr>` | bind a value created by the bridge for this call |
-| `p? { field = <expr>, ... }` | in `args`: pass a nullable object argument with fields set. The fields are set on a shallow copy (`{...p}`, or `{}` when it's absent), so the caller's object is never changed. A field whose value is `undefined` isn't created, since a dictionary reads its own keys, so an absent optional parameter leaves its field absent. Outgoing, `p` may be a `let` instead: an object the bridge makes for the call, passed where the member has no parameter for it |
+| `{ field = <expr>, ... }` | a fill: a new object with the fields set, in the order written. A field is the JS property's name, the key it's set under, whatever the IR names its getter. A field whose value is `undefined` isn't created, since a dictionary reads its own keys, so an absent optional parameter leaves its field absent |
+| `p? { field = <expr>, ... }` | the fill over a nullable object `p`: its fields are set on a shallow copy (`{...p}`, or `{}` when it's absent), so the caller's object is never changed. Outgoing, `p` may be a `let` instead: an object the bridge makes for the call, passed where the member has no parameter for it |
 | `cancel = <path>` | the function to call when the language drops the returned future (§16) |
 | `$result` | predefined: the call's JS result, usable in `cancel` |
 
-Expressions are parameters, `let` bindings, paths through either or
-through IR members (`AbortController.new()`, `c.signal`, `c.abort`),
-constants, and array literals of expressions (`[a, b]`). A field fill can
-take a parameter, so a flattened overload builds its dictionary in one
-call: `args = (m? { from = from, text = text })`. They're type-checked
+**There is one expression.** An element of `args` or `super`, a fill's
+field, a `let` and a `cancel` each take it, with one meaning: a
+parameter, a `let` binding, a path through either or through IR members
+(`AbortController.new()`, `c.signal`, `c.abort`), a constant,
+`undefined`, an array literal of expressions (`[a, b]`), or a fill. So a
+fill nests, and is an argument on its own: `args = ({ id = id, at = {
+x = x } })` passes a new object. A field fill can take a parameter, so a
+flattened overload builds its dictionary in one call:
+`args = (m? { from = from, text = text })`. Expressions are type-checked
 against IR members, and no JS API gets special treatment.
 
 A dictionary field that can hold only one string literal is a constant
@@ -808,7 +978,7 @@ getArrayBuffer(key: str, options: GetOptions<Any>?): future<ArrayBuffer?>;
   and one that does is overridden.
 * Overloads that differ only in the literal collide, and are renamed by
   it as for a positional constant (`getText`, `getArrayBuffer`).
-* A type parameter bounded by literals keeps its enums instead.
+* A type parameter bounded by literals keeps them, as a union, instead.
 
 A dictionary whose every field is such a constant leaves the caller
 nothing to set. Its parameter is dropped, and the fill's object is a
@@ -833,10 +1003,200 @@ getReaderByob(): ReadableStreamBYOBReader;
   joins the caller's signal with the bridge's when there is one (§16), and
   a `signal: null` is none, as `fetch` reads it.
 
+### Object constructors
+
+`@js(object = { ... }) new(...)` builds a plain object: the bridge makes
+`{}` and sets the fields, in the order written, instead of calling
+`new C()`. The value is an expression (above) that is a fill of a new
+object, `{ ... }`, the one an argument or a field's value writes; any
+other expression is a validation error. `args` keeps meaning the
+arguments of a JS call, and an object constructor makes none.
+
+```ts
+interface Keep {
+  @js(object = { a = a, b = b })
+  new(a: str, b: str?);
+  get a(): str;
+  set a(value: str);
+  get b(): str?;
+  set b(value: str);
+  get c(): f64?;
+  set c(value: f64);
+}
+interface Disc {
+  @js(object = { kind = "a", id = id })
+  new a(id: str);
+  @js(object = { kind = "b" })
+  new b();
+  get kind(): "a" | "b";
+  set kind(value: "a" | "b");
+  get id(): str?;
+  set id(value: str);
+}
+```
+
+`Keep` is `interface Keep { a: string; b: string | undefined; c?: number }`,
+and `Disc` is `type Disc = { kind: "a"; id: string } | { kind: "b" }`.
+
+* **The parameters are the properties the dictionary requires**, in the
+  order they're declared, a parent's before its own. A property the
+  source marks optional stays a setter, called once the object is made.
+  Every property keeps its getter, and its setter where it can be
+  written. Nothing else in the IR marks a property required: what a
+  dictionary needs is what its constructors take.
+* `@js(object)` alone is `object = {}`: nothing is required, and `new()`
+  is the empty object.
+* **Each field is a property of the interface, by its JS name**: a
+  getter of its own or of a parent ([§13](#keys)), under its
+  `@js(name = ...)` where it has one. A field is the key the object is
+  built with, so over `@js(name = "kebab-case") get kebabCase(): str;`
+  the fill is `{ "kebab-case" = v }`, and `kebabCase` names no property.
+  An interface with an `@js(index)` getter, its own or a parent's, holds
+  any other field too, as that getter's value: a property beside the
+  index is still what its own getter reads.
+  A field is set once. Its value is one of:
+  * a parameter, of a type the property holds: the property's type, that
+    type less its empties, or arms of its union, one or a union of
+    several, with those of a union that is its arm. A typed array's
+    class holds its copy too ([§11](#11-sequences-and-memory)), so
+    `get body(): str | Uint8Array` holds a `u8[]`, and a list of numbers
+    holds a list of any number type, as an `Array` or as its copy:
+    `get values(): arr<f64>` holds an `arr<u8>` and an `f64[]`;
+  * a constant the property holds: `kind = "a"` under
+    `get kind(): "a" | "b"`, `true` for a `bool`, `null` for a `T!`;
+  * any other expression, a `let`, a path or a nested fill, checked as
+    it is in `args`.
+* **Each parameter appears at most once and is read**, by the rule
+  `args` has: one that neither the fill nor a `let` reads is a
+  validation error. A field whose value is `undefined` isn't created, so
+  an absent `b` leaves `Keep`'s `b` out, and an absent `T!` is the `null`
+  its field holds.
+* **A property that can hold only one literal is a constant**, not a
+  parameter, as in an argument's fill. A discriminant is one.
+* **A required property that holds no value** (`never`) leaves the object
+  unbuildable. The producer states no constructor for it, and an
+  interface with none is one the language never makes.
+* **A required property typed by a union** is a parameter of the union,
+  `union` where its setter's is: one constructor, whose derived arm
+  variants are the combinations. `new(from: union str | EmailAddress,
+  to: union str | arr<str>, subject: str)` is also
+  `Email.new(EmailAddress,arr<str>,str)`. Where the producer expands a
+  union into overloads instead, each is a constructor, keyed by its
+  signature and renamed only on conflict (above).
+* **A discriminated union** is one interface of its branches' properties,
+  with a constructor per branch: `new name(...)`
+  ([§6](#member-forms)), named for the literal the branch's discriminant
+  holds, whether or not the keys would collide. Each takes its own
+  branch's required properties, and fills the discriminant. A branch that
+  can't be built has none.
+* **The fill is JS ABI only** (§1). Without `@js`, `new a(id: str)` is
+  still the import `Disc.new:a(str)`, a `str` in and the object out, and
+  `Keep`'s is `Keep.new(str,str?)`.
+* `object` excludes `new = ...`, `args` and `super`, and may sit beside a
+  `let`. It needs no JS value of the declaration, so it's valid on an
+  interface, and on a declaration a `module` block doesn't export (§5).
+* **An expression that calls one builds the same object**:
+  `let d = Disc."new:a"(id)` is the fill of `new a`, its parameters the
+  call's arguments.
+* **The fill is read outgoing only**, so it's a validation error on an
+  exported class's constructor. Read incoming, as the pattern an object
+  matches, it would tell a discriminated union's branches apart on a
+  read. That reading isn't part of this version (§22): a value read as
+  the interface is read whole, each branch's properties optional on it.
+
+The producer writes these from a dictionary's `.d.ts`:
+
+* **A required property of several literals is a parameter of their
+  union**, like any other union: only a discriminated union's
+  discriminant names a constructor. `interface AgentMemoryMessage {
+  role: "system" | "user" | "assistant"; content: string; timestamp?:
+  Date }` is
+
+  ```
+  @js(object = { role = role, content = content })
+  new(role: "system" | "user" | "assistant", content: str);
+  ```
+
+  The literals are the parameter's type however many they are, written
+  in place or named by an alias (`new(level: Level, name: str)`), and in
+  a branch of a discriminated union too: `new a(level: "low" | "high")`.
+* **A required property its setter writes by overload has a constructor
+  per overload**, each taking what that setter takes, or filling the
+  constant it passes. `mode: true | "x" | "y"`, read as `bool | "x" |
+  "y"`, is
+
+  ```
+  @js(object = { mode = mode })
+  new(mode: "x" | "y");
+  @js(object = { mode = true })
+  new();
+  ```
+
+  and `payload: string | Uint8Array` is `new(payload: str)`,
+  `new(payload: Uint8Array)` and `new(payload: u8[])`. A required
+  property of empties alone has no setter that takes a value, and is a
+  constant: `cleared: null | undefined` is `cleared = null`.
+* **A required `readonly` property is a parameter with no setter.**
+  `readonly` forbids assigning the property once the object is made, not
+  filling it in the object that makes it. `interface AlarmInvocationInfo
+  { readonly isRetry: boolean; readonly retryCount: number }` is
+
+  ```
+  @js(object = { isRetry = isRetry, retryCount = retryCount })
+  new(isRetry: bool, retryCount: f64);
+  get isRetry(): bool;
+  get retryCount(): f64;
+  ```
+
+  An optional `readonly` property is no parameter and has no setter, so
+  nothing sets it.
+* **A required property whose name is no identifier is a parameter
+  named by its words**, in lower camel case, since a parameter is an
+  identifier an expression reads. The fill's field is still the JS
+  property. `interface Models { "@cf/a-b": string; plain: number }` is
+
+  ```
+  @js(object = { "@cf/a-b" = cfAB, plain = plain })
+  new(cfAB: str, plain: f64);
+  get "@cf/a-b"(): str;
+  ```
+
+  The name is numbered where a property of the dictionary has it
+  (`cfAB2` beside a property `cfAB`), starts with `v` where its words
+  start with a digit (`"0"` is `v0`), and is `empty` where it has no
+  word. A property named `null`, `true`, `false` or `undefined` is the
+  parameter `null_`: the word alone would read as the literal. A
+  required property keyed by a symbol has no name for a field, and
+  leaves the dictionary open (below).
+* **An index signature states nothing of what the object is built
+  with.** The properties beside it are required as any dictionary's:
+  `type Req = { messages: string[]; model?: string; [key: string]:
+  unknown }` is
+
+  ```
+  @js(object = { messages = messages })
+  new(messages: arr<str>);
+  ```
+
+  and what the index holds is set through `setAt` once the object is
+  made. A parent with one is a dictionary still, its required
+  properties first: `type Params = Req & { stream: true }` is
+  `@js(object = { messages = messages, stream = true }) new(messages:
+  arr<str>)`. A parent that is an index signature alone is the same: under
+  `interface Base extends Record<string, unknown> { colo: string; asn?:
+  number }`, `Base` is `new(colo: str)`. That is `Record` over every
+  string or every number, written so. Over other keys (`Record<"a" |
+  "b", V>`, `Record<K, V>`) it requires a property per key, which the
+  IR's `Record<V>` doesn't list, so the dictionary is left open (below).
+* **A dictionary these rules leave open keeps `@js(object) new()`**, the
+  empty object, and its required properties are setters the language
+  calls. The producer warns, saying which rule (LOWERING.md, IR
+  lowering warnings).
+
 ### Other `@js` entries
 
 * `name = "..."` renames, and only renames.
-* `object`, `new = ...`, `symbol = ...` and `index` (§6).
+* `object` (above), and `new = ...`, `symbol = ...` and `index` (§6).
 * A string literal on an enum arm ([§8](#8-enums)).
 * `instance = ...` on a class, an interface or an enum arm: the test that a
   JS value is one ([§4](#instance)).
@@ -887,6 +1247,18 @@ enum Body {
 }
 ```
 
+An `enum` is a declaration: one the source declares (a TypeScript
+`enum`), an error enum ([§15](#15-exceptions)), or the enum of one
+string literal that a type parameter bounded by literals alone takes for
+its argument or for its default: `Rounding<"hour">` over `Rounding<U in
+("hour" | "minute", Hour)>` is `Rounding<Hour>`, with `enum Hour {
+@js("hour") Hour; }`. That is the one place an enum of one arm stands
+for a literal type; everywhere else the literal is written, or isn't a
+type at all ([§13](#keys)). A **union** is an enum without a
+declaration, written where it's used ([Unions](#unions)). What this
+document says of an enum's wire, layout, box and arm tests, it says of a
+union too.
+
 ### Arms
 
 | form | meaning |
@@ -898,35 +1270,139 @@ enum Body {
 | `@js("lit")` | the arm's JS literal (JS ABI only) |
 | `@fallback` | catches anything unmatched; must be last |
 
-The producer lists the arms of an enum it makes for a TypeScript union in
-the order the union writes its members, each once, where it's first
-written:
+A `throws` enum ([§15](#15-exceptions)) lists its arms so that a subclass
+comes before the class it extends, and an interface before the class its
+`instance` tests: the arms are tested as they're listed.
 
-* A string literal is a unit arm, and a number or boolean literal that
-  widens is its primitive's arm: `boolean | "until-found"` is
-  `Bool(bool); @js("until-found") UntilFound;`, and `1 | string` is
-  `F64(f64); Str(str);`. A literal beside its primitive adds nothing, so
-  the arm is where the primitive is written: `1 | Blob | number` is
-  `Blob(Blob); F64(f64);`.
+### Unions
+
+A union is `A | B | …` in type position (§3). Its arms are types, and it
+reads as the enum they make:
+
+| arm | reads as |
+|---|---|
+| a string literal type: `"auto"` | a unit arm whose JS literal is that string |
+| `Str`, as the last arm, after a string literal arm | the `@fallback`: any other string |
+| a union, in parentheses or through an alias or a type argument, or an `enum` without a carrier | a nested enum arm ([below](#flattened-payload-enums)) |
+| any other type | a payload arm of that one type |
+
+A union of integer literals alone, `200 | 404 | -1`, is its number
+(below).
+
+```ts
+type ZonedLike = Zoned | ZonedFields | str;
+type DayLike = Day | Zoned | DayFields | str;
+align(where: "start" | "end");
+get size(): f64 | "auto" | ReadableStream;
+until(other: union ZonedLike | DayLike): Duration;
+```
+
+* **A union is the enum the producer would declare for its arms**, in
+  their order: it has that enum's indices, wire, arm tests and lowered
+  form, and no declaration and no name. The ts-gen-abi helper that
+  makes the enum is the one reading of a union, for the bridge and for
+  every generator.
+* **An arm is its place.** Its index is its place in the union, from 1.
+  A union states no index, and has no `extends`, no alias arm and no
+  statics: those are a declaration's.
+* **The wire is the enum's** (below): an `i32` index when every arm is a
+  string literal, and `(i32 arm, slots…)` otherwise, with the slots, the
+  arm tests, the nested arms and the nullable forms of an enum of those
+  arms. `("start" | "end")?` is an `i32`, 0 when absent.
+* **Integer literals alone are their number.** `200 | 404 | -1` is the
+  carrier enum `enum Code: i32 { V200 = 200; V404 = 404; Neg1 = -1; }`:
+  the value itself crosses, on the narrowest of `i32`, `u32` and `i64`
+  that holds every literal, and the set is open, as a carrier enum's is.
+  As an arm of another union it's a value arm, its number, and isn't
+  listed in place as string literals are. A number or boolean literal
+  is an arm of no other union, which is a validation error: beside
+  another arm the producer writes its primitive (below).
+* **`Str` after string literals is every other string.**
+  `"fast" | "slow" | Str` is
+  `enum Mode { @js("fast") Fast; @js("slow") Slow; @fallback Other(Str); }`:
+  its last arm is the `@fallback`, with index -1, and takes what no other
+  arm's test takes, as a boxed string. A `str` arm, and a `Str` arm that
+  isn't last or follows no string literal, is a payload arm like any
+  other, of its place.
+* **A union is its arms, in order.** Two unions of the same arms in the
+  same order are one type, with one spelling (§3), one wire and one set
+  of operations, wherever each is written: inline, or through any alias.
+  The same arms in another order are another type.
+* **Arms aren't a set.** Two arms of one type are two arms of one test,
+  and the first takes every value read (below). So `OneOf<arr<f64>>`
+  over `type OneOf<T> = T | arr<f64>;` is `arr<f64> | arr<f64>`, of two
+  arms.
+* **An arm has no empties.** `A? | B` is a validation error: a union's
+  empties are written on the union, `(A | B)?`. An arm that brings
+  empties through an alias or a type argument gives them to the union
+  ([§9](#9-nullability)): with `type M = Foo?;`, `M | str` is
+  `(Foo | str)?`. Several give it `?!` if one has it, else `?` if one
+  has it, else `!`.
+* **An arm isn't `unit`, `never` or a view.** An `Any` arm takes what no
+  other arm's test takes, and keeps the value: with the `Str` that ends
+  string literals, it's what a union has for a fallback.
+* **A union of string literals alone never nests.** An arm that is one is
+  no arm of its own: its literals are listed in its place, in their
+  order, each once, where it's first listed. With
+  `type Base = "a" | "b";`, `Base | "c"` is `"a" | "b" | "c"`, in its
+  spelling and on the wire: an `i32` from 1 to 3. The first such arm's
+  indices are the union's too.
+* **An arm has no name.** The wire tells it by its index, and everything
+  else by its type. A generator that names arms takes the names from the
+  shared ts-gen-abi helper (§7), which gives the names the producer
+  gives a declared enum's arms: a literal by its words (`UntilFound`,
+  `V404`) or, with none, its symbols (`"<="` is `LtEq`), a path by its
+  last name (`Blob`, an alias's `ZonedLike`), a union written in place
+  by its arms' (`StrOrBlob`), any other type by its type's word (`Str`,
+  `F64`, `U8Vec`), the `Str` that ends string literals `Other`, and two
+  that would share one told apart (`F64Array`, `F64Array2`).
+* **An arm may be a type parameter**, or name one. A mono variant puts
+  its argument in place, and reads the union there. Erased, a bare
+  type-parameter arm is an `Any` arm: it's tested after every other arm
+  (below), and takes what's left, as a box. A value of `T` that another
+  arm's test takes is read as that arm, and validated as it: under
+  `T | arr<f64>`, a `T` that is an array of strings is a `TypeError`. The
+  producer warns of each member that reads such a union. Writing is
+  unaffected, since the language names the arm.
+* **As a type argument**, and in every erased position, a union crosses
+  as its box, its arm's host value
+  ([§13](#13-boxes-reference-wire-types-and-generics)).
+* A `union` parameter expands one (§7).
+
+The producer writes a TypeScript union's arms in the order the union
+writes its members, each once, where it's first written:
+
+* A string literal is a literal arm, and a number or boolean literal
+  that widens is its primitive: `boolean | "until-found"` is
+  `bool | "until-found"`, and `1 | string` is `f64 | str`. A literal
+  beside its primitive adds nothing, so the arm is where the primitive is
+  written: `1 | Blob | number` is `Blob | f64`. Integer literals alone
+  stay literals: `200 | 404 | -1` is itself, its number (above).
+* `string` beside string literals is the `Str` that ends them, wherever
+  it's written: `"fast" | "slow" | string` is `"fast" | "slow" | Str`,
+  an open set. Its literals are tested first, so the `Str` arm takes
+  every other string.
 * `ArrayBuffer` beside `ArrayBufferView` is one `buffer` arm
   ([§11](#11-sequences-and-memory)), where the first of the two is
-  written. Where they stay an enum of the two classes, `ArrayBuffer` is
-  its first arm, however they're written.
-* `string` beside string literals is the `@fallback` arm, so it's last.
-* A union of literals alone shares its enum by the set it holds
-  (CONVENTIONS.md: Naming), listed as its first use writes them, after
-  the arms of the literal enums it extends (see Inheritance).
-* A `throws` enum ([§15](#15-exceptions)) isn't listed as written: a
-  subclass comes before the class it extends, and an interface before
-  the class its `instance` tests.
+  written. Where they stay the two classes, as a type argument,
+  `ArrayBuffer` is the first arm, however they're written.
+* A member that is a union alias is an arm naming the alias, and a member
+  such an arm already holds isn't written again: `Body | string`, where
+  `Body` holds `string`, is `Body`.
+* A union of string literals alone lists its sets of them first, then
+  the literals none of those holds: `"c" | Base` is `Base | "c"`. A set
+  is a union alias, by its name, or a TypeScript `enum`, by its literals
+  (`"c" | Color` is `"red" | "green" | "c"`).
+* `null` and `undefined` are the union's empties
+  ([§9](#9-nullability)), never arms.
 
-A union with a value type, written in another order, is another enum. The
-order gives each arm its index, and is the order a generator lists the
-arms in. What the bridge tests first depends on it only between two arms
-of one kind of test (see Flattened payload enums). A literal's place
-decides a read only beside another number: `1 | Tagged["n"]`, where `n`
-is a `u32`, is `F64(f64); U32(u32);`, which reads every number as `f64`,
-and `Tagged["n"] | 1` reads it as `u32`.
+A union written in another order is another type. The order gives each
+arm its index, and is the order a generator lists the arms in. What the
+bridge tests first depends on it only between two arms of one kind of
+test (see Flattened payload enums). A literal's place decides a read
+only beside another number: `1 | Tagged["n"]`, where `n` is a `u32`, is
+`f64 | u32`, which reads every number as `f64`, and `Tagged["n"] | 1`
+reads it as `u32`.
 
 ### Wire shapes, derived from the arms
 
@@ -1033,20 +1509,22 @@ kind, so a structural test never catches a value a nominal one would:
 5. `Any` and type parameters.
 
 A **nested enum** arm (one payload field, a non-nullable enum without a
-carrier, and no `@js`) is tested as if flattened: its own arms (in its own
-discrimination order, nested enums expanded in turn) take its place in the
-containing tier, and the tier then orders all of them by kind as above,
+carrier, and no `@js`), like a union's arm that is a union, is tested as
+if flattened: its own arms (in its own discrimination order, nested enums
+expanded in turn) take its place in the containing tier, and the tier
+then orders all of them by kind as above,
 keeping that order within a kind. A nested `@fallback` comes after the
 tier's `Any` arms. The first arm that matches picks the nested arm holding
 it and, inside it, that arm. A nested enum already being expanded (a
-recursive union) is one structural arm, tested by its own discrimination.
+recursive enum) is one structural arm, tested by its own discrimination.
 
-So for `enum ZonedLikeOrDayLike { ZonedLike(ZonedLike); DayLike(DayLike); }`,
-with `ZonedLike { Zoned(Zoned); ZonedFields(ZonedFields); Str(str); }` and
-`DayLike { Day(Day); Zoned(Zoned); DayFields(DayFields); Str(str); }`, a JS
-`Day` is `DayLike.Day`: the class `Day` is tested before the interface
-`ZonedFields`, which takes any object. A plain object is
-`ZonedLike.ZonedFields`, and a `Zoned` is `ZonedLike.Zoned`.
+So for `ZonedLike | DayLike`, with
+`type ZonedLike = Zoned | ZonedFields | str;` and
+`type DayLike = Day | Zoned | DayFields | str;`, a JS `Day` is `DayLike`'s
+`Day`: the class `Day` is tested before the interface `ZonedFields`, which
+takes any object. A plain object is `ZonedLike`'s `ZonedFields`, and a
+`Zoned` is `ZonedLike`'s `Zoned`. The wire is `(i32 arm, i32, slots…)`:
+the union's arm, then the nested union's own.
 
 This order is separate from index order: `BodyInit`'s `Blob` arm (a class)
 is tested before its `ArrayBufferView` arm (an interface) even when it's
@@ -1058,8 +1536,8 @@ two numbers, two arrays or two tuples of one length, can't be told apart: the fi
 order takes every value that passes the test, and the others are never
 read. An array arm tested ahead of a tuple arm takes every tuple as well.
 Writing the enum is unaffected, since the language names the arm.
-The producer warns of each member that reads such an enum (CONVENTIONS.md:
-IR lowering warnings).
+The producer warns of each member that reads such an enum or union
+(LOWERING.md: IR lowering warnings).
 
 Arm tests are dispatch, not validation, so they run in every validation
 setting. A tagged union is one of interfaces with an `instance`:
@@ -1075,10 +1553,7 @@ interface Fail {
   get kind(): str;
   get reason(): str;
 }
-enum OkOrFail {
-  Ok(Ok);
-  Fail(Fail);
-}
+type OkOrFail = Ok | Fail;
 ```
 
 Example: `Body` in the linear profile.
@@ -1112,14 +1587,16 @@ enum KvError extends err {
   * Two bases whose indices overlap can't be combined: that's an index
     collision, and a validation error. Implicit indices of two unrelated
     bases always overlap, so combining them needs explicit indices on the
-    later one. The producer numbers the enums it combines apart, writing
-    an index only where it differs from the implicit one:
+    later one:
 
     ```ts
     enum DateUnit { @js("year") Year; @js("month") Month; @js("day") Day; }
     enum TimeUnit { @js("hour") Hour = 4; @js("minute") Minute; @js("second") Second; }
     enum DateUnitOrTimeUnit extends DateUnit, TimeUnit {}
     ```
+
+    A union needs none of it: `DateUnit | TimeUnit`, over aliases of the
+    literals, lists the six in order ([Unions](#unions)).
 * Discrimination order is separate from index order: the child's arms are
   tested first, then base arms, then `@fallback`. So a child can catch a
   value before an inherited arm does.
@@ -1369,8 +1846,8 @@ Validated:
 * At a `T!`, `undefined` is a `TypeError`, at any depth the bridge
   validates (a box position included), unless it's a `T`: an `Any!`, an
   erased `T!` (which `box-none = null` folds into `ref.null` all the same),
-  or an enum with an arm that takes it. Where the value is trusted instead,
-  it reads as the absence.
+  or an enum or union with an arm that takes it. Where the value is
+  trusted instead, it reads as the absence.
 
 Trusted, a value converts as a valid one does, with no test of its type:
 
@@ -1478,7 +1955,7 @@ For `size(): u53`, a JS result of `2 ** 53` is a `TypeError`. For
     union holds; `ArrayBuffer` alone, or a typed array alone, stays its
     class.
   * It has no box, so it isn't a type argument: there the two classes
-    stay an enum.
+    stay a union, `ArrayBuffer | ArrayBufferView`.
 * `Uint8Array`, `ArrayBuffer`, `DataView`, `Uint8ClampedArray` and the other
   buffer types are ordinary classes (externref). They convert to and from
   memory through `("tw:box", T[])` and `("tw:unbox", T[])`
@@ -1895,7 +2372,7 @@ profile, it is never converted, and its parameters name unboxed inner types
   | `Vec<T>` | the typed array of `T`'s class |
   | `Arr<T>` | an Array of `box(T)` |
   | `Tuple<A, …>` | a length-n Array of `box(A)`, … |
-  | an enum `E` | its arm's host value: a unit arm's `@js` literal, a carrier enum's number, a payload arm's `box(payload)`, `@fallback`'s raw value |
+  | an enum `E`, a union | its arm's host value: a unit arm's `@js` literal, a carrier enum's number, a payload arm's `box(payload)`, `@fallback`'s raw value |
   | a class, interface, `Any`, `Symbol` or JS function | itself |
   | `future<T>` | a Promise of `box(T)` |
   | an exported class, a callback the language provides | its wrapper; `tw:unbox` recovers the handle |
@@ -1995,6 +2472,9 @@ enumerates them.
   signature and reuses the per-type converters. An argument's empties
   are under the ones written on its parameter ([§9](#9-nullability)):
   `Map#get<str,Foo!>(K)` returns `Foo?`.
+* A union over a type parameter is read with the argument in place
+  ([§8](#unions)): under `<str>`, `T | arr<f64>` is `str | arr<f64>`,
+  each arm tested as its own type.
 * **Concrete bounds** `<K in (Str, f64)>` give a finite set of allowed
   concretizations. The bridge rejects any other. Languages without
   per-instantiation import names can enumerate the set as overloads. With
@@ -2016,7 +2496,8 @@ enumerates them.
 * There's exactly one ABI per generic member. Every `T` is a box, a host
   reference or a handle's wrapper, carried as `anyref` in GC and
   `externref` in linear. An enum crosses as its box, through `("tw:box",
-  E)` and `("tw:unbox", E)` (`Map<Str, Mode>`).
+  E)` and `("tw:unbox", E)` (`Map<Str, Mode>`), and a union as its own,
+  under its spelling: `("tw:box", "str|Blob")`.
 * The box representation (above) lets a language skip a call where it's
   identical by definition:
   * a number box in an erased (`anyref`) position that is an `i31ref` is
@@ -2039,12 +2520,62 @@ enumerates them.
 * A future of an erased `T` is read and resolved on its erasure
   ([§16](#16-async)), and a function type over one is called on its
   erasure ([§18](#18-callbacks)).
+* A union's arm that is a bare type parameter is an `Any` arm, tested
+  after the union's others ([§8](#unions)): `T | arr<f64>` reads an
+  array as its second arm, whatever `T` is.
+
+### Recursion that grows
+
+From `Grow<f64>`, with `type Grow<T> = fn(Grow<arr<T>>);`, the function
+types a value reaches have no end ([§3](#type-aliases)). Each has a
+finite layout and operations of its own, so what has no end is only the
+list of them. Nothing makes that list: a layout stops at the back-edge.
+
+```ts
+type Grow<T> = fn(Grow<arr<T>>);
+type Feed<T> = fn(T, Feed<arr<T>>);
+grow(g: Grow<f64>);
+feed(f: Feed<f64>);
+```
+
+* **A reference is its instantiation**, as any alias's is. `Feed<f64>`
+  takes an `f64`.
+* **Its back-edge is the alias's erased reading**: the alias with each of
+  its type parameters `Any`, whatever the back-edge's arguments. The
+  back-edge of `Feed<f64>`, written `Feed<arr<f64>>`, is `Feed<Any>`. A
+  value typed by a type parameter is a box there, as any erased `T` is,
+  and the erased reading's own back-edge is itself: one function type.
+* **A protocol name spells the back-edge so**, since an operation is
+  laid out from its name. `Feed<f64>` is `fn(f64,Feed<Any>)`, and
+  `Feed<Any>` is `fn(Any,Feed<Any>)`. `feed` above reaches those two,
+  with the trampolines `tw:call:fn(f64,Feed<Any>)` and
+  `tw:call:fn(Any,Feed<Any>)`, and `("tw:call", "fn(Any,Feed<Any>)")`
+  for the JS function either is given. `grow` reaches one,
+  `fn(Grow<Any>)`, which every instantiation of `Grow` is.
+* A member's key doesn't change. It spells the back-edge as written,
+  `feed(fn(f64,Feed<arr<f64>>))`, and its wire is a function value's.
+* **A deeper instantiation is the language's to name.** The bridge
+  provides each operation a language imports, as it does a mono variant
+  (above), and lays it out from its name:
+  `("tw:call", "fn(f64,Feed<arr<f64>>)")` calls a JS function with an
+  `f64` and a language function of `Feed<arr<f64>>`, whose trampoline is
+  `tw:call:fn(arr<f64>,Feed<Any>)`. So a language that monomorphises
+  reaches as deep as the types it writes, and no member needs it to: a
+  member's layout names nothing past a back-edge but the erased reading.
+* What lists the function types a value reaches ends there: the lowered
+  JSON lays out each erased reading once, and the bridge sorts it by
+  trust (§10) once.
+* Recursion that cycles is unaffected. Its back-edge is the reference
+  written (`tw:call:fn(Next<f64>,f64)->f64`).
 
 ### Bounds
 
 * `T: C` is a subtype bound (TS `<T extends C>`).
 * `T in (A, B)` is a concrete bound: a finite set of allowed
-  concretizations. A one-element set is `T in (A)`.
+  concretizations. A one-element set is `T in (A)`. An element is a
+  type, listed once however it's spelled: with `type TimeUnit = "hour" |
+  "minute";`, `TimeUnit` and `"hour" | "minute"` are one element
+  ([§8](#unions)), and listing both is a validation error.
 * `K in keyof M` is a key bound: the literal types of `M`'s property names
   ([Keys](#keys)).
 
@@ -2068,7 +2599,24 @@ class D1PreparedStatement {
 * A type reference still gives every argument, so keys always carry the
   full list: the producer writes defaults out (`Fetcher<unit>`).
 * A default may name the parameters before it. An `in` bound's default is
-  one of its elements.
+  one of its elements, whether or not a reference leaves it out, and is
+  read as an argument is: `<U extends "hour" | "minute" = "hour">` is
+  `U in ("hour" | "minute", Hour) = Hour` ([§8](#8-enums)).
+* A default is stated as the source writes it, an alias over the
+  parameters before it included, a union alias among them
+  ([§3](#type-aliases)):
+
+  ```ts
+  type CfProperties<H = Any> = Incoming<H> | Init;
+  class Request<CfHostMetadata = Any, Cf = CfProperties<CfHostMetadata>> {}
+  ```
+
+  A use that leaves `Cf` to its default writes the default with the
+  arguments before it in place, `Request<Any, CfProperties<Any>>`, so
+  it's the declaration's default, under one key.
+* Erased, such a default is read as any type over type parameters is:
+  each parameter it names is its own erasure, and a bare type-parameter
+  arm of its union an `Any` arm ([§8](#unions)).
 
 Example: Kotlin, erased, `Map<Str, Tuple<u32, bool>>`.
 
@@ -2112,11 +2660,40 @@ class Ai {
 ```
 
 * **A literal type** is a string, integer or boolean literal in type
-  position: `"message"`, `1`, `true`. It has one value, which never
-  crosses: the bridge supplies it to JS, and checks a value from JS
-  against it with `===`. A type whose name the text would quote is written
-  from the root there (`."content-type"`), since a lone string is a
-  literal type.
+  position: `"message"`, `1`, `true`. It is a key, and never the type of
+  a value: its one value doesn't cross. It stands only where a type is
+  named:
+
+  | a literal type is | as in |
+  |---|---|
+  | a type argument | `GetOptions<"text">` |
+  | an element of an `in` bound | `Units in ("hour", "minute")` |
+  | a row of a `match`, or the row's type | `match Units { "hour" => "hours", "minute" => "minutes" }` |
+  | an index's key | `M["message"]` |
+  | a union's arm ([§8](#unions)) | `"auto" \| f64` |
+
+  An alias of one (`type One = "message"`) is the literal wherever it's
+  named. Where a value crosses, a literal type is a validation error,
+  written out or through an alias: a parameter, a result, a getter, a
+  setter's value, a callback's parameter or result, an array's or a
+  tuple's element, a future's value, an arm's payload, and under `?` or
+  `!`. What a source types by one literal is said another way. A
+  parameter is a constant of the call (`@js(args = ("message"))`,
+  [§7](#7-overloads-and-the-js-call-dsl)), a property's write a setter of
+  that constant (`@js(name = "mode", args = ("byob")) set modeByob();`) or
+  a fill's (`mode = "byob"`), and a result or a getter is the literal's
+  primitive: `str`, `f64` or `bool`.
+* **A value has a literal type only through a type parameter**: a key
+  parameter in a mono variant (below), or a parameter a literal
+  argument instantiates (`Box<"a">`'s `get v(): T`). There the bridge
+  supplies the value to JS, and checks a value from JS against it with
+  `===`. No member writes a literal type as a value's, so none has one
+  that an erasing reading crosses as its primitive and a mono reading
+  doesn't cross at all.
+* A type whose name the text would quote is written from the root in
+  type position (`."content-type"`), since a lone string is a literal
+  type. A literal that is a union's arm is that arm ([§8](#unions)),
+  under every reading: it's the value the union crosses.
 * **`K in keyof M`** bounds `K` to the literal types of `M`'s property
   names. `M` is a class or an interface, an alias of one, or a type
   parameter bounded by one. Its properties are its getters, its own before
@@ -2133,17 +2710,18 @@ class Ai {
   member's does erased, whatever map the variant gives.
 * **Erased**, a key parameter is a `str`, and `M[K]` is the type every key
   gives: an open map's value, else the one type its properties share, else
-  the declared enum whose arms carry exactly their types, else `Any`. An
-  index that names no property of some key's value is `Any`. The key is
-  still the keyed member's: `EventTarget#addEventListener(Type,fn(EventMap[Type]))`
-  takes `(externref, str, fn(Event))`.
-* A key parameter has no default, and an enum arm can't name one: a union
+  the union of their types, each once, in the properties' order
+  ([§8](#unions)). An index that names no property of some key's value is
+  `Any`. The key is still the keyed member's:
+  `EventTarget#addEventListener(Type,fn(EventMap[Type]))` takes
+  `(externref, str, fn(Event))`.
+* A key parameter has no default, and an arm can't name one: a union
   over an index is an overload per arm (§7).
 
 ### Associated types
 
 A type can vary with a concretely bounded parameter by more than
-substitution: TS `PluralizeUnit<Units>` is a different enum for each unit
+substitution: TS `PluralizeUnit<Units>` is a different union for each unit
 set. An **associated type** tabulates it, one row per element of the bound:
 
 ```ts
@@ -2338,6 +2916,8 @@ the tags they use.
 
 An enum used in `throws` must:
 
+* be an `enum` declaration, as a future's `E` must: a union has no class
+  matches to map an error by;
 * **end in `@fallback`** (its own, or inherited);
 * have only `(Str)` payload arms, for now.
 
@@ -3044,6 +3624,17 @@ export version(): str;
 * An export is untrusted: under `validation = untrusted` its arguments are
   validated (§10).
 
+A generator binds a **target**: a set of roots. A root is the IR (its
+top-level declarations and every `module` block, the default), its globals
+alone (`tw:js/global`), a `module` block by specifier, or a declaration by
+path. A `module` block by specifier is what its export list names (§5): a
+local is held only where an export's types name it, and with the whole
+IR. The target holds its roots and, as a type, each declaration their
+types name, and so on: a function or a global value is held only by a
+root. A declaration of a `with` lib (§5) is referenced, never held, so
+reach stops there. A held declaration of a block is exported under each
+name the list gives it, and under none when it's a local.
+
 ### `export class`
 
 ```ts
@@ -3157,8 +3748,8 @@ Function types are first class and structural: `fn(Event)`,
 * The direction is the position's: an import parameter is
   language → JS; an import result or an export parameter is JS → language.
   What `("tw:box", T)` and `resolve<T>` take is language → JS, and what
-  `("tw:unbox", T)` and `get<T>` give is JS → language. So an enum with a
-  function arm (`TimerHandler { Str(str); Fn(fn() -> Any) }`) is boxed
+  `("tw:unbox", T)` and `get<T>` give is JS → language. So a union with a
+  function arm (`str | fn() -> Any`) is boxed
   with the arm a handle, whose trampoline the language exports, and
   unboxed with it an `externref`.
 * The trampoline converts its arguments outgoing to the language (incoming
@@ -3192,7 +3783,9 @@ Function types are first class and structural: `fn(Event)`,
   `("tw:unbox", T)`. A type parameter named like a declaration is erased
   all the same: under `interface ExportedHandler<Env>`,
   `fn(Request, Env)` is `fn(Request,Any)`, not the function type over a
-  declared `Env`.
+  declared `Env`. The back-edge of an alias whose recursion grows is
+  called on the alias's erased reading, whatever its arguments
+  ([§13](#recursion-that-grows)).
 * Pairing, finalizers, `destroy` and `@once` are as in [§14](#14-handles).
 
 * A JS → language `fn` position stays `externref`, since it can hold any JS
@@ -3384,7 +3977,8 @@ Arm indices for `FetchError`: `TypeError = 1`, `Aborted = 2`, `Error = -1`.
 file        = "ir" "1" ";" ("lib" ident ";")? ("with" ident ";")* item*
 item        = doc* attr* decl
 attr        = "@js" "(" jsentry ("," jsentry)* ","? ")" | "@fallback" | "@once"
-decl        = namespace | class | interface | enum | module | member
+decl        = namespace | class | interface | enum | alias | module | member
+alias       = "type" name tparams? "=" type ";"
 namespace   = "export"? "namespace" name "{" item* "}"
 class       = "export"? "class" name tparams? extends? "{" (doc* attr* (assoc | member))* "}"
 interface   = "interface" name tparams? extends? "{" (doc* attr* (assoc | member))* "}"
@@ -3405,7 +3999,8 @@ param       = pattr* name ":" "union"? type
 pattr       = "@js" "(" "unshared" ")" | "@once"
 tparams     = "<" tparam ("," tparam)* ">"
 tparam      = ident (":" type | "in" "(" type ("," type)* ")" | "in" "keyof" type)? ("=" type)?
-type        = prefix postfix*
+type        = single ("|" single)*                    // a union (§8)
+single      = prefix postfix*
 postfix     = "?" | "!" | "[" "]" | "[" type "]"      // `M[K]` (§13)
 prefix      = "*" "mut"? primary "[" "]" | "*" "buffer" | fntype | primary
 fntype      = "fn" "(" ((type ",")* "..."? type)? ")" ("->" type)? throws?
@@ -3425,7 +4020,7 @@ path        = ("." | string ".")? name ("." name)*
 name        = ident | string
 jsentry     = string                                    // enum arm literal
             | "instance" "=" instance
-            | "name" "=" string | "object" | "index"
+            | "name" "=" string | "object" ("=" expr)? | "index"
             | "symbol" "=" ident | "this" "=" ident
             | "new" "=" name ("." name)*
             | "args" "=" "(" tmpl? ")" | "super" "=" "(" tmpl? ")"
@@ -3434,10 +4029,9 @@ instance    = pred ("|" pred)*
 pred        = path props? | props
 props       = "[" ident "=" literal ("," ident "=" literal)* "]"
 tmpl        = telem ("," telem)* ","?
-telem       = ident | "$payload" | literal | "undefined" | "..." ident
-            | ident "?" "{" ident "=" expr ("," ident "=" expr)* "}"
-            | expr
-expr        = literal | "[" (expr ("," expr)*)? "]"
+telem       = expr | "$payload" | "..." ident
+expr        = literal | "undefined" | "[" (expr ("," expr)*)? "]"
+            | (ident "?")? "{" (name "=" expr ("," name "=" expr)* ","?)? "}"
             | ("$result" | ident | path) ("." name)* ("(" (expr ("," expr)*)? ")")?
 literal     = string | int | "true" | "false" | "null"
 
@@ -3454,8 +4048,15 @@ ctype       = the canonical spelling of a type (§3)
 * A `string` in type position that no `.` follows is a literal type, so a
   lone quoted type name is written `."name"` there, and in a canonical
   spelling.
-* `type` begins an associated type only before a name and `=`, so it stays
-  a member name (§13).
+* `type` begins an alias only before a name and `=` or `<`, and an
+  associated type only before a name and `=`, so it stays a member name
+  (§3, §13).
+* A `|` after a type goes on with another arm, in a function type's
+  result too: `fn(A) -> B | C` returns the union, and `(fn(A) -> B) | C`
+  is a union with a function arm. In a canonical spelling, `|throws:` is
+  the function type's `throws` (§3).
+* An `exportlist` entry names a type as it names a value (§5): what it
+  exports follows from the declaration it names, so it takes no marker.
 * In a `ctype`, a type declared in a `module` block is the path
   `"spec".Name` (§3); `name` already admits the quoted segment.
 * A `jsentry` that's a lone string is an arm's literal. A class match that

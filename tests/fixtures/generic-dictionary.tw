@@ -1,0 +1,24 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface EvaluationDetails<T> {
+  @js(object = { flagKey = flagKey, value = value })
+  new(flagKey: str, value: T);
+  get flagKey(): str;
+  set flagKey(value: str);
+  get value(): T;
+  set value(value: T);
+  get variant(): str?;
+  set variant(value: str);
+  get reason(): str?;
+  set reason(value: str);
+}
+
+interface FetchOptions<Cf = Str> {
+  @js(object)
+  new();
+  get method(): str?;
+  set method(value: str);
+  get cf(): Cf?;
+  set cf(value: Cf);
+}

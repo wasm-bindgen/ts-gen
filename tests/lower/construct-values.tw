@@ -1,3 +1,4 @@
+// parse (x7) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
 // `Num`: construct signatures returning other than a class or interface are not lowered
 ir 1;
 
@@ -54,7 +55,7 @@ module "remote" {
 
   type Counter = Count;
 
-  export { Remote, Counter };
+  export { Remote, Counter, Count };
 }
 
 interface Object {}

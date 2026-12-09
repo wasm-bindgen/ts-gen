@@ -10,8 +10,6 @@ pub enum Mode {
     Fast = "fast",
     Slow = "slow",
 }
-#[allow(dead_code)]
-pub type ModeAlias = Mode;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -158,17 +156,17 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "modeOrNumber")]
     pub fn try_mode_or_number(this: &Probe) -> Result<ModeOrF64, JsValue>;
     #[wasm_bindgen(method, js_name = "modeOrString")]
-    pub fn mode_or_string(this: &Probe) -> ModeOrStringKind;
+    pub fn mode_or_string(this: &Probe) -> ModeOrStr;
     #[wasm_bindgen(method, catch, js_name = "modeOrString")]
-    pub fn try_mode_or_string(this: &Probe) -> Result<ModeOrStringKind, JsValue>;
+    pub fn try_mode_or_string(this: &Probe) -> Result<ModeOrStr, JsValue>;
     #[wasm_bindgen(method, js_name = "modeOrRegion")]
     pub fn mode_or_region(this: &Probe) -> ModeOrRegion;
     #[wasm_bindgen(method, catch, js_name = "modeOrRegion")]
     pub fn try_mode_or_region(this: &Probe) -> Result<ModeOrRegion, JsValue>;
     #[wasm_bindgen(method, js_name = "levelOrString")]
-    pub fn level_or_string(this: &Probe) -> LevelOrStringKind;
+    pub fn level_or_string(this: &Probe) -> LevelOrStr;
     #[wasm_bindgen(method, catch, js_name = "levelOrString")]
-    pub fn try_level_or_string(this: &Probe) -> Result<LevelOrStringKind, JsValue>;
+    pub fn try_level_or_string(this: &Probe) -> Result<LevelOrStr, JsValue>;
     #[wasm_bindgen(method)]
     pub fn holder(this: &Probe, h: &Holder<JsString>) -> Holder<Number>;
     #[wasm_bindgen(method, catch, js_name = "holder")]
@@ -210,6 +208,8 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberOrString")]
     pub fn try_mode_or_number_or_string_with_str(this: &Probe, x: &str) -> Result<(), JsValue>;
 }
+#[allow(dead_code)]
+pub type ModeAlias = Mode;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ModeOrF64 {
@@ -218,19 +218,21 @@ pub enum ModeOrF64 {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ModeOrStringKind {
+pub enum ModeOrStr {
     Mode(Mode),
     String(String),
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModeOrRegion {
-    Mode(Mode),
-    Region(codes::Region),
+    Fast = "fast",
+    Slow = "slow",
+    Eu = "eu",
+    Us = "us",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LevelOrStringKind {
+pub enum LevelOrStr {
     Level(Level),
     String(String),
 }

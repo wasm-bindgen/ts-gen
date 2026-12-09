@@ -251,20 +251,7 @@ fn unbox_bytes(v: &str, checked: bool) -> String {
 }
 
 fn typed_array(s: Scalar) -> &'static str {
-    match s {
-        Scalar::I8 => "Int8Array",
-        Scalar::U8 => "Uint8Array",
-        Scalar::I16 => "Int16Array",
-        Scalar::U16 => "Uint16Array",
-        Scalar::I32 => "Int32Array",
-        Scalar::U32 => "Uint32Array",
-        Scalar::I64 => "BigInt64Array",
-        Scalar::U64 => "BigUint64Array",
-        Scalar::F16 => "Float16Array",
-        Scalar::F32 => "Float32Array",
-        Scalar::F64 => "Float64Array",
-        _ => unreachable!("validated: not a `vec` element"),
-    }
+    s.typed_array().expect("validated: a `vec` element")
 }
 
 /// `v` as what a `T[]` copies from: its typed array, tested as one when
@@ -1825,51 +1812,6 @@ impl<'a, 'b> Glue<'a, 'b> {
         })
     }
 
-    /// The discrimination order of `e`'s arms (§8).
-    fn order(&self, e: &EnumLayout) -> Result<Vec<usize>> {
-        Ok(match self.flat_of(e)? {
-            Some(f) => f.discrimination,
-            None => (0..e.arms.len()).collect(),
-        })
-    }
-
-    /// The flattened enum behind a layout; `None` for `T?!`.
-    fn flat_of(&self, e: &EnumLayout) -> Result<Option<enums::Flat<'b>>> {
-        let r = match &e.origin {
-            Origin::Nested => return Ok(None),
-            Origin::Err => enums::EnumRef {
-                loc: None,
-                lib: None,
-                decl: enums::builtin_err(),
-            },
-            Origin::Decl(loc) => {
-                let cx = Context {
-                    lib: e.lib,
-                    ..Context::default()
-                };
-                enums::resolve(&self.l.keys.symbols, &loc.absolute(), &cx)
-                    .ok_or_else(|| Error::Import(format!("can't resolve the enum `{}`", e.path)))?
-            }
-        };
-        let flat = enums::flatten(&self.l.keys.symbols, r).map_err(|es| {
-            Error::Import(
-                es.iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("; "),
-            )
-        })?;
-        let names: Vec<&str> = flat.arms.iter().map(|a| a.arm.name.as_str()).collect();
-        let mine: Vec<&str> = e.arms.iter().map(|a| a.name.as_str()).collect();
-        if names != mine {
-            return Err(Error::Import(format!(
-                "the arm order of `{}` differs between the layout and the enum helpers",
-                e.path
-            )));
-        }
-        Ok(Some(flat))
-    }
-
     /// The nested enum an arm holds, when its leaves join the containing
     /// enum's discrimination (§8).
     fn nested(a: &ArmLayout) -> Option<&Rc<EnumLayout>> {
@@ -1895,33 +1837,25 @@ impl<'a, 'b> Glue<'a, 'b> {
     /// of the arm holding it: within each tier (own arms, then base arms),
     /// by kind and then in order, as if flattened; the `@fallback` last
     /// (§8). An enum already being expanded stays one arm.
-    fn leaves(&self, e: &EnumLayout, stack: &mut Vec<String>) -> Result<Vec<Leaf>> {
-        let Some(flat) = self.flat_of(e)? else {
-            return Ok((0..e.arms.len())
-                .map(|i| Leaf {
-                    route: vec![i],
-                    rank: 0,
-                })
-                .collect());
-        };
-        let d = &flat.discrimination;
+    fn leaves(e: &EnumLayout, stack: &mut Vec<String>) -> Vec<Leaf> {
+        let d = &e.tests;
         let fallback = d.last().copied().filter(|&i| e.arms[i].fallback);
         let end = d.len() - usize::from(fallback.is_some());
         stack.push(e.id());
         let mut out = Vec::new();
-        for tier in [&d[..flat.own_tier], &d[flat.own_tier..end]] {
+        for tier in [&d[..e.own_tier], &d[e.own_tier..end]] {
             let mut ls = Vec::new();
             for &i in tier {
                 match Self::nested(&e.arms[i]) {
                     Some(n) if !stack.contains(&n.id()) => {
-                        for mut l in self.leaves(n, stack)? {
+                        for mut l in Self::leaves(n, stack) {
                             l.route.insert(0, i);
                             ls.push(l);
                         }
                     }
                     _ => ls.push(Leaf {
                         route: vec![i],
-                        rank: flat.ranks[i],
+                        rank: e.arms[i].rank,
                     }),
                 }
             }
@@ -1933,7 +1867,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             route: vec![i],
             rank: u8::MAX,
         }));
-        Ok(out)
+        out
     }
 
     /// An enum's zero wire values, and each arm's slots, in its helpers'
@@ -2114,7 +2048,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
-            for i in g.order(&e)? {
+            for &i in &e.tests {
                 let a = &e.arms[i];
                 if a.fallback {
                     b.line("return true;");
@@ -2199,6 +2133,36 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
     }
 
+    /// The flattened enum behind a layout; `None` for `T?!` and a union,
+    /// whose arms have no `@js` entries of their own.
+    fn flat_of(&self, e: &EnumLayout) -> Result<Option<enums::Flat<'b>>> {
+        let r = match &e.origin {
+            Origin::Nested | Origin::Union { .. } => return Ok(None),
+            Origin::Err => enums::EnumRef {
+                loc: None,
+                lib: None,
+                decl: enums::builtin_err(),
+            },
+            Origin::Decl(loc) => {
+                let cx = Context {
+                    lib: e.lib,
+                    ..Context::default()
+                };
+                enums::resolve(&self.l.keys.symbols, &loc.absolute(), &cx)
+                    .ok_or_else(|| Error::Import(format!("can't resolve the enum `{}`", e.path)))?
+            }
+        };
+        let flat = enums::flatten(&self.l.keys.symbols, r).map_err(|es| {
+            Error::Import(
+                es.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("; "),
+            )
+        })?;
+        Ok(Some(flat))
+    }
+
     /// `f` of the context an arm's paths are written in: the enum's that
     /// declares it.
     fn in_arm<R>(
@@ -2211,7 +2175,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         let cx = flat
             .as_ref()
             .and_then(|f| f.arms.iter().find(|x| x.arm.name == a.name))
-            .map(|x| x.owner.context())
+            .map(|x| x.context())
             .unwrap_or_default();
         Ok(f(&self.l.keys.symbols, &cx))
     }
@@ -2274,7 +2238,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         mut arm: impl FnMut(&mut Self, &mut Body, &[usize]) -> Result<String>,
     ) -> Result<Body> {
         let mut b = Body::default();
-        let leaves = self.leaves(e, &mut Vec::new())?;
+        let leaves = Self::leaves(e, &mut Vec::new());
         let (lits, rest): (Vec<&Leaf>, Vec<&Leaf>) = leaves.iter().partition(|l| {
             let a = Self::leaf(e, &l.route).1;
             a.js.iter().any(|j| matches!(j, JsEntry::Literal(_)))
@@ -2361,7 +2325,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         let e = e.clone();
         self.helper(key, move |g, name| {
             let mut b = Body::default();
-            for i in g.order(&e)? {
+            for &i in &e.tests {
                 let a = &e.arms[i];
                 if a.fallback {
                     b.line(format!("return [{}, $message(e)];", a.index));
@@ -2744,12 +2708,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                 _ => return unsupported(format!("{}: a {:?} position", k.key, p.role)),
             }
         }
-        self.nullable = m
-            .params
-            .iter()
-            .filter(|p| matches!(p.ty, Type::Nullable(..)))
-            .map(|p| p.name.clone())
-            .collect();
+        self.nullable = nullable_params(m);
         let cx = k.cx.clone();
         let result = func.sig.results.first();
         let future = result.and_then(|r| match &r.repr.kind {
@@ -2765,24 +2724,22 @@ impl<'a, 'b> Glue<'a, 'b> {
         if fold {
             b.open("try {");
         }
-        for j in js {
-            if let JsEntry::Let(x, e) = j {
-                let v = self.expr(e, &args, &cx)?;
-                let t = b.fresh();
-                b.line(format!("const {t} = {v};"));
-                args.insert(x, t);
+        self.lets(b, js, &mut args, &cx)?;
+        let mut call = match (js.object(), js.args()) {
+            // An object constructor makes no JS call: it's what its fill is.
+            (Some(e), _) => self.expr(b, e, &args, &cx)?,
+            (None, template) => {
+                let argv = match template {
+                    Some(t) => self.template(b, t, &args, &cx)?,
+                    None => m
+                        .params
+                        .iter()
+                        .map(|p| args[p.name.as_str()].clone())
+                        .collect(),
+                };
+                self.call(b, k, recv.as_deref(), &argv)?
             }
-        }
-        let template = js.args();
-        let argv = match template {
-            Some(t) => self.template(b, t, &args, &cx)?,
-            None => m
-                .params
-                .iter()
-                .map(|p| args[p.name.as_str()].clone())
-                .collect(),
         };
-        let mut call = self.call(b, k, recv.as_deref(), &argv)?;
         let cancel = js.cancel();
         if let Some(e) = cancel {
             let Some(value) = &future else {
@@ -2796,7 +2753,7 @@ impl<'a, 'b> Glue<'a, 'b> {
             let t = b.fresh();
             b.line(format!("const {t} = {call};"));
             args.insert("$result", t.clone());
-            let c = self.expr(e, &args, &cx)?;
+            let c = self.expr(b, e, &args, &cx)?;
             let check = never_check(value).unwrap_or("null");
             let f = b.fresh();
             b.line(format!(
@@ -3045,13 +3002,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         };
         let list = argv.join(", ");
         Ok(match &m.kind {
-            MemberKind::New(_) => {
-                if js.iter().any(|j| matches!(j, JsEntry::Object)) {
-                    "{}".to_string()
-                } else {
-                    format!("new {base}({list})")
-                }
-            }
+            MemberKind::New(_) => format!("new {base}({list})"),
             MemberKind::Method(_) if index => match argv {
                 [i] => format!("{base}[{i}]"),
                 [i, v] => format!("({base}[{i}] = {v}, undefined)"),
@@ -3077,75 +3028,92 @@ impl<'a, 'b> Glue<'a, 'b> {
     pub(crate) fn template(
         &mut self,
         b: &mut Body,
-        t: &[Telem],
+        t: &[Expr],
         args: &HashMap<&str, String>,
         cx: &Context<'_>,
     ) -> Result<Vec<String>> {
-        let mut out = Vec::new();
-        for e in t {
-            out.push(match e {
-                Telem::Param(p) => args
-                    .get(p.as_str())
-                    .cloned()
-                    .ok_or_else(|| Error::Import(format!("`{p}` isn't a parameter")))?,
-                Telem::Lit(l) => lit(l),
-                Telem::Undefined => "undefined".into(),
-                Telem::Spread(p) => format!(
-                    "...{}",
-                    args.get(p.as_str())
-                        .ok_or_else(|| Error::Import(format!("`{p}` isn't a parameter")))?
-                ),
-                Telem::Fill { param, fields } => {
-                    let v = args
-                        .get(param.as_str())
-                        .ok_or_else(|| Error::Import(format!("`{param}` isn't a parameter")))?;
-                    // A copy, so the caller's object is as it was (§7).
-                    let o = b.fresh();
-                    b.line(format!("const {o} = {{ ...{v} }};"));
-                    // An undefined field is left off, as an absent optional
-                    // member is: dictionaries enumerate own keys.
-                    for (f, x) in fields {
-                        let lit = matches!(x, Expr::Lit(_));
-                        let x = self.expr(x, args, cx)?;
-                        if lit {
-                            b.line(format!("{} = {x};", prop(&o, f)));
-                        } else {
-                            let x = b.bind(x);
-                            b.line(format!("if ({x} !== undefined) {} = {x};", prop(&o, f)));
-                        }
-                    }
-                    o
-                }
-                Telem::Expr(x) => self.expr(x, args, cx)?,
-            });
-        }
-        Ok(out)
+        t.iter().map(|e| self.expr(b, e, args, cx)).collect()
     }
 
-    /// A `@js` expression: a path through bindings, parameters and IR
-    /// declarations, with `C.new(...)` constructing.
+    /// Binds each `let` of `js` in `args`, in order.
+    fn lets<'x>(
+        &mut self,
+        b: &mut Body,
+        js: &'x [JsEntry],
+        args: &mut HashMap<&'x str, String>,
+        cx: &Context<'_>,
+    ) -> Result<()> {
+        for j in js {
+            if let JsEntry::Let(x, e) = j {
+                let v = self.expr(b, e, args, cx)?;
+                let t = b.fresh();
+                b.line(format!("const {t} = {v};"));
+                args.insert(x, t);
+            }
+        }
+        Ok(())
+    }
+
+    /// A `@js` expression: a constant, a fill, or a path through
+    /// bindings, parameters and IR declarations, with `C.new(...)`
+    /// constructing.
     pub(crate) fn expr(
         &mut self,
+        b: &mut Body,
         e: &Expr,
         args: &HashMap<&str, String>,
         cx: &Context<'_>,
     ) -> Result<String> {
+        let arg = |p: &String| {
+            let v = args.get(p.as_str()).cloned();
+            v.ok_or_else(|| Error::Import(format!("`{p}` isn't a parameter")))
+        };
         let (path, call) = match e {
             Expr::Lit(l) => return Ok(lit(l)),
+            Expr::Undefined => return Ok("undefined".into()),
+            Expr::Spread(p) => return Ok(format!("...{}", arg(p)?)),
             // Without its `undefined` and `null` elements.
             Expr::Array(elems) => {
                 let elems = elems
                     .iter()
-                    .map(|x| self.expr(x, args, cx))
+                    .map(|x| self.expr(b, x, args, cx))
                     .collect::<Result<Vec<_>>>()?;
                 return Ok(format!("[{}].filter((v) => v != null)", elems.join(", ")));
+            }
+            Expr::Fill { over, fields } => {
+                // A copy, so the caller's object is as it was (§7).
+                let base = match over {
+                    Some(p) => format!("{{ ...{} }}", arg(p)?),
+                    None => "{}".into(),
+                };
+                if fields.is_empty() {
+                    return Ok(base);
+                }
+                let o = b.fresh();
+                b.line(format!("const {o} = {base};"));
+                // An undefined field is left off, as an absent optional
+                // member is: dictionaries enumerate own keys.
+                for (f, x) in fields {
+                    let v = self.expr(b, x, args, cx)?;
+                    match x {
+                        Expr::Undefined => {}
+                        Expr::Lit(_) | Expr::Array(_) | Expr::Fill { .. } => {
+                            b.line(format!("{} = {v};", prop(&o, f)))
+                        }
+                        _ => {
+                            let v = b.bind(v);
+                            b.line(format!("if ({v} !== undefined) {} = {v};", prop(&o, f)));
+                        }
+                    }
+                }
+                return Ok(o);
             }
             Expr::Ref { path, call } => (path, call),
         };
         let call_args = match call {
             Some(xs) => Some(
                 xs.iter()
-                    .map(|x| self.expr(x, args, cx))
+                    .map(|x| self.expr(b, x, args, cx))
                     .collect::<Result<Vec<_>>>()?,
             ),
             None => None,
@@ -3169,13 +3137,27 @@ impl<'a, 'b> Glue<'a, 'b> {
             let p = Path::new(path[..n].iter().cloned());
             if let Some((loc, TypeDecl::Class(class))) = self.l.keys.symbols.resolve_decl(&p, cx) {
                 let rest = &path[n..];
-                // `@js(object) new()` is a plain object, of no JS class.
-                let object = class.members.iter().any(|m| {
-                    matches!(m.kind, MemberKind::New(None))
-                        && m.meta.attrs.js.iter().any(|j| matches!(j, JsEntry::Object))
+                // An object constructor is what its fill is, of no JS
+                // class, with the call's arguments for its parameters.
+                let ctor = |m: &&Member| match &m.kind {
+                    MemberKind::New(None) => rest == ["new"],
+                    MemberKind::New(Some(n)) => rest == [format!("new:{n}")],
+                    _ => false,
+                };
+                let object = class.members.iter().filter(ctor).find_map(|m| {
+                    let a = call_args.as_ref().filter(|a| a.len() == m.params.len())?;
+                    Some((m, m.meta.attrs.js.object()?, a))
                 });
-                if object && call_args.is_some() && matches!(rest, [m] if m == "new") {
-                    return Ok("{}".into());
+                if let Some((m, fill, a)) = object {
+                    let a = a.iter().map(|x| b.bind(x.clone()));
+                    let mut params = m.params.iter().map(|p| p.name.as_str()).zip(a).collect();
+                    let ccx = self.l.keys.symbols.inside(&p, cx).unwrap_or_default();
+                    let ccx = ccx.with_class(class);
+                    let outer = std::mem::replace(&mut self.nullable, nullable_params(m));
+                    self.lets(b, &m.meta.attrs.js, &mut params, &ccx)?;
+                    let o = self.expr(b, fill, &params, &ccx);
+                    self.nullable = outer;
+                    return o;
                 }
                 let lib = self.l.keys.symbols.lib_of(&p, cx);
                 let c = self.decl_value_in(&loc, lib)?;
@@ -3224,6 +3206,13 @@ fn ret(w: &[String]) -> String {
         1 => format!("return {};", w[0]),
         _ => format!("return [{}];", w.join(", ")),
     }
+}
+
+/// The nullable parameters of `m`.
+fn nullable_params(m: &Member) -> HashSet<String> {
+    let nullable = |p: &&Param| matches!(p.ty, Type::Nullable(..));
+    let names = m.params.iter().filter(nullable);
+    names.map(|p| p.name.clone()).collect()
 }
 
 /// The settle-time rule of a `future<never>`, which only rejects (§3).

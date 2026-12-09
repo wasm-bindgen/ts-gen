@@ -1,4 +1,4 @@
-js_code	fixtures.export_class.flat.DurableObjectState_new	tw:js/global	DurableObjectState.new()
+js_code	fixtures.export_class.flat.DurableObjectState_new_str	tw:js/global	DurableObjectState.new(str)
 js_code	fixtures.export_class.flat.DurableObjectState_get_id	tw:js/global	DurableObjectState#get:id()
 js_code	fixtures.export_class.flat.DurableObject_fetch_Request	tw:js/global	DurableObject#fetch(Request)
 js_code	fixtures.export_class.flat.err_err	tw:err	err
@@ -15,8 +15,8 @@ js_code	fixtures.export_class.flat.future_resolve_Response_2	tw:future	resolve<R
 js_code	fixtures.export_class.flat.box_Counter	tw:box	Counter
 js_code	fixtures.export_class.flat.box_Registry	tw:box	Registry
 js_code	fixtures.export_class.flat.unbox_Registry	tw:unbox	Registry
-js_code	fixtures.export_class.flat.unbox_DurableObjectFetchKind	tw:unbox	DurableObjectFetchKind
-js_code	fixtures.export_class.flat.box_DurableObjectFetchKind	tw:box	DurableObjectFetchKind
+js_code	fixtures.export_class.flat.unbox_Response_future_Response	tw:unbox	Response|future<Response>
+js_code	fixtures.export_class.flat.box_Response_future_Response	tw:box	Response|future<Response>
 js_code	fixtures.export_class.flat.get_Response	tw:future	get<Response>
 js_code	fixtures.export_class.flat.error_err	tw:future	error<err>
 js_code	tsgen.runtime.futureState	tw:future	state

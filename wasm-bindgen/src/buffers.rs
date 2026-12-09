@@ -1,0 +1,501 @@
+//! `buffer`: an `ArrayBuffer` or a view of one in JS, and bytes in Rust
+//! (CONVENTIONS.md, "Buffers").
+//!
+//! An argument is one arm under mono, which takes either class or the
+//! bytes, and without it an arm per class and one for the bytes. A
+//! callable's own result is read as its bytes through a wrapper, beside
+//! a twin that keeps the handle.
+
+use proc_macro2::TokenStream;
+use quote::quote;
+use ts_gen_abi::ir::{Bound, Member, Param, Path, Scalar, Type, TypeParam, TypeRef};
+use ts_gen_abi::resolve::Context;
+
+use crate::calls::Position;
+use crate::names::{ident, At};
+use crate::overloads::{Arm, Given};
+use crate::types::{handle, Pos, Unbound};
+use crate::Gen;
+
+/// A result read as bytes: what stands in for the value in the import
+/// and in its `_js_buffer` twin, and the bytes of the import's `v`.
+#[derive(Clone)]
+pub(crate) struct Bytes {
+    pub import: TokenStream,
+    pub handle: TokenStream,
+    pub read: TokenStream,
+}
+
+fn global(name: &str) -> Type {
+    Type::Named(TypeRef {
+        path: Path::rooted([name]),
+        args: Vec::new(),
+    })
+}
+
+fn bytes() -> Type {
+    Type::Vec(Box::new(Type::Scalar(Scalar::U8)))
+}
+
+impl<'a> Gen<'a> {
+    pub(crate) fn is_buffer(&self, t: &Type, cx: &Context<'_>) -> bool {
+        let (core, ..) = self.symbols.empties(t, cx);
+        self.symbols.head(&core, cx) == Type::Buffer
+    }
+
+    /// Whether `t` is any view of an `ArrayBuffer`, which Rust takes as
+    /// an `Object` and names a typed array.
+    pub(crate) fn is_view(&self, t: &Type, cx: &Context<'_>) -> bool {
+        let Type::Named(r) = t else {
+            return false;
+        };
+        r.path.segments == ["ArrayBufferView"] && self.symbols.lib_of(&r.path, cx).is_some()
+    }
+
+    /// The Rust type of a parameter of the IR type `t`, of a setter or
+    /// of a helper that calls one, where `t` is an `ArrayBufferView`: any
+    /// typed array, by reference. Its type is a parameter of the
+    /// function, added to `declared` under the first of `T, U, V, …`
+    /// that names nothing in `cx` (CONVENTIONS.md, "ABV widening
+    /// synthetics").
+    pub(crate) fn typed_array_of(
+        &self,
+        t: &Type,
+        cx: &Context<'_>,
+        declared: &mut Vec<TypeParam>,
+    ) -> Option<TokenStream> {
+        let letter = |i: usize| {
+            let letter = b"TUVWXYZABCDEFGHIJKLMNOPQRS"[i % 26] as char;
+            match i / 26 {
+                0 => letter.to_string(),
+                n => format!("{letter}{}", n + 1),
+            }
+        };
+        let free = |name: &String| {
+            let named = self.symbols.resolve(&Path::new([name]), cx).is_some();
+            !named && declared.iter().all(|p| p.name != *name)
+        };
+        let name = (0..)
+            .map(letter)
+            .find(free)
+            .filter(|_| self.is_view(t, cx))?;
+        let id = ident(&name);
+        declared.push(TypeParam {
+            name,
+            bound: Some(Bound::Subtype(t.clone())),
+            default: None,
+        });
+        Some(quote! { &#id })
+    }
+
+    /// How a helper declares `params`, the typed arrays it passes on,
+    /// and under mono the reference ABI its import states of each.
+    pub(crate) fn typed_array_generics(&self, params: &[TypeParam]) -> (TokenStream, TokenStream) {
+        let ids: Vec<syn::Ident> = params.iter().map(|p| ident(&p.name)).collect();
+        match (ids.is_empty(), self.options.experimental_generic_mono) {
+            (true, _) => (quote! {}, quote! {}),
+            (_, false) => (quote! { <#(#ids: ::js_sys::TypedArray),*> }, quote! {}),
+            (_, true) => (
+                quote! { <#(#ids: ::js_sys::TypedArray),*> },
+                quote! { where #(#ids: ::wasm_bindgen::convert::RefIntoWasmAbi),* },
+            ),
+        }
+    }
+
+    /// The Rust type of a `buffer` at `pos`, where no arm or wrapper
+    /// stands for it: the two classes as an enum where one is read, and
+    /// under mono anything that is a buffer where one is given.
+    pub(crate) fn buffer(&self, at: &At<'_>, pos: Pos) -> Result<TokenStream, Unbound> {
+        let mono = self.options.experimental_generic_mono;
+        match pos {
+            Pos::Arg | Pos::Opt | Pos::ElemArg if mono => {
+                Ok(quote! { impl ::js_sys::BufferSourceLike })
+            }
+            Pos::Ret | Pos::RetJs => self.buffer_enum(at),
+            Pos::Elem if mono => self.buffer_enum(at),
+            // Inside a type the two classes are any value, as a union
+            // with no common type is.
+            _ => {
+                self.warn(
+                    "union `ArrayBuffer | ArrayBufferView` has no common supertype, \
+                     erased to JsValue",
+                );
+                Ok(handle(quote! { JsValue }, pos))
+            }
+        }
+    }
+
+    fn buffer_enum(&self, at: &At<'_>) -> Result<TokenStream, Unbound> {
+        let arms = [Type::Buffer];
+        let arms = self
+            .enum_arms(&arms, &arms, &At::default())?
+            .ok_or("buffer")?;
+        Ok(self.enum_path(self.declare_enum(arms), at))
+    }
+
+    /// The arms of an argument of the type `t`, a `buffer`: `None` for
+    /// any other type.
+    pub(crate) fn buffer_arms(
+        &self,
+        t: &Type,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Option<Result<Vec<Arm>, Unbound>> {
+        if !self.is_buffer(t, cx) {
+            return None;
+        }
+        let arm = |ty: Type, word: &str| -> Result<Arm, Unbound> {
+            let given = Given::Param(self.ty(&ty, cx, at, Pos::Arg)?);
+            let word = word.to_string();
+            Ok(Arm { ty, word, given })
+        };
+        if self.options.experimental_generic_mono {
+            return Some(arm(Type::Buffer, "Buffer").map(|a| vec![a]));
+        }
+        let arms = [
+            arm(global("ArrayBuffer"), "ArrayBuffer"),
+            arm(global("ArrayBufferView"), "TypedArray"),
+            arm(bytes(), "Slice"),
+        ];
+        Some(arms.into_iter().collect())
+    }
+
+    /// A view the IR states beside a `buffer` overload is that buffer's
+    /// bytes, so they stay the one slice. Under mono the buffer's arm
+    /// takes a shared view itself, and the view's overload is the same
+    /// binding; without it the buffer has no copy of its own, unless the
+    /// IR states the copy too. `positions` are those of `m`'s
+    /// parameters, among the overloads `set`.
+    pub(crate) fn fold_views(
+        &self,
+        m: &Member,
+        set: &[&Member],
+        positions: &mut [Position],
+        cx: &Context<'_>,
+    ) {
+        let mono = self.options.experimental_generic_mono;
+        let core = |t: &Type| self.symbols.empties(t, cx).0;
+        // The overload that differs from `m` in taking `is` at `j`.
+        let beside = |j: usize, is: &dyn Fn(&Type) -> bool| {
+            set.iter().copied().find(|b| {
+                let same = |(i, (b, own)): (usize, (&Param, &Param))| {
+                    b.name == own.name
+                        && match i == j {
+                            true => is(&core(&b.ty)),
+                            false => b.ty == own.ty,
+                        }
+                };
+                b.params.len() == m.params.len()
+                    && b.params.iter().zip(&m.params).enumerate().all(same)
+            })
+        };
+        let buffer = |t: &Type| *t == Type::Buffer;
+        let copy = |t: &Type| matches!(t, Type::Vec(_));
+        for (j, p) in m.params.iter().enumerate().take(positions.len()) {
+            let view = |t: &Type| matches!(t, Type::View { .. });
+            let shared = |t: &Type| matches!(t, Type::View { mutable: false, .. });
+            let viewed = match core(&p.ty) {
+                Type::Buffer => beside(j, &view).map(|v| core(&v.params[j].ty)),
+                t @ Type::View { .. } => beside(j, &buffer).map(|_| t),
+                _ => None,
+            };
+            let Some(viewed) = viewed else {
+                continue;
+            };
+            let arms = &mut positions[j].1;
+            if mono && shared(&viewed) {
+                let ty = Type::View {
+                    elem: Box::new(Type::Buffer),
+                    mutable: false,
+                };
+                *arms = vec![Arm {
+                    ty,
+                    word: "Buffer".to_string(),
+                    given: Given::Param(quote! { impl ::js_sys::BufferSourceLike }),
+                }];
+            } else if !mono && buffer(&core(&p.ty)) && beside(j, &copy).is_none() {
+                arms.retain(|a| a.ty != bytes());
+            }
+        }
+    }
+
+    /// How a callable's own result of the type `t` is read where it is a
+    /// `buffer`, with the bytes it reads as.
+    pub(crate) fn bytes(
+        &self,
+        t: &Type,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<Option<(TokenStream, Bytes)>, Unbound> {
+        let (core, undefined, null) = self.symbols.empties(t, cx);
+        if self.symbols.head(&core, cx) != Type::Buffer || undefined && null {
+            return Ok(None);
+        }
+        self.reads_bytes.set(true);
+        let handle = self.buffer_enum(at)?;
+        let read = quote! { __ts_gen_buffer_bytes(&v) };
+        Ok(Some(match undefined || null {
+            true => (
+                quote! { Option<Vec<u8>> },
+                Bytes {
+                    import: quote! { Option<JsValue> },
+                    handle: quote! { Option<#handle> },
+                    read: quote! { v.map(|v| #read) },
+                },
+            ),
+            false => (
+                quote! { Vec<u8> },
+                Bytes {
+                    import: quote! { JsValue },
+                    handle,
+                    read,
+                },
+            ),
+        }))
+    }
+
+    /// The bytes of a `buffer` handle, where a binding reads one: a view
+    /// contributes its own window of its `ArrayBuffer`, whatever its
+    /// element, and an `ArrayBuffer` all of it.
+    pub(crate) fn bytes_helper(&self) -> TokenStream {
+        if !self.reads_bytes.get() {
+            return quote! {};
+        }
+        quote! {
+            #[wasm_bindgen]
+            extern "C" {
+                #[wasm_bindgen(js_name = "Uint8Array")]
+                type __TsGenBytes;
+                #[wasm_bindgen(constructor, js_class = "Uint8Array")]
+                fn new(__ts_gen_buffer: &JsValue, __ts_gen_offset: f64, __ts_gen_length: f64) -> __TsGenBytes;
+                #[wasm_bindgen(method, getter, js_class = "Uint8Array")]
+                fn buffer(this: &__TsGenBytes) -> JsValue;
+                #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteOffset")]
+                fn byte_offset(this: &__TsGenBytes) -> f64;
+                #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteLength")]
+                fn byte_length(this: &__TsGenBytes) -> f64;
+                #[wasm_bindgen(js_namespace = ArrayBuffer, js_name = "isView")]
+                fn __ts_gen_is_view(__ts_gen_value: &JsValue) -> bool;
+            }
+            fn __ts_gen_buffer_bytes(__ts_gen_value: &JsValue) -> Vec<u8> {
+                let __ts_gen_view: &__TsGenBytes = ::wasm_bindgen::JsCast::unchecked_ref(__ts_gen_value);
+                let __ts_gen_bytes = match __ts_gen_is_view(__ts_gen_value) {
+                    true => __TsGenBytes::new(
+                        &__ts_gen_view.buffer(),
+                        __ts_gen_view.byte_offset(),
+                        __ts_gen_view.byte_length(),
+                    ),
+                    false => __TsGenBytes::new(__ts_gen_value, 0.0, __ts_gen_view.byte_length()),
+                };
+                ::wasm_bindgen::JsCast::unchecked_into::<::js_sys::Uint8Array>(__ts_gen_bytes).to_vec()
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{rust, GenerateOptions};
+
+    fn mono() -> GenerateOptions {
+        GenerateOptions::new().experimental_generic_mono(true)
+    }
+
+    #[track_caller]
+    fn has(out: &str, item: &str) {
+        let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(flat(out).contains(&flat(item)), "no `{item}` in:\n{out}");
+    }
+
+    #[test]
+    fn a_setter_of_a_view_takes_any_typed_array() {
+        let ir = "ir 1;\ninterface Frame { get data(): ArrayBufferView; set data(value: ArrayBufferView); }";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn set_data<T: ::js_sys::TypedArray>(this: &Frame, val: &T);",
+        );
+        let out = rust(ir, &mono());
+        has(&out, "pub fn set_data<T: ::js_sys::TypedArray>(this: &Frame, val: &T) where T: ::wasm_bindgen::convert::RefIntoWasmAbi;");
+    }
+
+    #[test]
+    fn a_typed_array_is_the_first_letter_that_names_nothing() {
+        let ir = "ir 1;\ninterface U {}\ninterface Frame<T> { get data(): ArrayBufferView; set data(value: ArrayBufferView); }";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "V: ::js_sys::TypedArray>( this: &Frame<T>, val: &V, );",
+        );
+    }
+
+    #[test]
+    fn a_dictionary_passes_a_typed_array_on_to_its_setter() {
+        let ir = "ir 1;\ninterface Frame { @js(object = { data = data }) new(data: ArrayBufferView); get data(): ArrayBufferView; set data(value: ArrayBufferView); get more(): ArrayBufferView?; set more(value: ArrayBufferView); }";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn new<T: ::js_sys::TypedArray>(data: &T) -> Frame {",
+        );
+        has(
+            &out,
+            "pub fn builder<T: ::js_sys::TypedArray>(data: &T) -> FrameBuilder {",
+        );
+        has(
+            &out,
+            "pub fn more<T: ::js_sys::TypedArray>(self, val: &T) -> Self { self.inner.set_more(val); self }",
+        );
+        let out = rust(ir, &mono());
+        has(&out, "pub fn builder<T: ::js_sys::TypedArray>(data: &T) -> FrameBuilder where T: ::wasm_bindgen::convert::RefIntoWasmAbi, {");
+    }
+
+    #[test]
+    fn a_buffer_argument_is_each_class_and_the_bytes() {
+        let out = rust(
+            "ir 1;\nput(key: str, value: union str | buffer);",
+            &GenerateOptions::new(),
+        );
+        has(&out, "pub fn put(key: &str, value: &str);");
+        has(
+            &out,
+            "pub fn put_with_array_buffer(key: &str, value: &ArrayBuffer);",
+        );
+        has(
+            &out,
+            "pub fn put_with_typed_array(key: &str, value: &Object);",
+        );
+        has(
+            &out,
+            "pub fn put_with_slice(key: &str, #[wasm_bindgen(slice = \"copy\")] value: &[u8]);",
+        );
+    }
+
+    #[test]
+    fn a_buffer_argument_is_one_under_mono() {
+        let ir = "ir 1;\nput(key: str, value: union str | buffer);\njoin(parts: arr<buffer>);";
+        let out = rust(ir, &mono());
+        has(&out, "pub fn put_with_buffer( key: impl ::wasm_bindgen::JsStringLike, #[wasm_bindgen(slice = \"copy\")] value: impl ::js_sys::BufferSourceLike, );");
+        has(
+            &out,
+            "pub fn join(parts: &[impl ::js_sys::BufferSourceLike]);",
+        );
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "pub fn join(parts: &[JsValue]);");
+    }
+
+    #[test]
+    fn an_optional_buffer_takes_the_option_on_its_first_arm() {
+        let ir = "ir 1;\ndecode();\ndecode(input: buffer);\ndecode(input: buffer?, label: str);";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn decode_with_array_buffer_and_label(input: Option<&ArrayBuffer>, label: &str);",
+        );
+        has(
+            &out,
+            "pub fn decode_with_typed_array_and_label(input: &Object, label: &str);",
+        );
+        let out = rust(ir, &mono());
+        has(&out, "input: Option<impl ::js_sys::BufferSourceLike>,");
+    }
+
+    #[test]
+    fn a_view_beside_its_buffer_is_the_buffers_bytes() {
+        let ir = "ir 1;\npeek(data: buffer);\npeek(data: *u8[]);\nfill(data: buffer);\nfill(data: *mut u8[]);";
+        let out = rust(ir, &GenerateOptions::new());
+        has(&out, "pub fn peek(data: &ArrayBuffer);");
+        has(
+            &out,
+            "pub fn peek_with_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8]);",
+        );
+        assert!(!out.contains("\"copy\""), "{out}");
+        // `impl BufferSourceLike` takes the shared view itself, and not
+        // one the callee writes.
+        let out = rust(ir, &mono());
+        has(
+            &out,
+            "pub fn peek(#[wasm_bindgen(slice = \"view\")] data: impl ::js_sys::BufferSourceLike);",
+        );
+        assert!(!out.contains("peek_with"), "{out}");
+        has(
+            &out,
+            "pub fn fill(#[wasm_bindgen(slice = \"copy\")] data: impl ::js_sys::BufferSourceLike);",
+        );
+        has(
+            &out,
+            "pub fn fill_with_slice(#[wasm_bindgen(slice = \"view\")] data: &mut [u8]);",
+        );
+    }
+
+    #[test]
+    fn a_view_beside_the_buffers_copy_is_named_by_its_parameter() {
+        let ir = "ir 1;\npeek(data: buffer);\npeek(data: *u8[]);\npeek(data: u8[]);";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn peek_with_slice(#[wasm_bindgen(slice = \"copy\")] data: &[u8]);",
+        );
+        has(
+            &out,
+            "pub fn peek_with_data_slice(#[wasm_bindgen(slice = \"view\")] data: &[u8]);",
+        );
+    }
+
+    #[test]
+    fn a_buffer_result_is_read_as_its_bytes_beside_the_handle() {
+        let ir = "ir 1;\nclass Kv { read(key: str): buffer? throws; get all(): buffer; }";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub enum Buffer { ArrayBuffer(ArrayBuffer), Uint8Array(Uint8Array), }",
+        );
+        has(&out, "#[wasm_bindgen(method, js_name = \"read\")] pub fn read_js_buffer(this: &Kv, key: &str) -> Option<Buffer>;");
+        has(&out, "#[wasm_bindgen(method, js_name = \"read\")] fn __read(this: &Kv, key: &str) -> Option<JsValue>;");
+        has(&out, "pub fn read(&self, key: &str) -> Option<Vec<u8>> { let v = self.__read(key); v.map(|v| __ts_gen_buffer_bytes(&v)) }");
+        has(
+            &out,
+            "pub fn try_read(&self, key: &str) -> Result<Option<Vec<u8>>, JsValue> {",
+        );
+        has(&out, ".map(|v| v.map(|v| __ts_gen_buffer_bytes(&v)))");
+        has(
+            &out,
+            "#[wasm_bindgen(method, getter, js_name = \"all\")] fn __all(this: &Kv) -> JsValue;",
+        );
+        has(
+            &out,
+            "pub fn all(&self) -> Vec<u8> { let v = self.__all(); __ts_gen_buffer_bytes(&v) }",
+        );
+        has(
+            &out,
+            "fn __ts_gen_buffer_bytes(__ts_gen_value: &JsValue) -> Vec<u8> {",
+        );
+    }
+
+    #[test]
+    fn a_static_setter_widens_its_typed_array_as_an_instance_one_does() {
+        let out = rust(
+            "ir 1;\nclass Frame { static set data(value: ArrayBufferView); }",
+            &GenerateOptions::new(),
+        );
+        assert!(
+            out.contains("pub fn set_data<T: ::js_sys::TypedArray>(val: &T);"),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_buffer_read_as_any_value_inside_a_type_is_warned_of_once() {
+        let erased =
+            "union `ArrayBuffer | ArrayBufferView` has no common supertype, erased to JsValue";
+        let said = crate::warnings(
+            "ir 1;\na(): arr<buffer>;\nb(p: future<buffer>);",
+            &GenerateOptions::new(),
+        );
+        assert_eq!(said, erased);
+        // Bytes, and the enum of its classes, lose nothing.
+        let said = crate::warnings("ir 1;\na(p: buffer): buffer;", &GenerateOptions::new());
+        assert_eq!(said, "");
+        let said = crate::warnings("ir 1;\na(): arr<buffer>;", &mono());
+        assert_eq!(said, "");
+    }
+}

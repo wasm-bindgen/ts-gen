@@ -1,0 +1,75 @@
+// ts-gen-wasm-bindgen --lib-name enum-positions --export enum-positions
+ir 1;
+with std;
+
+module "enum-positions" {
+  type Mode = "fast" | "slow";
+
+  enum Level: i32 {
+    Low = 1;
+    High = 2;
+  }
+
+  namespace Codes {
+    type Region = "eu" | "us";
+  }
+
+  class Holder<T> {
+    new(value: T) throws;
+    get(): T throws;
+    set(value: T) throws;
+  }
+
+  interface Details<T> {
+    @js(object = { value = value })
+    new(value: T);
+    get value(): T;
+    set value(value: T);
+    get fallback(): T?;
+    set fallback(value: T);
+  }
+
+  class Probe {
+    get level(): Level;
+    set level(value: Level);
+    region(r: Codes.Region) throws;
+    regionOf(): Codes.Region throws;
+    alias(m: Mode) throws;
+    levels(ls: arr<Level>): arr<Level> throws;
+    modes(ms: arr<Mode>): arr<Mode> throws;
+    modeArray(ms: ArrayLike<Mode>): ArrayLike<Mode> throws;
+    @js(args = (...ms))
+    rest(ms: arr<Mode>) throws;
+    onMode(cb: fn(Mode) -> Level) throws;
+    nextMode(): future<Mode>;
+    maybeMode(): future<Mode!>;
+    modeMap(): Map<Str, Mode> throws;
+    modeRecord(): Record<Mode> throws;
+    pair(): (Mode, Level) throws;
+    modeOrNumber(): Mode | f64 throws;
+    modeOrString(): Mode | str throws;
+    modeOrRegion(): Mode | Codes.Region throws;
+    levelOrString(): Level | str throws;
+    holder(h: Holder<Mode>): Holder<Level> throws;
+    details(d: Details<Mode>): Details<Level> throws;
+    maybeHolder(): Holder<Mode!> throws;
+    nextLevel(): future<Level?>;
+    nextDetails(): future<Details<Mode>>;
+    modeOrNumberArg(x: Mode): Mode | f64 throws;
+    modeOrNumberArg(x: f64): Mode | f64 throws;
+    modeOrNumberOrString(x: Mode) throws;
+    modeOrNumberOrString(x: f64) throws;
+    modeOrNumberOrString(x: str) throws;
+  }
+
+  type ModeAlias = Mode;
+
+  export { Holder, Probe, Mode, ModeAlias, Level, Codes, Details };
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}

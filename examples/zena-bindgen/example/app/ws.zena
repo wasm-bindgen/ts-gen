@@ -1,8 +1,8 @@
 // WebSockets: a pair inside the worker, and a Durable Object that holds one.
 import { Completer, Future } from 'zena:async';
 import {
-  CfPropertiesBox, DurableObjectState, Env, Event, Headers,
-  HeadersInitHeaders, MessageEvent, RequestInfoStr, RequestInit, Response, ResponseInit, WebSocket, WebSocketPair
+  IncomingRequestCfPropertiesOrRequestInitCfPropertiesBox, DurableObjectState, Env, Event, Headers,
+  HeadersInitHeaders, MessageEvent, RequestOrStrStr, RequestInit, Response, ResponseInit, WebSocket, WebSocketPair
 } from '../bindings.zena';
 import { ArrayBuffer } from '../std.zena';
 import { ObjectReq, ok } from './reply.zena';
@@ -37,9 +37,9 @@ export async function ws(env: Env): Future<Response> {
   // An upgrade request to the Room object, which keeps the server end.
   let headers = new Headers();
   headers.set("upgrade", "websocket");
-  let init = new RequestInit<CfPropertiesBox>();
+  let init = new RequestInit<IncomingRequestCfPropertiesOrRequestInitCfPropertiesBox>();
   init.setHeaders(new HeadersInitHeaders(headers));
-  let upgrade = await env.ROOM.getByName("lobby").fetch(new RequestInfoStr("http://room/join"), init);
+  let upgrade = await env.ROOM.getByName("lobby").fetch(new RequestOrStrStr("http://room/join"), init);
   let socket = upgrade.webSocket;
   if (socket == null) {
     return ok("the room did not upgrade\n");

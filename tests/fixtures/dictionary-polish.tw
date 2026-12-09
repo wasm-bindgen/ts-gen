@@ -1,0 +1,259 @@
+// ts-gen-wasm-bindgen --lib-name dictionary-polish --export .Polish
+// parse (x1) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
+// parse (x1) warning: `Rounding<"hour"> | keyof T` could not be evaluated, approximating as `Rounding<"hour"> | keyof`
+// parse (x1) warning: `Defaulted<"a"> | keyof T` could not be evaluated, approximating as `Defaulted<"a"> | keyof`
+// `Outcome.Done`: the literal type `true` widens to `bool`
+// `Approximate.Options`: `keyof` has no IR type and reads as `Any`
+// `type PartialShapeLike`: `mapped type` has no IR type, so the alias is not lowered
+// `type PartialOmitLike`: `mapped type` has no IR type, so the alias is not lowered
+ir 1;
+
+namespace Polish {
+  interface BoxLikeObject {
+    @js(object = { id = id, height = height })
+    new(id: str, height: f64);
+    get id(): str;
+    set id(value: str);
+    get width(): f64?;
+    set width(value: f64);
+    get height(): f64;
+    set height(value: f64);
+  }
+
+  interface TimeLikeObject {
+    @js(object)
+    new();
+    get hour(): f64?;
+    set hour(value: f64);
+    get minute(): f64?;
+    set minute(value: f64);
+  }
+
+  type TimeUnit = "hour" | "minute";
+
+  type PluralizeUnit = "day" | "hour" | "minute" | "days" | "hours" | "minutes";
+
+  interface Options {
+    @js(object)
+    new();
+    get box(): PartialBoxLikeObject?;
+    set box(value: PartialBoxLikeObject);
+    get time(): TimeLikeObject?;
+    set time(value: TimeLikeObject);
+    get omitted(): PartialOmitLikeBoxLikeObject?;
+    set omitted(value: PartialOmitLikeBoxLikeObject);
+    get unit(): ("hour" | "minute" | "hours" | "minutes")?;
+    set unit(value: "hour" | "minute" | "hours" | "minutes");
+  }
+
+  interface Holder<T> {
+    @js(object)
+    new();
+    get value(): T?;
+    set value(value: T);
+  }
+
+  @js(instance = [done = true])
+  interface Outcome<T> {
+    @js(object = { done = true, value = value })
+    new(value: T?);
+    get done(): bool;
+    @js(name = "done", args = (true))
+    set doneTrue();
+    get value(): T?;
+    set value(value: T);
+  }
+
+  @js(instance = [direction = "next"] | [direction = "previous"])
+  interface Transition {
+    @js(object = { direction = direction })
+    new(direction: "next" | "previous");
+    get direction(): "next" | "previous";
+    set direction(value: "next" | "previous");
+  }
+
+  interface Rounding<U in (TimeUnit | "day", Minute, TimeUnit, Hour, "day" | "hour")> {
+    type PluralizeU = match U { TimeUnit | "day" => "day" | "hour" | "minute" | "days" | "hours" | "minutes", Minute => "minute" | "minutes", TimeUnit => "hour" | "minute" | "hours" | "minutes", Hour => "hour" | "hours", "day" | "hour" => "day" | "hour" | "days" | "hours" };
+    type LargestUnit = match U { TimeUnit | "day" => "auto" | "day" | "hour" | "minute" | "days" | "hours" | "minutes", Minute => "auto" | "minute" | "minutes", TimeUnit => "auto" | "hour" | "minute" | "hours" | "minutes", Hour => "auto" | "hour" | "hours", "day" | "hour" => "auto" | "day" | "hour" | "days" | "hours" };
+    @js(object)
+    new();
+    get smallestUnit(): PluralizeU?;
+    set smallestUnit(value: PluralizeU);
+    get largestUnit(): LargestUnit?;
+    set largestUnit(value: LargestUnit);
+    get increment(): f64?;
+    set increment(value: f64);
+  }
+
+  interface Stepped<S in ("hour" | "minute", Minute, Hour)> extends Rounding<S> {
+    @js(object)
+    new();
+    get step(): S?;
+    set step(value: S);
+  }
+
+  interface MinuteStepping extends Stepped<Minute> {
+    @js(object)
+    new();
+  }
+
+  interface Bounded<U in (TimeUnit | "day", "day" | "hour")> extends Rounding<U> {
+    type MaximumUnit = match U { TimeUnit | "day" => "none" | "day" | "hour" | "minute" | "days" | "hours" | "minutes", "day" | "hour" => "none" | "day" | "hour" | "days" | "hours" };
+    @js(object)
+    new();
+    get maximumUnit(): MaximumUnit?;
+    set maximumUnit(value: MaximumUnit);
+  }
+
+  interface PickedRounding<U in (TimeUnit | "day", TimeUnit)> {
+    type PluralizeU = match U { TimeUnit | "day" => "day" | "hour" | "minute" | "days" | "hours" | "minutes", TimeUnit => "hour" | "minute" | "hours" | "minutes" };
+    @js(object)
+    new();
+    get smallestUnit(): PluralizeU?;
+    set smallestUnit(value: PluralizeU);
+    get increment(): f64?;
+    set increment(value: f64);
+  }
+
+  interface TimePicking extends PickedRounding<TimeUnit> {
+    @js(object)
+    new();
+  }
+
+  interface Spanning<U in ("hour" | "week", Hour)> {
+    type LargestUnit = match U { "hour" | "week" => "auto" | "hour" | "week", Hour => "auto" | "hour" };
+    @js(object)
+    new();
+    get largestUnit(): LargestUnit?;
+    set largestUnit(value: LargestUnit);
+  }
+
+  interface HourSpanning extends Spanning<Hour> {
+    @js(object)
+    new();
+  }
+
+  namespace Spans {
+    type Unit_ = "hour" | "hours";
+
+    interface Span<U in (Unit_ | "day", Unit_, Steps.Unit_)> {
+      type LargestUnit = match U { Unit_ | "day" => "auto" | "hour" | "hours" | "day", Unit_ => "auto" | "hour" | "hours", Steps.Unit_ => "auto" | "hours" | "day" };
+      @js(object)
+      new();
+      get largestUnit(): LargestUnit?;
+      set largestUnit(value: LargestUnit);
+    }
+
+    interface HourSpan extends Span<Unit_> {
+      @js(object)
+      new();
+    }
+
+    interface Mid<U in (Unit_ | "day", Steps.Unit_)> extends Span<U> {
+      @js(object)
+      new();
+    }
+
+    interface Spanned<U in (Unit_) = Unit_> {
+      type LargestUnit = match U { Unit_ => "auto" | "hour" | "hours" };
+      @js(object)
+      new();
+      get largestUnit(): LargestUnit?;
+      set largestUnit(value: LargestUnit);
+    }
+  }
+
+  namespace Steps {
+    type Unit_ = "day" | "hours";
+
+    interface DaySpan extends Spans.Span<Unit_> {
+      @js(object)
+      new();
+    }
+
+    interface DaySpan2 extends Spans.Mid<Unit_> {
+      @js(object)
+      new();
+    }
+
+    interface AnySpan extends Spans.Spanned<Spans.Unit_> {
+      @js(object)
+      new();
+    }
+  }
+
+  interface Clock<U in (TimeUnit, Hour)> {
+    type PluralizeU = match U { TimeUnit => "hour" | "minute" | "hours" | "minutes", Hour => "hour" | "hours" };
+    now(): PluralizeU throws;
+  }
+
+  interface Rounder {
+    round(options: Rounding<TimeUnit | "day">) throws;
+    roundTime(options: Rounding<TimeUnit>) throws;
+    roundAgain(options: Rounding<"hour" | "minute">) throws;
+    step(options: Stepped<Hour>) throws;
+    bound(options: Bounded<"day" | "hour">) throws;
+    clock(): Clock<Hour> throws;
+    snap(to: "hour" | "minute" | "hours" | "minutes") throws;
+    snap(to: Rounding<TimeUnit>) throws;
+    nudge(options: Rounding<TimeUnit>) throws;
+    nudge(options: Rounding<Hour>) throws;
+  }
+
+  class Gauge {
+    new() throws;
+    level(): str throws;
+  }
+
+  interface Defaulted<S in ("a" | "b", A), T = Approximate> {
+    @js(object)
+    new();
+    get side(): S?;
+    set side(value: S);
+    get extra(): T?;
+    set extra(value: T);
+  }
+
+  interface Approximate {
+    fuzzy<T>(options: Rounding<Hour>) throws;
+    fuzzy<T>(options: Any) throws;
+    defaulted<T>(options: Defaulted<A, Approximate>) throws;
+    defaulted<T>(options: Any) throws;
+    @js(new = Polish.Maker)
+    new(options: Rounding<Hour>) throws;
+  }
+
+  interface PartialBoxLikeObject {
+    @js(object)
+    new();
+    get width(): f64?;
+    set width(value: f64);
+    get height(): f64?;
+    set height(value: f64);
+  }
+
+  interface PartialOmitLikeBoxLikeObject {
+    @js(object)
+    new();
+    get width(): f64?;
+    set width(value: f64);
+    get height(): f64?;
+    set height(value: f64);
+  }
+
+  enum Minute {
+    @js("minute") Minute;
+  }
+
+  enum Hour {
+    @js("hour") Hour;
+  }
+
+  enum A {
+    @js("a") A;
+  }
+
+  type HourStepping = Stepped<Hour>;
+
+  type Maker = Approximate;
+}

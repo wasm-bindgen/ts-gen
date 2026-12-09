@@ -197,8 +197,8 @@ fun ResponseInit(): ResponseInit {
     return r0!!.unsafeCast<ResponseInit>()
 }
 
-fun <R : JsAny?> ReadableStream(): ReadableStream<R> {
-    val r0 = fixtures.annotate.flat.ReadableStream_new()
+fun <R : JsAny?> ReadableStream(locked: Boolean): ReadableStream<R> {
+    val r0 = fixtures.annotate.flat.ReadableStream_new_bool((if (locked) 1 else 0))
     return r0!!.unsafeCast<ReadableStream<R>>()
 }
 
@@ -238,13 +238,13 @@ fun size(keys: List<String>, n: UInt): UInt {
     return r0.toUInt()
 }
 
-fun Incoming(): Incoming {
-    val r0 = fixtures.annotate.flat.Incoming_new()
+fun Incoming(colo: String): Incoming {
+    val r0 = fixtures.annotate.flat.Incoming_new_str(colo.toJsString())
     return r0!!.unsafeCast<Incoming>()
 }
 
-fun Outgoing(): Outgoing {
-    val r0 = fixtures.annotate.flat.Outgoing_new()
+fun Outgoing(cacheTtl: Double): Outgoing {
+    val r0 = fixtures.annotate.flat.Outgoing_new_f64(cacheTtl)
     return r0!!.unsafeCast<Outgoing>()
 }
 
@@ -253,14 +253,14 @@ fun <Meta : JsAny?, Cf : JsAny?> Request(): Request<Meta, Cf> {
     return r0!!.unsafeCast<Request<Meta, Cf>>()
 }
 
-fun fetch(input: RequestInfo): tsgen.runtime.Future<Request<JsAny?, Incoming>> {
-    val w0 = encodeRequestInfo(input)
-    val r1 = fixtures.annotate.flat.fetch_RequestInfo(w0.arm, w0.s0)
+fun fetch(input: RequestOrStr): tsgen.runtime.Future<Request<JsAny?, Incoming>> {
+    val w0 = encodeRequestOrStr(input)
+    val r1 = fixtures.annotate.flat.fetch_Request_Any_Incoming_str(w0.arm, w0.s0)
     return tsgen.runtime.Future<Request<JsAny?, Incoming>>(r1!!, { f -> val r2 = try { fixtures.annotate.flat.get_Request_Any_Incoming(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s3 = fixtures.annotate.flat.ret_externref(); if (r2 == 0) null else tsgen.runtime.Fulfilled(s3!!.unsafeCast<Request<JsAny?, Incoming>>()) }, { f -> futureErrorErr(f) })
 }
 
-fun fetch(input: Request<*, out Incoming>): tsgen.runtime.Future<Request<JsAny?, Incoming>> = fetch(RequestInfo.Request(input))
-fun fetch(input: String): tsgen.runtime.Future<Request<JsAny?, Incoming>> = fetch(RequestInfo.Str(input))
+fun fetch(input: Request<*, out Incoming>): tsgen.runtime.Future<Request<JsAny?, Incoming>> = fetch(RequestOrStr.Request(input))
+fun fetch(input: String): tsgen.runtime.Future<Request<JsAny?, Incoming>> = fetch(RequestOrStr.Str(input))
 
 /** `TypeErr` as its box: its arm's JS value. */
 fun TypeErr.toJs(): JsAny {
@@ -275,17 +275,30 @@ fun JsAny.toTypeErr(): TypeErr {
     return decodeTypeErr(r1, s2)!!
 }
 
-/** `RequestInfo` as its box: its arm's JS value. */
-fun RequestInfo.toJs(): JsAny {
-    val w0 = encodeRequestInfo(this)
-    return fixtures.annotate.flat.box_RequestInfo(w0.arm, w0.s0)!!
+/** `CfProperties` as its box: its arm's JS value. */
+fun CfProperties.toJs(): JsAny {
+    val w0 = encodeCfProperties(this)
+    return fixtures.annotate.flat.box_CfProperties(w0.arm, w0.s0)!!
 }
 
-/** The `RequestInfo` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toRequestInfo(): RequestInfo {
-    val r1 = fixtures.annotate.flat.unbox_RequestInfo(this)
+/** The `CfProperties` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toCfProperties(): CfProperties {
+    val r1 = fixtures.annotate.flat.unbox_CfProperties(this)
     val s2 = fixtures.annotate.flat.ret_externref()
-    return decodeRequestInfo(r1, s2)!!
+    return decodeCfProperties(r1, s2)!!
+}
+
+/** `RequestOrStr` as its box: its arm's JS value. */
+fun RequestOrStr.toJs(): JsAny {
+    val w0 = encodeRequestOrStr(this)
+    return fixtures.annotate.flat.box_Request_Any_Incoming_str(w0.arm, w0.s0)!!
+}
+
+/** The `RequestOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toRequestOrStr(): RequestOrStr {
+    val r1 = fixtures.annotate.flat.unbox_Request_Any_Incoming_str(this)
+    val s2 = fixtures.annotate.flat.ret_externref()
+    return decodeRequestOrStr(r1, s2)!!
 }
 
 sealed interface TypeErr {
@@ -308,24 +321,24 @@ fun decodeTypeErr(arm: Int, s0: JsAny?): TypeErr? = when (arm) {
     else -> throw IllegalStateException("TypeErr: arm $arm")
 }
 
-sealed interface RequestInfo {
-    data class Request(val value: fixtures.annotate.Request<*, out fixtures.annotate.Incoming>) : RequestInfo
-    data class Str(val value: String) : RequestInfo
+sealed interface CfProperties {
+    data class Incoming(val value: fixtures.annotate.Incoming) : CfProperties
+    data class Outgoing(val value: fixtures.annotate.Outgoing) : CfProperties
 }
 
-class RequestInfoWire(val arm: Int, val s0: JsAny?)
+class CfPropertiesWire(val arm: Int, val s0: JsAny?)
 
-fun encodeRequestInfo(v: RequestInfo?): RequestInfoWire = when (v) {
-    null -> RequestInfoWire(0, null)
-    is RequestInfo.Request -> RequestInfoWire(1, v.value)
-    is RequestInfo.Str -> RequestInfoWire(2, v.value.toJsString())
+fun encodeCfProperties(v: CfProperties?): CfPropertiesWire = when (v) {
+    null -> CfPropertiesWire(0, null)
+    is CfProperties.Incoming -> CfPropertiesWire(1, v.value)
+    is CfProperties.Outgoing -> CfPropertiesWire(2, v.value)
 }
 
-fun decodeRequestInfo(arm: Int, s0: JsAny?): RequestInfo? = when (arm) {
+fun decodeCfProperties(arm: Int, s0: JsAny?): CfProperties? = when (arm) {
     0 -> null
-    1 -> RequestInfo.Request(s0!!.unsafeCast<Request<JsAny?, Incoming>>())
-    2 -> RequestInfo.Str(s0!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("RequestInfo: arm $arm")
+    1 -> CfProperties.Incoming(s0!!.unsafeCast<Incoming>())
+    2 -> CfProperties.Outgoing(s0!!.unsafeCast<Outgoing>())
+    else -> throw IllegalStateException("CfProperties: arm $arm")
 }
 
 sealed interface Err {
@@ -346,6 +359,26 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
+}
+
+sealed interface RequestOrStr {
+    data class Request(val value: fixtures.annotate.Request<*, out fixtures.annotate.Incoming>) : RequestOrStr
+    data class Str(val value: String) : RequestOrStr
+}
+
+class RequestOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeRequestOrStr(v: RequestOrStr?): RequestOrStrWire = when (v) {
+    null -> RequestOrStrWire(0, null)
+    is RequestOrStr.Request -> RequestOrStrWire(1, v.value)
+    is RequestOrStr.Str -> RequestOrStrWire(2, v.value.toJsString())
+}
+
+fun decodeRequestOrStr(arm: Int, s0: JsAny?): RequestOrStr? = when (arm) {
+    0 -> null
+    1 -> RequestOrStr.Request(s0!!.unsafeCast<Request<JsAny?, Incoming>>())
+    2 -> RequestOrStr.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("RequestOrStr: arm $arm")
 }
 
 /** `TypeErr`, thrown across the boundary. */

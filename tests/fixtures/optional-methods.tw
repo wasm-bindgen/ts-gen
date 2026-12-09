@@ -1,0 +1,27 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface Chunk {
+  @js(object = { text = text })
+  new(text: str);
+  get text(): str;
+}
+
+interface Handlers {
+  @js(object)
+  new();
+  /// Called per chunk.
+  get chunk(): (fn(Chunk) -> future<unit>?)?;
+  set chunk(value: fn(Chunk) -> future<unit>?);
+  get end(): fn()?;
+  set end(value: fn());
+  get label(): str?;
+  set label(value: str);
+}
+
+interface Rewriter {
+  on(selector: str, handlers: Handlers): Rewriter throws;
+  flush() throws;
+}
+
+rewriter(): Rewriter throws;

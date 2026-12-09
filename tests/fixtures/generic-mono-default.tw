@@ -1,0 +1,16 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface DefaultDetails<T> {
+  @js(object = { value = value })
+  new(value: T);
+  get value(): T;
+  set value(value: T);
+}
+
+class DefaultFlags {
+  getStringDetails(defaultValue: str): future<DefaultDetails<Str>>;
+  getBooleanDetails(defaultValue: bool): future<DefaultDetails<Bool>>;
+  getNumberDetails(defaultValue: f64): future<DefaultDetails<F64>>;
+  getStringArray(): future<arr<str>>;
+}

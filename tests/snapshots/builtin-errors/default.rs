@@ -173,7 +173,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FormatSettings;
     #[wasm_bindgen(method, getter)]
-    pub fn locales(this: &FormatSettings) -> Option<JsValue>;
+    pub fn locales(this: &FormatSettings) -> Option<StrOrStrArray>;
     #[wasm_bindgen(method, setter)]
     pub fn set_locales(this: &FormatSettings, val: &str);
     #[wasm_bindgen(method, setter, js_name = "locales")]
@@ -231,4 +231,10 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "settings")]
     pub fn try_settings(value: &FormatSettings) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrStrArray {
+    String(String),
+    VecOfString(Vec<String>),
 }

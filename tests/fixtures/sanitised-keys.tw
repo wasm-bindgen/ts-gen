@@ -1,0 +1,176 @@
+// ts-gen-wasm-bindgen --lib-name sanitised-keys --export sanitised-keys
+ir 1;
+
+module "sanitised-keys" {
+  class Pair {
+    new() throws;
+    get "0"(): Socket;
+    set "0"(value: Socket);
+    get "1"(): Socket;
+    set "1"(value: Socket);
+    static get "2"(): Socket;
+    static set "2"(value: Socket);
+    get $public(): str;
+    set $public(value: str);
+    static get "@cf/model"(): str;
+    static set "@cf/model"(value: str);
+    $emit(event: str) throws;
+    "@cf/run"() throws;
+    static $create(): Pair throws;
+  }
+
+  class Socket {
+    accept() throws;
+  }
+
+  class $Store {
+    new() throws;
+    static create(): $Store throws;
+    static get count(): f64;
+    static set count(value: f64);
+  }
+
+  $(selector: str): Pair throws;
+  get $version(): str;
+  $$(selector: str): arr<Pair> throws;
+  get __(): f64;
+  each(_: f64, $: str) throws;
+
+  type Op = "+" | "-" | "" | "<=";
+
+  compare(op: Op) throws;
+
+  class $_ {
+    new() throws;
+    get _(): str;
+    set _(value: str);
+  }
+
+  enum Sigil: i32 {
+    $ = 1;
+    _ = 2;
+  }
+
+  class Collide {
+    new() throws;
+    get data(): str;
+    set data(value: str);
+    get $data(): str;
+    set $data(value: str);
+  }
+
+  interface CollideInit {
+    @js(object = { fooBar = fooBar, foo_bar = foo_bar })
+    new(fooBar: f64, foo_bar: f64);
+    get fooBar(): f64;
+    set fooBar(value: f64);
+    get foo_bar(): f64;
+    set foo_bar(value: f64);
+    get data(): str?;
+    set data(value: str);
+    get $data(): str?;
+    set $data(value: str);
+  }
+
+  interface HeaderInit {
+    @js(object = { "content-type" = contentType, "@cf/a-b" = cfAB, plain = plain })
+    new(contentType: str, cfAB: str, plain: f64);
+    get "content-type"(): str;
+    set "content-type"(value: str);
+    get "@cf/a-b"(): str;
+    set "@cf/a-b"(value: str);
+    get plain(): f64;
+    set plain(value: f64);
+    get "x-id"(): str?;
+    set "x-id"(value: str);
+  }
+
+  interface MethodCollide {
+    data() throws;
+    get $data(): str;
+    set $data(value: str);
+    setFoo() throws;
+    get foo(): str;
+    set foo(value: str);
+    call() throws;
+    call(a: str) throws;
+    call($a: f64) throws;
+  }
+
+  interface SetterCollide {
+    @js(object = { setFoo = setFoo, foo = foo })
+    new(setFoo: str, foo: str);
+    get setFoo(): str;
+    set setFoo(value: str);
+    get foo(): str;
+    set foo(value: str);
+  }
+
+  class SetterNumbers {
+    get data(): str;
+    set data(value: str);
+    get $data(): str;
+    set $data(value: str);
+    setData() throws;
+  }
+
+  class ReadonlyCollide {
+    get value(): str;
+    setValue(value: str) throws;
+    static get level(): f64;
+    static setLevel(level: f64) throws;
+  }
+
+  ajax(url: str) throws;
+  $ajax(url: str) throws;
+  dollar() throws;
+  collideArgs(a: str, $a: f64, fooBar: str, foo_bar: f64) throws;
+
+  interface ReservedInit {
+    @js(object = { new = new, inner = inner })
+    new(new: str, inner: str);
+    @js(name = "new")
+    get new_(): str;
+    @js(name = "new")
+    set new_(value: str);
+    get inner(): str;
+    set inner(value: str);
+    get builder(): f64?;
+    set builder(value: f64);
+    get build(): bool?;
+    set build(value: bool);
+  }
+
+  class ReservedClass {
+    new() throws;
+    @js(name = "new")
+    get new_(): str;
+    @js(name = "new")
+    set new_(value: str);
+  }
+
+  class ReservedMethod {
+    new() throws;
+    @js(name = "new")
+    new_() throws;
+  }
+
+  get url(): str;
+  get val(): str;
+  get inner(): f64;
+  fetchUrl(url: str) throws;
+
+  namespace Scoped {
+    fetchUrl(url: str) throws;
+  }
+
+  namespace Ns {
+    get x(): f64;
+  }
+
+  namespace ns {
+    get x(): str;
+  }
+
+  export { Pair, Socket, $Store, $, $version, $$, __, each, compare, $_, Collide, SetterNumbers, ReadonlyCollide, ajax, $ajax, dollar, collideArgs, ReservedClass, ReservedMethod, url, val, inner, fetchUrl, Scoped, Ns, ns, Op, Sigil, CollideInit, HeaderInit, MethodCollide, SetterCollide, ReservedInit };
+}

@@ -3,7 +3,7 @@
 use wasm_bindgen_test::*;
 
 use ts_gen_integration_tests::setter_matches_getter::{
-    AutoOrF64, DigitsOptions, DigitsOptionsRoundingMode, RequiredDigits, Toggle, ToggleModeKind,
+    AutoOrF64, BoolOrXOrY, CeilOrFloor, DigitsOptions, RequiredDigits, Toggle, XOrY,
 };
 
 fn is_f64(kind: Option<AutoOrF64>, expected: f64) -> bool {
@@ -35,13 +35,13 @@ fn mixed_literal_enum_round_trips() {
         RequiredDigits::new_auto().digits(),
         AutoOrF64::Auto
     ));
-    assert!(is_f64(Some(RequiredDigits::new_2().digits()), 2.0));
+    assert!(is_f64(Some(RequiredDigits::new(2.0).digits()), 2.0));
 
     let toggle = Toggle::new_true();
-    assert!(matches!(toggle.mode(), ToggleModeKind::Bool(true)));
-    toggle.set_mode(ToggleModeKind::Y);
+    assert!(matches!(toggle.mode(), BoolOrXOrY::Bool(true)));
+    toggle.set_mode(BoolOrXOrY::Y);
     toggle.set_mode(toggle.mode());
-    assert!(matches!(toggle.mode(), ToggleModeKind::Y));
+    assert!(matches!(toggle.mode(), BoolOrXOrY::Y));
 }
 
 // A synthesised enum is a value like any declared one: a literal-only read
@@ -49,19 +49,19 @@ fn mixed_literal_enum_round_trips() {
 #[wasm_bindgen_test]
 fn synthesised_enum_derives() {
     let options = DigitsOptions::builder()
-        .rounding_mode(DigitsOptionsRoundingMode::Floor)
+        .rounding_mode(CeilOrFloor::Floor)
         .build();
     let read = options.rounding_mode();
-    assert_eq!(read, Some(DigitsOptionsRoundingMode::Floor));
-    assert_ne!(read, Some(DigitsOptionsRoundingMode::Ceil));
+    assert_eq!(read, Some(CeilOrFloor::Floor));
+    assert_ne!(read, Some(CeilOrFloor::Ceil));
     assert_eq!(format!("{read:?}"), "Some(Floor)");
     let mode = read.unwrap();
     options.set_rounding_mode(mode);
     assert_eq!(options.rounding_mode(), Some(mode));
 
-    let toggle = Toggle::new_x();
+    let toggle = Toggle::new(XOrY::X);
     let mode = toggle.mode();
     toggle.set_mode(mode.clone());
     assert_eq!(format!("{mode:?}"), "X");
-    assert!(matches!(toggle.mode(), ToggleModeKind::X));
+    assert!(matches!(toggle.mode(), BoolOrXOrY::X));
 }

@@ -77,7 +77,7 @@ impl<T: ::wasm_bindgen::convert::IntoWasmAbi> From<EvaluationDetails<T>>
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type FetchOptions<Cf = JsString>;
+    pub type FetchOptions<Cf = String>;
     #[wasm_bindgen(method, getter)]
     pub fn method<Cf>(this: &FetchOptions<Cf>) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "method")]
@@ -103,11 +103,11 @@ impl<Cf: ::wasm_bindgen::convert::IntoWasmAbi> FetchOptions<Cf> {
         }
     }
 }
-impl FetchOptions<JsString> {
+impl FetchOptions<String> {
     pub fn new() -> Self {
         Self::new_typed()
     }
-    pub fn builder() -> FetchOptionsBuilder<JsString> {
+    pub fn builder() -> FetchOptionsBuilder<String> {
         Self::builder_typed()
     }
 }

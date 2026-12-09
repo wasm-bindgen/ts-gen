@@ -1,0 +1,29 @@
+// ts-gen-wasm-bindgen --errors-as-error
+ir 1;
+
+interface Foo {
+  /// Plain method — fallible variant uses the new default error type.
+  bar(x: f64): str throws;
+  /// Async method — `Result<T, Error>` instead of `Result<T, JsValue>`.
+  baz(): future<f64>;
+  /// Method with explicit `@throws` — the typed error wins regardless
+  /// of the flag.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError` — when input is invalid
+  parse(input: str): f64 throws TypeErr;
+}
+
+class Resource {
+  /// Constructor — wasm-bindgen always catches; default error follows the flag.
+  new(path: str) throws;
+}
+
+/// Free function — same default-error rule.
+fetchData(url: str): future<str>;
+
+enum TypeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @fallback Error(Str);
+}

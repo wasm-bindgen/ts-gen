@@ -1,0 +1,22 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+digest(data: Uint8Array): Uint8Array throws;
+digest(data: u8[]): Uint8Array throws;
+samples(): Float64Array throws;
+clamped(data: Uint8ClampedArray) throws;
+view(data: DataView): DataView throws;
+pair(data: Uint8Array) throws;
+pair(data: u8[]) throws;
+chunks(): arr<Uint8Array> throws;
+
+interface Frame {
+  @js(object = { payload = payload })
+  new(payload: ArrayBufferView);
+  get payload(): ArrayBufferView;
+  set payload(value: ArrayBufferView);
+  get bytes(): BigUint64Array?;
+  set bytes(value: BigUint64Array);
+  set bytes(value: u64[]);
+}

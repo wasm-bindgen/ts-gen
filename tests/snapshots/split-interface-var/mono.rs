@@ -15,13 +15,16 @@ extern "C" {
     pub fn type__js_string(this: &Event) -> JsString;
 }
 impl Event {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Event {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(r#type: impl ::wasm_bindgen::JsStringLike) -> Event {
+        let inner: Event = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_type(r#type);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_type(this: &Event, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -135,6 +138,11 @@ impl UnderlyingByteSource {
         inner
     }
 }
+impl Default for UnderlyingByteSource {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -195,11 +203,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type ReadableStream<R = JsValue>;
     #[wasm_bindgen(constructor, catch)]
+    fn __new_bytes(underlying_source: &UnderlyingByteSource) -> Result<ReadableStream, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    fn __new_bytes_typed<R>(
+        underlying_source: &UnderlyingByteSource,
+    ) -> Result<ReadableStream<R>, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
     pub fn new() -> Result<ReadableStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_typed<R>() -> Result<ReadableStream<R>, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    fn __new_2(underlying_source: &UnderlyingByteSource) -> Result<ReadableStream, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_underlying_source<R>(
         underlying_source: &UnderlyingSource<R>,
@@ -214,14 +226,25 @@ extern "C" {
     pub fn values<R>(this: &ReadableStream<R>) -> Result<ReadableStream<R>, JsValue>;
 }
 impl ReadableStream {
-    pub fn new_2() -> Result<ReadableStream, JsValue> {
+    pub fn new_bytes() -> Result<ReadableStream, JsValue> {
         let underlying_source = ::js_sys::Object::new();
         let _ = ::js_sys::Reflect::set_str(
             &underlying_source,
             &::js_sys::JsString::from("type"),
             &::wasm_bindgen::JsValue::from_str("bytes"),
         );
-        Self::__new_2(::wasm_bindgen::JsCast::unchecked_ref(&underlying_source))
+        Self::__new_bytes(::wasm_bindgen::JsCast::unchecked_ref(&underlying_source))
+    }
+}
+impl<R> ReadableStream<R> {
+    pub fn new_bytes_typed() -> Result<ReadableStream<R>, JsValue> {
+        let underlying_source = ::js_sys::Object::new();
+        let _ = ::js_sys::Reflect::set_str(
+            &underlying_source,
+            &::js_sys::JsString::from("type"),
+            &::wasm_bindgen::JsValue::from_str("bytes"),
+        );
+        Self::__new_bytes_typed(::wasm_bindgen::JsCast::unchecked_ref(&underlying_source))
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -251,6 +274,10 @@ extern "C" {
     # [wasm_bindgen (extends = Event , extends = Object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Renamed<T = JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new<T>(data: T) -> Result<Renamed<T>, JsValue>
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
     #[wasm_bindgen(method, getter)]
     pub fn data<T>(this: &Renamed<T>) -> T
     where

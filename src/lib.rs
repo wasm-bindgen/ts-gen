@@ -16,7 +16,6 @@
 //! ```
 
 pub mod context;
-pub mod external_map;
 pub mod input;
 pub mod ir;
 pub mod lower;
@@ -30,8 +29,7 @@ use anyhow::Result;
 
 use crate::context::GlobalContext;
 
-/// `std/std.tw`, the JS standard library as a lib IR, as text.
-pub const STD_IR: &str = include_str!("../std/std.tw");
+pub use ts_gen_abi::STD_IR;
 
 /// Parse `.d.ts` files and return the module + global context.
 ///

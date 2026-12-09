@@ -11,20 +11,43 @@ extern "C" {
     pub type Erased;
     #[doc = " Mixed primitives + objects — no LUB, becomes a dynamic union."]
     #[wasm_bindgen(method, getter)]
-    pub fn content(this: &Erased) -> ErasedContentKind;
+    pub fn content(this: &Erased) -> StrOrBuffer;
     #[doc = " Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
     #[doc = " the union's enum as its element under per-monomorphization."]
     #[wasm_bindgen(method, getter)]
     pub fn tags(this: &Erased) -> Vec<F64OrFoo>;
 }
 impl Erased {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Erased {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new(content: impl ::wasm_bindgen::JsStringLike, tags: &[F64OrFoo]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content(content);
+        inner.set_tags(tags);
+        inner
     }
+    #[doc = " * `content` - Mixed primitives + objects — no LUB, becomes a dynamic union."]
+    #[doc = " * `tags` - Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes"]
+    #[doc = " the union's enum as its element under per-monomorphization."]
+    pub fn new_with_buffer(content: impl ::js_sys::BufferSourceLike, tags: &[F64OrFoo]) -> Erased {
+        let inner: Erased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_with_buffer(content);
+        inner.set_tags(tags);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_content(this: &Erased, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter, js_name = "content")]
+    fn set_content_with_buffer(
+        this: &Erased,
+        #[wasm_bindgen(slice = "copy")] val: impl ::js_sys::BufferSourceLike,
+    );
+    #[wasm_bindgen(method, setter)]
+    fn set_tags(this: &Erased, val: &[F64OrFoo]);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -33,7 +56,7 @@ extern "C" {
     pub type NoErasure;
     #[doc = " Literal widening — lowers to `string`, no enum synthesised."]
     #[wasm_bindgen(method, getter)]
-    pub fn variant(this: &NoErasure) -> NoErasureVariant;
+    pub fn variant(this: &NoErasure) -> AOrB;
     #[doc = " Plain type — no enum synthesised."]
     #[wasm_bindgen(method, getter)]
     pub fn name(this: &NoErasure) -> String;
@@ -42,13 +65,21 @@ extern "C" {
     pub fn name_js_string(this: &NoErasure) -> JsString;
 }
 impl NoErasure {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> NoErasure {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `variant` - Literal widening — lowers to `string`, no enum synthesised."]
+    #[doc = " * `name` - Plain type — no enum synthesised."]
+    pub fn new(variant: AOrB, name: impl ::wasm_bindgen::JsStringLike) -> NoErasure {
+        let inner: NoErasure = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_variant(variant);
+        inner.set_name(name);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_variant(this: &NoErasure, val: AOrB);
+    #[wasm_bindgen(method, setter)]
+    fn set_name(this: &NoErasure, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -59,7 +90,7 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[doc = " The awaited value is a top-level return: the enum is synthesised."]
-    #[wasm_bindgen(js_name = "fetchValue")]
+    #[wasm_bindgen(catch, js_name = "fetchValue")]
     pub fn fetch_value_promise() -> Promise;
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -72,7 +103,7 @@ extern "C" {
     pub fn find(
         this: &Lookup,
         name: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<LookupFindKind>, JsValue>;
+    ) -> Result<Option<StrOrArrayBuffer>, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -83,12 +114,12 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[doc = " As does an awaited one."]
-    #[wasm_bindgen(js_name = "fetchMaybe")]
+    #[wasm_bindgen(catch, js_name = "fetchMaybe")]
     pub fn fetch_maybe_promise() -> Promise;
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ErasedContentKind {
+pub enum StrOrBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
@@ -101,13 +132,13 @@ pub enum F64OrFoo {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoErasureVariant {
+pub enum AOrB {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LookupFindKind {
+pub enum StrOrArrayBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }

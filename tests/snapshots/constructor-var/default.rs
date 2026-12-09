@@ -39,13 +39,16 @@ extern "C" {
     pub fn readable(this: &Socket) -> bool;
 }
 impl Socket {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Socket {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(readable: bool) -> Socket {
+        let inner: Socket = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_readable(readable);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_readable(this: &Socket, val: bool);
 }
 #[wasm_bindgen]
 extern "C" {

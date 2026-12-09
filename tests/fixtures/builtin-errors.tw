@@ -1,0 +1,70 @@
+// ts-gen-wasm-bindgen --lib-name builtin-errors --export builtin-errors --external Intl.NumberFormatOptions=::js_sys::Object
+ir 1;
+with std;
+
+namespace Intl {
+  type LocalesArgument = str | arr<str>;
+}
+
+module "builtin-errors" {
+  class Codec {
+    /// ## Errors
+    ///
+    /// * `URIError` — on a malformed escape sequence
+    decode(input: str): str throws URIErr;
+    /// ## Errors
+    ///
+    /// * `AggregateError` — when several escape sequences are malformed
+    decodeAll(input: str): str throws AggregateErr;
+    /// ## Errors
+    ///
+    /// * `URIError | TypeError`
+    parse(input: str): future<str, TypeOrURIErr>;
+  }
+
+  class Formatter {
+    new() throws;
+    new(locales: union Intl.LocalesArgument) throws;
+    new(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions) throws;
+    get received(): str;
+    format(): str throws;
+    format(locales: union Intl.LocalesArgument): str throws;
+    format(locales: union Intl.LocalesArgument?, options: Intl.NumberFormatOptions): str throws;
+    locale(tag: str): Intl.Locale throws;
+  }
+
+  describe(): str throws;
+  describe(locales: union Intl.LocalesArgument): str throws;
+  describe(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws;
+
+  interface FormatSettings {
+    @js(object)
+    new();
+    get locales(): Intl.LocalesArgument?;
+    set locales(value: union Intl.LocalesArgument);
+    get dateTime(): Intl.DateTimeFormatOptions?;
+    set dateTime(value: Intl.DateTimeFormatOptions);
+  }
+
+  settings(value: FormatSettings): str throws;
+
+  enum URIErr extends err {
+    @js(instance = URIError) URIError(Str);
+  }
+
+  enum AggregateErr extends err {
+    @js(instance = AggregateError) AggregateError(Str);
+  }
+
+  enum TypeOrURIErr {
+    @js(instance = TypeError) TypeError(Str);
+    @js(instance = URIError) URIError(Str);
+    @fallback Error(Str);
+  }
+
+  export { Codec, Formatter, describe, settings, FormatSettings };
+}
+
+class URIError {}
+
+class AggregateError {}

@@ -1,8 +1,8 @@
 //! @ts-gen --lib-name sequences
 
 // Sequences: a written typed array is the class and its copy
-// `T[]` (a `number[]` beside it is the same copy), a parameter's also
-// behind an alias of the two, which a read and a setter keep as its enum;
+// `T[]` (a `number[]` beside it is the same copy), a parameter's and a
+// setter's also behind an alias of the two, which a read names;
 // `arr<T>` and tuples are JS arrays; type arguments are boxes (`Arr`,
 // `Tuple`, `Str`). A `{@slice view}` adds a `*T[]` view beside the copy,
 // `{@slice mut view}` a `*mut T[]`, `@js(unshared)` over an `ArrayBuffer`.

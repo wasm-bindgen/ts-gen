@@ -1,0 +1,136 @@
+// ts-gen-wasm-bindgen --lib-name cloudflare-worker
+ir 1;
+with std;
+
+class Headers {
+  new() throws;
+  new(init: union HeadersInit) throws;
+  append(name: str, value: str) throws;
+  delete(name: str) throws;
+  get(name: str): str! throws;
+  has(name: str): bool throws;
+  set(name: str, value: str) throws;
+  entries(): IterableIterator<Tuple<str, str>> throws;
+  keys(): IterableIterator<Str> throws;
+  values(): IterableIterator<Str> throws;
+}
+
+class Request {
+  new(input: RequestInfo) throws;
+  new(input: RequestInfo, init: RequestInit) throws;
+  get method(): str;
+  get url(): str;
+  get headers(): Headers;
+  get body(): ReadableStream!;
+  get bodyUsed(): bool;
+  get redirect(): str;
+  get signal(): AbortSignal;
+  clone(): Request throws;
+  arrayBuffer(): future<ArrayBuffer>;
+  text(): future<str>;
+  json<T>(): future<T>;
+  blob(): future<Blob>;
+  formData(): future<FormData>;
+}
+
+interface RequestInit {
+  @js(object)
+  new();
+  get method(): str?;
+  set method(value: str);
+  get headers(): HeadersInit?;
+  set headers(value: union HeadersInit);
+  get body(): BodyInit?;
+  set body(value: BodyInit!);
+  get redirect(): str?;
+  set redirect(value: str);
+  get signal(): AbortSignal?;
+  set signal(value: AbortSignal);
+}
+
+class Response {
+  new() throws;
+  new(body: BodyInit) throws;
+  new(body: BodyInit?, init: ResponseInit) throws;
+  static redirect(url: str): Response throws;
+  static redirect(url: str, status: f64): Response throws;
+  static json(data: Any): Response throws;
+  static json(data: Any, init: ResponseInit): Response throws;
+  get status(): f64;
+  get statusText(): str;
+  get ok(): bool;
+  get headers(): Headers;
+  get body(): ReadableStream!;
+  get bodyUsed(): bool;
+  get url(): str;
+  clone(): Response throws;
+  arrayBuffer(): future<ArrayBuffer>;
+  text(): future<str>;
+  json<T>(): future<T>;
+  blob(): future<Blob>;
+  formData(): future<FormData>;
+}
+
+interface ResponseInit {
+  @js(object)
+  new();
+  get status(): f64?;
+  set status(value: f64);
+  get statusText(): str?;
+  set statusText(value: str);
+  get headers(): HeadersInit?;
+  set headers(value: union HeadersInit);
+}
+
+interface ExecutionContext {
+  waitUntil(promise: future<Any>) throws;
+  passThroughOnException() throws;
+}
+
+interface Env {
+  @js(index)
+  at(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+}
+
+interface ExportedHandler<E = Env> {
+  @js(object)
+  new();
+  get fetch(): (fn(Request, E, ExecutionContext) -> future<Response>)?;
+  set fetch(value: fn(Request, E, ExecutionContext) -> future<Response>);
+  get scheduled(): (fn(ScheduledController, E, ExecutionContext) -> future<unit>)?;
+  set scheduled(value: fn(ScheduledController, E, ExecutionContext) -> future<unit>);
+}
+
+interface ScheduledController {
+  get scheduledTime(): f64;
+  get cron(): str;
+  noRetry() throws;
+}
+
+fetch(input: RequestInfo): future<Response>;
+fetch(input: RequestInfo, init: RequestInit): future<Response>;
+
+type HeadersInit = Headers | Record<Str> | arr<(str, str)>;
+
+type RequestInfo = Request | str;
+
+type BodyInit = ReadableStream | str | ArrayBuffer | Blob | URLSearchParams | FormData;
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+class ReadableStream {}
+
+class AbortSignal {}
+
+class Blob {}
+
+class FormData {}
+
+class URLSearchParams {}

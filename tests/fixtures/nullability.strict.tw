@@ -1,0 +1,211 @@
+// ts-gen-wasm-bindgen --lib-name nullability --export nullability
+ir 1;
+with std;
+
+module "nullability" {
+  type Mode = "fast" | "slow";
+
+  interface Settings {
+    @js(object = { required = required, nullable = nullable, empties = null })
+    new(required: str?, nullable: str!);
+    get plain(): str?;
+    set plain(value: str);
+    get explicit(): str?;
+    set explicit(value: str);
+    get required(): str?;
+    set required(value: str);
+    get nullable(): str!;
+    set nullable(value: str!);
+    get both(): str?!;
+    set both(value: str!);
+    get aliased(): str?!;
+    set aliased(value: str!);
+    get mode(): Mode?!;
+    set mode(value: Mode!);
+    get empties(): Any?;
+    @js(args = (null))
+    set empties();
+    get limit(): f64?!;
+    set limit(value: f64!);
+    get owner(): Registry?!;
+    set owner(value: Registry!);
+    get values(): arr<f64>?!;
+    set values(value: arr<f64>!);
+    get key(): (str | f64)?!;
+    set key(value: union (str | f64)!);
+  }
+
+  interface Slot {
+    @js(object = { required = required })
+    new(required: str?!);
+    get optional(): str?!;
+    set optional(value: str!);
+    get required(): str?!;
+    set required(value: str!);
+  }
+
+  class Registry {
+    static get current(): Registry?;
+    static set current(value: Registry);
+    static get fallback(): Registry!;
+    static set fallback(value: Registry!);
+    static get last(): Registry?!;
+    static set last(value: Registry!);
+    get pending(): future<str!>;
+    get settled(): future<f64?>;
+  }
+
+  class Holder<T> {
+    get(): T throws;
+    get value(): T!;
+  }
+
+  class Body {
+    new(body: str!) throws;
+    new(body: str!, length: f64!) throws;
+    put(value: str!) throws;
+    static from(owner: Registry!): Body throws;
+  }
+
+  optional() throws;
+  optional(x: str) throws;
+  nullable(x: str!) throws;
+  both(): str?! throws;
+  both(x: str!): str?! throws;
+  optionalBoth() throws;
+  optionalBoth(x: str!) throws;
+  aliased(): str?! throws;
+  aliased(x: str!): str?! throws;
+  aliasedNull(x: str!): str! throws;
+  optAliasedNull(): str?! throws;
+  optAliasedNull(x: str!): str?! throws;
+  count(): f64?! throws;
+  count(x: f64!): f64?! throws;
+  countNull(x: f64!) throws;
+  countOptional() throws;
+  countOptional(x: f64!) throws;
+  flag(x: bool!): bool! throws;
+  registry(): Registry?! throws;
+  registry(r: Registry!): Registry?! throws;
+  registryNull(r: Registry!) throws;
+  registryOptional() throws;
+  registryOptional(r: Registry!) throws;
+  scalar() throws;
+  scalar(x: union (str | f64)!) throws;
+  scalarNull(x: union (str | f64)!) throws;
+  scalarOptional() throws;
+  scalarOptional(x: union (str | f64)!) throws;
+  pair(x: union str | f64) throws;
+  leading(a: str?, b: f64) throws;
+  leadingNull(a: str?!, b: f64) throws;
+  trailing(a: f64) throws;
+  trailing(a: f64, b: str) throws;
+  chain() throws;
+  chain(a: str) throws;
+  chain(a: str?, b: f64!) throws;
+  chainOptional() throws;
+  chainOptional(a: str) throws;
+  chainOptional(a: str?, b: f64!) throws;
+  chainThree() throws;
+  chainThree(a: str) throws;
+  chainThree(a: str?, b: f64!) throws;
+  chainThree(a: str?, b: f64?!, c: bool) throws;
+  chainUnion() throws;
+  chainUnion(a: union str | arr<str>) throws;
+  chainUnion(a: union (str | arr<str>)?, b: f64) throws;
+  chainAlias() throws;
+  chainAlias(a: Source) throws;
+  chainAlias(a: Source?, b: f64) throws;
+  modeArg(m: Mode!): Mode! throws;
+  modeBoth(): Mode?! throws;
+  modeBoth(m: Mode!): Mode?! throws;
+  modeOptional() throws;
+  modeOptional(m: Mode!) throws;
+  emptiesOnly(): Any? throws;
+  @js(name = "emptiesOnly", args = (null))
+  emptiesOnlyWithNull(): Any? throws;
+  generic<T>(x: T!): T! throws;
+  genericBoth<T>(): T?! throws;
+  genericBoth<T>(x: T!): T?! throws;
+  inner(xs: future<str!>, ys: arr<f64?>) throws;
+  innerBoth(xs: future<str?!>) throws;
+  callback(cb: fn(str!)) throws;
+  record(r: Record<Str!>): Record<F64?> throws;
+  holder(h: Holder<Str!>): Holder<F64?> throws;
+  fetchNull(): future<Registry!>;
+  fetchOptional(): future<f64?>;
+  fetchBoth(): future<str?!>;
+  fetchGeneric<T>(): future<T!>;
+  numbers(xs: arr<f64>!): arr<f64>! throws;
+  numbersBoth(): arr<f64>?! throws;
+  numbersBoth(xs: arr<f64>!): arr<f64>?! throws;
+  numbersOptional() throws;
+  numbersOptional(xs: arr<f64>!) throws;
+  bytes(xs: Uint8Array!) throws;
+  bytes(xs: u8[]) throws;
+  bytesBoth() throws;
+  bytesBoth(xs: Uint8Array!) throws;
+  bytesBoth(xs: u8[]) throws;
+  jsdoc(x: str!) throws;
+
+  @js(instance = [disposition = "inline"] | [disposition = "attachment"])
+  interface Attachment {
+    @js(object = { disposition = "inline", contentId = contentId, filename = filename })
+    new inline(contentId: str, filename: str);
+    @js(object = { disposition = "attachment", filename = filename })
+    new attachment(filename: str);
+    get disposition(): "inline" | "attachment";
+    set disposition(value: "inline" | "attachment");
+    get contentId(): str?;
+    set contentId(value: str);
+    get filename(): str;
+    set filename(value: str);
+  }
+
+  send(attachment: Attachment) throws;
+
+  @js(instance = [kind = "file"] | [kind = "none"] | [kind = "skip"])
+  interface Upload {
+    @js(object = { kind = "file", path = path })
+    new file(path: str);
+    @js(object = { kind = "none" })
+    new none();
+    @js(object = { kind = "skip" })
+    new skip();
+    get kind(): "file" | "none" | "skip";
+    set kind(value: "file" | "none" | "skip");
+    get path(): str?!;
+    set path(value: str!);
+  }
+
+  upload(upload: Upload) throws;
+
+  @js(instance = [kind = "image"] | [kind = "blank"])
+  interface Cover {
+    @js(object = { kind = "image", src = src })
+    new image(src: str);
+    @js(object = { kind = "blank", src = null })
+    new blank();
+    get kind(): "image" | "blank";
+    set kind(value: "image" | "blank");
+    get src(): str!;
+    set src(value: str!);
+  }
+
+  cover(cover: Cover) throws;
+
+  type Source = str | Registry;
+
+  type MaybeStr = str!;
+
+  type OptStr = str?;
+
+  export { Registry, Holder, Body, optional, nullable, both, optionalBoth, aliased, aliasedNull, optAliasedNull, count, countNull, countOptional, flag, registry, registryNull, registryOptional, scalar, scalarNull, scalarOptional, pair, leading, leadingNull, trailing, chain, chainOptional, chainThree, chainUnion, chainAlias, modeArg, modeBoth, modeOptional, emptiesOnly, generic, genericBoth, inner, innerBoth, callback, record, holder, fetchNull, fetchOptional, fetchBoth, fetchGeneric, numbers, numbersBoth, numbersOptional, bytes, bytesBoth, jsdoc, send, upload, cover, Settings, Slot, Attachment, Upload, Cover, MaybeStr, OptStr, Mode, Source };
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}

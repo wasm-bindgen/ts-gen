@@ -1,0 +1,102 @@
+// ts-gen-wasm-bindgen --export pc --export ns --export plain --export pure --export own --export col --export user
+// parse (x1) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+module "pc" {
+  interface Foo {
+    @js(object = { internal = internal })
+    new(internal: f64);
+    get internal(): f64;
+    set internal(value: f64);
+  }
+
+  interface _Bar {
+    @js(object = { b = b })
+    new(b: f64);
+    get b(): f64;
+    set b(value: f64);
+  }
+
+  export { _Bar as Foo };
+}
+
+module "ns" {
+  namespace _N {
+    f() throws;
+
+    interface T {}
+  }
+
+  g(t: _N.T) throws;
+
+  export { _N as N1, _N as N2, g };
+}
+
+module "plain" {
+  make() throws;
+
+  export { make, make as create };
+}
+
+module "pure" {
+  namespace N {
+    f() throws;
+  }
+
+  export { N as M };
+}
+
+module "own" {
+  make() throws;
+
+  namespace make {
+    helper() throws;
+  }
+
+  export { make, make as create };
+}
+
+module "col" {
+  namespace N {
+    interface T {
+      @js(object = { n = n })
+      new(n: f64);
+      get n(): f64;
+      set n(value: f64);
+    }
+
+    f(t: T) throws;
+  }
+
+  namespace M {
+    interface T {
+      @js(object = { m = m })
+      new(m: str);
+      get m(): str;
+      set m(value: str);
+    }
+  }
+
+  g(t: M.T) throws;
+
+  export { N as M, g };
+}
+
+module "reached" {
+  namespace N {
+    interface T {
+      @js(object = { t = t })
+      new(t: f64);
+      get t(): f64;
+      set t(value: f64);
+    }
+  }
+
+  export { N as M };
+}
+
+module "user" {
+  use(x: "reached".N.T) throws;
+
+  export { use };
+}

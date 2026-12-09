@@ -1,0 +1,78 @@
+// ts-gen-wasm-bindgen --lib-name generic-defaults --export generic-defaults
+ir 1;
+with std;
+
+module "generic-defaults" {
+  interface Box<T = Any> {
+    get value(): T;
+    set(value: T) throws;
+  }
+
+  class Holder<T = Loose, U = Box<T>> {
+    new() throws;
+    get(): T throws;
+    boxed(): U throws;
+    static make<V>(): Holder<Str, V> throws;
+  }
+
+  interface Options<T = Box<Str>> {
+    @js(object)
+    new();
+    get initial(): T?;
+    set initial(value: T);
+  }
+
+  looseBox(): Box<Any> throws;
+  looseHolder(): Holder<Loose, Box<Loose>> throws;
+  stringHolder(): Holder<Str, Box<Str>> throws;
+  mixedHolder(): Holder<Str, Box<Any>> throws;
+  makeHolder<V>(): Holder<Str, V> throws;
+
+  interface Row<T = Record<Any>> {
+    @js(object = { results = results })
+    new(results: arr<T>);
+    get results(): arr<T>;
+    set results(value: arr<T>);
+  }
+
+  interface Cursor<T = Str> {
+    next(): T throws;
+  }
+
+  interface Store {
+    put<T>(key: str, value: T): future<unit>;
+    @js(args = (...items))
+    append<T>(items: arr<T>): Row<T> throws;
+    get<T = Any>(key: str): future<T?>;
+    first<T = Any>(): future<T!>;
+    json<T>(): future<T>;
+    transaction<T>(closure: fn(Store) -> future<T>): future<T>;
+    collect<T>(make: fn() -> future<T>): future<Map<Str, T>>;
+    each<T>(fn: fn(T)): future<Map<Str, T>>;
+    eachRest<T>(fn: fn(T, ...arr<Any>)): future<Map<Str, T>>;
+    run<T = Any>(): future<Row<T>>;
+    list<T = Any>(): future<Map<Str, T>>;
+    scan<T>(): Cursor<T> throws;
+    pick<T: Cursor<Str>>(): T throws;
+    @js(args = (callback, ...args))
+    schedule(callback: fn(...arr<Any>), args: arr<Any>): f64 throws;
+  }
+
+  @js(args = (...items))
+  of<T>(items: arr<T>): Row<T> throws;
+  @js(args = (name, fn, ...args))
+  enterSpan<T>(name: str, fn: fn(...arr<Any>) -> T, args: arr<Any>): T throws;
+  lookup(key: str) throws;
+  lookup<T = F64>(): Map<Str, T> throws;
+
+  type Loose = f64 | str;
+
+  export { Holder, looseBox, looseHolder, stringHolder, mixedHolder, makeHolder, of, enterSpan, lookup, Box, Loose, Options, Row, Cursor, Store };
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}

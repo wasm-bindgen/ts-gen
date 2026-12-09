@@ -31,9 +31,9 @@ use std::rc::Rc;
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    GetterMember, InterfaceDecl, MappedType, Member, Modifier, Module, Param, SetterMember,
-    StringEnumDecl, StringEnumVariant, Throws, TypeAliasDecl, TypeDeclaration, TypeKind, TypeParam,
-    TypeRef,
+    EnumSource, GetterMember, InterfaceDecl, MappedType, Member, Modifier, Module, Param,
+    SetterMember, StringEnumDecl, StringEnumVariant, Throws, TypeAliasDecl, TypeDeclaration,
+    TypeKind, TypeParam, TypeRef,
 };
 use crate::parse::classify::classify_interface;
 use crate::parse::scope::{Binding, ScopeId};
@@ -106,14 +106,12 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
         .collect();
 
     let diag = std::mem::take(&mut gctx.diagnostics);
-    let mut type_level_only = HashSet::new();
-    let (rewritten, synths, diag, projections, utilities, keyed) = {
+    let (rewritten, synths, diag, projections, keyed) = {
         let mut eval = Eval {
             gctx,
             params_of,
             holders,
             projections: HashMap::new(),
-            utilities: HashMap::new(),
             needs: HashMap::new(),
             synths: Vec::new(),
             named: HashSet::new(),
@@ -142,14 +140,10 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
             };
             let mut kind = decl.kind.clone();
             let changed = eval.rewrite_kind(&mut kind, place);
-            // A use of a generic alias whose target needs evaluation is
-            // instantiated in its place, so nothing names the alias unless
-            // a use couldn't be evaluated. One promoted to an enum is a
-            // type of its own.
-            if matches!(&kind, TypeKind::TypeAlias(a) if !a.type_params.is_empty())
-                && eval.alias_needs_eval(id)
-            {
-                type_level_only.insert(id);
+            // Asked of each generic alias here, in declaration order: what
+            // a cycle of aliases answers depends on where it's entered.
+            if matches!(&kind, TypeKind::TypeAlias(a) if !a.type_params.is_empty()) {
+                eval.alias_needs_eval(id);
             }
             if changed {
                 rewritten.push((id, kind));
@@ -160,7 +154,6 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
             eval.named_synths(),
             eval.diag,
             eval.projections,
-            eval.utilities,
             eval.keyed,
         )
     };
@@ -169,10 +162,6 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
     }
     gctx.diagnostics = diag;
     gctx.projections.extend(projections);
-    for (spelling, written) in utilities {
-        gctx.utilities.entry(spelling).or_default().extend(written);
-    }
-    gctx.type_level_only.extend(type_level_only);
 
     for (id, kind) in rewritten {
         gctx.get_type_mut(id).kind = kind;
@@ -186,7 +175,9 @@ pub(crate) fn evaluate_types(gctx: &mut GlobalContext, module: &mut Module) {
         let listing = super::binding_scope(gctx, anchor);
         let scope = synth.place.scope;
         let kind = match synth.kind {
-            SynthKind::Enum(literals) => TypeKind::StringEnum(string_enum(&synth.name, &literals)),
+            SynthKind::Enum(literals) => {
+                TypeKind::StringEnum(string_enum(&synth.name, &literals, EnumSource::Evaluated))
+            }
             SynthKind::Dict { props, type_params } => {
                 let body_scope = gctx.scopes.create_child(scope);
                 for p in &type_params {
@@ -363,7 +354,6 @@ struct Eval<'g> {
     /// parameters' projections are kept.
     holders: HashMap<ScopeId, TypeId>,
     projections: HashMap<(ScopeId, String), crate::context::Projection>,
-    utilities: HashMap<String, Vec<(ScopeId, TypeRef)>>,
     /// Whether an alias's target needs evaluation; `None` while computing.
     needs: HashMap<TypeId, Option<bool>>,
     synths: Vec<Synth>,
@@ -691,7 +681,8 @@ impl<'g> Eval<'g> {
         {
             self.enum_names
                 .insert((place.scope, literals.clone()), alias.name.clone());
-            return Some(TypeKind::StringEnum(string_enum(&alias.name, &literals)));
+            let e = string_enum(&alias.name, &literals, EnumSource::Alias);
+            return Some(TypeKind::StringEnum(e));
         }
         if alias.type_params.is_empty() {
             alias.target = self.materialize(result, &alias.name.clone(), scope, place);
@@ -1399,12 +1390,6 @@ impl<'g> Eval<'g> {
                 return Some(subject);
             }
             if kept.len() > 1 && !kept.iter().all(|k| matches!(k, TypeRef::StringLiteral(_))) {
-                let kept = TypeRef::union(kept);
-                let written_in = self.utilities.entry(written.format_ts()).or_default();
-                match written_in.iter_mut().find(|(s, _)| *s == scope) {
-                    Some((_, k)) => *k = kept,
-                    None => written_in.push((scope, kept)),
-                }
                 return Some(written);
             }
         }
@@ -2488,7 +2473,7 @@ fn spell_in(
     }
 }
 
-fn string_enum(name: &str, literals: &[String]) -> StringEnumDecl {
+fn string_enum(name: &str, literals: &[String], source: EnumSource) -> StringEnumDecl {
     let mut rust_names: Vec<String> = literals.iter().map(|s| to_enum_variant(s)).collect();
     dedup_names(&mut rust_names);
     StringEnumDecl {
@@ -2501,6 +2486,7 @@ fn string_enum(name: &str, literals: &[String]) -> StringEnumDecl {
                 js_value: js_value.clone(),
             })
             .collect(),
+        source,
     }
 }
 
@@ -2630,47 +2616,13 @@ mod tests {
     }
 
     #[test]
-    fn a_kept_utility_records_the_union_it_keeps() {
+    fn a_utility_that_filters_an_alias_stays_as_written() {
         let (module, gctx) = parse(
             "type Value = string | number | boolean | string[];
              declare function f(a: Exclude<Value, string[]>): void;",
         );
         let kept = param_type(&gctx, &module, "f", 0);
-        assert_eq!(
-            gctx.utility(kept, module.file_scopes[0]),
-            Some(&TypeRef::union([
-                TypeRef::String,
-                TypeRef::Number,
-                TypeRef::Boolean
-            ]))
-        );
-    }
-
-    #[test]
-    fn a_kept_utility_is_the_union_its_own_scope_keeps() {
-        let (module, gctx) = parse(
-            "declare namespace A {
-               type V = string | number | string[];
-               function f(a: Exclude<V, string[]>): void;
-             }
-             declare namespace B {
-               type V = string | boolean | string[];
-               function f(a: Exclude<V, string[]>): void;
-             }",
-        );
-        let kept = |namespace: &str| {
-            let TypeKind::Namespace(n) = kind(&gctx, &module, namespace) else {
-                panic!("{namespace} is no namespace");
-            };
-            let f = gctx.scopes.resolve(n.child_scope, "f").unwrap();
-            let TypeKind::Function(f) = &gctx.get_type(f).kind else {
-                panic!("f is no function");
-            };
-            gctx.utility(&f.params[0].type_ref, f.body_scope).cloned()
-        };
-        let union = |other| Some(TypeRef::union([TypeRef::String, other]));
-        assert_eq!(kept("A"), union(TypeRef::Number));
-        assert_eq!(kept("B"), union(TypeRef::Boolean));
+        assert_eq!(kept.format_ts(), "Exclude<Value, string[]>");
     }
 
     #[test]
@@ -2792,12 +2744,6 @@ mod tests {
             panic!("Loose should stay an alias");
         };
         assert!(matches!(loose.target, TypeRef::Unresolved(_)));
-        // Every use is instantiated in its place, so the surface emits the
-        // alias only if a signature still reaches it; `Plural` is an enum.
-        let id = |name| gctx.scopes.resolve(module.file_scopes[0], name).unwrap();
-        assert!(gctx.type_level_only.contains(&id("Loose")));
-        assert!(gctx.type_level_only.contains(&id("Flags")));
-        assert!(!gctx.type_level_only.contains(&id("Plural")));
     }
 
     #[test]
@@ -2813,7 +2759,7 @@ mod tests {
             unreachable!()
         };
         let kept = TypeRef::generic("Plural", vec![TypeRef::ident("U")]);
-        assert_eq!(g.type_ref.without_undefined(), kept);
+        assert_eq!(g.type_ref, kept);
         let p = &gctx.projections[&(rounding.body_scope, kept.format_ts())];
         assert_eq!(p.param, "U");
         let literals: Vec<(&str, Vec<&str>)> = p

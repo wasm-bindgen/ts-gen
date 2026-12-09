@@ -42,11 +42,6 @@ pub fn resolve_module(specifier: &str, base_dir: &Path) -> Option<PathBuf> {
     }
 }
 
-/// Resolve a module specifier from a directory path (convenience for build scripts).
-pub fn resolve(specifier: &str, from_dir: &Path) -> Option<PathBuf> {
-    resolve_module(specifier, from_dir)
-}
-
 /// TypeScript's `isExternalModuleNameRelative`: `.`, `..`, a name starting
 /// `./` or `../` (either slash), or a rooted path, which never names an
 /// ambient module or a package. A drive letter only roots a path as `c:`,

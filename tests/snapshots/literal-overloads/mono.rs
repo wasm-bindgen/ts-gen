@@ -23,88 +23,88 @@ extern "C" {
     pub fn get_promise(
         this: &KVNamespace,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    ) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_text(
         this: &KVNamespace,
         key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_text_js_string(
         this: &KVNamespace,
         key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<JsString>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_text_promise(
         this: &KVNamespace,
         key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_json(
-        this: &KVNamespace,
-        key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<JsValue, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    fn __get_json_promise(
-        this: &KVNamespace,
-        key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_array_buffer(
-        this: &KVNamespace,
-        key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<ArrayBuffer>, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    fn __get_array_buffer_promise(
-        this: &KVNamespace,
-        key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<ArrayBuffer>>, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_stream(
-        this: &KVNamespace,
-        key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Option<Uint8Array>, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "get")]
-    fn __get_stream_promise(
-        this: &KVNamespace,
-        key: impl ::wasm_bindgen::JsStringLike,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<Uint8Array>>, JsValue>;
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_text_with_slice(
         this: &KVNamespace,
         key: &[impl ::wasm_bindgen::JsStringLike],
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_text_with_slice_promise(
         this: &KVNamespace,
         key: &[impl ::wasm_bindgen::JsStringLike],
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Map<JsString, JsNullable<JsString>>>, JsValue>;
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Map<JsString, JsNullable<JsString>>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_json(
+        this: &KVNamespace,
+        key: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    fn __get_json_promise(
+        this: &KVNamespace,
+        key: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json_with_slice(
         this: &KVNamespace,
         key: &[impl ::wasm_bindgen::JsStringLike],
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Map<JsString, JsValue>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     fn __get_json_with_slice_promise(
         this: &KVNamespace,
         key: &[impl ::wasm_bindgen::JsStringLike],
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Map<JsString, JsValue>>, JsValue>;
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Map<JsString, JsValue>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_array_buffer(
+        this: &KVNamespace,
+        key: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Option<ArrayBuffer>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    fn __get_array_buffer_promise(
+        this: &KVNamespace,
+        key: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Option<ArrayBuffer>>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    async fn __get_stream(
+        this: &KVNamespace,
+        key: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Option<Uint8Array>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    fn __get_stream_promise(
+        this: &KVNamespace,
+        key: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Option<Uint8Array>>;
     #[doc = " A literal union is one overload with several arms."]
     #[wasm_bindgen(method, catch)]
-    pub fn mode(this: &KVNamespace, kind: KVNamespaceKind) -> Result<bool, JsValue>;
+    pub fn mode(this: &KVNamespace, kind: FastOrSafe) -> Result<bool, JsValue>;
 }
 impl KVNamespace {
     pub async fn get_text(
@@ -122,8 +122,20 @@ impl KVNamespace {
     pub fn get_text_promise(
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue> {
+    ) -> Promise<Option<JsString>> {
         self.__get_text_promise(key, "text")
+    }
+    pub async fn get_text_with_slice(
+        &self,
+        key: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue> {
+        self.__get_text_with_slice(key, "text").await
+    }
+    pub fn get_text_with_slice_promise(
+        &self,
+        key: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Promise<Map<JsString, JsNullable<JsString>>> {
+        self.__get_text_with_slice_promise(key, "text")
     }
     pub async fn get_json(
         &self,
@@ -131,11 +143,20 @@ impl KVNamespace {
     ) -> Result<JsValue, JsValue> {
         self.__get_json(key, "json").await
     }
-    pub fn get_json_promise(
-        &self,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise, JsValue> {
+    pub fn get_json_promise(&self, key: impl ::wasm_bindgen::JsStringLike) -> Promise {
         self.__get_json_promise(key, "json")
+    }
+    pub async fn get_json_with_slice(
+        &self,
+        key: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<Map<JsString, JsValue>, JsValue> {
+        self.__get_json_with_slice(key, "json").await
+    }
+    pub fn get_json_with_slice_promise(
+        &self,
+        key: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Promise<Map<JsString, JsValue>> {
+        self.__get_json_with_slice_promise(key, "json")
     }
     pub async fn get_array_buffer(
         &self,
@@ -146,7 +167,7 @@ impl KVNamespace {
     pub fn get_array_buffer_promise(
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<ArrayBuffer>>, JsValue> {
+    ) -> Promise<Option<ArrayBuffer>> {
         self.__get_array_buffer_promise(key, "arrayBuffer")
     }
     pub async fn get_stream(
@@ -158,32 +179,8 @@ impl KVNamespace {
     pub fn get_stream_promise(
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<Uint8Array>>, JsValue> {
+    ) -> Promise<Option<Uint8Array>> {
         self.__get_stream_promise(key, "stream")
-    }
-    pub async fn get_text_with_slice(
-        &self,
-        key: &[impl ::wasm_bindgen::JsStringLike],
-    ) -> Result<Map<JsString, JsNullable<JsString>>, JsValue> {
-        self.__get_text_with_slice(key, "text").await
-    }
-    pub fn get_text_with_slice_promise(
-        &self,
-        key: &[impl ::wasm_bindgen::JsStringLike],
-    ) -> Result<Promise<Map<JsString, JsNullable<JsString>>>, JsValue> {
-        self.__get_text_with_slice_promise(key, "text")
-    }
-    pub async fn get_json_with_slice(
-        &self,
-        key: &[impl ::wasm_bindgen::JsStringLike],
-    ) -> Result<Map<JsString, JsValue>, JsValue> {
-        self.__get_json_with_slice(key, "json").await
-    }
-    pub fn get_json_with_slice_promise(
-        &self,
-        key: &[impl ::wasm_bindgen::JsStringLike],
-    ) -> Result<Promise<Map<JsString, JsValue>>, JsValue> {
-        self.__get_json_with_slice_promise(key, "json")
     }
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
@@ -192,15 +189,400 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Headers;
     #[wasm_bindgen(method, catch, js_name = "getAll")]
-    pub fn get_all(
+    fn __get_all(
         this: &Headers,
-        name: impl ::wasm_bindgen::JsStringLike,
+        arg0: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Vec<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "getAll")]
-    pub fn get_all_js_string(
+    fn __get_all_js_string(
         this: &Headers,
-        name: impl ::wasm_bindgen::JsStringLike,
+        arg0: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Array<JsString>, JsValue>;
+}
+impl Headers {
+    pub fn get_all(&self) -> Result<Vec<String>, JsValue> {
+        self.__get_all("Set-Cookie")
+    }
+    pub fn get_all_js_string(&self) -> Result<Array<JsString>, JsValue> {
+        self.__get_all_js_string("Set-Cookie")
+    }
+}
+#[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Lone;
+    #[wasm_bindgen(method, catch, js_name = "open")]
+    fn __open(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        path: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "open")]
+    fn __open_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        path: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "seek")]
+    fn __seek(this: &Lone, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "seek")]
+    fn __seek_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "seek")]
+    fn __seek_with_offset(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        offset: f64,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "seek")]
+    fn __seek_with_offset_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        offset: f64,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "both")]
+    fn __both(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "both")]
+    fn __both_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    async fn __load(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    async fn __load_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Option<JsString>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "load")]
+    fn __load_promise(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Option<JsString>>;
+    #[wasm_bindgen(method, variadic, catch, js_name = "spread")]
+    fn __spread(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        items: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, variadic, catch, js_name = "spread")]
+    fn __spread_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        items: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn close(this: &Lone) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "close")]
+    pub fn close_js_string(this: &Lone) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "close")]
+    fn __close_now(this: &Lone, arg0: impl ::wasm_bindgen::JsStringLike)
+        -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "close")]
+    fn __close_now_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    fn __get_a(this: &Lone, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn get(this: &Lone, name: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "get")]
+    pub fn get_js_string(
+        this: &Lone,
+        name: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn find(this: &Lone, name: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "find")]
+    pub fn find_js_string(
+        this: &Lone,
+        name: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "find")]
+    fn __find_b(this: &Lone, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<f64, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "reset")]
+    fn __reset_hard(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "reset")]
+    fn __reset_hard_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "reset")]
+    fn __reset_with_null(this: &Lone, arg0: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "reset")]
+    fn __reset_with_null_js_string(
+        this: &Lone,
+        arg0: &::wasm_bindgen::JsValue,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "write")]
+    fn __write_eof(this: &Lone, data: impl ::wasm_bindgen::JsStringLike)
+        -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "write")]
+    fn __write_eof_js_string(
+        this: &Lone,
+        data: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn write(this: &Lone, data: &ArrayBuffer) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "write")]
+    pub fn write_js_string(this: &Lone, data: &ArrayBuffer) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "act")]
+    fn __act_pdf(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        options: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "act")]
+    fn __act_pdf_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        options: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "act")]
+    fn __act_png(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        scale: f64,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "act")]
+    fn __act_png_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        scale: f64,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    fn __put_raw(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        data: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    fn __put_raw_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        data: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    fn __put_raw_with_f64(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        data: f64,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    fn __put_raw_with_f64_js_string(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        data: f64,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn put(
+        this: &Lone,
+        format: f64,
+        data: impl ::wasm_bindgen::JsStringLike,
+        extractable: bool,
+    ) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    pub fn put_js_string(
+        this: &Lone,
+        format: f64,
+        data: impl ::wasm_bindgen::JsStringLike,
+        extractable: bool,
+    ) -> Result<JsString, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "read")]
+    fn __read_js_buffer(
+        this: &Lone,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "read")]
+    fn __read(this: &Lone, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<JsValue, JsValue>;
+}
+impl Lone {
+    pub fn reset_with_null(&self) -> Result<String, JsValue> {
+        self.__reset_with_null(&::wasm_bindgen::JsValue::NULL)
+    }
+    pub fn reset_with_null_js_string(&self) -> Result<JsString, JsValue> {
+        self.__reset_with_null_js_string(&::wasm_bindgen::JsValue::NULL)
+    }
+}
+impl Lone {
+    pub fn open(&self, path: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue> {
+        self.__open("r", path)
+    }
+    pub fn open_js_string(
+        &self,
+        path: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue> {
+        self.__open_js_string("r", path)
+    }
+    pub fn seek(&self) -> Result<String, JsValue> {
+        self.__seek("start")
+    }
+    pub fn seek_js_string(&self) -> Result<JsString, JsValue> {
+        self.__seek_js_string("start")
+    }
+    pub fn seek_with_offset(&self, offset: f64) -> Result<String, JsValue> {
+        self.__seek_with_offset("start", offset)
+    }
+    pub fn seek_with_offset_js_string(&self, offset: f64) -> Result<JsString, JsValue> {
+        self.__seek_with_offset_js_string("start", offset)
+    }
+    pub fn both(&self) -> Result<String, JsValue> {
+        self.__both("x", "y")
+    }
+    pub fn both_js_string(&self) -> Result<JsString, JsValue> {
+        self.__both_js_string("x", "y")
+    }
+    #[doc = " The promise forms follow."]
+    pub async fn load(&self) -> Result<Option<String>, JsValue> {
+        self.__load("blob").await
+    }
+    #[doc = " The promise forms follow."]
+    pub async fn load_js_string(&self) -> Result<Option<JsString>, JsValue> {
+        self.__load_js_string("blob").await
+    }
+    #[doc = " The promise forms follow."]
+    pub fn load_promise(&self) -> Promise<Option<JsString>> {
+        self.__load_promise("blob")
+    }
+    pub fn spread(&self, items: &[impl ::wasm_bindgen::JsStringLike]) -> Result<String, JsValue> {
+        self.__spread("all", items)
+    }
+    pub fn spread_js_string(
+        &self,
+        items: &[impl ::wasm_bindgen::JsStringLike],
+    ) -> Result<JsString, JsValue> {
+        self.__spread_js_string("all", items)
+    }
+    pub fn close_now(&self) -> Result<String, JsValue> {
+        self.__close_now("now")
+    }
+    pub fn close_now_js_string(&self) -> Result<JsString, JsValue> {
+        self.__close_now_js_string("now")
+    }
+    pub fn get_a(&self) -> Result<f64, JsValue> {
+        self.__get_a("a")
+    }
+    pub fn find_b(&self) -> Result<f64, JsValue> {
+        self.__find_b("b")
+    }
+    pub fn reset_hard(&self) -> Result<String, JsValue> {
+        self.__reset_hard("hard")
+    }
+    pub fn reset_hard_js_string(&self) -> Result<JsString, JsValue> {
+        self.__reset_hard_js_string("hard")
+    }
+    pub fn write_eof(&self) -> Result<String, JsValue> {
+        self.__write_eof("eof")
+    }
+    pub fn write_eof_js_string(&self) -> Result<JsString, JsValue> {
+        self.__write_eof_js_string("eof")
+    }
+    pub fn act_pdf(&self, options: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue> {
+        self.__act_pdf("pdf", options)
+    }
+    pub fn act_pdf_js_string(
+        &self,
+        options: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue> {
+        self.__act_pdf_js_string("pdf", options)
+    }
+    pub fn act_png(&self, scale: f64) -> Result<String, JsValue> {
+        self.__act_png("png", scale)
+    }
+    pub fn act_png_js_string(&self, scale: f64) -> Result<JsString, JsValue> {
+        self.__act_png_js_string("png", scale)
+    }
+    pub fn put_raw(&self, data: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue> {
+        self.__put_raw("raw", data)
+    }
+    pub fn put_raw_js_string(
+        &self,
+        data: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue> {
+        self.__put_raw_js_string("raw", data)
+    }
+    pub fn put_raw_with_f64(&self, data: f64) -> Result<String, JsValue> {
+        self.__put_raw_with_f64("raw", data)
+    }
+    pub fn put_raw_with_f64_js_string(&self, data: f64) -> Result<JsString, JsValue> {
+        self.__put_raw_with_f64_js_string("raw", data)
+    }
+    #[doc = " A `buffer` result still reads as its bytes, beside its handle."]
+    pub fn read_js_buffer(&self) -> Result<Buffer, JsValue> {
+        self.__read_js_buffer("all")
+    }
+    #[doc = " A `buffer` result still reads as its bytes, beside its handle."]
+    pub fn read(&self) -> Result<Vec<u8>, JsValue> {
+        self.__read("all").map(|v| __ts_gen_buffer_bytes(&v))
+    }
+}
+#[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn lone() -> Result<Lone, JsValue>;
+}
+#[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type LoneClass<T = JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    fn __new(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<LoneClass, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    fn __new_typed<T>(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<LoneClass<T>, JsValue>;
+    # [wasm_bindgen (static_method_of = LoneClass , catch , js_name = "make")]
+    fn __make(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<LoneClass, JsValue>;
+    #[wasm_bindgen(method, getter)]
+    pub fn kind<T>(this: &LoneClass<T>) -> String;
+    #[wasm_bindgen(method, getter, js_name = "kind")]
+    pub fn kind_js_string<T>(this: &LoneClass<T>) -> JsString;
+}
+impl LoneClass {
+    pub fn new() -> Result<LoneClass, JsValue> {
+        Self::__new("only")
+    }
+    pub fn make() -> Result<LoneClass, JsValue> {
+        Self::__make("only")
+    }
+}
+impl<T> LoneClass<T> {
+    pub fn new_typed() -> Result<LoneClass<T>, JsValue> {
+        Self::__new_typed("only")
+    }
+}
+#[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "loneFree")]
+    fn __lone_free(arg0: impl ::wasm_bindgen::JsStringLike, n: f64) -> Result<String, JsValue>;
+}
+pub fn lone_free(n: f64) -> Result<String, JsValue> {
+    __lone_free("only", n)
+}
+#[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "loneFree")]
+    fn __lone_free_js_string(
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        n: f64,
+    ) -> Result<JsString, JsValue>;
+}
+pub fn lone_free_js_string(n: f64) -> Result<JsString, JsValue> {
+    __lone_free_js_string("only", n)
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
@@ -210,32 +592,39 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     async fn __export_key_jwk(
         this: &SubtleCrypto,
-        format: impl ::wasm_bindgen::JsStringLike,
+        arg0: impl ::wasm_bindgen::JsStringLike,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Object, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
     fn __export_key_jwk_promise(
         this: &SubtleCrypto,
-        format: impl ::wasm_bindgen::JsStringLike,
+        arg0: impl ::wasm_bindgen::JsStringLike,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Object>, JsValue>;
+    ) -> Promise<Object>;
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
-    async fn __export_key_raw(
+    pub async fn export_key(
         this: &SubtleCrypto,
-        format: impl ::wasm_bindgen::JsStringLike,
+        format: RawOrPkcs8OrSpki,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<ArrayBuffer, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "exportKey")]
-    fn __export_key_raw_promise(
+    pub fn export_key_promise(
         this: &SubtleCrypto,
-        format: impl ::wasm_bindgen::JsStringLike,
+        format: RawOrPkcs8OrSpki,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<ArrayBuffer>, JsValue>;
+    ) -> Promise<ArrayBuffer>;
     # [wasm_bindgen (static_method_of = SubtleCrypto , catch , js_name = "describe")]
-    fn __describe(format: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    fn __describe_jwk(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
     # [wasm_bindgen (static_method_of = SubtleCrypto , catch , js_name = "describe")]
-    fn __describe_js_string(format: impl ::wasm_bindgen::JsStringLike)
-        -> Result<JsString, JsValue>;
+    fn __describe_jwk_js_string(
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
+    # [wasm_bindgen (static_method_of = SubtleCrypto , catch , js_name = "describe")]
+    fn __describe_raw(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    # [wasm_bindgen (static_method_of = SubtleCrypto , catch , js_name = "describe")]
+    fn __describe_raw_js_string(
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<JsString, JsValue>;
 }
 impl SubtleCrypto {
     pub async fn export_key_jwk(
@@ -247,56 +636,20 @@ impl SubtleCrypto {
     pub fn export_key_jwk_promise(
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Object>, JsValue> {
+    ) -> Promise<Object> {
         self.__export_key_jwk_promise("jwk", key)
     }
-    pub async fn export_key_raw(
-        &self,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<ArrayBuffer, JsValue> {
-        self.__export_key_raw("raw", key).await
-    }
-    pub async fn export_key_pkcs8(
-        &self,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<ArrayBuffer, JsValue> {
-        self.__export_key_raw("pkcs8", key).await
-    }
-    pub async fn export_key_spki(
-        &self,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<ArrayBuffer, JsValue> {
-        self.__export_key_raw("spki", key).await
-    }
-    pub fn export_key_raw_promise(
-        &self,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<ArrayBuffer>, JsValue> {
-        self.__export_key_raw_promise("raw", key)
-    }
-    pub fn export_key_pkcs8_promise(
-        &self,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<ArrayBuffer>, JsValue> {
-        self.__export_key_raw_promise("pkcs8", key)
-    }
-    pub fn export_key_spki_promise(
-        &self,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<ArrayBuffer>, JsValue> {
-        self.__export_key_raw_promise("spki", key)
-    }
     pub fn describe_jwk() -> Result<String, JsValue> {
-        Self::__describe("jwk")
-    }
-    pub fn describe_raw() -> Result<String, JsValue> {
-        Self::__describe("raw")
+        Self::__describe_jwk("jwk")
     }
     pub fn describe_jwk_js_string() -> Result<JsString, JsValue> {
-        Self::__describe_js_string("jwk")
+        Self::__describe_jwk_js_string("jwk")
+    }
+    pub fn describe_raw() -> Result<String, JsValue> {
+        Self::__describe_raw("raw")
     }
     pub fn describe_raw_js_string() -> Result<JsString, JsValue> {
-        Self::__describe_js_string("raw")
+        Self::__describe_raw_js_string("raw")
     }
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
@@ -308,7 +661,7 @@ extern "C" {
     async fn __get_text<Key>(
         this: &KVStore<Key>,
         key: Key,
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<String>, JsValue>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi;
@@ -316,7 +669,7 @@ extern "C" {
     async fn __get_text_js_string<Key>(
         this: &KVStore<Key>,
         key: Key,
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<JsString>, JsValue>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi;
@@ -324,15 +677,15 @@ extern "C" {
     fn __get_text_promise<Key>(
         this: &KVStore<Key>,
         key: Key,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Option<JsString>>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json<Key>(
         this: &KVStore<Key>,
         key: Key,
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsValue, JsValue>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi;
@@ -340,15 +693,15 @@ extern "C" {
     fn __get_json_promise<Key>(
         this: &KVStore<Key>,
         key: Key,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise, JsValue>
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi;
     #[wasm_bindgen(method, catch, js_name = "get")]
     async fn __get_json_typed<Key, ExpectedValue>(
         this: &KVStore<Key>,
         key: Key,
-        r#type: impl ::wasm_bindgen::JsStringLike,
+        arg1: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<ExpectedValue>, JsValue>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi,
@@ -358,8 +711,8 @@ extern "C" {
     fn __get_json_typed_promise<Key, ExpectedValue>(
         this: &KVStore<Key>,
         key: Key,
-        r#type: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<ExpectedValue>>, JsValue>
+        arg1: impl ::wasm_bindgen::JsStringLike,
+    ) -> Promise<Option<ExpectedValue>>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi;
     #[doc = " A `null` arm on a generic receiver keeps the receiver's `Key`."]
@@ -367,7 +720,7 @@ extern "C" {
     pub fn put<Key>(
         this: &KVStore<Key>,
         key: Key,
-        kind: KVStoreKind,
+        kind: AOrB,
         value: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>
     where
@@ -376,7 +729,7 @@ extern "C" {
     fn __put_with_null<Key>(
         this: &KVStore<Key>,
         key: Key,
-        kind: KVStoreKind,
+        kind: AOrB,
         value: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>
     where
@@ -384,7 +737,7 @@ extern "C" {
 }
 impl<Key> KVStore<Key> {
     #[doc = " A `null` arm on a generic receiver keeps the receiver's `Key`."]
-    pub fn put_with_null(&self, key: Key, kind: KVStoreKind) -> Result<(), JsValue>
+    pub fn put_with_null(&self, key: Key, kind: AOrB) -> Result<(), JsValue>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi,
     {
@@ -404,7 +757,7 @@ impl<Key> KVStore<Key> {
     {
         self.__get_text_js_string(key, "text").await
     }
-    pub fn get_text_promise(&self, key: Key) -> Result<Promise<Option<JsString>>, JsValue>
+    pub fn get_text_promise(&self, key: Key) -> Promise<Option<JsString>>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi,
     {
@@ -416,7 +769,7 @@ impl<Key> KVStore<Key> {
     {
         self.__get_json(key, "json").await
     }
-    pub fn get_json_promise(&self, key: Key) -> Result<Promise, JsValue>
+    pub fn get_json_promise(&self, key: Key) -> Promise
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi,
     {
@@ -433,10 +786,7 @@ impl<Key> KVStore<Key> {
     {
         self.__get_json_typed(key, "json").await
     }
-    pub fn get_json_typed_promise<ExpectedValue>(
-        &self,
-        key: Key,
-    ) -> Result<Promise<Option<ExpectedValue>>, JsValue>
+    pub fn get_json_typed_promise<ExpectedValue>(&self, key: Key) -> Promise<Option<ExpectedValue>>
     where
         Key: ::wasm_bindgen::convert::IntoWasmAbi,
     {
@@ -449,127 +799,113 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Picker;
     #[wasm_bindgen(method, catch)]
-    pub fn pick(this: &Picker, kind: PickerKind, x: &ArrayBuffer) -> Result<(), JsValue>;
+    pub fn pick(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "pick")]
     fn __pick_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
     # [wasm_bindgen (static_method_of = Picker , catch)]
-    pub fn make(kind: PickerKind, x: impl ::wasm_bindgen::JsStringLike) -> Result<Picker, JsValue>;
+    pub fn make(kind: AOrB, x: impl ::wasm_bindgen::JsStringLike) -> Result<Picker, JsValue>;
     # [wasm_bindgen (static_method_of = Picker , catch , js_name = "make")]
-    fn __make_with_null(kind: PickerKind, x: &::wasm_bindgen::JsValue) -> Result<Picker, JsValue>;
+    fn __make_with_null(kind: AOrB, x: &::wasm_bindgen::JsValue) -> Result<Picker, JsValue>;
     #[doc = " The `null` arm's wrappers and extern drop `T`, which only it named."]
     #[wasm_bindgen(method, catch)]
-    pub fn put<T>(this: &Picker, kind: PickerKind, x: T) -> Result<(), JsValue>
+    pub fn put<T>(this: &Picker, kind: AOrB, x: T) -> Result<(), JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     #[wasm_bindgen(method, catch, js_name = "put")]
     fn __put_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
     #[wasm_bindgen(method, catch)]
-    pub fn name(this: &Picker, kind: PickerKind, x: &ArrayBuffer) -> Result<String, JsValue>;
+    pub fn name(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Result<String, JsValue>;
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
     #[wasm_bindgen(method, catch, js_name = "name")]
-    pub fn name_js_string(
-        this: &Picker,
-        kind: PickerKind,
-        x: &ArrayBuffer,
-    ) -> Result<JsString, JsValue>;
+    pub fn name_js_string(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "name")]
     fn __name_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "name")]
     fn __name_with_null_js_string(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<JsString, JsValue>;
     #[doc = " Each `null` arm is its own promise."]
     #[wasm_bindgen(method, catch)]
     pub async fn load(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &ArrayBuffer,
     ) -> Result<Option<String>, JsValue>;
     #[doc = " Each `null` arm is its own promise."]
     #[wasm_bindgen(method, catch, js_name = "load")]
     pub async fn load_js_string(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &ArrayBuffer,
     ) -> Result<Option<JsString>, JsValue>;
     #[doc = " Each `null` arm is its own promise."]
     #[wasm_bindgen(method, catch, js_name = "load")]
-    pub fn load_promise(
-        this: &Picker,
-        kind: PickerKind,
-        x: &ArrayBuffer,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    pub fn load_promise(this: &Picker, kind: AOrB, x: &ArrayBuffer) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "load")]
     async fn __load_with_null(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "load")]
     async fn __load_with_null_js_string(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<Option<JsString>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "load")]
     fn __load_with_null_promise(
         this: &Picker,
-        kind: PickerKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    ) -> Promise<Option<JsString>>;
 }
 impl Picker {
-    pub fn pick_with_null(&self, kind: PickerKind) -> Result<(), JsValue> {
+    pub fn pick_with_null(&self, kind: AOrB) -> Result<(), JsValue> {
         self.__pick_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
-    pub fn make_with_null(kind: PickerKind) -> Result<Picker, JsValue> {
+    pub fn make_with_null(kind: AOrB) -> Result<Picker, JsValue> {
         Self::__make_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " The `null` arm's wrappers and extern drop `T`, which only it named."]
-    pub fn put_with_null(&self, kind: PickerKind) -> Result<(), JsValue> {
+    pub fn put_with_null(&self, kind: AOrB) -> Result<(), JsValue> {
         self.__put_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
-    pub fn name_with_null(&self, kind: PickerKind) -> Result<String, JsValue> {
+    pub fn name_with_null(&self, kind: AOrB) -> Result<String, JsValue> {
         self.__name_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " Under mono, each `null` arm has a `_js_string` sibling."]
-    pub fn name_with_null_js_string(&self, kind: PickerKind) -> Result<JsString, JsValue> {
+    pub fn name_with_null_js_string(&self, kind: AOrB) -> Result<JsString, JsValue> {
         self.__name_with_null_js_string(kind, &::wasm_bindgen::JsValue::NULL)
     }
     #[doc = " Each `null` arm is its own promise."]
-    pub async fn load_with_null(&self, kind: PickerKind) -> Result<Option<String>, JsValue> {
+    pub async fn load_with_null(&self, kind: AOrB) -> Result<Option<String>, JsValue> {
         self.__load_with_null(kind, &::wasm_bindgen::JsValue::NULL)
             .await
     }
     #[doc = " Each `null` arm is its own promise."]
-    pub async fn load_with_null_js_string(
-        &self,
-        kind: PickerKind,
-    ) -> Result<Option<JsString>, JsValue> {
+    pub async fn load_with_null_js_string(&self, kind: AOrB) -> Result<Option<JsString>, JsValue> {
         self.__load_with_null_js_string(kind, &::wasm_bindgen::JsValue::NULL)
             .await
     }
     #[doc = " Each `null` arm is its own promise."]
-    pub fn load_with_null_promise(
-        &self,
-        kind: PickerKind,
-    ) -> Result<Promise<Option<JsString>>, JsValue> {
+    pub fn load_with_null_promise(&self, kind: AOrB) -> Promise<Option<JsString>> {
         self.__load_with_null_promise(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
@@ -579,7 +915,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Clash;
     #[wasm_bindgen(method, catch)]
-    pub fn mode(this: &Clash, kind: ClashKind) -> Result<(), JsValue>;
+    pub fn mode(this: &Clash, kind: XOrY) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "mode")]
     fn __mode_with_null(this: &Clash, kind: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -587,15 +923,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "f")]
     fn __f_with_x_null(this: &Clash, x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "f")]
-    pub fn f_with_kind_and_x(
-        this: &Clash,
-        kind: ClashFKind,
-        x: &ArrayBuffer,
-    ) -> Result<(), JsValue>;
+    pub fn f_with_kind_and_x(this: &Clash, kind: AOrB, x: &ArrayBuffer) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "f")]
     fn __f_with_kind_and_x_null(
         this: &Clash,
-        kind: ClashFKind,
+        kind: AOrB,
         x: &::wasm_bindgen::JsValue,
     ) -> Result<(), JsValue>;
 }
@@ -606,7 +938,7 @@ impl Clash {
     pub fn f_with_x_null(&self) -> Result<(), JsValue> {
         self.__f_with_x_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn f_with_kind_and_x_null(&self, kind: ClashFKind) -> Result<(), JsValue> {
+    pub fn f_with_kind_and_x_null(&self, kind: AOrB) -> Result<(), JsValue> {
         self.__f_with_kind_and_x_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
@@ -615,33 +947,14 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Repeats;
+    #[wasm_bindgen(method, catch)]
+    pub fn tag(this: &Repeats, m: AOrB) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "tag")]
-    fn __tag(this: &Repeats, m: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    pub fn tag_js_string(this: &Repeats, m: AOrB) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "tag")]
-    fn __tag_js_string(
-        this: &Repeats,
-        m: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<JsString, JsValue>;
-}
-impl Repeats {
-    pub fn tag_a(&self) -> Result<String, JsValue> {
-        self.__tag("a")
-    }
-    pub fn tag_b(&self) -> Result<String, JsValue> {
-        self.__tag("b")
-    }
-    pub fn tag_c(&self) -> Result<String, JsValue> {
-        self.__tag("c")
-    }
-    pub fn tag_a_js_string(&self) -> Result<JsString, JsValue> {
-        self.__tag_js_string("a")
-    }
-    pub fn tag_b_js_string(&self) -> Result<JsString, JsValue> {
-        self.__tag_js_string("b")
-    }
-    pub fn tag_c_js_string(&self) -> Result<JsString, JsValue> {
-        self.__tag_js_string("c")
-    }
+    pub fn tag_with_b_or_c(this: &Repeats, m: BOrC) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "tag")]
+    pub fn tag_with_b_or_c_js_string(this: &Repeats, m: BOrC) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
@@ -649,50 +962,55 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Boxed<T = JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(kind: BoxedKind) -> Result<Boxed, JsValue>;
+    pub fn new(kind: AOrB) -> Result<Boxed, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new_typed<T>(kind: BoxedKind) -> Result<Boxed<T>, JsValue>;
+    pub fn new_typed<T>(kind: AOrB) -> Result<Boxed<T>, JsValue>;
     # [wasm_bindgen (static_method_of = Boxed , catch)]
-    pub fn label(kind: BoxedKind) -> Result<String, JsValue>;
+    pub fn label(kind: AOrB) -> Result<String, JsValue>;
     # [wasm_bindgen (static_method_of = Boxed , catch , js_name = "label")]
-    pub fn label_js_string(kind: BoxedKind) -> Result<JsString, JsValue>;
+    pub fn label_js_string(kind: AOrB) -> Result<JsString, JsValue>;
     # [wasm_bindgen (static_method_of = Boxed , catch)]
-    pub fn of<T>(kind: BoxedKind, value: T) -> Result<Boxed<T>, JsValue>
+    pub fn of<T>(kind: AOrB, value: T) -> Result<Boxed<T>, JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     #[doc = " A static's `null` arm lands where its return puts it."]
     # [wasm_bindgen (static_method_of = Boxed , catch)]
-    pub fn from<T>(kind: BoxedKind, value: T) -> Result<Boxed<T>, JsValue>
+    pub fn from<T>(kind: AOrB, value: T) -> Result<Boxed<T>, JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
     # [wasm_bindgen (static_method_of = Boxed , catch , js_name = "from")]
-    fn __from_with_null<T>(
-        kind: BoxedKind,
+    fn __from_with_null(kind: AOrB, value: &::wasm_bindgen::JsValue) -> Result<Boxed, JsValue>;
+    # [wasm_bindgen (static_method_of = Boxed , catch , js_name = "from")]
+    fn __from_with_null_typed<T>(
+        kind: AOrB,
         value: &::wasm_bindgen::JsValue,
     ) -> Result<Boxed<T>, JsValue>;
 }
+impl Boxed {
+    #[doc = " A static's `null` arm lands where its return puts it."]
+    pub fn from_with_null(kind: AOrB) -> Result<Boxed, JsValue> {
+        Self::__from_with_null(kind, &::wasm_bindgen::JsValue::NULL)
+    }
+}
 impl<T> Boxed<T> {
     #[doc = " A static's `null` arm lands where its return puts it."]
-    pub fn from_with_null(kind: BoxedKind) -> Result<Boxed<T>, JsValue> {
-        Self::__from_with_null(kind, &::wasm_bindgen::JsValue::NULL)
+    pub fn from_with_null_typed(kind: AOrB) -> Result<Boxed<T>, JsValue> {
+        Self::__from_with_null_typed(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickFree")]
-    pub fn pick_free<T>(kind: PickFreeKind, x: T) -> Result<(), JsValue>
+    pub fn pick_free<T>(kind: AOrB, x: T) -> Result<(), JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pickFree")]
-    fn __pick_free_with_null(
-        kind: PickFreeKind,
-        x: &::wasm_bindgen::JsValue,
-    ) -> Result<(), JsValue>;
+    fn __pick_free_with_null(kind: AOrB, x: &::wasm_bindgen::JsValue) -> Result<(), JsValue>;
 }
-pub fn pick_free_with_null(kind: PickFreeKind) -> Result<(), JsValue> {
+pub fn pick_free_with_null(kind: AOrB) -> Result<(), JsValue> {
     __pick_free_with_null(kind, &::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
@@ -701,12 +1019,12 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Opener;
     #[wasm_bindgen(constructor, catch)]
-    pub fn new(kind: OpenerKind, x: &ArrayBuffer) -> Result<Opener, JsValue>;
+    pub fn new(kind: AOrB, x: &ArrayBuffer) -> Result<Opener, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_null(kind: OpenerKind, x: &::wasm_bindgen::JsValue) -> Result<Opener, JsValue>;
+    fn __new_with_null(kind: AOrB, x: &::wasm_bindgen::JsValue) -> Result<Opener, JsValue>;
 }
 impl Opener {
-    pub fn new_with_null(kind: OpenerKind) -> Result<Opener, JsValue> {
+    pub fn new_with_null(kind: AOrB) -> Result<Opener, JsValue> {
         Self::__new_with_null(kind, &::wasm_bindgen::JsValue::NULL)
     }
 }
@@ -793,7 +1111,7 @@ extern "C" {
     pub fn read_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    ) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "read")]
     async fn __read_text_with_options(
         this: &Store,
@@ -811,7 +1129,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    ) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "read")]
     async fn __read_json_with_options(
         this: &Store,
@@ -823,7 +1141,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise, JsValue>;
+    ) -> Promise;
     #[wasm_bindgen(method, catch, js_name = "read")]
     async fn __read_array_buffer_with_options(
         this: &Store,
@@ -835,7 +1153,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise<Option<ArrayBuffer>>, JsValue>;
+    ) -> Promise<Option<ArrayBuffer>>;
     #[wasm_bindgen(method, catch, js_name = "read")]
     async fn __read_json_with_options_typed<T>(
         this: &Store,
@@ -850,7 +1168,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise<Option<T>>, JsValue>;
+    ) -> Promise<Option<T>>;
     #[wasm_bindgen(method, catch, js_name = "tail")]
     fn __tail(this: &Store, options: &GetOptions) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "tail")]
@@ -912,7 +1230,7 @@ impl Store {
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise<Option<JsString>>, JsValue> {
+    ) -> Promise<Option<JsString>> {
         let options: ::js_sys::Object = ::js_sys::Object::assign(
             &::js_sys::Object::new(),
             ::wasm_bindgen::JsCast::unchecked_ref(options),
@@ -945,7 +1263,7 @@ impl Store {
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise, JsValue> {
+    ) -> Promise {
         let options: ::js_sys::Object = ::js_sys::Object::assign(
             &::js_sys::Object::new(),
             ::wasm_bindgen::JsCast::unchecked_ref(options),
@@ -978,7 +1296,7 @@ impl Store {
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise<Option<ArrayBuffer>>, JsValue> {
+    ) -> Promise<Option<ArrayBuffer>> {
         let options: ::js_sys::Object = ::js_sys::Object::assign(
             &::js_sys::Object::new(),
             ::wasm_bindgen::JsCast::unchecked_ref(options),
@@ -1018,7 +1336,7 @@ impl Store {
         &self,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise<Option<T>>, JsValue> {
+    ) -> Promise<Option<T>> {
         let options: ::js_sys::Object = ::js_sys::Object::assign(
             &::js_sys::Object::new(),
             ::wasm_bindgen::JsCast::unchecked_ref(options),
@@ -1113,6 +1431,11 @@ impl StoreReader {
         StoreReaderBuilder { inner }
     }
 }
+impl Default for StoreReader {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 pub struct StoreReaderBuilder {
     inner: StoreReader,
 }
@@ -1150,6 +1473,11 @@ impl StoreOptions {
         inner
     }
 }
+impl Default for StoreOptions {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -1170,6 +1498,11 @@ impl StoreHow {
         inner
     }
 }
+impl Default for StoreHow {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 #[wasm_bindgen(module = "literal-overloads", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -1183,23 +1516,44 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "create")]
     fn __create_http_www_w3_org1999_xhtml(
         this: &Markup,
-        ns: impl ::wasm_bindgen::JsStringLike,
+        arg0: impl ::wasm_bindgen::JsStringLike,
         name: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "create")]
     fn __create_http_www_w3_org1999_xhtml_js_string(
         this: &Markup,
-        ns: impl ::wasm_bindgen::JsStringLike,
+        arg0: impl ::wasm_bindgen::JsStringLike,
         name: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "create")]
     fn __create_http_www_w3_org2000_svg(
         this: &Markup,
-        ns: impl ::wasm_bindgen::JsStringLike,
+        arg0: impl ::wasm_bindgen::JsStringLike,
         name: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<f64, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "accept")]
-    fn __accept(this: &Markup, r#type: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    fn __accept_text_plain(
+        this: &Markup,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "accept")]
+    fn __accept_a_b_c(
+        this: &Markup,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "accept")]
+    fn __accept_empty(
+        this: &Markup,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "accept")]
+    fn __accept_star(this: &Markup, arg0: impl ::wasm_bindgen::JsStringLike)
+        -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "accept")]
+    fn __accept_minus(
+        this: &Markup,
+        arg0: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "parse")]
     fn __parse_text_plain_with_options(
         this: &Markup,
@@ -1233,19 +1587,19 @@ impl Markup {
         self.__create_http_www_w3_org2000_svg("http://www.w3.org/2000/svg", name)
     }
     pub fn accept_text_plain(&self) -> Result<(), JsValue> {
-        self.__accept("text/plain")
+        self.__accept_text_plain("text/plain")
     }
     pub fn accept_a_b_c(&self) -> Result<(), JsValue> {
-        self.__accept("a.b:c")
+        self.__accept_a_b_c("a.b:c")
     }
     pub fn accept_empty(&self) -> Result<(), JsValue> {
-        self.__accept("")
+        self.__accept_empty("")
     }
     pub fn accept_star(&self) -> Result<(), JsValue> {
-        self.__accept("*")
+        self.__accept_star("*")
     }
     pub fn accept_minus(&self) -> Result<(), JsValue> {
-        self.__accept("-")
+        self.__accept_minus("-")
     }
     pub fn parse_text_plain_with_options(&self, options: &GetOptions) -> Result<String, JsValue> {
         let options: ::js_sys::Object = ::js_sys::Object::assign(
@@ -1291,49 +1645,65 @@ impl Markup {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KVNamespaceKind {
+pub enum FastOrSafe {
     Fast = "fast",
     Safe = "safe",
 }
 #[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Buffer {
+    ArrayBuffer(ArrayBuffer),
+    Uint8Array(Uint8Array),
+}
+#[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KVStoreKind {
+pub enum RawOrPkcs8OrSpki {
+    Raw = "raw",
+    Pkcs8 = "pkcs8",
+    Spki = "spki",
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AOrB {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PickerKind {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ClashKind {
+pub enum XOrY {
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ClashFKind {
-    A = "a",
+pub enum BOrC {
     B = "b",
+    C = "c",
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BoxedKind {
-    A = "a",
-    B = "b",
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "Uint8Array")]
+    type __TsGenBytes;
+    #[wasm_bindgen(constructor, js_class = "Uint8Array")]
+    fn new(__ts_gen_buffer: &JsValue, __ts_gen_offset: f64, __ts_gen_length: f64) -> __TsGenBytes;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array")]
+    fn buffer(this: &__TsGenBytes) -> JsValue;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteOffset")]
+    fn byte_offset(this: &__TsGenBytes) -> f64;
+    #[wasm_bindgen(method, getter, js_class = "Uint8Array", js_name = "byteLength")]
+    fn byte_length(this: &__TsGenBytes) -> f64;
+    # [wasm_bindgen (js_namespace = ArrayBuffer , js_name = "isView")]
+    fn __ts_gen_is_view(__ts_gen_value: &JsValue) -> bool;
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PickFreeKind {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OpenerKind {
-    A = "a",
-    B = "b",
+fn __ts_gen_buffer_bytes(__ts_gen_value: &JsValue) -> Vec<u8> {
+    let __ts_gen_view: &__TsGenBytes = ::wasm_bindgen::JsCast::unchecked_ref(__ts_gen_value);
+    let __ts_gen_bytes = match __ts_gen_is_view(__ts_gen_value) {
+        true => __TsGenBytes::new(
+            &__ts_gen_view.buffer(),
+            __ts_gen_view.byte_offset(),
+            __ts_gen_view.byte_length(),
+        ),
+        false => __TsGenBytes::new(__ts_gen_value, 0.0, __ts_gen_view.byte_length()),
+    };
+    ::wasm_bindgen::JsCast::unchecked_into::<::js_sys::Uint8Array>(__ts_gen_bytes).to_vec()
 }

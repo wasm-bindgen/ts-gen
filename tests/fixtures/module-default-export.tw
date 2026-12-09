@@ -1,0 +1,8 @@
+// ts-gen-wasm-bindgen --lib-name module-default-export --export module-default-export
+ir 1;
+
+module "module-default-export" {
+  f() throws;
+
+  export { f as default };
+}

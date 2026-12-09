@@ -1,9 +1,9 @@
 //! @ts-gen --lib-name enums
 
-// Enums: a literal union becomes an enum named for where it's used, a
-// named literal union keeps its name where it's declared, a union with
-// value types becomes a payload enum, repeated values are aliases, and a
-// type parameter bounded by an enum is bounded `in` it.
+// Enums and unions: a TypeScript `enum` is an enum, whose repeated values
+// are aliases; a literal union is written where it's used, a named one as
+// the alias it is; a union with value types is a union of them; and a
+// type parameter bounded by a literal union is bounded `in` it.
 
 declare enum Level {
   Low = 1,
@@ -41,17 +41,16 @@ declare function ratio(): 0.5 | 1;
 declare function big(n: bigint): bigint;
 
 // A property over a literal union and another literal is written as the
-// one enum it reads as, which extends the union's, as is one over two
-// literal unions, a variable and a static property. A parameter keeps the
-// literal as a constant.
+// one union it reads as, the alias first, as is one over two literal
+// unions, a variable and a static property. A parameter keeps the literal
+// as a constant.
 type Tail = "y" | "z";
 type Last = "y" | "z";
 interface Region {
   code?: Base | "z";
   pair?: Base | Tail;
-  // An enum that holds another is the one enum, but a literal the enum
-  // holds merges nothing, and stays a constant beside it, whichever enum
-  // of those literals the property reads as.
+  // A union that holds another is the one union, but a literal the union
+  // holds merges nothing, and stays a constant beside it.
   wide?: Base | More;
   same?: Base | "a";
   twin?: Tail | "y";
@@ -62,9 +61,9 @@ declare class Zones {
   static zone: Base | "z";
 }
 
-// What `Exclude` leaves of a literal union is one enum, named for it
-// where it's read and where it's written, whichever comes first:
-// integers, also beside `null`, and an open set.
+// What `Exclude` leaves of a literal union is the union of what's left,
+// where it's read and where it's written: integers, also beside `null`,
+// and an open set.
 type Grade = 0 | 1 | 2 | "auto";
 type Span = "hour" | "minute" | (string & {});
 interface Scale {
@@ -77,8 +76,8 @@ declare class Timer {
 declare function grade(g: Exclude<Grade, "auto">): Exclude<Grade, "auto">;
 declare function spanned(s: Exclude<Span, "hour">): Exclude<Span, "hour">;
 
-// What it leaves beside a boolean is written as a part of that enum: an
-// enum of the use's own, as an anonymous union's is, read first or not.
+// What it leaves beside a boolean is written as a part of that union, as
+// an anonymous union's is.
 type Tone = "soft" | "loud" | true | "off";
 type Rank = 1 | 2 | true | "off";
 type Tint = "warm" | "cool" | (string & {}) | true | 0;
@@ -90,7 +89,7 @@ declare function ranked(): Exclude<Rank, "off">;
 declare function tint(t: Exclude<Tint, 0>): void;
 declare function tinted(): Exclude<Tint, 0>;
 
-// An `Exclude` spelled as another, over other literals, is its own enum.
+// An `Exclude` spelled as another, over other literals, is its own union.
 declare namespace Fine {
   type Grade = 0 | 5 | 10 | "auto";
   type Span = "hour" | "week" | (string & {});
@@ -111,18 +110,16 @@ declare namespace Color {
   const all: Color[];
 }
 
-// An open literal set keeps its literals, and any other string in its
-// fallback arm.
+// An open literal set keeps its literals, and any other string in the
+// `Str` that ends it. A union written in place isn't the alias that holds
+// its arms.
 type Mode = "fast" | "slow" | string;
 declare function mode(m: Mode): Mode;
 declare function speed(m: "fast" | "slow" | string, hint?: "x" | (string & {})): void;
 declare function tier(): "lo" | "hi" | string | number | null;
 
-// An anonymous literal union's enum is named for where it's used: its
-// owner, then the parameter or property, with the member between them
-// only where the shorter name is taken, and `Return` for a result. Uses
-// that ask for one name share a set's enum (`fit`, `quality`), and any
-// other use gets its own (`crop`, `DecompressionStream`'s `format`).
+// An anonymous literal union has no name: each use writes it, a
+// parameter, a property, a result and a variable alike.
 declare class CompressionStream {
   constructor(format: "gzip" | "deflate" | "deflate-raw");
 }
@@ -141,10 +138,10 @@ interface Canvas {
 declare function paint(mode: "fill" | "stroke"): "done" | "queued";
 declare const theme: "light" | "dark";
 
-// A union's enum lists its arms as the union is written: a literal where
-// it's written, a literal that widens as its primitive, a `buffer` where
-// the first of its classes is, and an open set's `string` as the
-// fallback, last. The same members in another order are another enum.
+// A union lists its arms as it is written: a literal where it's written,
+// a literal that widens as its primitive, a `buffer` where the first of
+// its classes is, and an open set's `string` as its `Str`, last. The same
+// members in another order are another union.
 interface Shape {
   hidden: boolean | "until-found";
   size: number | "auto" | ReadableStream;

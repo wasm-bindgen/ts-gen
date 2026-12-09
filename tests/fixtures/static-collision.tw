@@ -1,0 +1,23 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class Response {
+  static json(data: Any): Response throws;
+  static json(data: Any, init: ResponseInit): Response throws;
+  static error(): Response throws;
+  json(): future<Any>;
+  get ok(): bool;
+  static get ok(): bool;
+}
+
+interface ResponseInit {
+  @js(object)
+  new();
+  get status(): f64?;
+  set status(value: f64);
+}
+
+class Counter {
+  count(): f64 throws;
+  try_count(): f64 throws;
+}

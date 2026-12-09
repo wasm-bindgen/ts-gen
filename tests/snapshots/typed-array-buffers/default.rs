@@ -15,6 +15,18 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
+    #[wasm_bindgen(js_name = "digest")]
+    pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Uint8Array;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "digest")]
+    pub fn try_digest_with_slice(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<Uint8Array, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
     pub fn samples() -> Float64Array;
 }
 #[wasm_bindgen]
@@ -42,22 +54,22 @@ extern "C" {
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn pair(#[wasm_bindgen(slice = "copy")] data: &[u8]);
+    pub fn pair(data: &Uint8Array);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
+    pub fn try_pair(data: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(js_name = "pair")]
-    pub fn pair_with_uint8_array(data: &Uint8Array);
+    pub fn pair_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair_with_uint8_array(data: &Uint8Array) -> Result<(), JsValue>;
+    pub fn try_pair_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -81,6 +93,8 @@ extern "C" {
     pub fn bytes(this: &Frame) -> Option<BigUint64Array>;
     #[wasm_bindgen(method, setter)]
     pub fn set_bytes(this: &Frame, val: &BigUint64Array);
+    #[wasm_bindgen(method, setter, js_name = "bytes")]
+    pub fn set_bytes_with_slice(this: &Frame, #[wasm_bindgen(slice = "copy")] val: &[u64]);
 }
 impl Frame {
     pub fn new<T: ::js_sys::TypedArray>(payload: &T) -> Frame {
@@ -98,6 +112,10 @@ pub struct FrameBuilder {
 impl FrameBuilder {
     pub fn bytes(self, val: &BigUint64Array) -> Self {
         self.inner.set_bytes(val);
+        self
+    }
+    pub fn bytes_with_slice(self, val: &[u64]) -> Self {
+        self.inner.set_bytes_with_slice(val);
         self
     }
     pub fn build(self) -> Frame {

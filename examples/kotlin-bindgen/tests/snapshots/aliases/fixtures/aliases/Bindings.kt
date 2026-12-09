@@ -41,6 +41,10 @@ typealias Bytes = ByteArray
 
 typealias Fields = Record<*>
 
+typealias Modes = JsArray<JsAny?>
+
+typealias FlagMode = String
+
 typealias Spot = Point
 
 typealias Corner = Point
@@ -71,13 +75,13 @@ var <T : JsAny?> Box<T>.value: T
 
 external interface Flag : JsAny
 
-var Flag.mode: FlagMode
+var Flag.mode: OnOrOff
     get() {
         val r0 = fixtures.aliases.flat.Flag_get_mode(this)
-        return FlagMode.fromIndex(r0)
+        return OnOrOff.fromIndex(r0)
     }
     set(value) {
-        fixtures.aliases.flat.Flag_set_mode_FlagMode(this, value.index)
+        fixtures.aliases.flat.Flag_set_mode_on_off(this, value.index)
     }
 
 external interface Corner2 : JsAny
@@ -114,8 +118,8 @@ external interface ArrayBuffer : JsAny
 
 external interface ArrayBufferView : JsAny
 
-fun <T : JsAny?> Box(): Box<T> {
-    val r0 = fixtures.aliases.flat.Box_new()
+fun <T : JsAny?> Box(value: T): Box<T> {
+    val r0 = fixtures.aliases.flat.Box_new_T(value)
     return r0!!.unsafeCast<Box<T>>()
 }
 
@@ -167,8 +171,17 @@ fun fields(): Record<JsAny?> {
     return r0!!.unsafeCast<Record<JsAny?>>()
 }
 
-fun Flag(): Flag {
-    val r0 = fixtures.aliases.flat.Flag_new()
+/**
+ * ## Errors
+ *
+ * * `Point`
+ */
+fun locate() {
+    try { fixtures.aliases.flat.locate() } catch (e: kotlin.js.JsException) { throw raisePointErr(e) }
+}
+
+fun Flag(mode: OnOrOff): Flag {
+    val r0 = fixtures.aliases.flat.Flag_new_on_off(mode.index)
     return r0!!.unsafeCast<Flag>()
 }
 
@@ -181,9 +194,14 @@ var corner: Corner2
         fixtures.aliases.flat.set_corner_Corner2(value)
     }
 
-fun Corner2(): Corner2 {
-    val r0 = fixtures.aliases.flat.Corner2_new()
+fun Corner2(origin: Point): Corner2 {
+    val r0 = fixtures.aliases.flat.Corner2_new_Point(origin)
     return r0!!.unsafeCast<Corner2>()
+}
+
+fun Square(side: Double): Square {
+    val r0 = fixtures.aliases.flat.Square_new_f64(side)
+    return r0!!.unsafeCast<Square>()
 }
 
 object Geo {
@@ -212,29 +230,41 @@ fun JsAny.toValue(): Value {
     return decodeValue(r1, s2, s3)!!
 }
 
-/** `FieldsKind` as its box: its arm's JS value. */
-fun FieldsKind.toJs(): JsAny {
-    val w0 = encodeFieldsKind(this)
-    return fixtures.aliases.flat.box_FieldsKind(w0.arm, w0.s0, w0.s1)!!
+/** `PointErr` as its box: its arm's JS value. */
+fun PointErr.toJs(): JsAny {
+    val w0 = encodePointErr(this)
+    return fixtures.aliases.flat.box_PointErr(w0.arm, w0.s0)!!
 }
 
-/** The `FieldsKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFieldsKind(): FieldsKind {
-    val r1 = fixtures.aliases.flat.unbox_FieldsKind(this)
+/** The `PointErr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toPointErr(): PointErr {
+    val r1 = fixtures.aliases.flat.unbox_PointErr(this)
     val s2 = fixtures.aliases.flat.ret_externref()
-    val s3 = fixtures.aliases.flat.ret_i32()
-    return decodeFieldsKind(r1, s2, s3)!!
+    return decodePointErr(r1, s2)!!
 }
 
-/** `FlagMode` as its box: its arm's JS value. */
-fun FlagMode.toJs(): JsAny {
-    return fixtures.aliases.flat.box_FlagMode(this.index)!!
+/** `Lonely` as its box: its arm's JS value. */
+fun Lonely.toJs(): JsAny {
+    val w0 = encodeLonely(this)
+    return fixtures.aliases.flat.box_Lonely(w0.arm, w0.s0)!!
 }
 
-/** The `FlagMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toFlagMode(): FlagMode {
-    val r0 = fixtures.aliases.flat.unbox_FlagMode(this)
-    return FlagMode.fromIndex(r0)
+/** The `Lonely` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLonely(): Lonely {
+    val r1 = fixtures.aliases.flat.unbox_Lonely(this)
+    val s2 = fixtures.aliases.flat.ret_externref()
+    return decodeLonely(r1, s2)!!
+}
+
+/** `OnOrOff` as its box: its arm's JS value. */
+fun OnOrOff.toJs(): JsAny {
+    return fixtures.aliases.flat.box_on_off(this.index)!!
+}
+
+/** The `OnOrOff` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toOnOrOff(): OnOrOff {
+    val r0 = fixtures.aliases.flat.unbox_on_off(this)
+    return OnOrOff.fromIndex(r0)
 }
 
 sealed interface Value {
@@ -257,33 +287,47 @@ fun decodeValue(arm: Int, s0: JsAny?, s1: Double): Value? = when (arm) {
     else -> throw IllegalStateException("Value: arm $arm")
 }
 
-sealed interface FieldsKind {
-    data class Str(val value: String) : FieldsKind
-    data class Bool(val value: Boolean) : FieldsKind
+sealed interface PointErr {
+    data class TypeError(val value: JsString) : PointErr
+    data class Error(val value: JsString) : PointErr
+    data class Point(val value: JsString) : PointErr
 }
 
-class FieldsKindWire(val arm: Int, val s0: JsAny?, val s1: Int)
+class PointErrWire(val arm: Int, val s0: JsAny?)
 
-fun encodeFieldsKind(v: FieldsKind?): FieldsKindWire = when (v) {
-    null -> FieldsKindWire(0, null, 0)
-    is FieldsKind.Str -> FieldsKindWire(1, v.value.toJsString(), 0)
-    is FieldsKind.Bool -> FieldsKindWire(2, null, (if (v.value) 1 else 0))
+fun encodePointErr(v: PointErr?): PointErrWire = when (v) {
+    null -> PointErrWire(0, null)
+    is PointErr.TypeError -> PointErrWire(1, v.value)
+    is PointErr.Error -> PointErrWire(-1, v.value)
+    is PointErr.Point -> PointErrWire(2, v.value)
 }
 
-fun decodeFieldsKind(arm: Int, s0: JsAny?, s1: Int): FieldsKind? = when (arm) {
+fun decodePointErr(arm: Int, s0: JsAny?): PointErr? = when (arm) {
     0 -> null
-    1 -> FieldsKind.Str(s0!!.unsafeCast<JsString>().toString())
-    2 -> FieldsKind.Bool((s1 != 0))
-    else -> throw IllegalStateException("FieldsKind: arm $arm")
+    1 -> PointErr.TypeError(s0!!.unsafeCast<JsString>())
+    -1 -> PointErr.Error(s0!!.unsafeCast<JsString>())
+    2 -> PointErr.Point(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("PointErr: arm $arm")
 }
 
-enum class FlagMode(val index: Int) {
-    On(1),
-    Off(2);
+sealed interface Lonely {
+    data class Point(val value: fixtures.aliases.Point) : Lonely
+    data class Str(val value: String) : Lonely
+}
 
-    companion object {
-        fun fromIndex(index: Int): FlagMode = entries.first { it.index == index }
-    }
+class LonelyWire(val arm: Int, val s0: JsAny?)
+
+fun encodeLonely(v: Lonely?): LonelyWire = when (v) {
+    null -> LonelyWire(0, null)
+    is Lonely.Point -> LonelyWire(1, v.value)
+    is Lonely.Str -> LonelyWire(2, v.value.toJsString())
+}
+
+fun decodeLonely(arm: Int, s0: JsAny?): Lonely? = when (arm) {
+    0 -> null
+    1 -> Lonely.Point(s0!!.unsafeCast<Point>())
+    2 -> Lonely.Str(s0!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("Lonely: arm $arm")
 }
 
 sealed interface Err {
@@ -304,6 +348,15 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
+}
+
+enum class OnOrOff(val index: Int) {
+    On(1),
+    Off(2);
+
+    companion object {
+        fun fromIndex(index: Int): OnOrOff = entries.first { it.index == index }
+    }
 }
 
 /** `err`, thrown across the boundary. */
@@ -327,5 +380,23 @@ fun futureErrorErr(f: JsAny): ErrException {
     val r3 = fixtures.aliases.flat.error_err(f)
     val s4 = fixtures.aliases.flat.ret_externref()
     return ErrException(decodeErr(r3, s4)!!)
+}
+
+/** `PointErr`, thrown across the boundary. */
+class PointErrException(val error: PointErr) : kotlin.Exception(pointErrMessage(error))
+
+private fun pointErrMessage(error: PointErr): String = when (error) {
+    is PointErr.TypeError -> error.value.toString()
+    is PointErr.Error -> error.value.toString()
+    is PointErr.Point -> error.value.toString()
+}
+
+/** `e` as `PointErr`: its own error, or the fallback arm with its message. */
+fun toPointErr(e: kotlin.Throwable): PointErr = if (e is PointErrException) e.error else PointErr.Error((e.message ?: e.toString()).toJsString())
+
+fun raisePointErr(e: kotlin.js.JsException): PointErrException {
+    val r0 = fixtures.aliases.flat.err_PointErr(e.thrownValue)
+    val s1 = fixtures.aliases.flat.ret_externref()
+    return PointErrException(decodePointErr(r0, s1)!!)
 }
 

@@ -15,28 +15,19 @@ extern "C" {
         Meta: ::wasm_bindgen::convert::FromWasmAbi;
 }
 impl<Meta: ::wasm_bindgen::convert::IntoWasmAbi> Request<Meta> {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> Request<Meta> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(meta: Meta) -> Request<Meta> {
+        let inner: Request<Meta> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_meta(meta);
+        inner
     }
 }
-impl Request<JsValue> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
-    }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_meta<Meta>(this: &Request<Meta>, val: Meta)
+    where
+        Meta: ::wasm_bindgen::convert::IntoWasmAbi;
 }
-#[allow(dead_code)]
-pub type Info = JsValue;
-#[allow(dead_code)]
-pub type Pair<A, B = String> = ArrayTuple<(A, B)>;
-#[allow(dead_code)]
-pub type Same<A, B = A> = ArrayTuple<(A, B)>;
-#[allow(dead_code)]
-pub type Boxed<T> = Array<T>;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -58,16 +49,24 @@ extern "C" {
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub async fn pairs(this: &Client) -> Result<ArrayTuple<(Number, JsString)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "pairs")]
+    #[wasm_bindgen(method, catch, js_name = "pairs")]
     pub fn pairs_promise(this: &Client) -> Promise<ArrayTuple<(Number, JsString)>>;
     #[wasm_bindgen(method, catch)]
     pub async fn same(this: &Client) -> Result<ArrayTuple<(Number, Number)>, JsValue>;
-    #[wasm_bindgen(method, js_name = "same")]
+    #[wasm_bindgen(method, catch, js_name = "same")]
     pub fn same_promise(this: &Client) -> Promise<ArrayTuple<(Number, Number)>>;
     #[wasm_bindgen(method, catch)]
     pub fn boxed(this: &Client, items: &[impl ::wasm_bindgen::JsStringLike])
         -> Result<(), JsValue>;
 }
+#[allow(dead_code)]
+pub type Info = JsValue;
+#[allow(dead_code)]
+pub type Pair<A, B = String> = ArrayTuple<(A, B)>;
+#[allow(dead_code)]
+pub type Same<A, B = A> = ArrayTuple<(A, B)>;
+#[allow(dead_code)]
+pub type Boxed<T> = Array<T>;
 pub mod shapes {
     #[allow(unused_imports)]
     use super::*;
@@ -80,13 +79,16 @@ pub mod shapes {
         pub fn sides(this: &_Shape) -> f64;
     }
     impl _Shape {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> _Shape {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(sides: f64) -> _Shape {
+            let inner: _Shape = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_sides(sides);
+            inner
         }
+    }
+    #[wasm_bindgen(module = "shapes", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_sides(this: &_Shape, val: f64);
     }
     #[allow(dead_code)]
     pub type Shape = _Shape;
@@ -107,18 +109,21 @@ pub mod hidden {
         pub fn h(this: &Hidden) -> f64;
     }
     impl Hidden {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> Hidden {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(h: f64) -> Hidden {
+            let inner: Hidden = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_h(h);
+            inner
         }
     }
-    #[allow(dead_code)]
-    pub type Triple<X, Y = String> = ArrayTuple<(X, Y, Hidden)>;
+    #[wasm_bindgen(module = "hidden", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_h(this: &Hidden, val: f64);
+    }
     #[allow(dead_code)]
     pub type Either = JsValue;
+    #[allow(dead_code)]
+    pub type Triple<X, Y = String> = ArrayTuple<(X, Y, Hidden)>;
 }
 pub mod uses {
     #[allow(unused_imports)]
@@ -138,6 +143,36 @@ pub mod uses {
     #[wasm_bindgen(module = "uses", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch)]
-        pub fn either(e: &super::hidden::Either) -> Result<(), JsValue>;
+        pub fn either(e: impl EitherF64) -> Result<(), JsValue>;
+    }
+}
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `EitherF64`",
+    label = "expected number or Hidden"
+)]
+pub trait EitherF64: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl EitherF64 for f64 {}
+impl EitherF64 for hidden::Hidden {}
+impl EitherF64 for &hidden::Hidden {}
+impl EitherF64 for EitherF64Kind {}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum EitherF64Kind {
+    F64(f64),
+    Hidden(hidden::Hidden),
+}
+impl ::core::convert::From<f64> for EitherF64Kind {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<hidden::Hidden> for EitherF64Kind {
+    fn from(value: hidden::Hidden) -> Self {
+        Self::Hidden(value)
+    }
+}
+impl ::core::convert::From<&hidden::Hidden> for EitherF64Kind {
+    fn from(value: &hidden::Hidden) -> Self {
+        Self::Hidden(value.clone())
     }
 }

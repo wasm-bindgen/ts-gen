@@ -60,23 +60,19 @@ interface Kv {
 /// A `DOMException` named `AbortError`.
 @js(instance = DOMException[name = "AbortError"])
 interface AbortError extends DOMException {
-  @js(object)
-  new();
   get name(): str;
 }
 
 /// An `AbortError` of one code, through the interface it extends.
 @js(instance = AbortError[code = 23])
 interface TimeoutError extends AbortError {
-  @js(object)
-  new();
   get code(): f64;
 }
 
 /// A standard error told by its properties, which its constructor doesn't take.
 @js(instance = Error[name = "NotReadyError", retry = true])
 interface NotReadyError extends Error {
-  @js(object)
+  @js(object = { name = "NotReadyError", retry = true })
   new();
   get name(): str;
   get retry(): bool;
@@ -88,6 +84,30 @@ class StorageError extends DOMException {}
 ///
 /// * `DOMException | StorageError`
 open() throws StorageOrDOMExceptionErr;
+
+interface Loader {
+  settles(): future<bool, never>;
+  /// ## Errors
+  ///
+  /// * `DOMException` — on a full store
+  /// * `TypeError | RangeError`
+  several(): future<unit, TypeOrRangeOrDOMExceptionErr>;
+  hangs(): future<never, never>;
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  maybe(): future<bool>? throws TypeErr;
+}
+
+class Session {
+  static open(): future<Session, never>;
+}
+
+/// ## Errors
+///
+/// * `TypeError`
+connect(url: str): future<Session, TypeErr>;
+connect(url: str, retries: f64): future<Session, never>;
 
 class AbortSignal {
   static any(signals: arr<AbortSignal>): AbortSignal throws;
@@ -156,6 +176,13 @@ enum NotReadyOrTimeoutErr extends err {
 enum StorageOrDOMExceptionErr extends err {
   @js(instance = StorageError) StorageError(Str);
   @js(instance = DOMException) DOMException(Str);
+}
+
+enum TypeOrRangeOrDOMExceptionErr {
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = RangeError) RangeError(Str);
+  @js(instance = DOMException) DOMException(Str);
+  @fallback Error(Str);
 }
 
 class Error {}

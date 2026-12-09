@@ -44,7 +44,7 @@ export class Counter {
   // An imported base's internals need a real `new`, so a factory
   // constructs through JS (`tw:new`), which makes the wrapper.
   static restore(id: String): Counter {
-    let ctx = new DurableObjectState();
+    let ctx = new DurableObjectState(id);
     return newCounter(ctx, (ctx as externref) as Env) as Counter;
   }
 }

@@ -7,8 +7,6 @@ use wasm_bindgen::prelude::*;
 pub mod cloudflare {
     #[allow(unused_imports)]
     use super::*;
-    #[allow(dead_code)]
-    pub type Exports = JsValue;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -20,13 +18,16 @@ pub mod cloudflare {
         pub fn id_js_string(this: &Stub) -> JsString;
     }
     impl Stub {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> Stub {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(id: impl ::wasm_bindgen::JsStringLike) -> Stub {
+            let inner: Stub = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_id(id);
+            inner
         }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_id(this: &Stub, val: impl ::wasm_bindgen::JsStringLike);
     }
     #[wasm_bindgen(private)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,13 +44,16 @@ pub mod cloudflare {
         pub fn port(this: &Socket) -> f64;
     }
     impl Socket {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> Socket {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(port: f64) -> Socket {
+            let inner: Socket = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_port(port);
+            inner
         }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_port(this: &Socket, val: f64);
     }
 }
 pub mod storage {
@@ -66,13 +70,16 @@ pub mod storage {
         pub fn region_js_string(this: &Stub) -> JsString;
     }
     impl Stub {
-        #[allow(clippy::new_without_default)]
-        pub fn new() -> Stub {
-            #[allow(unused_unsafe)]
-            unsafe {
-                JsValue::from(js_sys::Object::new()).unchecked_into()
-            }
+        pub fn new(region: impl ::wasm_bindgen::JsStringLike) -> Stub {
+            let inner: Stub = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_region(region);
+            inner
         }
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(method, setter)]
+        fn set_region(this: &Stub, val: impl ::wasm_bindgen::JsStringLike);
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]

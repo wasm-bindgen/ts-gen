@@ -4,8 +4,18 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Tag = JsString;
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
+    pub async fn promise_returns_tick() -> Result<String, JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[doc = " A global function."]
+    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
+    pub async fn promise_returns_tick_js_string() -> Result<JsString, JsValue>;
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -170,7 +180,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "promise-returns", experimental_generic_mono)]
 extern "C" {
-    #[doc = " Declared `async`: its sync form is plain under every policy."]
+    #[doc = " Declared `async`, which changes nothing."]
     #[wasm_bindgen(catch)]
     pub async fn size() -> Result<f64, JsValue>;
 }
@@ -313,15 +323,5 @@ extern "C" {
         name: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<Item>, JsValue>;
 }
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[doc = " A global function: its sync form is plain under `--fallible`."]
-    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
-    pub async fn promise_returns_tick() -> Result<String, JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[doc = " A global function: its sync form is plain under `--fallible`."]
-    #[wasm_bindgen(catch, js_name = "promiseReturnsTick")]
-    pub async fn promise_returns_tick_js_string() -> Result<JsString, JsValue>;
-}
+#[allow(dead_code)]
+pub type Tag = JsString;

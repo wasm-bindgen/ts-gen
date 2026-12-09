@@ -41,18 +41,19 @@ label(value: str) throws;
 current(): Float32List throws;
 
 interface Uniforms {
-  @js(object)
-  new();
+  @js(object = { weights = weights })
+  new(weights: Float32Array);
+  @js(object = { weights = weights })
+  new(weights: f32[]);
   get weights(): Float32List;
-  set weights(value: union Float32List);
+  set weights(value: Float32Array);
+  set weights(value: f32[]);
   get bias(): Float32List?;
-  set bias(value: union Float32List);
+  set bias(value: Float32Array);
+  set bias(value: f32[]);
 }
 
-enum Float32List {
-  Float32Array(Float32Array);
-  F64Array(arr<f64>);
-}
+type Float32List = Float32Array | arr<f64>;
 
 class Uint8Array {}
 

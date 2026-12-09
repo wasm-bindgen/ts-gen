@@ -1,0 +1,7 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class A {}
+
+p1(a: A!) throws;
+p1(a: A) throws;

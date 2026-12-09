@@ -1,0 +1,10 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class Timer {
+  setTimeout(callback: fn(...arr<Any>)): f64 throws;
+  setTimeout(callback: fn(...arr<Any>), msDelay: f64): f64 throws;
+  onTick(callback: fn(f64, str) -> bool) throws;
+  onAny(callback: fn(Any) -> Any) throws;
+  onRest(callback: fn(str, ...arr<f64>)) throws;
+}

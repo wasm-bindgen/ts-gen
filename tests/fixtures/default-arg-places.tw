@@ -1,0 +1,164 @@
+// ts-gen-wasm-bindgen --export place --export elsewhere --export .D .NS .bare .named .outside .passed .Holder .Outside .Named .outsideValue .namedValue .Other .Pair .pair .strings .numbers .mixed .generic .Source .Signal .Progress .Done .SignalMap .Emitter
+// parse (x6) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+class D {
+  get g(): f64;
+  set g(value: f64);
+}
+
+namespace NS {
+  class D {
+    get n(): f64;
+    set n(value: f64);
+  }
+
+  interface G<T = D> {
+    @js(object = { v = v })
+    new(v: T);
+    get v(): T;
+    set v(value: T);
+  }
+
+  interface H<T = G<D>> {
+    @js(object = { h = h })
+    new(h: T);
+    get h(): T;
+    set h(value: T);
+  }
+
+  interface List<T = Arr<D>> {
+    @js(object = { items = items })
+    new(items: T);
+    get items(): T;
+    set items(value: T);
+  }
+
+  interface Aliased<T = D> {
+    @js(object = { a = a })
+    new(a: T);
+    get a(): T;
+    set a(value: T);
+  }
+
+  interface Maybe<T = D!> {
+    @js(object = { m = m })
+    new(m: T);
+    get m(): T;
+    set m(value: T);
+  }
+
+  inside(g: G<D>, h: H<G<D>>, list: List<Arr<D>>, aliased: Aliased<D>, maybe: Maybe<D!>) throws;
+
+  type Alias = D;
+}
+
+bare(g: NS.G<NS.D>, h: NS.H<NS.G<NS.D>>, list: NS.List<Arr<NS.D>>, aliased: NS.Aliased<NS.D>, maybe: NS.Maybe<NS.D!>) throws;
+named(g: NS.G<NS.D>, h: NS.H<NS.G<NS.D>>, list: NS.List<Arr<NS.D>>, aliased: NS.Aliased<NS.D>, maybe: NS.Maybe<NS.D!>) throws;
+outside(g: NS.G<D>, h: NS.H<NS.G<D>>, list: NS.List<Arr<D>>, aliased: NS.Aliased<D>, maybe: NS.Maybe<D!>) throws;
+passed<D>(g: NS.G<D>) throws;
+
+class Holder {
+  get outside(): NS.G<D>;
+  set outside(value: NS.G<D>);
+  get named(): NS.G<NS.D>;
+  set named(value: NS.G<NS.D>);
+  take(g: NS.G<D>): NS.G<D> throws;
+  keep(g: NS.G<NS.D>): NS.G<NS.D> throws;
+}
+
+get outsideValue(): NS.G<D>;
+get namedValue(): NS.G<NS.D>;
+
+namespace Other {
+  class D {
+    get o(): f64;
+    set o(value: f64);
+  }
+
+  own(g: NS.G<D>) throws;
+  named(g: NS.G<NS.D>) throws;
+}
+
+interface Pair<A = Str, B = A> {
+  @js(object = { a = a, b = b })
+  new(a: A, b: B);
+  get a(): A;
+  set a(value: A);
+  get b(): B;
+  set b(value: B);
+}
+
+pair(): Pair<Str, Str> throws;
+strings(pair: Pair<Str, Str>) throws;
+numbers(pair: Pair<F64, F64>) throws;
+mixed(pair: Pair<Str, F64>) throws;
+generic<A>(pair: Pair<Str, A>) throws;
+
+class Source {
+  get s(): f64;
+  set s(value: f64);
+}
+
+class Signal {
+  get kind(): str;
+  set kind(value: str);
+}
+
+class Progress<T: Source = Source> extends Signal {
+  get source(): T;
+}
+
+class Done extends Signal {
+  get ok(): bool;
+  set ok(value: bool);
+}
+
+interface SignalMap {
+  @js(object = { progress = progress, done = done, other = other })
+  new(progress: Progress<Source>, done: Done, other: Signal);
+  get progress(): Progress<Source>;
+  set progress(value: Progress<Source>);
+  get done(): Done;
+  set done(value: Done);
+  get other(): Signal;
+  set other(value: Signal);
+}
+
+class Emitter {
+  on<K in keyof SignalMap>(kind: K, listener: fn(SignalMap[K]) -> Any) throws;
+}
+
+type Outside = NS.G<D>;
+
+type Named = NS.G<NS.D>;
+
+module "place" {
+  class D {
+    get p(): f64;
+    set p(value: f64);
+  }
+
+  interface G<T = D> {
+    @js(object = { v = v })
+    new(v: T);
+    get v(): T;
+    set v(value: T);
+  }
+
+  inside(g: G<D>) throws;
+
+  export { D, inside, G };
+}
+
+module "elsewhere" {
+  class D {
+    get o(): f64;
+    set o(value: f64);
+  }
+
+  own(g: "place".G<D>) throws;
+  named(g: "place".G<"place".D>) throws;
+
+  export { D, own, named };
+}

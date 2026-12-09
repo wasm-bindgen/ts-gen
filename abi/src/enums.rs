@@ -73,7 +73,7 @@ pub fn builtin_err() -> &'static Enum {
 }
 
 /// An enum declaration and where it's declared; `loc` is `None` for the
-/// built-in `err`.
+/// built-in `err`, and for the enum a union reads as.
 #[derive(Clone, Debug)]
 pub struct EnumRef<'a> {
     pub loc: Option<Location>,
@@ -84,6 +84,15 @@ pub struct EnumRef<'a> {
 }
 
 impl EnumRef<'_> {
+    /// The built-in `err`.
+    pub fn err() -> EnumRef<'static> {
+        EnumRef {
+            loc: None,
+            lib: None,
+            decl: builtin_err(),
+        }
+    }
+
     fn same(&self, other: &EnumRef<'_>) -> bool {
         std::ptr::eq(self.decl, other.decl)
     }
@@ -104,7 +113,7 @@ impl fmt::Display for EnumRef<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.loc {
             Some(loc) => f.write_str(&crate::key::location(loc)),
-            None => f.write_str(ERR),
+            None => f.write_str(&self.decl.name),
         }
     }
 }
@@ -128,11 +137,22 @@ pub struct FlatArm<'a> {
     pub owner: EnumRef<'a>,
     /// The index, [`FALLBACK`], or the carrier's numeric value.
     pub value: i64,
+    /// Where a union's arm is written.
+    cx: Option<Context<'a>>,
 }
 
 impl FlatArm<'_> {
     pub fn is_fallback(&self) -> bool {
         self.arm.meta.attrs.fallback
+    }
+
+    /// The context the arm's payload is written in: its enum's
+    /// declaration, or where the union is written.
+    pub fn context(&self) -> Context<'_> {
+        match &self.cx {
+            Some(cx) => cx.clone(),
+            None => self.owner.context(),
+        }
     }
 }
 
@@ -213,11 +233,7 @@ pub fn resolve<'a>(symbols: &'a Symbols<'a>, path: &Path, cx: &Context<'_>) -> O
             lib: symbols.lib_of(path, cx),
             decl: e,
         }),
-        Target::Err => Some(EnumRef {
-            loc: None,
-            lib: None,
-            decl: builtin_err(),
-        }),
+        Target::Err => Some(EnumRef::err()),
         _ => None,
     }
 }
@@ -228,11 +244,35 @@ pub fn resolve<'a>(symbols: &'a Symbols<'a>, path: &Path, cx: &Context<'_>) -> O
 /// its enum's last arm, index or value collisions, stated indices out of
 /// range or on a `@fallback`, carrier mismatches, and unresolved aliases.
 pub fn flatten<'a>(symbols: &'a Symbols<'a>, this: EnumRef<'a>) -> Result<Flat<'a>, Vec<Error>> {
+    flatten_in(symbols, this, None)
+}
+
+/// Flattens `decl`, the enum [`crate::union::decl`] makes of a union
+/// written in `cx`: the union reads as it does (IR.md §8).
+pub fn flatten_union<'a>(
+    symbols: &'a Symbols<'a>,
+    decl: &'a Enum,
+    cx: &Context<'a>,
+) -> Result<Flat<'a>, Vec<Error>> {
+    let this = EnumRef {
+        loc: None,
+        lib: cx.lib,
+        decl,
+    };
+    flatten_in(symbols, this, Some(cx.clone()))
+}
+
+fn flatten_in<'a>(
+    symbols: &'a Symbols<'a>,
+    this: EnumRef<'a>,
+    cx: Option<Context<'a>>,
+) -> Result<Flat<'a>, Vec<Error>> {
     let mut stack = Vec::new();
     let mut errors = Vec::new();
     let flat = Flattener {
         symbols,
         errors: &mut errors,
+        cx,
     }
     .flatten(this, &mut stack);
     match flat {
@@ -244,6 +284,9 @@ pub fn flatten<'a>(symbols: &'a Symbols<'a>, this: EnumRef<'a>) -> Result<Flat<'
 struct Flattener<'s, 'a> {
     symbols: &'a Symbols<'a>,
     errors: &'s mut Vec<Error>,
+    /// Where the union being flattened is written. It has no bases, so
+    /// its arms are all its own.
+    cx: Option<Context<'a>>,
 }
 
 impl<'a> Flattener<'_, 'a> {
@@ -254,7 +297,7 @@ impl<'a> Flattener<'_, 'a> {
     /// Where an arm's test runs within its discrimination tier (IR.md §8):
     /// literals, then nominal tests (`instanceof`, an `instance`,
     /// `Array.isArray`, function and thenable), then structural ones
-    /// (interfaces with no `instance`, and nested enums),
+    /// (interfaces with no `instance`, nested enums and unions),
     /// then `typeof` primitives, then `Any`. A nominal test never matches
     /// what an earlier structural one would have caught by mistake. A
     /// `buffer` is structural: it takes every view class.
@@ -268,11 +311,9 @@ impl<'a> Flattener<'_, 'a> {
             [_, _, ..] => return 1,
             [t] => t,
         };
-        let t = match t {
-            Type::Nullable(t, _) => t,
-            t => t,
-        };
-        match t {
+        // An alias is tested as what it names.
+        let cx = a.context();
+        match &self.symbols.head(&self.symbols.empties(t, &cx).0, &cx) {
             Type::Vec(_)
             | Type::VecBox(_)
             | Type::Array(_)
@@ -281,7 +322,8 @@ impl<'a> Flattener<'_, 'a> {
             | Type::TupleBox(_)
             | Type::Fn(_)
             | Type::Future(..) => 1,
-            Type::Named(r) => match self.symbols.resolve(&r.path, &a.owner.context()) {
+            Type::Union(_) => 2,
+            Type::Named(r) => match self.symbols.resolve(&r.path, &cx) {
                 Some(Target::Decl(loc, TypeDecl::Class(_)))
                     if loc.module.is_none() && loc.path == [crate::layout::SYMBOL] =>
                 {
@@ -303,7 +345,7 @@ impl<'a> Flattener<'_, 'a> {
     /// What a nominal arm tests an object by: its `instance`, its own or
     /// its payload type's, or else the class it holds.
     fn tested_as(&self, a: &FlatArm<'a>) -> Option<Vec<Alt>> {
-        let cx = a.owner.context();
+        let cx = a.context();
         if let Some(preds) = a.arm.meta.attrs.js.instance() {
             return crate::instance::alts(self.symbols, preds, &cx);
         }
@@ -537,6 +579,7 @@ impl<'a> Flattener<'_, 'a> {
                 arm: a,
                 owner: this.clone(),
                 value,
+                cx: self.cx.clone(),
             });
             let i = arms.len() - 1;
             if a.meta.attrs.fallback {

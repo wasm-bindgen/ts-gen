@@ -126,7 +126,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(this: &Store, key: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_conditional(
@@ -140,7 +140,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         options: &Conditional,
     ) -> Result<Option<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_conditional_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -158,7 +158,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_with_get_options_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -168,7 +168,7 @@ extern "C" {
     pub async fn first(this: &Store) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "first")]
     pub async fn first_js_string(this: &Store) -> Result<Option<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_promise(this: &Store) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "first")]
     pub async fn first_with_column(
@@ -180,7 +180,7 @@ extern "C" {
         this: &Store,
         column: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "first")]
+    #[wasm_bindgen(method, catch, js_name = "first")]
     pub fn first_with_column_promise(
         this: &Store,
         column: impl ::wasm_bindgen::JsStringLike,
@@ -191,7 +191,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         value: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -204,7 +204,7 @@ extern "C" {
         value: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_options_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -213,7 +213,7 @@ extern "C" {
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
     pub async fn put_with_entries(this: &Store, entries: &Object<JsString>) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_promise(this: &Store, entries: &Object<JsString>)
         -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
@@ -222,7 +222,7 @@ extern "C" {
         entries: &Object<JsString>,
         options: &GetOptions,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "put")]
+    #[wasm_bindgen(method, catch, js_name = "put")]
     pub fn put_with_entries_and_options_promise(
         this: &Store,
         entries: &Object<JsString>,
@@ -240,7 +240,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "find")]
+    #[wasm_bindgen(method, catch, js_name = "find")]
     pub fn find_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -250,7 +250,7 @@ extern "C" {
     pub async fn find_with_f64(this: &Store, key: f64) -> Result<String, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "find")]
     pub async fn find_with_f64_js_string(this: &Store, key: f64) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "find")]
+    #[wasm_bindgen(method, catch, js_name = "find")]
     pub fn find_with_f64_promise(this: &Store, key: f64) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub fn until(this: &Store, other: &Store) -> Result<f64, JsValue>;
@@ -291,7 +291,7 @@ extern "C" {
         algorithm: impl ::wasm_bindgen::JsStringLike,
         data: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_promise(
         this: &Store,
         algorithm: impl ::wasm_bindgen::JsStringLike,
@@ -309,7 +309,7 @@ extern "C" {
         algorithm: &Algorithm,
         data: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "decrypt")]
+    #[wasm_bindgen(method, catch, js_name = "decrypt")]
     pub fn decrypt_with_algorithm_promise(
         this: &Store,
         algorithm: &Algorithm,

@@ -1,0 +1,59 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class A {}
+
+interface D {
+  @js(object = { a = a })
+  new(a: A);
+  get a(): A;
+  set a(value: A);
+  get b(): A?;
+  set b(value: A);
+}
+
+media(type: "text/plain" | "a.b") throws;
+dotted(a: "b.c" | "d") throws;
+dashed(a: "b-c" | "d") throws;
+callback(a: future<fn(...arr<PartialD>) -> A>) throws;
+pair(a: future<(PartialD, str)>) throws;
+
+interface HelloWorldBinding {
+  get(): future<PromiseValueStringMsNumber>;
+  set(value: str): future<unit>;
+}
+
+namespace N {
+  media(type: "image/png" | "c.d") throws;
+
+  interface Binding {
+    get(): future<PromiseValueStringAtNumber>;
+  }
+
+  interface PromiseValueStringAtNumber {
+    @js(object = { value = value })
+    new(value: str);
+    get value(): str;
+    set value(value: str);
+    get at(): f64?;
+    set at(value: f64);
+  }
+}
+
+interface PartialD {
+  @js(object)
+  new();
+  get a(): A?;
+  set a(value: A);
+  get b(): A?;
+  set b(value: A);
+}
+
+interface PromiseValueStringMsNumber {
+  @js(object = { value = value })
+  new(value: str);
+  get value(): str;
+  set value(value: str);
+  get ms(): f64?;
+  set ms(value: f64);
+}

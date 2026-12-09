@@ -27,50 +27,24 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Repeated;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &Repeated) -> Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Repeated, val: CodeKind);
+    pub fn set_code(this: &Repeated, val: Code);
     #[wasm_bindgen(method, setter, js_name = "code")]
-    pub fn set_code_with_code(this: &Repeated, val: Code);
+    pub fn set_code_with_str(this: &Repeated, val: &str);
 }
 impl Repeated {
+    pub fn new(code: Code) -> Repeated {
+        let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_code(code);
+        inner
+    }
     #[doc = " Construct with `code: \"a\"`."]
     pub fn new_a() -> Repeated {
-        Self::builder_a().build()
-    }
-    pub fn new(code: Code) -> Repeated {
-        Self::builder(code).build()
-    }
-    #[doc = " Start a builder with `code: \"a\"`."]
-    pub fn builder_a() -> RepeatedBuilder {
         let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(CodeKind::A);
-        RepeatedBuilder { inner }
-    }
-    pub fn builder(code: Code) -> RepeatedBuilder {
-        let inner: Repeated = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code_with_code(code);
-        RepeatedBuilder { inner }
-    }
-}
-pub struct RepeatedBuilder {
-    inner: Repeated,
-}
-impl RepeatedBuilder {
-    pub fn code(self, val: CodeKind) -> Self {
-        self.inner.set_code(val);
-        self
-    }
-    pub fn code_with_code(self, val: Code) -> Self {
-        self.inner.set_code_with_code(val);
-        self
-    }
-    pub fn build(self) -> Repeated {
-        self.inner
-    }
-}
-impl From<Repeated> for RepeatedBuilder {
-    fn from(inner: Repeated) -> Self {
-        Self { inner }
+        inner.set_code_with_str("a");
+        inner
     }
 }
 #[wasm_bindgen(private)]
@@ -90,103 +64,49 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Twinned;
+    #[wasm_bindgen(method, getter)]
+    pub fn tone(this: &Twinned) -> Tone;
     #[wasm_bindgen(method, setter)]
-    pub fn set_tone(this: &Twinned, val: ToneKind);
+    pub fn set_tone(this: &Twinned, val: Tone);
     #[wasm_bindgen(method, setter, js_name = "tone")]
-    pub fn set_tone_with_tone(this: &Twinned, val: Tone);
+    pub fn set_tone_with_str(this: &Twinned, val: &str);
 }
 impl Twinned {
+    pub fn new(tone: Tone) -> Twinned {
+        let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_tone(tone);
+        inner
+    }
     #[doc = " Construct with `tone: \"low\"`."]
     pub fn new_low() -> Twinned {
-        Self::builder_low().build()
-    }
-    pub fn new(tone: Tone) -> Twinned {
-        Self::builder(tone).build()
-    }
-    #[doc = " Start a builder with `tone: \"low\"`."]
-    pub fn builder_low() -> TwinnedBuilder {
         let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_tone(ToneKind::Low);
-        TwinnedBuilder { inner }
-    }
-    pub fn builder(tone: Tone) -> TwinnedBuilder {
-        let inner: Twinned = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_tone_with_tone(tone);
-        TwinnedBuilder { inner }
+        inner.set_tone_with_str("low");
+        inner
     }
 }
-pub struct TwinnedBuilder {
-    inner: Twinned,
-}
-impl TwinnedBuilder {
-    pub fn tone(self, val: ToneKind) -> Self {
-        self.inner.set_tone(val);
-        self
-    }
-    pub fn tone_with_tone(self, val: Tone) -> Self {
-        self.inner.set_tone_with_tone(val);
-        self
-    }
-    pub fn build(self) -> Twinned {
-        self.inner
-    }
-}
-impl From<Twinned> for TwinnedBuilder {
-    fn from(inner: Twinned) -> Self {
-        Self { inner }
-    }
-}
-#[allow(dead_code)]
-pub type Alias = Code;
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Aliased;
+    #[wasm_bindgen(method, getter)]
+    pub fn code(this: &Aliased) -> Code;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Aliased, val: CodeKind);
+    pub fn set_code(this: &Aliased, val: Code);
     #[wasm_bindgen(method, setter, js_name = "code")]
-    pub fn set_code_with_code(this: &Aliased, val: Code);
+    pub fn set_code_with_str(this: &Aliased, val: &str);
 }
 impl Aliased {
+    pub fn new(code: Code) -> Aliased {
+        let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_code(code);
+        inner
+    }
     #[doc = " Construct with `code: \"a\"`."]
     pub fn new_a() -> Aliased {
-        Self::builder_a().build()
-    }
-    pub fn new(code: Code) -> Aliased {
-        Self::builder(code).build()
-    }
-    #[doc = " Start a builder with `code: \"a\"`."]
-    pub fn builder_a() -> AliasedBuilder {
         let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(CodeKind::A);
-        AliasedBuilder { inner }
-    }
-    pub fn builder(code: Code) -> AliasedBuilder {
-        let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code_with_code(code);
-        AliasedBuilder { inner }
-    }
-}
-pub struct AliasedBuilder {
-    inner: Aliased,
-}
-impl AliasedBuilder {
-    pub fn code(self, val: CodeKind) -> Self {
-        self.inner.set_code(val);
-        self
-    }
-    pub fn code_with_code(self, val: Code) -> Self {
-        self.inner.set_code_with_code(val);
-        self
-    }
-    pub fn build(self) -> Aliased {
-        self.inner
-    }
-}
-impl From<Aliased> for AliasedBuilder {
-    fn from(inner: Aliased) -> Self {
-        Self { inner }
+        inner.set_code_with_str("a");
+        inner
     }
 }
 pub mod inner {
@@ -198,57 +118,29 @@ pub mod inner {
         X = "x",
         Y = "y",
     }
-    #[allow(dead_code)]
-    pub type Alias = Code;
     #[wasm_bindgen]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Aliased;
+        #[wasm_bindgen(method, getter)]
+        pub fn code(this: &Aliased) -> Code;
         #[wasm_bindgen(method, setter)]
-        pub fn set_code(this: &Aliased, val: AliasedCodeKind);
+        pub fn set_code(this: &Aliased, val: Code);
         #[wasm_bindgen(method, setter, js_name = "code")]
-        pub fn set_code_with_code(this: &Aliased, val: Code);
+        pub fn set_code_with_str(this: &Aliased, val: &str);
     }
     impl Aliased {
+        pub fn new(code: Code) -> Aliased {
+            let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code(code);
+            inner
+        }
         #[doc = " Construct with `code: \"x\"`."]
         pub fn new_x() -> Aliased {
-            Self::builder_x().build()
-        }
-        pub fn new(code: Code) -> Aliased {
-            Self::builder(code).build()
-        }
-        #[doc = " Start a builder with `code: \"x\"`."]
-        pub fn builder_x() -> AliasedBuilder {
             let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code(AliasedCodeKind::X);
-            AliasedBuilder { inner }
-        }
-        pub fn builder(code: Code) -> AliasedBuilder {
-            let inner: Aliased = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_code(code);
-            AliasedBuilder { inner }
-        }
-    }
-    pub struct AliasedBuilder {
-        inner: Aliased,
-    }
-    impl AliasedBuilder {
-        pub fn code(self, val: AliasedCodeKind) -> Self {
-            self.inner.set_code(val);
-            self
-        }
-        pub fn code_with_code(self, val: Code) -> Self {
-            self.inner.set_code_with_code(val);
-            self
-        }
-        pub fn build(self) -> Aliased {
-            self.inner
-        }
-    }
-    impl From<Aliased> for AliasedBuilder {
-        fn from(inner: Aliased) -> Self {
-            Self { inner }
+            inner.set_code_with_str("x");
+            inner
         }
     }
     #[wasm_bindgen]
@@ -256,19 +148,19 @@ pub mod inner {
         # [wasm_bindgen (extends = Object , js_namespace = "Inner")]
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Kept;
+        #[wasm_bindgen(method, getter)]
+        pub fn code(this: &Kept) -> Code;
         #[wasm_bindgen(method, setter)]
-        pub fn set_code(this: &Kept, val: AliasedCodeKind);
+        pub fn set_code(this: &Kept, val: Code);
         #[wasm_bindgen(method, setter, js_name = "code")]
-        pub fn set_code_with_code(this: &Kept, val: Code);
+        pub fn set_code_with_str(this: &Kept, val: &str);
+        # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , getter)]
+        pub fn last() -> Code;
         # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , setter)]
-        pub fn set_last(val: LastKind);
+        pub fn set_last(val: Code);
         # [wasm_bindgen (static_method_of = Kept , js_namespace = "Inner" , setter , js_name = "last")]
-        pub fn set_last_with_code(val: Code);
+        pub fn set_last_with_str(val: &str);
     }
-    #[allow(dead_code)]
-    pub type Box_<T> = T;
-    #[allow(dead_code)]
-    pub type Maybe<T> = JsNullable<T>;
     #[wasm_bindgen]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -285,9 +177,9 @@ pub mod inner {
         #[wasm_bindgen(method, setter)]
         pub fn set_maybe(this: &Boxed, val: Code);
         #[wasm_bindgen(method, setter, js_name = "maybe")]
-        pub fn set_maybe_with_f64(this: &Boxed, val: f64);
-        #[wasm_bindgen(method, setter, js_name = "maybe")]
         fn __set_maybe_with_null(this: &Boxed, val: &::wasm_bindgen::JsValue);
+        #[wasm_bindgen(method, setter, js_name = "maybe")]
+        pub fn set_maybe_with_f64(this: &Boxed, val: f64);
         #[wasm_bindgen(method, getter)]
         pub fn last(this: &Boxed) -> Option<CodeOrF64>;
         #[wasm_bindgen(method, setter)]
@@ -295,9 +187,9 @@ pub mod inner {
         #[wasm_bindgen(method, setter, js_name = "last")]
         pub fn set_last_with_f64(this: &Boxed, val: f64);
         #[wasm_bindgen(method, getter)]
-        pub fn more(this: &Boxed) -> Option<BoxedMoreKind>;
+        pub fn more(this: &Boxed) -> Option<CodeOrZOrF64>;
         #[wasm_bindgen(method, setter)]
-        pub fn set_more(this: &Boxed, val: MoreKind);
+        pub fn set_more(this: &Boxed, val: CodeOrZOrF64);
         #[wasm_bindgen(method, setter, js_name = "more")]
         pub fn set_more_with_code(this: &Boxed, val: Code);
         #[wasm_bindgen(method, setter, js_name = "more")]
@@ -309,37 +201,49 @@ pub mod inner {
         }
     }
     impl Boxed {
-        #[doc = " Construct with `code: 1` and `maybe: 1`."]
-        pub fn new_1_1() -> Boxed {
-            Self::builder_1_1().build()
-        }
-        #[doc = " Construct with `code: 1`."]
-        pub fn new_1(maybe: Code) -> Boxed {
-            Self::builder_1(maybe).build()
-        }
-        #[doc = " Construct with `code: 1`."]
-        pub fn new_1_with_null() -> Boxed {
-            Self::builder_1_with_null().build()
-        }
-        #[doc = " Construct with `maybe: 1`."]
-        pub fn new_1_with_code(code: Code) -> Boxed {
-            Self::builder_1_with_code(code).build()
-        }
         pub fn new(code: Code, maybe: Code) -> Boxed {
             Self::builder(code, maybe).build()
         }
         pub fn new_with_null(code: Code) -> Boxed {
             Self::builder_with_null(code).build()
         }
-        #[doc = " Start a builder with `code: 1` and `maybe: 1`."]
-        pub fn builder_1_1() -> BoxedBuilder {
+        #[doc = " Construct with `maybe: 1`."]
+        pub fn new_1(code: Code) -> Boxed {
+            Self::builder_1(code).build()
+        }
+        #[doc = " Construct with `code: 1`."]
+        pub fn new_1_with_maybe(maybe: Code) -> Boxed {
+            Self::builder_1_with_maybe(maybe).build()
+        }
+        #[doc = " Construct with `code: 1`."]
+        pub fn new_1_with_null() -> Boxed {
+            Self::builder_1_with_null().build()
+        }
+        #[doc = " Construct with `code: 1` and `maybe: 1`."]
+        pub fn new_1_1() -> Boxed {
+            Self::builder_1_1().build()
+        }
+        pub fn builder(code: Code, maybe: Code) -> BoxedBuilder {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(1.0);
+            inner.set_code(code);
+            inner.set_maybe(maybe);
+            BoxedBuilder { inner }
+        }
+        pub fn builder_with_null(code: Code) -> BoxedBuilder {
+            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code(code);
+            inner.set_maybe_with_null();
+            BoxedBuilder { inner }
+        }
+        #[doc = " Start a builder with `maybe: 1`."]
+        pub fn builder_1(code: Code) -> BoxedBuilder {
+            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code(code);
             inner.set_maybe_with_f64(1.0);
             BoxedBuilder { inner }
         }
         #[doc = " Start a builder with `code: 1`."]
-        pub fn builder_1(maybe: Code) -> BoxedBuilder {
+        pub fn builder_1_with_maybe(maybe: Code) -> BoxedBuilder {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code_with_f64(1.0);
             inner.set_maybe(maybe);
@@ -352,23 +256,11 @@ pub mod inner {
             inner.set_maybe_with_null();
             BoxedBuilder { inner }
         }
-        #[doc = " Start a builder with `maybe: 1`."]
-        pub fn builder_1_with_code(code: Code) -> BoxedBuilder {
+        #[doc = " Start a builder with `code: 1` and `maybe: 1`."]
+        pub fn builder_1_1() -> BoxedBuilder {
             let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code(code);
+            inner.set_code_with_f64(1.0);
             inner.set_maybe_with_f64(1.0);
-            BoxedBuilder { inner }
-        }
-        pub fn builder(code: Code, maybe: Code) -> BoxedBuilder {
-            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code(code);
-            inner.set_maybe(maybe);
-            BoxedBuilder { inner }
-        }
-        pub fn builder_with_null(code: Code) -> BoxedBuilder {
-            let inner: Boxed = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code(code);
-            inner.set_maybe_with_null();
             BoxedBuilder { inner }
         }
     }
@@ -384,7 +276,7 @@ pub mod inner {
             self.inner.set_last_with_f64(val);
             self
         }
-        pub fn more(self, val: MoreKind) -> Self {
+        pub fn more(self, val: CodeOrZOrF64) -> Self {
             self.inner.set_more(val);
             self
         }
@@ -421,9 +313,9 @@ pub mod inner {
         # [wasm_bindgen (static_method_of = Held , js_namespace = "Inner" , setter)]
         pub fn set_last(val: Code);
         # [wasm_bindgen (static_method_of = Held , js_namespace = "Inner" , setter , js_name = "last")]
-        pub fn set_last_with_f64(val: f64);
-        # [wasm_bindgen (static_method_of = Held , js_namespace = "Inner" , setter , js_name = "last")]
         fn __set_last_with_null(val: &::wasm_bindgen::JsValue);
+        # [wasm_bindgen (static_method_of = Held , js_namespace = "Inner" , setter , js_name = "last")]
+        pub fn set_last_with_f64(val: f64);
     }
     impl Held {
         pub fn set_last_with_null() {
@@ -446,53 +338,31 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Nested;
         #[wasm_bindgen(method, getter)]
-        pub fn code(this: &Nested) -> NestedCodeKind;
+        pub fn code(this: &Nested) -> CodeOrF642;
         #[wasm_bindgen(method, setter)]
         pub fn set_code(this: &Nested, val: deep::Code);
         #[wasm_bindgen(method, setter, js_name = "code")]
         pub fn set_code_with_f64(this: &Nested, val: f64);
     }
     impl Nested {
-        #[doc = " Construct with `code: 1`."]
-        pub fn new_1() -> Nested {
-            Self::builder_1().build()
-        }
         pub fn new(code: deep::Code) -> Nested {
-            Self::builder(code).build()
-        }
-        #[doc = " Start a builder with `code: 1`."]
-        pub fn builder_1() -> NestedBuilder {
-            let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_code_with_f64(1.0);
-            NestedBuilder { inner }
-        }
-        pub fn builder(code: deep::Code) -> NestedBuilder {
             let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
             inner.set_code(code);
-            NestedBuilder { inner }
+            inner
+        }
+        #[doc = " Construct with `code: 1`."]
+        pub fn new_1() -> Nested {
+            let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_code_with_f64(1.0);
+            inner
         }
     }
-    pub struct NestedBuilder {
-        inner: Nested,
-    }
-    impl NestedBuilder {
-        pub fn code(self, val: deep::Code) -> Self {
-            self.inner.set_code(val);
-            self
-        }
-        pub fn code_with_f64(self, val: f64) -> Self {
-            self.inner.set_code_with_f64(val);
-            self
-        }
-        pub fn build(self) -> Nested {
-            self.inner
-        }
-    }
-    impl From<Nested> for NestedBuilder {
-        fn from(inner: Nested) -> Self {
-            Self { inner }
-        }
-    }
+    #[allow(dead_code)]
+    pub type Alias = Code;
+    #[allow(dead_code)]
+    pub type Box_<T> = T;
+    #[allow(dead_code)]
+    pub type Maybe<T> = JsNullable<T>;
 }
 pub mod deep {
     #[allow(unused_imports)]
@@ -504,59 +374,31 @@ pub mod deep {
         Q = "q",
     }
 }
+#[allow(dead_code)]
+pub type Alias = Code;
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeOrZ {
-    Code(Code),
-    Z = "z",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum CodeKind {
-    Code(Code),
     A = "a",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum ToneKind {
-    Tone(Tone),
-    Low = "low",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum AliasedCodeKind {
-    Alias(inner::Code),
-    X = "x",
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum LastKind {
-    Alias(inner::Code),
-    Y = "y",
+    B = "b",
+    Z = "z",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CodeOrF64 {
-    Box(inner::Code),
+    Code(inner::Code),
     F64(f64),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BoxedMoreKind {
-    Box(inner::Code),
-    Z = "z",
-    F64(f64),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MoreKind {
+pub enum CodeOrZOrF64 {
     Code(inner::Code),
     Z = "z",
     F64(f64),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum NestedCodeKind {
-    Box(inner::deep::Code),
+pub enum CodeOrF642 {
+    Code(inner::deep::Code),
     F64(f64),
 }

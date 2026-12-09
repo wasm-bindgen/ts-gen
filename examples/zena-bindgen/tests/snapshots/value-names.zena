@@ -16,7 +16,7 @@ export extension class Cloudflare on externref {
       return __Cloudflare_version((this as externref));
     }
   }
-  new() : super(__Cloudflare_new());
+  new(version: String) : super(__Cloudflare_new(version));
 }
 
 export extension class URL on externref {
@@ -28,7 +28,7 @@ export extension class URL on externref {
       __URL_href2((this as externref), value);
     }
   }
-  new() : super(__URL_new());
+  new(href: String) : super(__URL_new(href));
 }
 
 export extension class Make on externref {
@@ -37,7 +37,7 @@ export extension class Make on externref {
       return __Make_made((this as externref));
     }
   }
-  new() : super(__Make_new());
+  new(made: boolean) : super(__Make_new(made));
 }
 
 export extension class Env on externref {
@@ -49,7 +49,7 @@ export extension class Env on externref {
       __Env_name2((this as externref), value);
     }
   }
-  new() : super(__Env_new());
+  new(name: String) : super(__Env_new(name));
 }
 
 @spelling("shapes.Thing")
@@ -62,7 +62,7 @@ export extension class shapes_Thing on externref {
       __Thing_id2((this as externref), value);
     }
   }
-  new() : super(__Thing_new());
+  new(id: f64) : super(__Thing_new(id));
 }
 
 export extension class Reply on externref {
@@ -71,7 +71,7 @@ export extension class Reply on externref {
       return __Reply_text((this as externref));
     }
   }
-  new() : super(__Reply_new());
+  new(text: String) : super(__Reply_new(text));
 }
 
 export extension class Filter2 on externref {
@@ -93,7 +93,7 @@ export extension class Item on externref {
       __Item_id2((this as externref), value);
     }
   }
-  new() : super(__Item_new());
+  new(id: f64) : super(__Item_new(id));
 }
 
 export extension class Object on externref {
@@ -112,14 +112,14 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-@external("tw:js/global", "Cloudflare.new()", "tw")
-declare function __Cloudflare_new(): externref;
+@external("tw:js/global", "Cloudflare.new(str)", "tw")
+declare function __Cloudflare_new(p0: String): externref;
 
 @external("tw:js/global", "Cloudflare#get:version()", "tw")
 declare function __Cloudflare_version(p0: externref): String;
 
-@external("tw:js/global", "URL.new()", "tw")
-declare function __URL_new(): externref;
+@external("tw:js/global", "URL.new(str)", "tw")
+declare function __URL_new(p0: String): externref;
 
 @external("tw:js/global", "URL#get:href()", "tw")
 declare function __URL_href(p0: externref): String;
@@ -127,14 +127,14 @@ declare function __URL_href(p0: externref): String;
 @external("tw:js/global", "URL#set:href(str)", "tw")
 declare function __URL_href2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Make.new()", "tw")
-declare function __Make_new(): externref;
+@external("tw:js/global", "Make.new(bool)", "tw")
+declare function __Make_new(p0: boolean): externref;
 
 @external("tw:js/global", "Make#get:made()", "tw")
 declare function __Make_made(p0: externref): boolean;
 
-@external("tw:js/global", "Env.new()", "tw")
-declare function __Env_new(): externref;
+@external("tw:js/global", "Env.new(str)", "tw")
+declare function __Env_new(p0: String): externref;
 
 @external("tw:js/global", "Env#get:name()", "tw")
 declare function __Env_name(p0: externref): String;
@@ -142,8 +142,8 @@ declare function __Env_name(p0: externref): String;
 @external("tw:js/global", "Env#set:name(str)", "tw")
 declare function __Env_name2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "shapes.Thing.new()", "tw")
-declare function __Thing_new(): externref;
+@external("tw:js/global", "shapes.Thing.new(f64)", "tw")
+declare function __Thing_new(p0: f64): externref;
 
 @external("tw:js/global", "shapes.Thing#get:id()", "tw")
 declare function __Thing_id(p0: externref): f64;
@@ -151,8 +151,8 @@ declare function __Thing_id(p0: externref): f64;
 @external("tw:js/global", "shapes.Thing#set:id(f64)", "tw")
 declare function __Thing_id2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Reply.new()", "tw")
-declare function __Reply_new(): externref;
+@external("tw:js/global", "Reply.new(str)", "tw")
+declare function __Reply_new(p0: String): externref;
 
 @external("tw:js/global", "Reply#get:text()", "tw")
 declare function __Reply_text(p0: externref): String;
@@ -163,8 +163,8 @@ declare function __Filter2_new(): externref;
 @external("tw:js/global", "Filter2#get:SKIP()", "tw")
 declare function __Filter2_SKIP(p0: externref): f64;
 
-@external("remote", "Item.new()", "tw")
-declare function __Item_new(): externref;
+@external("remote", "Item.new(f64)", "tw")
+declare function __Item_new(p0: f64): externref;
 
 @external("remote", "Item#get:id()", "tw")
 declare function __Item_id(p0: externref): f64;
@@ -190,7 +190,7 @@ declare function __filter(): Filter2;
 @external("tw:js/global", "set:filter(Filter2)", "tw")
 declare function __filter2(p0: Filter2): void;
 
-@external("tw:js/global", "walk(Filter)", "tw, throws:err")
+@external("tw:js/global", "walk((fn(f64)->f64)|Object)", "tw, throws:err")
 declare function __walk(p0: i32, p1: anyref | null, p2: externref | null): void;
 
 @external("tw:js/global", "get:env2()", "tw")

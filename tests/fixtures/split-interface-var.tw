@@ -1,0 +1,85 @@
+// ts-gen-wasm-bindgen
+// `UnderlyingByteSource.Type`: the literal type `"bytes"` widens to `str`
+ir 1;
+
+interface Event {
+  @js(object = { type = type })
+  new(type: str);
+  get type(): str;
+}
+
+interface MessageEventInit<T = Any> {
+  @js(object)
+  new();
+  get data(): T?;
+  set data(value: T);
+}
+
+class MessageEvent<T = Any> extends Event {
+  new(type: str) throws;
+  new(type: str, eventInitDict: MessageEventInit<T>) throws;
+  get data(): T;
+  get origin(): str;
+  initMessageEvent(type: str) throws;
+  initMessageEvent(type: str, bubbles: bool) throws;
+}
+
+@js(instance = [type = "bytes"])
+interface UnderlyingByteSource {
+  @js(object = { type = "bytes" })
+  new();
+  get type(): str;
+  @js(name = "type", args = ("bytes"))
+  set typeBytes();
+}
+
+interface UnderlyingSource<R = Any> {
+  @js(object)
+  new();
+  get pull(): fn(R)?;
+  set pull(value: fn(R));
+}
+
+class ReadableStream<R = Any> {
+  @js(args = (underlyingSource? { type = "bytes" }), let underlyingSource = UnderlyingByteSource.new())
+  new bytes() throws;
+  new() throws;
+  new(underlyingSource: UnderlyingSource<R>) throws;
+  get locked(): bool;
+  tee(): (ReadableStream<R>, ReadableStream<R>) throws;
+  values(): ReadableStream<R> throws;
+}
+
+class Leading<T = Any> extends Event {
+  new(value: T) throws;
+  static of<T>(value: T): Leading<T> throws;
+  get value(): T;
+  reset() throws;
+  close() throws;
+}
+
+class Renamed<T = Any> extends Event {
+  new(data: T) throws;
+  get data(): T;
+  more() throws;
+}
+
+class Plain extends Event {
+  new(id: f64) throws;
+  get id(): f64;
+  more() throws;
+}
+
+class Named<T = Any> extends Event {
+  new(data: T) throws;
+  get data(): T;
+  more() throws;
+}
+
+namespace Streams {
+  class Chunk<T = Any> extends Event {
+    new(data: T) throws;
+    get data(): T;
+    more() throws;
+  }
+}

@@ -34,8 +34,8 @@ async fn intersection_bindings_compile(
     let _: Derived = shelf.top();
     let _: Derived = Shelf::spare();
     Shelf::set_spare(derived);
-    Shelf::set_odd(&JsValue::NULL);
-    store.unrelated(&JsValue::NULL);
+    Shelf::set_odd(derived);
+    store.unrelated(derived);
     store.same(derived);
     store.generic(derived);
     store.primitive("x");
@@ -53,8 +53,8 @@ async fn intersection_bindings_compile(
 
     let unknown: &Unknown = &JsValue::NULL.unchecked_into();
     let _: String = unknown.id();
-    let _: &Fetcher = unknown;
-    let ext = Ext::new("x");
+    let _: &Fetcher = unknown.as_ref();
+    let ext = Ext::builder().extra("x").build();
     let _: &js_sys::Date = &ext;
 
     let _: String = generic_stub.id();

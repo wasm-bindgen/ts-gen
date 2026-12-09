@@ -1,0 +1,27 @@
+// ts-gen-wasm-bindgen --lib-name x --export x
+ir 1;
+
+module "x" {
+  class _Foo {
+    new() throws;
+    static from(n: f64): _Foo throws;
+    bar() throws;
+  }
+
+  class _Bar {
+    new(n: f64) throws;
+    static get VERSION(): str;
+    baz(): str throws;
+  }
+
+  class _Late {
+    new() throws;
+    go() throws;
+  }
+
+  class Plain {
+    new() throws;
+  }
+
+  export { _Foo as Foo, _Bar as Bar, _Late as Late, Plain, Plain as AlsoPlain };
+}

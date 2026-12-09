@@ -34,9 +34,7 @@ extern "C" {
 extern "C" {
     #[doc = " Always rejects."]
     #[wasm_bindgen(catch, js_name = "rejectLater")]
-    pub fn reject_later_promise(
-        message: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Undefined>, JsValue>;
+    pub fn reject_later_promise(message: impl ::wasm_bindgen::JsStringLike) -> Promise<Undefined>;
 }
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
@@ -58,23 +56,30 @@ extern "C" {
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "raise")]
-    fn __raise(
-        kind: impl ::wasm_bindgen::JsStringLike,
+    fn __raise_type(
+        arg0: impl ::wasm_bindgen::JsStringLike,
         message: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
 }
 #[doc = " Every literal arm throws."]
 pub fn raise_type(message: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue> {
-    __raise("type", message)
+    __raise_type("type", message)
 }
-#[doc = " Every literal arm throws."]
+#[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "raise")]
+    fn __raise_range(
+        arg0: impl ::wasm_bindgen::JsStringLike,
+        message: impl ::wasm_bindgen::JsStringLike,
+    ) -> Result<(), JsValue>;
+}
 pub fn raise_range(message: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue> {
-    __raise("range", message)
+    __raise_range("range", message)
 }
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __read_text(kind: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    fn __read_text(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
 }
 #[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
 pub fn read_text() -> Result<String, JsValue> {
@@ -83,7 +88,7 @@ pub fn read_text() -> Result<String, JsValue> {
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __read_text_js_string(kind: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
+    fn __read_text_js_string(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<JsString, JsValue>;
 }
 #[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
 pub fn read_text_js_string() -> Result<JsString, JsValue> {
@@ -92,7 +97,7 @@ pub fn read_text_js_string() -> Result<JsString, JsValue> {
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __read_fail(kind: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    fn __read_fail(arg0: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
 }
 pub fn read_fail() -> Result<(), JsValue> {
     __read_fail("fail")
@@ -118,20 +123,21 @@ extern "C" {
     pub async fn fail_later(this: &Guard) -> Result<(), JsValue>;
     #[doc = " Always rejects."]
     #[wasm_bindgen(method, catch, js_name = "failLater")]
-    pub fn fail_later_promise(this: &Guard) -> Result<Promise<Undefined>, JsValue>;
+    pub fn fail_later_promise(this: &Guard) -> Promise<Undefined>;
     # [wasm_bindgen (static_method_of = Guard , catch)]
     pub fn unreachable(reason: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "reject")]
-    fn __reject(this: &Guard, kind: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    fn __reject_soft(this: &Guard, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "reject")]
+    fn __reject_hard(this: &Guard, arg0: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
 }
 impl Guard {
     #[doc = " Every literal arm throws."]
     pub fn reject_soft(&self) -> Result<(), JsValue> {
-        self.__reject("soft")
+        self.__reject_soft("soft")
     }
-    #[doc = " Every literal arm throws."]
     pub fn reject_hard(&self) -> Result<(), JsValue> {
-        self.__reject("hard")
+        self.__reject_hard("hard")
     }
 }
 #[wasm_bindgen(module = "never-returns", experimental_generic_mono)]

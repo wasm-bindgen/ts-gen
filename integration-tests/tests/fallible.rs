@@ -34,9 +34,8 @@ fn typed_throws_downcasts() {
 async fn async_and_constructor_are_unchanged() {
     let parsed: Result<f64, JsValue> = parse_later("7").await;
     assert_eq!(parsed.unwrap(), 7.0);
-    // The un-awaited form is sync, so it catches a synchronous throw;
-    // the awaited value stays inside the promise.
-    let promise: Promise<Number> = parse_later_promise("7").unwrap();
+    // The un-awaited form's failures are all its promise's rejection.
+    let promise: Promise<Number> = parse_later_promise("7");
     assert_eq!(promise.await.unwrap().value_of(), 7.0);
     let counter = Counter::new(8.0).unwrap();
     assert_eq!(counter.increment().unwrap(), 9.0);

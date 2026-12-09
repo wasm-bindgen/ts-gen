@@ -91,8 +91,7 @@ export async function json(request: Req): Future<Response> {
   let parsed = JSON().parse(await request.text()) as Order;
   let quantity = order.quantity;
   let tags = parsed.tags;
-  let reply = new Order();
-  reply.item = order.item.toUpperCase();
+  let reply = new Order(order.item.toUpperCase());
   reply.setQuantity(if (quantity is Some<f64>) quantity.value * 2.0 else 1.0);
   if (tags != null) {
     reply.setTags(tags);

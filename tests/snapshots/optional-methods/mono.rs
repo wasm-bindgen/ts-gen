@@ -15,13 +15,16 @@ extern "C" {
     pub fn text_js_string(this: &Chunk) -> JsString;
 }
 impl Chunk {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Chunk {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(text: impl ::wasm_bindgen::JsStringLike) -> Chunk {
+        let inner: Chunk = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text(text);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_text(this: &Chunk, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

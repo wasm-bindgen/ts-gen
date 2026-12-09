@@ -14,12 +14,17 @@ extern "C" {
     where
         T: ::wasm_bindgen::convert::FromWasmAbi;
 }
-#[allow(dead_code)]
-pub type Wrap<T> = Stub<T>;
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(constructor, js_class = "Wrap", catch)]
     pub fn new<T>(value: T) -> Result<Stub<T>, JsValue>
+    where
+        T: ::wasm_bindgen::convert::IntoWasmAbi;
+}
+#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(constructor, js_class = "Wrap2", catch, js_name = "Wrap2")]
+    pub fn wrap2<T>(value: T) -> Result<Stub<T>, JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
@@ -35,6 +40,16 @@ extern "C" {
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Labelled;
+    #[wasm_bindgen(method, catch)]
+    pub fn text(this: &Labelled) -> Result<String, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "text")]
+    pub fn text_js_string(this: &Labelled) -> Result<JsString, JsValue>;
+}
+#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(constructor, js_class = "Label", catch)]
     pub fn new(text: impl ::wasm_bindgen::JsStringLike) -> Result<Labelled, JsValue>;
 }
@@ -45,18 +60,6 @@ extern "C" {
         n: f64,
         unit: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Labelled, JsValue>;
-}
-#[allow(dead_code)]
-pub type Label = Labelled;
-#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Labelled;
-    #[wasm_bindgen(method, catch)]
-    pub fn text(this: &Labelled) -> Result<String, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "text")]
-    pub fn text_js_string(this: &Labelled) -> Result<JsString, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
@@ -100,21 +103,10 @@ impl From<Point> for PointBuilder {
         Self { inner }
     }
 }
-#[allow(dead_code)]
-pub type Pt = Point;
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(constructor, js_class = "Pt", catch, js_name = "Pt")]
     pub fn pt() -> Result<Point, JsValue>;
-}
-#[allow(dead_code)]
-pub type Wrap2<T> = Stub<T>;
-#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(constructor, js_class = "Wrap2", catch, js_name = "Wrap2")]
-    pub fn wrap2<T>(value: T) -> Result<Stub<T>, JsValue>
-    where
-        T: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
@@ -124,16 +116,12 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn p(this: &Proto) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type ProtoOnly = Proto;
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
     #[allow(non_upper_case_globals)]
     #[wasm_bindgen(thread_local_v2, js_name = "ProtoOnly")]
     pub static proto_only: ProtoOnly2;
 }
-#[allow(dead_code)]
-pub type WithStatics<T> = Wrapped<T>;
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
     #[allow(non_upper_case_globals)]
@@ -160,8 +148,6 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn y(this: &StaticNew) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type SN = StaticNew;
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(constructor, js_class = "SN", catch, js_name = "SN")]
@@ -175,19 +161,10 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "New")]
     pub fn new(this: &CapNew) -> Result<(), JsValue>;
 }
-#[allow(dead_code)]
-pub type CN = CapNew;
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(constructor, js_class = "CN", catch, js_name = "CN")]
     pub fn cn() -> Result<CapNew, JsValue>;
-}
-#[allow(dead_code)]
-pub type Count = Counter;
-#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(constructor, js_class = "Count", catch)]
-    pub fn new(start: f64) -> Result<Counter, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
@@ -197,17 +174,10 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn count(this: &Counter) -> Result<f64, JsValue>;
 }
-#[allow(dead_code)]
-pub type Multi = MultiA;
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(constructor, js_class = "Multi", catch)]
-    pub fn new() -> Result<MultiA, JsValue>;
-}
-#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(constructor, js_class = "Multi", catch)]
-    pub fn new(n: f64) -> Result<MultiB, JsValue>;
+    #[wasm_bindgen(constructor, js_class = "Count", catch)]
+    pub fn new(start: f64) -> Result<Counter, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
@@ -221,11 +191,21 @@ extern "C" {
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(constructor, js_class = "Multi", catch)]
+    pub fn new() -> Result<MultiA, JsValue>;
+}
+#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MultiB;
     #[wasm_bindgen(method, catch)]
     pub fn b(this: &MultiB) -> Result<f64, JsValue>;
+}
+#[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(constructor, js_class = "Multi", catch)]
+    pub fn new(n: f64) -> Result<MultiB, JsValue>;
 }
 #[wasm_bindgen(module = "alias-constructors", experimental_generic_mono)]
 extern "C" {
@@ -244,3 +224,23 @@ impl ProtoOnly2 {
         inner
     }
 }
+#[allow(dead_code)]
+pub type Wrap<T> = Stub<T>;
+#[allow(dead_code)]
+pub type Label = Labelled;
+#[allow(dead_code)]
+pub type Pt = Point;
+#[allow(dead_code)]
+pub type Wrap2<T> = Stub<T>;
+#[allow(dead_code)]
+pub type ProtoOnly = Proto;
+#[allow(dead_code)]
+pub type WithStatics<T> = Wrapped<T>;
+#[allow(dead_code)]
+pub type SN = StaticNew;
+#[allow(dead_code)]
+pub type CN = CapNew;
+#[allow(dead_code)]
+pub type Count = Counter;
+#[allow(dead_code)]
+pub type Multi = MultiA;

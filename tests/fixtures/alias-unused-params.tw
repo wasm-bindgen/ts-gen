@@ -1,0 +1,100 @@
+// ts-gen-wasm-bindgen
+// parse (x1) warning: `T & { __brand: B }` reads without its inline object type, whose members are dropped
+// parse (x1) warning: Conditional types are not supported, reading as an untyped value
+// `Value`: the literal type `"id"` widens to `str`
+// `Value`: `conditional type` has no IR type and reads as `Any`
+// `C`: `never` as a type argument reads as `unit`
+// `D`: `never` as a type argument reads as `unit`
+// `F`: `never` as a type argument reads as `unit`
+// `Holder.Get`: `conditional type` has no IR type and reads as `Any`
+// `Holder.Entry`: `conditional type` has no IR type and reads as `Any`
+// `type Erased`: `conditional type` has no IR type, so the alias is not lowered
+// `Fetcher`: `never` as a type argument reads as `unit`
+ir 1;
+
+interface Local {
+  @js(object = { l = l })
+  new(l: str);
+  get l(): str;
+  set l(value: str);
+}
+
+interface Pair<A, B> {
+  @js(object = { a = a, b = b })
+  new(a: A, b: B);
+  get a(): A;
+  set a(value: A);
+  get b(): B;
+  set b(value: B);
+}
+
+brand(value: Local) throws;
+erase(value: Any): Local throws;
+skip(value: Pair<Str, Bool>) throws;
+
+interface Inner {
+  @js(object = { top = top })
+  new(top: str);
+  get top(): str;
+  set top(value: str);
+}
+
+namespace Ns {
+  interface Inner {
+    @js(object = { ns = ns })
+    new(ns: f64);
+    get ns(): f64;
+    set ns(value: f64);
+  }
+
+  type WithInner<X, T = Inner> = Pair<X, T>;
+
+  type Fetcher<T = unit, Reserved = unit> = Pair<T, T>;
+
+  type ColorOf<T> = Color;
+}
+
+defaults(a: Pair<F64, Str>, b: Pair<F64, F64>, c: Pair<unit, unit>, d: Pair<Str, Str>, e: Pair<Str, Ns.Inner>, f: Pair<unit, unit>) throws;
+defaultReturn(): Pair<F64, Str> throws;
+skipReturn(): Pair<F64, Bool> throws;
+
+namespace Cf {
+  interface Env {
+    @js(object = { e = e })
+    new(e: str);
+    get e(): str;
+    set e(value: str);
+  }
+}
+
+enum Color {
+  @js("red") Red;
+  @js("green") Green;
+}
+
+misc(handler: Handler<str>, color: Color, qualified: Color, chosen: Color, given: Pair<F64, Str>) throws;
+qualifiedReturn(): Pair<Str, Ns.Inner> throws;
+
+interface Holder<T> {
+  get(): Any throws;
+  take(value: Pair<T, Str>) throws;
+  entry<U>(): Any throws;
+}
+
+type Handler<Env = Cf.Env> = fn(Cf.Env);
+
+type Branded<T, B> = T;
+
+type Partly<T, U> = Local;
+
+type Skip<A, B, C> = Pair<A, C>;
+
+type WithDefault<T, U = str> = Pair<T, U>;
+
+type Chained<T, U = T> = Pair<U, U>;
+
+type Fetcher<T = unit, Reserved = unit> = Pair<T, T>;
+
+type ColorAlias<T> = Color;
+
+type Chosen<T = Color> = T;

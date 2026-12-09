@@ -1,0 +1,31 @@
+// ts-gen-wasm-bindgen
+// `Layout.Width`: the literal type `2 | 4` widens to `f64`
+ir 1;
+
+class Item {
+  get id(): f64;
+}
+
+@js(instance = [width = 2] | [width = 4] | [width = "auto"])
+interface Layout {
+  @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = width })
+  new(size: union Size, swapped: union Item | "auto", again: union Item | "auto", count: Count, counted: union Item | f64, width: f64);
+  @js(object = { size = size, swapped = swapped, again = again, count = count, counted = counted, width = "auto" })
+  new(size: union Size, swapped: union Item | "auto", again: union Item | "auto", count: Count, counted: union Item | f64);
+  /// The alias's own order.
+  get size(): Size;
+  /// Another order than the alias's is an enum of its own.
+  get swapped(): Item | "auto";
+  /// Two uses of one order share it, spelled by its variants.
+  get again(): Item | "auto";
+  get count(): Count;
+  /// A literal beside its primitive adds nothing, so this is `Item`, then
+  /// `number`, and not `Count`.
+  get counted(): Item | f64;
+  /// A literal that widens is its primitive's variant, where it's written.
+  get width(): f64 | "auto";
+}
+
+type Size = "auto" | Item;
+
+type Count = f64 | Item;

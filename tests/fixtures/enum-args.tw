@@ -1,0 +1,24 @@
+// ts-gen-wasm-bindgen --lib-name enum-args --export enum-args
+ir 1;
+with std;
+
+module "enum-args" {
+  type Kind = "text" | "bytes";
+
+  interface SendOptions {
+    @js(object)
+    new();
+    get kind(): Kind?;
+    set kind(value: Kind);
+    get payload(): ArrayBufferView?;
+    set payload(value: ArrayBufferView);
+  }
+
+  class Sender {
+    send(kind: Kind) throws;
+    send(kind: Kind, options: SendOptions) throws;
+    get kind(): Kind;
+  }
+
+  export { Sender, Kind, SendOptions };
+}

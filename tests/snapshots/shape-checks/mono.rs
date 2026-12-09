@@ -151,12 +151,12 @@ pub mod shapes {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickAny", js_namespace = "Shapes")]
-        pub fn pick_any(kind: f64) -> Result<PickAnyKind, JsValue>;
+        pub fn pick_any(kind: f64) -> Result<TicketOrObject, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "pickOrText", js_namespace = "Shapes")]
-        pub fn pick_or_text(kind: f64) -> Result<PickOrTextKind, JsValue>;
+        pub fn pick_or_text(kind: f64) -> Result<RoundingOptionsOrStr, JsValue>;
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -249,9 +249,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Choice;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Choice) -> ChoiceKind;
+    pub fn kind(this: &Choice) -> AOrB;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Choice, val: ChoiceKind);
+    pub fn set_kind(this: &Choice, val: AOrB);
     #[wasm_bindgen(method, getter)]
     pub fn a(this: &Choice) -> Option<f64>;
     #[wasm_bindgen(method, setter)]
@@ -275,17 +275,22 @@ impl Choice {
     #[doc = " Start a builder with `kind: \"a\"`."]
     pub fn builder_a(a: f64) -> ChoiceBuilder {
         let inner: Choice = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(ChoiceKind::A);
+        inner.__set_kind_str("a");
         inner.set_a(a);
         ChoiceBuilder { inner }
     }
     #[doc = " Start a builder with `kind: \"b\"`."]
     pub fn builder_b(b: impl ::wasm_bindgen::JsStringLike) -> ChoiceBuilder {
         let inner: Choice = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(ChoiceKind::B);
+        inner.__set_kind_str("b");
         inner.set_b(b);
         ChoiceBuilder { inner }
     }
+}
+#[wasm_bindgen(module = "shape-checks", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "kind")]
+    fn __set_kind_str(this: &Choice, val: &str);
 }
 pub struct ChoiceBuilder {
     inner: Choice,
@@ -316,19 +321,19 @@ pub enum RoundingOptionsOrTicket {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum PickAnyKind {
+pub enum TicketOrObject {
     Ticket(shapes::Ticket),
     Object(Object),
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum PickOrTextKind {
+pub enum RoundingOptionsOrStr {
     String(String),
     RoundingOptions(shapes::RoundingOptions),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ChoiceKind {
+pub enum AOrB {
     A = "a",
     B = "b",
 }

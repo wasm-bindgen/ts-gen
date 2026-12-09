@@ -1,0 +1,810 @@
+//! One IR member as its Rust bindings.
+//!
+//! A member is bound in forms: one per string variant of its result
+//! (`_js_string`), per way of reaching a promise (`async`, `_promise`) and
+//! per way of meeting a throw (`try_`). Each form is one extern function,
+//! which declares the type parameters its signature names.
+
+use proc_macro2::{TokenStream, TokenTree};
+use quote::quote;
+use ts_gen_abi::ir::{JsEntry, MemberKind, Param, Path, Type, TypeParam};
+use ts_gen_abi::resolve::{Context, Location};
+
+use crate::buffers::Bytes;
+use crate::generics::Signature;
+use crate::names::{fn_ident, ident, js_namespace_attr, needs_js_name, At};
+use crate::overloads::{Given, Variant};
+use crate::scopes::Naming;
+use crate::types::{Pos, Unbound};
+use crate::wrappers::{self, Binding, Call, Slot};
+use crate::{Gen, PromiseReturns};
+
+/// What a member binds through.
+pub(crate) enum Owner<'o> {
+    /// A class or interface.
+    Type {
+        ident: &'o syn::Ident,
+        /// The type with its parameters, `Foo<T>`.
+        path: &'o TokenStream,
+        tparams: &'o [TypeParam],
+        /// Where the IR declares it.
+        loc: &'o Location,
+        /// The JS class, where the identifier doesn't spell it.
+        js_class: Option<&'o str>,
+        /// Its bindings are private: a dictionary's setters that only
+        /// its factories call.
+        private: bool,
+    },
+    /// The top level or a namespace.
+    Free,
+}
+
+/// One extern function.
+pub(crate) struct Function<'f> {
+    attrs: Vec<TokenStream>,
+    name: String,
+    /// The JS name, where the binding needs one stated.
+    js: Option<&'f str>,
+    /// `this`, where it has one, then the JS arguments.
+    pub(crate) params: &'f [Slot],
+    /// The value returned, awaited or caught: none for `()`.
+    pub(crate) value: Option<TokenStream>,
+    /// The whole return type.
+    ret: Option<TokenStream>,
+    pub(crate) asyncness: bool,
+}
+
+impl Function<'_> {
+    /// Whether the signature names the identifier `name`.
+    pub(crate) fn names(&self, name: &str) -> bool {
+        let types = self.params.iter().map(|s| &s.ty).chain(&self.ret);
+        types.into_iter().any(|t| names(t, name))
+    }
+}
+
+impl<'a> Gen<'a> {
+    /// The bindings of `m`, named `name` in Rust. `cx` is where its types
+    /// are written and `at` where the bindings are emitted.
+    pub(crate) fn callable(
+        &self,
+        v: &Variant<'_>,
+        owner: &Owner<'_>,
+        cx: &Context<'_>,
+        at: &At<'_>,
+        naming: &Naming<'_>,
+    ) -> Result<Vec<Binding>, Unbound> {
+        // A binding stands beside the same one for the other memory.
+        let mut out: Vec<Binding> = Vec::new();
+        for (shared, cfg) in self.memories(&v.member.params) {
+            let bindings = self.callable_for(v, owner, cx, at, naming, shared, &cfg)?;
+            out = match out.is_empty() {
+                true => bindings,
+                false => {
+                    let both = out.into_iter().zip(bindings);
+                    both.map(|(a, b)| wrappers::beside(a, b)).collect()
+                }
+            };
+        }
+        Ok(out)
+    }
+
+    /// [`Gen::callable`] for a module whose memory is `shared` or not,
+    /// each binding under `cfg`.
+    #[allow(clippy::too_many_arguments)]
+    fn callable_for(
+        &self,
+        v: &Variant<'_>,
+        owner: &Owner<'_>,
+        cx: &Context<'_>,
+        at: &At<'_>,
+        naming: &Naming<'_>,
+        shared: bool,
+        cfg: &TokenStream,
+    ) -> Result<Vec<Binding>, Unbound> {
+        let (m, name) = (v.member, v.name.as_str());
+        if let Some(bound) = crate::calls::form(m) {
+            return bound.map(|()| Vec::new());
+        }
+        let unbound = |e: &&JsEntry| !crate::calls::bound(e);
+        if let Some(e) = m.meta.attrs.js.iter().find(unbound) {
+            return Err(format!("`@js({})`", js_entry(e)));
+        }
+        let failure = match (&m.kind, owner) {
+            // A variable catches nothing, nor does a setter: what one
+            // throws is only a reason.
+            (MemberKind::Get(_), Owner::Free) | (MemberKind::Set(_), _) => {
+                self.asked(|| self.fails_after_result(m, cx, at))?
+            }
+            _ => self.fails_after_result(m, cx, at)?,
+        };
+        let cx = &crate::generics::inside(cx, m);
+        // What never returns is only ever caught, as is a future that
+        // never resolves.
+        let diverges = m.result == Type::Never;
+        let unresolved = matches!(&m.result, Type::Future(t, _) if **t == Type::Never);
+        let throws = failure.is_some() || diverges || unresolved;
+        let mut scope: Vec<&TypeParam> = match owner {
+            Owner::Type { tparams, .. } => tparams.iter().collect(),
+            Owner::Free => Vec::new(),
+        };
+        // A member's own parameter shadows its type's of the same name.
+        let own: Vec<&TypeParam> = crate::generics::named(m).collect();
+        scope.retain(|p| own.iter().all(|own| own.name != p.name));
+        scope.extend(own);
+        let mut params = Vec::new();
+        let method = !m.is_static && !matches!(m.kind, MemberKind::New(_));
+        let mut fresh = self.fresh(&scope, v, method);
+        let named = v.args.iter().map(|a| a.name.as_str());
+        let named = self.names.params(&self.rust_mod_at(at), named);
+        for (a, id) in v.args.iter().zip(named) {
+            let slot = match &a.arm.given {
+                Given::Param(ty) => {
+                    // A setter's value is its one parameter, under any name.
+                    let set = matches!(m.kind, MemberKind::Set(_));
+                    let unshared = |p: &Param| p.unshared && (set || p.name == a.name);
+                    let unshared = m.params.iter().any(unshared);
+                    // JS spreads a rest, copying it out of any view.
+                    let mode = match a.rest {
+                        true => None,
+                        false => self.slice_mode(&a.arm.ty, unshared && shared, cx),
+                    };
+                    let hoisted = match (&m.kind, a.rest) {
+                        (MemberKind::Method(_) | MemberKind::New(_), false) => {
+                            self.hoisted(&a.arm.ty, cx, at, &mut fresh)?
+                        }
+                        (MemberKind::Set(_), false) => {
+                            self.typed_array_of(&a.arm.ty, cx, &mut fresh.params)
+                        }
+                        _ => None,
+                    };
+                    Slot::param(&a.name, hoisted.unwrap_or_else(|| ty.clone()), mode)
+                }
+                // The import takes a string constant as it takes any string.
+                Given::Const(value @ ts_gen_abi::ir::Literal::Str(_)) => Slot {
+                    ty: self.ty(&Type::Str, cx, at, Pos::Arg)?,
+                    ..Slot::constant(&a.name, value)
+                },
+                Given::Const(value) => Slot::constant(&a.name, value),
+                Given::Into(ty) => Slot::converted(&a.name, ty.clone()),
+                Given::Filled(ty, fill) => Slot::filled(&a.name, ty.clone(), fill.clone()),
+            };
+            params.push(Slot { name: id, ..slot });
+        }
+        // A `buffer` the callable returns is read as its bytes, but for
+        // one held by the promise a binding hands back, or by a variable.
+        let held = self.options.promise_returns == PromiseReturns::Promise;
+        let bytes = match (&m.kind, &m.result) {
+            (MemberKind::Get(_), _) if matches!(owner, Owner::Free) => None,
+            (MemberKind::Method(_), Type::Future(..)) if held => None,
+            (MemberKind::Method(_), Type::Future(awaited, _)) => self.bytes(awaited, cx, at)?,
+            (MemberKind::Method(_) | MemberKind::Get(_), result) => self.bytes(result, cx, at)?,
+            _ => None,
+        };
+        let wrapped = wrappers::Function::wrapped(&params) || bytes.is_some();
+        let variadic = v.args.iter().any(|a| a.rest).then(|| quote! { variadic });
+        let of_type: &[TypeParam] = match owner {
+            Owner::Type { tparams, .. } => tparams,
+            Owner::Free => &[],
+        };
+        // The `impl` over the type's parameters declares one a member
+        // names its own after.
+        let fresh_name = |p: &&TypeParam| of_type.iter().all(|t| t.name != p.name);
+        let own: Vec<&TypeParam> = m.tparams.iter().filter(fresh_name).collect();
+        let typed = failure.as_ref().is_some_and(|f| f.typed);
+        let fails = failure.is_some();
+        let error = failure.map_or_else(|| self.error_type(), |f| f.error);
+        let ns = js_namespace_attr(&self.js_namespace(at));
+        let doc = doc(&m.meta.doc);
+        let declared = crate::calls::js_name(m);
+        let js = naming.js.unwrap_or(&declared);
+        let sig = Signature {
+            args: &v.args,
+            result: &m.result,
+            called: matches!(m.kind, MemberKind::Method(_)),
+            own: &m.tparams,
+            fresh: &fresh.params,
+            family: match owner {
+                Owner::Type { loc, .. } => self.family(loc),
+                Owner::Free => None,
+            },
+            cx,
+            at,
+        };
+        let emit_one = |f: Function<'_>, read: Option<wrappers::Read>| {
+            let (generics, bounds) = self.generics(&scope, &f, &sig);
+            // A wrapper in the `impl` over its type's parameters declares
+            // its member's own.
+            let method = f.params.first().is_some_and(|s| s.receiver);
+            let hoisted = |p: &TypeParam| sig.fresh.iter().any(|h| h.name == p.name);
+            // wasm-bindgen declares a static on its type's defaults, but
+            // one returning the type itself on that result, with the
+            // parameters it names.
+            let returned = match owner {
+                Owner::Type { ident, path, .. } if !method => {
+                    // The bare type is its defaults.
+                    let bare = |v: &TokenStream| v.to_string() == ident.to_string();
+                    let of = |v: &&TokenStream| heads(v, ident) && !bare(v) && !names(v, "as");
+                    let own = |v: &TokenStream| v.to_string() == path.to_string();
+                    f.value.as_ref().filter(of).map(|v| (v, own(v)))
+                }
+                _ => None,
+            };
+            let generic = !of_type.is_empty() && (method || matches!(returned, Some((_, true))));
+            let (on, wrapper_generics) = match returned {
+                _ if generic => (None, self.generics(&own, &f, &sig).0),
+                Some((v, false)) => {
+                    let (held, rest): (Vec<_>, Vec<_>) =
+                        scope.iter().partition(|p| names(v, &p.name) && !hoisted(p));
+                    let held = self.generics(&held, &f, &sig).0;
+                    (Some(quote! { #held #v }), self.generics(&rest, &f, &sig).0)
+                }
+                _ => (None, generics.clone()),
+            };
+            let mut attrs = f.attrs;
+            attrs.extend(f.js.map(|js| quote! { js_name = #js }));
+            let described = wrappers::Function {
+                doc: &doc,
+                cfg,
+                attrs,
+                name: &f.name,
+                generics,
+                wrapper_generics,
+                bounds,
+                slots: f.params,
+                ret: f.ret,
+                asyncness: f.asyncness,
+                private: matches!(owner, Owner::Type { private: true, .. }),
+                call: match (owner, method) {
+                    (Owner::Free, _) => Call::Free,
+                    (_, true) => Call::Method,
+                    (_, false) => Call::Static,
+                },
+                read,
+            };
+            let twin = self.keyed_twin(v, owner, &described, generic, cx, at);
+            let binding = wrappers::binding(described, generic);
+            let wrapper = binding.wrapper.or(twin);
+            Binding {
+                wrapper: wrapper.map(|w| wrappers::Wrapper { on, ..w }),
+                ..binding
+            }
+        };
+        // A result read as bytes keeps its handle in a twin, which stands
+        // before the import the bytes are read from.
+        let emit = |f: Function<'_>| {
+            let Some((_, bytes)) = bytes.as_ref().filter(|_| f.value.is_some()) else {
+                return emit_one(f, None);
+            };
+            let text = |t: &Option<TokenStream>| t.as_ref().map(ToString::to_string);
+            let catch = text(&f.ret) != text(&f.value);
+            let caught = |v: &TokenStream| match catch {
+                true => quote! { Result<#v, #error> },
+                false => v.clone(),
+            };
+            let twin = Function {
+                attrs: f.attrs.clone(),
+                name: naming.name(&format!("{}_js_buffer", f.name)),
+                ret: Some(caught(&bytes.handle)),
+                value: Some(bytes.handle.clone()),
+                ..f
+            };
+            let read = wrappers::Read {
+                ret: f.ret.clone().expect("a value read is returned"),
+                value: bytes.read.clone(),
+                caught: catch,
+            };
+            let import = Function {
+                ret: Some(caught(&bytes.import)),
+                ..f
+            };
+            wrappers::beside(emit_one(twin, None), emit_one(import, Some(read)))
+        };
+        let caught = |value: &Option<TokenStream>| match value {
+            Some(v) => quote! { Result<#v, #error> },
+            None => quote! { Result<(), #error> },
+        };
+        // The JS name a binding named `name` states, if it must.
+        let stated = |name: &str| (wrapped || needs_js_name(&fn_ident(name), js)).then_some(js);
+        let (instance, statics) = match owner {
+            Owner::Type {
+                ident,
+                path,
+                js_class,
+                ..
+            } => {
+                let mut statics = vec![quote! { static_method_of = #ident }];
+                statics.extend(js_class.map(|c| quote! { js_class = #c }));
+                statics.extend(ns.clone());
+                (Some(Slot::this(path)), statics)
+            }
+            Owner::Free => (None, Vec::new()),
+        };
+        match (&m.kind, owner) {
+            // A constructor a variable runs states the variable where the
+            // binding isn't `new`.
+            (MemberKind::New(_), Owner::Type { path, js_class, .. }) => {
+                let mut attrs = vec![quote! { constructor }];
+                attrs.extend(variadic);
+                attrs.extend(js_class.map(|c| quote! { js_class = #c }));
+                attrs.extend(ns);
+                attrs.extend(throws.then(|| quote! { catch }));
+                // A reading states the instance it makes.
+                let made = match &m.result {
+                    Type::Unit => quote! { #path },
+                    made => self.ty(made, cx, at, Pos::Ret)?,
+                };
+                let value = Some(made.clone());
+                let ret = match throws {
+                    true => caught(&value),
+                    false => made,
+                };
+                Ok(vec![emit(Function {
+                    attrs,
+                    name: name.to_string(),
+                    js: naming.js.filter(|_| name != "new"),
+                    params: &params,
+                    value,
+                    ret: Some(ret),
+                    asyncness: false,
+                })])
+            }
+            (MemberKind::New(_), _) => Err("a named constructor".into()),
+            (MemberKind::Method(_), _) => {
+                let (head, tail) = match (owner, m.is_static) {
+                    (Owner::Type { .. }, true) => (statics, Vec::new()),
+                    (Owner::Type { .. }, false) => {
+                        params.insert(0, instance.expect("a type's member has `this`"));
+                        (vec![quote! { method }], Vec::new())
+                    }
+                    (Owner::Free, _) => (Vec::new(), ns.into_iter().collect()),
+                };
+                let attrs = |catch: bool| {
+                    let mut attrs = head.clone();
+                    attrs.extend(variadic.clone());
+                    attrs.extend(catch.then(|| quote! { catch }));
+                    attrs
+                };
+                let finish = |mut f: Function<'_>| {
+                    // A name only the wrapper's import states follows the
+                    // namespace.
+                    let late = !needs_js_name(&fn_ident(&f.name), js);
+                    let stated = f.js.take().map(|js| quote! { js_name = #js });
+                    f.attrs.extend(stated.clone().filter(|_| !late));
+                    f.attrs.extend(tail.clone());
+                    f.attrs.extend(stated.filter(|_| late));
+                    emit(f)
+                };
+                let mut out = Vec::new();
+                if let Type::Future(awaited, _) = &m.result {
+                    // A promise that never resolves awaits nothing.
+                    let never = **awaited == Type::Never;
+                    let awaited = match never {
+                        true => &Type::Unit,
+                        false => &**awaited,
+                    };
+                    let mode = self.options.promise_returns;
+                    let rejects = throws && error.to_string() != "JsValue";
+                    let values = match self.awaited_list(awaited, cx, at)? {
+                        Some(list) => vec![("", Some(list))],
+                        None => self.values(awaited, &bytes, cx, at)?,
+                    };
+                    let names = naming.names(name, values.iter().map(|v| v.0));
+                    for (name, (_, value)) in names.iter().cloned().zip(values) {
+                        // The promise alone is a sync binding, its throw a
+                        // rejection: it awaits as the `async fn` does.
+                        let promise = (mode == PromiseReturns::Promise).then(|| {
+                            let unit = match never || self.options.experimental_generic_mono {
+                                true => quote! { () },
+                                false => quote! { Undefined },
+                            };
+                            let value = value.clone().unwrap_or(unit);
+                            match rejects {
+                                true => quote! { Promise<#value, #error> },
+                                false => quote! { Promise<#value> },
+                            }
+                        });
+                        out.push(finish(Function {
+                            attrs: attrs(throws),
+                            js: stated(&name),
+                            name,
+                            params: &params,
+                            ret: match (&promise, throws) {
+                                (Some(promise), _) => Some(promise.clone()),
+                                (None, true) => Some(caught(&value)),
+                                (None, false) => value.clone(),
+                            },
+                            value,
+                            asyncness: promise.is_none(),
+                        }));
+                    }
+                    if mode != PromiseReturns::Both {
+                        return Ok(out);
+                    }
+                    let settled = Type::Future(Box::new(awaited.clone()), Path::err());
+                    let promise = self.ty(&settled, cx, at, Pos::Ret)?;
+                    // The promise handed back unresolved rejects only with
+                    // what the IR says it does.
+                    let promise = match rejects && fails {
+                        true => rejecting_with(promise, &error),
+                        false => promise,
+                    };
+                    // A catching import keeps the promise, which a throw
+                    // rejects, but for a throw the IR states apart.
+                    let catch = self.options.fallible && throws;
+                    let name = naming.name(&format!("{}_promise", names[0]));
+                    out.push(finish(Function {
+                        attrs: attrs(catch),
+                        js: stated(&name),
+                        name,
+                        params: &params,
+                        value: None,
+                        ret: Some(match catch && m.throws.is_some() {
+                            true => quote! { Result<#promise, #error> },
+                            false => promise,
+                        }),
+                        asyncness: false,
+                    }));
+                    return Ok(out);
+                }
+                let values = self.values(&m.result, &bytes, cx, at)?;
+                let suffixes = || values.iter().map(|v| v.0);
+                let plain = naming.names(name, suffixes());
+                let primary = plain[0].clone();
+                // The trapping bindings stand before the catching ones.
+                let forms = match (throws, self.options.fallible || diverges) {
+                    (false, _) => vec![(false, plain)],
+                    (true, true) => vec![(true, plain)],
+                    (true, false) => {
+                        let tried = naming.names(&format!("try_{}", plain[0]), suffixes());
+                        vec![(false, plain), (true, tried)]
+                    }
+                };
+                let mut bound = Vec::new();
+                for (catch, names) in forms {
+                    bound.extend(
+                        names
+                            .into_iter()
+                            .zip(&values)
+                            .map(|(n, v)| (catch, n, &v.1)),
+                    );
+                }
+                // `toString()` is `Display`, which `ToString` reads: only
+                // the catching binding stands, `Display` calling it.
+                let display = !m.is_static && v.args.is_empty() && m.result == Type::Str;
+                if let (true, "toString", Owner::Type { path, .. }) = (display, js, owner) {
+                    let read = &values[0].1;
+                    bound.retain(|(_, _, value)| !std::ptr::eq(*value, read));
+                    let caller = match throws {
+                        true => naming.name(&format!("try_{primary}")),
+                        false => "__to_string".to_string(),
+                    };
+                    let caught = Function {
+                        attrs: attrs(true),
+                        js: Some(js),
+                        name: caller.clone(),
+                        params: &params,
+                        ret: Some(caught(read)),
+                        value: read.clone(),
+                        asyncness: false,
+                    };
+                    match throws {
+                        true => out.push(finish(caught)),
+                        false => {
+                            let (generics, bounds) = self.generics(&scope, &caught, &sig);
+                            out.push(Binding::import(quote! {
+                                #[wasm_bindgen(method, catch, js_name = #js)]
+                                fn __to_string #generics (this: &#path) -> Result<String, #error> #bounds;
+                            }));
+                        }
+                    }
+                    naming.display(&doc, &caller);
+                }
+                for (catch, name, value) in bound {
+                    out.push(finish(Function {
+                        attrs: attrs(catch),
+                        js: stated(&name),
+                        name,
+                        params: &params,
+                        ret: match catch {
+                            true => Some(caught(value)),
+                            false => value.clone(),
+                        },
+                        value: value.clone(),
+                        asyncness: false,
+                    }));
+                }
+                Ok(out)
+            }
+            (MemberKind::Get(_), Owner::Type { .. }) => {
+                let mut attrs = match m.is_static {
+                    true => statics,
+                    false => {
+                        params.insert(0, instance.expect("a type's member has `this`"));
+                        vec![quote! { method }]
+                    }
+                };
+                attrs.push(quote! { getter });
+                let mut out = Vec::new();
+                // A property that is never read is still a value to JS.
+                let read = match &m.result {
+                    Type::Never => &Type::Any,
+                    read => read,
+                };
+                let values = self.values(read, &bytes, cx, at)?;
+                let names = naming.names(name, values.iter().map(|v| v.0));
+                for (name, (_, value)) in names.into_iter().zip(values) {
+                    // A getter catches only an error the IR names. A name
+                    // only a twin's import states follows the catch.
+                    let mut attrs = attrs.clone();
+                    let late = !needs_js_name(&fn_ident(&name), js);
+                    let stated = stated(&name).map(|js| quote! { js_name = #js });
+                    attrs.extend(stated.clone().filter(|_| !late));
+                    attrs.extend(typed.then(|| quote! { catch }));
+                    attrs.extend(stated.filter(|_| late));
+                    out.push(emit(Function {
+                        attrs,
+                        js: None,
+                        name,
+                        params: &params,
+                        ret: match typed {
+                            true => Some(caught(&value)),
+                            false => value.clone(),
+                        },
+                        value,
+                        asyncness: false,
+                    }));
+                }
+                Ok(out)
+            }
+            (MemberKind::Set(_), Owner::Type { .. }) => {
+                if params.len() != 1 {
+                    return Err("a setter of no one value".into());
+                }
+                let mut attrs = match m.is_static {
+                    true => statics,
+                    false => {
+                        params.insert(0, instance.expect("a type's member has `this`"));
+                        vec![quote! { method }]
+                    }
+                };
+                attrs.push(quote! { setter });
+                // wasm-bindgen reads a setter's JS name off its own.
+                let name = &naming.name(name);
+                let inferred = fn_ident(name).to_string();
+                let inferred = inferred.strip_prefix("set_").unwrap_or(&inferred);
+                Ok(vec![emit(Function {
+                    attrs,
+                    js: (wrapped || inferred != js).then_some(js),
+                    name: name.to_string(),
+                    params: &params,
+                    value: None,
+                    ret: None,
+                    asyncness: false,
+                })])
+            }
+            (MemberKind::Get(_), Owner::Free) => {
+                let id = ident(name);
+                let ty = self.variable(&m.result, cx, at)?;
+                let mut attrs = vec![quote! { thread_local_v2 }];
+                attrs.extend(needs_js_name(&id, js).then(|| quote! { js_name = #js }));
+                attrs.extend(ns);
+                Ok(vec![Binding::import(quote! {
+                    #doc
+                    #[allow(non_upper_case_globals)]
+                    #[wasm_bindgen(#(#attrs),*)]
+                    pub static #id: #ty;
+                })])
+            }
+            // A variable is read through its static, which has no setter.
+            (MemberKind::Set(_), Owner::Free) => Ok(Vec::new()),
+        }
+    }
+
+    /// The forms a result is read in, as a name suffix and the value:
+    /// as Rust's strings, and under mono as JS strings too, where that
+    /// is another type.
+    fn values(
+        &self,
+        result: &Type,
+        bytes: &Option<(TokenStream, Bytes)>,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<Vec<(&'static str, Option<TokenStream>)>, Unbound> {
+        // What never returns is caught with nothing to read.
+        if matches!(result, Type::Unit | Type::Never) {
+            return Ok(vec![("", None)]);
+        }
+        if let Some((read, _)) = bytes {
+            return Ok(vec![("", Some(read.clone()))]);
+        }
+        let read = self.ty(result, cx, at, Pos::Ret)?;
+        let mut out = vec![("", Some(read.clone()))];
+        if self.options.experimental_generic_mono {
+            let handles = self.ty(result, cx, at, Pos::RetJs)?;
+            if handles.to_string() != read.to_string() {
+                out.push(("_js_string", Some(handles)));
+            }
+        }
+        Ok(out)
+    }
+
+    /// The error a `catch` binding returns where the IR names none.
+    pub(crate) fn error_type(&self) -> TokenStream {
+        match &self.options.error_type {
+            Some(path) => {
+                let path: syn::Path = syn::parse_str(path).expect("`--error-type` is a Rust path");
+                quote! { #path }
+            }
+            None => quote! { JsValue },
+        }
+    }
+}
+
+/// `Promise<T>` as `Promise<T, E>`: the promise rejects with `rejects`.
+fn rejecting_with(promise: TokenStream, rejects: &TokenStream) -> TokenStream {
+    let Ok(mut ty) = syn::parse2::<syn::TypePath>(promise.clone()) else {
+        return promise;
+    };
+    match ty.path.segments.last_mut().map(|s| &mut s.arguments) {
+        Some(syn::PathArguments::AngleBracketed(args)) if args.args.len() == 1 => {
+            args.args.push(syn::parse_quote! { #rejects });
+            quote! { #ty }
+        }
+        _ => promise,
+    }
+}
+
+/// Whether `tokens` are the type `ident`, over any arguments.
+fn heads(tokens: &TokenStream, ident: &syn::Ident) -> bool {
+    let mut tokens = tokens.clone().into_iter();
+    let head = matches!(tokens.next(), Some(TokenTree::Ident(id)) if id == *ident);
+    head && tokens
+        .next()
+        .is_none_or(|t| matches!(t, TokenTree::Punct(p) if p.as_char() == '<'))
+}
+
+/// Whether `tokens` name the identifier `name`: bare, as a type
+/// parameter is, and not as a later segment of a path.
+pub(crate) fn names(tokens: &TokenStream, name: &str) -> bool {
+    let mut colons = 0;
+    tokens.clone().into_iter().any(|t| {
+        let before = std::mem::take(&mut colons);
+        match t {
+            TokenTree::Ident(id) => before < 2 && id == name,
+            TokenTree::Group(g) => names(&g.stream(), name),
+            TokenTree::Punct(p) if p.as_char() == ':' => {
+                colons = before + 1;
+                false
+            }
+            _ => false,
+        }
+    })
+}
+
+fn js_entry(e: &JsEntry) -> &'static str {
+    match e {
+        JsEntry::Literal(_) => "literal",
+        JsEntry::Instance(_) => "instance",
+        JsEntry::Name(_) => "name",
+        JsEntry::Object(_) => "object",
+        JsEntry::Index => "index",
+        JsEntry::Symbol(_) => "symbol",
+        JsEntry::This(_) => "this",
+        JsEntry::Args(_) => "args",
+        JsEntry::Super(_) => "super",
+        JsEntry::Let(..) => "let",
+        JsEntry::Cancel(_) => "cancel",
+        JsEntry::New(_) => "new",
+    }
+}
+
+/// A doc string as `#[doc]` attributes, one per line.
+pub(crate) fn doc(doc: &Option<String>) -> TokenStream {
+    let Some(text) = doc else {
+        return quote! {};
+    };
+    let lines = text.lines().map(|line| {
+        let line = match line.is_empty() {
+            true => String::new(),
+            false => format!(" {line}"),
+        };
+        quote! { #[doc = #line] }
+    });
+    quote! { #(#lines)* }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{rust, GenerateOptions, PromiseReturns};
+
+    #[track_caller]
+    fn has(out: &str, item: &str) {
+        let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(flat(out).contains(&flat(item)), "no `{item}` in:\n{out}");
+    }
+
+    #[test]
+    fn a_static_s_wrapper_stands_where_wasm_bindgen_declares_its_import() {
+        let ir = "ir 1;\nenum E { A(str); @js(\"k\") K; }\nclass C<T, U> { static a(p: union E): U; static b(p: union E): C<T, U>; static c(p: union E): C<Str, U>; static f(p: T, q: union E): f64; static h<M>(p: union E, m: M): C<M, U>; }";
+        let out = rust(ir, &GenerateOptions::new());
+        let g = "::wasm_bindgen::JsGeneric";
+        // The type's defaults have a static, but one returning the type.
+        has(&out, &format!("impl C {{ pub fn a_k<U: {g}>() -> U {{ Self::__a_k(\"k\") }} pub fn f_k<T: {g}>(p: &T) -> f64 {{ Self::__f_k(p, \"k\") }} }}"));
+        has(&out, &format!("impl<T: {g}, U: {g}> C<T, U> {{ pub fn b_k() -> C<T, U> {{ Self::__b_k(\"k\") }} }}"));
+        has(&out, &format!("impl<U: {g}> C<JsString, U> {{ pub fn c_k() -> C<JsString, U> {{ Self::__c_k(\"k\") }} }}"));
+        has(&out, &format!("impl<U: {g}, M: {g}> C<M, U> {{ pub fn h_k(m: &M) -> C<M, U> {{ Self::__h_k(\"k\", m) }} }}"));
+    }
+
+    #[test]
+    fn never_inside_a_type_is_any_value() {
+        let ir = "ir 1;\nclass C { run(done: fn() -> never): (fn(f64) -> never) throws; wait(p: future<never>): arr<future<never>>; get stuck(): never; get pending(): future<never>; }\nget hang(): future<never>;";
+        let out = rust(ir, &GenerateOptions::new());
+        has(
+            &out,
+            "pub fn run(this: &C, done: &Function) -> Function<fn(Number) -> JsValue>;",
+        );
+        has(&out, "pub fn wait(this: &C, p: &Promise) -> Vec<Promise>;");
+        has(
+            &out,
+            "#[wasm_bindgen(method, getter)] pub fn stuck(this: &C) -> JsValue;",
+        );
+        has(&out, "pub fn pending(this: &C) -> Promise;");
+        has(&out, "pub static hang: Promise;");
+    }
+
+    #[test]
+    fn a_future_that_never_resolves_is_caught_though_it_never_rejects() {
+        let ir = "ir 1;\nclass C { hang(): future<never, never>; }";
+        let out = rust(ir, &GenerateOptions::new().errors_as_error(true));
+        has(
+            &out,
+            "#[wasm_bindgen(method, catch)] pub async fn hang(this: &C) -> Result<(), ::js_sys::Error>;",
+        );
+        has(&out, "pub fn hang_promise(this: &C) -> Promise<Undefined>;");
+        let promise = GenerateOptions::new()
+            .errors_as_error(true)
+            .promise_returns(PromiseReturns::Promise);
+        has(
+            &rust(ir, &promise),
+            "#[wasm_bindgen(method, catch)] pub fn hang(this: &C) -> Promise<(), ::js_sys::Error>;",
+        );
+    }
+
+    #[test]
+    fn a_type_parameter_is_named_bare_and_not_by_a_path_ending_in_its_name() {
+        use quote::quote;
+        assert!(super::names(&quote! { &[T] }, "T"));
+        assert!(super::names(&quote! { &a::b::C<T> }, "T"));
+        assert!(!super::names(&quote! { &a::b::T<U> }, "T"));
+        // An argument of the module's `C` infers no parameter `C`.
+        let out = crate::rust(
+            "ir 1;\nclass A<C, U> { new(p: \"m\".C, q: U); }\nmodule \"m\" { class C {} export { C }; }",
+            &crate::GenerateOptions::new(),
+        );
+        assert!(
+            out.contains(
+                "pub fn new<U: ::wasm_bindgen::JsGeneric>(p: &m::C, q: &U) -> A<JsValue, U>;"
+            ),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_declared_type_is_not_read_as_the_type_parameter_named_like_it() {
+        let ir = "ir 1;\nclass C2 {}\nf7<C2>(p0: .C2);\nf8<C2>(p0: C2, p1: .C2);\n\
+                  class A<C2> extends .C2 { m(p0: .C2): C2; static s(p0: .C2); }";
+        let out = rust(ir, &GenerateOptions::new());
+        // No argument infers the parameter, so it is not declared.
+        has(&out, "pub fn f7(p0: &C2);");
+        has(
+            &out,
+            "pub fn f8<C2: ::wasm_bindgen::JsGeneric>(p0: &C2, p1: &self::C2);",
+        );
+        has(
+            &out,
+            "pub fn m<C2: ::wasm_bindgen::JsGeneric>(this: &A<C2>, p0: &self::C2) -> C2;",
+        );
+        has(&out, "pub fn s(p0: &self::C2);");
+        has(&out, "extends = self :: C2 , extends = Object");
+    }
+}

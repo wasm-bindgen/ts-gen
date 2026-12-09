@@ -26,6 +26,12 @@
 //! the tours beside it, `tour.node.txt` and `tour.workerd.txt`. Without a
 //! workerd the second is skipped locally, and fails under `CI`.
 //!
+//! A twin (IR.md §8) is a fixture's `.tw` with its enums written as the
+//! unions that read as them: `tests/twins/<name>.tw` here and the ABI's
+//! `tests/twin/<name>.tw`. Its bindings are the fixture's snapshot but
+//! for what names a union ([`twin_names`]), and it compiles against the
+//! fixture's `main` and `app`.
+//!
 //! To update snapshots:
 //!
 //! ```sh
@@ -43,6 +49,9 @@ use ts_gen_abi::resolve::Context;
 use wasmparser::{
     AbstractHeapType, CompositeInnerType, HeapType, Parser, Payload, StorageType, SubType, TypeRef,
 };
+
+#[path = "../../../abi/tests/twin/mod.rs"]
+mod twin;
 
 fn crate_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -72,13 +81,60 @@ fn fixtures() -> Vec<(String, PathBuf)> {
     out
 }
 
+/// Each twin, as its fixture's name and path and its own path.
+fn twins() -> Vec<(String, PathBuf, PathBuf)> {
+    let fixtures = fixtures();
+    let mut out = Vec::new();
+    for dir in [
+        crate_root().join("tests/twins"),
+        repo_root().join("abi/tests/twin"),
+    ] {
+        let mut paths: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "tw"))
+            .collect();
+        paths.sort();
+        for p in paths {
+            let name = p.file_stem().unwrap().to_string_lossy().into_owned();
+            let of = fixtures.iter().find(|f| f.0 == name);
+            let of = of.unwrap_or_else(|| panic!("{name} twins no fixture"));
+            out.push((name, of.1.clone(), p));
+        }
+    }
+    out
+}
+
+/// The arm classes a twin's bindings name otherwise than its fixture's,
+/// as `(the twin's, the fixture's)`: a union names an arm by its type.
+fn twin_arms(ir: &Ir, of: &Ir) -> Vec<(String, String)> {
+    let arms = twin::arms(ir, of).into_iter();
+    arms.map(|(e, arm, named)| (format!("{e}{arm}"), format!("{e}{named}")))
+        .collect()
+}
+
+/// A twin's bindings under its fixture's names: its arm classes, and a
+/// union's spelling in a key.
+fn twin_renamed(zena: &str, ir: &Ir, of: &Ir) -> String {
+    let mut names = twin_arms(ir, of);
+    names.extend(twin::names(ir, of));
+    twin::renamed(zena, &names)
+}
+
+/// The fixture's Zena source `path`, naming its arms as the twin does.
+fn twin_source(path: &Path, arms: &[(String, String)]) -> String {
+    let src = std::fs::read_to_string(path).unwrap();
+    arms.iter()
+        .fold(src, |src, (twin, of)| src.replace(of, twin))
+}
+
 /// The libs an IR resolves against: `std`, as `./std.zena`.
 fn libs(ir: &Ir) -> Vec<Ir> {
     ir.with
         .iter()
         .map(|name| {
             assert_eq!(name, "std", "no lib `{name}`");
-            read_ir(&repo_root().join("std/std.tw"))
+            read_ir(&repo_root().join("abi/std.tw"))
         })
         .collect()
 }
@@ -118,6 +174,10 @@ fn assert_snapshot(path: &Path, actual: &str) {
         std::fs::write(path, actual).unwrap();
         return;
     }
+    assert_same(path, actual);
+}
+
+fn assert_same(path: &Path, actual: &str) {
     let expected = std::fs::read_to_string(path).unwrap_or_else(|_| {
         panic!(
             "{} is missing; run `BLESS=1 cargo test -p zena-bindgen`",
@@ -151,16 +211,16 @@ fn assert_snapshot(path: &Path, actual: &str) {
 
 #[test]
 fn snapshots() {
+    let opts = |name: &str| zena_bindgen::Options {
+        entry: Some(zena_bindgen::Entry {
+            bindings: format!("./{name}.zena"),
+            app: "./app.zena".into(),
+        }),
+        ..Default::default()
+    };
     for (name, path) in fixtures() {
         let ir = read_ir(&path);
-        let opts = zena_bindgen::Options {
-            entry: Some(zena_bindgen::Entry {
-                bindings: format!("./{name}.zena"),
-                app: "./app.zena".into(),
-            }),
-            ..Default::default()
-        };
-        let out = generate(&ir, &libs(&ir), &opts);
+        let out = generate(&ir, &libs(&ir), &opts(&name));
         assert_snapshot(
             &crate_root().join(format!("tests/snapshots/{name}.zena")),
             &out.zena,
@@ -169,6 +229,21 @@ fn snapshots() {
         match &out.entry {
             Some(e) if e.contains("@export") => assert_snapshot(&entry, e),
             _ => assert!(!entry.exists(), "{} has no exports", entry.display()),
+        }
+    }
+    if bless() {
+        return;
+    }
+    for (name, of, path) in twins() {
+        let (ir, of) = (read_ir(&path), read_ir(&of));
+        let out = generate(&ir, &libs(&ir), &opts(&name));
+        assert_same(
+            &crate_root().join(format!("tests/snapshots/{name}.zena")),
+            &twin_renamed(&out.zena, &ir, &of),
+        );
+        let entry = crate_root().join(format!("tests/snapshots/{name}.entry.zena"));
+        if entry.exists() {
+            assert_same(&entry, &twin_renamed(&out.entry.unwrap(), &ir, &of));
         }
     }
 }
@@ -345,8 +420,9 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
     let skipped: BTreeSet<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
     let mut expected: BTreeMap<(String, String), FuncType> = BTreeMap::new();
     let mut generic: Vec<(&Keyed, String, String)> = Vec::new();
-    // The arm variants of `union` parameters, which bindings may import.
-    let mut arms: BTreeMap<(String, String), FuncType> = BTreeMap::new();
+    // What bindings may import: the arm variants of `union` parameters,
+    // and a generic member under its erased key.
+    let mut optional: BTreeMap<(String, String), FuncType> = BTreeMap::new();
     let mut modules = BTreeSet::new();
     for k in &members {
         let Role::Import(module) = &k.role else {
@@ -355,7 +431,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         modules.insert(module.clone());
         for (key, tys) in ts_gen_abi::union::variants(&layouts.keys, k) {
             if let Ok(sig) = layouts.member_as(k, &[], Some(&tys)) {
-                arms.insert((module.clone(), key), sig.core());
+                optional.insert((module.clone(), key), sig.core());
             }
         }
         if skipped.contains(k.key.as_str()) {
@@ -374,6 +450,9 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             let sig = layouts.member(k, &[]).unwrap();
             expected.insert((module.clone(), k.key.clone()), sig.core());
         } else {
+            if let Ok(sig) = layouts.member(k, &[]) {
+                optional.insert((module.clone(), k.key.clone()), sig.core());
+            }
             let (prefix, suffix) = split_key(&k.key);
             generic.push((k, prefix, suffix));
         }
@@ -386,7 +465,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
         .map(|(m, n)| (m, n.replace("{{", "{").replace("}}", "}")))
         // Nor are a generic member's instantiations, checked below.
         .filter(|(_, n)| !generic.iter().any(|(_, p, s)| instantiates(n, p, s)))
-        .filter(|k| !arms.contains_key(k))
+        .filter(|k| !optional.contains_key(k))
         .collect();
     let want: BTreeSet<(String, String)> = expected.keys().cloned().collect();
     assert_eq!(
@@ -465,7 +544,7 @@ fn check_imports(zena: &(PathBuf, PathBuf), name: &str, ir: &Ir, main: Option<&P
             continue;
         }
         let key = (module.clone(), field.clone());
-        if let Some(want) = arms.get(&key) {
+        if let Some(want) = optional.get(&key) {
             assert_eq!(&ty, want, "{name}: `{field}` has the wrong type");
             continue;
         }
@@ -750,6 +829,21 @@ fn imports_match() {
             report.insert(format!("{name}.main"), cov);
         }
     }
+    for (name, of, path) in twins() {
+        let ir = read_ir(&path);
+        let cov = check_imports(&zena, &name, &ir, None);
+        report.insert(format!("{name} twin"), cov);
+        let main = of.with_extension("main.zena");
+        if main.exists() {
+            let dir = TempDir::new(&format!("{name}-twin"));
+            let src = twin_source(&main, &twin_arms(&ir, &read_ir(&of)));
+            let main = dir.0.join("main.zena");
+            std::fs::write(&main, src).unwrap();
+            let cov = check_imports(&zena, &name, &ir, Some(&main));
+            assert!(cov.generic > 0, "{name}.main.zena instantiates nothing");
+            report.insert(format!("{name}.main twin"), cov);
+        }
+    }
     let mut names: Vec<_> = report.keys().cloned().collect();
     names.sort();
     for n in names {
@@ -768,12 +862,22 @@ fn exports_match() {
     let Some(zena) = zena() else {
         return;
     };
-    for (name, path) in fixtures() {
-        let app = crate_root().join(format!("tests/fixtures/{name}.app.zena"));
-        if !app.exists() {
-            continue;
-        }
+    let app = |name: &str| {
+        Some(crate_root().join(format!("tests/fixtures/{name}.app.zena"))).filter(|a| a.exists())
+    };
+    let twins = twins().into_iter().map(|(name, of, path)| {
         let ir = read_ir(&path);
+        let arms = twin_arms(&ir, &read_ir(&of));
+        (name, ir, arms)
+    });
+    let fixtures = fixtures().into_iter().map(|(name, path)| {
+        let ir = read_ir(&path);
+        (name, ir, Vec::new())
+    });
+    for (name, ir, arms) in fixtures.chain(twins) {
+        let Some(app) = app(&name) else {
+            continue;
+        };
         let dir = TempDir::new(&format!("{name}-app"));
         let libs = libs(&ir);
         write_libs(&libs, &dir.0);
@@ -789,7 +893,7 @@ fn exports_match() {
             },
         );
         std::fs::write(dir.0.join(format!("{name}.zena")), &out.zena).unwrap();
-        std::fs::copy(&app, dir.0.join("app.zena")).unwrap();
+        std::fs::write(dir.0.join("app.zena"), twin_source(&app, &arms)).unwrap();
         let entry = dir.0.join("main.zena");
         std::fs::write(&entry, out.entry.unwrap()).unwrap();
         let wasm = compile(&zena, &entry, &dir.0.join(format!("{name}.wasm")));
@@ -1326,6 +1430,19 @@ fn any_value_awaits() {
     );
 }
 
+/// A `future<A | B>` awaits to the arm its value is, and a value that is
+/// neither fails it.
+#[test]
+fn union_value_awaits() {
+    let Some(zena) = zena() else {
+        return;
+    };
+    assert_eq!(
+        run_fixture(&zena, "unwind", &["unionValue"]),
+        "unionValue: the number two, the string text, err's TypeError\n"
+    );
+}
+
 /// A `T?!` reads and writes its three states: `undefined`, `null` and a
 /// value.
 #[test]
@@ -1355,14 +1472,14 @@ fn undeclared_error_after_await() {
 /// compiles, with its imports' types the IR's.
 #[test]
 fn std_lib() {
-    let ir = read_ir(&repo_root().join("std/std.tw"));
+    let ir = read_ir(&repo_root().join("abi/std.tw"));
     let out = zena_bindgen::generate(&ir, &zena_bindgen::Options::default()).unwrap();
     let skipped: Vec<&str> = out.skipped.iter().map(|s| s.key.as_str()).collect();
     assert_eq!(
         skipped,
         [
-            "BigInt64Array#sort(fn(i64,i64)->F64OrBigInt)",
-            "BigUint64Array#sort(fn(u64,u64)->F64OrBigInt)",
+            "BigInt64Array#sort(fn(i64,i64)->f64|bigint)",
+            "BigUint64Array#sort(fn(u64,u64)->f64|bigint)",
         ],
         "std skips members"
     );

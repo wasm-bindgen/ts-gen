@@ -1,0 +1,107 @@
+// ts-gen-wasm-bindgen --lib-name alias-constructors --export alias-constructors
+// parse (x9) warning: Inline object types other than properties alone or one index signature are not supported, reading as an untyped value
+ir 1;
+with std;
+
+module "alias-constructors" {
+  interface Stub<T> {
+    get(): T throws;
+    @js(new = Wrap)
+    new(value: T) throws;
+    @js(new = Wrap2)
+    new wrap2(value: T) throws;
+  }
+
+  unwrapText(stub: Stub<Str>): str throws;
+
+  interface Labelled {
+    text(): str throws;
+    @js(new = Label)
+    new(text: str) throws;
+    @js(new = Label)
+    new(n: f64, unit: str) throws;
+  }
+
+  interface Point {
+    @js(object)
+    new();
+    get x(): f64?;
+    set x(value: f64);
+    @js(new = Pt)
+    new pt() throws;
+  }
+
+  interface Proto {
+    p() throws;
+  }
+
+  @js(name = "ProtoOnly")
+  get protoOnly(): ProtoOnly2;
+  @js(name = "WithStatics")
+  get withStatics(): Object;
+
+  interface Wrapped<T> {
+    get(): T throws;
+  }
+
+  class StaticNew {
+    @js(name = "new")
+    static new_(): StaticNew throws;
+    y() throws;
+    @js(new = SN)
+    new() throws;
+  }
+
+  interface CapNew {
+    New() throws;
+    @js(new = CN)
+    new() throws;
+  }
+
+  interface Counter {
+    count(): f64 throws;
+    @js(new = Count)
+    new(start: f64) throws;
+  }
+
+  interface MultiA {
+    a(): str throws;
+    @js(new = Multi)
+    new() throws;
+  }
+
+  interface MultiB {
+    b(): f64 throws;
+    @js(new = Multi)
+    new(n: f64) throws;
+  }
+
+  interface ProtoOnly2 {
+    @js(object = { prototype = prototype })
+    new(prototype: Proto);
+    get prototype(): Proto;
+    set prototype(value: Proto);
+  }
+
+  type Wrap<T> = Stub<T>;
+
+  type Label = Labelled;
+
+  type Pt = Point;
+
+  type Wrap2<T> = Stub<T>;
+
+  type ProtoOnly = Proto;
+
+  type WithStatics<T> = Wrapped<T>;
+
+  type SN = StaticNew;
+
+  type CN = CapNew;
+
+  type Count = Counter;
+
+  type Multi = MultiA;
+
+  export { Wrap, unwrapText, Label, Pt, Wrap2, ProtoOnly, WithStatics, StaticNew, SN, CN, Count, Multi, Stub, Labelled, Point, Proto, Wrapped, CapNew, Counter, MultiA, MultiB, ProtoOnly2 };
+}

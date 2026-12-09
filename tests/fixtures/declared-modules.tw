@@ -1,0 +1,50 @@
+// ts-gen-wasm-bindgen --lib-name declared-modules --export declared-modules --export declared-modules/fs --export declared-modules/os --export .Handle .DeclaredModules
+ir 1;
+
+interface Handle {
+  @js(object = { fd = fd })
+  new(fd: f64);
+  get fd(): f64;
+  set fd(value: f64);
+}
+
+namespace DeclaredModules {
+  get VERSION(): str;
+}
+
+module "declared-modules" {
+  interface Options {
+    @js(object = { depth = depth })
+    new(depth: f64);
+    get depth(): f64;
+    set depth(value: f64);
+  }
+
+  options(): Options throws;
+
+  export { options, Options };
+}
+
+module "declared-modules/fs" {
+  namespace constants {
+    get O_RDONLY(): f64;
+  }
+
+  open(path: str): Handle throws;
+
+  export { constants, open };
+}
+
+module "declared-modules/os" {
+  namespace constants {
+    get O_RDONLY(): f64;
+
+    namespace signals {
+      get SIGINT(): f64;
+    }
+  }
+
+  hostname(): str throws;
+
+  export { constants, hostname };
+}

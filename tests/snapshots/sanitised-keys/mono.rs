@@ -208,6 +208,71 @@ impl From<CollideInit> for CollideInitBuilder {
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type HeaderInit;
+    #[wasm_bindgen(method, getter, js_name = "content-type")]
+    pub fn content_type(this: &HeaderInit) -> String;
+    #[wasm_bindgen(method, getter, js_name = "content-type")]
+    pub fn content_type_js_string(this: &HeaderInit) -> JsString;
+    #[wasm_bindgen(method, setter, js_name = "content-type")]
+    pub fn set_content_type(this: &HeaderInit, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, getter, js_name = "@cf/a-b")]
+    pub fn cfa_b(this: &HeaderInit) -> String;
+    #[wasm_bindgen(method, getter, js_name = "@cf/a-b")]
+    pub fn cfa_b_js_string(this: &HeaderInit) -> JsString;
+    #[wasm_bindgen(method, setter, js_name = "@cf/a-b")]
+    pub fn set_cfa_b(this: &HeaderInit, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, getter)]
+    pub fn plain(this: &HeaderInit) -> f64;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_plain(this: &HeaderInit, val: f64);
+    #[wasm_bindgen(method, getter, js_name = "x-id")]
+    pub fn x_id(this: &HeaderInit) -> Option<String>;
+    #[wasm_bindgen(method, getter, js_name = "x-id")]
+    pub fn x_id_js_string(this: &HeaderInit) -> Option<JsString>;
+    #[wasm_bindgen(method, setter, js_name = "x-id")]
+    pub fn set_x_id(this: &HeaderInit, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl HeaderInit {
+    pub fn new(
+        content_type: impl ::wasm_bindgen::JsStringLike,
+        cfa_b: impl ::wasm_bindgen::JsStringLike,
+        plain: f64,
+    ) -> HeaderInit {
+        Self::builder(content_type, cfa_b, plain).build()
+    }
+    pub fn builder(
+        content_type: impl ::wasm_bindgen::JsStringLike,
+        cfa_b: impl ::wasm_bindgen::JsStringLike,
+        plain: f64,
+    ) -> HeaderInitBuilder {
+        let inner: HeaderInit = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_content_type(content_type);
+        inner.set_cfa_b(cfa_b);
+        inner.set_plain(plain);
+        HeaderInitBuilder { inner }
+    }
+}
+pub struct HeaderInitBuilder {
+    inner: HeaderInit,
+}
+impl HeaderInitBuilder {
+    pub fn x_id(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_x_id(val);
+        self
+    }
+    pub fn build(self) -> HeaderInit {
+        self.inner
+    }
+}
+impl From<HeaderInit> for HeaderInitBuilder {
+    fn from(inner: HeaderInit) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen(module = "sanitised-keys", experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MethodCollide;
     #[wasm_bindgen(method, catch)]
     pub fn data(this: &MethodCollide) -> Result<(), JsValue>;

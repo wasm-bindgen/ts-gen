@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -300,7 +300,7 @@ export extension class A on externref {
       __A_a2((this as externref), value);
     }
   }
-  new() : super(__A_new());
+  new(a: String) : super(__A_new(a));
 }
 
 export extension class B on externref {
@@ -312,7 +312,7 @@ export extension class B on externref {
       __B_b2((this as externref), value);
     }
   }
-  new() : super(__B_new());
+  new(b: String) : super(__B_new(b));
 }
 
 export extension class Result<T = void> on externref {
@@ -332,7 +332,7 @@ export extension class Result<T = void> on externref {
       __Result_value2<T>((this as externref), value);
     }
   }
-  new() : super(__Result_new<T>());
+  new(value: T, both: FixedArray<A>) : super(__Result_new<T>(value, both));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -348,8 +348,8 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-@external("tw:js/global", "A.new()", "tw")
-declare function __A_new(): externref;
+@external("tw:js/global", "A.new(str)", "tw")
+declare function __A_new(p0: String): externref;
 
 @external("tw:js/global", "A#get:a()", "tw")
 declare function __A_a(p0: externref): String;
@@ -357,8 +357,8 @@ declare function __A_a(p0: externref): String;
 @external("tw:js/global", "A#set:a(str)", "tw")
 declare function __A_a2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "B.new()", "tw")
-declare function __B_new(): externref;
+@external("tw:js/global", "B.new(str)", "tw")
+declare function __B_new(p0: String): externref;
 
 @external("tw:js/global", "B#get:b()", "tw")
 declare function __B_b(p0: externref): String;
@@ -366,8 +366,8 @@ declare function __B_b(p0: externref): String;
 @external("tw:js/global", "B#set:b(str)", "tw")
 declare function __B_b2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Result.new<{T}>()", "tw")
-declare function __Result_new<T>(): externref;
+@external("tw:js/global", "Result.new<{T}>(T,arr<A>)", "tw")
+declare function __Result_new<T>(p0: T, p1: FixedArray<A>): externref;
 
 @external("tw:js/global", "Result#get:value<{T}>()", "tw")
 declare function __Result_value<T>(p0: externref): T;

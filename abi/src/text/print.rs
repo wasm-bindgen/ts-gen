@@ -266,8 +266,8 @@ fn member(m: &Member) -> String {
     if matches!(m.kind, MemberKind::Get(_)) || m.result != Type::Unit {
         // A function result would take the member's `throws`.
         match &m.result {
-            Type::Fn(f) if takes_throws(f) && m.throws.is_some() => {
-                let _ = write!(s, ": ({})", ty(&m.result));
+            t if absorbs_throws(t) && m.throws.is_some() => {
+                let _ = write!(s, ": ({})", ty(t));
             }
             t => {
                 let _ = write!(s, ": {}", ty(t));
@@ -392,7 +392,12 @@ fn list(ts: &[Type]) -> String {
 fn is_primary(t: &Type) -> bool {
     !matches!(
         t,
-        Type::Nullable(..) | Type::Vec(_) | Type::Fn(_) | Type::View { .. } | Type::Index(..)
+        Type::Nullable(..)
+            | Type::Vec(_)
+            | Type::Fn(_)
+            | Type::View { .. }
+            | Type::Index(..)
+            | Type::Union(_)
     )
 }
 
@@ -413,13 +418,41 @@ fn takes_throws(f: &FnType) -> bool {
     f.throws.as_ref().is_none_or(Path::is_err)
 }
 
-/// The operand of a postfix operator: a function type whose tail would
-/// absorb the operator needs parentheses.
+/// Whether a `throws` written after `t` would read as its own: a
+/// function's, or that of a union's last arm.
+fn absorbs_throws(t: &Type) -> bool {
+    match t {
+        Type::Fn(f) => takes_throws(f),
+        Type::Union(arms) => arms.last().is_some_and(absorbs_throws),
+        _ => false,
+    }
+}
+
+/// The operand of a postfix operator: a union, or a function type whose
+/// tail would absorb the operator, needs parentheses.
 fn operand(t: &Type) -> String {
     match t {
         Type::Fn(f) if f.result != Type::Unit || f.throws.is_some() => format!("({})", ty(t)),
+        Type::Union(_) => format!("({})", ty(t)),
         _ => ty(t),
     }
+}
+
+/// A union's arms. One that is a union keeps its parentheses, and so does
+/// a function whose result would take the `|` after it.
+fn union(arms: &[Type]) -> String {
+    let arms: Vec<String> = arms
+        .iter()
+        .enumerate()
+        .map(|(i, t)| match t {
+            Type::Union(_) => format!("({})", ty(t)),
+            Type::Fn(f) if i + 1 < arms.len() && f.result != Type::Unit && f.throws.is_none() => {
+                format!("({})", ty(t))
+            }
+            _ => ty(t),
+        })
+        .collect();
+    arms.join(" | ")
 }
 
 pub(super) fn ty(t: &Type) -> String {
@@ -453,8 +486,7 @@ pub(super) fn ty(t: &Type) -> String {
             if f.result != Type::Unit || f.throws.is_some() {
                 // A result that is itself a function would take this
                 // function's `throws`.
-                let absorbs = matches!(&f.result, Type::Fn(g) if takes_throws(g));
-                if absorbs && f.throws.is_some() {
+                if absorbs_throws(&f.result) && f.throws.is_some() {
                     let _ = write!(s, " -> ({})", ty(&f.result));
                 } else {
                     let _ = write!(s, " -> {}", ty(&f.result));
@@ -484,6 +516,7 @@ pub(super) fn ty(t: &Type) -> String {
         Type::Named(r) => typeref(r),
         Type::Lit(l) => literal(l),
         Type::Index(m, k) => format!("{}[{}]", operand(m), ty(k)),
+        Type::Union(arms) => union(arms),
     }
 }
 
@@ -497,43 +530,36 @@ pub(crate) fn literal(l: &Literal) -> String {
 }
 
 pub(crate) fn expr(e: &Expr) -> String {
+    let list = |es: &[Expr]| es.iter().map(expr).collect::<Vec<_>>().join(", ");
     match e {
         Expr::Lit(l) => literal(l),
+        Expr::Undefined => "undefined".into(),
         Expr::Ref { path, call } => {
             let segs: Vec<String> = path.iter().map(|s| name(s)).collect();
             let mut s = segs.join(".");
             if let Some(args) = call {
-                let args: Vec<String> = args.iter().map(expr).collect();
-                let _ = write!(s, "({})", args.join(", "));
+                let _ = write!(s, "({})", list(args));
             }
             s
         }
-        Expr::Array(elems) => {
-            let elems: Vec<String> = elems.iter().map(expr).collect();
-            format!("[{}]", elems.join(", "))
-        }
-    }
-}
-
-fn telem(t: &Telem) -> String {
-    match t {
-        Telem::Param(p) => p.clone(),
-        Telem::Lit(l) => literal(l),
-        Telem::Undefined => "undefined".into(),
-        Telem::Spread(p) => format!("...{p}"),
-        Telem::Fill { param, fields } => {
+        Expr::Array(elems) => format!("[{}]", list(elems)),
+        Expr::Fill { over, fields } => {
+            let over = over.iter().map(|p| format!("{p}? ")).collect::<String>();
             let fields: Vec<String> = fields
                 .iter()
                 .map(|(k, e)| format!("{} = {}", name(k), expr(e)))
                 .collect();
-            format!("{param}? {{ {} }}", fields.join(", "))
+            match fields.is_empty() {
+                true => format!("{over}{{}}"),
+                false => format!("{over}{{ {} }}", fields.join(", ")),
+            }
         }
-        Telem::Expr(e) => expr(e),
+        Expr::Spread(p) => format!("...{p}"),
     }
 }
 
-fn template(ts: &[Telem]) -> String {
-    let ts: Vec<String> = ts.iter().map(telem).collect();
+fn template(ts: &[Expr]) -> String {
+    let ts: Vec<String> = ts.iter().map(expr).collect();
     format!("({})", ts.join(", "))
 }
 
@@ -559,7 +585,8 @@ fn js_entry(e: &JsEntry) -> String {
             format!("instance = {}", preds.join(" | "))
         }
         JsEntry::Name(n) => format!("name = {}", quote(n)),
-        JsEntry::Object => "object".into(),
+        JsEntry::Object(e) if *e == Expr::object(Vec::new()) => "object".into(),
+        JsEntry::Object(e) => format!("object = {}", expr(e)),
         JsEntry::Index => "index".into(),
         JsEntry::Symbol(s) => format!("symbol = {s}"),
         JsEntry::This(p) => format!("this = {p}"),

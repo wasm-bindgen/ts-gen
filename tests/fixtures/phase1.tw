@@ -1,0 +1,73 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+enum SignedEnum: i32 {
+  Negative = -1;
+  Zero = 0;
+  Positive = 1;
+}
+
+enum UnsignedEnum: i32 {
+  A = 0;
+  B = 1;
+  C = 2;
+}
+
+enum AutoIncrement: i32 {
+  Start = -2;
+  Next = -1;
+  Last = 0;
+}
+
+interface EventTarget {
+  addEventListener(type: str, listener: fn() -> Any) throws;
+}
+
+interface Serializable {
+  toJSON(): Any throws;
+}
+
+interface EventEmitter extends EventTarget, Serializable {
+  emit(event: str): bool throws;
+}
+
+namespace NodeJS {
+  interface EventEmitter {
+    on(event: str, listener: fn() -> Any): EventEmitter throws;
+  }
+}
+
+class Stream extends NodeJS.EventEmitter {
+  pipe(destination: Stream): Stream throws;
+}
+
+class Counter {
+  count(): f64 throws;
+  try_count(): f64 throws;
+  reset() throws;
+}
+
+interface Duplex {
+  read(): Any throws;
+  write(data: ArrayBuffer): bool throws;
+  write(data: str): bool throws;
+  end() throws;
+}
+
+namespace Intl {
+  interface Collator {
+    compare(a: str, b: str): f64 throws;
+  }
+
+  interface CollatorOptions {
+    @js(object)
+    new();
+    get usage(): str?;
+    set usage(value: str);
+    get sensitivity(): str?;
+    set sensitivity(value: str);
+  }
+
+  get defaultLocale(): str;
+}

@@ -1,0 +1,83 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface Base {
+  @js(object = { a = a })
+  new(a: str);
+  get a(): str;
+  set a(value: str);
+}
+
+interface Geo {
+  @js(object)
+  new();
+  get country(): str?;
+  set country(value: str);
+}
+
+interface Child extends Base, Geo {
+  @js(object = { a = a, c = c })
+  new(a: str, c: f64);
+  get c(): f64;
+  set c(value: f64);
+}
+
+interface Destinations {
+  @js(object)
+  new();
+  get to(): str?;
+  set to(value: str);
+  get cc(): str?;
+  set cc(value: str);
+}
+
+interface Message extends Base, Destinations {
+  @js(object = { a = a })
+  new(a: str);
+}
+
+interface Box<T> {
+  get value(): T;
+  set value(value: T);
+  unwrap(): T throws;
+}
+
+interface Tagged {
+  @js(object = { tag = tag })
+  new(tag: str);
+  get tag(): str;
+  set tag(value: str);
+}
+
+interface Named extends Tagged, Box<Str> {}
+
+interface Left {
+  get shared(): str;
+  set shared(value: str);
+  onlyLeft() throws;
+}
+
+interface Right {
+  get shared(): f64;
+  set shared(value: f64);
+  onlyRight() throws;
+  get own(): str;
+  set own(value: str);
+}
+
+interface Siblings extends Base, Left, Right {
+  get own(): f64;
+  set own(value: f64);
+}
+
+class Resource {
+  new(id: str) throws;
+  static open(id: str): Resource throws;
+  static get kind(): str;
+  get id(): str;
+  close() throws;
+}
+
+interface Handle extends Base, Resource {}
+
+interface Opened extends Base, Resource {}

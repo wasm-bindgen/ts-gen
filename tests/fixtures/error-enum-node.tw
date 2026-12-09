@@ -1,0 +1,73 @@
+// ts-gen-wasm-bindgen --lib-name error-enum-node --export error-enum-node --error-enum --error-type crate::CaughtError
+ir 1;
+with std;
+
+module "error-enum-node" {
+  class Fault extends Error {}
+
+  class SubFault extends Fault {}
+
+  /// Throws per `kind`: `sub`, `fault`, `type`, `range`, `string`, `number` or
+  /// `opaque`.
+  ///
+  /// ## Errors
+  ///
+  /// * `Fault | SubFault | TypeError | RangeError`
+  raise(kind: str): str throws TypeOrRangeOrSubFaultOrFaultErr;
+
+  class Other extends Error {}
+
+  class CodesFault extends Error {}
+
+  namespace Codes {
+    class Fault extends Error {}
+  }
+
+  /// Throws per `kind`: `other`, `codes-fault` or `codes.fault`.
+  ///
+  /// ## Errors
+  ///
+  /// * `Other | CodesFault | Codes.Fault`
+  raiseNamed(kind: str): str throws OtherOrCodesFaultOrFaultErr;
+  /// `raise` without a `@throws`: the `crate::CaughtError` default.
+  raiseUntyped(kind: str): str throws;
+
+  class Gate {
+    new(open: bool) throws;
+    /// Throws when the gate is closed.
+    ///
+    /// ## Errors
+    ///
+    /// * `SubFault`
+    get value(): f64 throws SubFaultErr;
+  }
+
+  /// Iterable where every binding catches: `iterator()` is a `Result` of the
+  /// `--error-type` default under `--fallible`, which only converts from a
+  /// thrown value.
+  class Kinds {
+    new() throws;
+    @js(symbol = iterator)
+    iterator(): IterableIterator<Str> throws;
+  }
+
+  enum TypeOrRangeOrSubFaultOrFaultErr {
+    @js(instance = TypeError) TypeError(Str);
+    @js(instance = RangeError) RangeError(Str);
+    @js(instance = SubFault) SubFault(Str);
+    @js(instance = Fault) Fault(Str);
+    @fallback Error(Str);
+  }
+
+  enum OtherOrCodesFaultOrFaultErr extends err {
+    @js(instance = Other) Other(Str);
+    @js(instance = CodesFault) CodesFault(Str);
+    @js(instance = Codes.Fault) Fault(Str);
+  }
+
+  enum SubFaultErr extends err {
+    @js(instance = SubFault) SubFault(Str);
+  }
+
+  export { Fault, SubFault, raise, Other, CodesFault, Codes, raiseNamed, raiseUntyped, Gate, Kinds };
+}

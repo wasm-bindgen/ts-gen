@@ -66,6 +66,8 @@ export const describeMaybeMarks = describe;
 export const describeMarkOptions = (options) => describe(options.marks);
 export const route = () => ({ to: [new Mark("m"), "s"] });
 export const describeRoute = (route) => describe(route.to);
+export const parts = marks;
+export const describeParts = describe;
 export const modes = (values) => values;
 export const levels = (values) => values;
 export const maybeKinds = (values) => values;

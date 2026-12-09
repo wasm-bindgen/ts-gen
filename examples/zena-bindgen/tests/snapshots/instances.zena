@@ -3,32 +3,6 @@
 
 import { Option, Some, None, none, some } from 'zena:core';
 
-export enum PendingKind {
-  Queued = 1,
-  Running = 2,
-}
-
-export sealed class OkOrFail {
-  case OkOrFailOk(value: Ok)
-  case OkOrFailFail(value: Fail)
-}
-
-export sealed class PollKind {
-  case PollKindOk(value: Ok)
-  case PollKindPending(value: Pending)
-  case PollKindPlain(value: Plain)
-}
-
-export sealed class OkOrFatal {
-  case OkOrFatalOk(value: Ok)
-  case OkOrFatalFatal(value: Fatal)
-}
-
-export sealed class ShapeOrSquare {
-  case ShapeOrSquareShape(value: Shape)
-  case ShapeOrSquareSquare(value: Square)
-}
-
 export extension class Ok on externref {
   kind: String {
     get {
@@ -43,7 +17,7 @@ export extension class Ok on externref {
       __Ok_value2((this as externref), value);
     }
   }
-  new() : super(__Ok_new());
+  new(value: String) : super(__Ok_new(value));
 }
 
 export extension class Fail on externref {
@@ -61,7 +35,12 @@ export extension class Fail on externref {
       __Fail_reason2((this as externref), value);
     }
   }
-  new() : super(__Fail_new());
+  new(reason: String) : super(__Fail_new(reason));
+}
+
+export enum QueuedOrRunning {
+  Queued = 1,
+  Running = 2,
 }
 
 export extension class Pending on externref {
@@ -70,12 +49,12 @@ export extension class Pending on externref {
       return __Pending_done((this as externref));
     }
   }
-  kind: PendingKind {
+  kind: QueuedOrRunning {
     get {
       return __Pending_kind((this as externref));
     }
   }
-  new() : super(__Pending_new());
+  new(kind: QueuedOrRunning) : super(__Pending_new(kind));
 }
 
 /**
@@ -90,7 +69,7 @@ export extension class Fatal extends Fail {
       __Fatal_code2((this as externref), value);
     }
   }
-  new() : super.__wrap(__Fatal_new());
+  new(reason: String, code: f64) : super.__wrap(__Fatal_new(reason, code));
 }
 
 /**
@@ -113,7 +92,7 @@ export extension class Plain on externref {
       __Plain_label2((this as externref), value);
     }
   }
-  new() : super(__Plain_new());
+  new(label: String) : super(__Plain_new(label));
 }
 
 export extension class Shape on externref {
@@ -131,7 +110,6 @@ export extension class Square extends Shape {
       return __Square_sides((this as externref));
     }
   }
-  new() : super.__wrap(__Square_new());
 }
 
 /**
@@ -162,7 +140,8 @@ export extension class Reply on externref {
   setValue(value: String): void {
     __Reply_value2((this as externref), value);
   }
-  new() : super(__Reply_new());
+  new true_(value: String) : super(__Reply_true(value));
+  new false_(error: String) : super(__Reply_false(error));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -178,8 +157,29 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-@external("tw:js/global", "Ok.new()", "tw")
-declare function __Ok_new(): externref;
+export sealed class OkOrFail {
+  case OkOrFailOk(value: Ok)
+  case OkOrFailFail(value: Fail)
+}
+
+export sealed class OkOrPendingOrPlain {
+  case OkOrPendingOrPlainOk(value: Ok)
+  case OkOrPendingOrPlainPending(value: Pending)
+  case OkOrPendingOrPlainPlain(value: Plain)
+}
+
+export sealed class OkOrFatal {
+  case OkOrFatalOk(value: Ok)
+  case OkOrFatalFatal(value: Fatal)
+}
+
+export sealed class ShapeOrSquare {
+  case ShapeOrSquareShape(value: Shape)
+  case ShapeOrSquareSquare(value: Square)
+}
+
+@external("tw:js/global", "Ok.new(str)", "tw")
+declare function __Ok_new(p0: String): externref;
 
 @external("tw:js/global", "Ok#get:kind()", "tw")
 declare function __Ok_kind(p0: externref): String;
@@ -190,8 +190,8 @@ declare function __Ok_value(p0: externref): String;
 @external("tw:js/global", "Ok#set:value(str)", "tw")
 declare function __Ok_value2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Fail.new()", "tw")
-declare function __Fail_new(): externref;
+@external("tw:js/global", "Fail.new(str)", "tw")
+declare function __Fail_new(p0: String): externref;
 
 @external("tw:js/global", "Fail#get:kind()", "tw")
 declare function __Fail_kind(p0: externref): String;
@@ -202,17 +202,17 @@ declare function __Fail_reason(p0: externref): String;
 @external("tw:js/global", "Fail#set:reason(str)", "tw")
 declare function __Fail_reason2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Pending.new()", "tw")
-declare function __Pending_new(): externref;
+@external("tw:js/global", "Pending.new(\"queued\"|\"running\")", "tw")
+declare function __Pending_new(p0: QueuedOrRunning): externref;
 
 @external("tw:js/global", "Pending#get:kind()", "tw")
-declare function __Pending_kind(p0: externref): PendingKind;
+declare function __Pending_kind(p0: externref): QueuedOrRunning;
 
 @external("tw:js/global", "Pending#get:done()", "tw")
 declare function __Pending_done(p0: externref): boolean;
 
-@external("tw:js/global", "Fatal.new()", "tw")
-declare function __Fatal_new(): externref;
+@external("tw:js/global", "Fatal.new(str,f64)", "tw")
+declare function __Fatal_new(p0: String, p1: f64): externref;
 
 @external("tw:js/global", "Fatal#get:code()", "tw")
 declare function __Fatal_code(p0: externref): f64;
@@ -220,8 +220,8 @@ declare function __Fatal_code(p0: externref): f64;
 @external("tw:js/global", "Fatal#set:code(f64)", "tw")
 declare function __Fatal_code2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Plain.new()", "tw")
-declare function __Plain_new(): externref;
+@external("tw:js/global", "Plain.new(str)", "tw")
+declare function __Plain_new(p0: String): externref;
 
 @external("tw:js/global", "Plain#get:kind()", "tw")
 declare function __Plain_kind(p0: externref): String | null;
@@ -238,14 +238,14 @@ declare function __Plain_label2(p0: externref, p1: String): void;
 @external("tw:js/global", "Shape#get:sides()", "tw")
 declare function __Shape_sides(p0: externref): f64;
 
-@external("tw:js/global", "Square.new()", "tw")
-declare function __Square_new(): externref;
-
 @external("tw:js/global", "Square#get:sides()", "tw")
 declare function __Square_sides(p0: externref): f64;
 
-@external("tw:js/global", "Reply.new()", "tw")
-declare function __Reply_new(): externref;
+@external("tw:js/global", "Reply.new:true(str)", "tw")
+declare function __Reply_true(p0: String): externref;
+
+@external("tw:js/global", "Reply.new:false(str)", "tw")
+declare function __Reply_false(p0: String): externref;
 
 @external("tw:js/global", "Reply#get:ok()", "tw")
 declare function __Reply_ok(p0: externref): boolean;
@@ -280,7 +280,7 @@ declare function __fatal(): inline (i32, externref | null);
 @external("tw:js/global", "shape()", "tw, throws:err")
 declare function __shape(): inline (i32, externref | null);
 
-@external("tw:js/global", "send(OkOrFail)", "tw, throws:err")
+@external("tw:js/global", "send(Ok|Fail)", "tw, throws:err")
 declare function __send(p0: i32, p1: externref | null): void;
 
 export function __OkOrFail_decode(arm: i32, s0: externref | null): OkOrFail | null {
@@ -289,10 +289,10 @@ export function __OkOrFail_decode(arm: i32, s0: externref | null): OkOrFail | nu
   return null;
 }
 
-export function __PollKind_decode(arm: i32, s0: externref | null): PollKind | null {
-  if (arm == 1) { return new PollKindOk((s0 as Ok)); }
-  if (arm == 2) { return new PollKindPending((s0 as Pending)); }
-  if (arm == 3) { return new PollKindPlain((s0 as Plain)); }
+export function __OkOrPendingOrPlain_decode(arm: i32, s0: externref | null): OkOrPendingOrPlain | null {
+  if (arm == 1) { return new OkOrPendingOrPlainOk((s0 as Ok)); }
+  if (arm == 2) { return new OkOrPendingOrPlainPending((s0 as Pending)); }
+  if (arm == 3) { return new OkOrPendingOrPlainPlain((s0 as Plain)); }
   return null;
 }
 
@@ -324,9 +324,9 @@ export function result(): OkOrFail {
   return (__OkOrFail_decode(r0, r1) as OkOrFail);
 }
 
-export function poll(): PollKind {
+export function poll(): OkOrPendingOrPlain {
   let (r0, r1) = __poll();
-  return (__PollKind_decode(r0, r1) as PollKind);
+  return (__OkOrPendingOrPlain_decode(r0, r1) as OkOrPendingOrPlain);
 }
 
 export function fatal(): OkOrFatal {

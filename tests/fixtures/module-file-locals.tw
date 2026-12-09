@@ -1,0 +1,33 @@
+// ts-gen-wasm-bindgen --lib-name module-file-locals --export module-file-locals
+ir 1;
+
+module "module-file-locals" {
+  class _Foo {
+    new() throws;
+    bar() throws;
+  }
+
+  class _Server {
+    listen() throws;
+  }
+
+  interface Options {
+    @js(object = { depth = depth })
+    new(depth: f64);
+    get depth(): f64;
+    set depth(value: f64);
+  }
+
+  configure(o: Options): _Foo throws;
+  _ren() throws;
+
+  interface Hidden {
+    m() throws;
+  }
+
+  reveal(): Hidden throws;
+
+  type Alias = _Foo;
+
+  export { _Foo as Foo, _Server as Server, configure, _ren as ren, reveal, Alias };
+}

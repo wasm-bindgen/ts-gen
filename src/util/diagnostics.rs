@@ -25,8 +25,6 @@ pub struct Diagnostic {
     pub message: String,
     /// Optional source location.
     pub location: Option<SourceLocation>,
-    /// Optional: the TS source text that triggered this diagnostic.
-    pub source_text: Option<String>,
     /// Optional: the source line with the offending span underlined.
     pub frame: Option<CodeFrame>,
     pub help: Option<String>,
@@ -130,8 +128,8 @@ impl SourceFile {
 
 /// Collects diagnostics during a parse/codegen session.
 ///
-/// Call `set_file` before processing each file. `warn_at`/`error_at` accept
-/// byte offsets in it and compute line:col from the source. Every file's
+/// Call `set_file` before processing each file. `warn_span` takes byte
+/// offsets in it and computes line:col from the source. Every file's
 /// source is kept, so a pass that runs once all files are parsed can point
 /// into any of them with `warn_span_in`.
 #[derive(Clone, Debug, Default)]
@@ -162,31 +160,6 @@ impl DiagnosticCollector {
             level: DiagnosticLevel::Warning,
             message: message.into(),
             location: None,
-            source_text: None,
-            frame: None,
-            help: None,
-        });
-    }
-
-    /// Emit a warning at a byte offset in the current file.
-    pub fn warn_at(&mut self, message: impl Into<String>, offset: u32) {
-        let location = self.location(offset);
-        self.diagnostics.push(Diagnostic {
-            level: DiagnosticLevel::Warning,
-            message: message.into(),
-            location,
-            source_text: None,
-            frame: None,
-            help: None,
-        });
-    }
-
-    pub fn warn_with_source(&mut self, message: impl Into<String>, source: impl Into<String>) {
-        self.diagnostics.push(Diagnostic {
-            level: DiagnosticLevel::Warning,
-            message: message.into(),
-            location: None,
-            source_text: Some(source.into()),
             frame: None,
             help: None,
         });
@@ -197,7 +170,6 @@ impl DiagnosticCollector {
             level: DiagnosticLevel::Info,
             message: message.into(),
             location: None,
-            source_text: None,
             frame: None,
             help: None,
         });
@@ -208,20 +180,6 @@ impl DiagnosticCollector {
             level: DiagnosticLevel::Error,
             message: message.into(),
             location: None,
-            source_text: None,
-            frame: None,
-            help: None,
-        });
-    }
-
-    /// Emit an error at a byte offset in the current file.
-    pub fn error_at(&mut self, message: impl Into<String>, offset: u32) {
-        let location = self.location(offset);
-        self.diagnostics.push(Diagnostic {
-            level: DiagnosticLevel::Error,
-            message: message.into(),
-            location,
-            source_text: None,
             frame: None,
             help: None,
         });
@@ -257,15 +215,9 @@ impl DiagnosticCollector {
             level: DiagnosticLevel::Warning,
             message: message.into(),
             location,
-            source_text: None,
             frame,
             help,
         });
-    }
-
-    fn location(&self, offset: u32) -> Option<SourceLocation> {
-        let file = &self.files[self.current?.0 as usize];
-        Some(file.location(offset))
     }
 
     /// Print all diagnostics to stderr, deduplicating identical messages.
@@ -311,9 +263,6 @@ impl DiagnosticCollector {
                 let _ = write!(out, "{loc}: ");
             }
             let _ = writeln!(out, "{}", diag.message);
-            if let Some(ref src) = diag.source_text {
-                let _ = writeln!(out, "  source: {src}");
-            }
             let gutter_width = diag.frame.as_ref().map_or(1, |f| f.line.to_string().len());
             let pad = " ".repeat(gutter_width);
             if let Some(ref frame) = diag.frame {
@@ -417,9 +366,10 @@ mod tests {
     #[test]
     fn dedup_keeps_same_message_at_distinct_locations() {
         let mut diag = collector("a\nb\n");
-        diag.warn_at("Bad", 0);
-        diag.warn_at("Bad", 0);
-        diag.warn_at("Bad", 2);
-        assert_eq!(diag.render(false).lines().count(), 2);
+        diag.warn_span("Bad", 0, 1, None, None);
+        diag.warn_span("Bad", 0, 1, None, None);
+        diag.warn_span("Bad", 2, 3, None, None);
+        let out = diag.render(false);
+        assert_eq!(out.matches("[ts-gen warning]").count(), 2);
     }
 }

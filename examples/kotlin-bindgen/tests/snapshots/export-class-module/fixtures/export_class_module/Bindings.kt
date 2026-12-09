@@ -29,8 +29,8 @@ external interface _cloudflare_workers_DurableObject : JsAny
 
 external interface WorkerEntrypoint : JsAny
 
-fun DurableObjectState(): DurableObjectState {
-    val r0 = fixtures.export_class_module.flat.DurableObjectState_new()
+fun DurableObjectState(id: String): DurableObjectState {
+    val r0 = fixtures.export_class_module.flat.DurableObjectState_new_str(id.toJsString())
     return r0!!.unsafeCast<DurableObjectState>()
 }
 

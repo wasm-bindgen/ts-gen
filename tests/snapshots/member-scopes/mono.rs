@@ -89,6 +89,71 @@ pub mod nn {
         pub fn go(this: &NFoo) -> Result<(), JsValue>;
     }
 }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Ev;
+    #[wasm_bindgen(method, getter)]
+    pub fn e(this: &Ev) -> f64;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_e(this: &Ev, val: f64);
+}
+impl Ev {
+    pub fn new(e: f64) -> Ev {
+        let inner: Ev = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_e(e);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Win;
+    #[wasm_bindgen(method, getter)]
+    pub fn a(this: &Win) -> Ev;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_a(this: &Win, val: &Ev);
+    #[wasm_bindgen(method, catch)]
+    pub fn l(this: &Win) -> Result<Ev, JsValue>;
+    #[wasm_bindgen(method, getter)]
+    pub fn b(this: &Win) -> ia::T;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_b(this: &Win, val: &ia::T);
+    #[wasm_bindgen(method, catch)]
+    pub fn m(this: &Win) -> Result<ia::T, JsValue>;
+}
+pub mod gn {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "GN")]
+        pub fn gl(e: &super::Ev) -> Result<(), JsValue>;
+    }
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "GN")]
+        pub fn gm(e: &super::ia::T) -> Result<(), JsValue>;
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type X;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new(e: &ia::T, n: f64) -> Result<X, JsValue>;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new_with_ev(e: &Ev) -> Result<X, JsValue>;
+    # [wasm_bindgen (static_method_of = X , catch)]
+    pub fn sl(e: &Ev) -> Result<(), JsValue>;
+    # [wasm_bindgen (static_method_of = X , catch)]
+    pub fn sm(e: &ia::T) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch)]
+    pub fn x(this: &X) -> Result<(), JsValue>;
+}
 pub mod ia {
     #[allow(unused_imports)]
     use super::*;
@@ -184,69 +249,4 @@ pub mod ib2 {
             pub fn gb(t: &super::super::ic::T) -> Result<(), JsValue>;
         }
     }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Ev;
-    #[wasm_bindgen(method, getter)]
-    pub fn e(this: &Ev) -> f64;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_e(this: &Ev, val: f64);
-}
-impl Ev {
-    pub fn new(e: f64) -> Ev {
-        let inner: Ev = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_e(e);
-        inner
-    }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Win;
-    #[wasm_bindgen(method, getter)]
-    pub fn a(this: &Win) -> Ev;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_a(this: &Win, val: &Ev);
-    #[wasm_bindgen(method, catch)]
-    pub fn l(this: &Win) -> Result<Ev, JsValue>;
-    #[wasm_bindgen(method, getter)]
-    pub fn b(this: &Win) -> ia::T;
-    #[wasm_bindgen(method, setter)]
-    pub fn set_b(this: &Win, val: &ia::T);
-    #[wasm_bindgen(method, catch)]
-    pub fn m(this: &Win) -> Result<ia::T, JsValue>;
-}
-pub mod gn {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "GN")]
-        pub fn gl(e: &super::Ev) -> Result<(), JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "GN")]
-        pub fn gm(e: &super::ia::T) -> Result<(), JsValue>;
-    }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type X;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new(e: &Ev) -> Result<X, JsValue>;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new_with_n(e: &ia::T, n: f64) -> Result<X, JsValue>;
-    # [wasm_bindgen (static_method_of = X , catch)]
-    pub fn sl(e: &Ev) -> Result<(), JsValue>;
-    # [wasm_bindgen (static_method_of = X , catch)]
-    pub fn sm(e: &ia::T) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, catch)]
-    pub fn x(this: &X) -> Result<(), JsValue>;
 }

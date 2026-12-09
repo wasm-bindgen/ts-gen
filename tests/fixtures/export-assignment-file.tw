@@ -1,0 +1,9 @@
+// ts-gen-wasm-bindgen --lib-name export-assignment-file --export export-assignment-file
+ir 1;
+
+module "export-assignment-file" {
+  check(value: Any) throws;
+  strictEqual(actual: Any, expected: Any): bool throws;
+
+  export { check as default, strictEqual };
+}

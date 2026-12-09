@@ -1,3 +1,4 @@
+// parse (x1) warning: provides default: optional member Handler.queue not selected, skipping
 ir 1;
 
 interface Env {}
@@ -7,14 +8,9 @@ class Request {}
 class Response {}
 
 interface Handler {
-  fetch(request: Request, env: Env): HandlerFetchKind throws;
+  fetch(request: Request, env: Env): Response | future<Response> throws;
   scheduled(time: f64) throws;
   queue(batch: arr<str>) throws;
-}
-
-enum HandlerFetchKind {
-  Response(Response);
-  Future(future<Response>);
 }
 
 export namespace default {

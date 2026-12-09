@@ -27,12 +27,7 @@ suspend fun runScheduled(env: Env): Response {
 /** `/queue`: a batch of two messages, each a dictionary, acknowledged one by one. */
 suspend fun runQueue(env: Env): Response {
     val messages = listOf("first", "second").mapIndexed { i, body ->
-        QueueMessage().apply {
-            id = "message-$i"
-            timestamp = Date()
-            this.body = body.toJsString()
-            attempts = 1.0
-        }
+        QueueMessage("message-$i", Date(), body.toJsString(), 1.0)
     }
     val result = env.SELF.queue("tour", messages).await()
     return text("queue ran: outcome ${result.outcome}, acknowledged $lastBatch\n")

@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Count = Number;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -107,123 +105,149 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    pub fn bytes(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> String;
+    pub fn bytes(values: &Uint8Array) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn try_bytes(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> Result<String, JsValue>;
+    pub fn try_bytes(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "bytes")]
-    pub fn bytes_with_uint8_array(values: &Uint8Array) -> String;
+    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn try_bytes_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
+    pub fn try_bytes_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u8],
+    ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    pub fn words(#[wasm_bindgen(slice = "copy")] values: &[i64]) -> String;
+    pub fn words(values: &BigInt64Array) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "words")]
-    pub fn try_words(#[wasm_bindgen(slice = "copy")] values: &[i64]) -> Result<String, JsValue>;
+    pub fn try_words(values: &BigInt64Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "words")]
-    pub fn words_with_big_int64_array(values: &BigInt64Array) -> String;
+    pub fn words_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "words")]
-    pub fn try_words_with_big_int64_array(values: &BigInt64Array) -> Result<String, JsValue>;
+    pub fn try_words_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[i64],
+    ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    pub fn unsigned(#[wasm_bindgen(slice = "copy")] values: &[u64]) -> String;
+    #[wasm_bindgen(js_name = "words")]
+    pub fn words_with_values_slice(values: &[BigInt]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "words")]
+    pub fn try_words_with_values_slice(values: &[BigInt]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn unsigned(values: &BigUint64Array) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "unsigned")]
-    pub fn try_unsigned(#[wasm_bindgen(slice = "copy")] values: &[u64]) -> Result<String, JsValue>;
+    pub fn try_unsigned(values: &BigUint64Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "unsigned")]
-    pub fn unsigned_with_big_uint64_array(values: &BigUint64Array) -> String;
+    pub fn unsigned_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u64]) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "unsigned")]
-    pub fn try_unsigned_with_big_uint64_array(values: &BigUint64Array) -> Result<String, JsValue>;
+    pub fn try_unsigned_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u64],
+    ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    pub fn buffered(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> String;
+    #[wasm_bindgen(js_name = "unsigned")]
+    pub fn unsigned_with_values_slice(values: &[BigInt]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "unsigned")]
+    pub fn try_unsigned_with_values_slice(values: &[BigInt]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn buffered(values: &Uint8Array) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "buffered")]
-    pub fn try_buffered(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> Result<String, JsValue>;
+    pub fn try_buffered(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "buffered")]
-    pub fn buffered_with_uint8_array(values: &Uint8Array) -> String;
+    pub fn buffered_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "buffered")]
-    pub fn try_buffered_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
+    pub fn try_buffered_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u8],
+    ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    pub fn clamped(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
-    ) -> String;
+    pub fn clamped(values: &Uint8ClampedArray) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "clamped")]
-    pub fn try_clamped(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
-    ) -> Result<String, JsValue>;
+    pub fn try_clamped(values: &Uint8ClampedArray) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "clamped")]
-    pub fn clamped_with_uint8_clamped_array(values: &Uint8ClampedArray) -> String;
+    pub fn clamped_with_slice(#[wasm_bindgen(slice = "array")] values: &[f64]) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "clamped")]
-    pub fn try_clamped_with_uint8_clamped_array(
-        values: &Uint8ClampedArray,
+    pub fn try_clamped_with_slice(
+        #[wasm_bindgen(slice = "array")] values: &[f64],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    pub fn pixels(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> String;
+    pub fn pixels(values: &Uint8Array) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pixels")]
-    pub fn try_pixels(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> Result<String, JsValue>;
+    pub fn try_pixels(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "pixels")]
-    pub fn pixels_with_uint8_array(values: &Uint8Array) -> String;
+    pub fn pixels_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pixels")]
-    pub fn try_pixels_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
+    pub fn try_pixels_with_slice(
+        #[wasm_bindgen(slice = "copy")] values: &[u8],
+    ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
@@ -249,6 +273,16 @@ extern "C" {
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "floats")]
+    pub fn floats_with_float64_array(values: &Float64Array) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "floats")]
+    pub fn try_floats_with_float64_array(values: &Float64Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "floats")]
     pub fn floats_with_slice(#[wasm_bindgen(slice = "copy")] values: &[f64]) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
@@ -260,16 +294,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    #[wasm_bindgen(js_name = "floats")]
-    pub fn floats_with_float64_array(values: &Float64Array) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "floats")]
-    pub fn try_floats_with_float64_array(values: &Float64Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
     #[wasm_bindgen(js_name = "maybeBytes")]
     pub fn maybe_bytes() -> String;
 }
@@ -277,6 +301,16 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeBytes")]
     pub fn try_maybe_bytes() -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "maybeBytes")]
+    pub fn maybe_bytes_with_uint8_array(values: &Uint8Array) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeBytes")]
+    pub fn try_maybe_bytes_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
@@ -292,16 +326,6 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    #[wasm_bindgen(js_name = "maybeBytes")]
-    pub fn maybe_bytes_with_uint8_array(values: &Uint8Array) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeBytes")]
-    pub fn try_maybe_bytes_with_uint8_array(values: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
     #[wasm_bindgen(js_name = "maybeClamped")]
     pub fn maybe_clamped() -> String;
 }
@@ -309,20 +333,6 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "maybeClamped")]
     pub fn try_maybe_clamped() -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "maybeClamped")]
-    pub fn maybe_clamped_with_slice(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
-    ) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeClamped")]
-    pub fn try_maybe_clamped_with_slice(
-        #[wasm_bindgen(slice = "copy")] values: ::wasm_bindgen::Clamped<&[u8]>,
-    ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
@@ -338,33 +348,42 @@ extern "C" {
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
-    pub fn mixed(
-        #[wasm_bindgen(slice = "array")] nums: &[f64],
-        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
-    ) -> String;
+    #[wasm_bindgen(js_name = "maybeClamped")]
+    pub fn maybe_clamped_with_slice(#[wasm_bindgen(slice = "array")] values: &[f64]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeClamped")]
+    pub fn try_maybe_clamped_with_slice(
+        #[wasm_bindgen(slice = "array")] values: &[f64],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn mixed(#[wasm_bindgen(slice = "array")] nums: &[f64], bytes: &Uint8Array) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixed")]
     pub fn try_mixed(
         #[wasm_bindgen(slice = "array")] nums: &[f64],
-        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
+        bytes: &Uint8Array,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "mixed")]
-    pub fn mixed_with_uint8_array(
+    pub fn mixed_with_slice(
         #[wasm_bindgen(slice = "array")] nums: &[f64],
-        bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
     ) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixed")]
-    pub fn try_mixed_with_uint8_array(
+    pub fn try_mixed_with_slice(
         #[wasm_bindgen(slice = "array")] nums: &[f64],
-        bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "copy")] bytes: &[u8],
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
@@ -419,7 +438,7 @@ extern "C" {
     pub fn mixed_generic<T: ::wasm_bindgen::JsGeneric>(
         values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        #[wasm_bindgen(slice = "copy")] data: &[f64],
+        data: &Float64Array,
     ) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
@@ -428,32 +447,705 @@ extern "C" {
     pub fn try_mixed_generic<T: ::wasm_bindgen::JsGeneric>(
         values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        #[wasm_bindgen(slice = "copy")] data: &[f64],
+        data: &Float64Array,
     ) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(js_name = "mixedGeneric")]
-    pub fn mixed_generic_with_float64_array<T: ::wasm_bindgen::JsGeneric>(
+    pub fn mixed_generic_with_slice<T: ::wasm_bindgen::JsGeneric>(
         values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        data: &Float64Array,
+        #[wasm_bindgen(slice = "copy")] data: &[f64],
     ) -> String;
 }
 #[wasm_bindgen(module = "slice-args")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "mixedGeneric")]
-    pub fn try_mixed_generic_with_float64_array<T: ::wasm_bindgen::JsGeneric>(
+    pub fn try_mixed_generic_with_slice<T: ::wasm_bindgen::JsGeneric>(
         values: &[T],
         #[wasm_bindgen(slice = "array")] weights: &[f64],
-        data: &Float64Array,
+        #[wasm_bindgen(slice = "copy")] data: &[f64],
     ) -> Result<String, JsValue>;
 }
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn hash(data: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "hash")]
+    pub fn try_hash(data: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "hash")]
+    pub fn hash_with_typed_array(data: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "hash")]
+    pub fn try_hash_with_typed_array(data: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "hash")]
+    pub fn hash_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "hash")]
+    pub fn try_hash_with_slice(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn store(key: &str, value: &str) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "store")]
+    pub fn try_store(key: &str, value: &str) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "store")]
+    pub fn store_with_array_buffer(key: &str, value: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "store")]
+    pub fn try_store_with_array_buffer(key: &str, value: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "store")]
+    pub fn store_with_typed_array(key: &str, value: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "store")]
+    pub fn try_store_with_typed_array(key: &str, value: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "store")]
+    pub fn store_with_slice(key: &str, #[wasm_bindgen(slice = "copy")] value: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "store")]
+    pub fn try_store_with_slice(
+        key: &str,
+        #[wasm_bindgen(slice = "copy")] value: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "echo")]
+    pub fn echo_js_buffer(data: &ArrayBuffer) -> Buffer;
+    #[wasm_bindgen(js_name = "echo")]
+    fn __echo(data: &ArrayBuffer) -> JsValue;
+}
+pub fn echo(data: &ArrayBuffer) -> Vec<u8> {
+    let v = __echo(data);
+    __ts_gen_buffer_bytes(&v)
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "echo")]
+    pub fn try_echo_js_buffer(data: &ArrayBuffer) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(catch, js_name = "echo")]
+    fn __try_echo(data: &ArrayBuffer) -> Result<JsValue, JsValue>;
+}
+pub fn try_echo(data: &ArrayBuffer) -> Result<Vec<u8>, JsValue> {
+    __try_echo(data).map(|v| __ts_gen_buffer_bytes(&v))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "echo")]
+    pub fn echo_with_typed_array_js_buffer(data: &Object) -> Buffer;
+    #[wasm_bindgen(js_name = "echo")]
+    fn __echo_with_typed_array(data: &Object) -> JsValue;
+}
+pub fn echo_with_typed_array(data: &Object) -> Vec<u8> {
+    let v = __echo_with_typed_array(data);
+    __ts_gen_buffer_bytes(&v)
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "echo")]
+    pub fn try_echo_with_typed_array_js_buffer(data: &Object) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(catch, js_name = "echo")]
+    fn __try_echo_with_typed_array(data: &Object) -> Result<JsValue, JsValue>;
+}
+pub fn try_echo_with_typed_array(data: &Object) -> Result<Vec<u8>, JsValue> {
+    __try_echo_with_typed_array(data).map(|v| __ts_gen_buffer_bytes(&v))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "echo")]
+    pub fn echo_with_slice_js_buffer(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Buffer;
+    #[wasm_bindgen(js_name = "echo")]
+    fn __echo_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> JsValue;
+}
+pub fn echo_with_slice(data: &[u8]) -> Vec<u8> {
+    let v = __echo_with_slice(data);
+    __ts_gen_buffer_bytes(&v)
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "echo")]
+    pub fn try_echo_with_slice_js_buffer(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(catch, js_name = "echo")]
+    fn __try_echo_with_slice(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<JsValue, JsValue>;
+}
+pub fn try_echo_with_slice(data: &[u8]) -> Result<Vec<u8>, JsValue> {
+    __try_echo_with_slice(data).map(|v| __ts_gen_buffer_bytes(&v))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    pub fn peek(data: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peek")]
+    pub fn try_peek(data: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peek")]
+    pub fn peek_with_typed_array(data: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peek")]
+    pub fn try_peek_with_typed_array(data: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peek")]
+    pub fn peek_with_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peek")]
+    pub fn try_peek_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn concat(parts: &[JsValue]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "concat")]
+    pub fn try_concat(parts: &[JsValue]) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn owned(data: &ArrayBuffer) -> bool;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "owned")]
+    pub fn try_owned(data: &ArrayBuffer) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "owned")]
+    pub fn owned_with_typed_array(data: &Object) -> bool;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "owned")]
+    pub fn try_owned_with_typed_array(data: &Object) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "owned")]
+    pub fn owned_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> bool;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "owned")]
+    pub fn try_owned_with_slice(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "ownedView")]
+    pub fn owned_view(data: &ArrayBuffer) -> bool;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "ownedView")]
+    pub fn try_owned_view(data: &ArrayBuffer) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "ownedView")]
+    pub fn owned_view_with_typed_array(data: &Object) -> bool;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "ownedView")]
+    pub fn try_owned_view_with_typed_array(data: &Object) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "ownedView")]
+    pub fn owned_view_with_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> bool;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "ownedView")]
+    pub fn try_owned_view_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<bool, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes(data: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes(data: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes_with_typed_array(data: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes_with_typed_array(data: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes_with_slice(
+        #[wasm_bindgen(slice = "copy")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes_with_data_slice(
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekBytes")]
+    pub fn peek_bytes_with_uint8_array(data: &Uint8Array) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekBytes")]
+    pub fn try_peek_bytes_with_uint8_array(data: &Uint8Array) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    pub fn scramble(data: &ArrayBuffer);
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "scramble")]
+    pub fn try_scramble(data: &ArrayBuffer) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(js_name = "scramble")]
+    pub fn scramble_with_typed_array(data: &Object);
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "scramble")]
+    pub fn try_scramble_with_typed_array(data: &Object) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(js_name = "scramble")]
+    pub fn scramble_with_slice(#[wasm_bindgen(slice = "view")] data: &mut [u8]);
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data`"]
+    #[wasm_bindgen(catch, js_name = "scramble")]
+    pub fn try_scramble_with_slice(
+        #[wasm_bindgen(slice = "view")] data: &mut [u8],
+    ) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekAs")]
+    pub fn peek_as(label: &str, data: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekAs")]
+    pub fn try_peek_as(label: &str, data: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekAs")]
+    pub fn peek_as_with_item(label: &Item, data: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekAs")]
+    pub fn try_peek_as_with_item(label: &Item, data: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekAs")]
+    pub fn peek_as_with_typed_array(label: &str, data: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekAs")]
+    pub fn try_peek_as_with_typed_array(label: &str, data: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekAs")]
+    pub fn peek_as_with_item_and_typed_array(label: &Item, data: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekAs")]
+    pub fn try_peek_as_with_item_and_typed_array(
+        label: &Item,
+        data: &Object,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekAs")]
+    pub fn peek_as_with_slice(label: &str, #[wasm_bindgen(slice = "view")] data: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekAs")]
+    pub fn try_peek_as_with_slice(
+        label: &str,
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(js_name = "peekAs")]
+    pub fn peek_as_with_item_and_slice(
+        label: &Item,
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[doc = " * `data` - read before the call returns"]
+    #[wasm_bindgen(catch, js_name = "peekAs")]
+    pub fn try_peek_as_with_item_and_slice(
+        label: &Item,
+        #[wasm_bindgen(slice = "view")] data: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "slab")]
+    pub fn slab_js_buffer(kind: &str) -> Buffer;
+    #[wasm_bindgen(js_name = "slab")]
+    fn __slab(kind: &str) -> JsValue;
+}
+pub fn slab(kind: &str) -> Vec<u8> {
+    let v = __slab(kind);
+    __ts_gen_buffer_bytes(&v)
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "slab")]
+    pub fn try_slab_js_buffer(kind: &str) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(catch, js_name = "slab")]
+    fn __try_slab(kind: &str) -> Result<JsValue, JsValue>;
+}
+pub fn try_slab(kind: &str) -> Result<Vec<u8>, JsValue> {
+    __try_slab(kind).map(|v| __ts_gen_buffer_bytes(&v))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "maybeSlab")]
+    pub fn maybe_slab_js_buffer() -> Option<Buffer>;
+    #[wasm_bindgen(js_name = "maybeSlab")]
+    fn __maybe_slab() -> Option<JsValue>;
+}
+pub fn maybe_slab() -> Option<Vec<u8>> {
+    let v = __maybe_slab();
+    v.map(|v| __ts_gen_buffer_bytes(&v))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeSlab")]
+    pub fn try_maybe_slab_js_buffer() -> Result<Option<Buffer>, JsValue>;
+    #[wasm_bindgen(catch, js_name = "maybeSlab")]
+    fn __try_maybe_slab() -> Result<Option<JsValue>, JsValue>;
+}
+pub fn try_maybe_slab() -> Result<Option<Vec<u8>>, JsValue> {
+    __try_maybe_slab().map(|v| v.map(|v| __ts_gen_buffer_bytes(&v)))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "maybeSlab")]
+    pub fn maybe_slab_with_kind_js_buffer(kind: &str) -> Option<Buffer>;
+    #[wasm_bindgen(js_name = "maybeSlab")]
+    fn __maybe_slab_with_kind(kind: &str) -> Option<JsValue>;
+}
+pub fn maybe_slab_with_kind(kind: &str) -> Option<Vec<u8>> {
+    let v = __maybe_slab_with_kind(kind);
+    v.map(|v| __ts_gen_buffer_bytes(&v))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "maybeSlab")]
+    pub fn try_maybe_slab_with_kind_js_buffer(kind: &str) -> Result<Option<Buffer>, JsValue>;
+    #[wasm_bindgen(catch, js_name = "maybeSlab")]
+    fn __try_maybe_slab_with_kind(kind: &str) -> Result<Option<JsValue>, JsValue>;
+}
+pub fn try_maybe_slab_with_kind(kind: &str) -> Result<Option<Vec<u8>>, JsValue> {
+    __try_maybe_slab_with_kind(kind).map(|v| v.map(|v| __ts_gen_buffer_bytes(&v)))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "slabLater")]
+    pub async fn slab_later_js_buffer(kind: &str) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(catch, js_name = "slabLater")]
+    async fn __slab_later(kind: &str) -> Result<JsValue, JsValue>;
+}
+pub async fn slab_later(kind: &str) -> Result<Vec<u8>, JsValue> {
+    __slab_later(kind).await.map(|v| __ts_gen_buffer_bytes(&v))
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "slabLater")]
+    pub fn slab_later_promise(kind: &str) -> Promise;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Slab;
+    #[wasm_bindgen(constructor, catch)]
+    pub fn new(kind: &str) -> Result<Slab, JsValue>;
+    #[wasm_bindgen(method, getter, js_name = "data")]
+    pub fn data_js_buffer(this: &Slab) -> Buffer;
+    #[wasm_bindgen(method, getter, js_name = "data")]
+    fn __data(this: &Slab) -> JsValue;
+    #[wasm_bindgen(method, js_name = "bytes")]
+    pub fn bytes_js_buffer(this: &Slab) -> Buffer;
+    #[wasm_bindgen(method, js_name = "bytes")]
+    fn __bytes(this: &Slab) -> JsValue;
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
+    pub fn try_bytes_js_buffer(this: &Slab) -> Result<Buffer, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "bytes")]
+    fn __try_bytes(this: &Slab) -> Result<JsValue, JsValue>;
+    # [wasm_bindgen (static_method_of = Slab , js_name = "of")]
+    pub fn of_js_buffer(kind: &str) -> Buffer;
+    # [wasm_bindgen (static_method_of = Slab , js_name = "of")]
+    fn __of(kind: &str) -> JsValue;
+    # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
+    pub fn try_of_js_buffer(kind: &str) -> Result<Buffer, JsValue>;
+    # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
+    fn __try_of(kind: &str) -> Result<JsValue, JsValue>;
+}
+impl Slab {
+    pub fn data(&self) -> Vec<u8> {
+        let v = self.__data();
+        __ts_gen_buffer_bytes(&v)
+    }
+    pub fn bytes(&self) -> Vec<u8> {
+        let v = self.__bytes();
+        __ts_gen_buffer_bytes(&v)
+    }
+    pub fn try_bytes(&self) -> Result<Vec<u8>, JsValue> {
+        self.__try_bytes().map(|v| __ts_gen_buffer_bytes(&v))
+    }
+    pub fn of(kind: &str) -> Vec<u8> {
+        let v = Self::__of(kind);
+        __ts_gen_buffer_bytes(&v)
+    }
+    pub fn try_of(kind: &str) -> Result<Vec<u8>, JsValue> {
+        Self::__try_of(kind).map(|v| __ts_gen_buffer_bytes(&v))
+    }
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    pub fn decode() -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "decode")]
+    pub fn try_decode() -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "decode")]
+    pub fn decode_with_array_buffer(input: &ArrayBuffer) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "decode")]
+    pub fn try_decode_with_array_buffer(input: &ArrayBuffer) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "decode")]
+    pub fn decode_with_typed_array(input: &Object) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "decode")]
+    pub fn try_decode_with_typed_array(input: &Object) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "decode")]
+    pub fn decode_with_slice(#[wasm_bindgen(slice = "copy")] input: &[u8]) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "decode")]
+    pub fn try_decode_with_slice(
+        #[wasm_bindgen(slice = "copy")] input: &[u8],
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "decode")]
+    pub fn decode_with_array_buffer_and_label(input: Option<&ArrayBuffer>, label: &str) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "decode")]
+    pub fn try_decode_with_array_buffer_and_label(
+        input: Option<&ArrayBuffer>,
+        label: &str,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "decode")]
+    pub fn decode_with_typed_array_and_label(input: &Object, label: &str) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "decode")]
+    pub fn try_decode_with_typed_array_and_label(
+        input: &Object,
+        label: &str,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(js_name = "decode")]
+    pub fn decode_with_slice_and_label(
+        #[wasm_bindgen(slice = "copy")] input: &[u8],
+        label: &str,
+    ) -> String;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "decode")]
+    pub fn try_decode_with_slice_and_label(
+        #[wasm_bindgen(slice = "copy")] input: &[u8],
+        label: &str,
+    ) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[allow(non_upper_case_globals)]
+    #[wasm_bindgen(thread_local_v2)]
+    pub static length: f64;
+}
+#[wasm_bindgen(module = "slice-args")]
+extern "C" {
+    #[allow(non_upper_case_globals)]
+    #[wasm_bindgen(thread_local_v2)]
+    pub static view: f64;
+}
+#[allow(dead_code)]
+pub type Count = Number;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum BufferSource {
-    Object(Object),
     ArrayBuffer(ArrayBuffer),
+    Object(Object),
+}
+impl ::core::convert::From<ArrayBuffer> for BufferSource {
+    fn from(value: ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value)
+    }
+}
+impl ::core::convert::From<&ArrayBuffer> for BufferSource {
+    fn from(value: &ArrayBuffer) -> Self {
+        Self::ArrayBuffer(value.clone())
+    }
 }
 impl ::core::convert::From<Object> for BufferSource {
     fn from(value: Object) -> Self {
@@ -585,631 +1277,11 @@ impl ::core::convert::From<&::js_sys::DataView> for BufferSource {
         Self::Object(Object::from(value.clone()))
     }
 }
-impl ::core::convert::From<ArrayBuffer> for BufferSource {
-    fn from(value: ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value)
-    }
-}
-impl ::core::convert::From<&ArrayBuffer> for BufferSource {
-    fn from(value: &ArrayBuffer) -> Self {
-        Self::ArrayBuffer(value.clone())
-    }
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hash")]
-    fn __hash(data: BufferSource) -> String;
-}
-pub fn hash(data: impl ::core::convert::Into<BufferSource>) -> String {
-    __hash(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "hash")]
-    fn __try_hash(data: BufferSource) -> Result<String, JsValue>;
-}
-pub fn try_hash(data: impl ::core::convert::Into<BufferSource>) -> Result<String, JsValue> {
-    __try_hash(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "hash")]
-    pub fn hash_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "hash")]
-    pub fn try_hash_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    pub fn store(key: &str, value: &str) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "store")]
-    pub fn try_store(key: &str, value: &str) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "store")]
-    pub fn store_with_array_buffer(key: &str, value: &ArrayBuffer) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "store")]
-    pub fn try_store_with_array_buffer(key: &str, value: &ArrayBuffer) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "store")]
-    pub fn store_with_typed_array(key: &str, value: &Object) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "store")]
-    pub fn try_store_with_typed_array(key: &str, value: &Object) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "store")]
-    pub fn store_with_slice(key: &str, #[wasm_bindgen(slice = "copy")] value: &[u8]) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "store")]
-    pub fn try_store_with_slice(
-        key: &str,
-        #[wasm_bindgen(slice = "copy")] value: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "echo")]
-    pub fn echo_js_buffer(data: &ArrayBuffer) -> EchoReturnKind;
-    #[wasm_bindgen(js_name = "echo")]
-    fn __echo(data: &ArrayBuffer) -> JsValue;
-}
-pub fn echo(data: &ArrayBuffer) -> Vec<u8> {
-    let v = __echo(data);
-    __ts_gen_buffer_bytes(&v)
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "echo")]
-    pub fn try_echo_js_buffer(data: &ArrayBuffer) -> Result<EchoReturnKind, JsValue>;
-    #[wasm_bindgen(catch, js_name = "echo")]
-    fn __try_echo(data: &ArrayBuffer) -> Result<JsValue, JsValue>;
-}
-pub fn try_echo(data: &ArrayBuffer) -> Result<Vec<u8>, JsValue> {
-    __try_echo(data).map(|v| __ts_gen_buffer_bytes(&v))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "echo")]
-    pub fn echo_with_typed_array_js_buffer(data: &Object) -> EchoReturnKind;
-    #[wasm_bindgen(js_name = "echo")]
-    fn __echo_with_typed_array(data: &Object) -> JsValue;
-}
-pub fn echo_with_typed_array(data: &Object) -> Vec<u8> {
-    let v = __echo_with_typed_array(data);
-    __ts_gen_buffer_bytes(&v)
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "echo")]
-    pub fn try_echo_with_typed_array_js_buffer(data: &Object) -> Result<EchoReturnKind, JsValue>;
-    #[wasm_bindgen(catch, js_name = "echo")]
-    fn __try_echo_with_typed_array(data: &Object) -> Result<JsValue, JsValue>;
-}
-pub fn try_echo_with_typed_array(data: &Object) -> Result<Vec<u8>, JsValue> {
-    __try_echo_with_typed_array(data).map(|v| __ts_gen_buffer_bytes(&v))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "echo")]
-    pub fn echo_with_slice_js_buffer(#[wasm_bindgen(slice = "copy")] data: &[u8])
-        -> EchoReturnKind;
-    #[wasm_bindgen(js_name = "echo")]
-    fn __echo_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> JsValue;
-}
-pub fn echo_with_slice(data: &[u8]) -> Vec<u8> {
-    let v = __echo_with_slice(data);
-    __ts_gen_buffer_bytes(&v)
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "echo")]
-    pub fn try_echo_with_slice_js_buffer(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<EchoReturnKind, JsValue>;
-    #[wasm_bindgen(catch, js_name = "echo")]
-    fn __try_echo_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<JsValue, JsValue>;
-}
-pub fn try_echo_with_slice(data: &[u8]) -> Result<Vec<u8>, JsValue> {
-    __try_echo_with_slice(data).map(|v| __ts_gen_buffer_bytes(&v))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "peek")]
-    fn __peek(data: BufferSource) -> String;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn peek(data: impl ::core::convert::Into<BufferSource>) -> String {
-    __peek(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "peek")]
-    fn __try_peek(data: BufferSource) -> Result<String, JsValue>;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn try_peek(data: impl ::core::convert::Into<BufferSource>) -> Result<String, JsValue> {
-    __try_peek(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "peek")]
-    pub fn peek_with_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peek")]
-    pub fn try_peek_with_slice(
-        #[wasm_bindgen(slice = "view")] data: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    pub fn concat(parts: &[JsValue]) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "concat")]
-    pub fn try_concat(parts: &[JsValue]) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "owned")]
-    fn __owned(data: BufferSource) -> bool;
-}
-pub fn owned(data: impl ::core::convert::Into<BufferSource>) -> bool {
-    __owned(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "owned")]
-    fn __try_owned(data: BufferSource) -> Result<bool, JsValue>;
-}
-pub fn try_owned(data: impl ::core::convert::Into<BufferSource>) -> Result<bool, JsValue> {
-    __try_owned(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "owned")]
-    pub fn owned_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> bool;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "owned")]
-    pub fn try_owned_with_slice(
-        #[wasm_bindgen(slice = "copy")] data: &[u8],
-    ) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "ownedView")]
-    fn __owned_view(data: BufferSource) -> bool;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn owned_view(data: impl ::core::convert::Into<BufferSource>) -> bool {
-    __owned_view(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "ownedView")]
-    fn __try_owned_view(data: BufferSource) -> Result<bool, JsValue>;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn try_owned_view(data: impl ::core::convert::Into<BufferSource>) -> Result<bool, JsValue> {
-    __try_owned_view(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "ownedView")]
-    pub fn owned_view_with_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> bool;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "ownedView")]
-    pub fn try_owned_view_with_slice(
-        #[wasm_bindgen(slice = "view")] data: &[u8],
-    ) -> Result<bool, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "peekBytes")]
-    pub fn peek_bytes(data: &ArrayBuffer) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn try_peek_bytes(data: &ArrayBuffer) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "peekBytes")]
-    pub fn peek_bytes_with_typed_array(data: &Object) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn try_peek_bytes_with_typed_array(data: &Object) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "peekBytes")]
-    pub fn peek_bytes_with_slice(#[wasm_bindgen(slice = "view")] data: &[u8]) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn try_peek_bytes_with_slice(
-        #[wasm_bindgen(slice = "view")] data: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "peekBytes")]
-    pub fn peek_bytes_with_uint8_array(data: &Uint8Array) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekBytes")]
-    pub fn try_peek_bytes_with_uint8_array(data: &Uint8Array) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "scramble")]
-    fn __scramble(data: BufferSource);
-}
-#[doc = " * `data`"]
-pub fn scramble(data: impl ::core::convert::Into<BufferSource>) {
-    __scramble(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "scramble")]
-    fn __try_scramble(data: BufferSource) -> Result<(), JsValue>;
-}
-#[doc = " * `data`"]
-pub fn try_scramble(data: impl ::core::convert::Into<BufferSource>) -> Result<(), JsValue> {
-    __try_scramble(data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(js_name = "scramble")]
-    pub fn scramble_with_slice(#[wasm_bindgen(slice = "view")] data: &mut [u8]);
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data`"]
-    #[wasm_bindgen(catch, js_name = "scramble")]
-    pub fn try_scramble_with_slice(
-        #[wasm_bindgen(slice = "view")] data: &mut [u8],
-    ) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "peekAs")]
-    fn __peek_as(label: &str, data: BufferSource) -> String;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn peek_as(label: &str, data: impl ::core::convert::Into<BufferSource>) -> String {
-    __peek_as(label, data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "peekAs")]
-    fn __try_peek_as(label: &str, data: BufferSource) -> Result<String, JsValue>;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn try_peek_as(
-    label: &str,
-    data: impl ::core::convert::Into<BufferSource>,
-) -> Result<String, JsValue> {
-    __try_peek_as(label, data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "peekAs")]
-    fn __peek_as_with_item(label: &Item, data: BufferSource) -> String;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn peek_as_with_item(label: &Item, data: impl ::core::convert::Into<BufferSource>) -> String {
-    __peek_as_with_item(label, data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "peekAs")]
-    fn __try_peek_as_with_item(label: &Item, data: BufferSource) -> Result<String, JsValue>;
-}
-#[doc = " * `data` - read before the call returns"]
-pub fn try_peek_as_with_item(
-    label: &Item,
-    data: impl ::core::convert::Into<BufferSource>,
-) -> Result<String, JsValue> {
-    __try_peek_as_with_item(label, data.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "peekAs")]
-    pub fn peek_as_with_slice(label: &str, #[wasm_bindgen(slice = "view")] data: &[u8]) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekAs")]
-    pub fn try_peek_as_with_slice(
-        label: &str,
-        #[wasm_bindgen(slice = "view")] data: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(js_name = "peekAs")]
-    pub fn peek_as_with_item_and_slice(
-        label: &Item,
-        #[wasm_bindgen(slice = "view")] data: &[u8],
-    ) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[doc = " * `data` - read before the call returns"]
-    #[wasm_bindgen(catch, js_name = "peekAs")]
-    pub fn try_peek_as_with_item_and_slice(
-        label: &Item,
-        #[wasm_bindgen(slice = "view")] data: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "slab")]
-    pub fn slab_js_buffer(kind: &str) -> EchoReturnKind;
-    #[wasm_bindgen(js_name = "slab")]
-    fn __slab(kind: &str) -> JsValue;
-}
-pub fn slab(kind: &str) -> Vec<u8> {
-    let v = __slab(kind);
-    __ts_gen_buffer_bytes(&v)
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "slab")]
-    pub fn try_slab_js_buffer(kind: &str) -> Result<EchoReturnKind, JsValue>;
-    #[wasm_bindgen(catch, js_name = "slab")]
-    fn __try_slab(kind: &str) -> Result<JsValue, JsValue>;
-}
-pub fn try_slab(kind: &str) -> Result<Vec<u8>, JsValue> {
-    __try_slab(kind).map(|v| __ts_gen_buffer_bytes(&v))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "maybeSlab")]
-    pub fn maybe_slab_js_buffer() -> Option<MaybeSlabReturnKind>;
-    #[wasm_bindgen(js_name = "maybeSlab")]
-    fn __maybe_slab() -> Option<JsValue>;
-}
-pub fn maybe_slab() -> Option<Vec<u8>> {
-    let v = __maybe_slab();
-    v.map(|v| __ts_gen_buffer_bytes(&v))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeSlab")]
-    pub fn try_maybe_slab_js_buffer() -> Result<Option<MaybeSlabReturnKind>, JsValue>;
-    #[wasm_bindgen(catch, js_name = "maybeSlab")]
-    fn __try_maybe_slab() -> Result<Option<JsValue>, JsValue>;
-}
-pub fn try_maybe_slab() -> Result<Option<Vec<u8>>, JsValue> {
-    __try_maybe_slab().map(|v| v.map(|v| __ts_gen_buffer_bytes(&v)))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "maybeSlab")]
-    pub fn maybe_slab_with_kind_js_buffer(kind: &str) -> Option<MaybeSlabReturnKind>;
-    #[wasm_bindgen(js_name = "maybeSlab")]
-    fn __maybe_slab_with_kind(kind: &str) -> Option<JsValue>;
-}
-pub fn maybe_slab_with_kind(kind: &str) -> Option<Vec<u8>> {
-    let v = __maybe_slab_with_kind(kind);
-    v.map(|v| __ts_gen_buffer_bytes(&v))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "maybeSlab")]
-    pub fn try_maybe_slab_with_kind_js_buffer(
-        kind: &str,
-    ) -> Result<Option<MaybeSlabReturnKind>, JsValue>;
-    #[wasm_bindgen(catch, js_name = "maybeSlab")]
-    fn __try_maybe_slab_with_kind(kind: &str) -> Result<Option<JsValue>, JsValue>;
-}
-pub fn try_maybe_slab_with_kind(kind: &str) -> Result<Option<Vec<u8>>, JsValue> {
-    __try_maybe_slab_with_kind(kind).map(|v| v.map(|v| __ts_gen_buffer_bytes(&v)))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "slabLater")]
-    pub async fn slab_later_js_buffer(kind: &str) -> Result<MaybeSlabReturnKind, JsValue>;
-    #[wasm_bindgen(catch, js_name = "slabLater")]
-    async fn __slab_later(kind: &str) -> Result<JsValue, JsValue>;
-}
-pub async fn slab_later(kind: &str) -> Result<Vec<u8>, JsValue> {
-    __slab_later(kind).await.map(|v| __ts_gen_buffer_bytes(&v))
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "slabLater")]
-    pub fn slab_later_promise(kind: &str) -> Promise;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    # [wasm_bindgen (extends = Object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Slab;
-    #[wasm_bindgen(constructor, catch)]
-    pub fn new(kind: &str) -> Result<Slab, JsValue>;
-    #[wasm_bindgen(method, getter, js_name = "data")]
-    pub fn data_js_buffer(this: &Slab) -> MaybeSlabReturnKind;
-    #[wasm_bindgen(method, getter, js_name = "data")]
-    fn __data(this: &Slab) -> JsValue;
-    #[wasm_bindgen(method, js_name = "bytes")]
-    pub fn bytes_js_buffer(this: &Slab) -> MaybeSlabReturnKind;
-    #[wasm_bindgen(method, js_name = "bytes")]
-    fn __bytes(this: &Slab) -> JsValue;
-    #[wasm_bindgen(method, catch, js_name = "bytes")]
-    pub fn try_bytes_js_buffer(this: &Slab) -> Result<MaybeSlabReturnKind, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = "bytes")]
-    fn __try_bytes(this: &Slab) -> Result<JsValue, JsValue>;
-    # [wasm_bindgen (static_method_of = Slab , js_name = "of")]
-    pub fn of_js_buffer(kind: &str) -> MaybeSlabReturnKind;
-    # [wasm_bindgen (static_method_of = Slab , js_name = "of")]
-    fn __of(kind: &str) -> JsValue;
-    # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
-    pub fn try_of_js_buffer(kind: &str) -> Result<MaybeSlabReturnKind, JsValue>;
-    # [wasm_bindgen (static_method_of = Slab , catch , js_name = "of")]
-    fn __try_of(kind: &str) -> Result<JsValue, JsValue>;
-}
-impl Slab {
-    pub fn data(&self) -> Vec<u8> {
-        let v = self.__data();
-        __ts_gen_buffer_bytes(&v)
-    }
-    pub fn bytes(&self) -> Vec<u8> {
-        let v = self.__bytes();
-        __ts_gen_buffer_bytes(&v)
-    }
-    pub fn try_bytes(&self) -> Result<Vec<u8>, JsValue> {
-        self.__try_bytes().map(|v| __ts_gen_buffer_bytes(&v))
-    }
-    pub fn of(kind: &str) -> Vec<u8> {
-        let v = Self::__of(kind);
-        __ts_gen_buffer_bytes(&v)
-    }
-    pub fn try_of(kind: &str) -> Result<Vec<u8>, JsValue> {
-        Self::__try_of(kind).map(|v| __ts_gen_buffer_bytes(&v))
-    }
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    pub fn decode() -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "decode")]
-    pub fn try_decode() -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "decode")]
-    fn __decode_with_buffer_source(input: BufferSource) -> String;
-}
-pub fn decode_with_buffer_source(input: impl ::core::convert::Into<BufferSource>) -> String {
-    __decode_with_buffer_source(input.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "decode")]
-    fn __try_decode_with_buffer_source(input: BufferSource) -> Result<String, JsValue>;
-}
-pub fn try_decode_with_buffer_source(
-    input: impl ::core::convert::Into<BufferSource>,
-) -> Result<String, JsValue> {
-    __try_decode_with_buffer_source(input.into())
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "decode")]
-    pub fn decode_with_slice(#[wasm_bindgen(slice = "copy")] input: &[u8]) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "decode")]
-    pub fn try_decode_with_slice(
-        #[wasm_bindgen(slice = "copy")] input: &[u8],
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "decode")]
-    pub fn decode_with_buffer_source_and_label(input: Option<BufferSource>, label: &str) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "decode")]
-    pub fn try_decode_with_buffer_source_and_label(
-        input: Option<BufferSource>,
-        label: &str,
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(js_name = "decode")]
-    pub fn decode_with_slice_and_label(
-        #[wasm_bindgen(slice = "copy")] input: &[u8],
-        label: &str,
-    ) -> String;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "decode")]
-    pub fn try_decode_with_slice_and_label(
-        #[wasm_bindgen(slice = "copy")] input: &[u8],
-        label: &str,
-    ) -> Result<String, JsValue>;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static length: f64;
-}
-#[wasm_bindgen(module = "slice-args")]
-extern "C" {
-    #[allow(non_upper_case_globals)]
-    #[wasm_bindgen(thread_local_v2)]
-    pub static view: f64;
-}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum EchoReturnKind {
+pub enum Buffer {
     ArrayBuffer(ArrayBuffer),
     Uint8Array(Uint8Array),
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum MaybeSlabReturnKind {
-    Uint8Array(Uint8Array),
-    ArrayBuffer(ArrayBuffer),
 }
 #[wasm_bindgen]
 extern "C" {

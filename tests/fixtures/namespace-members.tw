@@ -1,0 +1,55 @@
+// ts-gen-wasm-bindgen --lib-name namespace-members --export namespace-members --export .Emitter .globalEmitter .Events .Stream .Wasm
+ir 1;
+
+interface Emitter {
+  emit(event: str): bool throws;
+}
+
+globalEmitter(): Emitter throws;
+
+namespace Events {
+  interface Emitter {
+    on(event: str) throws;
+  }
+
+  interface Options {
+    @js(object = { emitter = emitter })
+    new(emitter: Emitter);
+    get emitter(): Emitter;
+    set emitter(value: Emitter);
+  }
+
+  listen(name: str, options: Options): Emitter throws;
+
+  namespace Inner {
+    interface Handle {
+      @js(object = { emitter = emitter, options = options })
+      new(emitter: Emitter, options: Options);
+      get emitter(): Emitter;
+      set emitter(value: Emitter);
+      get options(): Options;
+      set options(value: Options);
+    }
+  }
+
+  type Name = str;
+}
+
+interface Stream extends Events.Emitter {
+  pipe() throws;
+}
+
+namespace Wasm {
+  class Global {
+    new() throws;
+    get value(): f64;
+  }
+
+  current(): Global throws;
+}
+
+module "namespace-members" {
+  make(): Events.Emitter throws;
+
+  export { make };
+}

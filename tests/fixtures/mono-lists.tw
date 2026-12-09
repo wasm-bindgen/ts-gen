@@ -1,0 +1,122 @@
+// ts-gen-wasm-bindgen --lib-name mono-lists --export mono-lists
+ir 1;
+with std;
+
+module "mono-lists" {
+  tags(values: arr<str>): str throws;
+  tagged(values: arr<str>): str throws;
+  tagsLike(values: ArrayLike<Str>): str throws;
+  flags(values: arr<bool>): str throws;
+  @js(args = (separator, ...parts))
+  join(separator: str, parts: arr<str>): str throws;
+  @js(args = (...values))
+  sum(values: arr<f64>): f64 throws;
+  @js(args = (...items))
+  bagOf<T>(items: arr<T>): Bag<T> throws;
+
+  class Bag<T> {
+    get size(): f64;
+    first(): T throws;
+  }
+
+  rows(values: arr<arr<str>>): str throws;
+  unique(values: Set<Str>): str throws;
+  lookup(values: Map<Str, F64>, key: str): f64 throws;
+  @js(args = (...tags))
+  joinTags(tags: arr<str>): str throws;
+  awaitTag(tag: future<str>): str throws;
+  firstTag(tags: Iterator<Str>): str throws;
+  nextTag(tags: AsyncIterator<Str>): str throws;
+  getTags(): arr<str> throws;
+  getMaybeTags(): arr<str>? throws;
+  getFlags(): arr<bool> throws;
+  fetchTags(): future<arr<str>>;
+  fetchMaybeTags(): future<arr<str>!>;
+
+  class Labels {
+    new() throws;
+    add(values: arr<str>): str throws;
+    @js(name = "add", args = (...values))
+    addWithArray(values: arr<str>): str throws;
+    get values(): arr<str>;
+    set values(value: arr<str>);
+    get flags(): arr<bool>;
+    set flags(value: arr<bool>);
+  }
+
+  interface LabelOptions {
+    @js(object)
+    new();
+    get values(): arr<str>?;
+    set values(value: arr<str>);
+    get flags(): arr<bool>?;
+    set flags(value: arr<bool>);
+  }
+
+  describeOptions(options: LabelOptions): str throws;
+  getValue(): str | arr<bool> throws;
+
+  class Total {
+    @js(args = (...values))
+    new(values: arr<f64>) throws;
+    get value(): f64;
+  }
+
+  class Mark {
+    new(text: str) throws;
+    get text(): str;
+  }
+
+  marks(): arr<Mark | str> throws;
+  maybeMarks(): arr<(Mark | str)!> throws;
+  describeMarks(values: arr<Mark | str>): str throws;
+  describeMaybeMarks(values: arr<(Mark | str)!>): str throws;
+
+  interface MarkOptions {
+    @js(object)
+    new();
+    get marks(): arr<Mark | str>?;
+    set marks(value: arr<Mark | str>);
+  }
+
+  describeMarkOptions(options: MarkOptions): str throws;
+
+  interface MarkRoute {
+    @js(object)
+    new();
+    get to(): (Mark | str | arr<Mark | str>)?;
+    set to(value: union Mark | str | arr<Mark | str>);
+  }
+
+  route(): MarkRoute throws;
+  describeRoute(route: MarkRoute): str throws;
+  parts(): arr<Part> throws;
+  describeParts(values: arr<Part>): str throws;
+
+  type Mode = "fast" | "slow";
+
+  modes(values: arr<Mode>): arr<Mode> throws;
+  levels(values: arr<1 | 2>): arr<1 | 2> throws;
+  maybeKinds(values: arr<("x" | "y")!>): arr<("x" | "y")!> throws;
+
+  interface ModeOptions {
+    @js(object)
+    new();
+    get modes(): arr<Mode>?;
+    set modes(value: arr<Mode>);
+    get kinds(): arr<"x" | "y">?;
+    set kinds(value: arr<"x" | "y">);
+    get levels(): arr<1 | 2>?;
+    set levels(value: arr<1 | 2>);
+  }
+
+  describeModeOptions(options: ModeOptions): str throws;
+
+  type Part = Mark | str;
+
+  type Tag = str;
+
+  type Tags = arr<str>;
+
+  export { tags, tagged, tagsLike, flags, join, sum, bagOf, Bag, rows, unique, lookup, joinTags, awaitTag, firstTag, nextTag, getTags, getMaybeTags, getFlags, fetchTags, fetchMaybeTags, Labels, describeOptions, getValue, Total, Mark, marks, maybeMarks, describeMarks, describeMaybeMarks, describeMarkOptions, route, describeRoute, parts, describeParts, modes, levels, maybeKinds, describeModeOptions, Tag, Tags, LabelOptions, MarkOptions, MarkRoute, Part, Mode, ModeOptions };
+}

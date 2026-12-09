@@ -10,6 +10,10 @@
 // literal types has an `instance`: the class it extends, with those
 // properties. Its arm is tested before that class's, and its error is made
 // by the class's constructor where that takes the properties by name.
+// `@throws {never}` on a promise is a future that never rejects, and
+// several lines are one union, as each overload has its own. A result
+// that only may be a promise isn't a future, so its `@throws` is the
+// call's.
 // A future-returning call taking a dictionary with an `AbortSignal`
 // `signal` aborts through a fresh controller when the future is dropped,
 // whose signal joins the one the caller passes.
@@ -59,6 +63,28 @@ interface NotReadyError extends Error {
 declare class StorageError extends DOMException {}
 /** @throws {DOMException | StorageError} */
 declare function open(): void;
+
+interface Loader {
+  /** @throws {never} */
+  settles(): Promise<boolean>;
+  /**
+   * @throws {@link DOMException} on a full store
+   * @throws {TypeError | RangeError}
+   */
+  several(): Promise<void>;
+  /** @throws {never} */
+  hangs(): Promise<never>;
+  /** @throws {TypeError} */
+  maybe(): Promise<boolean> | undefined;
+}
+declare class Session {
+  /** @throws {never} */
+  static open(): Promise<Session>;
+}
+/** @throws {TypeError} */
+declare function connect(url: string): Promise<Session>;
+/** @throws {never} */
+declare function connect(url: string, retries: number): Promise<Session>;
 
 declare class AbortSignal {
   static any(signals: AbortSignal[]): AbortSignal;

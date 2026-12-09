@@ -3,9 +3,9 @@
 
 package fixtures.value_names.flat
 
-/** tw:js/global Cloudflare.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Cloudflare_new(): JsAny?
+/** tw:js/global Cloudflare.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Cloudflare_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Cloudflare#get:version() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -15,9 +15,9 @@ external fun Cloudflare_get_version(p0: JsAny?): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_cloudflare(): JsAny?
 
-/** tw:js/global URL.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun URL_new(): JsAny?
+/** tw:js/global URL.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun URL_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global URL#set:href(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -35,9 +35,9 @@ external fun set_url_URL(p0: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_url(): JsAny?
 
-/** tw:js/global Make.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Make_new(): JsAny?
+/** tw:js/global Make.new(bool) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Make_new_bool(p0: Int): JsAny?
 
 /** tw:js/global Make#get:made() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -63,13 +63,13 @@ external fun set_filter_Filter2(p0: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_filter(): JsAny?
 
-/** tw:js/global walk(Filter) */
+/** tw:js/global walk((fn(f64)->f64)|Object) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun walk_Filter(p0: Int, p1: JsAny?)
 
-/** tw:js/global Env.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Env_new(): JsAny?
+/** tw:js/global Env.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Env_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Env#set:name(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -87,9 +87,9 @@ external fun get_env2(): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_env(): JsAny?
 
-/** tw:js/global shapes.Thing.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun shapes_Thing_new(): JsAny?
+/** tw:js/global shapes.Thing.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun shapes_Thing_new_f64(p0: Double): JsAny?
 
 /** tw:js/global shapes.Thing#set:id(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -111,9 +111,9 @@ external fun shapes_get_Other(): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_Thing(): JsAny?
 
-/** tw:js/global Reply.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Reply_new(): JsAny?
+/** tw:js/global Reply.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Reply_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Reply#get:text() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -135,9 +135,9 @@ external fun Filter2_get_SKIP(p0: JsAny?): Double
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun err_set_err(p0: Int, p1: JsAny?)
 
-/** remote Item.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Item_new(): JsAny?
+/** remote Item.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Item_new_f64(p0: Double): JsAny?
 
 /** remote Item#set:id(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -159,11 +159,11 @@ external fun box_Tally(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Tally(p0: JsAny?): JsAny?
 
-/** tw:unbox Filter */
+/** tw:unbox (fn(f64)->f64)|Object */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Filter(p0: JsAny?): Int
 
-/** tw:box Filter */
+/** tw:box (fn(f64)->f64)|Object */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Filter(p0: Int, p1: JsAny?): JsAny?
 

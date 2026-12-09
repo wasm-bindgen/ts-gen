@@ -61,8 +61,6 @@ gaps! {
         ["validate-accepts", "layout-total", "alias-transparent"];
     ElementNoWire: [269], "An array element with no wire value",
         ["layout-total", "bridge-total"];
-    LiteralBehindAlias: [270], "A literal type behind an alias",
-        ["alias-transparent", "layout-total"];
     UnitBoxBoth: [271], "`Unit?!`",
         ["layout-total", "validate-accepts"];
     UnitVariant: [356], "A `unit` arm's variant under an empty",
@@ -109,10 +107,6 @@ gaps! {
         ["lower-siblings"];
     RustSkips: [295, 296, 297, 298, 299, 300, 320], "A binding the Rust generator skips",
         ["rust-total"];
-    RustSetterSkip: [353], "A setter the Rust generator skips",
-        ["rust-total"];
-    RustAliasFromParse: [301], "An alias the Rust generator declares from the parse",
-        ["rust-siblings", "rust-total"];
     RustLiteralAlias: [321], "Literals an alias has too, written out",
         ["rust-siblings"];
     RustUnchecked: [318], "What `rust-total` doesn't look for",
@@ -209,16 +203,10 @@ pub(crate) fn no_unit(at: Within) -> bool {
         || at.bound && (element || alias)
 }
 
-/// Whether no literal type is written at `at`.
-///
-/// #269: inside an array's element, as for `unit`. #270: in an alias's
-/// body and its arguments, where it isn't read as its base type. A bound
-/// is held to both.
-pub(crate) fn no_literal(at: Within) -> bool {
-    let (element, alias) = (open(Gap::ElementNoWire), open(Gap::LiteralBehindAlias));
-    at.element && element
-        || (at.alias_args || at.alias_body) && alias
-        || at.bound && (element || alias)
+/// #269: no key parameter as an array's element, which a variant gives a
+/// literal type, as for `unit`.
+pub(crate) fn no_key_element() -> bool {
+    open(Gap::ElementNoWire)
 }
 
 /// #271: no `Unit?!`, whose unboxed `unit?` is invalid.
@@ -332,9 +320,6 @@ pub(crate) fn no_carrier(tested: bool) -> bool {
 /// or of a closed gap's, is a failure.
 const REFUSALS: &[(Gap, &str)] = &[
     (Gap::LiteralTest, "an arm test for `\"…\"`"),
-    (Gap::LiteralTest, "an arm test for `#`"),
-    (Gap::LiteralTest, "an arm test for `true`"),
-    (Gap::LiteralTest, "an arm test for `false`"),
     (Gap::RecursiveAliasBridge, "an arm test for `fn(…`"),
     (Gap::RecursiveAliasBridge, "an arm test for `(fn(…`"),
     (Gap::RecursiveAliasBridge, "translating `fn(…`"),
@@ -575,7 +560,7 @@ impl Siblings {
         // #291, #292: no `_s`, `_g` or nested member for a type with no
         // value, which reads as `Any!` in one place and `Any?` in another
         // and, where it's `never`, as `unit` through an alias; nor for
-        // one string literal, a constant argument written out, an enum
+        // one string literal, a constant argument written out or
         // through an alias, and `str` nested.
         let valued = open(Gap::NoValueOrLiteral);
         let literal = arms.literal() && valued;
@@ -596,14 +581,11 @@ impl Siblings {
         let argument = open(Gap::GenericArgNoValue);
         let (top, undefined) = (arms.top() && argument, arms.undefined && argument);
 
-        // For Rust, no `_s` member and no `later`. #301: for a type with
-        // both empties, whose alias is declared with one. #321: for a
-        // union of literals, which is a constant per literal written out.
-        // #316, #317: for a promoted alias, which is declared unknown.
+        // For Rust, no `_s` member and no `later`. #321: for a union of
+        // literals, which is a constant per literal written out. #316,
+        // #317: for a promoted alias, which is declared unknown.
         let literals = matches!(t, Ty::Union(ts) if ts.iter().any(|t| matches!(t, Ty::Lit(_))));
-        let unread = g.any(t, &|t| has_both(g, t)) && open(Gap::RustAliasFromParse)
-            || literals && open(Gap::RustLiteralAlias)
-            || promoted;
+        let unread = literals && open(Gap::RustLiteralAlias) || promoted;
         let unread = rust(g) && unread;
 
         // #291: no `nn` over an alias with an empty, which `NonNullable`
@@ -668,8 +650,7 @@ fn nullish_reaches(g: &Dts, t: &Ty) -> bool {
 }
 
 /// #295 to #300, #320: for Rust, no function type in a tuple. Each step
-/// of these issues is around a shape that skips the member it's in: "the
-/// IR doesn't state the parse's reading".
+/// of these issues is around a shape that skips the member it's in.
 pub(crate) fn no_function(g: &Dts) -> bool {
     rust(g) && g.tuple && open(Gap::RustSkips)
 }
@@ -720,11 +701,9 @@ pub(crate) fn literals_take_no_empty(g: &Dts) -> bool {
 }
 
 /// #295 to #300, #320: for Rust, whether a parameter is required: an
-/// overload's, and a function type's or an optional method's. #301: a
-/// function type's too, whose alias isn't the type its members have.
+/// overload's, and a function type's or an optional method's.
 pub(crate) fn required(g: &Dts) -> bool {
-    let function = g.function && (open(Gap::RustSkips) || open(Gap::RustAliasFromParse));
-    rust(g) && (function || g.overloaded && open(Gap::RustSkips))
+    rust(g) && (g.function || g.overloaded) && open(Gap::RustSkips)
 }
 
 /// #295 to #300, #320: for Rust, an overload's parameter of type `ty` has
@@ -762,16 +741,6 @@ pub(crate) fn setter_takes_no_empty(g: &Dts, get: &Ty) -> bool {
     rust(g) && g.arms(get).top() && open(Gap::RustSkips)
 }
 
-/// #353: for Rust, whether no setter takes `ty`: both empties, over a
-/// tuple that holds a type with both, which skips the setter.
-pub(crate) fn setter_unread(g: &Dts, ty: &Ty) -> bool {
-    let holds_both = |t: &Ty| match t {
-        Ty::Tuple(fields) => fields.iter().any(|f| g.any(f, &|t| has_both(g, t))),
-        _ => false,
-    };
-    rust(g) && has_both(g, ty) && g.any(ty, &holds_both) && open(Gap::RustSetterSkip)
-}
-
 /// The shapes of `tests/smoke.rs` that no text for Rust has. #295 to
 /// #300, #320: an empty alone.
 pub fn not_for_rust() -> Vec<&'static str> {
@@ -796,7 +765,7 @@ pub(crate) fn setter_unlooked(variable: bool) -> bool {
 }
 
 /// The layouts `gen::valid` doesn't reach, of `tests/smoke.rs`, each a
-/// kind in a position. #269: a literal type in an array's element. #306:
+/// kind in a position. #269: a key's literal type in an array's element. #306:
 /// a back-edge in the arm of an enum its recursive alias takes.
 pub fn not_reached() -> Vec<(&'static str, &'static str)> {
     const NOT_REACHED: &[(Gap, &str, &str)] = &[

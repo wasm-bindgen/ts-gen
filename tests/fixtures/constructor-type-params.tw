@@ -1,0 +1,29 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class Holder<Value = Any> {
+  new() throws;
+  new(initial: Value) throws;
+  get value(): Value?;
+  reset(): Holder<Value> throws;
+}
+
+class Pair<A, B> {
+  new(first: A, second: B) throws;
+  static swap<A, B>(pair: Pair<A, B>): Pair<B, A> throws;
+  get first(): A;
+  get second(): B;
+}
+
+class Slot<T = Str> {
+  new(value: T) throws;
+  get value(): T;
+  set value(value: T);
+}
+
+class Channel<I = Str, O = I> {
+  new() throws;
+  new(capacity: f64) throws;
+  new(source: I, capacity: f64) throws;
+  send(item: I): O throws;
+}

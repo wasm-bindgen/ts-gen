@@ -145,13 +145,13 @@ fn sample_reads_as_written() {
     assert_eq!(
         method(target, "padded").meta.attrs.js,
         [JsEntry::Args(vec![
-            Telem::Param("a".into()),
-            Telem::Undefined,
-            Telem::Lit(Literal::Int(1)),
-            Telem::Lit(Literal::Bool(true)),
-            Telem::Lit(Literal::Bool(false)),
-            Telem::Lit(Literal::Int(-2)),
-            Telem::Lit(Literal::Str("x".into())),
+            Expr::name("a"),
+            Expr::Undefined,
+            Expr::Lit(Literal::Int(1)),
+            Expr::Lit(Literal::Bool(true)),
+            Expr::Lit(Literal::Bool(false)),
+            Expr::Lit(Literal::Int(-2)),
+            Expr::Lit(Literal::Str("x".into())),
         ])]
     );
 
@@ -255,6 +255,40 @@ fn rest_parameters_print() {
 fn array_expressions_print() {
     let src = "ir 1;\n\n@js(let c = C.new(), args = (o? { all = C.any([o.one, c.one]), none = [] }))\nf(o: O?);\n";
     assert_eq!(text::print(&parse(src)), src);
+}
+
+#[test]
+fn object_fills_print() {
+    let src = "ir 1;\n\ninterface Keep {\n  @js(object = { a = a, \"b-c\" = b, at = [a, 1] })\n  new(a: str, b: str?);\n  @js(object = { kind = \"a\" }, let c = C.new())\n  new a();\n  @js(object)\n  new b();\n}\n";
+    assert_eq!(text::print(&parse(src)), src);
+    // `object` alone is the empty fill, and a fill may end in a comma.
+    let fills = |entry: &str| {
+        parse(&format!(
+            "ir 1;\ninterface I {{ @js({entry}) new(a: u8); }}"
+        ))
+    };
+    assert_eq!(fills("object = {}"), fills("object"));
+    assert_eq!(fills("object = { a = a, }"), fills("object = { a = a }"));
+    assert_eq!(
+        fills("args = (a? { x = 1, })"),
+        fills("args = (a? { x = 1 })")
+    );
+    assert_ne!(fills("object = { a = a }"), fills("object"));
+}
+
+#[test]
+fn one_expression_prints() {
+    // An argument, a field's value and `object` take the same forms.
+    let src = "ir 1;\n\ninterface I {\n  @js(args = ({ a = a, b = undefined }, p? { c = { d = [q? {}, undefined] } }, C.new({}, undefined), ...r))\n  f(a: u8, p: I?, q: I?, r: arr<u8>);\n  @js(object = p? { a = [a] })\n  new(p: I?, a: u8);\n  @js(object = a)\n  new a(a: u8);\n}\n";
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let args = class(&ir, "I").members[0].meta.attrs.js.args().unwrap();
+    let fields = vec![
+        ("a".to_string(), Expr::name("a")),
+        ("b".to_string(), Expr::Undefined),
+    ];
+    assert_eq!(args[0], Expr::object(fields));
+    assert_eq!(args[3], Expr::Spread("r".into()));
 }
 
 #[test]
@@ -373,6 +407,14 @@ fn errors_are_positioned() {
         (
             "ir 1;\n@js(object)\n/// late\nf();",
             "3:1: a doc comment must come before the attributes",
+        ),
+        (
+            "ir 1;\ninterface I { @js(args = ([...a])) f(a: arr<u8>): unit; }",
+            "2:28: expected an expression, found `...`",
+        ),
+        (
+            "ir 1;\ninterface I { @js(object = { a }) new(a: u8); }",
+            "2:32: expected `=`, found `}`",
         ),
         ("ir 1;\nf(a: u8 b: u8);", "2:9: expected `)`, found `b`"),
         (
@@ -614,9 +656,9 @@ fn an_instance_goes_on_a_declaration() {
     assert_eq!(
         e.arms[0].meta.attrs.js.args().unwrap(),
         [
-            Telem::Param(PAYLOAD.into()),
-            Telem::Lit(Literal::Str("x".into())),
-            Telem::Undefined,
+            Expr::name(PAYLOAD),
+            Expr::Lit(Literal::Str("x".into())),
+            Expr::Undefined,
         ]
     );
     let printed = text::print(&ir);
@@ -671,4 +713,233 @@ fn a_view_of_buffer_elements_keeps_its_mut() {
     assert_eq!(text::print_type(&view(false)), "*buffer");
     type_reads_back(view(false));
     type_reads_back(view(true));
+}
+
+fn union(arms: impl IntoIterator<Item = Type>) -> Type {
+    Type::Union(arms.into_iter().collect())
+}
+
+#[test]
+fn a_union_binds_loosest() {
+    let (a, b, c) = (Type::named(["A"]), Type::named(["B"]), Type::named(["C"]));
+    let read = |s: &str| text::parse_type(s).unwrap_or_else(|e| panic!("{e}: {s}"));
+    assert_eq!(read("A | B | C"), union([a.clone(), b.clone(), c.clone()]));
+    // A postfix operator is its arm's, and the union's only in parentheses.
+    assert_eq!(
+        read("A | B?"),
+        union([a.clone(), Type::Nullable(Box::new(b.clone()), false)])
+    );
+    assert_eq!(
+        read("(A | B)?"),
+        Type::Nullable(Box::new(union([a.clone(), b.clone()])), false)
+    );
+    assert_eq!(
+        read("A | B[]"),
+        union([a.clone(), Type::Vec(Box::new(b.clone()))])
+    );
+    assert_eq!(
+        read("arr<A | B>"),
+        Type::Array(Box::new(union([a.clone(), b.clone()])))
+    );
+    assert_eq!(
+        read("(A | B) | C"),
+        union([union([a.clone(), b.clone()]), c.clone()])
+    );
+    assert_eq!(
+        read(r#""start" | "end" | 404"#),
+        union([
+            Type::Lit(Literal::Str("start".into())),
+            Type::Lit(Literal::Str("end".into())),
+            Type::Lit(Literal::Int(404)),
+        ])
+    );
+}
+
+#[test]
+fn a_function_result_takes_the_union_after_it() {
+    let (a, b) = (Type::named(["A"]), Type::named(["B"]));
+    let f = |result: Type, throws: Option<Path>| {
+        Type::Fn(Box::new(FnType {
+            params: vec![a.clone()],
+            rest: false,
+            result,
+            throws,
+        }))
+    };
+    let read = |s: &str| text::parse_type(s).unwrap_or_else(|e| panic!("{e}: {s}"));
+    let returns = f(union([Type::Str, b.clone()]), None);
+    assert_eq!(read("fn(A) -> str | B"), returns);
+    assert_eq!(text::print_type(&returns), "fn(A) -> str | B");
+    let arm = union([f(Type::Str, None), b.clone()]);
+    assert_eq!(read("(fn(A) -> str) | B"), arm);
+    assert_eq!(text::print_type(&arm), "(fn(A) -> str) | B");
+    // Only a result goes on with `|`: `throws`, or no result, ends the arm.
+    for (t, s) in [
+        (union([f(Type::Unit, None), b.clone()]), "fn(A) | B"),
+        (
+            union([f(Type::Str, Some(Path::new(["E"]))), b.clone()]),
+            "fn(A) -> str throws E | B",
+        ),
+        (
+            union([f(Type::Str, Some(Path::err())), b.clone()]),
+            "fn(A) -> str throws | B",
+        ),
+        (union([b.clone(), f(Type::Str, None)]), "B | fn(A) -> str"),
+        // The union is the result, and `throws` the function's.
+        (
+            f(union([Type::Str, b.clone()]), Some(Path::new(["E"]))),
+            "fn(A) -> str | B throws E",
+        ),
+        // A last arm that is a function would take it.
+        (
+            f(
+                union([b.clone(), f(Type::Str, None)]),
+                Some(Path::new(["E"])),
+            ),
+            "fn(A) -> (B | fn(A) -> str) throws E",
+        ),
+    ] {
+        assert_eq!(text::print_type(&t), s);
+        assert_eq!(read(s), t, "{s}");
+    }
+    // The canonical spelling's `|throws:` is never an arm.
+    assert_eq!(
+        read("fn(A)->str|B|throws:E"),
+        f(union([Type::Str, b.clone()]), Some(Path::new(["E"])))
+    );
+    assert_eq!(
+        read("fn(A)->str|throws:E|B"),
+        union([f(Type::Str, Some(Path::new(["E"]))), b.clone()])
+    );
+}
+
+#[test]
+fn unions_print_as_they_read() {
+    let (a, b) = (Type::named(["A"]), Type::named(["B"]));
+    let ab = union([a.clone(), b.clone()]);
+    for t in [
+        ab.clone(),
+        union([ab.clone(), Type::Str]),
+        union([Type::Str, ab.clone()]),
+        Type::Nullable(Box::new(ab.clone()), false),
+        Type::Nullable(Box::new(Type::Nullable(Box::new(ab.clone()), false)), true),
+        Type::Vec(Box::new(ab.clone())),
+        Type::Array(Box::new(ab.clone())),
+        Type::Tuple(vec![ab.clone()]),
+        Type::Index(Box::new(ab.clone()), Box::new(Type::named(["K"]))),
+        Type::View {
+            mutable: true,
+            elem: Box::new(ab.clone()),
+        },
+        Type::Future(Box::new(ab.clone()), Path::err()),
+        Type::Named(TypeRef {
+            path: Path::new(["Map"]),
+            args: vec![ab.clone(), ab.clone()],
+        }),
+        union([Type::Vec(Box::new(a.clone())), b.clone()]),
+    ] {
+        type_reads_back(t);
+    }
+    let src = r#"ir 1;
+
+type Body = str | Blob;
+
+type OneOf<T = str | Blob> = T | arr<f64>;
+
+enum E {
+  Arm(str | Blob);
+}
+
+class C<T: A | B = A> {
+  send(body: Body, how: "start" | "end", x: union str | Blob): f64 | "auto" throws;
+  get size(): (f64 | "auto")?;
+  until(other: union (Zoned | Day)?);
+}
+"#;
+    assert_eq!(text::print(&parse(src)), src);
+}
+
+#[test]
+fn a_union_parameter_isnt_the_flag() {
+    // `union` is a name where a `|` follows it.
+    let src = "ir 1;\n\nf(a: (union | A), b: union union | A, c: union (A | B)?);\n";
+    let ir = parse(src);
+    let Decl::Member(m) = &ir.items[0] else {
+        panic!()
+    };
+    let flags: Vec<bool> = m.params.iter().map(|p| p.union).collect();
+    assert_eq!(flags, [false, true, true]);
+    let named = union([Type::named(["union"]), Type::named(["A"])]);
+    assert_eq!(m.params[0].ty, named);
+    assert_eq!(m.params[1].ty, named);
+    assert_eq!(text::print(&ir), src);
+}
+
+/// An export list names a type as it names a value (§5), a quoted name
+/// and a second name for one declaration among them.
+#[test]
+fn an_export_list_names_types() {
+    let src = r#"ir 1;
+
+module "pc" {
+  interface _Foo {}
+
+  interface Secret {}
+
+  enum Mode {
+    @js("a") A;
+  }
+
+  type Either = _Foo | Secret;
+
+  namespace Types {
+    interface Inner {}
+  }
+
+  @js(name = "str")
+  interface str_ {}
+
+  make(s: Secret): _Foo;
+
+  export { _Foo as Foo, _Foo as Bar, _Foo as default, Mode, Either, Types, str_ as str, _Foo as "a-b", make };
+}
+"#;
+    let ir = parse(src);
+    assert_eq!(text::print(&ir), src);
+    let Decl::Module(m) = &ir.items[0] else {
+        panic!("no module")
+    };
+    let exported = |name: &str| {
+        let d = m.items.iter().find(|d| d.name() == Some(name)).unwrap();
+        m.exported_as(d).collect::<Vec<_>>()
+    };
+    assert_eq!(exported("_Foo"), ["Foo", "Bar", "default", "a-b"]);
+    assert_eq!(exported("Either"), ["Either"]);
+    assert_eq!(exported("str_"), ["str"]);
+    assert_eq!(exported("make"), ["make"]);
+    assert_eq!(exported("Secret"), [""; 0]);
+}
+
+/// An entry names the type of its IR name and the members of its JS name
+/// together, and a renamed type only by its IR name.
+#[test]
+fn an_export_entry_names_a_type_and_the_value_of_its_name() {
+    let src = r#"ir 1;
+module "m" {
+  interface Item {}
+  @js(name = "Item") get item(): Item;
+  @js(name = "make", args = ("a")) makeA();
+  @js(name = "make", args = ("b")) makeB();
+  interface H {}
+  @js(name = "H") interface H2 {}
+  export { Item, make, H2 as H };
+}
+"#;
+    let ir = parse(src);
+    let Decl::Module(m) = &ir.items[0] else {
+        panic!("no module")
+    };
+    let names: Vec<Vec<&str>> = m.items.iter().map(|d| m.exported_as(d).collect()).collect();
+    let expected: [&[&str]; 6] = [&["Item"], &["Item"], &["make"], &["make"], &[], &["H"]];
+    assert_eq!(names, expected);
 }

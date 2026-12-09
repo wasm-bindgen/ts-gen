@@ -1,0 +1,24 @@
+// ts-gen-wasm-bindgen --lib-name namespace-enums --export namespace-enums --export .Timing
+ir 1;
+
+namespace Timing {
+  type DurationUnit = "second" | "minute" | "hour";
+
+  enum Precision: i32 {
+    Coarse = 1;
+    Fine = 2;
+  }
+}
+
+module "namespace-enums" {
+  type DurationUnit = "second" | "minute";
+
+  type TimingDurationUnit = "day" | "week";
+
+  enum Precision: i32 {
+    Low = 1;
+    High = 2;
+  }
+
+  export { DurationUnit, TimingDurationUnit, Precision };
+}

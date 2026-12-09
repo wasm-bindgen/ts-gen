@@ -1,0 +1,22 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class A {}
+
+class C {
+  get m(): A?;
+  set m(value: A!);
+  g(): A? throws;
+  get o(): A?;
+  set o(value: A);
+  gn(): A? throws;
+  get i(): A?;
+  set i(value: A!);
+  h(): A? throws;
+}
+
+type Maybe<T> = T?;
+
+type Opt<T> = T?;
+
+type NU = A?;

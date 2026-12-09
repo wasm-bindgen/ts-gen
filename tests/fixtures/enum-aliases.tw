@@ -1,0 +1,60 @@
+// ts-gen-wasm-bindgen --lib-name enum-aliases --export enum-aliases
+// parse (x1) warning: Enum `Unresolved::B` has no constant value, skipping it
+ir 1;
+
+module "enum-aliases" {
+  enum Version: i32 {
+    V1 = 1;
+    V2 = 2;
+    Latest = .V2;
+    Current = .V2;
+    Qualified = .V1;
+    Next = .V2;
+  }
+
+  enum Flags: i32 {
+    None = 0;
+    Read = 1;
+    Write = 2;
+    ReadWrite = 3;
+    All = 7;
+    Mask = -1;
+    Negated = .Mask;
+  }
+
+  enum Kind {
+    @js("text") Text;
+    @js("bytes") Bytes;
+    Default = .Text;
+    Fallback = .Text;
+  }
+
+  enum Bits: i32 {
+    Low = 1;
+    High = 2;
+    Both = 3;
+  }
+
+  enum Other: i32 {
+    X = 7;
+  }
+
+  enum Unresolved: i32 {
+    A = 1;
+    C = 2;
+    D = 7;
+  }
+
+  interface Api {
+    @js(object = { version = version, flags = flags, kind = kind })
+    new(version: Version, flags: Flags, kind: Kind);
+    get version(): Version;
+    set version(value: Version);
+    get flags(): Flags;
+    set flags(value: Flags);
+    get kind(): Kind;
+    set kind(value: Kind);
+  }
+
+  export { Version, Flags, Kind, Bits, Other, Unresolved, Api };
+}

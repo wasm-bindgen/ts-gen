@@ -1,5 +1,5 @@
 //! The `ts-gen` binary: the IR, the lowered JSON and the bridge on files,
-//! and a language generator found, installed and run.
+//! and a language generator found, installed and run on the IR.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -93,11 +93,11 @@ fn ir_warnings() {
         .arg(d.join("api.d.ts"))
         .output()
         .unwrap();
-    assert!(stdout(&out).contains("pet(): CatOrDog throws;"));
+    assert!(stdout(&out).contains("pet(): Cat | Dog throws;"));
     let warned = String::from_utf8_lossy(&out.stderr);
     assert!(
         warned.contains(
-            "[ts-gen] ir: `pet()`: the result reads `CatOrDog`, whose arms `Cat` and `Dog` can't be told apart (an object): each reads as `Cat`"
+            "[ts-gen] ir: `pet()`: the result reads `Cat | Dog`, whose arms `Cat` and `Dog` can't be told apart (an object): each reads as `Cat`"
         ),
         "{warned}"
     );
@@ -268,6 +268,65 @@ fn rejects() {
     assert!(e.contains("set TS_GEN_WASM_BINDGEN to its binary"), "{e}");
 }
 
+/// A fixture's IR without the comments that head it.
+fn fixture_ir(name: &str) -> String {
+    let path = root().join(format!("tests/fixtures/{name}.tw"));
+    let text = std::fs::read_to_string(path).unwrap();
+    let body: Vec<&str> = text.lines().skip_while(|l| l.starts_with("//")).collect();
+    body.join("\n") + "\n"
+}
+
+/// A leftover `@tw-rejects` is warned of once, with its place.
+#[test]
+fn a_leftover_tw_rejects_is_warned_of() {
+    let d = scratch("tw-rejects");
+    let source = "declare class Loader {\n  /** @tw-rejects {TypeError} */\n  load(): Promise<string>;\n}\ndeclare class Failure extends Error {}\n";
+    std::fs::write(d.join("leftover.d.ts"), source).unwrap();
+    let out = bin()
+        .args(["--ir", "-i"])
+        .arg(d.join("leftover.d.ts"))
+        .output()
+        .unwrap();
+    stdout(&out);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let warning = "`@tw-rejects` is gone: `@throws` names what a `Promise` rejects with";
+    assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
+    assert!(stderr.contains("leftover.d.ts:2:7"), "{stderr}");
+}
+
+/// The fixtures are lowered from the repository's root; run from
+/// elsewhere, imports in `declare module` blocks still resolve from their
+/// own file, and the imports TypeScript rejects are reported.
+#[test]
+fn ambient_module_imports_resolve_independently_of_cwd() {
+    let name = "ambient-module-import-base-dir";
+    let dir = root().join("tests/fixtures").join(name);
+    let out = bin()
+        .current_dir(scratch(name))
+        .args(["--ir", "--lib-name", "ambient-module-import-base-dir-aug"])
+        .arg("--with")
+        .arg(root().join("abi/std.tw"))
+        .arg("--input")
+        .arg(dir.with_extension("d.ts"))
+        .arg(dir.join("script.d.ts"))
+        .arg(dir.join("aug.d.ts"))
+        .output()
+        .unwrap();
+    assert!(
+        stdout(&out) == fixture_ir(name),
+        "the IR differs from {name}.tw"
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    for expected in [
+        "script.d.ts:3:23: Import or export declaration in an ambient module declaration \
+         cannot reference module through relative module name.",
+        "aug.d.ts:4:23: Imports are not permitted in module augmentations.",
+    ] {
+        assert!(stderr.contains(expected), "{stderr}");
+    }
+    assert!(!stderr.contains("Could not resolve import"), "{stderr}");
+}
+
 #[cfg(unix)]
 mod generators {
     use super::*;
@@ -284,70 +343,266 @@ mod generators {
         text.lines().map(str::to_string).collect()
     }
 
-    /// The generator `TS_GEN_<LANG>` names gets the input, the output, the
-    /// `.d.ts` options and the arguments after `--`, and its exit code is
-    /// `ts-gen`'s.
+    /// The generator `TS_GEN_<LANG>` names gets the input's IR and the libs
+    /// it resolves against as files, `--lib-name`, the output and the
+    /// arguments after `--`, and its exit code is `ts-gen`'s.
     #[test]
     fn runs() {
         let d = scratch("runs");
         let log = d.join("args");
+        let dts = "export declare function now(): Date | null | undefined;\n";
+        std::fs::write(d.join("a.d.ts"), dts).unwrap();
         script(
             &d.join("generator"),
-            "printf '%s\\n' \"$@\" > \"$LOG\"\necho generated\nexit 7\n",
+            "printf '%s\\n' \"$@\" > \"$LOG\"\ncp \"$2\" \"$LOG.tw\"\ncp \"$4\" \"$LOG.std\"\necho generated\nexit 7\n",
         );
         let out = bin()
             .env("TS_GEN_FAKE_LANG", d.join("generator"))
             .env("LOG", &log)
-            .args(["--lang", "fake-lang", "-i", "a.d.ts", "types", "-o", "out"])
-            .args(["--lib-name", "lib", "--annotate", "tags.d.ts"])
-            .args(["--strict-nullable", "--provides", "Handler.fetch"])
-            .args(["--attr", "Response.status=abi(u16),f.cb=once"])
+            .args(["--lang", "fake-lang", "-i"])
+            .arg(d.join("a.d.ts"))
+            .args(["-o", "out", "--lib-name", "lib", "--strict-nullable"])
             .args(["--", "--fallible", "--export", "a b"])
             .output()
             .unwrap();
         assert_eq!(out.status.code(), Some(7));
         assert_eq!(String::from_utf8_lossy(&out.stdout), "generated\n");
+        let args = lines(&log);
+        assert_eq!([&args[0], &args[2]], ["--input", "--with"], "{args:?}");
         assert_eq!(
-            lines(&log),
+            args[4..],
             [
-                "--input",
-                "a.d.ts",
-                "types",
-                "--output",
-                "out",
                 "--lib-name",
                 "lib",
-                "--annotate",
-                "tags.d.ts",
-                "--provides",
-                "Handler.fetch",
-                "--attr",
-                "Response.status=abi(u16),f.cb=once",
-                "--strict-nullable",
+                "--output",
+                "out",
                 "--fallible",
                 "--export",
-                "a b",
+                "a b"
             ]
         );
+        // The IR is lowered here, under the options given, against std; the
+        // files are gone with the run.
+        let ir = std::fs::read_to_string(d.join("args.tw")).unwrap();
+        ts_gen_abi::text::parse(&ir).unwrap();
+        assert!(
+            ir.starts_with("ir 1;\nwith std;\n")
+                && ir.contains("module \"lib\" {\n  now(): Date?! throws;"),
+            "{ir}"
+        );
+        let std = std::fs::read_to_string(d.join("args.std")).unwrap();
+        assert!(std == ts_gen_abi::STD_IR);
+        assert!(!Path::new(&args[1]).exists() && !Path::new(&args[3]).exists());
 
-        // `wasm-bindgen` is the default language.
+        // An IR input is validated and passed as it is, with the libs given.
+        std::fs::write(d.join("api.tw"), "ir 1;\nwith std;\nnow(): Date;\n").unwrap();
         script(&d.join("default"), "printf '%s\\n' \"$@\" > \"$LOG\"\n");
-        let out = bin()
-            .env("TS_GEN_WASM_BINDGEN", d.join("default"))
-            .env("LOG", &log)
-            .args(["-i", "a.d.ts"])
-            .output()
-            .unwrap();
+        let run = |input: &str, with: &[&str]| {
+            let mut c = bin();
+            c.env("TS_GEN_WASM_BINDGEN", d.join("default"))
+                .env("LOG", &log)
+                .current_dir(&d)
+                .args(["-i", input])
+                .args(with);
+            c
+        };
+        let std = root().join("abi/std.tw");
+        let std = std.to_str().unwrap();
+        // `wasm-bindgen` is the default language.
+        let out = run("api.tw", &["--with", std]).output().unwrap();
         assert_eq!(out.status.code(), Some(0));
-        assert_eq!(lines(&log), ["--input", "a.d.ts"]);
+        assert_eq!(lines(&log), ["--input", "api.tw", "--with", std]);
 
-        let e = error(bin().env("TS_GEN_FAKE_LANG", d.join("missing")).args([
-            "--lang",
-            "fake-lang",
-            "-i",
-            "a.d.ts",
-        ]));
+        let e = error(
+            bin()
+                .env("TS_GEN_FAKE_LANG", d.join("missing"))
+                .args(["--lang", "fake-lang", "-i"])
+                .arg(d.join("a.d.ts")),
+        );
         assert!(e.contains("couldn't run") && e.contains("missing"), "{e}");
+    }
+
+    /// A fixture's IR (`tests/lower.rs`) is what `ts-gen` hands the
+    /// generator for its `.d.ts`, and the IR's first line the arguments
+    /// it runs it with: an `--export` of a file, of one of several inputs,
+    /// and of a module beside the `--lib-name`.
+    #[test]
+    fn a_fixture_is_what_the_generator_gets() {
+        let d = scratch("fixtures");
+        let log = d.join("args");
+        script(
+            &d.join("generator"),
+            "printf '%s\\n' \"$@\" > \"$LOG\"\ncp \"$2\" \"$LOG.tw\"\n",
+        );
+        // The options of a fixture's directive that are `ts-gen`'s.
+        let ours = ["--input", "--lib-name", "--annotate", "--attr"];
+        for name in ["basic", "declared-modules", "member-scopes"] {
+            let fixture = format!("tests/fixtures/{name}.d.ts");
+            let dts = std::fs::read_to_string(root().join(&fixture)).unwrap();
+            let directive = dts.lines().find_map(|l| l.strip_prefix("//! @ts-gen "));
+            let (mut producer, mut generator) = (Vec::new(), Vec::new());
+            let mut to = &mut generator;
+            for arg in directive.unwrap().split_whitespace() {
+                if arg.starts_with('-') {
+                    to = match ours.contains(&arg) {
+                        true => &mut producer,
+                        false => &mut generator,
+                    };
+                }
+                to.push(arg);
+            }
+            let out = bin()
+                .env("TS_GEN_WASM_BINDGEN", d.join("generator"))
+                .env("LOG", &log)
+                .current_dir(root())
+                .args(["-i", &fixture])
+                .args(producer)
+                .arg("--")
+                .args(generator)
+                .output()
+                .unwrap();
+            stdout(&out);
+            let ir = root().join(format!("tests/fixtures/{name}.tw"));
+            let ir = std::fs::read_to_string(ir).unwrap();
+            let args = lines(&log)[4..].join(" ");
+            let first = format!("// ts-gen-wasm-bindgen {args}");
+            assert_eq!(ir.lines().next(), Some(first.trim_end()), "{name}");
+            let handed = std::fs::read_to_string(d.join("args.tw")).unwrap();
+            assert!(handed == fixture_ir(name), "the IR differs from {name}.tw");
+        }
+    }
+
+    /// An IR that doesn't validate is an error here, with what the
+    /// validator says of it: no generator runs, and nothing is written.
+    #[test]
+    fn an_invalid_ir_is_an_error() {
+        let d = scratch("invalid");
+        std::fs::write(d.join("bad.tw"), "ir 1;\nf(): Missing;\n").unwrap();
+        script(&d.join("generator"), "touch ran out.rs\n");
+        let e = error(
+            bin()
+                .env("TS_GEN_FAKE", d.join("generator"))
+                .current_dir(&d)
+                .args(["--lang", "fake", "-i", "bad.tw", "-o", "out.rs"]),
+        );
+        assert!(
+            e.contains("[ts-gen] ir: 2:1: `Missing` isn't declared")
+                && e.contains("the IR doesn't validate"),
+            "{e}"
+        );
+        assert!(!d.join("ran").exists() && !d.join("out.rs").exists());
+    }
+
+    /// An `--export` of the generator's that names an input file is passed
+    /// as the globals the file declares that the IR holds, which has no
+    /// record of the files.
+    #[test]
+    fn exports() {
+        let d = scratch("exports");
+        let log = d.join("args");
+        let a = "interface Win { a(): void }\ninterface X {}\ninterface XConstructor { new (): X }\ndeclare var X: XConstructor;\n";
+        let b = "interface Win { b(): void }\ndeclare function f(): void;\ninterface XConstructor { make(): X }\n";
+        std::fs::write(d.join("a.d.ts"), a).unwrap();
+        std::fs::write(d.join("b.d.ts"), b).unwrap();
+        std::fs::write(d.join("none.d.ts"), "interface XConstructor { of(): X }\n").unwrap();
+        script(&d.join("generator"), "printf '%s\\n' \"$@\" > \"$LOG\"\n");
+        let run = |exports: &[&str]| {
+            let mut c = bin();
+            c.env("TS_GEN_FAKE", d.join("generator"))
+                .env("LOG", &log)
+                .current_dir(&d)
+                .args([
+                    "--lang",
+                    "fake",
+                    "-i",
+                    "a.d.ts",
+                    "b.d.ts",
+                    "none.d.ts",
+                    "--",
+                ])
+                .args(exports);
+            c
+        };
+        let all = ["--mono", "--export", "b.d.ts", "Other", "none.d.ts"];
+        stdout(
+            &run(&[&all[..], &["-E", "none.d.ts", "--fallible"]].concat())
+                .output()
+                .unwrap(),
+        );
+        assert_eq!(
+            lines(&log)[4..],
+            ["--mono", "--export", ".Win", ".f", "Other", "--fallible"]
+        );
+        // `--export=<value>` is the same value.
+        let joined = ["--export=b.d.ts", "--export=Other", "-E=none.d.ts"];
+        stdout(&run(&joined).output().unwrap());
+        assert_eq!(
+            lines(&log)[4..],
+            ["--export", ".Win", ".f", "--export", "Other"]
+        );
+        // `-E<value>` is the same value too.
+        stdout(&run(&["-Eb.d.ts", "-EOther"]).output().unwrap());
+        assert_eq!(lines(&log)[4..], ["-E", ".Win", ".f", "-E", "Other"]);
+        for none in [
+            &["--export", "none.d.ts"][..],
+            &["--export=none.d.ts"],
+            &["-Enone.d.ts"],
+        ] {
+            let e = error(&mut run(none));
+            assert!(
+                e.contains("--export: the files named declare no global"),
+                "{e}"
+            );
+        }
+        // An IR has no record of files.
+        std::fs::write(d.join("api.tw"), "ir 1;\nclass Foo {}\n").unwrap();
+        let mut ir = bin();
+        ir.env("TS_GEN_FAKE", d.join("generator"))
+            .env("LOG", &log)
+            .current_dir(&d)
+            .args(["--lang", "fake", "-i", "api.tw", "--"])
+            .args(["--export", "a.d.ts", "Foo"]);
+        let e = error(&mut ir);
+        assert!(
+            e.contains("--export: `a.d.ts` is a file, and the input is an IR"),
+            "{e}"
+        );
+    }
+
+    /// What the lowering warns of is printed here, once, as `--ir` prints
+    /// it: a generator reads the IR, which states none of it.
+    #[test]
+    fn lang_warnings() {
+        let d = scratch("lang-warnings");
+        script(&d.join("generator"), "exit 0\n");
+        let run = |args: &[&str]| {
+            let out = bin()
+                .env("TS_GEN_FAKE", d.join("generator"))
+                .current_dir(root())
+                .args(["--lang", "fake", "-i"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(stdout(&out).is_empty());
+            String::from_utf8_lossy(&out.stderr).into_owned()
+        };
+        // A member that holds no value isn't in the IR.
+        let stderr = run(&["tests/fixtures/unwritable-fields.d.ts"]);
+        for owner in ["Sealed", "Unsealed"] {
+            let warning =
+                format!("[ts-gen] ir: `{owner}.seal: never` holds no value, so it is not lowered");
+            assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
+        }
+        // Nor is where a name was read from.
+        let dir = "tests/fixtures/no-cross-file-names";
+        let inputs = ["a.d.ts", "b.d.ts", "dep.d.ts"].map(|f| format!("{dir}/{f}"));
+        let mut args = vec!["tests/fixtures/no-cross-file-names.d.ts"];
+        args.extend(inputs.iter().map(String::as_str));
+        args.extend(["--lib-name", "no-cross-file-names"]);
+        let stderr = run(&args);
+        let warning =
+            "[ts-gen] ir: `Secret` is declared nowhere in the input, so it is an empty class";
+        assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
     }
 
     /// A generator not yet in the cache is installed there, pinned to
@@ -356,14 +611,15 @@ mod generators {
     fn installs() {
         let d = scratch("installs");
         let log = d.join("cargo-args");
-        // Installs a generator that prints its arguments.
+        std::fs::write(d.join("a.d.ts"), DTS).unwrap();
+        // Installs a generator that prints its first argument.
         script(
             &d.join("cargo"),
             r#"echo "$*" >> "$LOG"
 echo building
 while [ "$1" != --root ]; do shift; done
 mkdir -p "$2/bin"
-printf '#!/bin/sh\necho "ran $*"\n' > "$2/bin/ts-gen-fake"
+printf '#!/bin/sh\necho "ran $1"\n' > "$2/bin/ts-gen-fake"
 chmod +x "$2/bin/ts-gen-fake"
 "#,
         );
@@ -373,6 +629,7 @@ chmod +x "$2/bin/ts-gen-fake"
                 .env("XDG_CACHE_HOME", d.join("cache"))
                 .env("HOME", d.join("home"))
                 .env("LOG", &log)
+                .current_dir(&d)
                 .args(["--lang", "fake", "-i", "a.d.ts"]);
             c
         };
@@ -382,7 +639,7 @@ chmod +x "$2/bin/ts-gen-fake"
         };
         let install_root = cache.join("ts-gen").join(env!("CARGO_PKG_VERSION"));
         // The install's own output stays off stdout.
-        assert_eq!(stdout(&run().output().unwrap()), "ran --input a.d.ts\n");
+        assert_eq!(stdout(&run().output().unwrap()), "ran --input\n");
         assert_eq!(
             lines(&log),
             [format!(
@@ -391,7 +648,7 @@ chmod +x "$2/bin/ts-gen-fake"
                 install_root.display()
             )]
         );
-        assert_eq!(stdout(&run().output().unwrap()), "ran --input a.d.ts\n");
+        assert_eq!(stdout(&run().output().unwrap()), "ran --input\n");
         assert_eq!(lines(&log).len(), 1);
 
         // `TS_GEN_<LANG>` wins over the cache.

@@ -4,12 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-use JsValue as Hidden;
-#[allow(dead_code)]
-use JsValue as Secret;
-#[allow(dead_code)]
-use JsValue as Shared;
 #[wasm_bindgen(module = "no-cross-file-names", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "useSecret")]
@@ -36,6 +30,24 @@ pub mod no_cross_file_names_dep {
     #[wasm_bindgen(module = "no-cross-file-names-dep", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "useHidden")]
-        pub fn use_hidden(h: &Hidden) -> Result<(), JsValue>;
+        pub fn use_hidden(h: &super::Hidden) -> Result<(), JsValue>;
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Secret;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Shared;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Hidden;
 }

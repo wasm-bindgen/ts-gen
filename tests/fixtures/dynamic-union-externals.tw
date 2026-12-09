@@ -1,0 +1,16 @@
+// ts-gen-wasm-bindgen --lib-name dynamic-union-externals --export dynamic-union-externals
+// `Widget` is declared nowhere in the input, so it is an empty class
+ir 1;
+
+module "dynamic-union-externals" {
+  interface Foo {
+    worker(): Worker | str throws;
+    widget(): Widget | f64 throws;
+  }
+
+  export { Foo };
+}
+
+class Worker {}
+
+class Widget {}

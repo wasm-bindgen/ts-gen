@@ -4,10 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-use JsValue as Pkg;
-#[allow(dead_code)]
-use JsValue as Rel;
 pub mod lib {
     #[allow(unused_imports)]
     use super::*;
@@ -19,7 +15,7 @@ pub mod lib {
     #[wasm_bindgen(module = "lib", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "fromRelative")]
-        pub fn from_relative(r: &Rel) -> Result<(), JsValue>;
+        pub fn from_relative(r: &super::Rel) -> Result<(), JsValue>;
     }
     #[wasm_bindgen(module = "lib", experimental_generic_mono)]
     extern "C" {
@@ -29,6 +25,18 @@ pub mod lib {
     #[wasm_bindgen(module = "lib", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "augmentedPkg")]
-        pub fn augmented_pkg(p: &Pkg) -> Result<(), JsValue>;
+        pub fn augmented_pkg(p: &super::Pkg) -> Result<(), JsValue>;
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Rel;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Pkg;
 }

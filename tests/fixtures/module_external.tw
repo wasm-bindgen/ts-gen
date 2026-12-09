@@ -1,0 +1,20 @@
+// ts-gen-wasm-bindgen --export x:uses --external x:foo=::other::foo
+// parse (x2) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+module "x:foo" {
+  class Bar {
+    new(name: str) throws;
+    name(): str throws;
+  }
+
+  export { Bar };
+}
+
+module "x:uses" {
+  interface UsesBar {
+    method(b: "x:foo".Bar) throws;
+  }
+
+  export { UsesBar };
+}

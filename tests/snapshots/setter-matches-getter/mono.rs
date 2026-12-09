@@ -16,9 +16,9 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "fractionalSecondDigits")]
     pub fn set_fractional_second_digits_with_f64(this: &DigitsOptions, val: f64);
     #[wasm_bindgen(method, getter, js_name = "roundingMode")]
-    pub fn rounding_mode(this: &DigitsOptions) -> Option<DigitsOptionsRoundingMode>;
+    pub fn rounding_mode(this: &DigitsOptions) -> Option<CeilOrFloor>;
     #[wasm_bindgen(method, setter, js_name = "roundingMode")]
-    pub fn set_rounding_mode(this: &DigitsOptions, val: DigitsOptionsRoundingMode);
+    pub fn set_rounding_mode(this: &DigitsOptions, val: CeilOrFloor);
 }
 impl DigitsOptions {
     pub fn new() -> DigitsOptions {
@@ -47,7 +47,7 @@ impl DigitsOptionsBuilder {
         self.inner.set_fractional_second_digits_with_f64(val);
         self
     }
-    pub fn rounding_mode(self, val: DigitsOptionsRoundingMode) -> Self {
+    pub fn rounding_mode(self, val: CeilOrFloor) -> Self {
         self.inner.set_rounding_mode(val);
         self
     }
@@ -73,67 +73,22 @@ extern "C" {
     pub fn set_digits_with_f64(this: &RequiredDigits, val: f64);
 }
 impl RequiredDigits {
+    pub fn new(digits: f64) -> RequiredDigits {
+        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_digits_with_f64(digits);
+        inner
+    }
     #[doc = " Construct with `digits: \"auto\"`."]
     pub fn new_auto() -> RequiredDigits {
-        Self::builder_auto().build()
-    }
-    #[doc = " Construct with `digits: 0`."]
-    pub fn new_0() -> RequiredDigits {
-        Self::builder_0().build()
-    }
-    #[doc = " Construct with `digits: 1`."]
-    pub fn new_1() -> RequiredDigits {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `digits: 2`."]
-    pub fn new_2() -> RequiredDigits {
-        Self::builder_2().build()
-    }
-    #[doc = " Start a builder with `digits: \"auto\"`."]
-    pub fn builder_auto() -> RequiredDigitsBuilder {
         let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits(AutoOrF64::Auto);
-        RequiredDigitsBuilder { inner }
-    }
-    #[doc = " Start a builder with `digits: 0`."]
-    pub fn builder_0() -> RequiredDigitsBuilder {
-        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits_with_f64(0.0);
-        RequiredDigitsBuilder { inner }
-    }
-    #[doc = " Start a builder with `digits: 1`."]
-    pub fn builder_1() -> RequiredDigitsBuilder {
-        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits_with_f64(1.0);
-        RequiredDigitsBuilder { inner }
-    }
-    #[doc = " Start a builder with `digits: 2`."]
-    pub fn builder_2() -> RequiredDigitsBuilder {
-        let inner: RequiredDigits = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_digits_with_f64(2.0);
-        RequiredDigitsBuilder { inner }
+        inner.__set_digits_str("auto");
+        inner
     }
 }
-pub struct RequiredDigitsBuilder {
-    inner: RequiredDigits,
-}
-impl RequiredDigitsBuilder {
-    pub fn digits(self, val: AutoOrF64) -> Self {
-        self.inner.set_digits(val);
-        self
-    }
-    pub fn digits_with_f64(self, val: f64) -> Self {
-        self.inner.set_digits_with_f64(val);
-        self
-    }
-    pub fn build(self) -> RequiredDigits {
-        self.inner
-    }
-}
-impl From<RequiredDigits> for RequiredDigitsBuilder {
-    fn from(inner: RequiredDigits) -> Self {
-        Self { inner }
-    }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "digits")]
+    fn __set_digits_str(this: &RequiredDigits, val: &str);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -141,82 +96,45 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Toggle;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Toggle) -> ToggleModeKind;
+    pub fn mode(this: &Toggle) -> BoolOrXOrY;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Toggle, val: ToggleModeKind);
+    pub fn set_mode(this: &Toggle, val: BoolOrXOrY);
     #[wasm_bindgen(method, setter, js_name = "mode")]
     pub fn set_mode_with_bool(this: &Toggle, val: bool);
 }
 impl Toggle {
+    pub fn new(mode: XOrY) -> Toggle {
+        let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_mode(mode);
+        inner
+    }
     #[doc = " Construct with `mode: true`."]
     pub fn new_true() -> Toggle {
-        Self::builder_true().build()
-    }
-    #[doc = " Construct with `mode: \"x\"`."]
-    pub fn new_x() -> Toggle {
-        Self::builder_x().build()
-    }
-    #[doc = " Construct with `mode: \"y\"`."]
-    pub fn new_y() -> Toggle {
-        Self::builder_y().build()
-    }
-    #[doc = " Start a builder with `mode: true`."]
-    pub fn builder_true() -> ToggleBuilder {
         let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode_with_bool(true);
-        ToggleBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: \"x\"`."]
-    pub fn builder_x() -> ToggleBuilder {
-        let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(ToggleModeKind::X);
-        ToggleBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: \"y\"`."]
-    pub fn builder_y() -> ToggleBuilder {
-        let inner: Toggle = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(ToggleModeKind::Y);
-        ToggleBuilder { inner }
+        inner
     }
 }
-pub struct ToggleBuilder {
-    inner: Toggle,
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &Toggle, val: XOrY);
 }
-impl ToggleBuilder {
-    pub fn mode(self, val: ToggleModeKind) -> Self {
-        self.inner.set_mode(val);
-        self
-    }
-    pub fn mode_with_bool(self, val: bool) -> Self {
-        self.inner.set_mode_with_bool(val);
-        self
-    }
-    pub fn build(self) -> Toggle {
-        self.inner
-    }
-}
-impl From<Toggle> for ToggleBuilder {
-    fn from(inner: Toggle) -> Self {
-        Self { inner }
-    }
-}
-#[allow(dead_code)]
-pub type ReasoningEffort = Nullable<String>;
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Reasoning;
     #[wasm_bindgen(method, getter)]
-    pub fn effort(this: &Reasoning) -> Option<EffortKind>;
+    pub fn effort(this: &Reasoning) -> Option<ReasoningEffort>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_effort(this: &Reasoning, val: EffortKind);
+    pub fn set_effort(this: &Reasoning, val: ReasoningEffort);
     #[wasm_bindgen(method, setter, js_name = "effort")]
     fn __set_effort_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
     #[wasm_bindgen(method, getter)]
-    pub fn verbosity(this: &Reasoning) -> Option<ReasoningVerbosity>;
+    pub fn verbosity(this: &Reasoning) -> Option<LowOrMediumOrHigh>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_verbosity(this: &Reasoning, val: ReasoningVerbosity);
+    pub fn set_verbosity(this: &Reasoning, val: LowOrMediumOrHigh);
     #[wasm_bindgen(method, setter, js_name = "verbosity")]
     fn __set_verbosity_with_null(this: &Reasoning, val: &::wasm_bindgen::JsValue);
 }
@@ -247,7 +165,7 @@ pub struct ReasoningBuilder {
     inner: Reasoning,
 }
 impl ReasoningBuilder {
-    pub fn effort(self, val: EffortKind) -> Self {
+    pub fn effort(self, val: ReasoningEffort) -> Self {
         self.inner.set_effort(val);
         self
     }
@@ -255,7 +173,7 @@ impl ReasoningBuilder {
         self.inner.set_effort_with_null();
         self
     }
-    pub fn verbosity(self, val: ReasoningVerbosity) -> Self {
+    pub fn verbosity(self, val: LowOrMediumOrHigh) -> Self {
         self.inner.set_verbosity(val);
         self
     }
@@ -273,6 +191,14 @@ impl From<Reasoning> for ReasoningBuilder {
     }
 }
 #[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReasoningEffort {
+    Minimal = "minimal",
+    Low = "low",
+    Medium = "medium",
+    High = "high",
+}
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum AutoOrF64 {
     Auto = "auto",
@@ -280,28 +206,26 @@ pub enum AutoOrF64 {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DigitsOptionsRoundingMode {
+pub enum CeilOrFloor {
     Ceil = "ceil",
     Floor = "floor",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ToggleModeKind {
+pub enum BoolOrXOrY {
     Bool(bool),
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EffortKind {
-    Minimal = "minimal",
-    Low = "low",
-    Medium = "medium",
-    High = "high",
+pub enum XOrY {
+    X = "x",
+    Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReasoningVerbosity {
+pub enum LowOrMediumOrHigh {
     Low = "low",
     Medium = "medium",
     High = "high",

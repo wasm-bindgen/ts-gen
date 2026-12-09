@@ -4,15 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[wasm_bindgen(module = "namespace-members")]
-extern "C" {
-    pub fn make() -> events::Emitter;
-}
-#[wasm_bindgen(module = "namespace-members")]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "make")]
-    pub fn try_make() -> Result<events::Emitter, JsValue>;
-}
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -36,8 +27,6 @@ extern "C" {
 pub mod events {
     #[allow(unused_imports)]
     use super::*;
-    #[allow(dead_code)]
-    pub type Name = JsString;
     #[wasm_bindgen]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -101,6 +90,8 @@ pub mod events {
             }
         }
     }
+    #[allow(dead_code)]
+    pub type Name = JsString;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -136,4 +127,13 @@ pub mod wasm {
         #[wasm_bindgen(catch, js_name = "current", js_namespace = "Wasm")]
         pub fn try_current() -> Result<Global_, JsValue>;
     }
+}
+#[wasm_bindgen(module = "namespace-members")]
+extern "C" {
+    pub fn make() -> events::Emitter;
+}
+#[wasm_bindgen(module = "namespace-members")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "make")]
+    pub fn try_make() -> Result<events::Emitter, JsValue>;
 }

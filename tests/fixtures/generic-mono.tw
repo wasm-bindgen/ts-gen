@@ -1,0 +1,76 @@
+// ts-gen-wasm-bindgen --lib-name generic-mono --export generic-mono
+ir 1;
+with std;
+
+module "generic-mono" {
+  class Holder<T> {
+    new(value: T) throws;
+    get(): T throws;
+    set(value: T) throws;
+  }
+
+  identity<T>(value: T): T throws;
+
+  class Store<T> {
+    load(): future<T>;
+    loadHolder(): future<Holder<T>>;
+    find(key: str): T? throws;
+  }
+
+  interface EvaluationDetails<T> {
+    @js(object = { flagKey = flagKey, value = value })
+    new(flagKey: str, value: T);
+    get flagKey(): str;
+    set flagKey(value: str);
+    get value(): T;
+    set value(value: T);
+    get variant(): str?;
+    set variant(value: str);
+  }
+
+  interface Pair<A, B> {
+    @js(object = { first = first, second = second })
+    new(first: A, second: B);
+    get first(): A;
+    set first(value: A);
+    get second(): B;
+    set second(value: B);
+  }
+
+  interface TypedArrayOptions {
+    @js(object = { value = value })
+    new(value: ArrayBufferView);
+    get value(): ArrayBufferView;
+    set value(value: ArrayBufferView);
+    get extra(): ArrayBufferView?;
+    set extra(value: ArrayBufferView);
+  }
+
+  class Flags {
+    getStringValue(defaultValue: str): future<str>;
+    getStringDetails(defaultValue: str): future<EvaluationDetails<Str>>;
+    getBooleanDetails(defaultValue: bool): future<EvaluationDetails<Bool>>;
+    getNumberDetails(defaultValue: f64): future<EvaluationDetails<F64>>;
+    getNullableString(defaultValue: str): future<str?>;
+    getStringPair(defaultValue: str): future<Pair<Str, Str>>;
+    getStringArray(): future<arr<str>>;
+    getStringMap(): future<Map<Str, Str>>;
+    getStringTuple(): future<(str, str)>;
+    getStringCallback(): future<fn(str) -> str>;
+    compareStrings(left: str, right: str): bool throws;
+  }
+
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  parseString(value: str): str throws TypeErr;
+  roundtripBoolean(value: bool): bool throws;
+  roundtripNumber(value: f64): f64 throws;
+
+  enum TypeErr {
+    @js(instance = TypeError) TypeError(Str);
+    @fallback Error(Str);
+  }
+
+  export { Holder, identity, Store, Flags, parseString, roundtripBoolean, roundtripNumber, EvaluationDetails, Pair, TypedArrayOptions };
+}

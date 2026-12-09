@@ -22,5 +22,8 @@ export const fillUnsharedView = (buf) => {
 };
 export const first = () => Number(kept[0]);
 export const entries = describe;
+export const bytes = describe;
+export const listCopy = describe;
+export const listView = describe;
 export const digest = describe;
 export const describeTarget = (target) => describe(target.buffer);

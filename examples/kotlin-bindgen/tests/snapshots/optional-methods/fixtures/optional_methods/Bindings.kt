@@ -153,8 +153,8 @@ var InlineHandlers.label: String
         fixtures.optional_methods.flat.InlineHandlers_set_label_str(this, value.toJsString())
     }
 
-fun Element2(): Element2 {
-    val r0 = fixtures.optional_methods.flat.Element2_new()
+fun Element2(tag: String): Element2 {
+    val r0 = fixtures.optional_methods.flat.Element2_new_str(tag.toJsString())
     return r0!!.unsafeCast<Element2>()
 }
 
@@ -181,8 +181,8 @@ fun StreamSink(): StreamSink {
     return r0!!.unsafeCast<StreamSink>()
 }
 
-fun InlineHandlers(): InlineHandlers {
-    val r0 = fixtures.optional_methods.flat.InlineHandlers_new()
+fun InlineHandlers(label: String): InlineHandlers {
+    val r0 = fixtures.optional_methods.flat.InlineHandlers_new_str(label.toJsString())
     return r0!!.unsafeCast<InlineHandlers>()
 }
 

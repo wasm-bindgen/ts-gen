@@ -4,13 +4,13 @@
 import { Option, Some, None, none, some } from 'zena:core';
 
 export enum FilterOp {
-  _eq = 1,
-  _ne = 2,
+  Eq = 1,
+  Ne = 2,
 }
 
 export enum CollectionOp {
-  _in = 1,
-  _nin = 2,
+  In = 1,
+  Nin = 2,
 }
 
 export sealed class Filter {
@@ -28,12 +28,6 @@ export sealed class Border {
   case BorderF64(value: f64)
   case BorderBorderColor(value: BorderColor)
   case BorderBorderTop(value: BorderTop)
-}
-
-export sealed class XCustomCostKind {
-  case XCustomCostKindHeaders2XCustomCostPerToken(value: Headers2XCustomCostPerToken)
-  case XCustomCostKindHeaders2XCustomCostTotal(value: Headers2XCustomCostTotal)
-  case XCustomCostKindStr(value: String)
 }
 
 export extension class Upload on externref {
@@ -74,7 +68,7 @@ export extension class Upload on externref {
       return __Upload_retry((this as externref));
     }
   }
-  new() : super(__Upload_new());
+  new(headers: Record<String>, parts: FixedArray<UploadParts>, hooks: Object, extra: Object) : super(__Upload_new(headers, parts, hooks, extra));
 }
 
 export extension class Slot<T> on externref {
@@ -86,7 +80,7 @@ export extension class Slot<T> on externref {
       __Slot_inner2<T>((this as externref), value);
     }
   }
-  new() : super(__Slot_new<T>());
+  new(inner: SlotInner<T>) : super(__Slot_new<T>(inner));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -146,11 +140,17 @@ export extension class Streaming on externref {
   new() : super(__Streaming_new());
 }
 
+export sealed class Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr {
+  case Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostPerToken(value: Headers2XCustomCostPerToken)
+  case Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostTotal(value: Headers2XCustomCostTotal)
+  case Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrStr(value: String)
+}
+
 export extension class Headers2 on externref {
-  x_custom_cost: XCustomCostKind {
+  x_custom_cost: Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr {
     get {
       let (r0, r1) = __Headers2_x_custom_cost((this as externref));
-      return (__XCustomCostKind_decode(r0, r1) as XCustomCostKind);
+      return (__Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr_decode(r0, r1) as Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr);
     }
   }
   setX_custom_cost(value: Headers2XCustomCostPerToken): void {
@@ -162,7 +162,9 @@ export extension class Headers2 on externref {
   setX_custom_cost(value: String): void {
     __Headers2_x_custom_cost4((this as externref), value);
   }
-  new() : super(__Headers2_new());
+  new(xCustomCost: Headers2XCustomCostPerToken) : super(__Headers2_new(xCustomCost));
+  new newWithHeaders2XCustomCostTotal(xCustomCost: Headers2XCustomCostTotal) : super(__Headers2_new2(xCustomCost));
+  new newWithStr(xCustomCost: String) : super(__Headers2_new3(xCustomCost));
 }
 
 export extension class Outline on externref {
@@ -175,7 +177,7 @@ export extension class Outline on externref {
       __Outline_id2((this as externref), value);
     }
   }
-  new() : super(__Outline_new());
+  new(id: String) : super(__Outline_new(id));
 }
 
 export extension class Circle extends Outline {
@@ -187,7 +189,7 @@ export extension class Circle extends Outline {
       __Circle_radius2((this as externref), value);
     }
   }
-  new() : super.__wrap(__Circle_new());
+  new(id: String, radius: f64) : super.__wrap(__Circle_new(id, radius));
 }
 
 export extension class Label on externref {
@@ -199,7 +201,7 @@ export extension class Label on externref {
       __Label_text2((this as externref), value);
     }
   }
-  new() : super(__Label_new());
+  new(text: String) : super(__Label_new(text));
 }
 
 export extension class Board on externref {
@@ -244,7 +246,7 @@ export extension class ListingItem on externref {
       __ListingItem_id2((this as externref), value);
     }
   }
-  new() : super(__ListingItem_new());
+  new(id: String) : super(__ListingItem_new(id));
 }
 
 export extension class ShapeObject on externref {
@@ -256,7 +258,7 @@ export extension class ShapeObject on externref {
       __ShapeObject_radius2((this as externref), value);
     }
   }
-  new() : super(__ShapeObject_new());
+  new(radius: f64) : super(__ShapeObject_new(radius));
 }
 
 export extension class BorderColor on externref {
@@ -268,7 +270,7 @@ export extension class BorderColor on externref {
       __BorderColor_color2((this as externref), value);
     }
   }
-  new() : super(__BorderColor_new());
+  new(color: String) : super(__BorderColor_new(color));
 }
 
 export extension class BorderTop on externref {
@@ -288,7 +290,7 @@ export extension class BorderTop on externref {
       __BorderTop_top2((this as externref), value);
     }
   }
-  new() : super(__BorderTop_new());
+  new(top: f64, left: f64) : super(__BorderTop_new(top, left));
 }
 
 export extension class FilterOpMap on externref {
@@ -351,7 +353,7 @@ export extension class UploadRetry on externref {
   setDelay(value: f64): void {
     __UploadRetry_delay2((this as externref), value);
   }
-  new() : super(__UploadRetry_new());
+  new(count: f64) : super(__UploadRetry_new(count));
 }
 
 export extension class UploadParts on externref {
@@ -371,7 +373,7 @@ export extension class UploadParts on externref {
       __UploadParts_size2((this as externref), value);
     }
   }
-  new() : super(__UploadParts_new());
+  new(name: String, size: f64) : super(__UploadParts_new(name, size));
 }
 
 export extension class SlotInner<T> on externref {
@@ -391,7 +393,7 @@ export extension class SlotInner<T> on externref {
       __SlotInner_value2<T>((this as externref), value);
     }
   }
-  new() : super(__SlotInner_new<T>());
+  new(value: T) : super(__SlotInner_new<T>(value));
 }
 
 export extension class SearchRanking on externref {
@@ -434,10 +436,10 @@ export extension class Headers2XCustomCostTotal on externref {
 }
 
 export extension class PartialHeaders2 on externref {
-  x_custom_cost: XCustomCostKind | null {
+  x_custom_cost: Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr | null {
     get {
       let (r0, r1) = __PartialHeaders2_x_custom_cost((this as externref));
-      return __XCustomCostKind_decode(r0, r1);
+      return __Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr_decode(r0, r1);
     }
   }
   setX_custom_cost(value: Headers2XCustomCostPerToken): void {
@@ -464,8 +466,8 @@ export extension class Record<V> on externref {
 export extension class Object on externref {
 }
 
-@external("tw:js/global", "Upload.new()", "tw")
-declare function __Upload_new(): externref;
+@external("tw:js/global", "Upload.new(Record<Str>,arr<UploadParts>,Object,Object)", "tw")
+declare function __Upload_new(p0: Record<String>, p1: FixedArray<UploadParts>, p2: Object, p3: Object): externref;
 
 @external("tw:js/global", "Upload#get:retry()", "tw")
 declare function __Upload_retry(p0: externref): UploadRetry | null;
@@ -494,8 +496,8 @@ declare function __Upload_extra(p0: externref): Object;
 @external("tw:js/global", "Upload#set:extra(Object)", "tw")
 declare function __Upload_extra2(p0: externref, p1: Object): void;
 
-@external("tw:js/global", "Slot.new<{T}>()", "tw")
-declare function __Slot_new<T>(): externref;
+@external("tw:js/global", "Slot.new<{T}>(SlotInner<T>)", "tw")
+declare function __Slot_new<T>(p0: SlotInner<T>): externref;
 
 @external("tw:js/global", "Slot#get:inner<{T}>()", "tw")
 declare function __Slot_inner<T>(p0: externref): SlotInner<T>;
@@ -503,10 +505,10 @@ declare function __Slot_inner<T>(p0: externref): SlotInner<T>;
 @external("tw:js/global", "Slot#set:inner<{T}>(SlotInner<T>)", "tw")
 declare function __Slot_inner2<T>(p0: externref, p1: SlotInner<T>): void;
 
-@external("tw:js/global", "Canvas#filter(Filter)", "tw, throws:err")
+@external("tw:js/global", "Canvas#filter(str|FilterOpMap|CollectionOpMap)", "tw, throws:err")
 declare function __Canvas_filter(p0: externref, p1: i32, p2: externref | null): void;
 
-@external("tw:js/global", "Canvas#draw(arr<ListingItem>,Shape,Border)", "tw, throws:err")
+@external("tw:js/global", "Canvas#draw(arr<ListingItem>,str|ShapeObject,f64|BorderColor|BorderTop)", "tw, throws:err")
 declare function __Canvas_draw(p0: externref, p1: FixedArray<ListingItem>, p2: i32, p3: externref | null, p4: i32, p5: f64, p6: externref | null): void;
 
 @external("tw:js/global", "Search.new()", "tw")
@@ -533,8 +535,14 @@ declare function __Streaming_ranking(p0: externref): SearchRanking | null;
 @external("tw:js/global", "Streaming#set:ranking(SearchRanking)", "tw")
 declare function __Streaming_ranking2(p0: externref, p1: SearchRanking): void;
 
-@external("tw:js/global", "Headers2.new()", "tw")
-declare function __Headers2_new(): externref;
+@external("tw:js/global", "Headers2.new(Headers2XCustomCostPerToken)", "tw")
+declare function __Headers2_new(p0: Headers2XCustomCostPerToken): externref;
+
+@external("tw:js/global", "Headers2.new(Headers2XCustomCostTotal)", "tw")
+declare function __Headers2_new2(p0: Headers2XCustomCostTotal): externref;
+
+@external("tw:js/global", "Headers2.new(str)", "tw")
+declare function __Headers2_new3(p0: String): externref;
 
 @external("tw:js/global", "Headers2#get:\"x-custom-cost\"()", "tw")
 declare function __Headers2_x_custom_cost(p0: externref): inline (i32, externref | null);
@@ -548,8 +556,8 @@ declare function __Headers2_x_custom_cost3(p0: externref, p1: Headers2XCustomCos
 @external("tw:js/global", "Headers2#set:\"x-custom-cost\"(str)", "tw")
 declare function __Headers2_x_custom_cost4(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Outline.new()", "tw")
-declare function __Outline_new(): externref;
+@external("tw:js/global", "Outline.new(str)", "tw")
+declare function __Outline_new(p0: String): externref;
 
 @external("tw:js/global", "Outline#get:id()", "tw")
 declare function __Outline_id(p0: externref): String;
@@ -557,8 +565,8 @@ declare function __Outline_id(p0: externref): String;
 @external("tw:js/global", "Outline#set:id(str)", "tw")
 declare function __Outline_id2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "Circle.new()", "tw")
-declare function __Circle_new(): externref;
+@external("tw:js/global", "Circle.new(str,f64)", "tw")
+declare function __Circle_new(p0: String, p1: f64): externref;
 
 @external("tw:js/global", "Circle#get:radius()", "tw")
 declare function __Circle_radius(p0: externref): f64;
@@ -566,8 +574,8 @@ declare function __Circle_radius(p0: externref): f64;
 @external("tw:js/global", "Circle#set:radius(f64)", "tw")
 declare function __Circle_radius2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Label.new()", "tw")
-declare function __Label_new(): externref;
+@external("tw:js/global", "Label.new(str)", "tw")
+declare function __Label_new(p0: String): externref;
 
 @external("tw:js/global", "Label#get:text()", "tw")
 declare function __Label_text(p0: externref): String;
@@ -599,8 +607,8 @@ declare function __Board_put(p0: externref, p1: Circle): FixedArray<Circle>;
 @external("tw:js/global", "Board#put(Circle,Label)", "tw, throws:err")
 declare function __Board_put2(p0: externref, p1: Circle, p2: Label): FixedArray<Circle>;
 
-@external("tw:js/global", "ListingItem.new()", "tw")
-declare function __ListingItem_new(): externref;
+@external("tw:js/global", "ListingItem.new(str)", "tw")
+declare function __ListingItem_new(p0: String): externref;
 
 @external("tw:js/global", "ListingItem#get:id()", "tw")
 declare function __ListingItem_id(p0: externref): String;
@@ -608,8 +616,8 @@ declare function __ListingItem_id(p0: externref): String;
 @external("tw:js/global", "ListingItem#set:id(str)", "tw")
 declare function __ListingItem_id2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "ShapeObject.new()", "tw")
-declare function __ShapeObject_new(): externref;
+@external("tw:js/global", "ShapeObject.new(f64)", "tw")
+declare function __ShapeObject_new(p0: f64): externref;
 
 @external("tw:js/global", "ShapeObject#get:radius()", "tw")
 declare function __ShapeObject_radius(p0: externref): f64;
@@ -617,8 +625,8 @@ declare function __ShapeObject_radius(p0: externref): f64;
 @external("tw:js/global", "ShapeObject#set:radius(f64)", "tw")
 declare function __ShapeObject_radius2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "BorderColor.new()", "tw")
-declare function __BorderColor_new(): externref;
+@external("tw:js/global", "BorderColor.new(str)", "tw")
+declare function __BorderColor_new(p0: String): externref;
 
 @external("tw:js/global", "BorderColor#get:color()", "tw")
 declare function __BorderColor_color(p0: externref): String;
@@ -626,8 +634,8 @@ declare function __BorderColor_color(p0: externref): String;
 @external("tw:js/global", "BorderColor#set:color(str)", "tw")
 declare function __BorderColor_color2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "BorderTop.new()", "tw")
-declare function __BorderTop_new(): externref;
+@external("tw:js/global", "BorderTop.new(f64,f64)", "tw")
+declare function __BorderTop_new(p0: f64, p1: f64): externref;
 
 @external("tw:js/global", "BorderTop#get:top()", "tw")
 declare function __BorderTop_top(p0: externref): f64;
@@ -671,8 +679,8 @@ declare function __CollectionOpMap__nin(p0: externref): array<var externref | nu
 @external("tw:js/global", "CollectionOpMap#set:$nin(arr<str>)", "tw")
 declare function __CollectionOpMap__nin2(p0: externref, p1: array<var externref | null>): void;
 
-@external("tw:js/global", "UploadRetry.new()", "tw")
-declare function __UploadRetry_new(): externref;
+@external("tw:js/global", "UploadRetry.new(f64)", "tw")
+declare function __UploadRetry_new(p0: f64): externref;
 
 @external("tw:js/global", "UploadRetry#get:count()", "tw")
 declare function __UploadRetry_count(p0: externref): f64;
@@ -686,8 +694,8 @@ declare function __UploadRetry_delay(p0: externref): inline (i32, f64);
 @external("tw:js/global", "UploadRetry#set:delay(f64)", "tw")
 declare function __UploadRetry_delay2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "UploadParts.new()", "tw")
-declare function __UploadParts_new(): externref;
+@external("tw:js/global", "UploadParts.new(str,f64)", "tw")
+declare function __UploadParts_new(p0: String, p1: f64): externref;
 
 @external("tw:js/global", "UploadParts#get:name()", "tw")
 declare function __UploadParts_name(p0: externref): String;
@@ -701,8 +709,8 @@ declare function __UploadParts_size(p0: externref): f64;
 @external("tw:js/global", "UploadParts#set:size(f64)", "tw")
 declare function __UploadParts_size2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "SlotInner.new<{T}>()", "tw")
-declare function __SlotInner_new<T>(): externref;
+@external("tw:js/global", "SlotInner.new<{T}>(T)", "tw")
+declare function __SlotInner_new<T>(p0: T): externref;
 
 @external("tw:js/global", "SlotInner#get:value<{T}>()", "tw")
 declare function __SlotInner_value<T>(p0: externref): T;
@@ -790,10 +798,10 @@ export function __Border_encode(v: Border | null): inline (i32, f64, externref |
   return (0, 0.0, null);
 }
 
-export function __XCustomCostKind_decode(arm: i32, s0: externref | null): XCustomCostKind | null {
-  if (arm == 1) { return new XCustomCostKindHeaders2XCustomCostPerToken((s0 as Headers2XCustomCostPerToken)); }
-  if (arm == 2) { return new XCustomCostKindHeaders2XCustomCostTotal((s0 as Headers2XCustomCostTotal)); }
-  if (arm == 3) { return new XCustomCostKindStr(String.fromHandle(s0 as externref)); }
+export function __Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr_decode(arm: i32, s0: externref | null): Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStr | null {
+  if (arm == 1) { return new Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostPerToken((s0 as Headers2XCustomCostPerToken)); }
+  if (arm == 2) { return new Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrHeaders2XCustomCostTotal((s0 as Headers2XCustomCostTotal)); }
+  if (arm == 3) { return new Headers2XCustomCostPerTokenOrHeaders2XCustomCostTotalOrStrStr(String.fromHandle(s0 as externref)); }
   return null;
 }
 

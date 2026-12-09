@@ -21,7 +21,6 @@ use crate::util::naming::to_snake_case;
 
 pub fn convert_class_decl(
     class: &ast::Class<'_>,
-    module_ctx: &ir::ModuleContext,
     parent_scope: ScopeId,
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Option<ir::ClassDecl> {
@@ -29,12 +28,6 @@ pub fn convert_class_decl(
     let js_name = name.clone();
 
     let mut type_params = convert_type_params(class.type_parameters.as_ref(), ctx.diag);
-
-    let implements: Vec<ir::TypeRef> = class
-        .implements
-        .iter()
-        .map(|i| convert_ts_type_name_to_ref(&i.expression))
-        .collect();
 
     let is_abstract = class.r#abstract;
 
@@ -76,10 +69,8 @@ pub fn convert_class_decl(
         js_name,
         type_params,
         extends,
-        implements,
         is_abstract,
         members,
-        type_module_context: module_ctx.clone(),
         body_scope,
     })
 }
@@ -208,8 +199,6 @@ pub fn convert_function_decl(
         return_type,
         overloads: vec![],
         throws: info.throws(),
-        rejects: info.rejects(),
-        async_modifier: func.r#async,
         body_scope,
     })
 }
@@ -263,6 +252,7 @@ pub fn convert_string_enum(name: &str, ts_type: &ast::TSType<'_>) -> Option<ir::
     Some(ir::StringEnumDecl {
         name: name.to_string(),
         variants,
+        source: ir::EnumSource::Alias,
     })
 }
 

@@ -1,0 +1,41 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class State {
+  /// `block_concurrency_while` + `block_concurrency_while_promise`.
+  blockConcurrencyWhile(callback: fn() -> future<unit>): future<unit>;
+  /// Overloads: each expansion gets its own `_promise`.
+  fetch(url: str): future<Response>;
+  fetch(url: str, init: RequestInit): future<Response>;
+  /// Awaited: `Option<String>` (`Nullable<String>` under `--strict-nullable`); the promise form's `string | null` is an inner position: `Promise<JsNullable<JsString>>`.
+  get(key: str): future<str!>;
+  /// A `null` argument arm gets its own `_promise` form too.
+  put(key: str, value: str!): future<unit>;
+  /// ## Errors
+  ///
+  /// * `TypeError` — on an invalid key
+  delete(key: str): future<bool, TypeErr>;
+  /// `@throws {never}` drops `catch` from the async form; the promise
+  /// form is plain under every policy.
+  ready(): future<bool, never>;
+  /// Sync methods are untouched.
+  id(): str throws;
+  /// A `Promise`-typed property is already sync; no companion.
+  get done(): future<unit>;
+}
+
+class Response {}
+
+interface RequestInit {
+  @js(object)
+  new();
+  get method(): str?;
+  set method(value: str);
+}
+
+sleep(ms: f64): future<unit>;
+
+enum TypeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @fallback Error(Str);
+}

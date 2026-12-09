@@ -1,0 +1,19 @@
+// ts-gen-wasm-bindgen --lib-name ambient-module-import-base-dir-aug --export lib
+// parse (x1) warning: Import or export declaration in an ambient module declaration cannot reference module through relative module name.
+// parse (x1) warning: Imports are not permitted in module augmentations. Consider moving them to the enclosing external module.
+// `Rel` is declared nowhere in the input, so it is an empty class
+// `Pkg` is declared nowhere in the input, so it is an empty class
+ir 1;
+
+module "lib" {
+  fromPackage(p: str) throws;
+  fromRelative(r: Rel) throws;
+  augmented(r: f64) throws;
+  augmentedPkg(p: Pkg) throws;
+
+  export { fromPackage, fromRelative, augmented, augmentedPkg };
+}
+
+class Rel {}
+
+class Pkg {}

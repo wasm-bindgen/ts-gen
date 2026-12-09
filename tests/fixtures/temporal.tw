@@ -1,0 +1,1465 @@
+// ts-gen-wasm-bindgen
+// `ToStringRoundingOptionsWithFractionalSeconds.FractionalSecondDigits`: the literal type `0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9` widens to `f64`
+// `PlainDate.SymbolToStringTag`: the literal type `"Temporal.PlainDate"` widens to `str`
+// `PlainTime.SymbolToStringTag`: the literal type `"Temporal.PlainTime"` widens to `str`
+// `PlainDateTime.SymbolToStringTag`: the literal type `"Temporal.PlainDateTime"` widens to `str`
+// `ZonedDateTime.SymbolToStringTag`: the literal type `"Temporal.ZonedDateTime"` widens to `str`
+// `Duration.SymbolToStringTag`: the literal type `"Temporal.Duration"` widens to `str`
+// `Instant.SymbolToStringTag`: the literal type `"Temporal.Instant"` widens to `str`
+// `PlainYearMonth.SymbolToStringTag`: the literal type `"Temporal.PlainYearMonth"` widens to `str`
+// `PlainMonthDay.SymbolToStringTag`: the literal type `"Temporal.PlainMonthDay"` widens to `str`
+// `type PartialTemporalLike`: `mapped type` has no IR type, so the alias is not lowered
+ir 1;
+with std;
+
+namespace Temporal {
+  interface DateLikeObject {
+    @js(object = { day = day })
+    new(day: f64);
+    get year(): f64?;
+    set year(value: f64);
+    get era(): str?;
+    set era(value: str);
+    get eraYear(): f64?;
+    set eraYear(value: f64);
+    get month(): f64?;
+    set month(value: f64);
+    get monthCode(): str?;
+    set monthCode(value: str);
+    get day(): f64;
+    set day(value: f64);
+    get calendar(): CalendarLike?;
+    set calendar(value: CalendarLike);
+  }
+
+  interface DateTimeLikeObject extends DateLikeObject, TimeLikeObject {
+    @js(object = { day = day })
+    new(day: f64);
+  }
+
+  interface DurationLikeObject {
+    @js(object)
+    new();
+    get years(): f64?;
+    set years(value: f64);
+    get months(): f64?;
+    set months(value: f64);
+    get weeks(): f64?;
+    set weeks(value: f64);
+    get days(): f64?;
+    set days(value: f64);
+    get hours(): f64?;
+    set hours(value: f64);
+    get minutes(): f64?;
+    set minutes(value: f64);
+    get seconds(): f64?;
+    set seconds(value: f64);
+    get milliseconds(): f64?;
+    set milliseconds(value: f64);
+    get microseconds(): f64?;
+    set microseconds(value: f64);
+    get nanoseconds(): f64?;
+    set nanoseconds(value: f64);
+  }
+
+  interface TimeLikeObject {
+    @js(object)
+    new();
+    get hour(): f64?;
+    set hour(value: f64);
+    get minute(): f64?;
+    set minute(value: f64);
+    get second(): f64?;
+    set second(value: f64);
+    get millisecond(): f64?;
+    set millisecond(value: f64);
+    get microsecond(): f64?;
+    set microsecond(value: f64);
+    get nanosecond(): f64?;
+    set nanosecond(value: f64);
+  }
+
+  interface YearMonthLikeObject {
+    @js(object)
+    new();
+    get year(): f64?;
+    set year(value: f64);
+    get era(): str?;
+    set era(value: str);
+    get eraYear(): f64?;
+    set eraYear(value: f64);
+    get month(): f64?;
+    set month(value: f64);
+    get monthCode(): str?;
+    set monthCode(value: str);
+    get calendar(): CalendarLike?;
+    set calendar(value: CalendarLike);
+  }
+
+  interface ZonedDateTimeLikeObject extends DateTimeLikeObject {
+    @js(object = { day = day, timeZone = timeZone })
+    new(day: f64, timeZone: TimeZoneLike);
+    get timeZone(): TimeZoneLike;
+    set timeZone(value: TimeZoneLike);
+    get offset(): str?;
+    set offset(value: str);
+  }
+
+  type DateUnit = "year" | "month" | "week" | "day";
+
+  type TimeUnit = "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond";
+
+  type PluralizeUnit = "year" | "month" | "week" | "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "years" | "months" | "weeks" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds";
+
+  interface DisambiguationOptions {
+    @js(object)
+    new();
+    get disambiguation(): ("compatible" | "earlier" | "later" | "reject")?;
+    set disambiguation(value: "compatible" | "earlier" | "later" | "reject");
+  }
+
+  interface OverflowOptions {
+    @js(object)
+    new();
+    get overflow(): ("constrain" | "reject")?;
+    set overflow(value: "constrain" | "reject");
+  }
+
+  @js(instance = [direction = "next"] | [direction = "previous"])
+  interface TransitionOptions {
+    @js(object = { direction = direction })
+    new(direction: "next" | "previous");
+    get direction(): "next" | "previous";
+    set direction(value: "next" | "previous");
+  }
+
+  interface RoundingOptions<Units in (DateUnit | TimeUnit, TimeUnit, TimeUnit | "day", DateUnit, "year" | "month")> {
+    type PluralizeUnits = match Units { DateUnit | TimeUnit => "year" | "month" | "week" | "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "years" | "months" | "weeks" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", TimeUnit => "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", TimeUnit | "day" => "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", DateUnit => "year" | "month" | "week" | "day" | "years" | "months" | "weeks" | "days", "year" | "month" => "year" | "month" | "years" | "months" };
+    @js(object)
+    new();
+    get smallestUnit(): PluralizeUnits?;
+    set smallestUnit(value: PluralizeUnits);
+    get roundingIncrement(): f64?;
+    set roundingIncrement(value: f64);
+    get roundingMode(): ("ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven")?;
+    set roundingMode(value: "ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven");
+  }
+
+  interface RoundToOptions<Units in (DateUnit | TimeUnit, TimeUnit, TimeUnit | "day")> extends RoundingOptions<Units> {
+    type PluralizeUnits = match Units { DateUnit | TimeUnit => "year" | "month" | "week" | "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "years" | "months" | "weeks" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", TimeUnit => "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", TimeUnit | "day" => "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds" };
+    @js(object = { smallestUnit = smallestUnit })
+    new(smallestUnit: PluralizeUnits);
+    get smallestUnit(): PluralizeUnits;
+    set smallestUnit(value: PluralizeUnits);
+  }
+
+  interface RoundingOptionsWithLargestUnit<Units in (DateUnit | TimeUnit, DateUnit, TimeUnit, "year" | "month")> extends RoundingOptions<Units> {
+    type LargestUnit = match Units { DateUnit | TimeUnit => "auto" | "year" | "month" | "week" | "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "years" | "months" | "weeks" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", DateUnit => "auto" | "year" | "month" | "week" | "day" | "years" | "months" | "weeks" | "days", TimeUnit => "auto" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", "year" | "month" => "auto" | "year" | "month" | "years" | "months" };
+    @js(object)
+    new();
+    get largestUnit(): LargestUnit?;
+    set largestUnit(value: LargestUnit);
+  }
+
+  interface ToStringRoundingOptions<Units in (DateUnit | TimeUnit, "minute" | "second" | "millisecond" | "microsecond" | "nanosecond", "second" | "millisecond" | "microsecond" | "nanosecond")> {
+    type PluralizeUnits = match Units { DateUnit | TimeUnit => "year" | "month" | "week" | "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "years" | "months" | "weeks" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" => "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds", "second" | "millisecond" | "microsecond" | "nanosecond" => "second" | "millisecond" | "microsecond" | "nanosecond" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds" };
+    @js(object)
+    new();
+    get smallestUnit(): PluralizeUnits?;
+    set smallestUnit(value: PluralizeUnits);
+    get roundingMode(): ("ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven")?;
+    set roundingMode(value: "ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven");
+  }
+
+  interface ToStringRoundingOptionsWithFractionalSeconds<Units in (DateUnit | TimeUnit, "minute" | "second" | "millisecond" | "microsecond" | "nanosecond", "second" | "millisecond" | "microsecond" | "nanosecond")> extends ToStringRoundingOptions<Units> {
+    @js(object)
+    new();
+    get fractionalSecondDigits(): ("auto" | f64)?;
+    set fractionalSecondDigits(value: f64);
+    @js(name = "fractionalSecondDigits", args = ("auto"))
+    set fractionalSecondDigitsAuto();
+  }
+
+  namespace Now {
+    timeZoneId(): str throws;
+    instant(): Instant throws;
+    plainDateTimeISO(): PlainDateTime throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown
+    plainDateTimeISO(timeZone: TimeZoneLike): PlainDateTime throws RangeErr;
+    zonedDateTimeISO(): ZonedDateTime throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown
+    zonedDateTimeISO(timeZone: TimeZoneLike): ZonedDateTime throws RangeErr;
+    plainDateISO(): PlainDate throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown
+    plainDateISO(timeZone: TimeZoneLike): PlainDate throws RangeErr;
+    plainTimeISO(): PlainTime throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown
+    plainTimeISO(timeZone: TimeZoneLike): PlainTime throws RangeErr;
+
+    enum RangeErr {
+      @js(instance = RangeError) RangeError(Str);
+      @fallback Error(Str);
+    }
+  }
+
+  interface PlainDateToStringOptions {
+    @js(object)
+    new();
+    get calendarName(): ("auto" | "always" | "never" | "critical")?;
+    set calendarName(value: "auto" | "always" | "never" | "critical");
+  }
+
+  interface PlainDateToZonedDateTimeOptions {
+    @js(object = { timeZone = timeZone })
+    new(timeZone: TimeZoneLike);
+    get plainTime(): PlainTimeLike?;
+    set plainTime(value: PlainTimeLike);
+    get timeZone(): TimeZoneLike;
+    set timeZone(value: TimeZoneLike);
+  }
+
+  class PlainDate {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, calendar: str) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainDateLike): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainDateLike, options: OverflowOptions): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    static compare(one: PlainDateLike, two: PlainDateLike): f64 throws RangeOrTypeErr;
+    get calendarId(): str;
+    get era(): str?;
+    get eraYear(): f64?;
+    get year(): f64;
+    get month(): f64;
+    get monthCode(): str;
+    get day(): f64;
+    get dayOfWeek(): f64;
+    get dayOfYear(): f64;
+    get weekOfYear(): f64?;
+    get yearOfWeek(): f64?;
+    get daysInWeek(): f64;
+    get daysInMonth(): f64;
+    get daysInYear(): f64;
+    get monthsInYear(): f64;
+    get inLeapYear(): bool;
+    toPlainYearMonth(): PlainYearMonth throws;
+    toPlainMonthDay(): PlainMonthDay throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike, options: OverflowOptions): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike, options: OverflowOptions): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(dateLike: PartialDateLikeObject): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(dateLike: PartialDateLikeObject, options: OverflowOptions): PlainDate throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendar is unknown
+    withCalendar(calendarLike: CalendarLike): PlainDate throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainDateLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainDateLike, options: RoundingOptionsWithLargestUnit<DateUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainDateLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainDateLike, options: RoundingOptionsWithLargestUnit<DateUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    equals(other: PlainDateLike): bool throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the result is out of range
+    toPlainDateTime(): PlainDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    toPlainDateTime(time: PlainTimeLike): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown, or the result is out of range
+    toZonedDateTime(timeZone: TimeZoneLike): ZonedDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown, a string does not parse, a field is out of range, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    toZonedDateTime(item: PlainDateToZonedDateTimeOptions): ZonedDateTime throws RangeOrTypeErr;
+    toString(): str throws;
+    toString(options: PlainDateToStringOptions): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface PlainTimeToStringOptions extends ToStringRoundingOptionsWithFractionalSeconds<"minute" | "second" | "millisecond" | "microsecond" | "nanosecond"> {
+    @js(object)
+    new();
+  }
+
+  class PlainTime {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new() throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(hour: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(hour: f64?, minute: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(hour: f64?, minute: f64?, second: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(hour: f64?, minute: f64?, second: f64?, millisecond: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(hour: f64?, minute: f64?, second: f64?, millisecond: f64?, microsecond: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(hour: f64?, minute: f64?, second: f64?, millisecond: f64?, microsecond: f64?, nanosecond: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainTimeLike): PlainTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainTimeLike, options: OverflowOptions): PlainTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static compare(one: PlainTimeLike, two: PlainTimeLike): f64 throws RangeOrTypeErr;
+    get hour(): f64;
+    get minute(): f64;
+    get second(): f64;
+    get millisecond(): f64;
+    get microsecond(): f64;
+    get nanosecond(): f64;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike): PlainTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike): PlainTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(timeLike: TimeLikeObject): PlainTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(timeLike: TimeLikeObject, options: OverflowOptions): PlainTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainTimeLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainTimeLike, options: RoundingOptionsWithLargestUnit<TimeUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainTimeLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainTimeLike, options: RoundingOptionsWithLargestUnit<TimeUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    equals(other: PlainTimeLike): bool throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds"): PlainTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: RoundToOptions<TimeUnit>): PlainTime throws RangeErr;
+    toString(): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    toString(options: PlainTimeToStringOptions): str throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    /// * `TypeError` — if the options conflict
+    toLocaleString(): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface PlainDateTimeToStringOptions extends PlainDateToStringOptions, PlainTimeToStringOptions {
+    @js(object)
+    new();
+  }
+
+  class PlainDateTime {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, hour: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, hour: f64?, minute: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, hour: f64?, minute: f64?, second: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, hour: f64?, minute: f64?, second: f64?, millisecond: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, hour: f64?, minute: f64?, second: f64?, millisecond: f64?, microsecond: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, hour: f64?, minute: f64?, second: f64?, millisecond: f64?, microsecond: f64?, nanosecond: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, isoDay: f64, hour: f64?, minute: f64?, second: f64?, millisecond: f64?, microsecond: f64?, nanosecond: f64?, calendar: str) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainDateTimeLike): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainDateTimeLike, options: OverflowOptions): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    static compare(one: PlainDateTimeLike, two: PlainDateTimeLike): f64 throws RangeOrTypeErr;
+    get calendarId(): str;
+    get era(): str?;
+    get eraYear(): f64?;
+    get year(): f64;
+    get month(): f64;
+    get monthCode(): str;
+    get day(): f64;
+    get hour(): f64;
+    get minute(): f64;
+    get second(): f64;
+    get millisecond(): f64;
+    get microsecond(): f64;
+    get nanosecond(): f64;
+    get dayOfWeek(): f64;
+    get dayOfYear(): f64;
+    get weekOfYear(): f64?;
+    get yearOfWeek(): f64?;
+    get daysInWeek(): f64;
+    get daysInMonth(): f64;
+    get daysInYear(): f64;
+    get monthsInYear(): f64;
+    get inLeapYear(): bool;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(dateTimeLike: PartialDateTimeLikeObject): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(dateTimeLike: PartialDateTimeLikeObject, options: OverflowOptions): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the result is out of range
+    withPlainTime(): PlainDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    withPlainTime(plainTime: PlainTimeLike): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendar is unknown
+    withCalendar(calendar: CalendarLike): PlainDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike, options: OverflowOptions): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike, options: OverflowOptions): PlainDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainDateTimeLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainDateTimeLike, options: RoundingOptionsWithLargestUnit<DateUnit | TimeUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainDateTimeLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainDateTimeLike, options: RoundingOptionsWithLargestUnit<DateUnit | TimeUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds"): PlainDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: RoundToOptions<TimeUnit | "day">): PlainDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    equals(other: PlainDateTimeLike): bool throws RangeOrTypeErr;
+    toString(): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid, or the rounded result is out of range
+    toString(options: PlainDateTimeToStringOptions): str throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range
+    toZonedDateTime(timeZone: TimeZoneLike): ZonedDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown, the wall-clock time is ambiguous or skipped under `disambiguation: 'reject'`, or the result is out of range
+    toZonedDateTime(timeZone: TimeZoneLike, options: DisambiguationOptions): ZonedDateTime throws RangeErr;
+    toPlainDate(): PlainDate throws;
+    toPlainTime(): PlainTime throws;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface ZonedDateTimeToStringOptions extends PlainDateTimeToStringOptions {
+    @js(object)
+    new();
+    get offset(): ("auto" | "never")?;
+    set offset(value: "auto" | "never");
+    get timeZoneName(): ("auto" | "never" | "critical")?;
+    set timeZoneName(value: "auto" | "never" | "critical");
+  }
+
+  interface ZonedDateTimeFromOptions extends OverflowOptions, DisambiguationOptions {
+    @js(object)
+    new();
+    get offset(): ("use" | "ignore" | "prefer" | "reject")?;
+    set offset(value: "use" | "ignore" | "prefer" | "reject");
+  }
+
+  class ZonedDateTime {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the instant is out of range, or the time zone or calendar is unknown
+    new(epochNanoseconds: bigint, timeZone: str) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the instant is out of range, or the time zone or calendar is unknown
+    new(epochNanoseconds: bigint, timeZone: str, calendar: str) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: ZonedDateTimeLike): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: ZonedDateTimeLike, options: ZonedDateTimeFromOptions): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    static compare(one: ZonedDateTimeLike, two: ZonedDateTimeLike): f64 throws RangeOrTypeErr;
+    get calendarId(): str;
+    get timeZoneId(): str;
+    get era(): str?;
+    get eraYear(): f64?;
+    get year(): f64;
+    get month(): f64;
+    get monthCode(): str;
+    get day(): f64;
+    get hour(): f64;
+    get minute(): f64;
+    get second(): f64;
+    get millisecond(): f64;
+    get microsecond(): f64;
+    get nanosecond(): f64;
+    get epochMilliseconds(): f64;
+    get epochNanoseconds(): bigint;
+    get dayOfWeek(): f64;
+    get dayOfYear(): f64;
+    get weekOfYear(): f64?;
+    get yearOfWeek(): f64?;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the day starts or ends outside the representable range
+    get hoursInDay(): f64 throws RangeErr;
+    get daysInWeek(): f64;
+    get daysInMonth(): f64;
+    get daysInYear(): f64;
+    get monthsInYear(): f64;
+    get inLeapYear(): bool;
+    get offsetNanoseconds(): f64;
+    get offset(): str;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(zonedDateTimeLike: PartialZonedDateTimeLikeObject): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(zonedDateTimeLike: PartialZonedDateTimeLikeObject, options: ZonedDateTimeFromOptions): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the result is out of range
+    withPlainTime(): ZonedDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    withPlainTime(plainTime: PlainTimeLike): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown
+    withTimeZone(timeZone: TimeZoneLike): ZonedDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendar is unknown
+    withCalendar(calendar: CalendarLike): ZonedDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike, options: OverflowOptions): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike, options: OverflowOptions): ZonedDateTime throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: ZonedDateTimeLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: ZonedDateTimeLike, options: RoundingOptionsWithLargestUnit<DateUnit | TimeUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: ZonedDateTimeLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, the time zones differ for a date `largestUnit`, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: ZonedDateTimeLike, options: RoundingOptionsWithLargestUnit<DateUnit | TimeUnit>): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds"): ZonedDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: RoundToOptions<TimeUnit | "day">): ZonedDateTime throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the offset does not match the time zone, or the time zone or calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    equals(other: ZonedDateTimeLike): bool throws RangeOrTypeErr;
+    toString(): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    toString(options: ZonedDateTimeToStringOptions): str throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict, or include `timeZone`
+    toLocaleString(): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict, or include `timeZone`
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict, or include `timeZone`
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the day starts outside the representable range
+    startOfDay(): ZonedDateTime throws RangeErr;
+    getTimeZoneTransition(direction: "next" | "previous"): ZonedDateTime! throws;
+    getTimeZoneTransition(direction: TransitionOptions): ZonedDateTime! throws;
+    toInstant(): Instant throws;
+    toPlainDate(): PlainDate throws;
+    toPlainTime(): PlainTime throws;
+    toPlainDateTime(): PlainDateTime throws;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface DurationRelativeToOptions {
+    @js(object)
+    new();
+    get relativeTo(): (ZonedDateTimeLike | PlainDateLike)?;
+    set relativeTo(value: ZonedDateTimeLike);
+    set relativeTo(value: PlainDateLike);
+  }
+
+  interface DurationRoundingOptions extends DurationRelativeToOptions, RoundingOptionsWithLargestUnit<DateUnit | TimeUnit> {
+    @js(object)
+    new();
+  }
+
+  interface DurationToStringOptions extends ToStringRoundingOptionsWithFractionalSeconds<"second" | "millisecond" | "microsecond" | "nanosecond"> {
+    @js(object)
+    new();
+  }
+
+  interface DurationTotalOptions extends DurationRelativeToOptions {
+    @js(object = { unit = unit })
+    new(unit: PluralizeUnit);
+    get unit(): PluralizeUnit;
+    set unit(value: PluralizeUnit);
+  }
+
+  class Duration {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new() throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64?, days: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64?, days: f64?, hours: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64?, days: f64?, hours: f64?, minutes: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64?, days: f64?, hours: f64?, minutes: f64?, seconds: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64?, days: f64?, hours: f64?, minutes: f64?, seconds: f64?, milliseconds: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64?, days: f64?, hours: f64?, minutes: f64?, seconds: f64?, milliseconds: f64?, microseconds: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(years: f64?, months: f64?, weeks: f64?, days: f64?, hours: f64?, minutes: f64?, seconds: f64?, milliseconds: f64?, microseconds: f64?, nanoseconds: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: DurationLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given
+    /// * `TypeError` — if an object is missing the fields it needs
+    static compare(one: DurationLike, two: DurationLike): f64 throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or either duration has calendar units and `relativeTo` is not given
+    /// * `TypeError` — if an object is missing the fields it needs
+    static compare(one: DurationLike, two: DurationLike, options: DurationRelativeToOptions): f64 throws RangeOrTypeErr;
+    get years(): f64;
+    get months(): f64;
+    get weeks(): f64;
+    get days(): f64;
+    get hours(): f64;
+    get minutes(): f64;
+    get seconds(): f64;
+    get milliseconds(): f64;
+    get microseconds(): f64;
+    get nanoseconds(): f64;
+    get sign(): f64;
+    get blank(): bool;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(durationLike: DurationLikeObject): Duration throws RangeOrTypeErr;
+    negated(): Duration throws;
+    abs(): Duration throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if either duration has calendar units, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(other: DurationLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if either duration has calendar units, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(other: DurationLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`
+    round(roundTo: "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds"): Duration throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid, or calendar units need `relativeTo`
+    /// * `TypeError` — if `relativeTo` is an object missing the fields it needs
+    round(roundTo: DurationRoundingOptions): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the duration has calendar units, which need `relativeTo`
+    total(totalOf: "day" | "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "days" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds"): f64 throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the duration has calendar units and `relativeTo` is not given
+    /// * `TypeError` — if `relativeTo` is an object missing the fields it needs
+    total(totalOf: DurationTotalOptions): f64 throws RangeOrTypeErr;
+    toString(): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid, or the rounded result is out of range
+    toString(options: DurationToStringOptions): str throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    toLocaleString(): str throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DurationFormatOptions): str throws RangeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface InstantToStringOptions extends PlainTimeToStringOptions {
+    @js(object)
+    new();
+    get timeZone(): TimeZoneLike?;
+    set timeZone(value: TimeZoneLike);
+  }
+
+  class Instant {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    new(epochNanoseconds: bigint) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the string does not parse, or the instant is out of range
+    static from(item: InstantLike): Instant throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the instant is outside the representable range
+    static fromEpochMilliseconds(epochMilliseconds: f64): Instant throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the instant is outside the representable range
+    static fromEpochNanoseconds(epochNanoseconds: bigint): Instant throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or an instant is out of range
+    static compare(one: InstantLike, two: InstantLike): f64 throws RangeErr;
+    get epochMilliseconds(): f64;
+    get epochNanoseconds(): bigint;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the duration has date units, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike): Instant throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the duration has date units, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike): Instant throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    until(other: InstantLike): Duration throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    until(other: InstantLike, options: RoundingOptionsWithLargestUnit<TimeUnit>): Duration throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    since(other: InstantLike): Duration throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid
+    since(other: InstantLike, options: RoundingOptionsWithLargestUnit<TimeUnit>): Duration throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: "hour" | "minute" | "second" | "millisecond" | "microsecond" | "nanosecond" | "hours" | "minutes" | "seconds" | "milliseconds" | "microseconds" | "nanoseconds"): Instant throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the rounding options are invalid
+    round(roundTo: RoundToOptions<TimeUnit>): Instant throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the string does not parse, or the instant is out of range
+    equals(other: InstantLike): bool throws RangeErr;
+    toString(): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the options are invalid, or the time zone is unknown
+    toString(options: InstantToStringOptions): str throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    /// * `TypeError` — if the options conflict
+    toLocaleString(): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale or options are invalid
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the time zone is unknown
+    toZonedDateTimeISO(timeZone: TimeZoneLike): ZonedDateTime throws RangeErr;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface PlainYearMonthToPlainDateOptions {
+    @js(object = { day = day })
+    new(day: f64);
+    get day(): f64;
+    set day(value: f64);
+  }
+
+  class PlainYearMonth {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, calendar: str) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoYear: f64, isoMonth: f64, calendar: str?, referenceISODay: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainYearMonthLike): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainYearMonthLike, options: OverflowOptions): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    static compare(one: PlainYearMonthLike, two: PlainYearMonthLike): f64 throws RangeOrTypeErr;
+    get calendarId(): str;
+    get era(): str?;
+    get eraYear(): f64?;
+    get year(): f64;
+    get month(): f64;
+    get monthCode(): str;
+    get daysInYear(): f64;
+    get daysInMonth(): f64;
+    get monthsInYear(): f64;
+    get inLeapYear(): bool;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(yearMonthLike: PartialYearMonthLikeObject): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(yearMonthLike: PartialYearMonthLikeObject, options: OverflowOptions): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    add(duration: DurationLike, options: OverflowOptions): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, the duration has units smaller than months, the result does not exist under `overflow: 'reject'`, or the result is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    subtract(duration: DurationLike, options: OverflowOptions): PlainYearMonth throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainYearMonthLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    until(other: PlainYearMonthLike, options: RoundingOptionsWithLargestUnit<"year" | "month">): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainYearMonthLike): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the calendars differ, or the options are invalid
+    /// * `TypeError` — if an object is missing the fields it needs
+    since(other: PlainYearMonthLike, options: RoundingOptionsWithLargestUnit<"year" | "month">): Duration throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    equals(other: PlainYearMonthLike): bool throws RangeOrTypeErr;
+    toString(): str throws;
+    toString(options: PlainDateToStringOptions): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the day is not finite, or the date is out of range
+    toPlainDate(item: PlainYearMonthToPlainDateOptions): PlainDate throws RangeErr;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface PlainMonthDayToPlainDateOptions {
+    @js(object)
+    new();
+    get era(): str?;
+    set era(value: str);
+    get eraYear(): f64?;
+    set eraYear(value: f64);
+    get year(): f64?;
+    set year(value: f64);
+  }
+
+  class PlainMonthDay {
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoMonth: f64, isoDay: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoMonth: f64, isoDay: f64, calendar: str) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the calendar is unknown
+    new(isoMonth: f64, isoDay: f64, calendar: str?, referenceISOYear: f64) throws RangeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainMonthDayLike): PlainMonthDay throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, or a field is out of range
+    /// * `TypeError` — if an object is missing the fields it needs
+    static from(item: PlainMonthDayLike, options: OverflowOptions): PlainMonthDay throws RangeOrTypeErr;
+    get calendarId(): str;
+    get monthCode(): str;
+    get day(): f64;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(monthDayLike: PartialDateLikeObject): PlainMonthDay throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range
+    /// * `TypeError` — if the object has no recognised fields
+    with(monthDayLike: PartialDateLikeObject, options: OverflowOptions): PlainMonthDay throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a string does not parse, a field is out of range, or the calendar is unknown
+    /// * `TypeError` — if an object is missing the fields it needs
+    equals(other: PlainMonthDayLike): bool throws RangeOrTypeErr;
+    toString(): str throws;
+    toString(options: PlainDateToStringOptions): str throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument): str throws RangeOrTypeErr;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if the locale is invalid, or the calendar differs from the formatter's
+    /// * `TypeError` — if the options conflict
+    toLocaleString(locales: union Intl.LocalesArgument?, options: Intl.DateTimeFormatOptions): str throws RangeOrTypeErr;
+    toJSON(): str throws;
+    valueOf(): never throws;
+    /// ## Errors
+    ///
+    /// * `RangeError` — if a field is out of range, or the date is out of range
+    /// * `TypeError` — if the object has no year for the calendar
+    toPlainDate(item: PlainMonthDayToPlainDateOptions): PlainDate throws RangeOrTypeErr;
+    @js(symbol = toStringTag)
+    get toStringTag(): str;
+  }
+
+  interface PartialDateLikeObject {
+    @js(object)
+    new();
+    get year(): f64?;
+    set year(value: f64);
+    get era(): str?;
+    set era(value: str);
+    get eraYear(): f64?;
+    set eraYear(value: f64);
+    get month(): f64?;
+    set month(value: f64);
+    get monthCode(): str?;
+    set monthCode(value: str);
+    get day(): f64?;
+    set day(value: f64);
+  }
+
+  interface PartialDateTimeLikeObject {
+    @js(object)
+    new();
+    get year(): f64?;
+    set year(value: f64);
+    get era(): str?;
+    set era(value: str);
+    get eraYear(): f64?;
+    set eraYear(value: f64);
+    get month(): f64?;
+    set month(value: f64);
+    get monthCode(): str?;
+    set monthCode(value: str);
+    get day(): f64?;
+    set day(value: f64);
+    get hour(): f64?;
+    set hour(value: f64);
+    get minute(): f64?;
+    set minute(value: f64);
+    get second(): f64?;
+    set second(value: f64);
+    get millisecond(): f64?;
+    set millisecond(value: f64);
+    get microsecond(): f64?;
+    set microsecond(value: f64);
+    get nanosecond(): f64?;
+    set nanosecond(value: f64);
+  }
+
+  interface PartialZonedDateTimeLikeObject {
+    @js(object)
+    new();
+    get offset(): str?;
+    set offset(value: str);
+    get year(): f64?;
+    set year(value: f64);
+    get era(): str?;
+    set era(value: str);
+    get eraYear(): f64?;
+    set eraYear(value: f64);
+    get month(): f64?;
+    set month(value: f64);
+    get monthCode(): str?;
+    set monthCode(value: str);
+    get day(): f64?;
+    set day(value: f64);
+    get hour(): f64?;
+    set hour(value: f64);
+    get minute(): f64?;
+    set minute(value: f64);
+    get second(): f64?;
+    set second(value: f64);
+    get millisecond(): f64?;
+    set millisecond(value: f64);
+    get microsecond(): f64?;
+    set microsecond(value: f64);
+    get nanosecond(): f64?;
+    set nanosecond(value: f64);
+  }
+
+  interface PartialYearMonthLikeObject {
+    @js(object)
+    new();
+    get year(): f64?;
+    set year(value: f64);
+    get era(): str?;
+    set era(value: str);
+    get eraYear(): f64?;
+    set eraYear(value: f64);
+    get month(): f64?;
+    set month(value: f64);
+    get monthCode(): str?;
+    set monthCode(value: str);
+  }
+
+  type CalendarLike = PlainDate | PlainDateTime | PlainMonthDay | PlainYearMonth | ZonedDateTime | str;
+
+  type TimeZoneLike = ZonedDateTime | str;
+
+  type PlainTimeLike = PlainTime | PlainDateTime | ZonedDateTime | TimeLikeObject | str;
+
+  enum RangeErr {
+    @js(instance = RangeError) RangeError(Str);
+    @fallback Error(Str);
+  }
+
+  enum RangeOrTypeErr {
+    @js(instance = RangeError) RangeError(Str);
+    @js(instance = TypeError) TypeError(Str);
+    @fallback Error(Str);
+  }
+
+  type PlainDateLike = PlainDate | ZonedDateTime | PlainDateTime | DateLikeObject | str;
+
+  type DurationLike = Duration | DurationLikeObject | str;
+
+  type PlainDateTimeLike = PlainDateTime | ZonedDateTime | PlainDate | DateTimeLikeObject | str;
+
+  type ZonedDateTimeLike = ZonedDateTime | ZonedDateTimeLikeObject | str;
+
+  type InstantLike = Instant | ZonedDateTime | str;
+
+  type PlainYearMonthLike = PlainYearMonth | YearMonthLikeObject | str;
+
+  type PlainMonthDayLike = PlainMonthDay | DateLikeObject | str;
+}
+
+namespace Intl {
+  type LocalesArgument = str | arr<str>;
+}

@@ -1,0 +1,83 @@
+ir 1;
+with std;
+
+/// lib.dom's events, less all but these.
+class Event {
+}
+
+class CookieChangeEvent extends Event {
+}
+
+interface AbortSignalEventMap {
+  get abort(): Event;
+}
+
+interface CookieStoreEventMap {
+  get change(): CookieChangeEvent;
+}
+
+interface EventListenerObject {
+  handleEvent(object: Event);
+}
+
+type EventListener = fn(Event);
+
+type EventListenerOrEventListenerObject = EventListener | EventListenerObject;
+
+class EventTarget {
+  addEventListener(type: str, callback: EventListenerOrEventListenerObject!);
+}
+
+/// lib.dom's `AbortSignal`: a listener keyed by its event map, over `Event`.
+class AbortSignal extends EventTarget {
+  addEventListener<K in keyof AbortSignalEventMap>(type: K, listener: fn(AbortSignalEventMap[K]) -> Any);
+  addEventListener(type: str, listener: EventListenerOrEventListenerObject);
+}
+
+/// lib.dom's `CookieStore`: its keyed listener is over an `Event` subclass,
+/// which a listener over `Event` is one of.
+class CookieStore extends EventTarget {
+  addEventListener<K in keyof CookieStoreEventMap>(type: K, listener: fn(CookieStoreEventMap[K]) -> Any);
+  addEventListener(type: str, listener: EventListenerOrEventListenerObject);
+}
+
+class DOMPointInit {
+}
+
+class DOMPointReadOnly {
+  static fromPoint(): DOMPointReadOnly;
+  static fromPoint(other: DOMPointInit): DOMPointReadOnly;
+}
+
+/// lib.dom's `DOMPoint`: each overload of the static it inherits, returning
+/// itself.
+class DOMPoint extends DOMPointReadOnly {
+  static fromPoint(): DOMPoint;
+  static fromPoint(other: DOMPointInit): DOMPoint;
+}
+
+class Element {
+}
+
+class HTMLCollectionBase {
+  @js(index)
+  at(i: u32): Element?;
+  @js(index)
+  setAt(i: u32, value: Element);
+}
+
+/// lib.dom's `HTMLCollectionOf<T>`: the index signature it inherits, over
+/// its type parameter.
+class HTMLCollectionOf<T: Element> extends HTMLCollectionBase {
+  @js(index)
+  at(i: u32): T?;
+  @js(index)
+  setAt(i: u32, value: T);
+}
+
+/// lib.dom's `CustomStateSet`: the `forEach` of the `Set<string>` it
+/// extends, its callback over itself.
+class CustomStateSet extends Set<Str> {
+  forEach(callbackfn: fn(str, str, CustomStateSet));
+  forEach(callbackfn: fn(str, str, CustomStateSet), thisArg: Any);
+}

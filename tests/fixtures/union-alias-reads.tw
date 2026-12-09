@@ -1,0 +1,99 @@
+// ts-gen-wasm-bindgen --lib-name union-alias-reads --export union-alias-reads
+// `RelativeOptions#get:fields()`: the result reads `Fields`, whose arms `ZonedFields` and `DayFields` can't be told apart (an object): each reads as `ZonedFields`
+ir 1;
+
+module "union-alias-reads" {
+  class Zoned {
+    new(zone: str) throws;
+    get zone(): str;
+  }
+
+  class Day {
+    new(day: f64) throws;
+    get day(): f64;
+    static from(item: DayLike): Day throws;
+    static from(item: DayLike, options: FromOptions): Day throws;
+    static compare(one: DayLike, two: DayLike): f64 throws;
+    equals(other: DayLike): bool throws;
+    until(other: DayLike): f64 throws;
+    until(other: DayLike, options: FromOptions): f64 throws;
+    shift(offset: Offset): Day throws;
+    step(direction: "next" | "previous", other: DayLike): str throws;
+    pick(): str throws;
+    pick(other: DayLike): str throws;
+    between(start: DayLike?, end: DayLike): str throws;
+    later(other: DayLike): future<str>;
+  }
+
+  interface ZonedFields {
+    @js(object = { zone = zone })
+    new(zone: str);
+    get zone(): str;
+    set zone(value: str);
+  }
+
+  interface DayFields {
+    @js(object = { day = day })
+    new(day: f64);
+    get day(): f64;
+    set day(value: f64);
+  }
+
+  interface FromOptions {
+    @js(object)
+    new();
+    get overflow(): ("constrain" | "reject")?;
+    set overflow(value: "constrain" | "reject");
+  }
+
+  interface RelativeOptions {
+    @js(object = { zone = zone, fields = fields })
+    new(zone: Zone, fields: Fields);
+    /// Two aliases sharing `Zoned` and `string`, with a dictionary each.
+    get relativeTo(): (ZonedLike | DayLike)?;
+    set relativeTo(value: ZonedLike);
+    set relativeTo(value: DayLike);
+    /// A union alias read whole.
+    get zone(): Zone;
+    set zone(value: Zone);
+    /// Its dictionary arm is the read's fallback.
+    get zoned(): ZonedLike?;
+    set zoned(value: ZonedLike);
+    /// Only dictionaries.
+    get fields(): Fields;
+    set fields(value: Fields);
+  }
+
+  interface Span {
+    @js(object = { start = start })
+    new(start: DayLike);
+    get start(): DayLike;
+    set start(value: DayLike);
+    get relativeTo(): DayLike?;
+    set relativeTo(value: DayLike);
+  }
+
+  /// Options whose `relativeTo` holds the kind of value named.
+  options(kind: str): RelativeOptions throws;
+  /// The kind of value named, as a function return.
+  relativeTo(kind: str): ZonedLike | DayLike throws;
+  /// The arm the item reached JS as, and its day.
+  describe(item: DayLike): str throws;
+  describeSpan(span: Span): str throws;
+  describeFields(fields: Fields): str throws;
+  either(item: union Day | str): str throws;
+
+  type DayLike = Day | Zoned | DayFields | str;
+
+  type Offset = f64 | str | bool;
+
+  type ZonedLike = Zoned | ZonedFields | str;
+
+  type Zone = Zoned | str;
+
+  type Fields = ZonedFields | DayFields;
+
+  type MaybeDay = DayLike?;
+
+  export { Zoned, Day, options, relativeTo, describe, describeSpan, describeFields, either, ZonedFields, DayFields, FromOptions, ZonedLike, DayLike, Zone, Fields, Offset, MaybeDay, RelativeOptions, Span };
+}

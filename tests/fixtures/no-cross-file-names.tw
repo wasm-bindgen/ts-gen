@@ -1,0 +1,51 @@
+// ts-gen-wasm-bindgen --lib-name no-cross-file-names --export no-cross-file-names --export no-cross-file-names-dep
+// `Secret` is declared nowhere in the input, so it is an empty class
+// `Shared` is declared nowhere in the input, so it is an empty class
+// `Hidden` is declared nowhere in the input, so it is an empty class
+ir 1;
+
+module "no-cross-file-names" {
+  useSecret(s: .Secret) throws;
+  useShared(s: .Shared) throws;
+
+  interface Secret {
+    @js(object = { a = a })
+    new(a: f64);
+    get a(): f64;
+    set a(value: f64);
+  }
+
+  interface Shared {
+    fromA() throws;
+  }
+
+  a() throws;
+
+  @js(name = "Shared")
+  interface Shared2 {
+    fromB() throws;
+  }
+
+  b() throws;
+
+  export { useSecret, useShared, a, b };
+}
+
+module "no-cross-file-names-dep" {
+  interface Hidden {
+    @js(object = { h = h })
+    new(h: f64);
+    get h(): f64;
+    set h(value: f64);
+  }
+
+  useHidden(h: .Hidden) throws;
+
+  export { useHidden };
+}
+
+class Secret {}
+
+class Shared {}
+
+class Hidden {}

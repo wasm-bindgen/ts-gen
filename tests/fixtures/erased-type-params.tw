@@ -1,0 +1,82 @@
+// ts-gen-wasm-bindgen
+// `Target.Handler`: `EventMap[Type]` has no IR type and reads as `Any`
+// `Nested.Keys`: the literal type `"x"` widens to `str`
+ir 1;
+with std;
+
+interface ListKey<Metadata = Any> {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+  get metadata(): Metadata?;
+  set metadata(value: Metadata);
+}
+
+interface ListResult<Metadata = Any> {
+  @js(object = { keys = keys, cursor = cursor })
+  new(keys: arr<ListKey<Metadata>>, cursor: str);
+  get keys(): arr<ListKey<Metadata>>;
+  set keys(value: arr<ListKey<Metadata>>);
+  get cursor(): str;
+  set cursor(value: str);
+}
+
+interface Store {
+  get(key: str): future<str!>;
+  list<Metadata = Any>(): future<ListResult<Metadata>>;
+  tag(level: str, count: f64) throws;
+  bump(by: f64): f64 throws;
+}
+
+class Target<EventMap = Object> {
+  addEventListener(type: str, handler: fn(Any)) throws;
+}
+
+interface Env {
+  @js(object = { KV = KV, TYPED = TYPED })
+  new(KV: Store, TYPED: Store);
+  get KV(): Store;
+  set KV(value: Store);
+  get TYPED(): Store;
+  set TYPED(value: Store);
+}
+
+interface Point {
+  @js(object = { x = x, y = y })
+  new(x: f64, y: f64);
+  get x(): f64;
+  set x(value: f64);
+  get y(): f64;
+  set y(value: f64);
+}
+
+interface Slot<V> {
+  @js(object = { value = value })
+  new(value: V);
+  get value(): V;
+  set value(value: V);
+}
+
+interface Nested {
+  @js(object = { indexed = indexed, keys = "x", mapped = mapped, literal = literal })
+  new(indexed: f64, mapped: NestedMapped, literal: arr<str>);
+  get indexed(): f64;
+  set indexed(value: f64);
+  get keys(): str;
+  @js(name = "keys", args = ("x"))
+  set keysX();
+  get mapped(): NestedMapped;
+  set mapped(value: NestedMapped);
+  get literal(): arr<str>;
+  set literal(value: arr<str>);
+}
+
+interface NestedMapped {
+  @js(object = { x = x, y = y })
+  new(x: bool, y: bool);
+  get x(): bool;
+  set x(value: bool);
+  get y(): bool;
+  set y(value: bool);
+}

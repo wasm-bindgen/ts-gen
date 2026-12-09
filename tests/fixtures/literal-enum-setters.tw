@@ -1,0 +1,146 @@
+// ts-gen-wasm-bindgen
+// `Boxed.Code`: the literal type `1` widens to `f64`
+// `Boxed.Maybe`: the literal type `1` widens to `f64`
+// `Boxed.Last`: the literal type `1` widens to `f64`
+// `Boxed.More`: the literal type `1` widens to `f64`
+// `Held.Code`: the literal type `1` widens to `f64`
+// `Held.Last`: the literal type `2` widens to `f64`
+// `Nested.Code`: the literal type `1` widens to `f64`
+ir 1;
+
+type Code = "a" | "b";
+
+class Coded {
+  get code(): Code;
+  set code(value: Code | "z");
+}
+
+interface Repeated {
+  @js(object = { code = code })
+  new(code: Code);
+  @js(object = { code = "a" })
+  new();
+  get code(): Code;
+  set code(value: Code);
+  @js(name = "code", args = ("a"))
+  set codeA();
+}
+
+type Pitch = "low" | "mid";
+
+type Tone = "low" | "mid";
+
+interface Twinned {
+  @js(object = { tone = tone })
+  new(tone: Tone);
+  @js(object = { tone = "low" })
+  new();
+  get tone(): Tone;
+  set tone(value: Tone);
+  @js(name = "tone", args = ("low"))
+  set toneLow();
+}
+
+interface Aliased {
+  @js(object = { code = code })
+  new(code: Code);
+  @js(object = { code = "a" })
+  new();
+  get code(): Code;
+  set code(value: Code);
+  @js(name = "code", args = ("a"))
+  set codeA();
+}
+
+namespace Inner {
+  type Code = "x" | "y";
+
+  interface Aliased {
+    @js(object = { code = code })
+    new(code: Code);
+    @js(object = { code = "x" })
+    new();
+    get code(): Code;
+    set code(value: Code);
+    @js(name = "code", args = ("x"))
+    set codeX();
+  }
+
+  class Kept {
+    get code(): Code;
+    set code(value: Code);
+    @js(name = "code", args = ("x"))
+    set codeX();
+    static get last(): Code;
+    static set last(value: Code);
+    @js(name = "last", args = ("y"))
+    static set lastY();
+  }
+
+  interface Boxed {
+    @js(object = { code = code, maybe = maybe })
+    new(code: Code, maybe: Code!);
+    @js(object = { code = code, maybe = 1 })
+    new(code: Code);
+    @js(object = { code = 1, maybe = maybe })
+    new(maybe: Code!);
+    @js(object = { code = 1, maybe = 1 })
+    new();
+    get code(): Code | f64;
+    set code(value: Code);
+    @js(name = "code", args = (1))
+    set code1();
+    get maybe(): (Code | f64)!;
+    set maybe(value: Code!);
+    @js(name = "maybe", args = (1))
+    set maybe1();
+    get last(): (Code | f64)?;
+    set last(value: Code);
+    @js(name = "last", args = (1))
+    set last1();
+    get more(): (Code | "z" | f64)?;
+    set more(value: Code);
+    @js(name = "more", args = ("z"))
+    set moreZ();
+    @js(name = "more", args = (1))
+    set more1();
+  }
+
+  class Held {
+    get code(): Code | f64;
+    set code(value: Code);
+    @js(name = "code", args = (1))
+    set code1();
+    static get last(): (Code | f64)!;
+    static set last(value: Code!);
+    @js(name = "last", args = (2))
+    static set last2();
+  }
+
+  namespace Deep {
+    type Code = "r" | "s";
+  }
+
+  interface Nested {
+    @js(object = { code = code })
+    new(code: Deep.Code);
+    @js(object = { code = 1 })
+    new();
+    get code(): Deep.Code | f64;
+    set code(value: Deep.Code);
+    @js(name = "code", args = (1))
+    set code1();
+  }
+
+  type Alias = Code;
+
+  type Box<T> = T;
+
+  type Maybe<T> = T!;
+}
+
+namespace Deep {
+  type Code = "p" | "q";
+}
+
+type Alias = Code;

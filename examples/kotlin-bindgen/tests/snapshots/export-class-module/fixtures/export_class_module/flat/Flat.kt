@@ -3,9 +3,9 @@
 
 package fixtures.export_class_module.flat
 
-/** tw:js/global DurableObjectState.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun DurableObjectState_new(): JsAny?
+/** tw:js/global DurableObjectState.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun DurableObjectState_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global DurableObjectState#get:id() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

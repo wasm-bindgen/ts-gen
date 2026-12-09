@@ -6,7 +6,7 @@ use js_sys::*;
 use wasm_bindgen::prelude::*;
 #[wasm_bindgen(module = "alias-reexport-cycle", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Position;
     #[wasm_bindgen(method, getter, js_name = "lineNumber")]
@@ -14,16 +14,14 @@ extern "C" {
     #[wasm_bindgen(method, setter, js_name = "lineNumber")]
     pub fn set_line_number(this: &Position, val: f64);
 }
-#[allow(dead_code)]
-pub type editor_main_Position = Position;
 pub mod m {
     #[allow(unused_imports)]
     use super::*;
-    #[allow(dead_code)]
-    pub type Position = super::Position;
     #[wasm_bindgen(module = "alias-reexport-cycle", experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "m")]
         pub fn at(p: &super::Position) -> Result<super::Position, JsValue>;
     }
+    #[allow(dead_code)]
+    pub type Position = super::Position;
 }

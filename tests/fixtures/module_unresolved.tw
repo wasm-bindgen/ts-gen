@@ -1,0 +1,19 @@
+// ts-gen-wasm-bindgen
+// parse (x1) warning: Found export declaration without --lib-name; treating as global
+// `Bar` is declared nowhere in the input, so it is an empty class
+ir 1;
+
+interface UsesBar {
+  method(b: Bar) throws;
+}
+
+module "x:foo" {
+  class Bar {
+    new(name: str) throws;
+    name(): str throws;
+  }
+
+  export { Bar };
+}
+
+class Bar {}

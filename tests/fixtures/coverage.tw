@@ -1,0 +1,260 @@
+// ts-gen-wasm-bindgen --export .GlobalMixin .globalHelper .GLOBAL_VERSION .StringMap .NumberIndexed .MixedWithIndex .StreamingRequest .WithRecordParent .HasName .HasAge .Person .Serializable .SerializablePerson .Direction .HttpStatus .TreeNode .LinkedList .Iterable .AsyncIterable .parse .stringify .SignedValues .MultiExtend .EventTarget .EventEmitter .Storage .Cache .FetchOptions .SimpleConfig .NotificationOptions .MutableWidget .DefaultProcessor .createProcessor --export my-module
+// parse (x2) warning: Found export declaration without --lib-name; treating as global
+// `StreamingRequest.Stream`: the literal type `true` widens to `bool`
+ir 1;
+with std;
+
+interface StringMap {
+  @js(index)
+  at(key: str): str?;
+  @js(index)
+  setAt(key: str, value: str);
+}
+
+interface NumberIndexed {
+  @js(object = { length = length })
+  new(length: f64);
+  @js(index)
+  at(i: u32): str?;
+  @js(index)
+  setAt(i: u32, value: str);
+  get length(): f64;
+  set length(value: f64);
+}
+
+interface MixedWithIndex {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+  @js(index)
+  at(key: str): Any?;
+  @js(index)
+  setAt(key: str, value: Any);
+}
+
+@js(instance = [stream = true])
+interface StreamingRequest extends MixedWithIndex {
+  @js(object = { name = name, stream = true })
+  new(name: str);
+  get stream(): bool;
+  @js(name = "stream", args = (true))
+  set streamTrue();
+  get model(): str?;
+  set model(value: str);
+}
+
+interface WithRecordParent extends Record<Any> {
+  @js(object = { colo = colo })
+  new(colo: str);
+  get colo(): str;
+  set colo(value: str);
+  get asn(): f64?;
+  set asn(value: f64);
+}
+
+interface HasName {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+}
+
+interface HasAge {
+  @js(object = { age = age })
+  new(age: f64);
+  get age(): f64;
+  set age(value: f64);
+}
+
+interface Person extends HasName, HasAge {
+  @js(object = { name = name, age = age })
+  new(name: str, age: f64);
+}
+
+interface Serializable {
+  serialize(): str throws;
+}
+
+interface SerializablePerson extends Person, Serializable {}
+
+enum Direction: i32 {
+  Up = 0;
+  Down = 1;
+  Left = 2;
+  Right = 3;
+}
+
+enum HttpStatus: i32 {
+  Ok = 200;
+  NotFound = 404;
+  InternalServerError = 500;
+}
+
+interface GlobalMixin {
+  customMethod() throws;
+}
+
+globalHelper(x: f64): str throws;
+get GLOBAL_VERSION(): str;
+
+class DefaultProcessor {
+  new(config: Object) throws;
+  process(input: str): future<str>;
+  get name(): str;
+}
+
+createProcessor(name: str): DefaultProcessor throws;
+
+interface TreeNode {
+  @js(object = { value = value, children = children })
+  new(value: str, children: arr<TreeNode>);
+  get value(): str;
+  set value(value: str);
+  get children(): arr<TreeNode>;
+  set children(value: arr<TreeNode>);
+  get parent(): TreeNode?;
+  set parent(value: TreeNode);
+}
+
+interface LinkedList {
+  @js(object = { data = data, next = next })
+  new(data: Any, next: LinkedList!);
+  get data(): Any;
+  set data(value: Any);
+  get next(): LinkedList!;
+  set next(value: LinkedList!);
+}
+
+interface Iterable {
+  @js(symbol = iterator)
+  iterator(): Iterator<Any> throws;
+  @js(symbol = toStringTag)
+  get toStringTag(): str;
+  @js(symbol = toStringTag)
+  set toStringTag(value: str);
+}
+
+interface AsyncIterable {
+  @js(symbol = asyncIterator)
+  asyncIterator(): AsyncIterator<Any> throws;
+}
+
+parse(input: str): Object throws;
+parse(input: ArrayBuffer): Object throws;
+parse(input: str, reviver: fn() -> Any): Object throws;
+stringify(value: Any): str throws;
+stringify(value: Any, replacer: fn() -> Any): str throws;
+stringify(value: Any, replacer: fn() -> Any, space: f64): str throws;
+
+enum SignedValues: i32 {
+  NegativeOne = -1;
+  Zero = 0;
+  One = 1;
+  Max = 2147483647;
+}
+
+interface MultiExtend extends Serializable, GlobalMixin {
+  get id(): str;
+  set id(value: str);
+}
+
+interface EventTarget {
+  addEventListener(type: str, listener: fn() -> Any) throws;
+  removeEventListener(type: str, listener: fn() -> Any) throws;
+  dispatchEvent(event: Object): bool throws;
+}
+
+class EventEmitter {
+  new() throws;
+  static listenerCount(emitter: EventEmitter, event: str): f64 throws;
+  on(event: str, listener: fn() -> Any): EventEmitter throws;
+  @js(args = (event, ...args))
+  emit(event: str, args: arr<Any>): bool throws;
+  removeAllListeners(): EventEmitter throws;
+  removeAllListeners(event: str): EventEmitter throws;
+}
+
+interface Storage {
+  getItem(key: str): str! throws;
+  setItem(key: str, value: str) throws;
+  removeItem(key: str) throws;
+  clear() throws;
+  get length(): f64;
+}
+
+interface Cache {
+  get(key: str): future<Map<Str, Arr<str>>!>;
+  set(key: str, value: Map<Str, Arr<str>>): future<unit>;
+}
+
+interface FetchOptions {
+  @js(object)
+  new();
+  get method(): str?;
+  set method(value: str);
+  get headers(): (Headers | Record<Str>)?;
+  set headers(value: union Headers | Record<Str>);
+  get body(): (str | ArrayBuffer)?;
+  set body(value: union (str | ArrayBuffer)!);
+  get redirect(): str?;
+  set redirect(value: str);
+  get signal(): AbortSignal?;
+  set signal(value: AbortSignal);
+}
+
+interface SimpleConfig {
+  @js(object)
+  new();
+  get verbose(): bool?;
+  set verbose(value: bool);
+}
+
+interface NotificationOptions {
+  @js(object)
+  new();
+  get body(): str?;
+  set body(value: str);
+  get icon(): str?;
+  set icon(value: str);
+  get tag(): str?;
+  set tag(value: str);
+  get data(): Any?;
+  set data(value: Any);
+}
+
+interface MutableWidget {
+  @js(object = { label = label, id = id, callback = callback })
+  new(label: union str | f64, id: str, callback: fn() -> Any);
+  get label(): str | f64;
+  set label(value: union str | f64);
+  get id(): str;
+  get callback(): fn() -> Any;
+  set callback(value: fn() -> Any);
+}
+
+module "my-module" {
+  doWork(input: str): future<str>;
+
+  interface WorkResult {
+    @js(object = { success = success })
+    new(success: bool);
+    get success(): bool;
+    set success(value: bool);
+    get data(): str?;
+    set data(value: str);
+  }
+
+  export { doWork, WorkResult };
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+class Headers {}
+
+class AbortSignal {}

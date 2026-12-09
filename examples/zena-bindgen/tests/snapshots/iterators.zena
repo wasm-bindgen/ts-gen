@@ -23,6 +23,24 @@ export extension class IteratorYieldResult<TYield> on externref {
   }
 }
 
+export extension class IteratorReturnResult<TReturn> on externref {
+  done: boolean {
+    get {
+      return __IteratorReturnResult_done<TReturn>((this as externref));
+    }
+  }
+  value: TReturn {
+    get {
+      return __IteratorReturnResult_value<TReturn>((this as externref));
+    }
+  }
+}
+
+export sealed class IteratorYieldResultOrIteratorReturnResult {
+  case IteratorYieldResultOrIteratorReturnResultIteratorYieldResult(value: IteratorYieldResult<externref>)
+  case IteratorYieldResultOrIteratorReturnResultIteratorReturnResult(value: IteratorReturnResult<externref>)
+}
+
 /** The arms of `err`, as its tag carries them. */
 export enum ErrArm {
   TypeError = 1,
@@ -38,13 +56,15 @@ export class ErrException extends Error {
 
 export extension class Iterator<T> on externref {
   new __wrap(value: externref) : super(value);
-  next(rest: FixedArray<externref | null>): externref | null {
-    return __Iterator_next<T>((this as externref), rest);
+  next(rest: FixedArray<externref | null>): IteratorYieldResultOrIteratorReturnResult {
+    let (r0, r1) = __Iterator_next((this as externref), rest);
+    return (__IteratorYieldResultOrIteratorReturnResult_decode(r0, r1) as IteratorYieldResultOrIteratorReturnResult);
   }
   /** The next value, or `(false, _)` once the iterator is done: `next()` through the iterator protocol. */
   step(): inline (true, T) | inline (false, _) {
     let rest: FixedArray<externref | null> = [];
-    let result = new IteratorYieldResult<T>.__wrap(__Iterator_next<T>((this as externref), rest) as externref);
+    let (_, value) = __Iterator_next((this as externref), rest);
+    let result = new IteratorYieldResult<T>.__wrap(value as externref);
     let done = result.done;
     if (done is Some<boolean> && done.value) {
       return (false, _);
@@ -98,8 +118,14 @@ declare function __IteratorYieldResult_done<TYield>(p0: externref): i32;
 @external("tw:js/global", "IteratorYieldResult#get:value<{TYield}>()", "tw")
 declare function __IteratorYieldResult_value<TYield>(p0: externref): TYield;
 
-@external("tw:js/global", "Iterator#next<{T}>(arr<Any?>)", "tw, throws:err")
-declare function __Iterator_next<T>(p0: externref, p1: FixedArray<externref | null>): externref | null;
+@external("tw:js/global", "IteratorReturnResult#get:done<{TReturn}>()", "tw")
+declare function __IteratorReturnResult_done<TReturn>(p0: externref): boolean;
+
+@external("tw:js/global", "IteratorReturnResult#get:value<{TReturn}>()", "tw")
+declare function __IteratorReturnResult_value<TReturn>(p0: externref): TReturn;
+
+@external("tw:js/global", "Iterator#next(arr<Any?>)", "tw, throws:err")
+declare function __Iterator_next(p0: externref, p1: FixedArray<externref | null>): inline (i32, externref | null);
 
 @external("tw:js/global", "IterableIterator#iterator<{T}>()", "tw, throws:err")
 declare function __IterableIterator_iterator<T>(p0: externref): IterableIterator<T>;
@@ -121,6 +147,12 @@ declare function __Headers_entries(p0: externref): IterableIterator<TupleStrStr>
 
 @external("tw:js/global", "Headers#sizes()", "tw")
 declare function __Headers_sizes(p0: externref): Iterator<f64>;
+
+export function __IteratorYieldResultOrIteratorReturnResult_decode(arm: i32, s0: externref | null): IteratorYieldResultOrIteratorReturnResult | null {
+  if (arm == 1) { return new IteratorYieldResultOrIteratorReturnResultIteratorYieldResult((s0 as IteratorYieldResult<externref>)); }
+  if (arm == 2) { return new IteratorYieldResultOrIteratorReturnResultIteratorReturnResult((s0 as IteratorReturnResult<externref>)); }
+  return null;
+}
 
 export function __Entry_decode(arm: i32, s0: externref | null, s1: f64): Entry | null {
   if (arm == 1) { return new EntryName(String.fromHandle(s0 as externref)); }

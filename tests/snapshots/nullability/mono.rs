@@ -4,71 +4,11 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type MaybeStr = Nullable<String>;
-#[allow(dead_code)]
-pub type OptStr = Option<String>;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
     Fast = "fast",
     Slow = "slow",
-}
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` is not a `Source`",
-    label = "expected string or Registry"
-)]
-pub trait Source: ::wasm_bindgen::convert::IntoWasmAbi {}
-impl Source for &str {}
-impl Source for ::std::string::String {}
-impl Source for &::std::string::String {}
-impl Source for &::std::boxed::Box<str> {}
-impl Source for &::std::borrow::Cow<'_, str> {}
-impl Source for ::js_sys::JsString {}
-impl Source for &::js_sys::JsString {}
-impl Source for Registry {}
-impl Source for &Registry {}
-impl Source for SourceKind {}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum SourceKind {
-    String(String),
-    Registry(Registry),
-}
-impl ::core::convert::From<&str> for SourceKind {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for SourceKind {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for SourceKind {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for SourceKind {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for SourceKind {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Registry> for SourceKind {
-    fn from(value: Registry) -> Self {
-        Self::Registry(value)
-    }
-}
-impl ::core::convert::From<&Registry> for SourceKind {
-    fn from(value: &Registry) -> Self {
-        Self::Registry(value.clone())
-    }
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -184,40 +124,26 @@ impl Settings {
     }
 }
 impl Settings {
-    pub fn new(
-        required: Option<&str>,
-        nullable: impl ::wasm_bindgen::JsStringLike,
-        empties: Option<&Null>,
-    ) -> Settings {
-        Self::builder(required, nullable, empties).build()
+    #[doc = " Construct with `empties: null`."]
+    pub fn new(nullable: impl ::wasm_bindgen::JsStringLike) -> Settings {
+        Self::builder(nullable).build()
     }
-    pub fn new_with_null(required: Option<&str>, empties: Option<&Null>) -> Settings {
-        Self::builder_with_null(required, empties).build()
+    #[doc = " Construct with `empties: null`."]
+    pub fn new_with_null() -> Settings {
+        Self::builder_with_null().build()
     }
-    pub fn builder(
-        required: Option<&str>,
-        nullable: impl ::wasm_bindgen::JsStringLike,
-        empties: Option<&Null>,
-    ) -> SettingsBuilder {
+    #[doc = " Start a builder with `empties: null`."]
+    pub fn builder(nullable: impl ::wasm_bindgen::JsStringLike) -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        if let Some(val) = required {
-            inner.set_required(val);
-        }
         inner.set_nullable(nullable);
-        if empties.is_some() {
-            inner.set_empties_with_null();
-        }
+        inner.set_empties_with_null();
         SettingsBuilder { inner }
     }
-    pub fn builder_with_null(required: Option<&str>, empties: Option<&Null>) -> SettingsBuilder {
+    #[doc = " Start a builder with `empties: null`."]
+    pub fn builder_with_null() -> SettingsBuilder {
         let inner: Settings = JsCast::unchecked_into(js_sys::Object::new());
-        if let Some(val) = required {
-            inner.set_required(val);
-        }
         inner.set_nullable_with_null();
-        if empties.is_some() {
-            inner.set_empties_with_null();
-        }
+        inner.set_empties_with_null();
         SettingsBuilder { inner }
     }
 }
@@ -231,6 +157,10 @@ impl SettingsBuilder {
     }
     pub fn explicit(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
         self.inner.set_explicit(val);
+        self
+    }
+    pub fn required(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_required(val);
         self
     }
     pub fn both(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
@@ -333,23 +263,18 @@ impl Slot {
     }
 }
 impl Slot {
-    pub fn new(required: Option<&str>) -> Slot {
-        Self::builder(required).build()
+    pub fn new() -> Slot {
+        Self::builder().build()
     }
-    pub fn new_with_null() -> Slot {
-        Self::builder_with_null().build()
-    }
-    pub fn builder(required: Option<&str>) -> SlotBuilder {
-        let inner: Slot = JsCast::unchecked_into(js_sys::Object::new());
-        if let Some(val) = required {
-            inner.set_required(val);
+    pub fn builder() -> SlotBuilder {
+        SlotBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
         }
-        SlotBuilder { inner }
     }
-    pub fn builder_with_null() -> SlotBuilder {
-        let inner: Slot = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_required_with_null();
-        SlotBuilder { inner }
+}
+impl Default for Slot {
+    fn default() -> Self {
+        Self::new()
     }
 }
 pub struct SlotBuilder {
@@ -362,6 +287,14 @@ impl SlotBuilder {
     }
     pub fn optional_with_null(self) -> Self {
         self.inner.set_optional_with_null();
+        self
+    }
+    pub fn required(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_required(val);
+        self
+    }
+    pub fn required_with_null(self) -> Self {
+        self.inner.set_required_with_null();
         self
     }
     pub fn build(self) -> Slot {
@@ -429,14 +362,14 @@ extern "C" {
     #[wasm_bindgen(constructor, catch)]
     pub fn new(body: impl ::wasm_bindgen::JsStringLike) -> Result<Body, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_body_null(body: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
+    fn __new_with_null(body: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
     #[wasm_bindgen(constructor, catch)]
     pub fn new_with_length(
         body: impl ::wasm_bindgen::JsStringLike,
         length: f64,
     ) -> Result<Body, JsValue>;
     #[wasm_bindgen(constructor, catch)]
-    fn __new_with_body_null_and_length(
+    fn __new_with_null_and_length(
         body: &::wasm_bindgen::JsValue,
         length: f64,
     ) -> Result<Body, JsValue>;
@@ -450,11 +383,11 @@ extern "C" {
     fn __from_with_null(owner: &::wasm_bindgen::JsValue) -> Result<Body, JsValue>;
 }
 impl Body {
-    pub fn new_with_body_null() -> Result<Body, JsValue> {
-        Self::__new_with_body_null(&::wasm_bindgen::JsValue::NULL)
+    pub fn new_with_null() -> Result<Body, JsValue> {
+        Self::__new_with_null(&::wasm_bindgen::JsValue::NULL)
     }
-    pub fn new_with_body_null_and_length(length: f64) -> Result<Body, JsValue> {
-        Self::__new_with_body_null_and_length(&::wasm_bindgen::JsValue::NULL, length)
+    pub fn new_with_null_and_length(length: f64) -> Result<Body, JsValue> {
+        Self::__new_with_null_and_length(&::wasm_bindgen::JsValue::NULL, length)
     }
     pub fn put_with_null(&self) -> Result<(), JsValue> {
         self.__put_with_null(&::wasm_bindgen::JsValue::NULL)
@@ -889,7 +822,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "emptiesOnly")]
-    fn __empties_only_with_null(x: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
+    fn __empties_only_with_null(arg0: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
 }
 pub fn empties_only_with_null() -> Result<JsValue, JsValue> {
     __empties_only_with_null(&::wasm_bindgen::JsValue::NULL)
@@ -905,22 +838,28 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "generic")]
-    fn __generic_with_null<T>(x: &::wasm_bindgen::JsValue) -> Result<Option<T>, JsValue>
-    where
-        Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
+    fn __generic_with_null(x: &::wasm_bindgen::JsValue) -> Result<JsValue, JsValue>;
 }
-pub fn generic_with_null<T>() -> Result<Option<T>, JsValue>
-where
-    Option<T>: ::wasm_bindgen::convert::FromWasmAbi,
-{
+pub fn generic_with_null() -> Result<JsValue, JsValue> {
     __generic_with_null(&::wasm_bindgen::JsValue::NULL)
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
-    #[wasm_bindgen(catch, js_name = "genericBoth")]
-    pub fn generic_both<T>() -> Result<Option<T>, JsValue>
+    #[wasm_bindgen(catch, js_name = "generic")]
+    fn __generic_with_null_typed<T>(x: &::wasm_bindgen::JsValue) -> Result<Option<T>, JsValue>
     where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
+}
+pub fn generic_with_null_typed<T>() -> Result<Option<T>, JsValue>
+where
+    Option<T>: ::wasm_bindgen::convert::FromWasmAbi,
+{
+    __generic_with_null_typed(&::wasm_bindgen::JsValue::NULL)
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "genericBoth")]
+    pub fn generic_both() -> Result<JsValue, JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -928,6 +867,13 @@ extern "C" {
     pub fn generic_both_with_x<T>(x: T) -> Result<Option<T>, JsValue>
     where
         T: ::wasm_bindgen::convert::IntoWasmAbi,
+        Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "genericBoth")]
+    pub fn generic_both_typed<T>() -> Result<Option<T>, JsValue>
+    where
         Option<T>: ::wasm_bindgen::convert::FromWasmAbi;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
@@ -966,7 +912,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchNull")]
-    pub fn fetch_null_promise() -> Result<Promise<Option<Registry>>, JsValue>;
+    pub fn fetch_null_promise() -> Promise<Option<Registry>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -976,7 +922,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchOptional")]
-    pub fn fetch_optional_promise() -> Result<Promise<Option<Number>>, JsValue>;
+    pub fn fetch_optional_promise() -> Promise<Option<Number>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -991,7 +937,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchBoth")]
-    pub fn fetch_both_promise() -> Result<Promise<Option<JsString>>, JsValue>;
+    pub fn fetch_both_promise() -> Promise<Option<JsString>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1001,7 +947,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchGeneric")]
-    pub fn fetch_generic_promise() -> Result<Promise, JsValue>;
+    pub fn fetch_generic_promise() -> Promise;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1014,7 +960,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "fetchGeneric")]
-    pub fn fetch_generic_typed_promise<T>() -> Result<Promise<Option<T>>, JsValue>;
+    pub fn fetch_generic_typed_promise<T>() -> Promise<Option<T>>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1058,12 +1004,7 @@ extern "C" {
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn bytes(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "bytes")]
-    pub fn bytes_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
+    pub fn bytes(xs: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1075,18 +1016,23 @@ pub fn bytes_with_null() -> Result<(), JsValue> {
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
+    #[wasm_bindgen(catch, js_name = "bytes")]
+    pub fn bytes_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
     pub fn bytes_both() -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
+    pub fn bytes_both_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "bytesBoth")]
-    pub fn bytes_both_with_uint8_array(xs: &Uint8Array) -> Result<(), JsValue>;
+    pub fn bytes_both_with_slice(#[wasm_bindgen(slice = "copy")] xs: &[u8]) -> Result<(), JsValue>;
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
@@ -1107,9 +1053,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> AttachmentDisposition;
+    pub fn disposition(this: &Attachment) -> InlineOrAttachment;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: AttachmentDisposition);
+    pub fn set_disposition(this: &Attachment, val: InlineOrAttachment);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Attachment) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "contentId")]
@@ -1129,23 +1075,35 @@ impl Attachment {
         content_id: impl ::wasm_bindgen::JsStringLike,
         filename: impl ::wasm_bindgen::JsStringLike,
     ) -> Attachment {
-        let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(AttachmentDisposition::Inline);
-        inner.set_content_id(content_id);
-        inner.set_filename(filename);
-        inner
+        Self::builder_inline(content_id, filename).build()
     }
     #[doc = " Construct with `disposition: \"attachment\"`."]
     pub fn new_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> Attachment {
         Self::builder_attachment(filename).build()
     }
-    #[doc = " Start a builder with `disposition: \"attachment\"`."]
-    pub fn builder_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
+    #[doc = " Start a builder with `disposition: \"inline\"`."]
+    pub fn builder_inline(
+        content_id: impl ::wasm_bindgen::JsStringLike,
+        filename: impl ::wasm_bindgen::JsStringLike,
+    ) -> AttachmentBuilder {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(AttachmentDisposition::Attachment);
+        inner.__set_disposition_str("inline");
+        inner.set_content_id(content_id);
         inner.set_filename(filename);
         AttachmentBuilder { inner }
     }
+    #[doc = " Start a builder with `disposition: \"attachment\"`."]
+    pub fn builder_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
+        let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_disposition_str("attachment");
+        inner.set_filename(filename);
+        AttachmentBuilder { inner }
+    }
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "disposition")]
+    fn __set_disposition_str(this: &Attachment, val: &str);
 }
 pub struct AttachmentBuilder {
     inner: Attachment,
@@ -1175,9 +1133,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Upload;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Upload) -> UploadKind;
+    pub fn kind(this: &Upload) -> FileOrNoneOrSkip;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Upload, val: UploadKind);
+    pub fn set_kind(this: &Upload, val: FileOrNoneOrSkip);
     #[wasm_bindgen(method, getter)]
     pub fn path(this: &Upload) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "path")]
@@ -1195,10 +1153,7 @@ impl Upload {
 impl Upload {
     #[doc = " Construct with `kind: \"file\"`."]
     pub fn new_file(path: impl ::wasm_bindgen::JsStringLike) -> Upload {
-        let inner: Upload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(UploadKind::File);
-        inner.set_path(path);
-        inner
+        Self::builder_file(path).build()
     }
     #[doc = " Construct with `kind: \"none\"`."]
     pub fn new_none() -> Upload {
@@ -1208,18 +1163,30 @@ impl Upload {
     pub fn new_skip() -> Upload {
         Self::builder_skip().build()
     }
+    #[doc = " Start a builder with `kind: \"file\"`."]
+    pub fn builder_file(path: impl ::wasm_bindgen::JsStringLike) -> UploadBuilder {
+        let inner: Upload = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_kind_str("file");
+        inner.set_path(path);
+        UploadBuilder { inner }
+    }
     #[doc = " Start a builder with `kind: \"none\"`."]
     pub fn builder_none() -> UploadBuilder {
         let inner: Upload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(UploadKind::None);
+        inner.__set_kind_str("none");
         UploadBuilder { inner }
     }
     #[doc = " Start a builder with `kind: \"skip\"`."]
     pub fn builder_skip() -> UploadBuilder {
         let inner: Upload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(UploadKind::Skip);
+        inner.__set_kind_str("skip");
         UploadBuilder { inner }
     }
+}
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "kind")]
+    fn __set_kind_str(this: &Upload, val: &str);
 }
 pub struct UploadBuilder {
     inner: Upload,
@@ -1253,9 +1220,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Cover;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Cover) -> CoverKind;
+    pub fn kind(this: &Cover) -> ImageOrBlank;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Cover, val: CoverKind);
+    pub fn set_kind(this: &Cover, val: ImageOrBlank);
     #[wasm_bindgen(method, getter)]
     pub fn src(this: &Cover) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "src")]
@@ -1273,49 +1240,89 @@ impl Cover {
 impl Cover {
     #[doc = " Construct with `kind: \"image\"`."]
     pub fn new_image(src: impl ::wasm_bindgen::JsStringLike) -> Cover {
-        Self::builder_image(src).build()
-    }
-    #[doc = " Construct with `kind: \"blank\"`."]
-    pub fn new_blank() -> Cover {
-        Self::builder_blank().build()
-    }
-    #[doc = " Start a builder with `kind: \"image\"`."]
-    pub fn builder_image(src: impl ::wasm_bindgen::JsStringLike) -> CoverBuilder {
         let inner: Cover = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(CoverKind::Image);
+        inner.__set_kind_str("image");
         inner.set_src(src);
-        CoverBuilder { inner }
+        inner
     }
-    #[doc = " Start a builder with `kind: \"blank\"`."]
-    pub fn builder_blank() -> CoverBuilder {
+    #[doc = " Construct with `kind: \"blank\"` and `src: null`."]
+    pub fn new_blank() -> Cover {
         let inner: Cover = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(CoverKind::Blank);
+        inner.__set_kind_str("blank");
         inner.set_src_with_null();
-        CoverBuilder { inner }
+        inner
     }
 }
-pub struct CoverBuilder {
-    inner: Cover,
-}
-impl CoverBuilder {
-    pub fn kind(self, val: CoverKind) -> Self {
-        self.inner.set_kind(val);
-        self
-    }
-    pub fn build(self) -> Cover {
-        self.inner
-    }
-}
-impl From<Cover> for CoverBuilder {
-    fn from(inner: Cover) -> Self {
-        Self { inner }
-    }
+#[wasm_bindgen(module = "nullability", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "kind")]
+    fn __set_kind_str(this: &Cover, val: &str);
 }
 #[wasm_bindgen(module = "nullability", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
     pub fn cover(cover: &Cover) -> Result<(), JsValue>;
 }
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a `Source`",
+    label = "expected string or Registry"
+)]
+pub trait Source: ::wasm_bindgen::convert::IntoWasmAbi {}
+impl Source for &str {}
+impl Source for ::std::string::String {}
+impl Source for &::std::string::String {}
+impl Source for &::std::boxed::Box<str> {}
+impl Source for &::std::borrow::Cow<'_, str> {}
+impl Source for ::js_sys::JsString {}
+impl Source for &::js_sys::JsString {}
+impl Source for Registry {}
+impl Source for &Registry {}
+impl Source for SourceKind {}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum SourceKind {
+    String(String),
+    Registry(Registry),
+}
+impl ::core::convert::From<&str> for SourceKind {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for SourceKind {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for SourceKind {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for SourceKind {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for SourceKind {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Registry> for SourceKind {
+    fn from(value: Registry) -> Self {
+        Self::Registry(value)
+    }
+}
+impl ::core::convert::From<&Registry> for SourceKind {
+    fn from(value: &Registry) -> Self {
+        Self::Registry(value.clone())
+    }
+}
+#[allow(dead_code)]
+pub type MaybeStr = Nullable<String>;
+#[allow(dead_code)]
+pub type OptStr = Option<String>;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum StrOrF64 {
@@ -1324,20 +1331,20 @@ pub enum StrOrF64 {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AttachmentDisposition {
+pub enum InlineOrAttachment {
     Inline = "inline",
     Attachment = "attachment",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UploadKind {
+pub enum FileOrNoneOrSkip {
     File = "file",
     None = "none",
     Skip = "skip",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CoverKind {
+pub enum ImageOrBlank {
     Image = "image",
     Blank = "blank",
 }

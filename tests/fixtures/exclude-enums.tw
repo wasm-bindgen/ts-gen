@@ -1,0 +1,223 @@
+// ts-gen-wasm-bindgen
+// `Toned`: the literal type `true` widens to `bool`
+// `Grade`: the literal type `0 | 1 | 2` widens to `f64`
+// `Grade`: the literal type `0 | 5 | 10` widens to `f64`
+// `Level`: the literal type `0 | 1` widens to `f64`
+// `Level`: the literal type `0 | 7` widens to `f64`
+// `Grade`: the literal type `0 | 50` widens to `f64`
+// `Grade`: the literal type `0 | 100` widens to `f64`
+// `Grade`: the literal type `0 | 9` widens to `f64`
+// `Range`: the literal type `0 | 1` widens to `f64`
+// `Range`: the literal type `0 | 9` widens to `f64`
+// `Grade`: the literal type `0 | 3` widens to `f64`
+// `Grade`: the literal type `0 | 4` widens to `f64`
+// `Speed`: the literal type `0 | 1` widens to `f64`
+// `Pace`: the literal type `0 | 2` widens to `f64`
+// `Tone`: the literal type `true` widens to `bool`
+ir 1;
+
+namespace Inner {
+  grade(g: 0 | 1 | 2): 0 | 1 | 2 throws;
+
+  class Dial {
+    new(g: 0 | 1 | 2) throws;
+    turn(g: 0 | 1 | 2) throws;
+    static get start(): 0 | 1 | 2;
+    static set start(value: 0 | 1 | 2);
+  }
+
+  interface Graded {
+    @js(object = { grade = grade })
+    new(grade: 0 | 1 | 2);
+    get grade(): 0 | 1 | 2;
+    set grade(value: 0 | 1 | 2);
+  }
+
+  value(v: union str | f64) throws;
+
+  interface Valued {
+    @js(object = { value = value })
+    new(value: union str | f64);
+    get value(): str | f64;
+    set value(value: union str | f64);
+  }
+
+  type Value = str | f64 | arr<str>;
+}
+
+grade(g: 0 | 1 | 2): 0 | 1 | 2 throws;
+
+interface Graded {
+  @js(object = { grade = grade })
+  new(grade: 0 | 1 | 2);
+  get grade(): 0 | 1 | 2;
+  set grade(value: 0 | 1 | 2);
+}
+
+value(v: union str | f64) throws;
+
+namespace Fine {
+  namespace Scale {
+    type Grade = f64 | "auto";
+  }
+
+  grade(g: 0 | 5 | 10): 0 | 5 | 10 throws;
+
+  interface Graded {
+    @js(object = { grade = grade })
+    new(grade: 0 | 5 | 10);
+    get grade(): 0 | 5 | 10;
+    set grade(value: 0 | 5 | 10);
+  }
+}
+
+level(l: 0 | 1): 0 | 1 throws;
+
+interface Levelled {
+  @js(object = { level = level })
+  new(level: 0 | 1);
+  get level(): 0 | 1;
+  set level(value: 0 | 1);
+}
+
+namespace Steep {
+  level(l: 0 | 7): 0 | 7 throws;
+
+  interface Levelled {
+    @js(object = { level = level })
+    new(level: 0 | 7);
+    get level(): 0 | 7;
+    set level(value: 0 | 7);
+  }
+
+  type Level = f64 | "top";
+}
+
+namespace Coarse {
+  namespace Scale {
+    type Grade = f64 | "auto";
+  }
+
+  namespace Wide {
+    type Grade = f64 | "auto";
+  }
+
+  grade(): 0 | 50 throws;
+  wide(): 0 | 100 throws;
+}
+
+namespace Mixed {
+  namespace Scale {
+    type Grade = f64 | "auto";
+  }
+
+  grade(): 0 | 9 throws;
+  root(): 0 | 1 | 2 throws;
+
+  interface Graded {
+    @js(object = { grade = grade })
+    new(grade: 0 | 1 | 2);
+    get grade(): 0 | 1 | 2;
+    set grade(value: 0 | 1 | 2);
+  }
+}
+
+namespace Near {
+  range(r: 0 | 1): 0 | 1 throws;
+
+  type Range = f64 | "any";
+}
+
+namespace Far {
+  range(r: 0 | 9): 0 | 9 throws;
+
+  interface Ranged {
+    @js(object = { range = range })
+    new(range: 0 | 9);
+    get range(): 0 | 9;
+    set range(value: 0 | 9);
+  }
+
+  type Range = f64 | "any";
+}
+
+namespace Fi {
+  namespace ne {
+    namespace Scale {
+      type Grade = f64 | "auto";
+    }
+
+    grade(): 0 | 3 throws;
+
+    interface Graded {
+      @js(object = { grade = grade })
+      new(grade: 0 | 3);
+      get grade(): 0 | 3;
+      set grade(value: 0 | 3);
+    }
+  }
+}
+
+interface DeepExcludeGradeAuto {
+  @js(object = { depth = depth })
+  new(depth: f64);
+  get depth(): f64;
+  set depth(value: f64);
+}
+
+namespace Deep {
+  namespace Scale {
+    type Grade = f64 | "auto";
+  }
+
+  grade(): 0 | 4 throws;
+}
+
+interface ExcludeSpeedMax {
+  @js(object = { limit = limit })
+  new(limit: f64);
+  get limit(): f64;
+  set limit(value: f64);
+}
+
+namespace Engine {
+  interface Geared {
+    @js(object = { gear = gear })
+    new(gear: 0 | 1);
+    get gear(): 0 | 1;
+    set gear(value: 0 | 1);
+  }
+}
+
+type ExcludePaceMax = "slow" | "fast";
+
+pace(): ExcludePaceMax throws;
+
+namespace Runner {
+  interface Paced {
+    @js(object = { pace = pace })
+    new(pace: 0 | 2);
+    get pace(): 0 | 2;
+    set pace(value: 0 | 2);
+  }
+}
+
+namespace Other {
+  type Value = str | bool | arr<str>;
+}
+
+other(v: union str | bool) throws;
+tone(t: "soft" | "loud") throws;
+@js(args = (true))
+tone() throws;
+toned(): "soft" | "loud" | bool throws;
+
+type Grade = f64 | "auto";
+
+type Level = f64 | "top";
+
+type Speed = f64 | "max";
+
+type Pace = f64 | "max";
+
+type Tone = "soft" | "loud" | bool | "off";

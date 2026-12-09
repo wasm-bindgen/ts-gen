@@ -1,0 +1,112 @@
+// ts-gen-wasm-bindgen --lib-name slice-args --export slice-args
+ir 1;
+with std;
+
+module "slice-args" {
+  enum Level: i32 {
+    Low = 1;
+    High = 2;
+  }
+
+  class Item {
+    new(name: str) throws;
+    get name(): str;
+  }
+
+  numbers(values: arr<f64>): str throws;
+  counts(values: arr<f64>): str throws;
+  literals(values: arr<1 | 2>): str throws;
+  levels(values: arr<Level>): str throws;
+  strings(values: arr<str>): str throws;
+  flags(values: arr<bool>): str throws;
+  bigints(values: arr<bigint>): str throws;
+  items(values: arr<Item>): str throws;
+  generic<T>(values: arr<T>): str throws;
+  bytes(values: Uint8Array): str throws;
+  bytes(values: u8[]): str throws;
+  words(values: BigInt64Array): str throws;
+  words(values: i64[]): str throws;
+  words(values: arr<bigint>): str throws;
+  unsigned(values: BigUint64Array): str throws;
+  unsigned(values: u64[]): str throws;
+  unsigned(values: arr<bigint>): str throws;
+  buffered(values: Uint8Array): str throws;
+  buffered(values: u8[]): str throws;
+  clamped(values: union Uint8ClampedArray | arr<f64>): str throws;
+  pixels(values: Uint8Array): str throws;
+  pixels(values: u8[]): str throws;
+  pixels(values: Uint8ClampedArray): str throws;
+  floats(): str throws;
+  floats(values: Float64Array): str throws;
+  floats(values: f64[]): str throws;
+  maybeBytes(): str throws;
+  maybeBytes(values: Uint8Array): str throws;
+  maybeBytes(values: u8[]): str throws;
+  maybeClamped(): str throws;
+  maybeClamped(values: union Uint8ClampedArray | arr<f64>): str throws;
+  mixed(nums: arr<f64>, bytes: Uint8Array): str throws;
+  mixed(nums: arr<f64>, bytes: u8[]): str throws;
+  spelled(values: arr<str>): str throws;
+  spelled_readonly(values: arr<f64>): str throws;
+  array_like(values: ArrayLike<Str>): str throws;
+
+  class Bag<T> {
+    new() throws;
+    take(values: arr<T>): str throws;
+  }
+
+  mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: Float64Array): str throws;
+  mixedGeneric<T>(values: arr<T>, weights: arr<f64>, data: f64[]): str throws;
+  hash(data: buffer): str throws;
+  store(key: str, value: union str | buffer): str throws;
+  echo(data: buffer): buffer throws;
+  /// * `data` - read before the call returns
+  peek(data: buffer): str throws;
+  /// * `data` - read before the call returns
+  peek(data: *u8[]): str throws;
+  concat(parts: arr<buffer>): str throws;
+  owned(data: buffer): bool throws;
+  /// * `data` - read before the call returns
+  ownedView(data: buffer): bool throws;
+  /// * `data` - read before the call returns
+  ownedView(data: *u8[]): bool throws;
+  /// * `data` - read before the call returns
+  peekBytes(data: buffer): str throws;
+  /// * `data` - read before the call returns
+  peekBytes(data: *u8[]): str throws;
+  /// * `data` - read before the call returns
+  peekBytes(data: Uint8Array): str throws;
+  /// * `data` - read before the call returns
+  peekBytes(data: u8[]): str throws;
+  /// * `data`
+  scramble(data: buffer) throws;
+  /// * `data`
+  scramble(data: *mut u8[]) throws;
+  /// * `data` - read before the call returns
+  peekAs(label: union str | Item, data: buffer): str throws;
+  /// * `data` - read before the call returns
+  peekAs(label: union str | Item, data: *u8[]): str throws;
+  slab(kind: str): buffer throws;
+  maybeSlab(): buffer? throws;
+  maybeSlab(kind: str): buffer? throws;
+  slabLater(kind: str): future<buffer>;
+
+  class Slab {
+    new(kind: str) throws;
+    get data(): buffer;
+    bytes(): buffer throws;
+    static of(kind: str): buffer throws;
+  }
+
+  decode(): str throws;
+  decode(input: buffer): str throws;
+  decode(input: buffer?, label: str): str throws;
+  get length(): f64;
+  get view(): f64;
+
+  type Count = f64;
+
+  type BufferSource = buffer;
+
+  export { Item, numbers, counts, literals, levels, strings, flags, bigints, items, generic, bytes, words, unsigned, buffered, clamped, pixels, floats, maybeBytes, maybeClamped, mixed, spelled, spelled_readonly, array_like, Bag, mixedGeneric, hash, store, echo, peek, concat, owned, ownedView, peekBytes, scramble, peekAs, slab, maybeSlab, slabLater, Slab, decode, length, view, Count, Level, BufferSource };
+}

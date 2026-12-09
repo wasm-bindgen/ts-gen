@@ -1,0 +1,56 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+interface KeyValueStore {
+  list<T>(): KeyValueStoreList<T> throws;
+  listAsync<T>(): KeyValueStoreListAsync<T> throws;
+  entries<T>(): IterableIterator<Tuple<str, T>> throws;
+  keys(): Iterator<Str> throws;
+  pages<T>(): AsyncIterator<T> throws;
+  asyncEntries<T>(): AsyncIterableIterator<Tuple<str, T>> throws;
+  put<T>(key: str, value: T) throws;
+  get<T = Any>(key: str): T? throws;
+}
+
+interface KeyValueStoreList<T> {
+  /// Conformance to the JS iteration protocol — returns the underlying iterator.
+  @js(symbol = iterator)
+  iterator(): Iterator<Tuple<str, T>> throws;
+}
+
+interface KeyValueStoreListAsync<T> {
+  /// Conformance to the JS async iteration protocol — returns the underlying iterator.
+  @js(symbol = asyncIterator)
+  asyncIterator(): AsyncIterator<Tuple<str, T>> throws;
+}
+
+class Cursor {
+  walk<T>(): CursorWalk<T> throws;
+}
+
+interface CursorWalk<T> {
+  /// Conformance to the JS iteration protocol — returns the underlying iterator.
+  @js(symbol = iterator)
+  iterator(): Iterator<T> throws;
+}
+
+class Pairs {
+  new() throws;
+  set(key: str, value: f64) throws;
+  @js(symbol = iterator)
+  iterator(): IterableIterator<Tuple<str, f64>> throws;
+}
+
+class Rows<T> {
+  new(first: T, second: T) throws;
+  @js(symbol = iterator)
+  iterator(): IterableIterator<T> throws;
+}
+
+interface Lines {
+  @js(symbol = iterator)
+  iterator(): Iterator<Str> throws;
+}
+
+lines(): Lines throws;

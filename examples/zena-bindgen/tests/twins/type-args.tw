@@ -1,0 +1,22 @@
+ir 1;
+
+type Entry = str | f64;
+
+class List<T> {
+  get(i: f64): T;
+  first(): T?;
+}
+
+class Dict<K, V> {
+  entries(): List<Tuple<K, V>>;
+  indexed(): List<Tuple<f64, V>>;
+  rows(): List<Arr<V>>;
+}
+
+class Api {
+  entries(): List<Entry>;
+  maybe(): List<(str | f64)?>;
+  pending(): List<future<Str>>;
+  sizes(): Dict<Str, F64>;
+  lists(): Dict<Str, List<str | f64>>;
+}

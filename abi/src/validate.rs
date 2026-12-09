@@ -16,10 +16,14 @@
 //!   `(Str)` arms;
 //! * members: the member forms, `@js` entries where they apply, and
 //!   colliding keys;
-//! * `@js(args)` and `@js(super)`: each parameter at most once, known
-//!   names, a trailing spread of a sequence, `p? {..}` on a nullable `p`,
-//!   `*T[]` only in `@js(args)`, and `@js` expressions type-checked
+//! * `@js(args)`, `@js(super)` and `@js(object)`: one expression, with
+//!   each parameter supplied at most once and, outside `super`, read;
+//!   known names, a trailing spread of a sequence, `p? {..}` on a
+//!   nullable `p`, `*T[]` only in `@js(args)`, and paths type-checked
 //!   against IR members;
+//! * `@js(object)`: a fill of a new object, each field a property of the
+//!   interface or a key of its `@js(index)` getter, set to a value it
+//!   holds;
 //! * `export class`: at most one imported parent (IR.md §17).
 
 use std::cell::{Cell, RefCell};
@@ -66,6 +70,7 @@ pub fn validate_with(ir: &Ir, opts: Options<'_>) -> Result<(), Vec<Error>> {
         ir,
         libs: libs.clone(),
         symbols: Symbols::with_libs(ir, &libs),
+        keys: Keys::with_libs(ir, &libs),
         opts,
         errors: RefCell::new(Vec::new()),
         throws_ok: RefCell::new(HashMap::new()),
@@ -83,6 +88,18 @@ pub fn validate_with(ir: &Ir, opts: Options<'_>) -> Result<(), Vec<Error>> {
     }
 }
 
+/// Why `written`, the literal type `lit` or an alias of it, is no type of
+/// a value that crosses.
+fn lone_literal(written: &str, lit: &Type) -> String {
+    let base = match lit {
+        Type::Lit(l) => crate::text::print_type(&crate::keyed::base(l)),
+        _ => String::new(),
+    };
+    format!(
+        "`{written}` is a literal type, whose one value doesn't cross: a parameter that takes only it is a constant of `@js(args = (...))`, and a result that is only it is a `{base}`"
+    )
+}
+
 /// `*T[]`, `*mut T[]` or `*buffer`, nullable or not.
 fn is_view(t: &Type) -> bool {
     match t {
@@ -93,7 +110,7 @@ fn is_view(t: &Type) -> bool {
 
 /// Element types of `T[]` and `*T[]`: the typed arrays.
 pub fn is_vec_element(s: Scalar) -> bool {
-    !matches!(s, Scalar::Bool | Scalar::I53 | Scalar::U53)
+    s.typed_array().is_some()
 }
 
 /// The well-known symbols `@js(symbol = ...)` may name.
@@ -124,7 +141,11 @@ enum Pos {
     ExportParam,
     Result,
     FutureValue,
-    /// Anywhere else: inside another type, a payload, a type argument.
+    /// A value inside another type: an element, a callback's parameter,
+    /// what an empty is over, a payload.
+    Value,
+    /// Anywhere else: a type argument, a union's arm, a bound, a row, an
+    /// alias's own type.
     Inner,
 }
 
@@ -148,7 +169,7 @@ struct Scope<'m, 'a> {
     lets: &'m HashMap<&'a str, Value<'a>>,
     /// `$result` is in scope (`cancel`).
     result: bool,
-    /// References to each parameter.
+    /// Each parameter read, by the times it's supplied.
     uses: HashMap<&'a str, usize>,
 }
 
@@ -156,6 +177,7 @@ struct Validator<'a> {
     ir: &'a Ir,
     libs: Vec<&'a Ir>,
     symbols: Symbols<'a>,
+    keys: Keys<'a>,
     opts: Options<'a>,
     errors: RefCell<Vec<Error>>,
     /// Whether each enum used in `throws` qualifies, by declaration.
@@ -305,19 +327,6 @@ impl<'a> Validator<'a> {
         if cx.module.is_some() || !cx.namespace.is_empty() {
             self.err(m.meta.span, "a `module` block must be at the top level");
         }
-        // A member renamed apart from its overloads is exported under its
-        // JS name.
-        let mut declared: HashSet<&str> = m
-            .items
-            .iter()
-            .flat_map(|d| {
-                let js = d.meta().attrs.js.iter().find_map(|e| match e {
-                    JsEntry::Name(n) => Some(n.as_str()),
-                    _ => None,
-                });
-                d.name().into_iter().chain(js)
-            })
-            .collect();
         // The value a `@js(new = ...)` constructor runs is exported too.
         let mut news = Vec::new();
         new_values(&self.ir.items, None, &mut news);
@@ -326,10 +335,9 @@ impl<'a> Validator<'a> {
             .filter(|(spec, _)| *spec == Some(m.spec.as_str()))
             .map(|(_, head)| head)
             .collect();
-        declared.extend(news.iter().copied());
         let mut names = HashSet::new();
         for e in m.exports.iter().flatten() {
-            if !declared.contains(e.name.as_str()) {
+            if !m.items.iter().any(|d| e.names(d)) && !news.contains(&e.name.as_str()) {
                 self.err(
                     m.meta.span,
                     format!(
@@ -338,11 +346,10 @@ impl<'a> Validator<'a> {
                     ),
                 );
             }
-            let as_name = e.alias.as_deref().unwrap_or(&e.name);
-            if !names.insert(as_name) {
+            if !names.insert(e.public()) {
                 self.err(
                     m.meta.span,
-                    format!("`{}` exports `{as_name}` twice", m.spec),
+                    format!("`{}` exports `{}` twice", m.spec, e.public()),
                 );
             }
         }
@@ -364,11 +371,7 @@ impl<'a> Validator<'a> {
             }
         }
         for d in &m.items {
-            let js = d.meta().attrs.js.iter().find_map(|e| match e {
-                JsEntry::Name(n) => Some(n.as_str()),
-                _ => None,
-            });
-            if !d.name().into_iter().chain(js).any(|n| exported.contains(n)) {
+            if m.exported_as(d).next().is_none() {
                 self.unexported(d, &m.spec, &mut Vec::new());
             }
         }
@@ -379,9 +382,9 @@ impl<'a> Validator<'a> {
         self.items(&m.items, &inner, false);
     }
 
-    /// A module declaration its export list doesn't reach has no JS value
-    /// (§5): only its instance members are usable, so a class (whose
-    /// `instanceof` needs the value) and anything static are errors.
+    /// A module declaration its export list doesn't name is a local, with
+    /// no JS value (§5): only its instance members are usable, so a class
+    /// (whose `instanceof` needs the value) and anything static are errors.
     fn unexported(&self, d: &'a Decl, spec: &str, at: &mut Vec<&'a str>) {
         let label = |at: &[&str], n: &str| {
             let mut segs = at.to_vec();
@@ -392,8 +395,7 @@ impl<'a> Validator<'a> {
             m.is_static
                 || match m.kind {
                     MemberKind::New(_) => {
-                        !m.meta.attrs.js.contains(&JsEntry::Object)
-                            && m.meta.attrs.js.new_value().is_none()
+                        m.meta.attrs.js.object().is_none() && m.meta.attrs.js.new_value().is_none()
                     }
                     _ => false,
                 }
@@ -513,6 +515,8 @@ impl<'a> Validator<'a> {
     fn unguarded(&self, t: &Type, cx: &Context<'_>, on: &mut Vec<Path>, to: &Path) -> bool {
         match t {
             Type::Nullable(t, _) => self.unguarded(t, cx, on, to),
+            // A union's arm is the alias still (§3).
+            Type::Union(arms) => arms.iter().any(|a| self.unguarded(a, cx, on, to)),
             Type::Named(r) => {
                 let Some((alias, u)) = self.symbols.unfold(r, cx) else {
                     return false;
@@ -552,8 +556,20 @@ impl<'a> Validator<'a> {
                     format!("`{}: ...` bounds by a class, an interface or `Any`; use `in (..)` for concrete types", p.name),
                 ),
                 Some(Bound::In(ts)) => {
+                    let mut listed = HashSet::new();
                     for t in ts {
                         self.ty(t, Pos::Inner, cx, span);
+                        // A union is one type however it's spelled (§8).
+                        if !listed.insert(self.keys.ty(t, cx)) {
+                            self.err(
+                                span,
+                                format!(
+                                    "`{} in (..)` lists `{}` twice",
+                                    p.name,
+                                    crate::text::print_type(t)
+                                ),
+                            );
+                        }
                     }
                 }
                 Some(Bound::KeyOf(m)) => {
@@ -880,10 +896,9 @@ impl<'a> Validator<'a> {
                     }
                 }
                 JsEntry::Args(t) => {
-                    let ok = |e: &Telem| match e {
-                        Telem::Param(p) => p == PAYLOAD,
-                        Telem::Lit(_) | Telem::Undefined => true,
-                        _ => false,
+                    let ok = |e: &Expr| match e {
+                        Expr::Lit(_) | Expr::Undefined => true,
+                        e => e.as_name() == Some(PAYLOAD),
                     };
                     if !t.iter().all(ok) {
                         self.err(
@@ -943,7 +958,7 @@ impl<'a> Validator<'a> {
             );
         }
         for t in &a.payload {
-            self.ty(t, Pos::Inner, cx, span);
+            self.ty(t, Pos::Value, cx, span);
         }
     }
 
@@ -993,7 +1008,7 @@ impl<'a> Validator<'a> {
             }
             MemberKind::Set(_) => {
                 let one = match m.meta.attrs.js.args() {
-                    Some([e]) => !matches!(e, Telem::Spread(_)),
+                    Some([e]) => !matches!(e, Expr::Spread(_)),
                     Some(_) => false,
                     None => true,
                 };
@@ -1068,7 +1083,10 @@ impl<'a> Validator<'a> {
         let mut kinds: HashMap<&str, usize> = HashMap::new();
         let mut lets: HashMap<&'a str, Value<'a>> = HashMap::new();
         let params: HashSet<&str> = m.params.iter().map(|p| p.name.as_str()).collect();
-        let mut args: Option<&'a [Telem]> = None;
+        let mut args: Option<&'a [Expr]> = None;
+        let mut object: Option<&'a Expr> = None;
+        // The parameters a `let` or a `cancel` reads.
+        let mut read: HashSet<&'a str> = HashSet::new();
         for j in &m.meta.attrs.js {
             let kind = match j {
                 JsEntry::Literal(_) => {
@@ -1092,7 +1110,7 @@ impl<'a> Validator<'a> {
                     if !matches!(m.kind, MemberKind::New(_))
                         || incoming
                         || owner.is_some_and(|c| c.export)
-                        || m.meta.attrs.js.contains(&JsEntry::Object)
+                        || m.meta.attrs.js.object().is_some()
                     {
                         self.err(
                             span,
@@ -1114,10 +1132,20 @@ impl<'a> Validator<'a> {
                     }
                     "new"
                 }
-                JsEntry::Object => {
-                    if !matches!(m.kind, MemberKind::New(_)) || !m.params.is_empty() {
-                        self.err(span, format!("`@js(object)` applies to a constructor with no parameters, not `{label}`"));
+                JsEntry::Object(f) => {
+                    // Read outgoing only: an export's would be a pattern.
+                    if !matches!(m.kind, MemberKind::New(_))
+                        || incoming
+                        || owner.is_some_and(|c| c.export)
+                    {
+                        self.err(
+                            span,
+                            format!(
+                                "`@js(object)` applies to an imported constructor, not `{label}`"
+                            ),
+                        );
                     }
+                    object = Some(f);
                     "object"
                 }
                 JsEntry::Index => {
@@ -1173,6 +1201,8 @@ impl<'a> Validator<'a> {
                     }
                     let mut scope = Scope::new(m, cx, &lets, false);
                     self.template(t, "super", &mut scope, span, false);
+                    // The constructor takes what `super` doesn't.
+                    self.uses(&scope, "super", None, span);
                     "super"
                 }
                 JsEntry::Let(name, e) => {
@@ -1185,6 +1215,7 @@ impl<'a> Validator<'a> {
                     let mut scope = Scope::new(m, cx, &lets, false);
                     let v = self.expr(e, &mut scope, span);
                     self.no_pointer_uses(&scope, span);
+                    read.extend(scope.uses.keys());
                     lets.insert(name, v);
                     continue;
                 }
@@ -1195,6 +1226,7 @@ impl<'a> Validator<'a> {
                     let mut scope = Scope::new(m, cx, &lets, true);
                     self.expr(e, &mut scope, span);
                     self.no_pointer_uses(&scope, span);
+                    read.extend(scope.uses.keys());
                     "cancel"
                 }
             };
@@ -1208,7 +1240,37 @@ impl<'a> Validator<'a> {
         let mut scope = Scope::new(m, cx, &lets, false);
         if let Some(t) = args {
             self.template(t, "args", &mut scope, span, incoming);
+            self.uses(&scope, "args", Some(&read), span);
         }
+        let Some(e) = object else {
+            return;
+        };
+        if args.is_some() {
+            self.err(
+                span,
+                format!("`{label}`: `@js(object)` builds the object, so it excludes `args`"),
+            );
+        }
+        let this = owner.map(|c| {
+            Type::Named(TypeRef {
+                path: Path::new([c.name.as_str()]),
+                args: c.tparams.iter().map(|p| Type::named([&p.name])).collect(),
+            })
+        });
+        let mut scope = Scope::new(m, cx, &lets, false);
+        match e {
+            Expr::Fill { over: None, fields } => {
+                self.fill(None, fields, this.as_ref(), &mut scope, span, false)
+            }
+            e => self.err(
+                span,
+                format!(
+                    "`@js(object = {})` on `{label}` isn't a fill, `{{ field = <expr>, ... }}`",
+                    crate::text::print_expr(e)
+                ),
+            ),
+        }
+        self.uses(&scope, "object", Some(&read), span);
     }
 
     fn no_pointer_uses(&self, scope: &Scope<'_, 'a>, span: Span) {
@@ -1224,43 +1286,24 @@ impl<'a> Validator<'a> {
 
     fn template(
         &self,
-        t: &'a [Telem],
+        t: &'a [Expr],
         which: &str,
         scope: &mut Scope<'_, 'a>,
         span: Span,
         incoming: bool,
     ) {
         let label = member_label(scope.member);
-        let mut fields = HashSet::new();
         for (i, e) in t.iter().enumerate() {
             match e {
-                Telem::Param(n) => {
-                    self.use_name(n, scope);
-                }
-                Telem::Lit(_) | Telem::Undefined => {}
-                Telem::Spread(n) => {
+                Expr::Spread(n) => {
                     if i + 1 != t.len() {
                         self.err(
                             span,
                             format!("`...{n}` must be the last element of `@js({which})`"),
                         );
                     }
-                    match param_type(scope.member, n) {
-                        Some(Type::Array(_) | Type::ArrBox(_) | Type::Vec(_)) => {
-                            *scope
-                                .uses
-                                .entry(
-                                    scope
-                                        .member
-                                        .params
-                                        .iter()
-                                        .find(|p| p.name == *n)
-                                        .unwrap()
-                                        .name
-                                        .as_str(),
-                                )
-                                .or_default() += 1;
-                        }
+                    match scope.read(n, true) {
+                        Some(Type::Array(_) | Type::ArrBox(_) | Type::Vec(_)) => {}
                         Some(_) => self.err(span, format!("`...{n}` spreads a sequence parameter")),
                         None => self.err(
                             span,
@@ -1268,81 +1311,212 @@ impl<'a> Validator<'a> {
                         ),
                     }
                 }
-                Telem::Fill { param, fields: fs } => {
-                    match param_type(scope.member, param) {
-                        Some(Type::Nullable(..)) => {
-                            self.use_name(param, scope);
-                        }
-                        Some(_) => self.err(
-                            span,
-                            format!("`{param}? {{..}}` fills a nullable parameter"),
-                        ),
-                        // An object the bridge makes for the call.
-                        None if !incoming && scope.lets.contains_key(param.as_str()) => {}
-                        None => self.err(
-                            span,
-                            format!("`@js({which})`: `{label}` has no parameter `{param}`"),
-                        ),
+                // An argument's fill is a pattern on the object it binds.
+                Expr::Fill {
+                    over: Some(p),
+                    fields,
+                } => self.fill(Some(p), fields, None, scope, span, incoming),
+                e => {
+                    let binds = e.as_name().and_then(|n| param_type(scope.member, n));
+                    if incoming && binds.is_none() {
+                        self.pattern(e, scope, span);
                     }
-                    fields.clear();
-                    for (f, x) in fs {
-                        if !fields.insert(f.as_str()) {
-                            self.err(span, format!("`{param}? {{..}}` sets `{f}` twice"));
-                        }
-                        let bind = matches!(x, Expr::Ref { path, call: None }
-                            if path.len() == 1 && param_type(scope.member, &path[0]).is_some());
-                        if incoming && !bind {
-                            self.pattern(x, scope, span);
-                        }
-                        self.expr(x, scope, span);
-                    }
-                }
-                Telem::Expr(x) => {
-                    if incoming {
-                        self.pattern(x, scope, span);
-                    }
-                    self.expr(x, scope, span);
+                    self.expr(e, scope, span);
                 }
             }
         }
+    }
+
+    /// A template supplies each parameter at most once, so it inverts.
+    /// Given those a `let` reads, it reads every other one.
+    fn uses(&self, scope: &Scope<'_, 'a>, which: &str, read: Option<&HashSet<&str>>, span: Span) {
         for p in &scope.member.params {
-            if scope.uses.get(p.name.as_str()).copied().unwrap_or(0) > 1 {
+            let name = p.name.as_str();
+            let n = scope.uses.get(name);
+            if n.is_some_and(|n| *n > 1) {
                 self.err(
                     span,
                     format!(
-                        "`{}` appears more than once in `@js({which})`, so it can't be inverted",
-                        p.name
+                        "`{name}` appears more than once in `@js({which})`, so it can't be inverted"
+                    ),
+                );
+            }
+            if n.is_none() && read.is_some_and(|r| !r.contains(name)) {
+                self.err(
+                    span,
+                    format!(
+                        "`@js({which})` never uses the parameter `{name}` of `{}`",
+                        member_label(scope.member)
                     ),
                 );
             }
         }
     }
 
-    /// A bare name in a template: a parameter (counted) or a `let`.
-    fn use_name(&self, n: &'a str, scope: &mut Scope<'_, 'a>) -> bool {
-        if let Some(p) = scope.member.params.iter().find(|p| p.name == n) {
-            *scope.uses.entry(p.name.as_str()).or_default() += 1;
-            true
-        } else {
-            if !scope.lets.contains_key(n) {
-                self.err(
-                    scope.member.meta.span,
-                    format!(
-                        "`{n}` isn't a parameter of `{}` or a `let`",
-                        member_label(scope.member)
-                    ),
-                );
-            }
-            false
+    /// A fill (§7): a copy of the nullable parameter or the `let` it's
+    /// over, with each field set once. Building `of`, a class or an
+    /// interface, each is a property of it by its JS name, or else a key
+    /// of its `@js(index)` getter, set to a value it holds.
+    fn fill(
+        &self,
+        over: Option<&'a str>,
+        fs: &'a [(String, Expr)],
+        of: Option<&Type>,
+        scope: &mut Scope<'_, 'a>,
+        span: Span,
+        incoming: bool,
+    ) {
+        let what = match (over, of) {
+            (Some(p), _) => format!("{p}? {{..}}"),
+            (None, Some(_)) => "@js(object)".into(),
+            (None, None) => "{..}".into(),
+        };
+        let what = what.as_str();
+        match over.map(|p| (p, scope.read(p, true))) {
+            None | Some((_, Some(Type::Nullable(..)))) => {}
+            Some((_, Some(_))) => self.err(span, format!("`{what}` fills a nullable parameter")),
+            // An object the bridge makes for the call.
+            Some((p, None)) if !incoming && scope.lets.contains_key(p) => {}
+            Some((p, None)) => self.err(
+                span,
+                format!(
+                    "`{what}`: `{}` has no parameter `{p}`",
+                    member_label(scope.member)
+                ),
+            ),
         }
+        let cx = scope.cx;
+        let props = of.and_then(|t| crate::keyed::js_fields(&self.symbols, t, cx));
+        let mut set = HashSet::new();
+        for (f, x) in fs {
+            if !set.insert(f.as_str()) {
+                self.err(span, format!("`{what}` sets `{f}` twice"));
+            }
+            let bind = x.as_name().and_then(|n| param_type(scope.member, n));
+            if incoming && bind.is_none() {
+                self.pattern(x, scope, span);
+            }
+            self.expr(x, scope, span);
+            let held = match &props {
+                None => continue,
+                Some((ps, open)) => match (ps.iter().find(|p| p.0 == *f), open) {
+                    (Some(p), _) => &p.1,
+                    (None, Some(t)) => t,
+                    (None, None) => {
+                        let of = of.map(|t| self.keys.ty(t, cx)).unwrap_or_default();
+                        self.err(
+                            span,
+                            format!("`{what}` sets `{f}`, which isn't a property of `{of}`"),
+                        );
+                        continue;
+                    }
+                },
+            };
+            let value = crate::text::print_expr(x);
+            let value = match (x, bind) {
+                (Expr::Lit(l), _) if !self.holds(held, &Type::Lit(l.clone()), cx) => value,
+                (_, Some(t)) if !self.holds(held, t, cx) => {
+                    format!("{value}: {}", self.keys.ty(t, cx))
+                }
+                _ => continue,
+            };
+            self.err(
+                span,
+                format!(
+                    "`{what}`: the property `{f}` is `{}`, which doesn't hold `{value}`",
+                    self.keys.ty(held, cx)
+                ),
+            );
+        }
+    }
+
+    /// Whether a property of type `p` holds a `v` (§7): `p` itself, `p`
+    /// less its empties, or arms of its union. A constant is its literal
+    /// type, and `null` the empty it is.
+    fn holds(&self, p: &Type, v: &Type, cx: &Context<'_>) -> bool {
+        let (p, pu, pn) = self.symbols.empties(p, cx);
+        // What holds any value holds an empty one too.
+        if self.within(&p, &Type::Any, cx, 0) {
+            return true;
+        }
+        if *v == Type::Lit(Literal::Null) {
+            return pn;
+        }
+        let (v, vu, vn) = self.symbols.empties(v, cx);
+        (pu || !vu) && (pn || !vn) && self.within(&p, &v, cx, 0)
+    }
+
+    /// Whether a `v` is a `p`, each less its empties: `p` itself, the
+    /// copy of the typed array it is (§11), or arms of the union it is,
+    /// one or the union of several, a nested union's as its own.
+    fn within(&self, p: &Type, v: &Type, cx: &Context<'_>, depth: usize) -> bool {
+        let same = match (self.symbols.head(p, cx), v) {
+            (Type::Any | Type::Index(..), _) => true,
+            // A type parameter, or a name a fragment leaves opaque.
+            (Type::Named(r), _)
+                if !matches!(
+                    self.symbols.resolve(&r.path, cx),
+                    Some(Target::Decl(..) | Target::Err)
+                ) =>
+            {
+                true
+            }
+            (Type::Str | Type::StrBox, Type::Lit(Literal::Str(_))) => true,
+            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Bool(_))) => {
+                s == Scalar::Bool
+            }
+            (Type::Scalar(s) | Type::ScalarBox(s), Type::Lit(Literal::Int(_))) => s != Scalar::Bool,
+            (Type::Named(r), Type::Vec(e)) if r.args.is_empty() => {
+                let class = r.path.segments.last().map(String::as_str);
+                matches!(**e, Type::Scalar(s) if s.typed_array() == class)
+            }
+            // A list of a number type is a list of numbers, as a typed
+            // array or an `Array` of them.
+            (Type::Array(of), Type::Array(elem) | Type::Vec(elem))
+                if matches!(**elem, Type::Scalar(_)) =>
+            {
+                match (&*of, &**elem) {
+                    (Type::BigInt, Type::Scalar(Scalar::I64 | Scalar::U64)) => true,
+                    (Type::Scalar(Scalar::F64), Type::Scalar(s)) => {
+                        !matches!(s, Scalar::Bool | Scalar::I64 | Scalar::U64)
+                    }
+                    (of, elem) => of == elem,
+                }
+            }
+            // As written: a recursive alias spells its own back edge.
+            _ => self.keys.ty(p, cx) == self.keys.ty(v, cx),
+        };
+        // A recursive union reaches itself.
+        if same || depth > 8 {
+            return same;
+        }
+        // The arms of the enum `t` names, or of the one its union reads as.
+        let arms = |t: &Type| {
+            let arms = crate::union::with_flat(&self.symbols, t, cx, |f| {
+                let carrier = match f.shape {
+                    Shape::Carrier(s) => Some(Type::Scalar(s)),
+                    _ => None,
+                };
+                let unit = |a: &enums::FlatArm<'_>| a.arm.meta.attrs.js.literal().map(String::from);
+                let units = f.arms.iter().filter_map(unit);
+                let units = units.map(|s| Type::Lit(Literal::Str(s)));
+                let payloads = crate::union::payloads(&self.symbols, f);
+                let arms = payloads.into_iter().chain(units).chain(carrier);
+                arms.collect::<Vec<Type>>()
+            });
+            arms.flatten().unwrap_or_default()
+        };
+        let vs = arms(v);
+        arms(p).iter().any(|a| self.within(a, v, cx, depth + 1))
+            || !vs.is_empty() && vs.iter().all(|v| self.within(p, v, cx, depth + 1))
     }
 
     /// An expression in an incoming template matches by `===`, so it's a
     /// constant: no parameters, `let`s or calls.
     fn pattern(&self, e: &Expr, scope: &Scope<'_, 'a>, span: Span) {
         let constant = match e {
-            Expr::Lit(_) => true,
-            Expr::Array(_) => false,
+            Expr::Lit(_) | Expr::Undefined => true,
+            Expr::Array(_) | Expr::Fill { .. } | Expr::Spread(_) => false,
             Expr::Ref { path, call } => {
                 call.is_none()
                     && path[0] != "$result"
@@ -1364,11 +1538,19 @@ impl<'a> Validator<'a> {
 
     fn expr(&self, e: &'a Expr, scope: &mut Scope<'_, 'a>, span: Span) -> Value<'a> {
         let (segs, call) = match e {
-            Expr::Lit(_) => return Value::Unknown,
+            Expr::Lit(_) | Expr::Undefined => return Value::Unknown,
             Expr::Array(elems) => {
                 for x in elems {
                     self.expr(x, scope, span);
                 }
+                return Value::Unknown;
+            }
+            Expr::Fill { over, fields } => {
+                self.fill(over.as_deref(), fields, None, scope, span, false);
+                return Value::Unknown;
+            }
+            Expr::Spread(n) => {
+                self.err(span, format!("`...{n}` is a template's last element"));
                 return Value::Unknown;
             }
             Expr::Ref { path, call } => (path.as_slice(), call.as_deref()),
@@ -1379,17 +1561,22 @@ impl<'a> Validator<'a> {
                 self.err(span, "`$result` is only in scope in `@js(cancel = ...)`");
             }
             (Value::Unknown, &segs[1..])
-        } else if let Some(p) = scope.member.params.iter().find(|p| p.name == head) {
-            // A path through a parameter reads it, and doesn't supply it.
-            *scope.uses.entry(p.name.as_str()).or_default() += usize::from(segs.len() == 1);
-            (Value::Instance(p.ty.clone(), scope.cx.clone()), &segs[1..])
+        } else if let Some(t) = scope.read(head, segs.len() == 1) {
+            (Value::Instance(t.clone(), scope.cx.clone()), &segs[1..])
         } else if let Some(v) = scope.lets.get(head) {
             (v.clone(), &segs[1..])
         } else {
             match self.static_head(segs, scope.cx) {
                 Some((v, n)) => (v, &segs[n..]),
                 None => {
-                    if !self.opts.allow_unresolved {
+                    // A bare name is a parameter, a `let` or a declaration.
+                    if segs.len() == 1 && call.is_none() {
+                        let label = member_label(scope.member);
+                        self.err(
+                            span,
+                            format!("`{head}` isn't a parameter of `{label}` or a `let`"),
+                        );
+                    } else if !self.opts.allow_unresolved {
                         self.err(span, format!("`{}` names nothing in scope", segs.join(".")));
                     }
                     (Value::Unknown, &segs[segs.len()..])
@@ -1575,8 +1762,11 @@ impl<'a> Validator<'a> {
             | Type::BigInt
             | Type::BigIntBox
             | Type::Buffer
-            | Type::Lit(_)
             | Type::UnitBox => {}
+            // A literal type has no value to cross (§13): it is a key, a
+            // union's arm, a bound's element or a row.
+            Type::Lit(_) if pos != Pos::Inner => p(lone_literal(&text(), t)),
+            Type::Lit(_) => {}
             Type::Index(m, k) => {
                 if !matches!(**m, Type::Index(..)) {
                     self.ty(m, Pos::Inner, cx, span);
@@ -1625,15 +1815,16 @@ impl<'a> Validator<'a> {
                     ))
                 }
                 Type::View { .. } => self.ty(inner, pos, cx, span),
-                _ => self.ty(inner, Pos::Inner, cx, span),
+                _ if pos == Pos::Inner => self.ty(inner, Pos::Inner, cx, span),
+                _ => self.ty(inner, Pos::Value, cx, span),
             },
             Type::Array(e) | Type::ArrBox(e) if **e == Type::Unit => {
                 p(format!("`{}`: an array element can't be `unit`", text()))
             }
-            Type::Array(e) | Type::ArrBox(e) => self.ty(e, Pos::Inner, cx, span),
+            Type::Array(e) | Type::ArrBox(e) => self.ty(e, Pos::Value, cx, span),
             Type::Tuple(ts) | Type::TupleBox(ts) => {
                 for e in ts {
-                    self.ty(e, Pos::Inner, cx, span);
+                    self.ty(e, Pos::Value, cx, span);
                 }
             }
             Type::Future(v, e) => {
@@ -1644,7 +1835,7 @@ impl<'a> Validator<'a> {
             }
             Type::Fn(f) => {
                 for a in &f.params {
-                    self.ty(a, Pos::Inner, cx, span);
+                    self.ty(a, Pos::Value, cx, span);
                 }
                 if f.rest && !matches!(f.params.last(), Some(Type::Array(_) | Type::ArrBox(_))) {
                     self.err(
@@ -1660,7 +1851,42 @@ impl<'a> Validator<'a> {
                     self.throws(e, cx, span);
                 }
             }
-            Type::Named(r) => self.named(r, cx, span),
+            Type::Named(r) => {
+                self.named(r, cx, span);
+                // An alias of a literal type is the literal where it's used.
+                let head = self.symbols.head(t, cx);
+                if pos != Pos::Inner && matches!(head, Type::Lit(_)) {
+                    p(lone_literal(&text(), &head));
+                }
+            }
+            Type::Union(arms) => {
+                for a in arms {
+                    match a {
+                        Type::Nullable(..) => p(format!(
+                            "`{}`: a union's empties are written on the union, `(A | B)?`",
+                            text()
+                        )),
+                        // What makes it no arm says so below.
+                        Type::Never | Type::View { .. } => {}
+                        a => self.ty(a, Pos::Inner, cx, span),
+                    }
+                }
+                let (read, ..) = self.symbols.union(arms, cx);
+                let valueless = |a: &Type| {
+                    matches!(
+                        self.symbols.head(a, cx),
+                        Type::Unit | Type::Never | Type::View { .. }
+                    )
+                };
+                if read.iter().any(valueless) {
+                    p(format!(
+                        "`{}`: an arm isn't `unit`, `never` or a view",
+                        text()
+                    ));
+                } else if let Err(why) = crate::union::decl(&read) {
+                    p(format!("`{}`: {why}", text()));
+                }
+            }
         }
     }
 
@@ -1766,7 +1992,7 @@ impl<'a> Validator<'a> {
     /// Members whose keys collide in the same declaration (IR.md §7: the
     /// producer renames on conflict).
     fn keys(&self) {
-        let keys = Keys::with_libs(self.ir, &self.libs);
+        let keys = &self.keys;
         let mut seen: HashMap<(String, String), Span> = HashMap::new();
         for k in keys.members() {
             let role = match &k.role {
@@ -1797,11 +2023,11 @@ impl<'a> Validator<'a> {
                 continue;
             };
             for p in k.member.params.iter().filter(|p| p.union) {
-                if let Some(why) = crate::union::clash(&keys, &p.ty, &k.cx) {
+                if let Some(why) = crate::union::clash(keys, &p.ty, &k.cx) {
                     self.err(p.span, format!("`{}`: {why}", p.name));
                 }
             }
-            for (key, _) in crate::union::variants(&keys, k) {
+            for (key, _) in crate::union::variants(keys, k) {
                 if let Some(real) = imports.get(&(module.as_str(), key.as_str())) {
                     if !crate::union::same_call(k.member, real) {
                         self.err(
@@ -1832,6 +2058,14 @@ impl<'m, 'a> Scope<'m, 'a> {
             result,
             uses: HashMap::new(),
         }
+    }
+
+    /// The type of the parameter `name`, read here. A path through it
+    /// reads it without supplying it.
+    fn read(&mut self, name: &str, supplied: bool) -> Option<&'a Type> {
+        let p = self.member.params.iter().find(|p| p.name == name)?;
+        *self.uses.entry(p.name.as_str()).or_default() += usize::from(supplied);
+        Some(&p.ty)
     }
 }
 

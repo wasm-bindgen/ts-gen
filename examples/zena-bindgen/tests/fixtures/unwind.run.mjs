@@ -18,6 +18,8 @@ globalThis.maybe = globalThis.maybeAs = globalThis.maybeOf = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? 'text' : n));
 globalThis.orNull = globalThis.orNullAs = globalThis.orNullOf = (n) =>
   new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? undefined : n === 0 ? null : n));
+globalThis.either = (n) =>
+  new Promise((resolve) => setTimeout(resolve, 1, n < 0 ? 'text' : n === 0 ? true : n));
 const buffer = (key) =>
   new Promise((resolve) =>
     setTimeout(

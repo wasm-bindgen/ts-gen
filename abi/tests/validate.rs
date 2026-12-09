@@ -161,6 +161,12 @@ fn bounds() {
         "enum E { @js(\"a\") X; }\nclass A<T: E> {}",
         "`T` bounds `E` by an enum",
     );
+    // An element is a type, however it's spelled.
+    ok("enum Hour { @js(\"hour\") Hour; }\nclass A<T in (\"hour\" | \"day\", \"day\" | \"hour\", Hour)> {}");
+    bad(
+        "type Unit_ = \"hour\" | \"day\";\nclass A<T in (Unit_, \"hour\" | \"day\")> {}",
+        "`T in (..)` lists `\"hour\" | \"day\"` twice",
+    );
 }
 
 #[test]
@@ -575,12 +581,8 @@ fn js_member_entries() {
     ok("class A {\n  get s(): Str!;\n  f(): future<Str!>;\n}");
     ok("interface I { @js(object) new(); }");
     bad(
-        "interface I { @js(object) new(a: u8); }",
-        "a constructor with no parameters",
-    );
-    bad(
         "class A { @js(object) f(); }",
-        "a constructor with no parameters",
+        "`@js(object)` applies to an imported constructor, not `f`",
     );
     ok("class A { @js(index) at(i: u32): Str?; @js(index) setAt(i: u32, v: Str); }");
     bad(
@@ -656,6 +658,41 @@ fn args_templates() {
         "@js(args = (a), args = (a)) f(a: u8);",
         "more than one `@js(args ...)`",
     );
+    // A template reads every parameter: through a path, or in a `let`.
+    bad(
+        "@js(args = (a)) f(a: u8, b: u8);",
+        "`@js(args)` never uses the parameter `b` of `f`",
+    );
+    ok("class C { new(); get one(): C; }\n@js(args = (a.one, c), let c = [b]) f(a: C, b: u8);");
+    // An argument is any expression: a new object, a class, a nested fill.
+    ok("class C { new(); }\ninterface D { @js(object) new(); set a(v: u8); }\n@js(args = ({ a = a, b = { c = [d? { a = 1 }, undefined] } }, C, C.new(undefined)))\nf(a: u8, d: D?);");
+    bad(
+        "@js(args = ([a, { x = a }])) f(a: u8);",
+        "`a` appears more than once in `@js(args)`",
+    );
+    bad(
+        "@js(args = ({ x = d? { y = 1 } })) f(d: u8);",
+        "`d? {..}` fills a nullable parameter",
+    );
+    bad(
+        "export namespace u { @js(args = ({ a = 1 })) f(); }",
+        "`{ a = 1 }` in `@js(args)` of export `f` can't be matched",
+    );
+}
+
+#[test]
+fn a_spread_is_a_template_element() {
+    use ts_gen_abi::ir::{Decl, Expr, JsEntry};
+    // The text can't write one anywhere else.
+    let mut ir = text::parse("ir 1;\n@js(args = ([a])) f(a: arr<u8>);").unwrap();
+    let Decl::Member(m) = &mut ir.items[0] else {
+        panic!("a member")
+    };
+    let spread = Expr::Array(vec![Expr::Spread("a".into())]);
+    m.meta.attrs.js = vec![JsEntry::Args(vec![spread])];
+    let es = validate::validate(&ir).unwrap_err();
+    let want = "`...a` is a template's last element";
+    assert!(es.iter().any(|e| e.to_string().contains(want)), "{es:?}");
 }
 
 #[test]
@@ -732,6 +769,234 @@ fn fills_and_expressions() {
 }
 
 #[test]
+fn object_constructors() {
+    let kind = "enum Kind { @js(\"a\") A; @js(\"b\") B; }\n";
+    // IR.md §7's example, with a declared enum for its union.
+    ok(&format!(
+        "{kind}interface Keep {{
+  @js(object = {{ a = a, b = b }})
+  new(a: str, b: str?);
+  get a(): str;
+  set a(value: str);
+  get b(): str?;
+  set b(value: str);
+  get c(): f64?;
+  set c(value: f64);
+}}
+interface Disc {{
+  @js(object = {{ kind = \"a\", id = id }})
+  new a(id: str);
+  @js(object = {{ kind = \"b\" }})
+  new b();
+  get kind(): Kind;
+  get id(): str?;
+}}"
+    ));
+    // A parent's property, at the parent's type arguments; a property's
+    // type less its empties; one arm of its union; a constant it holds.
+    ok(&format!(
+        "{kind}enum Body {{ Text(str); Bytes(u8[]); }}
+type Name = str;
+interface Base<T> {{ get v(): T; get n(): arr<Name>?!; }}
+interface Kid<U> extends Base<arr<str>> {{
+  @js(object = {{ v = v, n = n, body = text, kind = k, on = true, off = null, at = 1, own = u, lit = \"x\" }})
+  new(v: arr<Name>, n: arr<str>!, text: str, k: Kind, u: U);
+  get body(): Body?;
+  get kind(): Kind;
+  get on(): bool;
+  get off(): Kid<U>!;
+  get at(): u8?;
+  get own(): U;
+  get lit(): str;
+}}"
+    ));
+    // Any other expression is the call DSL's, and may read a `let`.
+    ok("class C { new(); get one(): C; }
+interface I {
+  @js(let c = C.new(), object = { a = c.one, b = [p.one, c], d = C.new() })
+  new(p: C);
+  get a(): C; get b(): arr<C>; get d(): C;
+}");
+    ok("interface R { @js(index) at(key: str): f64?; @js(object = { any = n }) new(n: f64); }");
+    // Beside an index, its own or a parent's, a property is still what
+    // its getter reads, and any other field the index's value.
+    let open = |fill: &str, params: &str| {
+        format!(
+            "interface P {{ @js(index) at(i: u32): f64?; }}
+interface R extends P {{ @js(object = {{ {fill} }}) new({params}); get name(): str; }}
+interface O {{ @js(index) at(key: str): Any?; @js(object = {{ {fill} }}) new({params}); get name(): str; }}"
+        )
+    };
+    ok(&open("name = s, any = n", "s: str, n: f64"));
+    bad(
+        &open("name = n", "n: f64"),
+        "the property `name` is `str`, which doesn't hold `n: f64`",
+    );
+    ok("module \"m\" { interface H { @js(object = { a = a }) new(a: u8); get a(): u8; } }");
+
+    let i = |fill: &str, rest: &str| {
+        format!("interface I {{ @js({fill}) {rest} get a(): str; get b(): str?; }}")
+    };
+    bad(
+        "export class A { @js(object) new(); }",
+        "`@js(object)` applies to an imported constructor, not `new`",
+    );
+    bad(
+        &i("object, args = ()", "new();"),
+        "`new`: `@js(object)` builds the object, so it excludes `args`",
+    );
+    bad(
+        &i("object, new = W", "new();"),
+        "`@js(new = W)` applies to an imported constructor",
+    );
+    bad(
+        &i("object = { a = \"x\" }, object", "new();"),
+        "more than one `@js(object ...)`",
+    );
+    bad(
+        &i("object = { a = a, a = \"x\" }", "new(a: str);"),
+        "`@js(object)` sets `a` twice",
+    );
+    bad(
+        &i("object = { z = a }", "new(a: str);"),
+        "`@js(object)` sets `z`, which isn't a property of `I`",
+    );
+    bad(
+        &i("object = { a = a, b = a }", "new(a: str);"),
+        "`a` appears more than once in `@js(object)`",
+    );
+    bad(
+        &i("object = { a = a }", "new(a: str, b: str);"),
+        "`@js(object)` never uses the parameter `b` of `new`",
+    );
+    bad(
+        &i("object = { a = z }", "new();"),
+        "`z` isn't a parameter of `new` or a `let`",
+    );
+    for e in ["a", "p? { a = a }", "[{ a = a }]"] {
+        bad(
+            &i(&format!("object = {e}"), "new(a: str, p: I?);"),
+            &format!("`@js(object = {e})` on `new` isn't a fill"),
+        );
+    }
+    for (fill, rest, needle) in [
+        (
+            "a = a",
+            "new(a: u8);",
+            "`a` is `str`, which doesn't hold `a: u8`",
+        ),
+        (
+            "a = a",
+            "new(a: str?);",
+            "`a` is `str`, which doesn't hold `a: str?`",
+        ),
+        (
+            "b = b",
+            "new(b: str!);",
+            "`b` is `str?`, which doesn't hold `b: str!`",
+        ),
+        ("a = 1", "new();", "`a` is `str`, which doesn't hold `1`"),
+        (
+            "b = null",
+            "new();",
+            "`b` is `str?`, which doesn't hold `null`",
+        ),
+    ] {
+        bad(
+            &i(&format!("object = {{ {fill} }}"), rest),
+            &format!("`@js(object)`: the property {needle}"),
+        );
+    }
+    bad(
+        &format!(
+            "{kind}interface D {{ @js(object = {{ kind = \"c\" }}) new(); get kind(): Kind; }}"
+        ),
+        "the property `kind` is `Kind`, which doesn't hold `\"c\"`",
+    );
+    bad(
+        "enum Body { Text(str); Bytes(u8[]); }
+interface D { @js(object = { body = n }) new(n: f64); get body(): Body; }",
+        "the property `body` is `Body`, which doesn't hold `n: f64`",
+    );
+    // A union's arms are the property's, inline or through an alias, and
+    // a recursive alias is the type it spells.
+    ok("type Next = fn(Next);
+type Pick = \"a\" | \"b\";
+interface U {
+  @js(object = { kind = \"a\", pick = \"b\", from = text, to = n, on = next, all = whole })
+  new(text: str, n: Next, next: Next, whole: f64 | \"auto\");
+  get kind(): \"a\" | \"b\";
+  get pick(): Pick?;
+  get from(): (str | u8[])?;
+  get to(): Next | str;
+  get on(): Next;
+  get all(): f64 | \"auto\";
+}");
+    bad(
+        "interface D { @js(object = { kind = \"c\" }) new(); get kind(): \"a\" | \"b\"; }",
+        "the property `kind` is `\"a\"|\"b\"`, which doesn't hold `\"c\"`",
+    );
+    bad(
+        "interface D { @js(object = { v = n }) new(n: bool); get v(): str | f64; }",
+        "the property `v` is `str|f64`, which doesn't hold `n: bool`",
+    );
+    // Several of its arms are held as the union of them, in place or
+    // through an alias, and a typed array as the copy of it.
+    ok("type Code = \"a\" | \"b\";
+type Floats = Float32Array | arr<f64>;
+class Float32Array {}
+class Uint8Array {}
+interface S {
+  @js(object = { mode = mode, code = code, some = some, bytes = bytes, weights = weights })
+  new(mode: \"x\" | \"y\", code: Code, some: str | f64, bytes: u8[], weights: f32[]);
+  get mode(): bool | \"x\" | \"y\";
+  get code(): Code | f64;
+  get some(): str | f64 | Floats;
+  get bytes(): str | Uint8Array;
+  get weights(): Floats;
+}");
+    bad(
+        "interface D { @js(object = { v = n }) new(n: \"a\" | \"c\"); get v(): \"a\" | \"b\" | f64; }",
+        "the property `v` is `\"a\"|\"b\"|f64`, which doesn't hold `n: \"a\"|\"c\"`",
+    );
+    bad(
+        "class Uint8Array {}
+interface D { @js(object = { v = n }) new(n: u16[]); get v(): Uint8Array; }",
+        "the property `v` is `Uint8Array`, which doesn't hold `n: u16[]`",
+    );
+    // A setter alone is no property (§13).
+    bad(
+        "interface D { @js(object = { a = a }) new(a: str); set a(v: str); }",
+        "sets `a`, which isn't a property of `D`",
+    );
+    // A field names the JS property: a renamed getter's `@js(name)`, a
+    // parent's too, and not the name the IR gives it.
+    let renamed = |field: &str| {
+        format!(
+            "interface Base {{ @js(name = \"kebab-case\") get kebabCase(): str; }}
+interface R extends Base {{
+  @js(object = {{ {field} = v, \"new\" = n }}) new(v: str, n: f64);
+  @js(name = \"new\") get new_(): f64;
+}}"
+        )
+    };
+    ok(&renamed("\"kebab-case\""));
+    bad(
+        &renamed("kebabCase"),
+        "`@js(object)` sets `kebabCase`, which isn't a property of `R`",
+    );
+    bad(
+        "interface R { @js(object = { new_ = n }) new(n: f64); @js(name = \"new\") get new_(): f64; }",
+        "`@js(object)` sets `new_`, which isn't a property of `R`",
+    );
+    // A property under a symbol has no name for a field.
+    bad(
+        "interface R { @js(object = { tag = t }) new(t: str); @js(symbol = toStringTag) get tag(): str; }",
+        "`@js(object)` sets `tag`, which isn't a property of `R`",
+    );
+}
+
+#[test]
 fn inherited_members_type_check() {
     ok("class Base { get x(): Base; }\nclass Kid extends Base {}\n@js(args = (k.x.x)) f(k: Kid);");
 }
@@ -761,6 +1026,25 @@ fn modules() {
         "module \"m\" { class A {} export { A, A }; }",
         "exports `A` twice",
     );
+    // A type is exported as a value is, under as many names.
+    ok("module \"m\" { interface A {} type B = A; enum E { @js(\"a\") X; } namespace n { interface I {} } export { A, A as Other, A as default, B, E, n }; }");
+    ok("module \"m\" { interface A {} @js(name = \"A\") get a(): A; export { A }; }");
+    bad(
+        "module \"m\" { interface A {} export { B }; }",
+        "exports `B`, which it doesn't declare",
+    );
+    bad(
+        "module \"m\" { interface A {} type B = A; export { A as X, B as X }; }",
+        "exports `X` twice",
+    );
+    // A renamed type is listed by its IR name, which paths name.
+    ok("module \"m\" { @js(name = \"H\") interface H2 {} export { H2 as H }; }");
+    bad(
+        "module \"m\" { @js(name = \"H\") interface H2 {} export { H }; }",
+        "exports `H`, which it doesn't declare",
+    );
+    // A local is named by a path, from outside the block too.
+    ok("module \"m\" { interface Local {} interface A { get l(): Local; } export { A }; }\nf(l: \"m\".Local);");
     bad("module \"m\" { export f(); }", "can't export");
     bad("module \"m\" { export class C {} }", "can't export");
     bad("module \"m\" { export namespace n {} }", "can't export");
@@ -930,7 +1214,7 @@ fn associated_types_cover_their_bound() {
 fn keys_are_of_a_map() {
     let m = "interface M { get a(): f64; }\n";
     ok(&format!(
-        "{m}class C {{ f<K in keyof M>(k: K): M[K]; g(): M[\"a\"]; h(k: \"a\"); }}"
+        "{m}class C {{ f<K in keyof M>(k: K): M[K]; g(): M[\"a\"]; }}"
     ));
     ok("interface R<V> { @js(index) at(key: str): V?; }\nclass C<N: R<f64>> { f<K in keyof N>(k: K): N[K]; }");
     bad(
@@ -949,4 +1233,128 @@ fn keys_are_of_a_map() {
         &format!("{m}class C {{ f<K in keyof M = str>(k: K); }}"),
         "has no default",
     );
+}
+
+/// A literal type is a key, never a value's type (§13): it stands where a
+/// type is named, and not where a value crosses.
+#[test]
+fn literal_types_name_and_never_cross() {
+    let decls = "interface M { get a(): f64; get b(): str; }
+class Box<T> { get v(): T; set v(value: T); }
+type One = \"a\";
+type Two = One;
+";
+    let ok = |src: &str| ok(&format!("{decls}{src}"));
+    for named in [
+        // A type argument, written or through an alias.
+        "f(a: Box<\"a\">, b: Box<1>, c: Box<true>): Box<One>;",
+        // An `in` bound's entry, and the argument it takes.
+        "class C<U in (\"a\", \"b\")> { get v(): U; }\nf(a: C<\"a\">);",
+        // A `match` row, and its type.
+        "interface R<U in (\"a\", \"b\")> {
+  type P = match U { \"a\" => \"x\", \"b\" => f64 };
+  get v(): P;
+}",
+        // An index key.
+        "f(): M[\"a\"];",
+        // A union's arm, written or through an alias.
+        "f(a: \"a\" | \"b\", b: 200 | 404, c: \"auto\" | f64): One | f64;",
+        // An alias's own type.
+        "type A = \"a\";\ntype N = 1;\ntype T = true;",
+        // What a type parameter is instantiated to: a key, a class's argument.
+        "f<K in keyof M>(k: K, of: arr<K>, on: fn(K) -> K): future<K>;",
+        // A constant of the call, which is no parameter.
+        "@js(args = (\"a\", 1, true))\nf();",
+    ] {
+        ok(named);
+    }
+    for (crossing, written, base) in [
+        ("f(a: \"a\");", "\"a\"", "str"),
+        ("export f(a: 1);", "1", "f64"),
+        ("f(): true;", "true", "bool"),
+        ("export f(): \"a\";", "\"a\"", "str"),
+        ("class C { get v(): \"a\"; }", "\"a\"", "str"),
+        ("class C { set v(value: \"a\"); }", "\"a\"", "str"),
+        ("class C { new(a: 1); }", "1", "f64"),
+        ("f(cb: fn(\"a\"));", "\"a\"", "str"),
+        ("f(cb: fn() -> \"a\");", "\"a\"", "str"),
+        ("f(a: arr<\"a\">);", "\"a\"", "str"),
+        ("f(a: (\"a\", u8));", "\"a\"", "str"),
+        ("f(): future<\"a\">;", "\"a\"", "str"),
+        ("enum E { A(\"a\"); B(u8); }", "\"a\"", "str"),
+        ("f(a: \"a\"?);", "\"a\"", "str"),
+        ("f(): 1!;", "1", "f64"),
+        ("f(a: (\"a\" | \"b\") | arr<\"a\">);", "\"a\"", "str"),
+        // Through an alias, which is its type where it's used.
+        ("f(a: One);", "One", "str"),
+        ("f(): Two;", "Two", "str"),
+        ("f(a: arr<One>);", "One", "str"),
+        ("class C { get v(): One?; }", "One", "str"),
+        // Inside an alias's type, which is a value's wherever it's used.
+        ("type T = (false, u8);", "false", "bool"),
+        ("type T = fn(One);", "One", "str"),
+    ] {
+        bad(
+            &format!("{decls}{crossing}"),
+            &format!(
+                "`{written}` is a literal type, whose one value doesn't cross: a parameter that takes only it is a constant of `@js(args = (...))`, and a result that is only it is a `{base}`"
+            ),
+        );
+    }
+}
+
+#[test]
+fn unions() {
+    let decls = "class Blob {}\nclass Foo {}\ntype Body = str | Blob;\ntype M = Foo?;\n";
+    let ok = |src: &str| ok(&format!("{decls}{src}"));
+    let bad = |src: &str, needle: &str| bad(&format!("{decls}{src}"), needle);
+    ok("f(a: str | Blob, b: Body?, c: arr<Body>, d: (Body | f64)?!): \"auto\" | f64;");
+    ok("f(a: \"start\" | \"end\", b: 200 | 404, c: \"fast\" | \"slow\" | Str);");
+    ok("f(a: M | str, b: fn(Body) -> Body | f64);");
+    ok("class C<T> {\n  f(a: T | arr<f64>): OneOf<T>;\n}\ntype OneOf<T = str | Blob> = T | arr<f64>;");
+    // An arm has no empty of its own.
+    bad(
+        "f(a: str? | Blob);",
+        "`str? | Blob`: a union's empties are written on the union",
+    );
+    bad(
+        "f(a: unit | str);",
+        "an arm isn't `unit`, `never` or a view",
+    );
+    bad("type U = unit;\nf(a: U | str);", "an arm isn't `unit`");
+    bad(
+        "f(): never | str;",
+        "an arm isn't `unit`, `never` or a view",
+    );
+    bad(
+        "f(a: *u8[] | str);",
+        "an arm isn't `unit`, `never` or a view",
+    );
+    // A number or boolean literal is an arm only of integer literals.
+    bad(
+        "f(a: 404 | str);",
+        "`404` is an arm only of integer literals alone",
+    );
+    bad(
+        "f(a: true | false);",
+        "`true` is an arm only of integer literals alone",
+    );
+    bad("f(a: \"a\" | \"a\");", "a union has at least two arms");
+    // A union's arm is the alias still.
+    bad(
+        "type A = A | str;\nf(a: A);",
+        "reaches itself without a type constructor",
+    );
+    bad(
+        "type A = B;\ntype B = (A | str) | f64;\nf(a: A);",
+        "reaches itself without a type constructor",
+    );
+    bad(
+        "type Json = str | arr<Json>;\nf(a: Json);",
+        "`Json` reaches itself but isn't a function type",
+    );
+    ok("type H = fn(H | str);\nf(a: H);");
+    // A union is no enum to throw.
+    bad("f() throws Body;", "isn't an enum");
+    bad("f(): future<str, Body>;", "isn't an enum");
 }

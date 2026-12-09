@@ -16,7 +16,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::ir::{JsEntry, Literal, MemberKind, Type};
+use crate::ir::{JsEntries, Literal, MemberKind, Type};
 use crate::resolve::{Context, Symbols, TypeDecl};
 
 /// One position of a variant's JS argument list, before constants are
@@ -166,8 +166,8 @@ pub fn variant_names_with(
     names
 }
 
-/// Whether `t` is a dictionary: an interface the bridge makes with
-/// `@js(object) new()`.
+/// Whether `t` is a dictionary: an interface the bridge builds as a
+/// plain object, with an `@js(object)` constructor.
 pub fn is_dictionary(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool {
     let t = match t {
         Type::Nullable(t, _) => t,
@@ -177,9 +177,10 @@ pub fn is_dictionary(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool 
         return false;
     };
     match symbols.resolve_decl(&r.path, cx) {
-        Some((_, TypeDecl::Class(c))) => c.members.iter().any(|m| {
-            matches!(m.kind, MemberKind::New(_)) && m.meta.attrs.js.contains(&JsEntry::Object)
-        }),
+        Some((_, TypeDecl::Class(c))) => c
+            .members
+            .iter()
+            .any(|m| matches!(m.kind, MemberKind::New(_)) && m.meta.attrs.js.object().is_some()),
         _ => false,
     }
 }
@@ -205,6 +206,7 @@ pub fn type_word(t: &Type) -> String {
         Type::Nullable(t, _) => type_word(t),
         Type::Lit(l) => literal_word(l),
         Type::Index(m, _) => type_word(m),
+        Type::Union(arms) => union_name(arms.iter().map(type_word)),
         Type::Named(r) => {
             let spec = match &r.path.base {
                 crate::ir::Base::Module(spec) | crate::ir::Base::Lib(_, Some(spec)) => Some(spec),
@@ -215,6 +217,50 @@ pub fn type_word(t: &Type) -> String {
                 .map(|s| pascal(s))
                 .collect()
         }
+    }
+}
+
+/// The name of the arm a union has for a type (§8), as the producer names
+/// a declared enum's: a literal by its words (`UntilFound`, `V404`) or,
+/// with none, its symbols (`LtEq`), a path by its last name (`Blob`, an
+/// alias's `ZonedLike`), a union by its arms' ([`union_name`]), and any
+/// other type by its word (`Str`, `F64Array`). [`crate::union::decl`]
+/// tells apart two that share one.
+pub fn arm_name(t: &Type) -> String {
+    // A name is an identifier: `2d` is `V2d`.
+    let ident = |s: String| match s.chars().next() {
+        None => "Empty".into(),
+        Some(c) if c.is_ascii_digit() => format!("V{s}"),
+        Some(_) => s,
+    };
+    match t {
+        Type::Vec(e) | Type::VecBox(e) => format!("{}Vec", arm_name(e)),
+        Type::Array(e) | Type::ArrBox(e) => format!("{}Array", arm_name(e)),
+        Type::Nullable(t, _) => arm_name(t),
+        Type::Named(r) => ident(pascal(
+            r.path.segments.last().map_or("Named", |s| s.as_str()),
+        )),
+        Type::Lit(_) => ident(type_word(t)),
+        Type::Union(arms) => union_name(arms.iter().map(arm_name)),
+        t => type_word(t),
+    }
+}
+
+/// The name of a union whose arms have `names`: `StrOrBlob`.
+pub fn union_name<S: AsRef<str>>(names: impl IntoIterator<Item = S>) -> String {
+    let names: Vec<S> = names.into_iter().collect();
+    let names: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
+    names.join("Or")
+}
+
+/// The name of a union's type, of its arms' names: `StrOrBlob`. The arm
+/// for every other string doesn't name (`FastOrSlow`), unless one arm
+/// alone would, a type's name being none of its arms': `MinuteOrStr`.
+pub fn enum_name<'a>(arms: impl IntoIterator<Item = (&'a str, bool)>) -> String {
+    let (other, named): (Vec<_>, Vec<_>) = arms.into_iter().partition(|(_, fallback)| *fallback);
+    match (&named[..], other.is_empty()) {
+        ([(one, _)], false) => union_name([one, "Str"]),
+        _ => union_name(named.iter().map(|(name, _)| name)),
     }
 }
 
@@ -232,10 +278,44 @@ pub fn pascal(s: &str) -> String {
     out
 }
 
+/// The name of a string with no letter or digit: its symbols spelled out
+/// (`<=` → `LtEq`), or `Empty` where it has none with a name.
+fn symbols(s: &str) -> String {
+    let word = |c| {
+        Some(match c {
+            '$' => "Dollar",
+            '_' => "Underscore",
+            '@' => "At",
+            '#' => "Hash",
+            '%' => "Percent",
+            '&' => "Amp",
+            '*' => "Star",
+            '+' => "Plus",
+            '-' => "Minus",
+            '.' => "Dot",
+            '/' => "Slash",
+            ':' => "Colon",
+            '<' => "Lt",
+            '=' => "Eq",
+            '>' => "Gt",
+            '?' => "Question",
+            '!' => "Bang",
+            '^' => "Caret",
+            '|' => "Pipe",
+            '~' => "Tilde",
+            _ => return None,
+        })
+    };
+    match s.chars().filter_map(word).collect::<String>() {
+        words if words.is_empty() => "Empty".into(),
+        words => words,
+    }
+}
+
 /// The name a hidden constant adds to its variant.
 fn literal_word(l: &Literal) -> String {
     match l {
-        Literal::Str(s) if pascal(s).is_empty() => "Empty".into(),
+        Literal::Str(s) if pascal(s).is_empty() => symbols(s),
         Literal::Str(s) => pascal(s),
         Literal::Int(n) if *n < 0 => format!("Neg{}", n.unsigned_abs()),
         Literal::Int(n) => n.to_string(),
@@ -369,7 +449,7 @@ fn ends_with_word(name: &str, word: &str) -> bool {
 }
 
 #[derive(Default)]
-struct Used(HashSet<String>);
+pub(crate) struct Used(HashSet<String>);
 
 impl Used {
     fn claim(&mut self, name: &str) {
@@ -381,7 +461,7 @@ impl Used {
     }
 
     /// `name`, or `name2`, `name3`, … when it's taken.
-    fn declare(&mut self, name: &str) -> String {
+    pub(crate) fn declare(&mut self, name: &str) -> String {
         let mut out = name.to_string();
         let mut n = 2;
         while self.0.contains(&out) {

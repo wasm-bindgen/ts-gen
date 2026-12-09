@@ -1,0 +1,12 @@
+// ts-gen-wasm-bindgen --lib-name property-key --export property-key
+ir 1;
+with std;
+
+module "property-key" {
+  hasKey(key: union str | f64 | Symbol): bool throws;
+  firstKey(): str | f64 | Symbol throws;
+  keys(): arr<str | f64 | Symbol> throws;
+  setValue(value: union str | f64) throws;
+
+  export { hasKey, firstKey, keys, setValue };
+}

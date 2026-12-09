@@ -1,0 +1,268 @@
+// ts-gen-wasm-bindgen --lib-name type-eval --export type-eval
+// parse (x1) warning: `Partial<Widget>` could not be evaluated, approximating as `Widget`
+// parse (x1) warning: `keyof T` could not be evaluated, approximating as `keyof`
+// parse (x1) warning: `Partial<T>` could not be evaluated, approximating as `T`
+// `Open`: `mapped type` has no IR type and reads as `Any`
+// `Fallback`: parameter `value` is `never`, so the overload is uncallable and isn't lowered
+// `Keys`: `keyof` has no IR type and reads as `Any`
+// `type Loose`: `mapped type` has no IR type, so the alias is not lowered
+// `type Strict`: `mapped type` has no IR type, so the alias is not lowered
+// `type Flags`: `mapped type` has no IR type, so the alias is not lowered
+// `type Patch`: `mapped type` has no IR type, so the alias is not lowered
+ir 1;
+
+module "type-eval" {
+  type Unit_ = "hour" | "minute" | "second";
+
+  roundTo(unit: "minute" | "second") throws;
+  pickUnit(unit: "hour" | "minute" | "second") throws;
+  present(value: str) throws;
+
+  interface Options {
+    @js(object = { name = name, fixed = fixed })
+    new(name: str, fixed: bool);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+    get fixed(): bool;
+  }
+
+  configure(partial: PartialOptions, required: RequiredOptions, frozen: ReadonlyOptions, picked: PickOptionsNameOrSize, omitted: PickOptionsNameOrSize, unchanged: Sized) throws;
+
+  interface Sized {
+    @js(object)
+    new();
+    get size(): f64?;
+    set size(value: f64);
+  }
+
+  type OptionKey = "name" | "size" | "fixed";
+
+  type NotMinute = "hour" | "second";
+
+  keyed(picked: PickOptionsNameOrSize) throws;
+
+  interface Named {
+    @js(object = { name = name, fixed = fixed })
+    new(name: str, fixed: bool);
+    get label(): str?;
+    set label(value: str);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get fixed(): bool;
+  }
+
+  interface Mixed {
+    @js(object = { name = name })
+    new(name: str);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+  }
+
+  mapped(loose: LooseOptions, strict: RequiredOptions, flags: FlagsAOrB, patch: PartialOptions) throws;
+  patch<T>(open: Any) throws;
+  size(opts: Options): f64? throws;
+
+  type Plural = "hour" | "minute" | "second" | "hours" | "minutes" | "seconds";
+
+  plural(all: Plural, some: "hour" | "minute" | "hours" | "minutes") throws;
+
+  interface Rounding<U in (Unit_, Hour)> {
+    type PluralU = match U { Unit_ => "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", Hour => "hour" | "hours" };
+    type LargestUnit = match U { Unit_ => "auto" | "hour" | "minute" | "second" | "hours" | "minutes" | "seconds", Hour => "auto" | "hour" | "hours" };
+    @js(object)
+    new();
+    get smallestUnit(): PluralU?;
+    set smallestUnit(value: PluralU);
+    get largestUnit(): LargestUnit?;
+    set largestUnit(value: LargestUnit);
+  }
+
+  round(opts: Rounding<Hour>) throws;
+
+  interface Box<T> {
+    @js(object = { value = value, label = label })
+    new(value: T, label: str);
+    get value(): T;
+    set value(value: T);
+    get label(): str;
+    set label(value: str);
+  }
+
+  interface Holder<T> {
+    @js(object = { partial = partial })
+    new(partial: PartialBox<T>);
+    get partial(): PartialBox<T>;
+    set partial(value: PartialBox<T>);
+  }
+
+  interface Extended extends Options {
+    @js(object = { name = name, fixed = fixed, extra = extra })
+    new(name: str, fixed: bool, extra: f64);
+    get extra(): f64;
+    set extra(value: f64);
+  }
+
+  extended(keys: "extra" | "name" | "size" | "fixed", partial: PartialExtended) throws;
+  fail(): never throws;
+
+  namespace Scoped {
+    type Mode = "fast" | "slow";
+
+    interface Settings {
+      @js(object = { depth = depth })
+      new(depth: f64);
+      get mode(): Mode?;
+      set mode(value: Mode);
+      get depth(): f64;
+      set depth(value: f64);
+    }
+
+    @js(args = (settings, "slow"))
+    apply(settings: PartialSettings) throws;
+
+    interface PartialSettings {
+      @js(object)
+      new();
+      get mode(): Mode?;
+      set mode(value: Mode);
+      get depth(): f64?;
+      set depth(value: f64);
+    }
+  }
+
+  class Widget {
+    get size(): f64;
+    set size(value: f64);
+    render() throws;
+  }
+
+  widget(partial: Widget) throws;
+  unbound<T>(keys: Any, partial: T) throws;
+
+  class Leads {
+    lead(x: fn() -> PartialOptions) throws;
+    lead_s(x: Supplier) throws;
+  }
+
+  listed(): arr<PartialOptions> throws;
+  later(): future<PartialOptions>;
+  omitted(o: PickOptionsNameOrSize) throws;
+
+  interface Indexed {
+    @js(object = { p = p, inline = inline, q = q })
+    new(p: arr<PartialOptions>, inline: arr<IndexedInline>, q: Unit_);
+    get p(): arr<PartialOptions>;
+    set p(value: arr<PartialOptions>);
+    get inline(): arr<IndexedInline>;
+    set inline(value: arr<IndexedInline>);
+    get q(): Unit_;
+    set q(value: Unit_);
+  }
+
+  indexed(): Unit_ throws;
+
+  interface PartialOptions {
+    @js(object)
+    new();
+    /// The name.
+    get name(): str?;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+    get fixed(): bool?;
+  }
+
+  interface RequiredOptions {
+    @js(object = { name = name, size = size, fixed = fixed })
+    new(name: str, size: f64, fixed: bool);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get size(): f64;
+    set size(value: f64);
+    get fixed(): bool;
+  }
+
+  interface ReadonlyOptions {
+    @js(object = { name = name, fixed = fixed })
+    new(name: str, fixed: bool);
+    /// The name.
+    get name(): str;
+    get size(): f64?;
+    get fixed(): bool;
+  }
+
+  interface PickOptionsNameOrSize {
+    @js(object = { name = name })
+    new(name: str);
+    /// The name.
+    get name(): str;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+  }
+
+  interface LooseOptions {
+    @js(object)
+    new();
+    /// The name.
+    get name(): str?;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+    get fixed(): bool?;
+  }
+
+  interface FlagsAOrB {
+    @js(object = { a = a, b = b })
+    new(a: bool, b: bool);
+    get a(): bool;
+    set a(value: bool);
+    get b(): bool;
+    set b(value: bool);
+  }
+
+  interface PartialBox<T> {
+    @js(object)
+    new();
+    get value(): T?;
+    set value(value: T);
+    get label(): str?;
+    set label(value: str);
+  }
+
+  interface PartialExtended {
+    @js(object)
+    new();
+    get extra(): f64?;
+    set extra(value: f64);
+    /// The name.
+    get name(): str?;
+    set name(value: str);
+    get size(): f64?;
+    set size(value: f64);
+    get fixed(): bool?;
+  }
+
+  interface IndexedInline {
+    @js(object = { x = x })
+    new(x: str);
+    get x(): str;
+    set x(value: str);
+  }
+
+  enum Hour {
+    @js("hour") Hour;
+  }
+
+  type Supplier = fn() -> PartialOptions;
+
+  export { roundTo, pickUnit, present, configure, keyed, mapped, patch, size, plural, round, extended, fail, Scoped, Widget, widget, unbound, Leads, listed, later, omitted, indexed, Unit_ as Unit, Options, Sized, OptionKey, NotMinute, Named, Mixed, Plural, Rounding, Box, Holder, Extended, Supplier, Indexed, PartialOptions, RequiredOptions, ReadonlyOptions, PickOptionsNameOrSize, LooseOptions, FlagsAOrB, PartialBox, PartialExtended, IndexedInline };
+}

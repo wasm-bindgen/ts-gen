@@ -48,8 +48,6 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn configure(o: &Options) -> Result<_Foo, JsValue>;
 }
-#[allow(dead_code)]
-pub type Alias = _Foo;
 #[wasm_bindgen(module = "module-file-locals", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
@@ -57,7 +55,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "module-file-locals", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Object)]
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Hidden;
     #[wasm_bindgen(method, catch)]
@@ -68,3 +66,5 @@ extern "C" {
     #[wasm_bindgen(catch)]
     pub fn reveal() -> Result<Hidden, JsValue>;
 }
+#[allow(dead_code)]
+pub type Alias = _Foo;

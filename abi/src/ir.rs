@@ -177,7 +177,9 @@ impl Type {
             | Type::Future(t, _)
             | Type::Nullable(t, _)
             | Type::View { elem: t, .. } => t.walk(f),
-            Type::Tuple(ts) | Type::TupleBox(ts) => ts.iter().for_each(|t| t.walk(f)),
+            Type::Tuple(ts) | Type::TupleBox(ts) | Type::Union(ts) => {
+                ts.iter().for_each(|t| t.walk(f))
+            }
             Type::Fn(fun) => {
                 fun.params.iter().for_each(|t| t.walk(f));
                 fun.result.walk(f);
@@ -249,6 +251,7 @@ impl Type {
                 args: r.args.iter().map(m).collect(),
             }),
             Type::Index(t, k) => Type::Index(mb(t), mb(k)),
+            Type::Union(ts) => Type::Union(ts.iter().map(m).collect()),
             t => t.clone(),
         }
     }
@@ -319,10 +322,39 @@ pub struct Module {
     pub exports: Option<Vec<ExportName>>,
 }
 
+impl Module {
+    /// The names the export list gives the top-level declaration `d` of
+    /// the block, in the list's order (§5): none where it is a local.
+    pub fn exported_as<'a>(&'a self, d: &'a Decl) -> impl Iterator<Item = &'a str> + 'a {
+        let entries = self.exports.iter().flatten();
+        entries.filter(|e| e.names(d)).map(ExportName::public)
+    }
+}
+
+/// An entry of an export list: `name`, or `name as alias`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExportName {
     pub name: String,
     pub alias: Option<String>,
+}
+
+impl ExportName {
+    /// The name the module exports under.
+    pub fn public(&self) -> &str {
+        self.alias.as_deref().unwrap_or(&self.name)
+    }
+
+    /// Whether the entry names `d`, a top-level declaration of its block
+    /// (§5): a type or a namespace by its IR name, a member by its JS
+    /// name.
+    pub fn names(&self, d: &Decl) -> bool {
+        let name = match d {
+            Decl::Module(_) => None,
+            Decl::Member(m) => m.meta.attrs.js.rename().or(m.kind.name()),
+            d => d.name(),
+        };
+        name == Some(self.name.as_str())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -367,7 +399,7 @@ pub struct Param {
     pub once: bool,
     /// Inline `@js(unshared)`: the callee rejects a view of shared memory.
     pub unshared: bool,
-    /// `x: union E`: each arm of the payload enum `E` makes the same JS
+    /// `x: union U`: each value arm of the union `U` makes the same JS
     /// call, so a generator may expand it (§7).
     pub union: bool,
     pub span: Span,
@@ -529,6 +561,24 @@ impl Scalar {
         Scalar::ALL.into_iter().find(|t| t.box_name() == s)
     }
 
+    /// The JS class of `T[]` (IR.md §11), for a typed-array element.
+    pub fn typed_array(self) -> Option<&'static str> {
+        Some(match self {
+            Scalar::I8 => "Int8Array",
+            Scalar::U8 => "Uint8Array",
+            Scalar::I16 => "Int16Array",
+            Scalar::U16 => "Uint16Array",
+            Scalar::I32 => "Int32Array",
+            Scalar::U32 => "Uint32Array",
+            Scalar::I64 => "BigInt64Array",
+            Scalar::U64 => "BigUint64Array",
+            Scalar::F16 => "Float16Array",
+            Scalar::F32 => "Float32Array",
+            Scalar::F64 => "Float64Array",
+            Scalar::Bool | Scalar::I53 | Scalar::U53 => return None,
+        })
+    }
+
     /// Valid as an `enum E: <int>` carrier.
     pub fn is_int_carrier(self) -> bool {
         matches!(
@@ -594,6 +644,9 @@ pub enum Type {
     Lit(Literal),
     /// `M[K]`: the type of `M`'s property `K` (§13).
     Index(Box<Type>, Box<Type>),
+    /// `A | B`: a union, its arms as written (§8). It reads as the enum
+    /// [`crate::union::decl`] makes of them.
+    Union(Vec<Type>),
 }
 
 impl Type {
@@ -627,14 +680,16 @@ pub enum JsEntry {
     Instance(Vec<InstancePred>),
     /// `name = "..."`: a rename, and only a rename.
     Name(String),
-    Object,
+    /// `object = { ... }`: a constructor builds the plain object its fill
+    /// makes; `object` alone is `object = {}` (§7).
+    Object(Expr),
     Index,
     /// `symbol = iterator`: a well-known symbol.
     Symbol(String),
     /// `this = p`.
     This(String),
-    Args(Vec<Telem>),
-    Super(Vec<Telem>),
+    Args(Vec<Expr>),
+    Super(Vec<Expr>),
     Let(String, Expr),
     Cancel(Expr),
     /// `new = a.b`: a constructor runs `new a.b(...)`, the JS value at that
@@ -648,8 +703,9 @@ pub trait JsEntries {
     fn rename(&self) -> Option<&str>;
     fn new_value(&self) -> Option<&Path>;
     fn symbol(&self) -> Option<&str>;
-    fn args(&self) -> Option<&[Telem]>;
-    fn super_args(&self) -> Option<&[Telem]>;
+    fn object(&self) -> Option<&Expr>;
+    fn args(&self) -> Option<&[Expr]>;
+    fn super_args(&self) -> Option<&[Expr]>;
     fn cancel(&self) -> Option<&Expr>;
     fn literal(&self) -> Option<&str>;
     fn instance(&self) -> Option<&[InstancePred]>;
@@ -674,13 +730,19 @@ impl JsEntries for [JsEntry] {
             _ => None,
         })
     }
-    fn args(&self) -> Option<&[Telem]> {
+    fn object(&self) -> Option<&Expr> {
+        self.iter().find_map(|j| match j {
+            JsEntry::Object(f) => Some(f),
+            _ => None,
+        })
+    }
+    fn args(&self) -> Option<&[Expr]> {
         self.iter().find_map(|j| match j {
             JsEntry::Args(t) => Some(t.as_slice()),
             _ => None,
         })
     }
-    fn super_args(&self) -> Option<&[Telem]> {
+    fn super_args(&self) -> Option<&[Expr]> {
         self.iter().find_map(|j| match j {
             JsEntry::Super(t) => Some(t.as_slice()),
             _ => None,
@@ -727,32 +789,50 @@ pub enum Literal {
     Null,
 }
 
-/// An element of an `args = (...)` or `super = (...)` template.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Telem {
-    Param(String),
-    Lit(Literal),
-    Undefined,
-    /// `...rest`.
-    Spread(String),
-    /// `p? { field = <expr>, ... }`.
-    Fill {
-        param: String,
-        fields: Vec<(String, Expr)>,
-    },
-    Expr(Expr),
-}
-
-/// An `@js` expression: a constant, a path through IR members with an
-/// optional call at the end (`AbortController.new()`, `c.signal`,
-/// `$result.cancel`), or an array of expressions.
+/// An `@js` expression (§7): an element of `args = (...)` or
+/// `super = (...)`, a fill's field, a `let` or a `cancel`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Expr {
     Lit(Literal),
+    /// `undefined`: padding as an argument, and no field in a fill.
+    Undefined,
+    /// A parameter or a `let`, or a path through one or through IR members
+    /// with an optional call at the end (`AbortController.new()`,
+    /// `c.signal`, `$result.cancel`).
     Ref {
         path: Vec<String>,
         call: Option<Vec<Expr>>,
     },
     /// `[a, b]`: a JS array of the elements that are neither `undefined` nor `null`.
     Array(Vec<Expr>),
+    /// `{ field = <expr>, ... }`: a new object with the fields set, in
+    /// order. `p? { ... }` sets them on a copy of `p`.
+    Fill {
+        over: Option<String>,
+        fields: Vec<(String, Expr)>,
+    },
+    /// `...rest`: the last element of a template, and nowhere else.
+    Spread(String),
+}
+
+impl Expr {
+    pub fn name(name: impl Into<String>) -> Expr {
+        Expr::Ref {
+            path: vec![name.into()],
+            call: None,
+        }
+    }
+
+    /// The bare name this is: a parameter or a `let`.
+    pub fn as_name(&self) -> Option<&str> {
+        match self {
+            Expr::Ref { path, call: None } if path.len() == 1 => Some(&path[0]),
+            _ => None,
+        }
+    }
+
+    /// `{ field = <expr>, ... }`.
+    pub fn object(fields: Vec<(String, Expr)>) -> Expr {
+        Expr::Fill { over: None, fields }
+    }
 }

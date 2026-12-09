@@ -1,0 +1,33 @@
+// ts-gen-wasm-bindgen --lib-name module-namespace-values --export module-namespace-values
+ir 1;
+
+module "module-namespace-values" {
+  interface InspectOptions {
+    @js(object = { depth = depth })
+    new(depth: f64);
+    get depth(): f64;
+    set depth(value: f64);
+  }
+
+  inspect(value: Any): str throws;
+
+  namespace inspect {
+    get defaultOptions(): InspectOptions;
+    withDepth(depth: f64): Formatter<Str> throws;
+
+    class Formatter<T> {
+      format(value: T): str throws;
+    }
+
+    type Style = "plain" | "ansi";
+  }
+
+  namespace outer {
+    namespace inner {
+      get LIMIT(): f64;
+      run(style: inspect.Style): str throws;
+    }
+  }
+
+  export { inspect, outer, InspectOptions };
+}

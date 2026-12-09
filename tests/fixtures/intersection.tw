@@ -1,0 +1,190 @@
+// ts-gen-wasm-bindgen --lib-name intersection --external Foreign=::js_sys::Date --export intersection
+// parse (x1) warning: `T & { id: string }` reads without its inline object type, whose members are dropped
+// parse (x1) warning: `T & { __brand: string }` reads without its inline object type, whose members are dropped
+// parse (x1) warning: `Str2 & { extra: string }` reads without its inline object type, whose members are dropped
+// parse (x1) warning: `Str & { extra: string }` reads without its inline object type, whose members are dropped
+// parse (x1) warning: `ViaStr & { z: string }` reads without its inline object type, whose members are dropped
+// parse (x1) warning: `Str & { c: string }` reads without its inline object type, whose members are dropped
+// `Store.Value`: `Derived & Unrelated` reads as `Derived` alone
+// `Shelf.Odd`: `Derived & Unrelated` reads as `Derived` alone
+// `Ext`: its parent `Foreign` isn't an interface of the input, so `new()` builds the empty object and requires nothing
+// `ViaProviderOf`: `ProviderOf<string> & { y: string }` reads as `ProviderOf<string>` alone
+// `Missing` is declared nowhere in the input, so it is an empty class
+// `Foreign` is declared nowhere in the input, so it is an empty class
+ir 1;
+
+module "intersection" {
+  interface Conditional {
+    @js(object)
+    new();
+    get etag(): str?;
+    set etag(value: str);
+  }
+
+  interface GetOptions {
+    @js(object)
+    new();
+    get onlyIf(): Conditional?;
+    set onlyIf(value: Conditional);
+    get range(): str?;
+    set range(value: str);
+  }
+
+  interface Base {
+    @js(object = { id = id })
+    new(id: str);
+    get id(): str;
+    set id(value: str);
+  }
+
+  interface Derived extends Base {
+    @js(object = { id = id, extra = extra })
+    new(id: str, extra: str);
+    get extra(): str;
+    set extra(value: str);
+  }
+
+  interface Unrelated {
+    @js(object = { other = other })
+    new(other: str);
+    get other(): str;
+    set other(value: str);
+  }
+
+  interface Store {
+    get(key: str, options: StoreOptions): future<str!>;
+    get(key: str): future<str>;
+    get(key: str, options: GetOptions): future<str>;
+    refine(value: Derived) throws;
+    covered(value: Derived) throws;
+    covered(value: Derived, again: Derived) throws;
+    same(value: Derived) throws;
+    unrelated(value: Derived) throws;
+    shape(value: StoreValue) throws;
+    generic<T>(value: T) throws;
+    primitive(value: str) throws;
+    anything(value: Any) throws;
+  }
+
+  interface StoreOptions extends GetOptions {
+    @js(object = { onlyIf = onlyIf })
+    new(onlyIf: Conditional);
+    get onlyIf(): Conditional;
+    set onlyIf(value: Conditional);
+  }
+
+  interface StoreValue {
+    @js(object = { a = a, b = b })
+    new(a: str, b: f64);
+    get a(): str;
+    set a(value: str);
+    get b(): f64;
+    set b(value: f64);
+  }
+
+  class Shelf {
+    get top(): Derived;
+    set top(value: Derived);
+    static get spare(): Derived;
+    static set spare(value: Derived);
+    static get odd(): Derived;
+    static set odd(value: Derived);
+  }
+
+  interface Both extends Derived, Unrelated {
+    @js(object = { id = id, extra = extra, other = other })
+    new(id: str, extra: str, other: str);
+  }
+
+  interface Refined extends GetOptions {
+    @js(object = { onlyIf = onlyIf })
+    new(onlyIf: Conditional);
+    get onlyIf(): Conditional;
+    set onlyIf(value: Conditional);
+  }
+
+  interface Fetcher {
+    fetch(input: str): future<str>;
+  }
+
+  interface Stub extends Fetcher {
+    get id(): str;
+  }
+
+  interface Provider<T> {
+    call(): T throws;
+  }
+
+  interface GenericStub<T> extends Provider<T>, Fetcher {
+    get id(): str;
+  }
+
+  interface Unknown extends Missing, Fetcher {
+    get id(): str;
+  }
+
+  interface Ext extends Foreign {
+    @js(object)
+    new();
+    get extra(): str;
+    set extra(value: str);
+  }
+
+  interface Message {
+    @js(object = { role = role })
+    new(role: "user" | "assistant" | Str);
+    get role(): "user" | "assistant" | Str;
+    set role(value: "user" | "assistant" | Str);
+  }
+
+  interface ViaBranded {
+    @js(object = { id = id, y = y })
+    new(id: str, y: str);
+    get id(): str;
+    set id(value: str);
+    get y(): str;
+    set y(value: str);
+  }
+
+  interface ViaBaseAlias extends Base {
+    @js(object = { id = id, w = w })
+    new(id: str, w: str);
+    get w(): str;
+    set w(value: str);
+  }
+
+  interface ViaSame {
+    @js(object = { id = id, y = y })
+    new(id: str, y: str);
+    get id(): str;
+    set id(value: str);
+    get y(): str;
+    set y(value: str);
+  }
+
+  type Str_ = str;
+
+  type Branded<T> = T;
+
+  type Str2 = str;
+
+  type ViaStr2 = str;
+
+  type ViaStr = str;
+
+  type ViaViaStr = str;
+
+  type BaseAlias = Base;
+
+  type Same<T> = T;
+
+  type ProviderOf<T> = Provider<Arr<T>>;
+
+  type ViaProviderOf = Provider<Arr<str>>;
+
+  export { Shelf, Conditional, GetOptions, Base, Derived, Unrelated, Str_ as Str, Store, Branded, Both, Refined, Fetcher, Stub, Provider, GenericStub, Unknown, Ext, Message, Str2, ViaStr2, ViaStr, ViaViaStr, ViaBranded, BaseAlias, ViaBaseAlias, Same, ViaSame, ProviderOf, ViaProviderOf };
+}
+
+class Missing {}
+
+class Foreign {}

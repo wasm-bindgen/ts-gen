@@ -4,18 +4,12 @@ class Retrier extends "steps".Runner {
   retry() throws;
 }
 
-read(): StrOrArrayBufferOrF64 throws;
-
-enum StrOrArrayBufferOrF64 {
-  Str(str);
-  ArrayBuffer(ArrayBuffer);
-  F64(f64);
-}
+read(): str | ArrayBuffer | f64 throws;
 
 module "store" {
   interface Entry {
-    @js(object)
-    new();
+    @js(object = { key = key })
+    new(key: str);
     get key(): str;
   }
 
@@ -26,22 +20,22 @@ module "store" {
 
   open(name: str): Store throws;
 
-  export { Store, open, Store as default };
+  export { Store, open, Store as default, Entry };
 }
 
 module "client" {
   connect(store: "store".Store) throws;
 
   interface Local {
-    @js(object)
-    new();
+    @js(object = { x = x })
+    new(x: f64);
     get x(): f64;
     set x(value: f64);
   }
 
   local(): Local throws;
 
-  export { connect, local };
+  export { connect, local, Local };
 }
 
 module "steps" {
@@ -59,17 +53,17 @@ module "steps" {
   }
 
   interface StepConfigRetries {
-    @js(object)
-    new();
+    @js(object = { limit = limit })
+    new(limit: f64);
     get limit(): f64;
     set limit(value: f64);
   }
 
-  export { step, Runner };
+  export { step, Runner, StepConfig };
 }
 
 module "sink" {
-  peek(): StrOrArrayBufferOrF64 throws;
+  peek(): str | ArrayBuffer | f64 throws;
 
   export { peek };
 }

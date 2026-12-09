@@ -1,0 +1,99 @@
+// ts-gen-wasm-bindgen
+// `PingTarget`: `{ ping: Event }` has no IR type and reads as `Any`
+ir 1;
+
+interface Event {
+  @js(object = { type = type })
+  new(type: str);
+  get type(): str;
+}
+
+interface MessageEvent extends Event {
+  @js(object = { type = type, data = data })
+  new(type: str, data: str);
+  get data(): str;
+}
+
+interface EventListenerObject<E: Event = Event> {
+  handleEvent(event: E) throws;
+}
+
+class EventTarget<EventMap: Record<Event> = Record<Event>> {
+  new() throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListener<EventMap[Type]>) throws;
+  addEventListener<Type in keyof EventMap>(type: Type, handler: EventListenerObject<EventMap[Type]>) throws;
+  dispatchEvent(event: Event): bool throws;
+}
+
+interface SocketEventMap {
+  @js(object = { message = message, close = close })
+  new(message: MessageEvent, close: Event);
+  get message(): MessageEvent;
+  set message(value: MessageEvent);
+  get close(): Event;
+  set close(value: Event);
+}
+
+class Socket extends EventTarget<SocketEventMap> {
+  last<Type in keyof SocketEventMap>(type: Type): SocketEventMap[Type] throws;
+}
+
+addEventListener<Type in keyof SocketEventMap>(type: Type, handler: EventListener<SocketEventMap[Type]>) throws;
+
+class AbortSignal extends EventTarget<Record<Event>> {
+  get aborted(): bool;
+}
+
+class PingTarget extends EventTarget<Any> {}
+
+interface Bag extends Record<Any> {
+  @js(object = { size = size })
+  new(size: f64);
+  get size(): f64;
+}
+
+interface Transformer<I = Any, O = Any> {
+  @js(object)
+  new();
+  get readableType(): I?;
+  set readableType(value: I);
+  get writableType(): O?;
+  set writableType(value: O);
+}
+
+class TransformStream<I = Any, O = Any> {
+  new() throws;
+  new(transformer: Transformer<I, O>) throws;
+  get locked(): bool;
+}
+
+class Labelled<T> {
+  new(value: T) throws;
+  static empty(): Labelled<Any> throws;
+  static of<T>(value: T): Labelled<T> throws;
+  static load<T>(): future<T>;
+  get value(): T;
+}
+
+class Chained<A = Str, B = A, C = F64> {
+  new(c: C) throws;
+}
+
+interface Storage<Props = Any> {
+  get<T = Any>(key: str): future<T?>;
+  run<T>(callback: fn() -> future<T>): future<T>;
+  props(): Props throws;
+}
+
+loadValue<T>(): future<T>;
+
+type EventListener<E = Event> = fn(E);
+
+type EventListenerOrEventListenerObject<E = Event> = EventListener<E> | EventListenerObject<E>;
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}

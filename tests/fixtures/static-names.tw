@@ -1,0 +1,26 @@
+// ts-gen-wasm-bindgen --export .$ .$foo .fooBar .FOO_BAR .foo_bar .déjà .console --export mod-a --export mod-b
+// parse (x2) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+get $(): Any;
+get $foo(): str;
+get fooBar(): f64;
+set fooBar(value: f64);
+get FOO_BAR(): f64;
+set FOO_BAR(value: f64);
+foo_bar() throws;
+get déjà(): str;
+get console(): str;
+set console(value: str);
+
+module "mod-a" {
+  get value(): str;
+
+  export { value };
+}
+
+module "mod-b" {
+  get value(): str;
+
+  export { value };
+}

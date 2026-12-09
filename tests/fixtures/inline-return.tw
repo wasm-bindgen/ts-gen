@@ -1,0 +1,68 @@
+// ts-gen-wasm-bindgen
+// `Cursor#cost()`: the result reads `CursorCostReturnTotal | CursorCostReturnPerItem | str`, whose arms `CursorCostReturnTotal` and `CursorCostReturnPerItem` can't be told apart (an object): each reads as `CursorCostReturnTotal`
+// `ImageOptions#get:border()`: the result reads `ImageOptionsBorderWidth | ImageOptionsBorderTop`, whose arms `ImageOptionsBorderWidth` and `ImageOptionsBorderTop` can't be told apart (an object): each reads as `ImageOptionsBorderWidth`
+ir 1;
+
+class Cursor<T> {
+  next(): CursorNextReturn<T> throws;
+  address(): CursorAddressReturn throws;
+  cost(): CursorCostReturnTotal | CursorCostReturnPerItem | str throws;
+}
+
+interface CursorNextReturn<T> {
+  @js(object)
+  new();
+  get done(): bool?;
+  set done(value: bool);
+  get value(): T?;
+  set value(value: T);
+}
+
+interface CursorAddressReturn {
+  @js(object = { port = port, family = family })
+  new(port: f64, family: str);
+  get port(): f64;
+  set port(value: f64);
+  get family(): str;
+  set family(value: str);
+}
+
+interface ImageOptions {
+  @js(object)
+  new();
+  get border(): (ImageOptionsBorderWidth | ImageOptionsBorderTop)?;
+  set border(value: ImageOptionsBorderWidth);
+  set border(value: ImageOptionsBorderTop);
+}
+
+interface CursorCostReturnTotal {
+  @js(object = { total = total })
+  new(total: f64);
+  get total(): f64;
+  set total(value: f64);
+}
+
+interface CursorCostReturnPerItem {
+  @js(object = { perItem = perItem })
+  new(perItem: f64);
+  get perItem(): f64;
+  set perItem(value: f64);
+}
+
+interface ImageOptionsBorderWidth {
+  @js(object = { color = color, width = width })
+  new(color: str, width: f64);
+  get color(): str;
+  set color(value: str);
+  get width(): f64;
+  set width(value: f64);
+}
+
+interface ImageOptionsBorderTop {
+  @js(object = { color = color, top = top })
+  new(color: str, top: f64);
+  get color(): str;
+  set color(value: str);
+  get top(): f64;
+  set top(value: f64);
+}

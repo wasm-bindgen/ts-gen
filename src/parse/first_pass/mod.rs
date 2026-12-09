@@ -261,13 +261,9 @@ fn register_type(
     exported: bool,
     bind: Option<ScopeId>,
 ) {
-    registry.types.insert(
-        (scope, name.to_string()),
-        ir::TypeInfo {
-            kind: kind.clone(),
-            primary_context: ctx.clone(),
-        },
-    );
+    registry
+        .types
+        .insert((scope, name.to_string()), kind.clone());
 
     // Create a placeholder TypeDeclaration based on the registered kind.
     // Phase 2 (`populate_declarations`) overwrites these with the
@@ -282,10 +278,8 @@ fn register_type(
                 js_name: name_str.clone(),
                 type_params: vec![],
                 extends: None,
-                implements: vec![],
                 is_abstract: false,
                 members: vec![],
-                type_module_context: ctx.clone(),
                 body_scope: scope,
             })
         }
@@ -302,6 +296,7 @@ fn register_type(
         ir::RegisteredKind::StringEnum => ir::TypeKind::StringEnum(ir::StringEnumDecl {
             name: name_str.clone(),
             variants: vec![],
+            source: ir::EnumSource::Alias,
         }),
         ir::RegisteredKind::TsEnum => ir::TypeKind::TsEnum(ir::TsEnumDecl {
             name: name_str.clone(),
@@ -325,8 +320,6 @@ fn register_type(
             return_type: ir::TypeRef::Any,
             overloads: vec![],
             throws: ir::Throws::None,
-            rejects: ir::Throws::None,
-            async_modifier: false,
             body_scope: scope,
         }),
         ir::RegisteredKind::Variable => ir::TypeKind::Variable(ir::VariableDecl {

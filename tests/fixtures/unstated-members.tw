@@ -1,0 +1,20 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface Named {
+  @js(object = { name = name })
+  new(name: str);
+  get name(): str;
+  set name(value: str);
+}
+
+interface Boxed<T> {
+  get value(): T;
+  set value(value: T);
+  put(value: T) throws;
+}
+
+interface Wide<T> extends Named, Boxed<Arr<T>> {
+  get id(): f64;
+  set id(value: f64);
+}

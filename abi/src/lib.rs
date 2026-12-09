@@ -5,8 +5,7 @@
 //!
 //! * [`ir`]: the model;
 //! * [`text`]: the text format;
-//! * [`resolve`]: what a type path names, and [`alias`], an IR with its
-//!   aliases expanded;
+//! * [`resolve`]: what a type path names;
 //! * [`key`]: canonical type spelling, member keys and import modules;
 //! * [`instance`]: the test that a JS value is a class, interface or arm;
 //! * [`protocol`]: the `tw` protocol names;
@@ -17,7 +16,6 @@
 //! (indices and orders) and [`union`] (arm variants), and [`json`], the lowered form for generators
 //! not written in Rust.
 
-pub mod alias;
 pub mod enums;
 pub mod instance;
 pub mod ir;
@@ -29,6 +27,10 @@ pub mod naming;
 pub mod profile;
 pub mod protocol;
 pub mod resolve;
+pub mod surface;
 pub mod text;
 pub mod union;
 pub mod validate;
+
+/// `std.tw`, the JS standard library as a lib IR (IR.md §5), as text.
+pub const STD_IR: &str = include_str!("../std.tw");

@@ -1,7 +1,7 @@
 // A Durable Object: storage, a transaction, an alarm, SQL, and RPC.
 import { Future } from 'zena:async';
 import {
-  AlarmInvocationInfo, CounterStub, DurableObjectState, DurableObjectTransaction, Env, RequestInfoRequest, Response,
+  AlarmInvocationInfo, CounterStub, DurableObjectState, DurableObjectTransaction, Env, RequestOrStrRequest, Response,
   StrOrURLStr, URL, Visit, scheduler
 } from '../bindings.zena';
 import { Date } from '../std.zena';
@@ -12,7 +12,7 @@ export function counter(request: Req, env: Env): Future<Response> {
   // An id from a name, and a stub for the object with that id.
   let id = env.COUNTER.idFromName("tour");
   let stub = env.COUNTER.get(id);
-  return stub.fetch(new RequestInfoRequest((request as externref) as ObjectReq));
+  return stub.fetch(new RequestOrStrRequest((request as externref) as ObjectReq));
 }
 
 /** `/rpc`: a method of the object, called through its stub. */

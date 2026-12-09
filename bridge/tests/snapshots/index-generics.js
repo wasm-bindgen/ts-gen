@@ -450,7 +450,21 @@ function $h1(x0, len) {
   return out;
 }
 
-function $h2(p, len) {
+function $h2(v, cx) {
+  if (typeof v === "number") {
+    const t1 = $int(v, 0, 4294967295, "u32");
+    return [1, t1, 0];
+  }
+  if (typeof v === "string") {
+    const t2 = $lowerUtf8($L, $str(v), cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    return [2, t3, t4];
+  }
+  $fail("u32|str", v);
+}
+
+function $h3(p, len) {
   const base = p;
   const n = len;
   const out = new Array(n);
@@ -543,8 +557,24 @@ function $f7(w0_0) {
 // ("tw:js/global", "Shape.read(K)")
 function $f8(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
-  const r = globalThis.Shape.read(t1);
-  return r;
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = globalThis.Shape.read(t1);
+    const t2 = $h2(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
 }
 
 // ("tw:js/global", "Map.new<str,u32>()")
@@ -617,7 +647,7 @@ function $f13(w0_0, w1_0, w1_1) {
 
 // ("tw:js/global", "Util.first<u32>(arr<T>)")
 function $f14(w0_0, w0_1) {
-  const t1 = $h2(w0_0, w0_1);
+  const t1 = $h3(w0_0, w0_1);
   const r = globalThis.Util.first(t1);
   const t2 = (r == null ? 0 : 1);
   const t3 = (r == null ? 0 : $int(r, 0, 4294967295, "u32"));
@@ -691,15 +721,31 @@ function $f18() {
 // ("tw:js/global", "Shape.read<str>(K)")
 function $f19(w0_0, w0_1) {
   const t1 = $liftUtf8($L, w0_0, w0_1);
-  const r = globalThis.Shape.read(t1);
-  return r;
+  const cx = $cx;
+  const cxm = cx.n;
+  try {
+    const r = globalThis.Shape.read(t1);
+    const t2 = $h2(r, cx);
+    const t3 = t2[0];
+    const t4 = t2[1];
+    const t5 = t2[2];
+    const ra = $ret();
+    ra.i32[0] = t4;
+    ra.i32[2] = t5;
+    return t3;
+  } catch (e) {
+    $release(cx, cxm);
+    throw e;
+  } finally {
+    cx.n = cxm;
+  }
 }
 
 export function instantiate(language, bridge, imports = {}) {
   if ($B) throw new Error("this bridge is already instantiated");
   $cls0 = $class(globalThis.Map);
   $B = new WebAssembly.Instance(bridge, {
-    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, ig6: $f6, r7: $f7, ig8: $f8, ig9: $f9, r10: $f10, ig11: $f11, r12: $f12, r13: $f13, r14: $f14, r15: $f15, ig16: $f16, r18: $f18, ig19: $f19, throw_value: $throwValue },
+    "tw:glue": { ig0: $f0, ig1: $f1, ig2: $f2, ig3: $f3, ig4: $f4, ig5: $f5, ig6: $f6, r7: $f7, r8: $f8, ig9: $f9, r10: $f10, ig11: $f11, r12: $f12, r13: $f13, r14: $f14, r15: $f15, ig16: $f16, r18: $f18, r19: $f19, throw_value: $throwValue },
   }).exports;
   $S = new $Scratch($B);
   $constants($B.ttable, 128);
@@ -715,7 +761,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Bag#put(T)": $B.ix5,
       "Sizes#get:width()": $B.ix6,
       "Sizes#get:label()": $B.ix7,
-      "Shape.read(K)": $B.ix8,
+      "Shape.read(K)": $B.f8,
       "Map.new<str,u32>()": $B.ix9,
       "Map#get<str,u32>(K)": $B.ix10,
       "Map#set<str,u32>(K,V)": $B.ix11,
@@ -726,7 +772,7 @@ export function instantiate(language, bridge, imports = {}) {
       "Bag#put<str>(T)": $B.ix16,
       "Shape.read<\"width\">(K)": $f17,
       "Shape.read<\"label\">(K)": $B.f18,
-      "Shape.read<str>(K)": $B.ix19,
+      "Shape.read<str>(K)": $B.f19,
     },
   });
   $X = instance.exports;

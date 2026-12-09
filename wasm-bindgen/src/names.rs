@@ -1,0 +1,522 @@
+//! Rust names for the IR's declarations: where a declaration is emitted,
+//! what it is called there, and the path that names it from elsewhere.
+
+use proc_macro2::TokenStream;
+use quote::{format_ident, quote};
+use std::collections::{BTreeMap, HashSet};
+
+use ts_gen_abi::ir::{Class, Decl, Ir, MemberKind, Path};
+use ts_gen_abi::resolve::{Context, Location, TypeDecl};
+use ts_gen_abi::surface::Root;
+
+use crate::externals::{ExternalMap, JS_SYS_RESERVED, WEB_SYS_DEFAULTS};
+use crate::naming;
+use crate::Gen;
+
+/// Prelude names the generated code spells bare, so a declaration named
+/// like one is moved aside as a `js_sys` collision is. Re-exporting it
+/// under its own name would shadow the prelude again.
+const RUST_PRELUDE_RESERVED: &[&str] = &[
+    "AsMut",
+    "AsRef",
+    "Box",
+    "Clone",
+    "Copy",
+    "Default",
+    "DoubleEndedIterator",
+    "Drop",
+    "Eq",
+    "Err",
+    "ExactSizeIterator",
+    "Extend",
+    "Fn",
+    "FnMut",
+    "FnOnce",
+    "From",
+    "FromIterator",
+    "Into",
+    "IntoIterator",
+    "None",
+    "Ok",
+    "Option",
+    "Ord",
+    "PartialEq",
+    "PartialOrd",
+    "Result",
+    "Send",
+    "Sized",
+    "Some",
+    "String",
+    "Sync",
+    "ToOwned",
+    "ToString",
+    "TryFrom",
+    "TryInto",
+    "Unpin",
+    "Vec",
+];
+
+/// A place in the IR: a `module` block, or the globals, and the
+/// namespaces inside it.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct At<'a> {
+    pub module: Option<&'a str>,
+    pub ns: Vec<&'a str>,
+}
+
+impl<'a> At<'a> {
+    /// Where a path written here resolves.
+    pub fn cx(&self) -> Context<'a> {
+        Context {
+            module: self.module,
+            namespace: self.ns.clone(),
+            ..Context::default()
+        }
+    }
+
+    /// The location of the declaration `name` here.
+    pub fn loc(&self, name: &str) -> Location {
+        let mut path: Vec<String> = self.ns.iter().map(|s| s.to_string()).collect();
+        path.push(name.to_string());
+        Location {
+            module: self.module.map(Into::into),
+            path,
+        }
+    }
+
+    pub fn inside(&self, ns: &'a str) -> At<'a> {
+        let mut at = self.clone();
+        at.ns.push(ns);
+        at
+    }
+}
+
+/// A Rust identifier for `name`: invalid characters dropped, a leading
+/// digit prefixed, a keyword raw or, where it can't be, suffixed.
+pub(crate) fn ident(name: &str) -> syn::Ident {
+    let kept: String = name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || *c == '_')
+        .collect();
+    let kept = if !kept.chars().any(char::is_alphanumeric) {
+        match naming::symbol_words(name) {
+            Some(_) => naming::to_pascal_case(name),
+            None => "__unknown__".to_string(),
+        }
+    } else if kept.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("_{kept}")
+    } else {
+        kept
+    };
+    if let Ok(ident) = syn::parse_str::<syn::Ident>(&kept) {
+        return ident;
+    }
+    match kept.as_str() {
+        "self" | "Self" | "super" | "crate" => format_ident!("{kept}_"),
+        _ => syn::Ident::new_raw(&kept, proc_macro2::Span::call_site()),
+    }
+}
+
+/// The name of a function, method or accessor: a keyword takes a trailing
+/// underscore.
+pub(crate) fn fn_ident(name: &str) -> syn::Ident {
+    let id = ident(name);
+    match id.to_string().strip_prefix("r#") {
+        Some(bare) => format_ident!("{bare}_"),
+        None => id,
+    }
+}
+
+/// Whether a binding named `ident` needs `js_name` to bind `js`.
+pub(crate) fn needs_js_name(ident: &syn::Ident, js: &str) -> bool {
+    use syn::ext::IdentExt;
+    ident.unraw() != js
+}
+
+/// `js_namespace = "A"`, or `js_namespace = ["A", "B"]`.
+pub(crate) fn js_namespace_attr(ns: &[String]) -> Option<TokenStream> {
+    match ns {
+        [] => None,
+        [one] => Some(quote! { js_namespace = #one }),
+        many => Some(quote! { js_namespace = [#(#many),*] }),
+    }
+}
+
+fn reserved(name: &str) -> bool {
+    JS_SYS_RESERVED.contains(&name) || RUST_PRELUDE_RESERVED.contains(&name)
+}
+
+/// The `module` blocks of `ir` that `externals` covers whole, every
+/// declaration of theirs mapped, and a warning for each of `roots` it
+/// covers only in part.
+pub(crate) fn externalised(
+    ir: &Ir,
+    externals: &ExternalMap,
+    roots: &[Root],
+) -> (HashSet<String>, Vec<String>) {
+    let mut modules: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for d in &ir.items {
+        let Decl::Module(m) = d else { continue };
+        let names = modules.entry(&m.spec).or_default();
+        for d in &m.items {
+            // A function is known by its Rust name, once for its overloads.
+            let name = match d {
+                Decl::Member(m) if matches!(m.kind, MemberKind::Method(_)) => {
+                    m.kind.name().map(naming::to_snake_case)
+                }
+                Decl::Member(m) => m.kind.name().map(Into::into),
+                d => d.name().map(Into::into),
+            };
+            let repeated = |n: &String| matches!(d, Decl::Member(_)) && names.contains(n);
+            names.extend(name.filter(|n| !repeated(n)));
+        }
+    }
+    let (mut whole, mut partial) = (HashSet::new(), Vec::new());
+    for (spec, names) in modules {
+        let unmapped = |n: &&String| externals.resolve(n, spec).is_none();
+        let unresolved: Vec<&str> = names.iter().filter(unmapped).map(|n| n.as_str()).collect();
+        if unresolved.is_empty() {
+            whole.insert(spec.to_string());
+        } else if unresolved.len() < names.len() && roots.contains(&Root::Module(spec.into())) {
+            partial.push(format!(
+                "module \"{spec}\" partially externalised; emitting bindings for unresolved \
+                 types: {}",
+                unresolved.join(", ")
+            ));
+        }
+    }
+    (whole, partial)
+}
+
+impl<'a> Gen<'a> {
+    /// The Rust module the declarations of `module` and `ns` are emitted
+    /// in.
+    pub(crate) fn rust_mod(&self, module: Option<&str>, ns: &[String]) -> Vec<String> {
+        self.names.rust_mod(self, module, ns)
+    }
+
+    pub(crate) fn rust_mod_at(&self, at: &At<'_>) -> Vec<String> {
+        let ns: Vec<String> = at.ns.iter().map(|s| s.to_string()).collect();
+        self.rust_mod(at.module, &ns)
+    }
+
+    /// The JS namespace of what `at` declares.
+    pub(crate) fn js_namespace(&self, at: &At<'_>) -> Vec<String> {
+        self.names.js_namespace(self, at)
+    }
+
+    /// The JS name of the declaration at `loc`: the one its module
+    /// exports it under, else its own.
+    pub(crate) fn js_name(&self, loc: &Location) -> String {
+        if let Some(exported) = self.names.js(loc) {
+            return exported.clone();
+        }
+        let js = self.symbols.js_path(loc.module.as_deref(), &loc.path);
+        js.last().cloned().unwrap_or_default()
+    }
+
+    /// The name the type at `loc` is declared under, before one the
+    /// output spells bare is moved aside: what names its builder.
+    pub(crate) fn type_name<'l>(&'l self, loc: &'l Location) -> &'l str {
+        let own = loc.path.last().map(String::as_str).unwrap_or_default();
+        self.names.ty(loc).map_or(own, String::as_str)
+    }
+
+    /// The identifier the type at `loc` is declared under. One named like
+    /// something the output spells bare is moved aside.
+    pub(crate) fn type_ident(&self, loc: &Location) -> syn::Ident {
+        let name = self.type_name(loc);
+        match reserved(name) {
+            true => format_ident!("{name}_"),
+            false => ident(name),
+        }
+    }
+
+    /// Whether the type at `loc` is re-exported under its own name beside
+    /// its moved-aside identifier.
+    pub(crate) fn reexported(&self, loc: &Location) -> Option<syn::Ident> {
+        let name = self.names.ty(loc).or(loc.path.last())?;
+        (JS_SYS_RESERVED.contains(&name.as_str())
+            && !RUST_PRELUDE_RESERVED.contains(&name.as_str()))
+        .then(|| ident(name))
+    }
+
+    /// The Rust type another crate declares for the declaration at `loc`:
+    /// a `js_sys` type in scope by the glob import, an `--external`
+    /// mapping or a web platform default. Beside it the path a `use`
+    /// brings it in by under its own name; a qualified name's last
+    /// segment may be a local type's, so its path is spelled in place.
+    pub(crate) fn external_of(&self, loc: &Location) -> Option<(TokenStream, Option<String>)> {
+        let bare = |name: &str| {
+            let id = ident(name);
+            quote! { #id }
+        };
+        match (&loc.module, loc.path.as_slice()) {
+            (None, [name]) if JS_SYS_RESERVED.contains(&name.as_str()) => Some((bare(name), None)),
+            (None, [name]) => {
+                let rust = self.externals.resolve_type(name)?;
+                Some((bare(name), Some(rust.path)))
+            }
+            (Some(m), [.., name]) if loc.path.len() == 1 || self.externalised.contains(m) => {
+                let rust = self.externals.resolve(name, m)?;
+                Some((bare(name), Some(rust.path)))
+            }
+            (None, _) => {
+                let rust = self.externals.resolve_qualified(&loc.path.join("."))?;
+                Some((rust.path.parse().ok()?, None))
+            }
+            (Some(_), _) => None,
+        }
+    }
+
+    /// [`Gen::external_of`] `loc`, as a use of it.
+    pub(crate) fn external(&self, loc: &Location) -> Option<TokenStream> {
+        let (tokens, used) = self.external_of(loc)?;
+        if let (Some(path), Some(name)) = (used, loc.path.last()) {
+            self.uses.borrow_mut().insert(name.clone(), path);
+        }
+        Some(tokens)
+    }
+
+    /// The class `path`, declared nowhere: what another crate declares
+    /// for the name.
+    pub(crate) fn undeclared(&self, path: &Path) -> TokenStream {
+        let loc = Location {
+            module: None,
+            path: path.segments.clone(),
+        };
+        let external = self.external(&loc);
+        external.unwrap_or_else(|| self.unresolved(&path.segments))
+    }
+
+    /// `JsValue` under the name of a type no crate declares, which keeps
+    /// the output building. A web platform type is one `--no-web-sys`
+    /// left without its crate.
+    fn unresolved(&self, path: &[String]) -> TokenStream {
+        let dotted = path.join(".");
+        let web = |name: &String| WEB_SYS_DEFAULTS.iter().any(|(web, _)| web == name);
+        self.error(match path {
+            [name] if web(name) => format!(
+                "builtin type `{name}` is not in `js_sys` and has no external mapping. Use \
+                 --external to map this type."
+            ),
+            _ => format!("Unresolved type `{dotted}`. Use --external to map this type."),
+        });
+        match path {
+            [name] => {
+                self.uses
+                    .borrow_mut()
+                    .insert(name.clone(), "JsValue".into());
+                let id = ident(name);
+                quote! { #id }
+            }
+            _ => quote! { JsValue },
+        }
+    }
+
+    /// Whether `ty` is `JsValue`, by that name or the name of a type no
+    /// crate declares.
+    pub(crate) fn is_unresolved(&self, ty: &TokenStream) -> bool {
+        let name = ty.to_string();
+        name == "JsValue"
+            || self
+                .uses
+                .borrow()
+                .get(&name)
+                .is_some_and(|u| u == "JsValue")
+    }
+
+    /// The `use` of each external type the output names bare.
+    pub(crate) fn external_uses(&self) -> TokenStream {
+        let uses = self.uses.borrow();
+        let uses = uses.iter().map(|(name, path)| {
+            let name = ident(name);
+            let path: TokenStream = path.parse().unwrap_or(quote! { JsValue });
+            quote! { #[allow(dead_code)] use #path as #name; }
+        });
+        quote! { #(#uses)* }
+    }
+
+    /// Whether the IR's own declaration `d` stands for a type another
+    /// crate declares: a memberless class the external map or `js_sys`
+    /// knows by name.
+    pub(crate) fn stands_for_external(&self, c: &Class, loc: &Location) -> bool {
+        c.members.is_empty() && c.extends.is_empty() && self.external_of(loc).is_some()
+    }
+
+    /// The path that names the type at `loc` from `at`. `lib` is the lib
+    /// that declares it, for one the IR doesn't. Among the type
+    /// parameters of `cx` a bare name is one of theirs, so a type named
+    /// like one is named from its module.
+    pub(crate) fn type_path(
+        &self,
+        loc: &Location,
+        decl: TypeDecl<'_>,
+        lib: Option<usize>,
+        cx: &Context<'_>,
+        at: &At<'_>,
+    ) -> Result<TokenStream, String> {
+        let path = self.path_from(loc, decl, lib, at)?;
+        let written = path.to_string();
+        Ok(match cx.tparams.iter().any(|name| ident(name) == written) {
+            true => quote! { self::#path },
+            false => path,
+        })
+    }
+
+    fn path_from(
+        &self,
+        loc: &Location,
+        decl: TypeDecl<'_>,
+        lib: Option<usize>,
+        at: &At<'_>,
+    ) -> Result<TokenStream, String> {
+        let stub = matches!(decl, TypeDecl::Class(c) if self.stands_for_external(c, loc));
+        let mapped = loc
+            .module
+            .as_ref()
+            .is_some_and(|m| self.externalised.contains(m));
+        if lib.is_some() || stub || mapped {
+            let external = self.external(loc);
+            return Ok(external.unwrap_or_else(|| self.unresolved(&loc.path)));
+        }
+        let ns = &loc.path[..loc.path.len() - 1];
+        let to = self.rust_mod(loc.module.as_deref(), ns);
+        let from = self.rust_mod_at(at);
+        let id = self.type_ident(loc);
+        if to == from {
+            return Ok(quote! { #id });
+        }
+        let common = to.iter().zip(&from).take_while(|(a, b)| a == b).count();
+        let ups = (common..from.len()).map(|_| quote! { super:: });
+        let downs = to[common..].iter().map(|s| ident(s));
+        Ok(quote! { #(#ups)* #(#downs ::)* #id })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::GenerateOptions;
+
+    #[test]
+    fn an_external_type_is_named_bare_under_a_use() {
+        let ir = "ir 1;\nclass Blob {}\nsend(b: Blob, a: ArrayBuffer, i: MapIterator);
+            enum UriErr { @js(instance = URIError) URIError(Str); @fallback Error(Str); }
+            enum LostErr { @js(instance = Nowhere) Nowhere(Str); @fallback Error(Str); }
+            decode(): str throws UriErr;\nlose(): str throws LostErr;\nlost(x: Missing);";
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let (out, diagnostics) =
+            crate::generate_from_ir(ir, None, |_| {}, &GenerateOptions::new()).unwrap();
+        for item in [
+            "#[allow(dead_code)]\nuse ::js_sys::UriError as URIError;",
+            "#[allow(dead_code)]\nuse ::web_sys::Blob;",
+            "#[allow(dead_code)]\nuse JsValue as MapIterator;",
+            "#[allow(dead_code)]\nuse JsValue as Nowhere;",
+            "pub fn send(b: &Blob, a: &ArrayBuffer, i: &MapIterator);",
+            "pub fn try_decode() -> Result<String, URIError>;",
+            "pub fn try_lose() -> Result<String, Nowhere>;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(
+            !out.contains("pub type Blob") && !out.contains("fn lost"),
+            "{out}"
+        );
+        let unresolved =
+            |name: &str| format!("Unresolved type `{name}`. Use --external to map this type.");
+        assert_eq!(
+            diagnostics.errors,
+            [unresolved("MapIterator"), unresolved("Nowhere")]
+        );
+        let skipped = "`lost`: no binding for `Missing`, which the IR doesn't declare; skipped";
+        assert_eq!(diagnostics.warnings, [skipped]);
+    }
+
+    #[test]
+    fn a_lib_class_no_crate_declares_takes_no_arguments_and_is_no_parent() {
+        let ir =
+            "ir 1;\ninterface Entries<T> extends IteratorObject<T> { keys(): ArrayIterator<f64>; }";
+        let out = crate::rust(ir, &GenerateOptions::new());
+        for item in [
+            "use JsValue as ArrayIterator;",
+            "# [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]",
+            "pub fn keys<T: ::wasm_bindgen::JsGeneric>(this: &Entries<T>) -> ArrayIterator;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        let bare = "generic type arguments on `ArrayIterator<...>` are not emitted (target is \
+                    not a locally-declared generic type), using bare `ArrayIterator`";
+        assert_eq!(crate::warnings(ir, &GenerateOptions::new()), bare);
+    }
+
+    #[test]
+    fn a_memberless_class_with_type_parameters_is_the_crates_of_its_name() {
+        let ir = "ir 1;\nclass WeakMap<T1, T2> {}\nclass Headers<T> {}\nclass Jt extends WeakMap<Object, F64> {}\nsend(w: WeakMap<Object, F64>, h: Headers<str>): WeakMap<Object, F64>;";
+        let out = crate::rust(ir, &GenerateOptions::new());
+        for item in [
+            "# [wasm_bindgen (extends = WeakMap , extends = Object)]",
+            "pub fn send(w: &WeakMap, h: &Headers) -> WeakMap;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains("pub type WeakMap"), "{out}");
+        let bare = |name: &str| {
+            format!(
+                "generic type arguments on `{name}<...>` are not emitted (target is not a \
+                 locally-declared generic type), using bare `{name}`"
+            )
+        };
+        let said = [bare("WeakMap"), bare("Headers")].join("\n");
+        assert_eq!(crate::warnings(ir, &GenerateOptions::new()), said);
+    }
+
+    #[test]
+    fn a_root_naming_nothing_is_warned_of() {
+        let ir = ts_gen_abi::text::parse("ir 1;").expect("the IR parses");
+        let roots = vec![ts_gen_abi::surface::Root::Module("zz".into())];
+        let options = GenerateOptions::new().roots(roots);
+        let (_, diagnostics) = crate::generate_from_ir(ir, None, |_| {}, &options).unwrap();
+        let missing = "`--export zz`: no module or declaration named `zz` in the IR";
+        assert_eq!(diagnostics.warnings, [missing]);
+    }
+    fn generate(ir: &str, external: &str, roots: &[&str]) -> (String, crate::Diagnostics) {
+        let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+        let roots = roots
+            .iter()
+            .map(|m| ts_gen_abi::surface::Root::Module(m.to_string()));
+        let options = GenerateOptions::new().roots(roots.collect());
+        crate::generate_from_ir(ir, None, |map| map.add_mappings(external), &options).unwrap()
+    }
+
+    #[test]
+    fn a_module_an_external_covers_is_another_crates() {
+        let ir = "ir 1;\nmodule \"x:foo\" { class Foo { go(); } export { Foo }; }
+            module \"x:uses\" { take(f: \"x:foo\".Foo); export { take }; }";
+        let (out, diagnostics) = generate(ir, "x:foo=::other::foo", &["x:uses", "x:foo"]);
+        for item in [
+            "#[allow(dead_code)]\nuse ::other::foo::Foo;",
+            "pub fn take(f: &Foo);",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+        assert!(!out.contains("pub type Foo"), "{out}");
+        assert!(
+            diagnostics.warnings.is_empty(),
+            "{:?}",
+            diagnostics.warnings
+        );
+    }
+
+    #[test]
+    fn a_module_an_external_covers_in_part_is_warned_of() {
+        let ir = "ir 1;\nmodule \"m\" { class Foo {} class Bar {} doIt(); doIt(n: f64); export { Foo, Bar, doIt }; }";
+        let (out, diagnostics) = generate(ir, "Foo=::other::Foo", &["m"]);
+        let partial = "module \"m\" partially externalised; emitting bindings for unresolved \
+                       types: Bar, do_it";
+        assert_eq!(diagnostics.warnings, [partial]);
+        assert!(
+            out.contains("pub type Bar;") && !out.contains("pub type Foo;"),
+            "{out}"
+        );
+    }
+}

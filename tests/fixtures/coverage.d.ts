@@ -18,6 +18,16 @@ interface MixedWithIndex {
   [key: string]: any;
 }
 
+// A parent with an index signature is a dictionary still: its required
+// properties come first, and the intersection's literal is filled.
+type StreamingRequest = MixedWithIndex & { stream: true; model?: string };
+
+// A parent that is an index signature alone adds no required property.
+interface WithRecordParent extends Record<string, unknown> {
+  colo: string;
+  asn?: number;
+}
+
 // === Intersection types ===
 type HasName = { name: string };
 type HasAge = { age: number };

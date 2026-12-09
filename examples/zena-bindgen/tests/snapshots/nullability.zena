@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -378,7 +378,7 @@ export extension class Bag on externref {
       __Bag_value2((this as externref), value);
     }
   }
-  new() : super(__Bag_new());
+  new(value: externref | null, nullable: externref | null) : super(__Bag_new(value, nullable));
 }
 
 export extension class Props on externref {
@@ -454,7 +454,7 @@ export extension class Props on externref {
   setReqUndef(value: Signal): void {
     __Props_reqUndef2((this as externref), value);
   }
-  new() : super(__Props_new());
+  new(reqNull: Signal | null, reqUndef: Signal | null, reqBoth: Signal | null) : super(__Props_new(reqNull, reqUndef, reqBoth));
 }
 
 export extension class Record<V> on externref {
@@ -507,8 +507,8 @@ declare function __Res_find(p0: externref): String | null;
 @external("tw:js/global", "Res#find(str)", "tw, throws:err")
 declare function __Res_find2(p0: externref, p1: String): String | null;
 
-@external("tw:js/global", "Bag.new()", "tw")
-declare function __Bag_new(): externref;
+@external("tw:js/global", "Bag.new(Any,Any)", "tw")
+declare function __Bag_new(p0: externref | null, p1: externref | null): externref;
 
 @external("tw:js/global", "Bag#get:value()", "tw")
 declare function __Bag_value(p0: externref): externref | null;
@@ -528,8 +528,8 @@ declare function __Bag_missing(p0: externref): externref | null;
 @external("tw:js/global", "Bag#set:missing(Any)", "tw")
 declare function __Bag_missing2(p0: externref, p1: externref | null): void;
 
-@external("tw:js/global", "Props.new()", "tw")
-declare function __Props_new(): externref;
+@external("tw:js/global", "Props.new(Signal!,Signal?,Signal?)", "tw")
+declare function __Props_new(p0: Signal | null, p1: Signal | null, p2: Signal | null): externref;
 
 @external("tw:js/global", "Props#get:opt()", "tw")
 declare function __Props_opt(p0: externref): Signal | null;

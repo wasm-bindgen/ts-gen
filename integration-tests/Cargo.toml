@@ -1,5 +1,6 @@
 [package]
 edition = "2021"
+autotests = false
 name = "ts-gen-integration-tests"
 publish = false
 version = "0.0.0"
@@ -9,8 +10,14 @@ crate-type = ["cdylib", "rlib"]
 doctest = false
 test = false
 
+# One binary of every `tests/<name>.rs`, each a module of it: a binary per
+# file is linked, and run through wasm-bindgen, on its own.
+[[test]]
+name = "integration"
+path = "tests/main.rs"
+
 [build-dependencies]
-ts-gen = { workspace = true }
+ts-gen-abi = { path = "../abi", version = "0.1.0" }
 ts-gen-wasm-bindgen = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
