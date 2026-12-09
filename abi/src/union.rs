@@ -268,12 +268,8 @@ pub fn indistinct(symbols: &Symbols<'_>, flat: &Flat<'_>) -> Vec<(String, Vec<us
 fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
     Some(match symbols.head(t, cx) {
         Type::Str | Type::StrBox => "`string`".into(),
-        Type::Scalar(Scalar::Bool) | Type::ScalarBox(Scalar::Bool) => "`boolean`".into(),
-        Type::Scalar(Scalar::I64 | Scalar::U64)
-        | Type::ScalarBox(Scalar::I64 | Scalar::U64)
-        | Type::BigInt
-        | Type::BigIntBox => "`bigint`".into(),
-        Type::Scalar(_) | Type::ScalarBox(_) => "`number`".into(),
+        Type::Scalar(s) | Type::ScalarBox(s) => scalar(s).into(),
+        Type::BigInt | Type::BigIntBox => "`bigint`".into(),
         Type::Tuple(ts) | Type::TupleBox(ts) => format!("{TUPLE}{}", ts.len()),
         Type::Array(_) | Type::ArrBox(_) => ARRAY.into(),
         Type::Fn(_) => "a function".into(),
@@ -282,7 +278,11 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
         Type::Buffer => "a buffer".into(),
         Type::Any | Type::Nullable(..) => "anything".into(),
         Type::Named(r) => match symbols.resolve_decl(&r.path, cx) {
-            Some((_, TypeDecl::Enum(_))) => return None,
+            // A carrier enum is its carrier's number, and any other is
+            // discriminated by its own arms.
+            Some((_, TypeDecl::Enum(_))) => {
+                scalar(crate::enums::carrier(symbols, &r.path, cx)?).into()
+            }
             Some((_, TypeDecl::Class(c))) if c.meta.attrs.js.instance().is_some() => {
                 let alts = crate::instance::of_type(symbols, &r.path, cx)?;
                 format!("`{}`", crate::instance::spell(&alts))
@@ -293,6 +293,15 @@ fn test(symbols: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Option<String> {
         },
         _ => return None,
     })
+}
+
+/// The `typeof` a scalar's arm tests for.
+fn scalar(s: Scalar) -> &'static str {
+    match s {
+        Scalar::Bool => "`boolean`",
+        Scalar::I64 | Scalar::U64 => "`bigint`",
+        _ => "`number`",
+    }
 }
 
 /// The classes a `buffer` is one of (IR.md §3).

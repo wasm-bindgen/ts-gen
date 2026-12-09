@@ -114,8 +114,8 @@ fetch(input: RequestInfo, init: RequestInit): future<Response>;
 
 enum HeadersInit {
   Headers(Headers);
-  Record(Record<Str>);
   TupleArray(arr<(str, str)>);
+  Record(Record<Str>);
 }
 
 enum RequestInfo {

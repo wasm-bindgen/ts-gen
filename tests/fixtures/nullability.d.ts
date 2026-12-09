@@ -103,6 +103,9 @@ export declare function numbersOptional(xs?: number[] | null): void;
 export declare function bytes(xs: Uint8Array | number[] | null): void;
 export declare function bytesBoth(xs: Uint8Array | number[] | null | undefined): void;
 export declare function jsdoc(x: ?string): void;
+// A trailing parameter that admits only `undefined` is only omitted.
+export declare function absent(a: undefined): void;
+export declare function absentAfter(x: string, a: void): void;
 
 export type Attachment =
   | { disposition: "inline"; contentId: string; filename: string }

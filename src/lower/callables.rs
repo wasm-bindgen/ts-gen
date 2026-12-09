@@ -2074,7 +2074,7 @@ impl Lowerer<'_> {
             }
         });
         let mut out = Vec::new();
-        for cut in first_cut..=fixed.len() {
+        'cut: for cut in first_cut..=fixed.len() {
             // A rest argument follows every fixed one, so it rides only on
             // the full cut: omitting a parameter before it would shift it.
             let spread = rest.is_some() && cut == fixed.len();
@@ -2115,6 +2115,11 @@ impl Lowerer<'_> {
                     }
                 }
                 if a.is_empty() {
+                    // With no value to give, passing the last argument's
+                    // `undefined` is the call that omits it.
+                    if !followed && omittable[i] {
+                        continue 'cut;
+                    }
                     a.push(Arm::Undefined);
                 }
                 choices.push(a);

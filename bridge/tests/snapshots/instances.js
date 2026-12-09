@@ -373,31 +373,31 @@ function $h1(v, cx) {
 function $h2(v, cx) {
   if (($isInstance(v, $cls0) && v.sides === 4 && v.color === "red")) {
     const t1 = $tested(v, ($isValue(v, $cls0) && v.sides === 4 && v.color === "red"), "RedSquare");
-    return [4, t1, 0];
+    return [1, t1, 0];
   }
   if (($isInstance(v, $cls0) && v.sides === 4)) {
     const t2 = $tested(v, ($isValue(v, $cls0) && v.sides === 4), "Square");
-    return [3, t2, 0];
+    return [2, t2, 0];
   }
   if ($isInstance(v, $cls0)) {
     const t3 = $instance(v, $cls0, "Shape");
-    return [2, t3, 0];
+    return [3, t3, 0];
   }
   if (($isObject(v) && v.tagged === true)) {
     const t4 = $some(v, "Plain");
-    return [5, t4, 0];
+    return [4, t4, 0];
   }
   if (($isInstance(v, $cls1) && v.tag === "a")) {
     const t5 = $tested(v, ($isValue(v, $cls1) && v.tag === "a"), "TaggedAbsent");
-    return [7, t5, 0];
+    return [5, t5, 0];
   }
   if ($isObject(v)) {
     const t6 = $some(v, "Plain");
-    return [1, t6, 0];
+    return [6, t6, 0];
   }
   if (typeof v === "number") {
     const t7 = $num(v, "f64");
-    return [6, null, t7];
+    return [7, null, t7];
   }
   $fail("Thing", v);
 }

@@ -25,8 +25,8 @@ export sealed class FatalKind {
 }
 
 export sealed class ShapeKind {
-  case ShapeKindShape(value: Shape)
   case ShapeKindSquare(value: Square)
+  case ShapeKindShape(value: Shape)
 }
 
 export sealed class OutcomeKind {
@@ -308,8 +308,8 @@ export function __FatalKind_decode(arm: i32, s0: externref | null): FatalKind | 
 }
 
 export function __ShapeKind_decode(arm: i32, s0: externref | null): ShapeKind | null {
-  if (arm == 1) { return new ShapeKindShape((s0 as Shape)); }
-  if (arm == 2) { return new ShapeKindSquare((s0 as Square)); }
+  if (arm == 1) { return new ShapeKindSquare((s0 as Square)); }
+  if (arm == 2) { return new ShapeKindShape((s0 as Shape)); }
   return null;
 }
 

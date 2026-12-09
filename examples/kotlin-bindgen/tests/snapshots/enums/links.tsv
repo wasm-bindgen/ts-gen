@@ -90,6 +90,7 @@ js_code	fixtures.enums.flat.Shape_set_fill_FillKind	tw:js/global	Shape#set:fill(
 js_code	fixtures.enums.flat.pad_ToKind	tw:js/global	pad(ToKind)
 js_code	fixtures.enums.flat.span_SpanOfKind	tw:js/global	span(SpanOfKind)
 js_code	fixtures.enums.flat.unspan_UnspanOfKind	tw:js/global	unspan(UnspanOfKind)
+js_code	fixtures.enums.flat.levelOrNumber	tw:js/global	levelOrNumber()
 js_code	fixtures.enums.flat.unbox_Level	tw:unbox	Level
 js_code	fixtures.enums.flat.box_Level	tw:box	Level
 js_code	fixtures.enums.flat.unbox_Format	tw:unbox	Format
@@ -192,6 +193,8 @@ js_code	fixtures.enums.flat.unbox_SpanOfKind	tw:unbox	SpanOfKind
 js_code	fixtures.enums.flat.box_SpanOfKind	tw:box	SpanOfKind
 js_code	fixtures.enums.flat.unbox_UnspanOfKind	tw:unbox	UnspanOfKind
 js_code	fixtures.enums.flat.box_UnspanOfKind	tw:box	UnspanOfKind
+js_code	fixtures.enums.flat.unbox_LevelOrNumberKind	tw:unbox	LevelOrNumberKind
+js_code	fixtures.enums.flat.box_LevelOrNumberKind	tw:box	LevelOrNumberKind
 js_code	tsgen.runtime.futureState	tw:future	state
 js_code	tsgen.runtime.futureCancel	tw:future	cancel
 js_code	tsgen.runtime.futureAddListener	tw:future	add_listener

@@ -10,7 +10,6 @@
 use std::fmt;
 use std::sync::OnceLock;
 
-use crate::instance::{Alt, Head};
 use crate::ir::*;
 use crate::resolve::{Context, Location, Symbols, Target, TypeDecl};
 use crate::text::Error;
@@ -169,15 +168,9 @@ pub struct Flat<'a> {
     /// Each alias arm (own or inherited), with the index into
     /// [`Flat::arms`] it names.
     pub aliases: Vec<(&'a Arm, usize)>,
-    /// Discrimination order, as indices into [`Flat::arms`]: own arms,
-    /// then each base's order, then the `@fallback`.
+    /// Discrimination order (IR.md §8), as indices into [`Flat::arms`]:
+    /// own arms as declared, then each base's order, then the `@fallback`.
     pub discrimination: Vec<usize>,
-    /// How many of [`Flat::discrimination`]'s first entries are the own
-    /// arms' tier.
-    pub own_tier: usize,
-    /// Each arm's place within its tier (IR.md §8), by [`Flat::arms`]
-    /// index: 0 literal units, 1 nominal, 2 structural, 3 `typeof`, 4 `Any`.
-    pub ranks: Vec<u8>,
     /// Every transitive base, nearest first, each once, with the index into
     /// [`Flat::arms`] of each of the base's own flattened arms.
     pub bases: Vec<(EnumRef<'a>, Vec<usize>)>,
@@ -238,6 +231,20 @@ pub fn resolve<'a>(symbols: &'a Symbols<'a>, path: &Path, cx: &Context<'_>) -> O
     }
 }
 
+/// The carrier of the enum `path` names in `cx`, its own or its bases'.
+pub fn carrier(symbols: &Symbols<'_>, path: &Path, cx: &Context<'_>) -> Option<Scalar> {
+    fn of(symbols: &Symbols<'_>, e: &EnumRef<'_>, depth: u32) -> Option<Scalar> {
+        let cx = e.context();
+        e.decl.carrier.or_else(|| {
+            let bases = e.decl.extends.iter().filter(|_| depth < 32);
+            bases
+                .filter_map(|p| resolve(symbols, p, &cx))
+                .find_map(|b| of(symbols, &b, depth + 1))
+        })
+    }
+    of(symbols, &resolve(symbols, path, cx)?, 0)
+}
+
 /// Flattens the enum `e`, declared at `loc` (`None` for `err`). Errors are
 /// the hierarchy's validation errors: unknown or non-enum bases, cycles,
 /// duplicate arm names, more than one `@fallback`, a `@fallback` that isn't
@@ -292,119 +299,6 @@ struct Flattener<'s, 'a> {
 impl<'a> Flattener<'_, 'a> {
     fn err(&mut self, span: Span, message: impl Into<String>) {
         self.errors.push(Error::new(span, message));
-    }
-
-    /// Where an arm's test runs within its discrimination tier (IR.md §8):
-    /// literals, then nominal tests (`instanceof`, an `instance`,
-    /// `Array.isArray`, function and thenable), then structural ones
-    /// (interfaces with no `instance`, nested enums and unions),
-    /// then `typeof` primitives, then `Any`. A nominal test never matches
-    /// what an earlier structural one would have caught by mistake. A
-    /// `buffer` is structural: it takes every view class.
-    fn test_rank(&self, a: &FlatArm<'a>) -> u8 {
-        if !a.arm.payload.is_empty() && a.arm.meta.attrs.js.instance().is_some() {
-            return 1;
-        }
-        let t = match a.arm.payload.as_slice() {
-            [] => return 0,
-            // Several fields are a tuple.
-            [_, _, ..] => return 1,
-            [t] => t,
-        };
-        // An alias is tested as what it names.
-        let cx = a.context();
-        match &self.symbols.head(&self.symbols.empties(t, &cx).0, &cx) {
-            Type::Vec(_)
-            | Type::VecBox(_)
-            | Type::Array(_)
-            | Type::ArrBox(_)
-            | Type::Tuple(_)
-            | Type::TupleBox(_)
-            | Type::Fn(_)
-            | Type::Future(..) => 1,
-            Type::Union(_) => 2,
-            Type::Named(r) => match self.symbols.resolve(&r.path, &cx) {
-                Some(Target::Decl(loc, TypeDecl::Class(_)))
-                    if loc.module.is_none() && loc.path == [crate::layout::SYMBOL] =>
-                {
-                    3
-                }
-                Some(Target::Decl(_, TypeDecl::Class(c)))
-                    if c.kind == ClassKind::Class || c.meta.attrs.js.instance().is_some() =>
-                {
-                    1
-                }
-                Some(Target::TypeParam | Target::Assoc) => 4,
-                _ => 2,
-            },
-            Type::Any => 4,
-            _ => 3,
-        }
-    }
-
-    /// What a nominal arm tests an object by: its `instance`, its own or
-    /// its payload type's, or else the class it holds.
-    fn tested_as(&self, a: &FlatArm<'a>) -> Option<Vec<Alt>> {
-        let cx = a.context();
-        if let Some(preds) = a.arm.meta.attrs.js.instance() {
-            return crate::instance::alts(self.symbols, preds, &cx);
-        }
-        let [Type::Named(r)] = a.arm.payload.as_slice() else {
-            return None;
-        };
-        crate::instance::of_type(self.symbols, &r.path, &cx).or_else(
-            || match crate::instance::class(self.symbols, &r.path, &cx) {
-                head @ Head::Class(..) => Some(vec![Alt {
-                    head: Some(head),
-                    props: Vec::new(),
-                }]),
-                Head::Global(_) | Head::Interface(_) => None,
-            },
-        )
-    }
-
-    /// Moves a nominal arm of `order` whose test narrows another's ahead
-    /// of it: every value it takes, the other would. The rest keep their
-    /// order.
-    fn narrowing_first(&self, arms: &[FlatArm<'a>], order: &mut [usize]) {
-        let at: Vec<usize> = (0..order.len())
-            .filter(|&k| self.test_rank(&arms[order[k]]) == 1)
-            .collect();
-        let tests: Vec<Option<Vec<Alt>>> = at
-            .iter()
-            .map(|&k| self.tested_as(&arms[order[k]]))
-            .collect();
-        let narrows = |x: usize, y: usize| match (&tests[x], &tests[y]) {
-            (Some(a), Some(b)) => {
-                crate::instance::implies(self.symbols, a, b)
-                    && !crate::instance::implies(self.symbols, b, a)
-            }
-            _ => false,
-        };
-        fn visit(
-            n: usize,
-            narrows: &dyn Fn(usize, usize) -> bool,
-            seen: &mut Vec<bool>,
-            out: &mut Vec<usize>,
-        ) {
-            if std::mem::replace(&mut seen[n], true) {
-                return;
-            }
-            for m in 0..seen.len() {
-                if narrows(m, n) {
-                    visit(m, narrows, seen, out);
-                }
-            }
-            out.push(n);
-        }
-        let (mut seen, mut sorted) = (vec![false; at.len()], Vec::new());
-        for n in 0..at.len() {
-            visit(n, &narrows, &mut seen, &mut sorted);
-        }
-        let moved: Vec<usize> = sorted.iter().map(|&n| order[at[n]]).collect();
-        for (&k, i) in at.iter().zip(moved) {
-            order[k] = i;
-        }
     }
 
     fn flatten(&mut self, this: EnumRef<'a>, stack: &mut Vec<EnumRef<'a>>) -> Option<Flat<'a>> {
@@ -669,19 +563,6 @@ impl<'a> Flattener<'_, 'a> {
             }
         }
 
-        // A `buffer` is tested before the other structural arms, which
-        // take any object.
-        let rank = |i: usize| {
-            let buffer =
-                matches!(arms[i].arm.payload.as_slice(), [t] if crate::union::is_buffer(t));
-            (self.test_rank(&arms[i]), !buffer)
-        };
-        own_disc.sort_by_key(|&i| rank(i));
-        discrimination.sort_by_key(|&i| rank(i));
-        self.narrowing_first(&arms, &mut own_disc);
-        self.narrowing_first(&arms, &mut discrimination);
-        let own_tier = own_disc.len();
-        let ranks = arms.iter().map(|a| self.test_rank(a)).collect();
         let mut order = own_disc;
         order.extend(discrimination);
         order.extend(own_fallback.or(base_fallback));
@@ -699,8 +580,6 @@ impl<'a> Flattener<'_, 'a> {
             arms,
             aliases,
             discrimination: order,
-            own_tier,
-            ranks,
             bases: flat_bases,
         })
     }

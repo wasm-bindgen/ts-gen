@@ -406,19 +406,19 @@ const $E = [];
 
 
 function $h1(v, cx) {
-  if ($isObject(v)) {
-    const t1 = $some(v, "Shape");
-    return [3, 0, 0, t1];
-  }
   if (typeof v === "string") {
-    const t2 = $lowerUtf8($L, $str(v), cx);
-    const t3 = t2[0];
-    const t4 = t2[1];
-    return [1, t3, t4, null];
+    const t1 = $lowerUtf8($L, $str(v), cx);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    return [1, t2, t3, null];
   }
   if (typeof v === "symbol") {
-    const t5 = $symbol(v, "Symbol");
-    return [2, 0, 0, t5];
+    const t4 = $symbol(v, "Symbol");
+    return [2, 0, 0, t4];
+  }
+  if ($isObject(v)) {
+    const t5 = $some(v, "Shape");
+    return [3, 0, 0, t5];
   }
   $fail("Key", v);
 }

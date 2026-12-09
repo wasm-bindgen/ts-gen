@@ -9,6 +9,10 @@ export type Unit = "hour" | "minute" | "second";
 export declare function roundTo(unit: Exclude<Unit, "hour">): void;
 export declare function pickUnit(unit: Extract<Unit | "day", Unit>): void;
 export declare function present(value: NonNullable<string | null | undefined>): void;
+// `NonNullable` removes the empties an alias holds.
+export type MaybeOptions = Options | null;
+export type OptionalOptions = Options | null | undefined;
+export declare function presentAlias(value: NonNullable<MaybeOptions>): NonNullable<OptionalOptions>;
 
 export interface Options {
   /** The name. */

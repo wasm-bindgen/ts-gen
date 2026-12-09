@@ -9,6 +9,7 @@
 // `PlainYearMonth.SymbolToStringTag`: the literal type `"Temporal.PlainYearMonth"` widens to `str`
 // `PlainMonthDay.SymbolToStringTag`: the literal type `"Temporal.PlainMonthDay"` widens to `str`
 // `type PartialTemporalLike`: `mapped type` has no IR type, so the alias is not lowered
+// `Temporal.RelativeToKind`: arm `ZonedDateTimeLike` is tested before `PlainDateLike` and takes values that are its, and no order reads both
 ir 1;
 with std;
 

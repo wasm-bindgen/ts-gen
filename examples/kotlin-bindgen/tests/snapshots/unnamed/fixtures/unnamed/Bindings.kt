@@ -183,8 +183,8 @@ fun dispatch(event: EventKind): DispatchKind {
 }
 
 fun dispatch(event: CloseEvent): DispatchKind = dispatch(EventKind.CloseEvent(event))
-fun dispatch(event: Event): DispatchKind = dispatch(EventKind.Event(event))
 fun dispatch(event: MessageEvent): DispatchKind = dispatch(EventKind.MessageEvent(event))
+fun dispatch(event: Event): DispatchKind = dispatch(EventKind.Event(event))
 
 fun <T : JsAny?> pick(x: T): T {
     val r0 = try { fixtures.unnamed.flat.pick_T(x) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -286,8 +286,8 @@ fun decodeOptionsKind(arm: Int, s0: Int, s1: JsAny?): OptionsKind? = when (arm) 
 
 sealed interface EventKind {
     data class CloseEvent(val value: fixtures.unnamed.CloseEvent) : EventKind
-    data class Event(val value: fixtures.unnamed.Event) : EventKind
     data class MessageEvent(val value: fixtures.unnamed.MessageEvent) : EventKind
+    data class Event(val value: fixtures.unnamed.Event) : EventKind
 }
 
 class EventKindWire(val arm: Int, val s0: JsAny?)
@@ -295,15 +295,15 @@ class EventKindWire(val arm: Int, val s0: JsAny?)
 fun encodeEventKind(v: EventKind?): EventKindWire = when (v) {
     null -> EventKindWire(0, null)
     is EventKind.CloseEvent -> EventKindWire(1, v.value)
-    is EventKind.Event -> EventKindWire(2, v.value)
-    is EventKind.MessageEvent -> EventKindWire(3, v.value)
+    is EventKind.MessageEvent -> EventKindWire(2, v.value)
+    is EventKind.Event -> EventKindWire(3, v.value)
 }
 
 fun decodeEventKind(arm: Int, s0: JsAny?): EventKind? = when (arm) {
     0 -> null
     1 -> EventKind.CloseEvent(s0!!.unsafeCast<CloseEvent>())
-    2 -> EventKind.Event(s0!!.unsafeCast<Event>())
-    3 -> EventKind.MessageEvent(s0!!.unsafeCast<MessageEvent>())
+    2 -> EventKind.MessageEvent(s0!!.unsafeCast<MessageEvent>())
+    3 -> EventKind.Event(s0!!.unsafeCast<Event>())
     else -> throw IllegalStateException("EventKind: arm $arm")
 }
 

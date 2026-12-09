@@ -759,21 +759,21 @@ function $h26(p, len) {
 }
 
 function $h27(v, cx) {
-  if (v instanceof Uint8Array) {
-    const t1 = $lowerVec($S, $typed(v, Uint8Array, "u8[]"), Uint8Array, null);
+  if (typeof v === "string") {
+    const t1 = $lowerUtf8($S, $str(v), null);
     const t2 = t1[0];
     const t3 = t1[1];
-    return [2, 0, 0, t2, t3, null];
+    return [1, t2, t3, 0, 0, null];
+  }
+  if (v instanceof Uint8Array) {
+    const t4 = $lowerVec($S, $typed(v, Uint8Array, "u8[]"), Uint8Array, null);
+    const t5 = t4[0];
+    const t6 = t4[1];
+    return [2, 0, 0, t5, t6, null];
   }
   if ($isInstance(v, $cls1)) {
-    const t4 = $instance(v, $cls1, "ReadableStream");
-    return [3, 0, 0, 0, 0, t4];
-  }
-  if (typeof v === "string") {
-    const t5 = $lowerUtf8($S, $str(v), null);
-    const t6 = t5[0];
-    const t7 = t5[1];
-    return [1, t6, t7, 0, 0, null];
+    const t7 = $instance(v, $cls1, "ReadableStream");
+    return [3, 0, 0, 0, 0, t7];
   }
   $fail("Body", v);
 }
@@ -794,23 +794,23 @@ function $h28(arm, s0, s1, s2, s3, s4) {
 }
 
 function $h29(v, cx) {
+  if (typeof v === "number") {
+    const t1 = $num(v, "f64");
+    return [1, t1, 0, 0, 0, 0, 0, null];
+  }
   if ((Array.isArray(v) && v.length === 2)) {
     $tuple(v, 2, "Pair");
-    const t1 = v[0];
-    const t2 = $int(t1, 0, 4294967295, "u32");
-    const t3 = v[1];
-    const t4 = $lowerUtf8($S, $str(t3), null);
-    const t5 = t4[0];
-    const t6 = t4[1];
-    return [2, 0, t2, t5, t6, 0, 0, null];
+    const t2 = v[0];
+    const t3 = $int(t2, 0, 4294967295, "u32");
+    const t4 = v[1];
+    const t5 = $lowerUtf8($S, $str(t4), null);
+    const t6 = t5[0];
+    const t7 = t5[1];
+    return [2, 0, t3, t6, t7, 0, 0, null];
   }
   if (Array.isArray(v)) {
-    const t7 = $h17(v, null);
-    return [3, 0, 0, 0, 0, t7[0], t7[1], null];
-  }
-  if (typeof v === "number") {
-    const t8 = $num(v, "f64");
-    return [1, t8, 0, 0, 0, 0, 0, null];
+    const t8 = $h17(v, null);
+    return [3, 0, 0, 0, 0, t8[0], t8[1], null];
   }
   {
     return [-1, 0, 0, 0, 0, 0, 0, v];

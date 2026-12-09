@@ -295,6 +295,11 @@ function __tw_entered(): void {
   __tw_work_available(1);
 }
 
+export sealed class SignalOrOther {
+  case SignalOrOtherSignal(value: Signal)
+  case SignalOrOtherOther(value: Other)
+}
+
 export extension class Init on externref {
   body: String | null {
     get {
@@ -455,6 +460,9 @@ export extension class Props on externref {
     __Props_reqUndef2((this as externref), value);
   }
   new(reqNull: Signal | null, reqUndef: Signal | null, reqBoth: Signal | null) : super(__Props_new(reqNull, reqUndef, reqBoth));
+}
+
+export extension class Other on externref {
 }
 
 export extension class Record<V> on externref {
@@ -645,6 +653,30 @@ declare function __leadAny3(p0: externref | null, p1: f64): void;
 @external("tw:js/global", "listen(fn(str?,Any?))", "tw, throws:err")
 declare function __listen(p0: anyref): void;
 
+@external("tw:js/global", "some(Signal,Signal,Signal,Signal)", "tw, throws:err")
+declare function __some(p0: Signal, p1: Signal, p2: Signal, p3: Signal): Signal;
+
+@external("tw:js/global", "kept(Signal,Signal,Signal)", "tw, throws:err")
+declare function __kept(p0: Signal, p1: Signal, p2: Signal): void;
+
+@external("tw:js/global", "absent()", "tw, throws:err")
+declare function __absent(): void;
+
+@external("tw:js/global", "absentVoid()", "tw, throws:err")
+declare function __absentVoid(): void;
+
+@external("tw:js/global", "absentAfter(str)", "tw, throws:err")
+declare function __absentAfter(p0: String): void;
+
+@external("tw:js/global", "absentLead(str)", "tw, throws:err")
+declare function __absentLead(p0: String): void;
+
+@external("tw:js/global", "absentRest()", "tw, throws:err")
+declare function __absentRest(): void;
+
+@external("tw:js/global", "absentRest(arr<str>)", "tw, throws:err")
+declare function __absentRest2(p0: array<var externref | null>): void;
+
 export function __str_null_array_out(a: FixedArray<String | null>): array<var externref | null> {
   let out = new FixedArray<externref | null>(a.length, null);
   for (var i = 0; i < a.length; i += 1) {
@@ -670,6 +702,15 @@ export function __tw_trampoline2(env: anyref, p0_0: String | null, p1_0: externr
   let a1: externref | null = p1_0;
   f(a0, a1);
   __tw_entered();
+}
+
+export function __str_array_out(a: FixedArray<String>): array<var externref | null> {
+  let out = new FixedArray<externref | null>(a.length, null);
+  for (var i = 0; i < a.length; i += 1) {
+    let e = a[i];
+    out[i] = e.handle;
+  }
+  return out as array<var externref | null>;
 }
 
 export function nested(xs: Future<String | null>, ys: FixedArray<String | null>, r: Record<StrNull>, cb: (a0: String | null) => String | null): Future<String | null> {
@@ -744,4 +785,36 @@ export function leadAnyWithAAndB(a: externref | null, b: f64): void {
 
 export function listen(cb: (a0: String | null, a1: externref | null) => void): void {
   __listen((cb as anyref));
+}
+
+export function some2(a: Signal, b: Signal, c: Signal, d: Signal): Signal {
+  return __some(a, b, c, d);
+}
+
+export function kept(a: Signal, b: Signal, c: Signal): void {
+  __kept(a, b, c);
+}
+
+export function absent(): void {
+  __absent();
+}
+
+export function absentVoid(): void {
+  __absentVoid();
+}
+
+export function absentAfter(x: String): void {
+  __absentAfter(x);
+}
+
+export function absentLead(x: String): void {
+  __absentLead(x);
+}
+
+export function absentRest(): void {
+  __absentRest();
+}
+
+export function absentRestWithXs(xs: FixedArray<String>): void {
+  __absentRest2(__str_array_out(xs));
 }

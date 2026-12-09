@@ -142,56 +142,8 @@ enum Child extends Base {
         .iter()
         .map(|i| layout.arms[*i].name.as_str())
         .collect();
-    // The child's arms by kind, then the base's, then the fallback.
-    assert_eq!(names, ["Inst", "Num", "Obj", "Text", "Other"]);
-    assert_eq!(layout.own_tier, 2);
-    let ranks: Vec<u8> = layout.arms.iter().map(|a| a.rank).collect();
-    assert_eq!(ranks, [3, 2, 3, 1, 4]);
-}
-
-#[test]
-fn an_arm_is_tested_as_what_its_alias_names() {
-    let ranks = |src: &str| {
-        let ir = parse(src);
-        let p = profile("all-linear");
-        let l = Layouts::new(&ir, &p);
-        let layout = l
-            .enum_of(&Path::new(["E"]), &Context::default(), Flow::ToLang)
-            .unwrap();
-        let ranks: Vec<u8> = layout.arms.iter().map(|a| a.rank).collect();
-        (ranks, layout.tests.clone())
-    };
-    let aliased = ranks(
-        r#"
-class C {}
-interface I {}
-type Text<T> = str!;
-type Inst = C?;
-type Either = Nested;
-enum Nested { I(I); F64(f64); }
-enum E {
-  A(I);
-  B(Text<I>);
-  D(Inst);
-  G(Either);
-}
-"#,
-    );
-    let written = ranks(
-        r#"
-class C {}
-interface I {}
-enum Nested { I(I); F64(f64); }
-enum E {
-  A(I);
-  B(str!);
-  D(C?);
-  G(Nested);
-}
-"#,
-    );
-    assert_eq!(aliased, written);
-    assert_eq!(aliased, (vec![2, 3, 1, 2], vec![2, 0, 3, 1]));
+    // The child's arms as declared, then the base's, then the fallback.
+    assert_eq!(names, ["Num", "Inst", "Text", "Obj", "Other"]);
 }
 
 #[test]

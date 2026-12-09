@@ -1330,7 +1330,13 @@ until(other: union OtherKind): Duration;
 * A `union` parameter expands one (§7).
 
 The producer writes a TypeScript union's arms in the order the union
-writes its members, each once, where it's first written:
+writes its members, each once, where it's first written. A union is
+unordered and the arms are tested as declared (see Flattened payload
+enums), so an arm whose test takes the values of one written after it is
+listed after that one: `Event | MessageEvent` is
+`MessageEvent(MessageEvent); Event(Event);`, an interface is after the
+classes, and `any` is last. Arms whose tests share no value stay as
+written:
 
 * A string literal is a literal arm, and a number or boolean literal
   that widens is its primitive: `boolean | "until-found"` has the arms
@@ -1356,12 +1362,11 @@ writes its members, each once, where it's first written:
   ([§9](#9-nullability)), never arms.
 
 A union written in another order is another enum. The order gives each
-arm its index, and is the order a generator lists the arms in. What the
-bridge tests first depends on it only between two arms of one kind of
-test (see Flattened payload enums). A literal's place decides a read
-only beside another number: `1 | Tagged["n"]`, where `n` is a `u32`, has
-an `f64` arm before a `u32` one, which reads every number as `f64`, and
-`Tagged["n"] | 1` reads it as `u32`.
+arm its index, and is the order a generator lists the arms in and the
+bridge tests them in (see Flattened payload enums). A literal's place
+decides a read only beside another number: `1 | Tagged["n"]`, where `n`
+is a `u32`, has an `f64` arm before a `u32` one, which reads every number
+as `f64`, and `Tagged["n"] | 1` reads it as `u32`.
 
 ### Wire shapes, derived from the arms
 
@@ -1424,17 +1429,17 @@ type:
 
 | arm | test |
 |---|---|
-| unit with `@js("lit")` | `=== lit`, before any other test |
+| unit with `@js("lit")` | `=== lit` |
 | class or interface with an `instance` | that test |
 | class | `instanceof` |
 | interface | non-null object |
-| `str`, numbers, `bool`, `i64`/`u64`, std `Symbol` | `typeof` (plus the scalar validation) |
+| `str`, numbers, `bool`, `i64`/`u64`, std `Symbol` | `typeof` (plus the scalar validation); an `i64`/`u64` arm takes a bigint only, and a carrier enum's arm its carrier's |
 | `T[]` | `instanceof` the typed-array class |
 | `buffer` | `instanceof ArrayBuffer`, or `ArrayBuffer.isView` |
 | `arr<T>`, tuples | `Array.isArray` (plus length for tuples) |
 | `fn(...)` | `typeof === "function"` |
 | `future<T, E>` | thenable: `typeof v?.then === "function"` |
-| nested enum | its own arms' tests, among the containing enum's (below) |
+| nested enum | its own arms' tests, in its place (below) |
 | box | the same test as its unboxed type (`Str` and `str` are both `typeof === "string"`) |
 | `@fallback` | none |
 
@@ -1450,43 +1455,38 @@ instantiate time, and for a class with no value:
   arms;
 * `("tw:instanceof", ...)` returns 0.
 
-Within each discrimination tier (the child's arms, then the base arms,
-§8 Inheritance), arm tests run by kind, keeping declaration order within a
-kind, so a structural test never catches a value a nominal one would:
+Arm tests run in the order the arms are declared: the child's arms, then
+the base arms (§8 Inheritance), and the `@fallback` last. The first arm
+whose test passes reads the value, so an arm is declared ahead of any
+whose test takes its values too:
 
-1. unit arms with a `@js` literal;
-2. nominal tests: an `instance`, the arm's own or its type's, classes,
-   `T[]`, `arr<T>` and tuples (including an arm with several fields),
-   `fn(...)`, `future<T, E>`. An arm whose test narrows another's is
-   moved ahead of it: every value it takes, the other would, since each
-   of its alternatives tests for the class of one of the other's, or a
-   subclass, and for every property that one does. So a subclass is read
-   before its class, and `Shape[sides = 4]` before `Shape`, however
-   they're listed;
-3. structural tests: interfaces with no `instance`;
-4. `typeof` primitives (and their boxes);
-5. `Any` and type parameters.
+* a unit arm with a `@js` literal ahead of `str`;
+* a class, an `instance`, `T[]`, `arr<T>`, a tuple, `fn(...)` and
+  `future<T, E>` ahead of an interface with no `instance`, which takes
+  any object;
+* a subclass ahead of its class, and `Shape[sides = 4]` ahead of `Shape`;
+* a `buffer` after the view classes, which it takes, and ahead of an
+  interface;
+* `Any` and a type parameter after every other arm.
+
+An arm declared after one that takes all its values is never read.
 
 A **nested enum** arm (one payload field, a non-nullable enum without a
-carrier, and no `@js`) is tested as if flattened: its own arms (in its own discrimination order, nested enums
-expanded in turn) take its place in the containing tier, and the tier
-then orders all of them by kind as above,
-keeping that order within a kind. A nested `@fallback` comes after the
-tier's `Any` arms. The first arm that matches picks the nested arm holding
-it and, inside it, that arm. A nested enum already being expanded (a
-recursive enum) is one structural arm, tested by its own discrimination.
+carrier, and no `@js`) is tested as if flattened: its own arms, in its own
+order with nested enums expanded in turn, take its place among the
+containing enum's. A nested `@fallback` takes every value that reaches it.
+The first arm that matches picks the nested arm holding it and, inside it,
+that arm. A nested enum already being expanded (a recursive enum) is one
+arm, tested by its own discrimination.
 
 So for `enum OtherKind { ZonedLike(ZonedLike); DayLike(DayLike); }`
-over the `ZonedLike` and `DayLike` above, a JS `Day` is `DayLike`'s
-`Day`: the class `Day` is tested before the interface `ZonedFields`, which
-takes any object. A plain object is `ZonedLike`'s `ZonedFields`, and a
-`Zoned` is `ZonedLike`'s `Zoned`. The wire is `(i32 arm, i32, slots…)`:
-the enum's arm, then the nested enum's own.
-
-This order is separate from index order: `BodyInit`'s `Blob` arm (a class)
-is tested before its `ArrayBufferView` arm (an interface) even when it's
-declared after it. A `buffer` arm is tested after the classes, since it
-takes every view class, and before the interfaces.
+over the `ZonedLike` and `DayLike` above, every arm of `ZonedLike` is
+tested before any of `DayLike`. A `Zoned` is `ZonedLike`'s `Zoned`, and a
+JS `Day` is `ZonedLike`'s `ZonedFields`, since the interface takes any
+object. Declared the other way round, a `Day` is `DayLike`'s `Day` and a
+`Zoned` is `DayLike`'s `Zoned`, with `ZonedLike` never read. No order of
+the two reads both: only one enum of the seven arms does. The wire is
+`(i32 arm, i32, slots…)`: the enum's arm, then the nested enum's own.
 
 Two arms with the same test, such as two interfaces with no `instance`,
 two numbers, two arrays or two tuples of one length, can't be told apart: the first in this

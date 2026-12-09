@@ -109,6 +109,10 @@ const impl = {
   "util.arity2(u32,u32)": (a, b) => a + b,
   "util.eitherNum(u32)": () => 1,
   "util.eitherAny(T)": (x) => (seen = [x], 2),
+  "util.flag(Flags)": (a) => a,
+  "util.flag(str)": (p, len) => (L.take(p, len), 100),
+  "util.wide(i64)": (a) => (seen = [a], 64),
+  "util.wide(u16)": (a) => (seen = [a], 16),
   "version()": () => L.own("1.0"),
   "tw:call:fn(u32)": (env, x) => {
     calls.push([env, x]);
@@ -240,6 +244,17 @@ for (const [v, got] of [["s", "s"], [null, null], [undefined, null]]) {
   assert.deepEqual(seen, [got]);
 }
 L.throwsType(() => util.arity(7, "x"), /no overload of `arity`/);
+// A carrier enum is tested as the number it is, and its carrier then
+// validates it.
+assert.equal(util.flag(3), 3);
+assert.equal(L.balanced(() => util.flag("s")), 100);
+L.throwsType(() => util.flag(-1), /u32/);
+L.throwsType(() => util.flag(true), /no overload of `flag`/);
+// An `i64` is tested as a bigint alone, so a number is a later arm's.
+assert.equal(util.wide(1n), 64);
+assert.deepEqual(seen, [1n]);
+assert.equal(util.wide(1), 16);
+assert.deepEqual(seen, [1]);
 
 // Handles reaching JS through imports.
 const t = new Target();

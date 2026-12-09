@@ -693,25 +693,25 @@ function $h8(x0, len) {
 }
 
 function $h10(v, cx) {
-  if ((Array.isArray(v) && v.length === 2)) {
-    $tuple(v, 2, "Tagged");
-    const t1 = v[0];
-    const t2 = $int(t1, 0, 4294967295, "u32");
-    const t3 = v[1];
-    const t4 = $lowerUtf8($S, $str(t3), null);
-    const t5 = t4[0];
-    const t6 = t4[1];
-    return [3, 0, 0, 0, t2, t5, t6];
-  }
   if (typeof v === "string") {
-    const t7 = $lowerUtf8($S, $str(v), null);
-    const t8 = t7[0];
-    const t9 = t7[1];
-    return [1, t8, t9, 0, 0, 0, 0];
+    const t1 = $lowerUtf8($S, $str(v), null);
+    const t2 = t1[0];
+    const t3 = t1[1];
+    return [1, t2, t3, 0, 0, 0, 0];
   }
   if (typeof v === "number") {
-    const t10 = $num(v, "f64");
-    return [2, 0, 0, t10, 0, 0, 0];
+    const t4 = $num(v, "f64");
+    return [2, 0, 0, t4, 0, 0, 0];
+  }
+  if ((Array.isArray(v) && v.length === 2)) {
+    $tuple(v, 2, "Tagged");
+    const t5 = v[0];
+    const t6 = $int(t5, 0, 4294967295, "u32");
+    const t7 = v[1];
+    const t8 = $lowerUtf8($S, $str(t7), null);
+    const t9 = t8[0];
+    const t10 = t8[1];
+    return [3, 0, 0, 0, t6, t9, t10];
   }
   $fail("Body", v);
 }

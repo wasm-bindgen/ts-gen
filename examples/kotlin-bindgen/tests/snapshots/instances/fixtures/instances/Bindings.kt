@@ -362,22 +362,22 @@ fun decodeFatalKind(arm: Int, s0: JsAny?): FatalKind? = when (arm) {
 }
 
 sealed interface ShapeKind {
-    data class Shape(val value: fixtures.instances.Shape) : ShapeKind
     data class Square(val value: fixtures.instances.Square) : ShapeKind
+    data class Shape(val value: fixtures.instances.Shape) : ShapeKind
 }
 
 class ShapeKindWire(val arm: Int, val s0: JsAny?)
 
 fun encodeShapeKind(v: ShapeKind?): ShapeKindWire = when (v) {
     null -> ShapeKindWire(0, null)
-    is ShapeKind.Shape -> ShapeKindWire(1, v.value)
-    is ShapeKind.Square -> ShapeKindWire(2, v.value)
+    is ShapeKind.Square -> ShapeKindWire(1, v.value)
+    is ShapeKind.Shape -> ShapeKindWire(2, v.value)
 }
 
 fun decodeShapeKind(arm: Int, s0: JsAny?): ShapeKind? = when (arm) {
     0 -> null
-    1 -> ShapeKind.Shape(s0!!.unsafeCast<Shape>())
-    2 -> ShapeKind.Square(s0!!.unsafeCast<Square>())
+    1 -> ShapeKind.Square(s0!!.unsafeCast<Square>())
+    2 -> ShapeKind.Shape(s0!!.unsafeCast<Shape>())
     else -> throw IllegalStateException("ShapeKind: arm $arm")
 }
 

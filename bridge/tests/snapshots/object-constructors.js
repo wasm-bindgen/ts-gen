@@ -462,17 +462,17 @@ function $h2(arm, s0, s1) {
 }
 
 function $h3(v, cx) {
-  if (v instanceof Uint8Array) {
-    const t1 = $lowerVec($L, $typed(v, Uint8Array, "u8[]"), Uint8Array, cx);
+  if (typeof v === "string") {
+    const t1 = $lowerUtf8($L, $str(v), cx);
     const t2 = t1[0];
     const t3 = t1[1];
-    return [2, t2, t3];
+    return [1, t2, t3];
   }
-  if (typeof v === "string") {
-    const t4 = $lowerUtf8($L, $str(v), cx);
+  if (v instanceof Uint8Array) {
+    const t4 = $lowerVec($L, $typed(v, Uint8Array, "u8[]"), Uint8Array, cx);
     const t5 = t4[0];
     const t6 = t4[1];
-    return [1, t5, t6];
+    return [2, t5, t6];
   }
   $fail("Source", v);
 }

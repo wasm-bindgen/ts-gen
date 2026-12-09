@@ -288,6 +288,11 @@ export sealed class UnspanOfKind {
   case UnspanOfKindReadableStream(value: ReadableStream)
 }
 
+export sealed class LevelOrNumberKind {
+  case LevelOrNumberKindF64(value: f64)
+  case LevelOrNumberKindLevel(value: Level)
+}
+
 export extension class Region on externref {
   code: Option<CodeKind> {
     get {
@@ -1189,3 +1194,5 @@ export function unspan(of: UnspanOfKind): void {
   let (t46, t47) = __UnspanOfKind_encode(of);
   __unspan(t46, t47);
 }
+
+// skipped levelOrNumber(): `Level` payloads

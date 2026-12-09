@@ -541,11 +541,9 @@ pub struct EnumLayout {
     /// In index order: base enums first, then declaration order. Aliases
     /// are left out.
     pub arms: Vec<ArmLayout>,
-    /// Discrimination order (§8), as indices into `arms`: the own arms,
-    /// then the bases', then the `@fallback`.
+    /// Discrimination order (§8), as indices into `arms`: the own arms
+    /// as declared, then the bases', then the `@fallback`.
     pub tests: Vec<usize>,
-    /// How many of `tests`' first entries are the own arms' tier.
-    pub own_tier: usize,
 }
 
 impl EnumLayout {
@@ -590,9 +588,6 @@ pub struct ArmLayout {
     pub payload: Vec<Repr>,
     /// For each wire value of the payload, in order, the slot it uses.
     pub slots: Vec<usize>,
-    /// Where its test runs within its tier (§8): 0 literal units, 1
-    /// nominal, 2 structural, 3 `typeof`, 4 `Any`.
-    pub rank: u8,
 }
 
 /// A linear `arr<T>` element (§11): the numeric values packed into memory,
@@ -1365,7 +1360,7 @@ impl<'a> Layouts<'a> {
         };
         let mut slots: Vec<ValType> = Vec::new();
         let mut arms = Vec::new();
-        for (a, rank) in flat.arms.iter().zip(&flat.ranks) {
+        for a in &flat.arms {
             let cx = a.context();
             let payload: Vec<Repr> = a
                 .arm
@@ -1394,7 +1389,6 @@ impl<'a> Layouts<'a> {
                 js: a.arm.meta.attrs.js.clone(),
                 payload,
                 slots: used,
-                rank: *rank,
             });
         }
         Ok(EnumLayout {
@@ -1407,7 +1401,6 @@ impl<'a> Layouts<'a> {
             },
             arms,
             tests: flat.discrimination.clone(),
-            own_tier: flat.own_tier,
         })
     }
 
@@ -1432,7 +1425,6 @@ impl<'a> Layouts<'a> {
                     js: Vec::new(),
                     payload: Vec::new(),
                     slots: Vec::new(),
-                    rank: 0,
                 },
                 ArmLayout {
                     name: "Value".into(),
@@ -1441,11 +1433,9 @@ impl<'a> Layouts<'a> {
                     js: Vec::new(),
                     payload: vec![value],
                     slots: (0..slots.len()).collect(),
-                    rank: 4,
                 },
             ],
             tests: vec![0, 1],
-            own_tier: 2,
         }))
     }
 

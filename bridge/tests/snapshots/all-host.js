@@ -550,6 +550,36 @@ function $h13(v) {
   return out;
 }
 
+function $h14(v) {
+  $array(v, "Flags[]");
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) {
+    const e = v[i];
+    out[i] = ($int(e, 0, 4294967295, "u32") >>> 0);
+  }
+  return out;
+}
+
+function $h16(v) {
+  if (typeof v === "number") {
+    return ($int(v, 0, 4294967295, "u32") >>> 0);
+  }
+  if (typeof v === "string") {
+    return $str(v);
+  }
+  $fail("FlagsOrName", v);
+}
+
+function $h15(v) {
+  $array(v, "FlagsOrName[]");
+  const out = new Array(v.length);
+  for (let i = 0; i < v.length; i++) {
+    const e = v[i];
+    out[i] = $h16(e);
+  }
+  return out;
+}
+
 // ("tw:js/global", "Probe#bytes()")
 function $f0(w0_0) {
   const r = w0_0.bytes();
@@ -877,6 +907,48 @@ const $N0 = {
     }
     throw new TypeError("`boxes` doesn't match its arguments");
   },
+  flags(...a) {
+    if (a.length >= 1) {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $h14(t1);
+        let r;
+        try {
+          r = $E[9](t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return r;
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`flags` doesn't match its arguments");
+  },
+  tagged(...a) {
+    if (a.length >= 1) {
+      $checkLive();
+      try {
+        const t1 = a[0];
+        const t2 = $h15(t1);
+        let r;
+        try {
+          r = $E[10](t2);
+        } catch (e) {
+          $unwound = [e, $unwound];
+          $dead();
+          throw e;
+        }
+        return r;
+      } catch (e) {
+        throw $outgoing(e);
+      }
+    }
+    throw new TypeError("`tagged` doesn't match its arguments");
+  },
   apply(...a) {
     if (a.length >= 2) {
       $checkLive();
@@ -887,7 +959,7 @@ const $N0 = {
         const t4 = $int(t3, 0, 4294967295, "u32");
         let r;
         try {
-          r = $E[9](t2, t4);
+          r = $E[11](t2, t4);
         } catch (e) {
           $unwound = [e, $unwound];
           $dead();
@@ -960,7 +1032,9 @@ export function instantiate(language, bridge, imports = {}) {
   $E[6] = $X["util.counters(arr<Counter>)"];
   $E[7] = $X["util.maybe(f64[]?)"];
   $E[8] = $X["util.boxes(arr<Str?>)"];
-  $E[9] = $X["util.apply(fn(u32)->u32,u32)"];
+  $E[9] = $X["util.flags(arr<Flags>)"];
+  $E[10] = $X["util.tagged(arr<FlagsOrName>)"];
+  $E[11] = $X["util.apply(fn(u32)->u32,u32)"];
   return instance;
 }
 

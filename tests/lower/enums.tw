@@ -11,6 +11,7 @@
 // `Tint`: the literal type `0` widens to `f64`
 // `Tint`: the literal type `true` widens to `bool`
 // `Grade`: the literal type `0 | 5 | 10` widens to `f64`
+// `levelOrNumber()`: the result reads `f64 | Level`, whose arms `F64` and `Level` can't be told apart (`number`): each reads as `F64`
 ir 1;
 
 enum Level: i32 {
@@ -210,6 +211,7 @@ interface Shape {
 pad(to: union ToKind) throws;
 span(of: union SpanOfKind) throws;
 unspan(of: union UnspanOfKind) throws;
+levelOrNumber(): LevelOrNumberKind throws;
 
 enum More {
   @js("a") A;
@@ -448,4 +450,9 @@ enum SpanOfKind {
 enum UnspanOfKind {
   @js("all") All;
   ReadableStream(ReadableStream);
+}
+
+enum LevelOrNumberKind {
+  F64(f64);
+  Level(Level);
 }

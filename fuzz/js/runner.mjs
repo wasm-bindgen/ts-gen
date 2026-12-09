@@ -4,8 +4,7 @@
 // sends values through `echo` and `make`, and checks that each comes back
 // as it went, that the language saw the same, and that no allocation is
 // left; then a value that isn't of the type, which is a `TypeError`. It
-// answers `ok`, or `fail` and what differed. A case's `steps` are those of
-// `src/gaps.rs` that are taken here.
+// answers `ok`, or `fail` and what differed.
 
 import { createInterface } from "node:readline";
 
@@ -21,9 +20,6 @@ function prng(seed) {
 }
 
 const pick = (rng, xs) => xs[Math.floor(rng() * xs.length)];
-
-// The case's steps.
-let steps = {};
 
 const INTS = {
   i8: [-128, 127],
@@ -109,7 +105,7 @@ function takes(shape, v) {
   switch (shape.k) {
     case "scalar":
       if (shape.s === "bool") return typeof v === "boolean";
-      if (BIGS[shape.s]) return typeof v === "bigint" || (steps.i64ArmTakesNumber && typeof v === "number");
+      if (BIGS[shape.s]) return typeof v === "bigint";
       return typeof v === "number";
     case "str":
       return typeof v === "string";
@@ -284,8 +280,7 @@ async function run(variant, shape, seed, rounds) {
 }
 
 for await (const line of createInterface({ input: process.stdin })) {
-  const { variants, shape, seed, rounds, steps: taken } = JSON.parse(line);
-  steps = taken ?? {};
+  const { variants, shape, seed, rounds } = JSON.parse(line);
   let answer = "ok";
   for (const variant of variants) {
     try {

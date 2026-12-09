@@ -5,6 +5,12 @@ package fixtures.nullability
 
 typealias MaybeSignal = Signal?
 
+typealias MaybeUndef = Signal?
+
+typealias MaybeBoth = Signal?
+
+typealias KeptSignal = Signal?
+
 external interface Init : JsAny
 
 var Init.signal: Signal?
@@ -172,6 +178,8 @@ var Props.generic: Signal?
         fixtures.nullability.flat.Props_set_generic_Signal(this, value)
     }
 
+external interface Other : JsAny
+
 external interface Record<V : JsAny?> : JsAny
 
 fun <V : JsAny?> Record<V>.at(key: String): V? {
@@ -274,12 +282,78 @@ fun Props(reqNull: Signal?, reqUndef: Signal?, reqBoth: Signal?): Props {
     return r0!!.unsafeCast<Props>()
 }
 
+fun some(a: Signal, b: Signal, c: Signal, d: Signal): Signal {
+    val r0 = try { fixtures.nullability.flat.some_Signal_Signal_Signal_Signal(a, b, c, d) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return r0!!.unsafeCast<Signal>()
+}
+
+fun kept(a: Signal, b: Signal, c: Signal) {
+    try { fixtures.nullability.flat.kept_Signal_Signal_Signal(a, b, c) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun absent() {
+    try { fixtures.nullability.flat.absent() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun absentVoid() {
+    try { fixtures.nullability.flat.absentVoid() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun absentAfter(x: String) {
+    try { fixtures.nullability.flat.absentAfter_str(x.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun absentLead(x: String) {
+    try { fixtures.nullability.flat.absentLead_str(x.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun absentRest() {
+    try { fixtures.nullability.flat.absentRest() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
+fun absentRest(vararg xs: String) {
+    try { fixtures.nullability.flat.absentRest_arr_str(xs.toList().map { it.toJsString() }.toJsArray()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+}
+
 /** A `future<str!>` that runs `block` as a task and settles with its outcome. */
 fun futureOfStr(block: suspend () -> String?): tsgen.runtime.Future<String?> {
     val future = fixtures.nullability.flat.future_new()
     val resolver = fixtures.nullability.flat.ret_externref()
     tsgen.runtime.Loop.main.launch({ block() }) { o -> o.fold({ r -> fixtures.nullability.flat.future_resolve_str(resolver, r?.toJsString()) }, { e -> rejectErr(resolver, e) }) }
     return tsgen.runtime.Future<String?>(future!!, { f -> val r5 = try { fixtures.nullability.flat.get_str(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s6 = fixtures.nullability.flat.ret_externref(); if (r5 == 0) null else tsgen.runtime.Fulfilled(s6?.unsafeCast<JsString>()?.toString()) }, { f -> futureErrorErr(f) })
+}
+
+/** `SignalOrOther` as its box: its arm's JS value. */
+fun SignalOrOther.toJs(): JsAny {
+    val w0 = encodeSignalOrOther(this)
+    return fixtures.nullability.flat.box_SignalOrOther(w0.arm, w0.s0)!!
+}
+
+/** The `SignalOrOther` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSignalOrOther(): SignalOrOther {
+    val r1 = fixtures.nullability.flat.unbox_SignalOrOther(this)
+    val s2 = fixtures.nullability.flat.ret_externref()
+    return decodeSignalOrOther(r1, s2)!!
+}
+
+sealed interface SignalOrOther {
+    data class Signal(val value: fixtures.nullability.Signal) : SignalOrOther
+    data class Other(val value: fixtures.nullability.Other) : SignalOrOther
+}
+
+class SignalOrOtherWire(val arm: Int, val s0: JsAny?)
+
+fun encodeSignalOrOther(v: SignalOrOther?): SignalOrOtherWire = when (v) {
+    null -> SignalOrOtherWire(0, null)
+    is SignalOrOther.Signal -> SignalOrOtherWire(1, v.value)
+    is SignalOrOther.Other -> SignalOrOtherWire(2, v.value)
+}
+
+fun decodeSignalOrOther(arm: Int, s0: JsAny?): SignalOrOther? = when (arm) {
+    0 -> null
+    1 -> SignalOrOther.Signal(s0!!.unsafeCast<Signal>())
+    2 -> SignalOrOther.Other(s0!!.unsafeCast<Other>())
+    else -> throw IllegalStateException("SignalOrOther: arm $arm")
 }
 
 sealed interface Err {

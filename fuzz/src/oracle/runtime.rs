@@ -8,7 +8,7 @@ use ts_gen_bridge::Error;
 
 use crate::gen::{data, profile};
 use crate::oracle::downstream::{limit, refusal};
-use crate::{gaps, lang, node, stage, Failure, Oracle, Source};
+use crate::{lang, node, stage, Failure, Oracle, Source};
 
 pub const ECHO: Oracle = Oracle {
     name: "runtime-echo",
@@ -135,9 +135,8 @@ pub fn run(src: &mut Source) -> Result<Outcome, Failure> {
         return Ok(Outcome::Skipped);
     }
     let request = format!(
-        "{{\"shape\":{},\"seed\":{seed},\"rounds\":{ROUNDS},\"steps\":{},\"variants\":[{}]}}",
+        "{{\"shape\":{},\"seed\":{seed},\"rounds\":{ROUNDS},\"variants\":[{}]}}",
         case.shape.json(),
-        gaps::runner(),
         variants.join(",")
     );
     match node::run(&request) {

@@ -56,6 +56,7 @@ js_code	fixtures.evaluated.flat.Scored_set_score_f64	tw:js/global	Scored#set:sco
 js_code	fixtures.evaluated.flat.Scored_get_label	tw:js/global	Scored#get:label()
 js_code	fixtures.evaluated.flat.Scored_set_label_str	tw:js/global	Scored#set:label(str)
 js_code	fixtures.evaluated.flat.scored_PartialScored	tw:js/global	scored(PartialScored)
+js_code	fixtures.evaluated.flat.filtered	tw:js/global	filtered()
 js_code	fixtures.evaluated.flat.PartialD_new	tw:js/global	PartialD.new()
 js_code	fixtures.evaluated.flat.PartialD_get_a	tw:js/global	PartialD#get:a()
 js_code	fixtures.evaluated.flat.PartialD_set_a_A	tw:js/global	PartialD#set:a(A)

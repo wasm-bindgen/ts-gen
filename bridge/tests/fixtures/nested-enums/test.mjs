@@ -15,13 +15,14 @@ const pick = (v) => {
 };
 const head = (v) => pick(v).slice(0, 3);
 
-// Every nested arm is tested in one tier order, so the class `Day` is
-// tested before the dictionary `ZonedFields`: `[outer, inner, ...slots]`.
+// A nested enum's arms are tested where the arm holding it is declared,
+// so the dictionary `ZonedFields` takes a `Day`, a class of the enum
+// after it: `[outer, inner, ...slots]`.
 const day = new Day();
-assert.deepEqual(head(day), [2, 1, day]);
+assert.deepEqual(head(day), [1, 2, day]);
 const fields = { zone: "UTC" };
 assert.deepEqual(head(fields), [1, 2, fields]);
-// Within a tier, arm order: `ZonedLike.Zoned` before `DayLike.Zoned`.
+// `ZonedLike.Zoned` before `DayLike.Zoned`.
 const zoned = new Zoned();
 assert.deepEqual(head(zoned), [1, 1, zoned]);
 L.balanced(() => {
@@ -31,13 +32,12 @@ L.balanced(() => {
 });
 L.throwsType(() => pick(5), /ZonedLikeOrDayLike/);
 
-// The enum's own literals are tested before a nested enum's, wherever
-// they're declared.
+// A literal is its arm's in declaration order, a nested enum's too.
 const level = (v) => {
   next = v;
   return L.call("level()");
 };
-assert.deepEqual(level("low"), [3, 0]);
+assert.deepEqual(level("low"), [1, 1]);
 assert.deepEqual(level("off"), [2, 0]);
 assert.deepEqual(level("high"), [1, 2]);
 L.throwsType(() => level("mid"), /LevelOrOff/);
