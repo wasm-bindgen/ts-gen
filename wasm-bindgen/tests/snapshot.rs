@@ -25,7 +25,7 @@
 //! ```
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// The CLI configurations every fixture is rendered under, as
 /// `(snapshot file stem, extra CLI args)`.
@@ -246,19 +246,30 @@ fn snapshot_test(fixture_name: &str) -> Vec<String> {
     let out_dir = TempDir::new(&format!("snapshot-{base_name}"));
     let mut skipped = Vec::new();
 
-    for (config_name, config_args) in &configs {
-        let out_file = out_dir.0.join(format!("{config_name}.rs"));
+    // Every configuration runs at once, a large fixture being most of the suite.
+    let children: Vec<_> = configs
+        .iter()
+        .map(|(config_name, config_args)| {
+            // A directive's paths are relative to the repository root.
+            Command::new(ts_gen_bin())
+                .current_dir(&root)
+                .arg("--input")
+                .arg(&fixture)
+                .arg("--output")
+                .arg(out_dir.0.join(format!("{config_name}.rs")))
+                .args(&extra_args)
+                .args(*config_args)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("Failed to execute ts-gen binary")
+        })
+        .collect();
 
-        // A directive's paths are relative to the repository root.
-        let output = Command::new(ts_gen_bin())
-            .current_dir(&root)
-            .arg("--input")
-            .arg(&fixture)
-            .arg("--output")
-            .arg(&out_file)
-            .args(&extra_args)
-            .args(*config_args)
-            .output()
+    for ((config_name, _), child) in configs.iter().zip(children) {
+        let out_file = out_dir.0.join(format!("{config_name}.rs"));
+        let output = child
+            .wait_with_output()
             .expect("Failed to execute ts-gen binary");
 
         if !output.status.success() {
@@ -397,8 +408,31 @@ fn snapshots() {
     let mut failures = Vec::new();
     let mut skipped = Vec::new();
 
-    for fixture in &fixtures {
-        let result = std::panic::catch_unwind(|| snapshot_test(fixture));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let mut results: Vec<_> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut results = Vec::new();
+                    while let Some(fixture) =
+                        fixtures.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                    {
+                        results
+                            .push((fixture, std::panic::catch_unwind(|| snapshot_test(fixture))));
+                    }
+                    results
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|worker| worker.join().unwrap())
+            .collect()
+    });
+    results.sort_by_key(|(fixture, _)| *fixture);
+
+    for (fixture, result) in results {
         if let Ok(s) = &result {
             skipped.extend(s.iter().cloned());
         }

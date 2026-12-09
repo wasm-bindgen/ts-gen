@@ -17,6 +17,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Debug info is most of what a test build compiles and links.
+  CARGO_PROFILE_DEV_DEBUG: '0'
+
 jobs:
   rustfmt:
     name: Rustfmt
@@ -37,15 +41,20 @@ jobs:
     - uses: dtolnay/rust-toolchain@stable
       with:
         components: clippy
+    - uses: Swatinem/rust-cache@v2
     - uses: extractions/setup-just@v2
     - run: just clippy
 
   test:
     name: Test (unit + snapshot)
     runs-on: ubuntu-latest
+    env:
+      # The suites run more than they compile.
+      CARGO_PROFILE_DEV_OPT_LEVEL: '1'
     steps:
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
     # The bridge runtime tests need WasmGC, exnref, JS string builtins and
     # memory64, and require Node 26 under CI.
     - uses: actions/setup-node@v4
@@ -63,21 +72,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+    - run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
     # The runtime oracle runs its bridges in Node.
     - uses: actions/setup-node@v4
       with:
         node-version: '26'
     - uses: extractions/setup-just@v2
-    - run: just fuzz --secs 240 --keep-going
+    - run: cargo +stable build -q --profile fuzz -p ts-gen-fuzz
+    # The oracles share what the build leaves of the job's five minutes.
+    - run: just fuzz --secs $((JOB_START + 280 - $(date +%s))) --keep-going
 
   test_kotlin:
-    name: Test examples (Kotlin)
+    name: Test examples (Kotlin, ${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The worker example and the fixtures are each a Kotlin/Wasm compile.
+        include:
+        - name: fixtures
+          tests: -- --skip kotlin_worker
+        - name: worker
+          tests: kotlin_worker
     steps:
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
     - uses: actions/setup-node@v4
       with:
         node-version: '26'
@@ -91,7 +114,7 @@ jobs:
     - uses: extractions/setup-just@v2
     # The Kotlin worker example's tour runs in workerd.
     - run: npm i -g workerd@1.20261119.1
-    - run: just test-kotlin
+    - run: just test-kotlin ${{ matrix.tests }}
 
   # Compiles the Zena bindings with the Zena fork that carries the `tw`
   # option on `@external`. Enabled by the ZENA_ENABLED repository variable;
@@ -105,12 +128,24 @@ jobs:
       ZENA_REF: ${{ vars.ZENA_REF || 'gbedford/templated-external' }}
     steps:
     - uses: actions/checkout@v4
+    - id: zena
+      run: |
+        sha=$(git ls-remote "https://github.com/$ZENA_REPO" "$ZENA_REF" | head -1 | cut -f1)
+        echo "sha=${sha:-$ZENA_REF}" >> "$GITHUB_OUTPUT"
+    # A built checkout of the fork, less what cargo only needs to rebuild it.
+    - id: zena-build
+      uses: actions/cache@v4
+      with:
+        path: zena
+        key: zena-${{ runner.os }}-${{ steps.zena.outputs.sha }}
     - uses: actions/checkout@v4
+      if: steps.zena-build.outputs.cache-hit != 'true'
       with:
         repository: ${{ env.ZENA_REPO }}
-        ref: ${{ env.ZENA_REF }}
+        ref: ${{ steps.zena.outputs.sha }}
         path: zena
     - uses: dtolnay/rust-toolchain@stable
+    - uses: Swatinem/rust-cache@v2
     - uses: actions/setup-node@v4
       with:
         node-version: '26'
@@ -118,18 +153,21 @@ jobs:
     # zena-cli is a Rust host that runs the CLI module, which the fork's
     # checked-in bootstrap compiles from source.
     - name: Build zena-cli and its module
+      if: steps.zena-build.outputs.cache-hit != 'true'
       working-directory: zena
       run: |
         npm ci
         npm run build -w @zena-lang/zena-cli
-        echo "ZENA=$PWD/target/release/zena-cli" >> "$GITHUB_ENV"
-        echo "ZENA_REPO_ROOT=$PWD" >> "$GITHUB_ENV"
+        rm -rf target/release/{deps,build,.fingerprint,incremental,examples}
+    - run: |
+        echo "ZENA=$PWD/zena/target/release/zena-cli" >> "$GITHUB_ENV"
+        echo "ZENA_REPO_ROOT=$PWD/zena" >> "$GITHUB_ENV"
     # Serves examples/zena-bindgen/example for its tour.
     - run: npm i -g workerd@1.20261110.1
     - run: just test-zena
 
-  test_integration:
-    name: Test (wasm-bindgen integration${{ matrix.rustflags && ', unstable js-sys' || '' }})
+  test_integration_shard:
+    name: Test (wasm-bindgen integration${{ matrix.rustflags && ', unstable js-sys' || '' }}, ${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -137,16 +175,33 @@ jobs:
         # Generated bindings compile against both js-sys APIs; real-generic
         # element types (`Array<String>`) need the unstable one.
         rustflags: ['', '--cfg=js_sys_unstable_apis']
+        # Each test file links its own Wasm binary, so they split over two jobs.
+        shard: [1, 2]
+    env:
+      # The build script generates every test's bindings.
+      CARGO_PROFILE_DEV_BUILD_OVERRIDE_OPT_LEVEL: '1'
     steps:
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
       with:
         targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: integration${{ matrix.rustflags && '-unstable' || '' }}
     - uses: actions/setup-node@v4
       with:
         node-version: '20'
     - uses: extractions/setup-just@v2
     - run: just install-wasm-bindgen-cli
-    - run: just test-integration
+    - run: just test-integration $(ls integration-tests/tests/*.rs | awk 'NR % 2 == ${{ matrix.shard }} - 1' | sed -E 's|.*/(.*)\.rs|--test \1|')
       env:
         RUSTFLAGS: ${{ matrix.rustflags }}
+
+  # The required check, over every shard.
+  test_integration:
+    name: Test (wasm-bindgen integration)
+    if: always()
+    needs: test_integration_shard
+    runs-on: ubuntu-latest
+    steps:
+    - run: test "${{ needs.test_integration_shard.result }}" = success
