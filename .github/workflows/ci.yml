@@ -208,17 +208,32 @@ jobs:
 
   # Real declaration files, at the versions integration-tests/package.json
   # pins: the Rust generated from them compiles against both js-sys APIs.
-  test_corpus:
-    name: Test (corpus)
+  test_corpus_api:
+    name: Test (corpus, ${{ matrix.corpus }}, ${{ matrix.api }} js-sys)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: [workers_types, workers_types_mono, dom]
+        api: [stable, unstable]
     steps:
     - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@stable
       with:
         targets: wasm32-unknown-unknown
     - uses: Swatinem/rust-cache@v2
+      with:
+        shared-key: corpus-${{ matrix.api }}
     - uses: actions/setup-node@v4
       with:
         node-version: '20'
     - uses: extractions/setup-just@v2
-    - run: just test-corpus
+    - run: just test-corpus ${{ matrix.corpus }} ${{ matrix.api }}
+
+  test_corpus:
+    name: Test (corpus)
+    if: always()
+    needs: test_corpus_api
+    runs-on: ubuntu-latest
+    steps:
+    - run: test "${{ needs.test_corpus_api.result }}" = success

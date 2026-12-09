@@ -57,8 +57,8 @@ test-integration *ARGS="":
     CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
         cargo +stable test -p ts-gen-integration-tests --target wasm32-unknown-unknown {{ARGS}}
 
-# Generate Rust from the declarations npm pins, workers-types (default and mono) and TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown)
-test-corpus:
+# Generate Rust from the declarations npm pins, workers-types (default and mono) and TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown). CI runs one corpus against one API per job.
+test-corpus names="workers_types workers_types_mono dom" apis="stable unstable":
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}
@@ -74,16 +74,28 @@ test-corpus:
             --input "$1" --output "$out/$2/$2.rs" "${@:3}" 2> "$out/$2.log" || { tail -n 20 "$out/$2.log"; return 1; }
     }
     workers=$modules/@cloudflare/workers-types/index.d.ts
-    generate $workers workers_types & runs=$!
-    generate $workers workers_types_mono -- --experimental-generic-mono --fallible & runs="$runs $!"
-    # lib.dom is left out of mono: its bindings there don't compile yet.
-    generate $modules/@typescript/typescript-*/lib/lib.dom.d.ts dom & runs="$runs $!"
+    runs=
+    for name in {{names}}; do
+        case $name in
+            workers_types) generate $workers $name & ;;
+            workers_types_mono) generate $workers $name -- --experimental-generic-mono --fallible & ;;
+            # lib.dom is left out of mono: its bindings there don't compile yet.
+            dom) generate $modules/@typescript/typescript-*/lib/lib.dom.d.ts $name & ;;
+            *) echo "no corpus is named $name"; exit 1 ;;
+        esac
+        runs="$runs $!"
+    done
     for run in $runs; do wait $run; done
     # The integration tests' crate, as the bindings in `TS_GEN_CORPUS` alone.
     # One file at a time and with no incremental cache to write: the three
     # as one crate take 14GB, and more time than they do apart.
-    for flags in "" --cfg=js_sys_unstable_apis; do
-        for name in workers_types workers_types_mono dom; do
+    for api in {{apis}}; do
+        case $api in
+            stable) flags= ;;
+            unstable) flags=--cfg=js_sys_unstable_apis ;;
+            *) echo "no js-sys API is named $api"; exit 1 ;;
+        esac
+        for name in {{names}}; do
             RUSTFLAGS=$flags CARGO_INCREMENTAL=0 TS_GEN_CORPUS=$PWD/$out/$name \
                 cargo +stable check -p ts-gen-integration-tests --lib --target wasm32-unknown-unknown
         done
