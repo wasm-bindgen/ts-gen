@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -291,11 +291,6 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export sealed class HandlerFetchKind {
-  case HandlerFetchKindResponse(value: Response)
-  case HandlerFetchKindFuture(value: Future<Response>)
-}
-
 export extension class Env on externref {
 }
 
@@ -303,6 +298,11 @@ export extension class Request on externref {
 }
 
 export extension class Response on externref {
+}
+
+export sealed class ResponseOrFuture {
+  case ResponseOrFutureResponse(value: Response)
+  case ResponseOrFutureFuture(value: Future<Response>)
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -319,9 +319,9 @@ export class ErrException extends Error {
 }
 
 export extension class Handler on externref {
-  fetch(request: Request, env: Env): HandlerFetchKind {
+  fetch(request: Request, env: Env): ResponseOrFuture {
     let (r0, r1) = __Handler_fetch((this as externref), request, env);
-    return (__HandlerFetchKind_decode(r0, r1) as HandlerFetchKind);
+    return (__ResponseOrFuture_decode(r0, r1) as ResponseOrFuture);
   }
   scheduled(time: f64): void {
     __Handler_scheduled((this as externref), time);
@@ -340,9 +340,9 @@ declare function __Handler_scheduled(p0: externref, p1: f64): void;
 @external("tw:js/global", "Handler#queue(arr<str>)", "tw, throws:err")
 declare function __Handler_queue(p0: externref, p1: array<var externref | null>): void;
 
-export function __HandlerFetchKind_decode(arm: i32, s0: externref | null): HandlerFetchKind | null {
-  if (arm == 1) { return new HandlerFetchKindResponse((s0 as Response)); }
-  if (arm == 2) { return new HandlerFetchKindFuture(__tw_await<Response>(s0 as externref)); }
+export function __ResponseOrFuture_decode(arm: i32, s0: externref | null): ResponseOrFuture | null {
+  if (arm == 1) { return new ResponseOrFutureResponse((s0 as Response)); }
+  if (arm == 2) { return new ResponseOrFutureFuture(__tw_await<Response>(s0 as externref)); }
   return null;
 }
 

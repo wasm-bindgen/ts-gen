@@ -1,0 +1,144 @@
+// ts-gen-wasm-bindgen --export Bucket --export openBucket --export listBuckets --export Feed --export cloudflare:sockets
+// parse (x1) warning: Call signature on `NoticeListener` is not supported, skipping
+ir 1;
+with std;
+
+interface Checksums {
+  @js(object)
+  new();
+  get md5(): str?;
+  set md5(value: str);
+}
+
+interface Conditional {
+  @js(object)
+  new();
+  get etagMatches(): str?;
+  set etagMatches(value: str);
+}
+
+interface GetOptions {
+  @js(object)
+  new();
+  get onlyIf(): Conditional?;
+  set onlyIf(value: Conditional);
+}
+
+interface BucketObject {
+  @js(object = { key = key, checksums = checksums })
+  new(key: str, checksums: Checksums);
+  get key(): str;
+  get checksums(): Checksums;
+}
+
+type BucketKind = "standard" | "infrequent";
+
+class Bucket {
+  get(key: str): future<BucketObject!>;
+  get(key: str, options: GetOptions): future<BucketObject!>;
+  kind(): BucketKind throws;
+  setKind(kind: BucketKind) throws;
+}
+
+openBucket(name: str): Bucket throws;
+
+interface ListDefaults {
+  @js(object)
+  new();
+  get limit(): f64?;
+  set limit(value: f64);
+}
+
+listBuckets(prefix: str): arr<str> throws;
+listBuckets<T = ListDefaults>(): Map<Str, T> throws;
+
+interface Unrelated {
+  @js(object = { nothing = nothing })
+  new(nothing: f64);
+  get nothing(): f64;
+  set nothing(value: f64);
+}
+
+interface Dangling {
+  @js(object = { bucket = bucket })
+  new(bucket: Bucket);
+  get bucket(): Bucket;
+  set bucket(value: Bucket);
+}
+
+interface Socket {
+  @js(object = { closed = closed })
+  new(closed: future<unit>);
+  get closed(): future<unit>;
+}
+
+interface SocketOptions {
+  @js(object)
+  new();
+  get secureTransport(): ("off" | "on")?;
+  set secureTransport(value: "off" | "on");
+}
+
+interface Notice {
+  @js(object = { text = text })
+  new(text: str);
+  get text(): str;
+}
+
+interface Secret {
+  @js(object = { code = code })
+  new(code: f64);
+  get code(): f64;
+}
+
+interface NoticeListener<E = Notice> {}
+
+class Listeners<M: Record<Object> = Record<Object>> {
+  on<K in keyof M>(type: K, handler: NoticeListener<M[K]>) throws;
+}
+
+namespace Feeds {
+  interface Tick {
+    @js(object = { count = count })
+    new(count: f64);
+    get count(): f64;
+  }
+}
+
+interface FeedEvents {
+  @js(object = { notice = notice, opened = opened, tick = tick })
+  new(notice: Notice, opened: Date, tick: Feeds.Tick);
+  get notice(): Notice;
+  set notice(value: Notice);
+  get opened(): Date;
+  set opened(value: Date);
+  get tick(): Feeds.Tick;
+  set tick(value: Feeds.Tick);
+}
+
+class Feed extends Listeners<FeedEvents> {
+  latest(): Notice throws;
+}
+
+interface HiddenEvents {
+  @js(object = { secret = secret })
+  new(secret: Secret);
+  get secret(): Secret;
+  set secret(value: Secret);
+}
+
+class Hidden extends Listeners<HiddenEvents> {}
+
+module "cloudflare:sockets" {
+  connect(address: str): Socket throws;
+  connect(address: str, options: SocketOptions): Socket throws;
+
+  export { connect };
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}

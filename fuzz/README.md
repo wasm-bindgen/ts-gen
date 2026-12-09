@@ -22,9 +22,9 @@ change for what its build leaves of five minutes.
 | oracle | checks |
 |---|---|
 | `lower-total` | a `.d.ts` lowers, by default and with `--strict-nullable`, to an IR that validates, names every declaration, and prints to text that parses back equal |
-| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and CONVENTIONS.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; and a member returning a `Promise` rejects and throws as its `@throws` and `@tw-rejects` say (§16), written on it or in an `--annotate` side file |
+| `lower-siblings` | one TypeScript type lowers alike in the positions IR.md §9 and LOWERING.md read alike: through an alias, with each empty, as a setter, nested, under `NonNullable` and `@tw-nullish`; and a member returning a `Promise` rejects with what its `@throws` says (§16), written on it or in an `--annotate` side file |
 | `rust-total` | a `.d.ts` generates Rust, by default and with `--experimental-generic-mono --fallible`, that parses, skips nothing but for a listed reason, and has an import for every member of the IR |
-| `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument; a member binds under `@tw-rejects` as under the `@throws` of the same types |
+| `rust-siblings` | a member has the same Rust types written out and through an alias, and the alias is declared as its type is as an argument |
 | `text-roundtrip` | a generated IR, and a generated type, print to text that parses back equal |
 | `text-reparse` | edited text parses or is an error, and what parses prints to text that parses back equal |
 | `validate-total` | validating any IR the grammar writes gives a verdict |
@@ -154,12 +154,12 @@ union with `null`, `undefined` or both, string literals and their
 unions, arrays, tuples, `Promise`, `Record`, `Map`, function types,
 aliases, `NonNullable`, `Exclude`, `Partial` and an indexed access.
 A function, a method, a property, an accessor, a variable and a
-constructor has a doc comment at times: `@tw-nullish`, or `@throws`,
-`@tw-rejects` or both, each of `never`, `TypeError`, `Error`, an error
+constructor has a doc comment at times: `@tw-nullish`, or `@throws` of
+`never`, `TypeError`, `Error`, an error
 class the text declares, a class that isn't an error, a name nothing
 declares, a union, a `{@link}`, several lines, and a line that names no
 type. One method or function in four returns a `Promise` of its result,
-so the tags are over a result that is a `Promise` and one that isn't. A
+so the tag is over a result that is a `Promise` and one that isn't. A
 tag is chosen by a draw the text makes without it, its doc comment's or
 the one of its member's kind, so it shifts no other byte.
 Every text is one TypeScript accepts: a name is declared before it's
@@ -170,14 +170,12 @@ last, optional, a result, a property, each with `null`, `undefined` and
 both, through `type S = T` and `type G<X> = X`, nested in an array, a
 tuple, a `Promise`, a type argument and a function type, under
 `NonNullable` and under `@tw-nullish`. `later`, which returns
-`Promise<T>`, is written under each row of CONVENTIONS.md's table of
-`@throws` and `@tw-rejects`, for two error types `E` and `X`, written out
-and through `type SP = Promise<T>`, and in each form a tag takes: a
+`Promise<T>`, is written under `@throws` of `never` and of two error
+types `E` and `X`, written out
+and through `type SP = Promise<T>`, and in each form the tag takes: a
 union, `never | E`, two lines, and a line that names no type.
-`@tw-rejects` is written where it's ignored too: on a property, and on a
-method that returns `T` or nothing. `sided` gives the text again
-without these tags, or without the `@throws` or the `@tw-rejects` of
-them, and the side file that has what it's without: `Sib` with only the
+`sided` gives the text again
+without these tags, and the side file that has them: `Sib` with only the
 members that had one. The oracles state each relation
 from the spec's words and compare what the producer, or the Rust
 generator, made of the two members; a type is compared as its shape, so
@@ -262,27 +260,16 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
 * **An array element with no wire value**
   ([#269](https://github.com/wasm-bindgen/ts-gen/issues/269)).
   `gen::valid` puts no `unit`
-  and no literal type inside an array's element. `arr<unit>` is invalid
-  (§3), but a tuple of units and a literal type in an enum's payload
-  validate, and `array = gc` has no element type for them:
+  and no key parameter inside an array's element. `arr<unit>` is invalid
+  (§3), but a tuple of units validates, and so does an array of a key,
+  which a mono variant gives a literal type (§13), and `array = gc` has
+  no element type for them:
 
   ```ts
   f(): arr<(unit,)>;         // validates; "a `unit` element", in its layout
-  enum E { A(arr<"key">); B(str); }
-  g(a: E);
-  ```
-
-* **A literal type behind an alias**
-  ([#270](https://github.com/wasm-bindgen/ts-gen/issues/270)).
-  `gen::valid` writes no literal type
-  in an alias's body. An erasing reading has a literal type as its base
-  type (§13), but not through an alias, so a member's wire depends on how
-  its type is written:
-
-  ```ts
-  type A = (false, u8);
-  f(a: A);                   // `(i32)`: the literal has no wire value
-  g(a: (false, u8));         // `(i32, i32)`, for the same spelling
+  interface Sizes { get small(): u8; }
+  export pick<K in keyof Sizes>(keys: arr<K>);
+  // `pick<"small">(arr<K>)`: "a `unit` element"
   ```
 
 * **`Unit?!`**
@@ -385,11 +372,9 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   ([#287](https://github.com/wasm-bindgen/ts-gen/issues/287)).
   `bridge-total` and `names-link` take the refusal. A literal type's
   value is checked with `===` (§13), but the bridge has no test of one
-  as an arm's payload, or as the key of an exported mono variant:
+  as the key of an exported mono variant:
 
   ```ts
-  enum E { A("x"); B(u8); }
-  f(): E;                    // "unsupported: an arm test for `"x"`"
   interface Sizes { get small(): u8; }
   export read<K in keyof Sizes>(key: K): Sizes[K];
   // exporting `read<"small">(K)`: "unsupported: an arm test for `"small"`"
@@ -571,8 +556,8 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
     res_e(): null[];                         // `arr<Any?>`
     a(): NonNullable<null | null>;           // `Any!`, for `never`
     lead(x: "a", n: number): void;           // `@js(args = ("a", n)) lead(n: f64)`
-    lead_s(x: S, n: number): void;           // `type S = "a"`: `lead_s(x: S, n: f64)`, an enum of one arm
-    b(x: NonNullable<"a" | null> | null): void;       // an enum of one arm, `!`
+    lead_s(x: S, n: number): void;           // `type S = "a"`: the same constant
+    b(x: NonNullable<"a" | null> | null): void;       // a constant per value: `bA()`, `bWithNull()`
     c(x: (NonNullable<"a" | null> | null)[]): void;   // `arr<str!>`
   }
   type S = Exclude<undefined, undefined>;
@@ -599,73 +584,18 @@ its message has a shape of `gaps::REFUSALS`, each of which names its
   ```
 
 * **A binding the Rust generator skips**
-  ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "the IR doesn't state the
-  parse's reading; skipped". For Rust, `gen::dts` writes none of these in
-  any position, each of which skips the member below, and `rust-total`
-  allows no skip that isn't in its `SKIPS`:
+  ([#295](https://github.com/wasm-bindgen/ts-gen/issues/295), [#296](https://github.com/wasm-bindgen/ts-gen/issues/296), [#297](https://github.com/wasm-bindgen/ts-gen/issues/297), [#298](https://github.com/wasm-bindgen/ts-gen/issues/298), [#299](https://github.com/wasm-bindgen/ts-gen/issues/299), [#300](https://github.com/wasm-bindgen/ts-gen/issues/300), [#320](https://github.com/wasm-bindgen/ts-gen/issues/320)): "no binding for an
+  `undefined` argument; skipped". For Rust, `gen::dts` writes none of the
+  shapes these issues list, in any position, and `rust-total` allows no
+  skip that isn't in its `SKIPS`. The examples of the issues are bound
+  now. What the steps still keep out is a member whose IR passes
+  `undefined` itself (`@js(args = (undefined))`), which has no binding
+  where one that passes `null` has:
 
   ```ts
-  type TN = A | null | undefined;   type TU = A | undefined;   type TL = "a" | "b" | null;
-  type TF<X> = (...rest: A[]) => X; type TG = TF<A>;           type TT<X> = [X];
-  type TA = A;                      type TS = "c" | "d";
-  declare class C<T> {
-    a(): TN;                                     // an alias with both empties, at any depth
-    b: TU;                                       // its setter: an alias with `undefined`
-    c(x: TL[]): void;                            // an alias of literals with an empty, nested
-    d(x: any | undefined): void;                 // an empty beside `any`, `unknown`, `never`
-    e(): "a"[];                                  // one literal, nested; `null`, `undefined` alone
-    f(cb: (a?: A | null) => void): void;         // a function type's optional parameter
-    h(): [(a: A | null) => A];                   // a function type in a tuple
-    i(): [unknown, TA, A];                       // `any` or `unknown` beside an alias in a tuple
-    k(a: A | null | undefined, ...rest: A[]): void;  // a rest after both empties
-    l(x: TG): void;                              // an alias of a generic alias's function type
-    m(): TT<(a: A) => A>;                        // a generic alias's argument: a function type,
-    n(): TT<Promise<unknown>>;                   // `unknown`, or an empty
-    o(): Promise<(...rest: Partial<D>[]) => A>;  // a utility type in a nested function type
-    p(a: [T | null] | undefined, b: "a" | "b"): void;  // literals beside the class's parameter
-  }
-  interface I { g?(a: TA, b?: A): void; }        // an optional method's optional parameter
-  declare namespace N {
-    class H<T> {}
-    function q(): N.H<A | null>;                 // a namespace's own class, by its qualified name
-  }
-  declare function s(): "c" | "d";               // literals an alias has too, or a property an index reads
-  // overloads that differ by an empty, a rest, a literal union, or `object` and a `Record`:
-  declare function t(a: A, b: A): A;             declare function t(a?: A, b?: A): A;
-  declare function u(...rest: A[]): A;           declare function u(...rest: string[]): A;
-  declare function v(a: "a" | "b"): A;           declare function v(a: string): A;
-  declare function w(a: Record<string, any>): A; declare function w(a: object): A;
-  // and, with `--experimental-generic-mono --fallible` alone:
-  declare function y(): () => Map<string, "a" | "b">;
-  ```
-
-* **A setter the Rust generator skips**
-  ([#353](https://github.com/wasm-bindgen/ts-gen/issues/353)):
-  "the IR doesn't state the parse's reading; skipped". For Rust,
-  `gen::dts` gives a property that has a setter no type with both
-  empties over a tuple that holds a type with both. A setter takes its
-  property's type less `undefined` (CONVENTIONS.md, Writes):
-
-  ```ts
-  declare class C {
-    p: [A | null | undefined] | null | undefined;    // `set p(value: (A?,)!)`, skipped
-    q: [A | null] | null | undefined;                // `set_q(&ArrayTuple<(JsNullable<A>)>)`, `set_q_with_null()`
-    r: (A | null | undefined)[] | null | undefined;  // `set_r(&[JsOption<A>])`, `set_r_with_null()`
-  }
-  ```
-
-* **An alias the Rust generator declares from the parse**
-  ([#301](https://github.com/wasm-bindgen/ts-gen/issues/301)).
-  For Rust, `siblings` writes no `_s` member and no `later` for a type
-  with both empties, and `gen::dts` gives a function type no optional
-  parameter. The alias isn't the type its members have:
-
-  ```ts
-  type S = A | null | undefined;        // `pub type S = JsNullable<A>;`
-  declare function f(): Promise<A | null | undefined>;   // `Promise<JsOption<A>>`
-  type CB = (a?: A) => void;            // `pub type CB = Function<fn(A) -> Undefined>;`
-  declare function g(x: CB): void;      // `&Function<fn(A) -> Undefined>`
-  declare function h(x: (a?: A) => void): void;          // `&Function<fn(JsOption<A>) -> Undefined>`
+  declare function f(a: A, b: undefined, c: A): A;  // `@js(args = (a, undefined, c)) f(a: A, c: A)`, skipped
+  declare function g(a?: undefined, b?: A): A;      // `g()`; the overloads that pass `undefined` are skipped
+  declare function h(a: null, b: A): A;             // `h(b: &A)`, which passes `null`
   ```
 
 * **Literals an alias has too, written out**

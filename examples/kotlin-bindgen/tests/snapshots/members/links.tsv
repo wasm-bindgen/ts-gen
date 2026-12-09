@@ -21,7 +21,7 @@ js_code	fixtures.members.flat.Counter_reset	tw:js/global	Counter#reset()
 js_code	fixtures.members.flat.Counter_done	tw:js/global	Counter#done()
 js_code	fixtures.members.flat.get_unit	tw:future	get<unit>
 js_code	fixtures.members.flat.error_err	tw:future	error<err>
-js_code	fixtures.members.flat.Options_new	tw:js/global	Options.new()
+js_code	fixtures.members.flat.Options_new_str	tw:js/global	Options.new(str)
 js_code	fixtures.members.flat.Options_get_name	tw:js/global	Options#get:name()
 js_code	fixtures.members.flat.Options_set_name_str	tw:js/global	Options#set:name(str)
 js_code	fixtures.members.flat.Options_get_retries	tw:js/global	Options#get:retries()

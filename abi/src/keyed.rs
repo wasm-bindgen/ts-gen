@@ -46,22 +46,41 @@ pub fn is_key(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool {
 /// The map `m` is: a class or interface, an alias of one, or a type
 /// parameter bounded by one. Its types read in `cx`.
 pub fn map(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>) -> Option<Map> {
-    map_at(sym, m, cx, 0)
+    let (props, open) = fields_at(sym, m, cx, false, 0)?;
+    Some(open.map_or(Map::Closed(props), Map::Open))
 }
 
-fn map_at(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>, depth: usize) -> Option<Map> {
+/// The properties of a type, its own before its parents', and the value
+/// of the first `@js(index)` getter among them.
+pub type Fields = (Vec<(String, Type)>, Option<Type>);
+
+/// What a fill of `m` sets (§7): each property under the name JS has for
+/// it, its getter's `@js(name = ...)`, else the getter's own, and the
+/// value of an `@js(index)` getter, which any other field holds. A
+/// property under a symbol has no name.
+pub fn js_fields(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>) -> Option<Fields> {
+    fields_at(sym, m, cx, true, 0)
+}
+
+fn fields_at(
+    sym: &Symbols<'_>,
+    m: &Type,
+    cx: &Context<'_>,
+    js: bool,
+    depth: usize,
+) -> Option<Fields> {
     if depth > 32 {
         return None;
     }
     let Type::Named(r) = m else { return None };
     match sym.resolve(&r.path, cx)? {
         Target::TypeParam => match bound(sym, m, cx)? {
-            Bound::Subtype(t) => map_at(sym, t, cx, depth + 1),
+            Bound::Subtype(t) => fields_at(sym, t, cx, js, depth + 1),
             _ => None,
         },
         Target::Decl(_, TypeDecl::Alias(_)) => {
             let (_, u) = sym.unfold(r, cx)?;
-            map_at(sym, &u, cx, depth + 1)
+            fields_at(sym, &u, cx, js, depth + 1)
         }
         Target::Decl(_, TypeDecl::Class(c)) => {
             let ccx = sym.inside(&r.path, cx)?.with_class(c);
@@ -76,34 +95,39 @@ fn map_at(sym: &Symbols<'_>, m: &Type, cx: &Context<'_>, depth: usize) -> Option
                 subst.insert(p.name.as_str(), t);
             }
             let mut props: Vec<(String, Type)> = Vec::new();
+            let mut open = None;
             for m in c.members.iter().filter(|m| !m.is_static) {
                 let index = m.meta.attrs.js.iter().any(|e| matches!(e, JsEntry::Index));
-                if index && m.params.len() == 1 {
+                if index && m.params.len() == 1 && open.is_none() {
                     let v = match &m.result {
                         Type::Nullable(v, _) => v,
                         v => v,
                     };
-                    return Some(Map::Open(sym.absolute(v, &ccx, &subst)));
+                    open = Some(sym.absolute(v, &ccx, &subst));
                 }
                 if let MemberKind::Get(n) = &m.kind {
-                    props.push((n.clone(), sym.absolute(&m.result, &ccx, &subst)));
+                    let attrs = &m.meta.attrs.js;
+                    let name = match js {
+                        true if attrs.symbol().is_some() => continue,
+                        true => attrs.rename().unwrap_or(n),
+                        false => n,
+                    };
+                    props.push((name.into(), sym.absolute(&m.result, &ccx, &subst)));
                 }
             }
             for e in &c.extends {
                 let parent = sym.absolute(&Type::Named(e.clone()), &ccx, &subst);
-                match map_at(sym, &parent, cx, depth + 1) {
-                    Some(Map::Closed(ps)) => {
-                        for p in ps {
-                            if !props.iter().any(|q| q.0 == p.0) {
-                                props.push(p);
-                            }
-                        }
+                let Some((ps, o)) = fields_at(sym, &parent, cx, js, depth + 1) else {
+                    continue;
+                };
+                for p in ps {
+                    if !props.iter().any(|q| q.0 == p.0) {
+                        props.push(p);
                     }
-                    Some(open) => return Some(open),
-                    None => {}
                 }
+                open = open.or(o);
             }
-            Some(Map::Closed(props))
+            Some((props, open))
         }
         _ => None,
     }
@@ -161,10 +185,18 @@ fn readings(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>, out: &mut Vec<Type>) 
 
 /// `t` as an erasing reading has it (§13): a literal type and a key
 /// parameter as the base type, `M[K]` as the one type every key gives,
-/// else the declared enum of those types, else `Any`.
+/// else the union of those types, each once. A union's literal arm is an
+/// arm, and stays (§8).
 pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
     t.map(&|t| match t {
         Type::Lit(l) => Some(base(l)),
+        Type::Union(arms) => {
+            let arm = |a: &Type| match a {
+                Type::Lit(_) => a.clone(),
+                a => erased(sym, a, cx),
+            };
+            Some(Type::Union(arms.iter().map(arm).collect()))
+        }
         Type::Named(r) if r.args.is_empty() && is_key(sym, t, cx) => Some(Type::Str),
         Type::Index(..) => {
             let mut ts = Vec::new();
@@ -181,20 +213,17 @@ pub fn erased(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> Type {
             Some(match out.len() {
                 0 => Type::Any,
                 1 => out.remove(0),
-                _ => sym.enum_of(&out, cx).unwrap_or(Type::Any),
+                _ => Type::Union(out),
             })
         }
         _ => None,
     })
 }
 
-/// Whether `t` mentions a literal type, a key parameter or an index.
+/// Whether `t` mentions a literal type, a key parameter or an index:
+/// what an erasing reading has another type for.
 pub fn is_keyed(sym: &Symbols<'_>, t: &Type, cx: &Context<'_>) -> bool {
-    let mut found = false;
-    t.walk(&mut |t| {
-        found |= matches!(t, Type::Lit(_) | Type::Index(..)) || is_key(sym, t, cx);
-    });
-    found
+    erased(sym, t, cx) != *t
 }
 
 /// `m` as an erasing reading has it (§13), when it is keyed: its key

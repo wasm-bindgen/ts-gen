@@ -23,9 +23,9 @@ external fun err_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_externref(): JsAny?
 
-/** tw:js/global Env#lookup(Record<EnvHeadersKind>) */
+/** tw:js/global Env#lookup(Record<str|arr<str>>) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Env_lookup_Record_EnvHeadersKind(p0: JsAny?, p1: JsAny?): JsAny?
+external fun Env_lookup_Record_str_arr_str(p0: JsAny?, p1: JsAny?): JsAny?
 
 /** tw:js/global Env#configure(EnvOptions) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -47,9 +47,9 @@ external fun EnvOptions_setAt_str_f64(p0: JsAny?, p1: JsAny?, p2: Double)
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Bag_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 
-/** tw:js/global List.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun List_new(): JsAny?
+/** tw:js/global List.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun List_new_f64(p0: Double): JsAny?
 
 /** tw:js/global List#at(u32) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -62,6 +62,18 @@ external fun List_setAt_u32_str(p0: JsAny?, p1: Int, p2: JsAny?)
 /** tw:js/global List#get:length() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun List_get_length(p0: JsAny?): Double
+
+/** tw:js/global Keyed.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Keyed_new_str(p0: JsAny?): JsAny?
+
+/** tw:js/global Keyed#set:label(str) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Keyed_set_label_str(p0: JsAny?, p1: JsAny?)
+
+/** tw:js/global Keyed#get:label() */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Keyed_get_label(p0: JsAny?): JsAny?
 
 /** tw:js/global Record#at(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -78,12 +90,4 @@ external fun NumberRecord_at_u32(p0: JsAny?, p1: Int): JsAny?
 /** tw:js/global NumberRecord#setAt(u32,V) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun NumberRecord_setAt_u32_V(p0: JsAny?, p1: Int, p2: JsAny?)
-
-/** tw:unbox EnvHeadersKind */
-@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_EnvHeadersKind(p0: JsAny?): Int
-
-/** tw:box EnvHeadersKind */
-@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_EnvHeadersKind(p0: Int, p1: JsAny?): JsAny?
 

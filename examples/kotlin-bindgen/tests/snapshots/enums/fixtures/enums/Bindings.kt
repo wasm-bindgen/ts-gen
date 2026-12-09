@@ -3,26 +3,30 @@
 
 package fixtures.enums
 
+typealias Last = Tail
+
+typealias Grade = Fine_Grade
+
 external interface Region : JsAny
 
-val Region.code: BaseOrZ?
+val Region.code: AOrBOrZ?
     get() {
         val r0 = fixtures.enums.flat.Region_get_code(this)
-        return (if (r0 == 0) null else BaseOrZ.fromIndex(r0))
+        return (if (r0 == 0) null else AOrBOrZ.fromIndex(r0))
     }
 
-fun Region.setCode(value: BaseOrZ) {
-    fixtures.enums.flat.Region_set_code_BaseOrZ(this, value.index)
+fun Region.setCode(value: AOrBOrZ) {
+    fixtures.enums.flat.Region_set_code_Base_z(this, value.index)
 }
 
-val Region.pair: BaseOrTail?
+val Region.pair: AOrBOrYOrZ?
     get() {
         val r0 = fixtures.enums.flat.Region_get_pair(this)
-        return (if (r0 == 0) null else BaseOrTail.fromIndex(r0))
+        return (if (r0 == 0) null else AOrBOrYOrZ.fromIndex(r0))
     }
 
-fun Region.setPair(value: BaseOrTail) {
-    fixtures.enums.flat.Region_set_pair_BaseOrTail(this, value.index)
+fun Region.setPair(value: AOrBOrYOrZ) {
+    fixtures.enums.flat.Region_set_pair_Base_Tail(this, value.index)
 }
 
 val Region.wide: More?
@@ -49,10 +53,10 @@ fun Region.setSameA() {
     fixtures.enums.flat.Region_set_sameA(this)
 }
 
-val Region.twin: Last?
+val Region.twin: Tail?
     get() {
         val r0 = fixtures.enums.flat.Region_get_twin(this)
-        return (if (r0 == 0) null else Last.fromIndex(r0))
+        return (if (r0 == 0) null else Tail.fromIndex(r0))
     }
 
 fun Region.setTwin(value: Tail) {
@@ -66,58 +70,58 @@ fun Region.setTwinY() {
 external interface Zones : JsAny
 
 object ZonesStatic {
-    val zone: BaseOrZ
+    val zone: AOrBOrZ
         get() {
             val r0 = fixtures.enums.flat.Zones_get_zone()
-            return BaseOrZ.fromIndex(r0)
+            return AOrBOrZ.fromIndex(r0)
         }
 
-    fun setZone(value: BaseOrZ) {
-        fixtures.enums.flat.Zones_set_zone_BaseOrZ(value.index)
+    fun setZone(value: AOrBOrZ) {
+        fixtures.enums.flat.Zones_set_zone_Base_z(value.index)
     }
 }
 
 external interface Scale : JsAny
 
-var Scale.grade: ExcludeGradeAuto
+var Scale.grade: V0OrV1OrV2
     get() {
         val r0 = fixtures.enums.flat.Scale_get_grade(this)
-        return ExcludeGradeAuto(r0)
+        return V0OrV1OrV2(r0)
     }
     set(value) {
-        fixtures.enums.flat.Scale_set_grade_ExcludeGradeAuto(this, value.value)
+        fixtures.enums.flat.Scale_set_grade_0_1_2(this, value.value)
     }
 
-var Scale.maybe: ExcludeGradeAuto?
+var Scale.maybe: V0OrV1OrV2?
     get() {
         val r0 = fixtures.enums.flat.Scale_get_maybe(this)
         val s1 = fixtures.enums.flat.ret_i32()
-        return (if (r0 == 0) null else ExcludeGradeAuto(s1))
+        return (if (r0 == 0) null else V0OrV1OrV2(s1))
     }
     set(value) {
-        fixtures.enums.flat.Scale_set_maybe_ExcludeGradeAuto(this, (if (value == null) 0 else 1), (value?.let { it.value } ?: 0))
+        fixtures.enums.flat.Scale_set_maybe_0_1_2(this, (if (value == null) 0 else 1), (value?.let { it.value } ?: 0))
     }
 
 external interface Timer : JsAny
 
-fun Timer.setSpan(value: ExcludeSpanHour) {
-    val w0 = encodeExcludeSpanHour(value)
-    fixtures.enums.flat.Timer_set_span_ExcludeSpanHour(this, w0.arm, w0.s0)
+fun Timer.setSpan(value: MinuteOrStr) {
+    val w0 = encodeMinuteOrStr(value)
+    fixtures.enums.flat.Timer_set_span_minute_Str(this, w0.arm, w0.s0)
 }
 
-fun Timer.setSpan(value: JsString) = setSpan(ExcludeSpanHour.Other(value))
+fun Timer.setSpan(value: JsString) = setSpan(MinuteOrStr.Other(value))
 
 external interface Mix : JsAny
 
-val Mix.tone: ExcludeToneOff
+val Mix.tone: SoftOrLoudOrBool
     get() {
         val r0 = fixtures.enums.flat.Mix_get_tone(this)
         val s1 = fixtures.enums.flat.ret_i32()
-        return decodeExcludeToneOff(r0, s1)!!
+        return decodeSoftOrLoudOrBool(r0, s1)!!
     }
 
-fun Mix.setTone(value: MixTone) {
-    fixtures.enums.flat.Mix_set_tone_MixTone(this, value.index)
+fun Mix.setTone(value: SoftOrLoud) {
+    fixtures.enums.flat.Mix_set_tone_soft_loud(this, value.index)
 }
 
 fun Mix.setToneTrue() {
@@ -126,123 +130,123 @@ fun Mix.setToneTrue() {
 
 external interface Marks : JsAny
 
-var Marks.grade: ExcludeGradeAuto2
+var Marks.grade: V0OrV5OrV10
     get() {
         val r0 = fixtures.enums.flat.Marks_get_grade(this)
-        return ExcludeGradeAuto2(r0)
+        return V0OrV5OrV10(r0)
     }
     set(value) {
-        fixtures.enums.flat.Marks_set_grade_ExcludeGradeAuto2(this, value.value)
+        fixtures.enums.flat.Marks_set_grade_0_5_10(this, value.value)
     }
 
-var Marks.span: ExcludeSpanHour2
+var Marks.span: WeekOrStr
     get() {
         val r0 = fixtures.enums.flat.Marks_get_span(this)
         val s1 = fixtures.enums.flat.ret_externref()
-        return decodeExcludeSpanHour2(r0, s1)!!
+        return decodeWeekOrStr(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeExcludeSpanHour2(value)
-        fixtures.enums.flat.Marks_set_span_ExcludeSpanHour2(this, w2.arm, w2.s0)
+        val w2 = encodeWeekOrStr(value)
+        fixtures.enums.flat.Marks_set_span_week_Str(this, w2.arm, w2.s0)
     }
 
 external interface CompressionStream : JsAny
 
 external interface DecompressionStream : JsAny
 
-val DecompressionStream.format: DecompressionStreamFormat
+val DecompressionStream.format: GzipOrDeflateOrDeflateRaw
     get() {
         val r0 = fixtures.enums.flat.DecompressionStream_get_format(this)
-        return DecompressionStreamFormat.fromIndex(r0)
+        return GzipOrDeflateOrDeflateRaw.fromIndex(r0)
     }
 
 external interface Canvas : JsAny
 
-var Canvas.fit: CanvasFit
+var Canvas.fit: CoverOrContain
     get() {
         val r0 = fixtures.enums.flat.Canvas_get_fit(this)
-        return CanvasFit.fromIndex(r0)
+        return CoverOrContain.fromIndex(r0)
     }
     set(value) {
-        fixtures.enums.flat.Canvas_set_fit_CanvasFit(this, value.index)
+        fixtures.enums.flat.Canvas_set_fit_cover_contain(this, value.index)
     }
 
-var Canvas.crop: CanvasCrop
+var Canvas.crop: CoverOrContain
     get() {
         val r0 = fixtures.enums.flat.Canvas_get_crop(this)
-        return CanvasCrop.fromIndex(r0)
+        return CoverOrContain.fromIndex(r0)
     }
     set(value) {
-        fixtures.enums.flat.Canvas_set_crop_CanvasCrop(this, value.index)
+        fixtures.enums.flat.Canvas_set_crop_cover_contain(this, value.index)
     }
 
-var Canvas.quality: CanvasQuality
+var Canvas.quality: V1OrV2OrV3
     get() {
         val r0 = fixtures.enums.flat.Canvas_get_quality(this)
-        return CanvasQuality(r0)
+        return V1OrV2OrV3(r0)
     }
     set(value) {
-        fixtures.enums.flat.Canvas_set_quality_CanvasQuality(this, value.value)
+        fixtures.enums.flat.Canvas_set_quality_1_2_3(this, value.value)
     }
 
-var Canvas.hint: CanvasHint
+var Canvas.hint: AutoOrStr
     get() {
         val r0 = fixtures.enums.flat.Canvas_get_hint(this)
         val s1 = fixtures.enums.flat.ret_externref()
-        return decodeCanvasHint(r0, s1)!!
+        return decodeAutoOrStr(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeCanvasHint(value)
-        fixtures.enums.flat.Canvas_set_hint_CanvasHint(this, w2.arm, w2.s0)
+        val w2 = encodeAutoOrStr(value)
+        fixtures.enums.flat.Canvas_set_hint_auto_Str(this, w2.arm, w2.s0)
     }
 
-fun Canvas.draw(fit: CanvasFit, mode: CanvasMode): CanvasDrawReturn {
-    val r0 = try { fixtures.enums.flat.Canvas_draw_CanvasFit_CanvasMode(this, fit.index, mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return CanvasDrawReturn.fromIndex(r0)
+fun Canvas.draw(fit: CoverOrContain, mode: FillOrStroke): DoneOrQueued {
+    val r0 = try { fixtures.enums.flat.Canvas_draw_cover_contain_fill_stroke(this, fit.index, mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return DoneOrQueued.fromIndex(r0)
 }
 
-fun Canvas.clear(mode: CanvasClearMode) {
-    try { fixtures.enums.flat.Canvas_clear_CanvasClearMode(this, mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun Canvas.clear(mode: AllOrDirty) {
+    try { fixtures.enums.flat.Canvas_clear_all_dirty(this, mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun Canvas.clear(mode: CanvasClearMode, quality: CanvasQuality) {
-    try { fixtures.enums.flat.Canvas_clear_CanvasClearMode_CanvasQuality(this, mode.index, quality.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun Canvas.clear(mode: AllOrDirty, quality: V1OrV2OrV3) {
+    try { fixtures.enums.flat.Canvas_clear_all_dirty_1_2_3(this, mode.index, quality.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 external interface Shape : JsAny
 
-var Shape.hidden: ShapeHiddenKind
+var Shape.hidden: BoolOrUntilFound
     get() {
         val r0 = fixtures.enums.flat.Shape_get_hidden(this)
         val s1 = fixtures.enums.flat.ret_i32()
-        return decodeShapeHiddenKind(r0, s1)!!
+        return decodeBoolOrUntilFound(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeShapeHiddenKind(value)
-        fixtures.enums.flat.Shape_set_hidden_ShapeHiddenKind(this, w2.arm, w2.s0)
+        val w2 = encodeBoolOrUntilFound(value)
+        fixtures.enums.flat.Shape_set_hidden_bool_until_found(this, w2.arm, w2.s0)
     }
 
-var Shape.size: ShapeSizeKind
+var Shape.size: F64OrAutoOrReadableStream
     get() {
         val r0 = fixtures.enums.flat.Shape_get_size(this)
         val s1 = fixtures.enums.flat.ret_f64()
         val s2 = fixtures.enums.flat.ret_externref()
-        return decodeShapeSizeKind(r0, s1, s2)!!
+        return decodeF64OrAutoOrReadableStream(r0, s1, s2)!!
     }
     set(value) {
-        val w3 = encodeShapeSizeKind(value)
-        fixtures.enums.flat.Shape_set_size_ShapeSizeKind(this, w3.arm, w3.s0, w3.s1)
+        val w3 = encodeF64OrAutoOrReadableStream(value)
+        fixtures.enums.flat.Shape_set_size_Fine_Grade_ReadableStream(this, w3.arm, w3.s0, w3.s1)
     }
 
-var Shape.fill: ShapeFillKind
+var Shape.fill: NoneOrBufferOrAuto
     get() {
         val r0 = fixtures.enums.flat.Shape_get_fill(this)
         val s1 = fixtures.enums.flat.ret_externref()
-        return decodeShapeFillKind(r0, s1)!!
+        return decodeNoneOrBufferOrAuto(r0, s1)!!
     }
     set(value) {
-        val w2 = encodeShapeFillKind(value)
-        fixtures.enums.flat.Shape_set_fill_ShapeFillKind(this, w2.arm, w2.s0)
+        val w2 = encodeNoneOrBufferOrAuto(value)
+        fixtures.enums.flat.Shape_set_fill_none_buffer_auto_Str(this, w2.arm, w2.s0)
     }
 
 external interface ArrayBuffer : JsAny
@@ -260,8 +264,8 @@ fun format(f: Format) {
     try { fixtures.enums.flat.format_Format(f.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun align(where: AlignWhere) {
-    try { fixtures.enums.flat.align_AlignWhere(where.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun align(where: StartOrEnd) {
+    try { fixtures.enums.flat.align_start_end(where.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun more(m: More) {
@@ -278,8 +282,8 @@ fun code(): Code {
     return Code(r0)
 }
 
-fun retry(c: RetryC) {
-    try { fixtures.enums.flat.retry_RetryC(c.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun retry(c: V1OrV2OrV3) {
+    try { fixtures.enums.flat.retry_1_2_3(c.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun ratio(): Double {
@@ -305,83 +309,91 @@ fun region() {
     try { fixtures.enums.flat.region() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-var zone: BaseOrZ
+var zone: AOrBOrZ
     get() {
         val r0 = fixtures.enums.flat.get_zone()
-        return BaseOrZ.fromIndex(r0)
+        return AOrBOrZ.fromIndex(r0)
     }
     set(value) {
-        fixtures.enums.flat.set_zone_BaseOrZ(value.index)
+        fixtures.enums.flat.set_zone_Base_z(value.index)
     }
 
-fun Scale(): Scale {
-    val r0 = fixtures.enums.flat.Scale_new()
+fun Scale(grade: V0OrV1OrV2): Scale {
+    val r0 = fixtures.enums.flat.Scale_new_0_1_2(grade.value)
     return r0!!.unsafeCast<Scale>()
 }
 
-fun grade(g: ExcludeGradeAuto): ExcludeGradeAuto {
-    val r0 = try { fixtures.enums.flat.grade_ExcludeGradeAuto(g.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return ExcludeGradeAuto(r0)
+fun grade(g: V0OrV1OrV2): V0OrV1OrV2 {
+    val r0 = try { fixtures.enums.flat.grade_0_1_2(g.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return V0OrV1OrV2(r0)
 }
 
-fun spanned(s: ExcludeSpanHour): ExcludeSpanHour {
-    val w0 = encodeExcludeSpanHour(s)
-    val r1 = try { fixtures.enums.flat.spanned_ExcludeSpanHour(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun spanned(s: MinuteOrStr): MinuteOrStr {
+    val w0 = encodeMinuteOrStr(s)
+    val r1 = try { fixtures.enums.flat.spanned_minute_Str(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s2 = fixtures.enums.flat.ret_externref()
-    return decodeExcludeSpanHour(r1, s2)!!
+    return decodeMinuteOrStr(r1, s2)!!
 }
 
-fun spanned(s: JsString): ExcludeSpanHour = spanned(ExcludeSpanHour.Other(s))
+fun spanned(s: JsString): MinuteOrStr = spanned(MinuteOrStr.Other(s))
+
+fun Mix(tone: SoftOrLoud): Mix {
+    val r0 = fixtures.enums.flat.Mix_new_soft_loud(tone.index)
+    return r0!!.unsafeCast<Mix>()
+}
 
 fun Mix(): Mix {
     val r0 = fixtures.enums.flat.Mix_new()
     return r0!!.unsafeCast<Mix>()
 }
 
-fun rank(r: RankR) {
-    try { fixtures.enums.flat.rank_RankR(r.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun rank(r: V1OrV2) {
+    try { fixtures.enums.flat.rank_1_2(r.value) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
 fun rank() {
     try { fixtures.enums.flat.rank() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun ranked(): ExcludeRankOff {
+fun ranked(): F64OrBool {
     val r0 = try { fixtures.enums.flat.ranked() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.enums.flat.ret_f64()
     val s2 = fixtures.enums.flat.ret_i32()
-    return decodeExcludeRankOff(r0, s1, s2)!!
+    return decodeF64OrBool(r0, s1, s2)!!
 }
 
-fun tint(t: TintT) {
-    val w0 = encodeTintT(t)
-    try { fixtures.enums.flat.tint_TintT(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun tint(t: WarmOrCool) {
+    val w0 = encodeWarmOrCool(t)
+    try { fixtures.enums.flat.tint_warm_cool_Str(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun tint(t: JsString) = tint(TintT.Other(t))
+fun tint(t: JsString) = tint(WarmOrCool.Other(t))
 
 fun tint() {
     try { fixtures.enums.flat.tint() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun tinted(): ExcludeTintV0 {
+fun tinted(): WarmOrCoolOrBool {
     val r0 = try { fixtures.enums.flat.tinted() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.enums.flat.ret_i32()
     val s2 = fixtures.enums.flat.ret_externref()
-    return decodeExcludeTintV0(r0, s1, s2)!!
+    return decodeWarmOrCoolOrBool(r0, s1, s2)!!
 }
 
-fun Marks(): Marks {
-    val r0 = fixtures.enums.flat.Marks_new()
-    return r0!!.unsafeCast<Marks>()
+fun Marks(grade: V0OrV5OrV10, span: WeekOrStr): Marks {
+    val w0 = encodeWeekOrStr(span)
+    val r1 = fixtures.enums.flat.Marks_new_0_5_10_week_Str(grade.value, w0.arm, w0.s0)
+    return r1!!.unsafeCast<Marks>()
 }
 
-fun marks(g: ExcludeGradeAuto2, s: ExcludeSpanHour2) {
-    val w0 = encodeExcludeSpanHour2(s)
-    try { fixtures.enums.flat.marks_ExcludeGradeAuto2_ExcludeSpanHour2(g.value, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun Marks(grade: V0OrV5OrV10, span: JsString): Marks = Marks(grade, WeekOrStr.Other(span))
+
+fun marks(g: V0OrV5OrV10, s: WeekOrStr) {
+    val w0 = encodeWeekOrStr(s)
+    try { fixtures.enums.flat.marks_0_5_10_week_Str(g.value, w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun marks(g: ExcludeGradeAuto2, s: JsString) = marks(g, ExcludeSpanHour2.Other(s))
+fun marks(g: V0OrV5OrV10, s: JsString) = marks(g, WeekOrStr.Other(s))
 
 fun parse(s: String): Color {
     val r0 = try { fixtures.enums.flat.Color_parse_str(s.toJsString()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
@@ -410,69 +422,78 @@ fun speed(m: Mode) {
 
 fun speed(m: JsString) = speed(Mode.Other(m))
 
-fun speed(m: Mode, hint: SpeedHint) {
+fun speed(m: Mode, hint: XOrStr) {
     val w0 = encodeMode(m)
-    val w1 = encodeSpeedHint(hint)
-    try { fixtures.enums.flat.speed_Mode_SpeedHint(w0.arm, w0.s0, w1.arm, w1.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    val w1 = encodeXOrStr(hint)
+    try { fixtures.enums.flat.speed_Mode_x_Str(w0.arm, w0.s0, w1.arm, w1.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun speed(m: JsString, hint: SpeedHint) = speed(Mode.Other(m), hint)
-fun speed(m: Mode, hint: JsString) = speed(m, SpeedHint.Other(hint))
+fun speed(m: JsString, hint: XOrStr) = speed(Mode.Other(m), hint)
+fun speed(m: Mode, hint: JsString) = speed(m, XOrStr.Other(hint))
 
-fun tier(): TierKind? {
+fun tier(): LoOrHiOrF64? {
     val r0 = try { fixtures.enums.flat.tier() } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s1 = fixtures.enums.flat.ret_f64()
     val s2 = fixtures.enums.flat.ret_externref()
-    return decodeTierKind(r0, s1, s2)
+    return decodeLoOrHiOrF64(r0, s1, s2)
 }
 
-fun CompressionStream(format: CompressionStreamFormat): CompressionStream {
-    val r0 = try { fixtures.enums.flat.CompressionStream_new_CompressionStreamFormat(format.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun CompressionStream(format: GzipOrDeflateOrDeflateRaw): CompressionStream {
+    val r0 = try { fixtures.enums.flat.CompressionStream_new_gzip_deflate_deflate_raw(format.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<CompressionStream>()
 }
 
-fun DecompressionStream(format: DecompressionStreamFormat): DecompressionStream {
-    val r0 = try { fixtures.enums.flat.DecompressionStream_new_DecompressionStreamFormat(format.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun DecompressionStream(format: GzipOrDeflateOrDeflateRaw): DecompressionStream {
+    val r0 = try { fixtures.enums.flat.DecompressionStream_new_gzip_deflate_deflate_raw(format.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     return r0!!.unsafeCast<DecompressionStream>()
 }
 
-fun paint(mode: PaintMode): PaintReturn {
-    val r0 = try { fixtures.enums.flat.paint_PaintMode(mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
-    return PaintReturn.fromIndex(r0)
+fun paint(mode: FillOrStroke): DoneOrQueued {
+    val r0 = try { fixtures.enums.flat.paint_fill_stroke(mode.index) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+    return DoneOrQueued.fromIndex(r0)
 }
 
-val theme: Theme
+val theme: LightOrDark
     get() {
         val r0 = fixtures.enums.flat.get_theme()
-        return Theme.fromIndex(r0)
+        return LightOrDark.fromIndex(r0)
     }
 
-fun Shape(): Shape {
-    val r0 = fixtures.enums.flat.Shape_new()
-    return r0!!.unsafeCast<Shape>()
+fun Shape(hidden: BoolOrUntilFound, size: F64OrAutoOrReadableStream, fill: NoneOrBufferOrAuto): Shape {
+    val w0 = encodeBoolOrUntilFound(hidden)
+    val w1 = encodeF64OrAutoOrReadableStream(size)
+    val w2 = encodeNoneOrBufferOrAuto(fill)
+    val r3 = fixtures.enums.flat.Shape_new_bool_until_found_Fine_Grade_ReadableStream_none_buffer_auto_Str(w0.arm, w0.s0, w1.arm, w1.s0, w1.s1, w2.arm, w2.s0)
+    return r3!!.unsafeCast<Shape>()
 }
 
-fun pad(to: ToKind) {
-    val w0 = encodeToKind(to)
-    try { fixtures.enums.flat.pad_ToKind(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun Shape(hidden: Boolean, size: F64OrAutoOrReadableStream, fill: NoneOrBufferOrAuto): Shape = Shape(BoolOrUntilFound.Bool(hidden), size, fill)
+fun Shape(hidden: BoolOrUntilFound, size: Double, fill: NoneOrBufferOrAuto): Shape = Shape(hidden, F64OrAutoOrReadableStream.F64(size), fill)
+fun Shape(hidden: BoolOrUntilFound, size: ReadableStream, fill: NoneOrBufferOrAuto): Shape = Shape(hidden, F64OrAutoOrReadableStream.ReadableStream(size), fill)
+fun Shape(hidden: BoolOrUntilFound, size: F64OrAutoOrReadableStream, fill: ByteArray): Shape = Shape(hidden, size, NoneOrBufferOrAuto.Buffer(fill))
+fun Shape(hidden: BoolOrUntilFound, size: F64OrAutoOrReadableStream, fill: JsString): Shape = Shape(hidden, size, NoneOrBufferOrAuto.Other(fill))
+
+fun pad(to: F64OrStr) {
+    val w0 = encodeF64OrStr(to)
+    try { fixtures.enums.flat.pad_f64_str(w0.arm, w0.s0, w0.s1) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun pad(to: Double) = pad(ToKind.F64(to))
-fun pad(to: String) = pad(ToKind.Str(to))
+fun pad(to: Double) = pad(F64OrStr.F64(to))
+fun pad(to: String) = pad(F64OrStr.Str(to))
 
-fun span(of: OfKind) {
-    val w0 = encodeOfKind(of)
-    try { fixtures.enums.flat.span_OfKind(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun span(of: ReadableStreamOrAll) {
+    val w0 = encodeReadableStreamOrAll(of)
+    try { fixtures.enums.flat.span_ReadableStream_all(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun span(of: ReadableStream) = span(OfKind.ReadableStream(of))
+fun span(of: ReadableStream) = span(ReadableStreamOrAll.ReadableStream(of))
 
-fun unspan(of: OfKind2) {
-    val w0 = encodeOfKind2(of)
-    try { fixtures.enums.flat.unspan_OfKind2(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
+fun unspan(of: AllOrReadableStream) {
+    val w0 = encodeAllOrReadableStream(of)
+    try { fixtures.enums.flat.unspan_all_ReadableStream(w0.arm, w0.s0) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-fun unspan(of: ReadableStream) = unspan(OfKind2.ReadableStream(of))
+fun unspan(of: ReadableStream) = unspan(AllOrReadableStream.ReadableStream(of))
 
 object Time {
     fun add(amount: Double, unit: Unit_) {
@@ -562,15 +583,30 @@ fun JsAny.toTail(): Tail {
     return Tail.fromIndex(r0)
 }
 
-/** `Last` as its box: its arm's JS value. */
-fun Last.toJs(): JsAny {
-    return fixtures.enums.flat.box_Last(this.index)!!
+/** `Fine_Grade` as its box: its arm's JS value. */
+fun Fine_Grade.toJs(): JsAny {
+    val w0 = encodeFine_Grade(this)
+    return fixtures.enums.flat.box_Fine_Grade(w0.arm, w0.s0)!!
 }
 
-/** The `Last` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toLast(): Last {
-    val r0 = fixtures.enums.flat.unbox_Last(this)
-    return Last.fromIndex(r0)
+/** The `Fine_Grade` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFine_Grade(): Fine_Grade {
+    val r1 = fixtures.enums.flat.unbox_Fine_Grade(this)
+    val s2 = fixtures.enums.flat.ret_f64()
+    return decodeFine_Grade(r1, s2)!!
+}
+
+/** `Fine_Span` as its box: its arm's JS value. */
+fun Fine_Span.toJs(): JsAny {
+    val w0 = encodeFine_Span(this)
+    return fixtures.enums.flat.box_Fine_Span(w0.arm, w0.s0)!!
+}
+
+/** The `Fine_Span` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFine_Span(): Fine_Span {
+    val r1 = fixtures.enums.flat.unbox_Fine_Span(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeFine_Span(r1, s2)!!
 }
 
 /** `Color` as its box: its arm's JS value. */
@@ -582,17 +618,6 @@ fun Color.toJs(): JsAny {
 fun JsAny.toColor(): Color {
     val r0 = fixtures.enums.flat.unbox_Color(this)
     return Color(r0)
-}
-
-/** `AlignWhere` as its box: its arm's JS value. */
-fun AlignWhere.toJs(): JsAny {
-    return fixtures.enums.flat.box_AlignWhere(this.index)!!
-}
-
-/** The `AlignWhere` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toAlignWhere(): AlignWhere {
-    val r0 = fixtures.enums.flat.unbox_AlignWhere(this)
-    return AlignWhere.fromIndex(r0)
 }
 
 /** `More` as its box: its arm's JS value. */
@@ -617,163 +642,6 @@ fun JsAny.toCode(): Code {
     return Code(r0)
 }
 
-/** `RetryC` as its box: its arm's JS value. */
-fun RetryC.toJs(): JsAny {
-    return fixtures.enums.flat.box_RetryC(this.value)!!
-}
-
-/** The `RetryC` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toRetryC(): RetryC {
-    val r0 = fixtures.enums.flat.unbox_RetryC(this)
-    return RetryC(r0)
-}
-
-/** `BaseOrZ` as its box: its arm's JS value. */
-fun BaseOrZ.toJs(): JsAny {
-    return fixtures.enums.flat.box_BaseOrZ(this.index)!!
-}
-
-/** The `BaseOrZ` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBaseOrZ(): BaseOrZ {
-    val r0 = fixtures.enums.flat.unbox_BaseOrZ(this)
-    return BaseOrZ.fromIndex(r0)
-}
-
-/** `BaseOrTail` as its box: its arm's JS value. */
-fun BaseOrTail.toJs(): JsAny {
-    return fixtures.enums.flat.box_BaseOrTail(this.index)!!
-}
-
-/** The `BaseOrTail` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toBaseOrTail(): BaseOrTail {
-    val r0 = fixtures.enums.flat.unbox_BaseOrTail(this)
-    return BaseOrTail.fromIndex(r0)
-}
-
-/** `ExcludeGradeAuto` as its box: its arm's JS value. */
-fun ExcludeGradeAuto.toJs(): JsAny {
-    return fixtures.enums.flat.box_ExcludeGradeAuto(this.value)!!
-}
-
-/** The `ExcludeGradeAuto` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeGradeAuto(): ExcludeGradeAuto {
-    val r0 = fixtures.enums.flat.unbox_ExcludeGradeAuto(this)
-    return ExcludeGradeAuto(r0)
-}
-
-/** `ExcludeSpanHour` as its box: its arm's JS value. */
-fun ExcludeSpanHour.toJs(): JsAny {
-    val w0 = encodeExcludeSpanHour(this)
-    return fixtures.enums.flat.box_ExcludeSpanHour(w0.arm, w0.s0)!!
-}
-
-/** The `ExcludeSpanHour` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeSpanHour(): ExcludeSpanHour {
-    val r1 = fixtures.enums.flat.unbox_ExcludeSpanHour(this)
-    val s2 = fixtures.enums.flat.ret_externref()
-    return decodeExcludeSpanHour(r1, s2)!!
-}
-
-/** `ExcludeToneOff` as its box: its arm's JS value. */
-fun ExcludeToneOff.toJs(): JsAny {
-    val w0 = encodeExcludeToneOff(this)
-    return fixtures.enums.flat.box_ExcludeToneOff(w0.arm, w0.s0)!!
-}
-
-/** The `ExcludeToneOff` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeToneOff(): ExcludeToneOff {
-    val r1 = fixtures.enums.flat.unbox_ExcludeToneOff(this)
-    val s2 = fixtures.enums.flat.ret_i32()
-    return decodeExcludeToneOff(r1, s2)!!
-}
-
-/** `MixTone` as its box: its arm's JS value. */
-fun MixTone.toJs(): JsAny {
-    return fixtures.enums.flat.box_MixTone(this.index)!!
-}
-
-/** The `MixTone` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toMixTone(): MixTone {
-    val r0 = fixtures.enums.flat.unbox_MixTone(this)
-    return MixTone.fromIndex(r0)
-}
-
-/** `RankR` as its box: its arm's JS value. */
-fun RankR.toJs(): JsAny {
-    return fixtures.enums.flat.box_RankR(this.value)!!
-}
-
-/** The `RankR` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toRankR(): RankR {
-    val r0 = fixtures.enums.flat.unbox_RankR(this)
-    return RankR(r0)
-}
-
-/** `ExcludeRankOff` as its box: its arm's JS value. */
-fun ExcludeRankOff.toJs(): JsAny {
-    val w0 = encodeExcludeRankOff(this)
-    return fixtures.enums.flat.box_ExcludeRankOff(w0.arm, w0.s0, w0.s1)!!
-}
-
-/** The `ExcludeRankOff` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeRankOff(): ExcludeRankOff {
-    val r1 = fixtures.enums.flat.unbox_ExcludeRankOff(this)
-    val s2 = fixtures.enums.flat.ret_f64()
-    val s3 = fixtures.enums.flat.ret_i32()
-    return decodeExcludeRankOff(r1, s2, s3)!!
-}
-
-/** `TintT` as its box: its arm's JS value. */
-fun TintT.toJs(): JsAny {
-    val w0 = encodeTintT(this)
-    return fixtures.enums.flat.box_TintT(w0.arm, w0.s0)!!
-}
-
-/** The `TintT` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTintT(): TintT {
-    val r1 = fixtures.enums.flat.unbox_TintT(this)
-    val s2 = fixtures.enums.flat.ret_externref()
-    return decodeTintT(r1, s2)!!
-}
-
-/** `ExcludeTintV0` as its box: its arm's JS value. */
-fun ExcludeTintV0.toJs(): JsAny {
-    val w0 = encodeExcludeTintV0(this)
-    return fixtures.enums.flat.box_ExcludeTintV0(w0.arm, w0.s0, w0.s1)!!
-}
-
-/** The `ExcludeTintV0` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeTintV0(): ExcludeTintV0 {
-    val r1 = fixtures.enums.flat.unbox_ExcludeTintV0(this)
-    val s2 = fixtures.enums.flat.ret_i32()
-    val s3 = fixtures.enums.flat.ret_externref()
-    return decodeExcludeTintV0(r1, s2, s3)!!
-}
-
-/** `ExcludeGradeAuto2` as its box: its arm's JS value. */
-fun ExcludeGradeAuto2.toJs(): JsAny {
-    return fixtures.enums.flat.box_ExcludeGradeAuto2(this.value)!!
-}
-
-/** The `ExcludeGradeAuto2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeGradeAuto2(): ExcludeGradeAuto2 {
-    val r0 = fixtures.enums.flat.unbox_ExcludeGradeAuto2(this)
-    return ExcludeGradeAuto2(r0)
-}
-
-/** `ExcludeSpanHour2` as its box: its arm's JS value. */
-fun ExcludeSpanHour2.toJs(): JsAny {
-    val w0 = encodeExcludeSpanHour2(this)
-    return fixtures.enums.flat.box_ExcludeSpanHour2(w0.arm, w0.s0)!!
-}
-
-/** The `ExcludeSpanHour2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toExcludeSpanHour2(): ExcludeSpanHour2 {
-    val r1 = fixtures.enums.flat.unbox_ExcludeSpanHour2(this)
-    val s2 = fixtures.enums.flat.ret_externref()
-    return decodeExcludeSpanHour2(r1, s2)!!
-}
-
 /** `Mode` as its box: its arm's JS value. */
 fun Mode.toJs(): JsAny {
     val w0 = encodeMode(this)
@@ -787,245 +655,413 @@ fun JsAny.toMode(): Mode {
     return decodeMode(r1, s2)!!
 }
 
-/** `SpeedHint` as its box: its arm's JS value. */
-fun SpeedHint.toJs(): JsAny {
-    val w0 = encodeSpeedHint(this)
-    return fixtures.enums.flat.box_SpeedHint(w0.arm, w0.s0)!!
+/** `Span` as its box: its arm's JS value. */
+fun Span.toJs(): JsAny {
+    val w0 = encodeSpan(this)
+    return fixtures.enums.flat.box_Span(w0.arm, w0.s0)!!
 }
 
-/** The `SpeedHint` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toSpeedHint(): SpeedHint {
-    val r1 = fixtures.enums.flat.unbox_SpeedHint(this)
+/** The `Span` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSpan(): Span {
+    val r1 = fixtures.enums.flat.unbox_Span(this)
     val s2 = fixtures.enums.flat.ret_externref()
-    return decodeSpeedHint(r1, s2)!!
+    return decodeSpan(r1, s2)!!
 }
 
-/** `TierKind` as its box: its arm's JS value. */
-fun TierKind.toJs(): JsAny {
-    val w0 = encodeTierKind(this)
-    return fixtures.enums.flat.box_TierKind(w0.arm, w0.s0, w0.s1)!!
+/** `Tone` as its box: its arm's JS value. */
+fun Tone.toJs(): JsAny {
+    val w0 = encodeTone(this)
+    return fixtures.enums.flat.box_Tone(w0.arm, w0.s0)!!
 }
 
-/** The `TierKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTierKind(): TierKind {
-    val r1 = fixtures.enums.flat.unbox_TierKind(this)
-    val s2 = fixtures.enums.flat.ret_f64()
-    val s3 = fixtures.enums.flat.ret_externref()
-    return decodeTierKind(r1, s2, s3)!!
-}
-
-/** `CompressionStreamFormat` as its box: its arm's JS value. */
-fun CompressionStreamFormat.toJs(): JsAny {
-    return fixtures.enums.flat.box_CompressionStreamFormat(this.index)!!
-}
-
-/** The `CompressionStreamFormat` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCompressionStreamFormat(): CompressionStreamFormat {
-    val r0 = fixtures.enums.flat.unbox_CompressionStreamFormat(this)
-    return CompressionStreamFormat.fromIndex(r0)
-}
-
-/** `DecompressionStreamFormat` as its box: its arm's JS value. */
-fun DecompressionStreamFormat.toJs(): JsAny {
-    return fixtures.enums.flat.box_DecompressionStreamFormat(this.index)!!
-}
-
-/** The `DecompressionStreamFormat` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toDecompressionStreamFormat(): DecompressionStreamFormat {
-    val r0 = fixtures.enums.flat.unbox_DecompressionStreamFormat(this)
-    return DecompressionStreamFormat.fromIndex(r0)
-}
-
-/** `CanvasFit` as its box: its arm's JS value. */
-fun CanvasFit.toJs(): JsAny {
-    return fixtures.enums.flat.box_CanvasFit(this.index)!!
-}
-
-/** The `CanvasFit` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCanvasFit(): CanvasFit {
-    val r0 = fixtures.enums.flat.unbox_CanvasFit(this)
-    return CanvasFit.fromIndex(r0)
-}
-
-/** `CanvasCrop` as its box: its arm's JS value. */
-fun CanvasCrop.toJs(): JsAny {
-    return fixtures.enums.flat.box_CanvasCrop(this.index)!!
-}
-
-/** The `CanvasCrop` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCanvasCrop(): CanvasCrop {
-    val r0 = fixtures.enums.flat.unbox_CanvasCrop(this)
-    return CanvasCrop.fromIndex(r0)
-}
-
-/** `CanvasQuality` as its box: its arm's JS value. */
-fun CanvasQuality.toJs(): JsAny {
-    return fixtures.enums.flat.box_CanvasQuality(this.value)!!
-}
-
-/** The `CanvasQuality` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCanvasQuality(): CanvasQuality {
-    val r0 = fixtures.enums.flat.unbox_CanvasQuality(this)
-    return CanvasQuality(r0)
-}
-
-/** `CanvasHint` as its box: its arm's JS value. */
-fun CanvasHint.toJs(): JsAny {
-    val w0 = encodeCanvasHint(this)
-    return fixtures.enums.flat.box_CanvasHint(w0.arm, w0.s0)!!
-}
-
-/** The `CanvasHint` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCanvasHint(): CanvasHint {
-    val r1 = fixtures.enums.flat.unbox_CanvasHint(this)
-    val s2 = fixtures.enums.flat.ret_externref()
-    return decodeCanvasHint(r1, s2)!!
-}
-
-/** `CanvasDrawReturn` as its box: its arm's JS value. */
-fun CanvasDrawReturn.toJs(): JsAny {
-    return fixtures.enums.flat.box_CanvasDrawReturn(this.index)!!
-}
-
-/** The `CanvasDrawReturn` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCanvasDrawReturn(): CanvasDrawReturn {
-    val r0 = fixtures.enums.flat.unbox_CanvasDrawReturn(this)
-    return CanvasDrawReturn.fromIndex(r0)
-}
-
-/** `CanvasMode` as its box: its arm's JS value. */
-fun CanvasMode.toJs(): JsAny {
-    return fixtures.enums.flat.box_CanvasMode(this.index)!!
-}
-
-/** The `CanvasMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCanvasMode(): CanvasMode {
-    val r0 = fixtures.enums.flat.unbox_CanvasMode(this)
-    return CanvasMode.fromIndex(r0)
-}
-
-/** `CanvasClearMode` as its box: its arm's JS value. */
-fun CanvasClearMode.toJs(): JsAny {
-    return fixtures.enums.flat.box_CanvasClearMode(this.index)!!
-}
-
-/** The `CanvasClearMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toCanvasClearMode(): CanvasClearMode {
-    val r0 = fixtures.enums.flat.unbox_CanvasClearMode(this)
-    return CanvasClearMode.fromIndex(r0)
-}
-
-/** `PaintReturn` as its box: its arm's JS value. */
-fun PaintReturn.toJs(): JsAny {
-    return fixtures.enums.flat.box_PaintReturn(this.index)!!
-}
-
-/** The `PaintReturn` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPaintReturn(): PaintReturn {
-    val r0 = fixtures.enums.flat.unbox_PaintReturn(this)
-    return PaintReturn.fromIndex(r0)
-}
-
-/** `PaintMode` as its box: its arm's JS value. */
-fun PaintMode.toJs(): JsAny {
-    return fixtures.enums.flat.box_PaintMode(this.index)!!
-}
-
-/** The `PaintMode` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toPaintMode(): PaintMode {
-    val r0 = fixtures.enums.flat.unbox_PaintMode(this)
-    return PaintMode.fromIndex(r0)
-}
-
-/** `Theme` as its box: its arm's JS value. */
-fun Theme.toJs(): JsAny {
-    return fixtures.enums.flat.box_Theme(this.index)!!
-}
-
-/** The `Theme` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toTheme(): Theme {
-    val r0 = fixtures.enums.flat.unbox_Theme(this)
-    return Theme.fromIndex(r0)
-}
-
-/** `ShapeHiddenKind` as its box: its arm's JS value. */
-fun ShapeHiddenKind.toJs(): JsAny {
-    val w0 = encodeShapeHiddenKind(this)
-    return fixtures.enums.flat.box_ShapeHiddenKind(w0.arm, w0.s0)!!
-}
-
-/** The `ShapeHiddenKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toShapeHiddenKind(): ShapeHiddenKind {
-    val r1 = fixtures.enums.flat.unbox_ShapeHiddenKind(this)
+/** The `Tone` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTone(): Tone {
+    val r1 = fixtures.enums.flat.unbox_Tone(this)
     val s2 = fixtures.enums.flat.ret_i32()
-    return decodeShapeHiddenKind(r1, s2)!!
+    return decodeTone(r1, s2)!!
 }
 
-/** `ShapeSizeKind` as its box: its arm's JS value. */
-fun ShapeSizeKind.toJs(): JsAny {
-    val w0 = encodeShapeSizeKind(this)
-    return fixtures.enums.flat.box_ShapeSizeKind(w0.arm, w0.s0, w0.s1)!!
+/** `Rank` as its box: its arm's JS value. */
+fun Rank.toJs(): JsAny {
+    val w0 = encodeRank(this)
+    return fixtures.enums.flat.box_Rank(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `ShapeSizeKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toShapeSizeKind(): ShapeSizeKind {
-    val r1 = fixtures.enums.flat.unbox_ShapeSizeKind(this)
+/** The `Rank` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toRank(): Rank {
+    val r1 = fixtures.enums.flat.unbox_Rank(this)
+    val s2 = fixtures.enums.flat.ret_f64()
+    val s3 = fixtures.enums.flat.ret_i32()
+    return decodeRank(r1, s2, s3)!!
+}
+
+/** `Tint` as its box: its arm's JS value. */
+fun Tint.toJs(): JsAny {
+    val w0 = encodeTint(this)
+    return fixtures.enums.flat.box_Tint(w0.arm, w0.s0, w0.s1, w0.s2)!!
+}
+
+/** The `Tint` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTint(): Tint {
+    val r1 = fixtures.enums.flat.unbox_Tint(this)
+    val s2 = fixtures.enums.flat.ret_i32()
+    val s3 = fixtures.enums.flat.ret_f64()
+    val s4 = fixtures.enums.flat.ret_externref()
+    return decodeTint(r1, s2, s3, s4)!!
+}
+
+/** `StartOrEnd` as its box: its arm's JS value. */
+fun StartOrEnd.toJs(): JsAny {
+    return fixtures.enums.flat.box_start_end(this.index)!!
+}
+
+/** The `StartOrEnd` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toStartOrEnd(): StartOrEnd {
+    val r0 = fixtures.enums.flat.unbox_start_end(this)
+    return StartOrEnd.fromIndex(r0)
+}
+
+/** `V1OrV2OrV3` as its box: its arm's JS value. */
+fun V1OrV2OrV3.toJs(): JsAny {
+    return fixtures.enums.flat.box_1_2_3(this.value)!!
+}
+
+/** The `V1OrV2OrV3` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toV1OrV2OrV3(): V1OrV2OrV3 {
+    val r0 = fixtures.enums.flat.unbox_1_2_3(this)
+    return V1OrV2OrV3(r0)
+}
+
+/** `AOrBOrZ` as its box: its arm's JS value. */
+fun AOrBOrZ.toJs(): JsAny {
+    return fixtures.enums.flat.box_Base_z(this.index)!!
+}
+
+/** The `AOrBOrZ` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAOrBOrZ(): AOrBOrZ {
+    val r0 = fixtures.enums.flat.unbox_Base_z(this)
+    return AOrBOrZ.fromIndex(r0)
+}
+
+/** `AOrBOrYOrZ` as its box: its arm's JS value. */
+fun AOrBOrYOrZ.toJs(): JsAny {
+    return fixtures.enums.flat.box_Base_Tail(this.index)!!
+}
+
+/** The `AOrBOrYOrZ` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAOrBOrYOrZ(): AOrBOrYOrZ {
+    val r0 = fixtures.enums.flat.unbox_Base_Tail(this)
+    return AOrBOrYOrZ.fromIndex(r0)
+}
+
+/** `V0OrV1OrV2` as its box: its arm's JS value. */
+fun V0OrV1OrV2.toJs(): JsAny {
+    return fixtures.enums.flat.box_0_1_2(this.value)!!
+}
+
+/** The `V0OrV1OrV2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toV0OrV1OrV2(): V0OrV1OrV2 {
+    val r0 = fixtures.enums.flat.unbox_0_1_2(this)
+    return V0OrV1OrV2(r0)
+}
+
+/** `MinuteOrStr` as its box: its arm's JS value. */
+fun MinuteOrStr.toJs(): JsAny {
+    val w0 = encodeMinuteOrStr(this)
+    return fixtures.enums.flat.box_minute_Str(w0.arm, w0.s0)!!
+}
+
+/** The `MinuteOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toMinuteOrStr(): MinuteOrStr {
+    val r1 = fixtures.enums.flat.unbox_minute_Str(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeMinuteOrStr(r1, s2)!!
+}
+
+/** `SoftOrLoud` as its box: its arm's JS value. */
+fun SoftOrLoud.toJs(): JsAny {
+    return fixtures.enums.flat.box_soft_loud(this.index)!!
+}
+
+/** The `SoftOrLoud` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSoftOrLoud(): SoftOrLoud {
+    val r0 = fixtures.enums.flat.unbox_soft_loud(this)
+    return SoftOrLoud.fromIndex(r0)
+}
+
+/** `SoftOrLoudOrBool` as its box: its arm's JS value. */
+fun SoftOrLoudOrBool.toJs(): JsAny {
+    val w0 = encodeSoftOrLoudOrBool(this)
+    return fixtures.enums.flat.box_soft_loud_bool(w0.arm, w0.s0)!!
+}
+
+/** The `SoftOrLoudOrBool` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toSoftOrLoudOrBool(): SoftOrLoudOrBool {
+    val r1 = fixtures.enums.flat.unbox_soft_loud_bool(this)
+    val s2 = fixtures.enums.flat.ret_i32()
+    return decodeSoftOrLoudOrBool(r1, s2)!!
+}
+
+/** `V1OrV2` as its box: its arm's JS value. */
+fun V1OrV2.toJs(): JsAny {
+    return fixtures.enums.flat.box_1_2(this.value)!!
+}
+
+/** The `V1OrV2` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toV1OrV2(): V1OrV2 {
+    val r0 = fixtures.enums.flat.unbox_1_2(this)
+    return V1OrV2(r0)
+}
+
+/** `F64OrBool` as its box: its arm's JS value. */
+fun F64OrBool.toJs(): JsAny {
+    val w0 = encodeF64OrBool(this)
+    return fixtures.enums.flat.box_f64_bool(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `F64OrBool` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toF64OrBool(): F64OrBool {
+    val r1 = fixtures.enums.flat.unbox_f64_bool(this)
+    val s2 = fixtures.enums.flat.ret_f64()
+    val s3 = fixtures.enums.flat.ret_i32()
+    return decodeF64OrBool(r1, s2, s3)!!
+}
+
+/** `WarmOrCool` as its box: its arm's JS value. */
+fun WarmOrCool.toJs(): JsAny {
+    val w0 = encodeWarmOrCool(this)
+    return fixtures.enums.flat.box_warm_cool_Str(w0.arm, w0.s0)!!
+}
+
+/** The `WarmOrCool` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toWarmOrCool(): WarmOrCool {
+    val r1 = fixtures.enums.flat.unbox_warm_cool_Str(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeWarmOrCool(r1, s2)!!
+}
+
+/** `WarmOrCoolOrBool` as its box: its arm's JS value. */
+fun WarmOrCoolOrBool.toJs(): JsAny {
+    val w0 = encodeWarmOrCoolOrBool(this)
+    return fixtures.enums.flat.box_warm_cool_bool_Str(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `WarmOrCoolOrBool` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toWarmOrCoolOrBool(): WarmOrCoolOrBool {
+    val r1 = fixtures.enums.flat.unbox_warm_cool_bool_Str(this)
+    val s2 = fixtures.enums.flat.ret_i32()
+    val s3 = fixtures.enums.flat.ret_externref()
+    return decodeWarmOrCoolOrBool(r1, s2, s3)!!
+}
+
+/** `V0OrV5OrV10` as its box: its arm's JS value. */
+fun V0OrV5OrV10.toJs(): JsAny {
+    return fixtures.enums.flat.box_0_5_10(this.value)!!
+}
+
+/** The `V0OrV5OrV10` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toV0OrV5OrV10(): V0OrV5OrV10 {
+    val r0 = fixtures.enums.flat.unbox_0_5_10(this)
+    return V0OrV5OrV10(r0)
+}
+
+/** `WeekOrStr` as its box: its arm's JS value. */
+fun WeekOrStr.toJs(): JsAny {
+    val w0 = encodeWeekOrStr(this)
+    return fixtures.enums.flat.box_week_Str(w0.arm, w0.s0)!!
+}
+
+/** The `WeekOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toWeekOrStr(): WeekOrStr {
+    val r1 = fixtures.enums.flat.unbox_week_Str(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeWeekOrStr(r1, s2)!!
+}
+
+/** `XOrStr` as its box: its arm's JS value. */
+fun XOrStr.toJs(): JsAny {
+    val w0 = encodeXOrStr(this)
+    return fixtures.enums.flat.box_x_Str(w0.arm, w0.s0)!!
+}
+
+/** The `XOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toXOrStr(): XOrStr {
+    val r1 = fixtures.enums.flat.unbox_x_Str(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeXOrStr(r1, s2)!!
+}
+
+/** `LoOrHiOrF64` as its box: its arm's JS value. */
+fun LoOrHiOrF64.toJs(): JsAny {
+    val w0 = encodeLoOrHiOrF64(this)
+    return fixtures.enums.flat.box_lo_hi_f64_Str(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `LoOrHiOrF64` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLoOrHiOrF64(): LoOrHiOrF64 {
+    val r1 = fixtures.enums.flat.unbox_lo_hi_f64_Str(this)
     val s2 = fixtures.enums.flat.ret_f64()
     val s3 = fixtures.enums.flat.ret_externref()
-    return decodeShapeSizeKind(r1, s2, s3)!!
+    return decodeLoOrHiOrF64(r1, s2, s3)!!
 }
 
-/** `ShapeFillKind` as its box: its arm's JS value. */
-fun ShapeFillKind.toJs(): JsAny {
-    val w0 = encodeShapeFillKind(this)
-    return fixtures.enums.flat.box_ShapeFillKind(w0.arm, w0.s0)!!
+/** `GzipOrDeflateOrDeflateRaw` as its box: its arm's JS value. */
+fun GzipOrDeflateOrDeflateRaw.toJs(): JsAny {
+    return fixtures.enums.flat.box_gzip_deflate_deflate_raw(this.index)!!
 }
 
-/** The `ShapeFillKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toShapeFillKind(): ShapeFillKind {
-    val r1 = fixtures.enums.flat.unbox_ShapeFillKind(this)
+/** The `GzipOrDeflateOrDeflateRaw` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toGzipOrDeflateOrDeflateRaw(): GzipOrDeflateOrDeflateRaw {
+    val r0 = fixtures.enums.flat.unbox_gzip_deflate_deflate_raw(this)
+    return GzipOrDeflateOrDeflateRaw.fromIndex(r0)
+}
+
+/** `CoverOrContain` as its box: its arm's JS value. */
+fun CoverOrContain.toJs(): JsAny {
+    return fixtures.enums.flat.box_cover_contain(this.index)!!
+}
+
+/** The `CoverOrContain` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toCoverOrContain(): CoverOrContain {
+    val r0 = fixtures.enums.flat.unbox_cover_contain(this)
+    return CoverOrContain.fromIndex(r0)
+}
+
+/** `AutoOrStr` as its box: its arm's JS value. */
+fun AutoOrStr.toJs(): JsAny {
+    val w0 = encodeAutoOrStr(this)
+    return fixtures.enums.flat.box_auto_Str(w0.arm, w0.s0)!!
+}
+
+/** The `AutoOrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAutoOrStr(): AutoOrStr {
+    val r1 = fixtures.enums.flat.unbox_auto_Str(this)
     val s2 = fixtures.enums.flat.ret_externref()
-    return decodeShapeFillKind(r1, s2)!!
+    return decodeAutoOrStr(r1, s2)!!
 }
 
-/** `ToKind` as its box: its arm's JS value. */
-fun ToKind.toJs(): JsAny {
-    val w0 = encodeToKind(this)
-    return fixtures.enums.flat.box_ToKind(w0.arm, w0.s0, w0.s1)!!
+/** `FillOrStroke` as its box: its arm's JS value. */
+fun FillOrStroke.toJs(): JsAny {
+    return fixtures.enums.flat.box_fill_stroke(this.index)!!
 }
 
-/** The `ToKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toToKind(): ToKind {
-    val r1 = fixtures.enums.flat.unbox_ToKind(this)
+/** The `FillOrStroke` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toFillOrStroke(): FillOrStroke {
+    val r0 = fixtures.enums.flat.unbox_fill_stroke(this)
+    return FillOrStroke.fromIndex(r0)
+}
+
+/** `DoneOrQueued` as its box: its arm's JS value. */
+fun DoneOrQueued.toJs(): JsAny {
+    return fixtures.enums.flat.box_done_queued(this.index)!!
+}
+
+/** The `DoneOrQueued` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toDoneOrQueued(): DoneOrQueued {
+    val r0 = fixtures.enums.flat.unbox_done_queued(this)
+    return DoneOrQueued.fromIndex(r0)
+}
+
+/** `AllOrDirty` as its box: its arm's JS value. */
+fun AllOrDirty.toJs(): JsAny {
+    return fixtures.enums.flat.box_all_dirty(this.index)!!
+}
+
+/** The `AllOrDirty` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAllOrDirty(): AllOrDirty {
+    val r0 = fixtures.enums.flat.unbox_all_dirty(this)
+    return AllOrDirty.fromIndex(r0)
+}
+
+/** `LightOrDark` as its box: its arm's JS value. */
+fun LightOrDark.toJs(): JsAny {
+    return fixtures.enums.flat.box_light_dark(this.index)!!
+}
+
+/** The `LightOrDark` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toLightOrDark(): LightOrDark {
+    val r0 = fixtures.enums.flat.unbox_light_dark(this)
+    return LightOrDark.fromIndex(r0)
+}
+
+/** `BoolOrUntilFound` as its box: its arm's JS value. */
+fun BoolOrUntilFound.toJs(): JsAny {
+    val w0 = encodeBoolOrUntilFound(this)
+    return fixtures.enums.flat.box_bool_until_found(w0.arm, w0.s0)!!
+}
+
+/** The `BoolOrUntilFound` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toBoolOrUntilFound(): BoolOrUntilFound {
+    val r1 = fixtures.enums.flat.unbox_bool_until_found(this)
+    val s2 = fixtures.enums.flat.ret_i32()
+    return decodeBoolOrUntilFound(r1, s2)!!
+}
+
+/** `F64OrAutoOrReadableStream` as its box: its arm's JS value. */
+fun F64OrAutoOrReadableStream.toJs(): JsAny {
+    val w0 = encodeF64OrAutoOrReadableStream(this)
+    return fixtures.enums.flat.box_Fine_Grade_ReadableStream(w0.arm, w0.s0, w0.s1)!!
+}
+
+/** The `F64OrAutoOrReadableStream` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toF64OrAutoOrReadableStream(): F64OrAutoOrReadableStream {
+    val r1 = fixtures.enums.flat.unbox_Fine_Grade_ReadableStream(this)
     val s2 = fixtures.enums.flat.ret_f64()
     val s3 = fixtures.enums.flat.ret_externref()
-    return decodeToKind(r1, s2, s3)!!
+    return decodeF64OrAutoOrReadableStream(r1, s2, s3)!!
 }
 
-/** `OfKind` as its box: its arm's JS value. */
-fun OfKind.toJs(): JsAny {
-    val w0 = encodeOfKind(this)
-    return fixtures.enums.flat.box_OfKind(w0.arm, w0.s0)!!
+/** `NoneOrBufferOrAuto` as its box: its arm's JS value. */
+fun NoneOrBufferOrAuto.toJs(): JsAny {
+    val w0 = encodeNoneOrBufferOrAuto(this)
+    return fixtures.enums.flat.box_none_buffer_auto_Str(w0.arm, w0.s0)!!
 }
 
-/** The `OfKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOfKind(): OfKind {
-    val r1 = fixtures.enums.flat.unbox_OfKind(this)
+/** The `NoneOrBufferOrAuto` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toNoneOrBufferOrAuto(): NoneOrBufferOrAuto {
+    val r1 = fixtures.enums.flat.unbox_none_buffer_auto_Str(this)
     val s2 = fixtures.enums.flat.ret_externref()
-    return decodeOfKind(r1, s2)!!
+    return decodeNoneOrBufferOrAuto(r1, s2)!!
 }
 
-/** `OfKind2` as its box: its arm's JS value. */
-fun OfKind2.toJs(): JsAny {
-    val w0 = encodeOfKind2(this)
-    return fixtures.enums.flat.box_OfKind2(w0.arm, w0.s0)!!
+/** `F64OrStr` as its box: its arm's JS value. */
+fun F64OrStr.toJs(): JsAny {
+    val w0 = encodeF64OrStr(this)
+    return fixtures.enums.flat.box_f64_str(w0.arm, w0.s0, w0.s1)!!
 }
 
-/** The `OfKind2` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toOfKind2(): OfKind2 {
-    val r1 = fixtures.enums.flat.unbox_OfKind2(this)
+/** The `F64OrStr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toF64OrStr(): F64OrStr {
+    val r1 = fixtures.enums.flat.unbox_f64_str(this)
+    val s2 = fixtures.enums.flat.ret_f64()
+    val s3 = fixtures.enums.flat.ret_externref()
+    return decodeF64OrStr(r1, s2, s3)!!
+}
+
+/** `ReadableStreamOrAll` as its box: its arm's JS value. */
+fun ReadableStreamOrAll.toJs(): JsAny {
+    val w0 = encodeReadableStreamOrAll(this)
+    return fixtures.enums.flat.box_ReadableStream_all(w0.arm, w0.s0)!!
+}
+
+/** The `ReadableStreamOrAll` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toReadableStreamOrAll(): ReadableStreamOrAll {
+    val r1 = fixtures.enums.flat.unbox_ReadableStream_all(this)
     val s2 = fixtures.enums.flat.ret_externref()
-    return decodeOfKind2(r1, s2)!!
+    return decodeReadableStreamOrAll(r1, s2)!!
+}
+
+/** `AllOrReadableStream` as its box: its arm's JS value. */
+fun AllOrReadableStream.toJs(): JsAny {
+    val w0 = encodeAllOrReadableStream(this)
+    return fixtures.enums.flat.box_all_ReadableStream(w0.arm, w0.s0)!!
+}
+
+/** The `AllOrReadableStream` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toAllOrReadableStream(): AllOrReadableStream {
+    val r1 = fixtures.enums.flat.unbox_all_ReadableStream(this)
+    val s2 = fixtures.enums.flat.ret_externref()
+    return decodeAllOrReadableStream(r1, s2)!!
 }
 
 value class Level(val value: Int) {
@@ -1086,36 +1122,61 @@ enum class Base(val index: Int) {
 }
 
 enum class Tail(val index: Int) {
-    Y(3),
-    Z(4);
+    Y(1),
+    Z(2);
 
     companion object {
         fun fromIndex(index: Int): Tail = entries.first { it.index == index }
     }
 }
 
-enum class Last(val index: Int) {
-    Y(1),
-    Z(2);
+sealed interface Fine_Grade {
+    data class F64(val value: Double) : Fine_Grade
+    data object Auto : Fine_Grade
+}
 
-    companion object {
-        fun fromIndex(index: Int): Last = entries.first { it.index == index }
-    }
+class Fine_GradeWire(val arm: Int, val s0: Double)
+
+fun encodeFine_Grade(v: Fine_Grade?): Fine_GradeWire = when (v) {
+    null -> Fine_GradeWire(0, 0.0)
+    is Fine_Grade.F64 -> Fine_GradeWire(1, v.value)
+    Fine_Grade.Auto -> Fine_GradeWire(2, 0.0)
+}
+
+fun decodeFine_Grade(arm: Int, s0: Double): Fine_Grade? = when (arm) {
+    0 -> null
+    1 -> Fine_Grade.F64(s0)
+    2 -> Fine_Grade.Auto
+    else -> throw IllegalStateException("Fine_Grade: arm $arm")
+}
+
+sealed interface Fine_Span {
+    data object Hour : Fine_Span
+    data object Week : Fine_Span
+    data class Other(val value: JsString) : Fine_Span
+}
+
+class Fine_SpanWire(val arm: Int, val s0: JsAny?)
+
+fun encodeFine_Span(v: Fine_Span?): Fine_SpanWire = when (v) {
+    null -> Fine_SpanWire(0, null)
+    Fine_Span.Hour -> Fine_SpanWire(1, null)
+    Fine_Span.Week -> Fine_SpanWire(2, null)
+    is Fine_Span.Other -> Fine_SpanWire(-1, v.value)
+}
+
+fun decodeFine_Span(arm: Int, s0: JsAny?): Fine_Span? = when (arm) {
+    0 -> null
+    1 -> Fine_Span.Hour
+    2 -> Fine_Span.Week
+    -1 -> Fine_Span.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("Fine_Span: arm $arm")
 }
 
 value class Color(val value: Int) {
     companion object {
         val Red = Color(1)
         val Green = Color(2)
-    }
-}
-
-enum class AlignWhere(val index: Int) {
-    Start(1),
-    End(2);
-
-    companion object {
-        fun fromIndex(index: Int): AlignWhere = entries.first { it.index == index }
     }
 }
 
@@ -1135,199 +1196,6 @@ value class Code(val value: Int) {
         val V404 = Code(404)
         val Neg1 = Code(-1)
     }
-}
-
-value class RetryC(val value: Int) {
-    companion object {
-        val V1 = RetryC(1)
-        val V2 = RetryC(2)
-        val V3 = RetryC(3)
-    }
-}
-
-enum class BaseOrZ(val index: Int) {
-    A(1),
-    B(2),
-    Z(3);
-
-    companion object {
-        fun fromIndex(index: Int): BaseOrZ = entries.first { it.index == index }
-    }
-}
-
-enum class BaseOrTail(val index: Int) {
-    A(1),
-    B(2),
-    Y(3),
-    Z(4);
-
-    companion object {
-        fun fromIndex(index: Int): BaseOrTail = entries.first { it.index == index }
-    }
-}
-
-value class ExcludeGradeAuto(val value: Int) {
-    companion object {
-        val V0 = ExcludeGradeAuto(0)
-        val V1 = ExcludeGradeAuto(1)
-        val V2 = ExcludeGradeAuto(2)
-    }
-}
-
-sealed interface ExcludeSpanHour {
-    data object Minute : ExcludeSpanHour
-    data class Other(val value: JsString) : ExcludeSpanHour
-}
-
-class ExcludeSpanHourWire(val arm: Int, val s0: JsAny?)
-
-fun encodeExcludeSpanHour(v: ExcludeSpanHour?): ExcludeSpanHourWire = when (v) {
-    null -> ExcludeSpanHourWire(0, null)
-    ExcludeSpanHour.Minute -> ExcludeSpanHourWire(1, null)
-    is ExcludeSpanHour.Other -> ExcludeSpanHourWire(-1, v.value)
-}
-
-fun decodeExcludeSpanHour(arm: Int, s0: JsAny?): ExcludeSpanHour? = when (arm) {
-    0 -> null
-    1 -> ExcludeSpanHour.Minute
-    -1 -> ExcludeSpanHour.Other(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("ExcludeSpanHour: arm $arm")
-}
-
-sealed interface ExcludeToneOff {
-    data object Soft : ExcludeToneOff
-    data object Loud : ExcludeToneOff
-    data class Bool(val value: Boolean) : ExcludeToneOff
-}
-
-class ExcludeToneOffWire(val arm: Int, val s0: Int)
-
-fun encodeExcludeToneOff(v: ExcludeToneOff?): ExcludeToneOffWire = when (v) {
-    null -> ExcludeToneOffWire(0, 0)
-    ExcludeToneOff.Soft -> ExcludeToneOffWire(1, 0)
-    ExcludeToneOff.Loud -> ExcludeToneOffWire(2, 0)
-    is ExcludeToneOff.Bool -> ExcludeToneOffWire(3, (if (v.value) 1 else 0))
-}
-
-fun decodeExcludeToneOff(arm: Int, s0: Int): ExcludeToneOff? = when (arm) {
-    0 -> null
-    1 -> ExcludeToneOff.Soft
-    2 -> ExcludeToneOff.Loud
-    3 -> ExcludeToneOff.Bool((s0 != 0))
-    else -> throw IllegalStateException("ExcludeToneOff: arm $arm")
-}
-
-enum class MixTone(val index: Int) {
-    Soft(1),
-    Loud(2);
-
-    companion object {
-        fun fromIndex(index: Int): MixTone = entries.first { it.index == index }
-    }
-}
-
-value class RankR(val value: Int) {
-    companion object {
-        val V1 = RankR(1)
-        val V2 = RankR(2)
-    }
-}
-
-sealed interface ExcludeRankOff {
-    data class F64(val value: Double) : ExcludeRankOff
-    data class Bool(val value: Boolean) : ExcludeRankOff
-}
-
-class ExcludeRankOffWire(val arm: Int, val s0: Double, val s1: Int)
-
-fun encodeExcludeRankOff(v: ExcludeRankOff?): ExcludeRankOffWire = when (v) {
-    null -> ExcludeRankOffWire(0, 0.0, 0)
-    is ExcludeRankOff.F64 -> ExcludeRankOffWire(1, v.value, 0)
-    is ExcludeRankOff.Bool -> ExcludeRankOffWire(2, 0.0, (if (v.value) 1 else 0))
-}
-
-fun decodeExcludeRankOff(arm: Int, s0: Double, s1: Int): ExcludeRankOff? = when (arm) {
-    0 -> null
-    1 -> ExcludeRankOff.F64(s0)
-    2 -> ExcludeRankOff.Bool((s1 != 0))
-    else -> throw IllegalStateException("ExcludeRankOff: arm $arm")
-}
-
-sealed interface TintT {
-    data object Warm : TintT
-    data object Cool : TintT
-    data class Other(val value: JsString) : TintT
-}
-
-class TintTWire(val arm: Int, val s0: JsAny?)
-
-fun encodeTintT(v: TintT?): TintTWire = when (v) {
-    null -> TintTWire(0, null)
-    TintT.Warm -> TintTWire(1, null)
-    TintT.Cool -> TintTWire(2, null)
-    is TintT.Other -> TintTWire(-1, v.value)
-}
-
-fun decodeTintT(arm: Int, s0: JsAny?): TintT? = when (arm) {
-    0 -> null
-    1 -> TintT.Warm
-    2 -> TintT.Cool
-    -1 -> TintT.Other(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("TintT: arm $arm")
-}
-
-sealed interface ExcludeTintV0 {
-    data object Warm : ExcludeTintV0
-    data object Cool : ExcludeTintV0
-    data class Bool(val value: Boolean) : ExcludeTintV0
-    data class Other(val value: JsString) : ExcludeTintV0
-}
-
-class ExcludeTintV0Wire(val arm: Int, val s0: Int, val s1: JsAny?)
-
-fun encodeExcludeTintV0(v: ExcludeTintV0?): ExcludeTintV0Wire = when (v) {
-    null -> ExcludeTintV0Wire(0, 0, null)
-    ExcludeTintV0.Warm -> ExcludeTintV0Wire(1, 0, null)
-    ExcludeTintV0.Cool -> ExcludeTintV0Wire(2, 0, null)
-    is ExcludeTintV0.Bool -> ExcludeTintV0Wire(3, (if (v.value) 1 else 0), null)
-    is ExcludeTintV0.Other -> ExcludeTintV0Wire(-1, 0, v.value)
-}
-
-fun decodeExcludeTintV0(arm: Int, s0: Int, s1: JsAny?): ExcludeTintV0? = when (arm) {
-    0 -> null
-    1 -> ExcludeTintV0.Warm
-    2 -> ExcludeTintV0.Cool
-    3 -> ExcludeTintV0.Bool((s0 != 0))
-    -1 -> ExcludeTintV0.Other(s1!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("ExcludeTintV0: arm $arm")
-}
-
-value class ExcludeGradeAuto2(val value: Int) {
-    companion object {
-        val V0 = ExcludeGradeAuto2(0)
-        val V5 = ExcludeGradeAuto2(5)
-        val V10 = ExcludeGradeAuto2(10)
-    }
-}
-
-sealed interface ExcludeSpanHour2 {
-    data object Week : ExcludeSpanHour2
-    data class Other(val value: JsString) : ExcludeSpanHour2
-}
-
-class ExcludeSpanHour2Wire(val arm: Int, val s0: JsAny?)
-
-fun encodeExcludeSpanHour2(v: ExcludeSpanHour2?): ExcludeSpanHour2Wire = when (v) {
-    null -> ExcludeSpanHour2Wire(0, null)
-    ExcludeSpanHour2.Week -> ExcludeSpanHour2Wire(1, null)
-    is ExcludeSpanHour2.Other -> ExcludeSpanHour2Wire(-1, v.value)
-}
-
-fun decodeExcludeSpanHour2(arm: Int, s0: JsAny?): ExcludeSpanHour2? = when (arm) {
-    0 -> null
-    1 -> ExcludeSpanHour2.Week
-    -1 -> ExcludeSpanHour2.Other(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("ExcludeSpanHour2: arm $arm")
 }
 
 sealed interface Mode {
@@ -1353,299 +1221,105 @@ fun decodeMode(arm: Int, s0: JsAny?): Mode? = when (arm) {
     else -> throw IllegalStateException("Mode: arm $arm")
 }
 
-sealed interface SpeedHint {
-    data object X : SpeedHint
-    data class Other(val value: JsString) : SpeedHint
+sealed interface Span {
+    data object Hour : Span
+    data object Minute : Span
+    data class Other(val value: JsString) : Span
 }
 
-class SpeedHintWire(val arm: Int, val s0: JsAny?)
+class SpanWire(val arm: Int, val s0: JsAny?)
 
-fun encodeSpeedHint(v: SpeedHint?): SpeedHintWire = when (v) {
-    null -> SpeedHintWire(0, null)
-    SpeedHint.X -> SpeedHintWire(1, null)
-    is SpeedHint.Other -> SpeedHintWire(-1, v.value)
+fun encodeSpan(v: Span?): SpanWire = when (v) {
+    null -> SpanWire(0, null)
+    Span.Hour -> SpanWire(1, null)
+    Span.Minute -> SpanWire(2, null)
+    is Span.Other -> SpanWire(-1, v.value)
 }
 
-fun decodeSpeedHint(arm: Int, s0: JsAny?): SpeedHint? = when (arm) {
+fun decodeSpan(arm: Int, s0: JsAny?): Span? = when (arm) {
     0 -> null
-    1 -> SpeedHint.X
-    -1 -> SpeedHint.Other(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("SpeedHint: arm $arm")
+    1 -> Span.Hour
+    2 -> Span.Minute
+    -1 -> Span.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("Span: arm $arm")
 }
 
-sealed interface TierKind {
-    data object Lo : TierKind
-    data object Hi : TierKind
-    data class F64(val value: Double) : TierKind
-    data class Other(val value: JsString) : TierKind
+sealed interface Tone {
+    data object Soft : Tone
+    data object Loud : Tone
+    data class Bool(val value: Boolean) : Tone
+    data object Off : Tone
 }
 
-class TierKindWire(val arm: Int, val s0: Double, val s1: JsAny?)
+class ToneWire(val arm: Int, val s0: Int)
 
-fun encodeTierKind(v: TierKind?): TierKindWire = when (v) {
-    null -> TierKindWire(0, 0.0, null)
-    TierKind.Lo -> TierKindWire(1, 0.0, null)
-    TierKind.Hi -> TierKindWire(2, 0.0, null)
-    is TierKind.F64 -> TierKindWire(3, v.value, null)
-    is TierKind.Other -> TierKindWire(-1, 0.0, v.value)
+fun encodeTone(v: Tone?): ToneWire = when (v) {
+    null -> ToneWire(0, 0)
+    Tone.Soft -> ToneWire(1, 0)
+    Tone.Loud -> ToneWire(2, 0)
+    is Tone.Bool -> ToneWire(3, (if (v.value) 1 else 0))
+    Tone.Off -> ToneWire(4, 0)
 }
 
-fun decodeTierKind(arm: Int, s0: Double, s1: JsAny?): TierKind? = when (arm) {
+fun decodeTone(arm: Int, s0: Int): Tone? = when (arm) {
     0 -> null
-    1 -> TierKind.Lo
-    2 -> TierKind.Hi
-    3 -> TierKind.F64(s0)
-    -1 -> TierKind.Other(s1!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("TierKind: arm $arm")
+    1 -> Tone.Soft
+    2 -> Tone.Loud
+    3 -> Tone.Bool((s0 != 0))
+    4 -> Tone.Off
+    else -> throw IllegalStateException("Tone: arm $arm")
 }
 
-enum class CompressionStreamFormat(val index: Int) {
-    Gzip(1),
-    Deflate(2),
-    DeflateRaw(3);
-
-    companion object {
-        fun fromIndex(index: Int): CompressionStreamFormat = entries.first { it.index == index }
-    }
+sealed interface Rank {
+    data class F64(val value: Double) : Rank
+    data class Bool(val value: Boolean) : Rank
+    data object Off : Rank
 }
 
-enum class DecompressionStreamFormat(val index: Int) {
-    Gzip(1),
-    Deflate(2),
-    DeflateRaw(3);
+class RankWire(val arm: Int, val s0: Double, val s1: Int)
 
-    companion object {
-        fun fromIndex(index: Int): DecompressionStreamFormat = entries.first { it.index == index }
-    }
+fun encodeRank(v: Rank?): RankWire = when (v) {
+    null -> RankWire(0, 0.0, 0)
+    is Rank.F64 -> RankWire(1, v.value, 0)
+    is Rank.Bool -> RankWire(2, 0.0, (if (v.value) 1 else 0))
+    Rank.Off -> RankWire(3, 0.0, 0)
 }
 
-enum class CanvasFit(val index: Int) {
-    Cover(1),
-    Contain(2);
-
-    companion object {
-        fun fromIndex(index: Int): CanvasFit = entries.first { it.index == index }
-    }
-}
-
-enum class CanvasCrop(val index: Int) {
-    Cover(1),
-    Contain(2);
-
-    companion object {
-        fun fromIndex(index: Int): CanvasCrop = entries.first { it.index == index }
-    }
-}
-
-value class CanvasQuality(val value: Int) {
-    companion object {
-        val V1 = CanvasQuality(1)
-        val V2 = CanvasQuality(2)
-        val V3 = CanvasQuality(3)
-    }
-}
-
-sealed interface CanvasHint {
-    data object Auto : CanvasHint
-    data class Other(val value: JsString) : CanvasHint
-}
-
-class CanvasHintWire(val arm: Int, val s0: JsAny?)
-
-fun encodeCanvasHint(v: CanvasHint?): CanvasHintWire = when (v) {
-    null -> CanvasHintWire(0, null)
-    CanvasHint.Auto -> CanvasHintWire(1, null)
-    is CanvasHint.Other -> CanvasHintWire(-1, v.value)
-}
-
-fun decodeCanvasHint(arm: Int, s0: JsAny?): CanvasHint? = when (arm) {
+fun decodeRank(arm: Int, s0: Double, s1: Int): Rank? = when (arm) {
     0 -> null
-    1 -> CanvasHint.Auto
-    -1 -> CanvasHint.Other(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("CanvasHint: arm $arm")
+    1 -> Rank.F64(s0)
+    2 -> Rank.Bool((s1 != 0))
+    3 -> Rank.Off
+    else -> throw IllegalStateException("Rank: arm $arm")
 }
 
-enum class CanvasDrawReturn(val index: Int) {
-    Done(1),
-    Queued(2);
-
-    companion object {
-        fun fromIndex(index: Int): CanvasDrawReturn = entries.first { it.index == index }
-    }
+sealed interface Tint {
+    data object Warm : Tint
+    data object Cool : Tint
+    data class Bool(val value: Boolean) : Tint
+    data class F64(val value: Double) : Tint
+    data class Other(val value: JsString) : Tint
 }
 
-enum class CanvasMode(val index: Int) {
-    Fill(1),
-    Stroke(2);
+class TintWire(val arm: Int, val s0: Int, val s1: Double, val s2: JsAny?)
 
-    companion object {
-        fun fromIndex(index: Int): CanvasMode = entries.first { it.index == index }
-    }
+fun encodeTint(v: Tint?): TintWire = when (v) {
+    null -> TintWire(0, 0, 0.0, null)
+    Tint.Warm -> TintWire(1, 0, 0.0, null)
+    Tint.Cool -> TintWire(2, 0, 0.0, null)
+    is Tint.Bool -> TintWire(3, (if (v.value) 1 else 0), 0.0, null)
+    is Tint.F64 -> TintWire(4, 0, v.value, null)
+    is Tint.Other -> TintWire(-1, 0, 0.0, v.value)
 }
 
-enum class CanvasClearMode(val index: Int) {
-    All(1),
-    Dirty(2);
-
-    companion object {
-        fun fromIndex(index: Int): CanvasClearMode = entries.first { it.index == index }
-    }
-}
-
-enum class PaintReturn(val index: Int) {
-    Done(1),
-    Queued(2);
-
-    companion object {
-        fun fromIndex(index: Int): PaintReturn = entries.first { it.index == index }
-    }
-}
-
-enum class PaintMode(val index: Int) {
-    Fill(1),
-    Stroke(2);
-
-    companion object {
-        fun fromIndex(index: Int): PaintMode = entries.first { it.index == index }
-    }
-}
-
-enum class Theme(val index: Int) {
-    Light(1),
-    Dark(2);
-
-    companion object {
-        fun fromIndex(index: Int): Theme = entries.first { it.index == index }
-    }
-}
-
-sealed interface ShapeHiddenKind {
-    data class Bool(val value: Boolean) : ShapeHiddenKind
-    data object UntilFound : ShapeHiddenKind
-}
-
-class ShapeHiddenKindWire(val arm: Int, val s0: Int)
-
-fun encodeShapeHiddenKind(v: ShapeHiddenKind?): ShapeHiddenKindWire = when (v) {
-    null -> ShapeHiddenKindWire(0, 0)
-    is ShapeHiddenKind.Bool -> ShapeHiddenKindWire(1, (if (v.value) 1 else 0))
-    ShapeHiddenKind.UntilFound -> ShapeHiddenKindWire(2, 0)
-}
-
-fun decodeShapeHiddenKind(arm: Int, s0: Int): ShapeHiddenKind? = when (arm) {
+fun decodeTint(arm: Int, s0: Int, s1: Double, s2: JsAny?): Tint? = when (arm) {
     0 -> null
-    1 -> ShapeHiddenKind.Bool((s0 != 0))
-    2 -> ShapeHiddenKind.UntilFound
-    else -> throw IllegalStateException("ShapeHiddenKind: arm $arm")
-}
-
-sealed interface ShapeSizeKind {
-    data class F64(val value: Double) : ShapeSizeKind
-    data object Auto : ShapeSizeKind
-    data class ReadableStream(val value: fixtures.enums.ReadableStream) : ShapeSizeKind
-}
-
-class ShapeSizeKindWire(val arm: Int, val s0: Double, val s1: JsAny?)
-
-fun encodeShapeSizeKind(v: ShapeSizeKind?): ShapeSizeKindWire = when (v) {
-    null -> ShapeSizeKindWire(0, 0.0, null)
-    is ShapeSizeKind.F64 -> ShapeSizeKindWire(1, v.value, null)
-    ShapeSizeKind.Auto -> ShapeSizeKindWire(2, 0.0, null)
-    is ShapeSizeKind.ReadableStream -> ShapeSizeKindWire(3, 0.0, v.value)
-}
-
-fun decodeShapeSizeKind(arm: Int, s0: Double, s1: JsAny?): ShapeSizeKind? = when (arm) {
-    0 -> null
-    1 -> ShapeSizeKind.F64(s0)
-    2 -> ShapeSizeKind.Auto
-    3 -> ShapeSizeKind.ReadableStream(s1!!.unsafeCast<ReadableStream>())
-    else -> throw IllegalStateException("ShapeSizeKind: arm $arm")
-}
-
-sealed interface ShapeFillKind {
-    data object None : ShapeFillKind
-    data class Buffer(val value: ByteArray) : ShapeFillKind
-    data object Auto : ShapeFillKind
-    data class Other(val value: JsString) : ShapeFillKind
-}
-
-class ShapeFillKindWire(val arm: Int, val s0: JsAny?)
-
-fun encodeShapeFillKind(v: ShapeFillKind?): ShapeFillKindWire = when (v) {
-    null -> ShapeFillKindWire(0, null)
-    ShapeFillKind.None -> ShapeFillKindWire(1, null)
-    is ShapeFillKind.Buffer -> ShapeFillKindWire(2, tsgen.runtime.typedArray("Uint8Array", v.value))
-    ShapeFillKind.Auto -> ShapeFillKindWire(3, null)
-    is ShapeFillKind.Other -> ShapeFillKindWire(-1, v.value)
-}
-
-fun decodeShapeFillKind(arm: Int, s0: JsAny?): ShapeFillKind? = when (arm) {
-    0 -> null
-    1 -> ShapeFillKind.None
-    2 -> ShapeFillKind.Buffer(tsgen.runtime.byteArray(s0!!))
-    3 -> ShapeFillKind.Auto
-    -1 -> ShapeFillKind.Other(s0!!.unsafeCast<JsString>())
-    else -> throw IllegalStateException("ShapeFillKind: arm $arm")
-}
-
-sealed interface ToKind {
-    data class F64(val value: Double) : ToKind
-    data class Str(val value: String) : ToKind
-}
-
-class ToKindWire(val arm: Int, val s0: Double, val s1: JsAny?)
-
-fun encodeToKind(v: ToKind?): ToKindWire = when (v) {
-    null -> ToKindWire(0, 0.0, null)
-    is ToKind.F64 -> ToKindWire(1, v.value, null)
-    is ToKind.Str -> ToKindWire(2, 0.0, v.value.toJsString())
-}
-
-fun decodeToKind(arm: Int, s0: Double, s1: JsAny?): ToKind? = when (arm) {
-    0 -> null
-    1 -> ToKind.F64(s0)
-    2 -> ToKind.Str(s1!!.unsafeCast<JsString>().toString())
-    else -> throw IllegalStateException("ToKind: arm $arm")
-}
-
-sealed interface OfKind {
-    data class ReadableStream(val value: fixtures.enums.ReadableStream) : OfKind
-    data object All : OfKind
-}
-
-class OfKindWire(val arm: Int, val s0: JsAny?)
-
-fun encodeOfKind(v: OfKind?): OfKindWire = when (v) {
-    null -> OfKindWire(0, null)
-    is OfKind.ReadableStream -> OfKindWire(1, v.value)
-    OfKind.All -> OfKindWire(2, null)
-}
-
-fun decodeOfKind(arm: Int, s0: JsAny?): OfKind? = when (arm) {
-    0 -> null
-    1 -> OfKind.ReadableStream(s0!!.unsafeCast<ReadableStream>())
-    2 -> OfKind.All
-    else -> throw IllegalStateException("OfKind: arm $arm")
-}
-
-sealed interface OfKind2 {
-    data object All : OfKind2
-    data class ReadableStream(val value: fixtures.enums.ReadableStream) : OfKind2
-}
-
-class OfKind2Wire(val arm: Int, val s0: JsAny?)
-
-fun encodeOfKind2(v: OfKind2?): OfKind2Wire = when (v) {
-    null -> OfKind2Wire(0, null)
-    OfKind2.All -> OfKind2Wire(1, null)
-    is OfKind2.ReadableStream -> OfKind2Wire(2, v.value)
-}
-
-fun decodeOfKind2(arm: Int, s0: JsAny?): OfKind2? = when (arm) {
-    0 -> null
-    1 -> OfKind2.All
-    2 -> OfKind2.ReadableStream(s0!!.unsafeCast<ReadableStream>())
-    else -> throw IllegalStateException("OfKind2: arm $arm")
+    1 -> Tint.Warm
+    2 -> Tint.Cool
+    3 -> Tint.Bool((s0 != 0))
+    4 -> Tint.F64(s1)
+    -1 -> Tint.Other(s2!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("Tint: arm $arm")
 }
 
 sealed interface Err {
@@ -1666,6 +1340,458 @@ fun decodeErr(arm: Int, s0: JsAny?): Err? = when (arm) {
     1 -> Err.TypeError(s0!!.unsafeCast<JsString>())
     -1 -> Err.Error(s0!!.unsafeCast<JsString>())
     else -> throw IllegalStateException("Err: arm $arm")
+}
+
+enum class StartOrEnd(val index: Int) {
+    Start(1),
+    End(2);
+
+    companion object {
+        fun fromIndex(index: Int): StartOrEnd = entries.first { it.index == index }
+    }
+}
+
+value class V1OrV2OrV3(val value: Int) {
+    companion object {
+        val V1 = V1OrV2OrV3(1)
+        val V2 = V1OrV2OrV3(2)
+        val V3 = V1OrV2OrV3(3)
+    }
+}
+
+enum class AOrBOrZ(val index: Int) {
+    A(1),
+    B(2),
+    Z(3);
+
+    companion object {
+        fun fromIndex(index: Int): AOrBOrZ = entries.first { it.index == index }
+    }
+}
+
+enum class AOrBOrYOrZ(val index: Int) {
+    A(1),
+    B(2),
+    Y(3),
+    Z(4);
+
+    companion object {
+        fun fromIndex(index: Int): AOrBOrYOrZ = entries.first { it.index == index }
+    }
+}
+
+value class V0OrV1OrV2(val value: Int) {
+    companion object {
+        val V0 = V0OrV1OrV2(0)
+        val V1 = V0OrV1OrV2(1)
+        val V2 = V0OrV1OrV2(2)
+    }
+}
+
+sealed interface MinuteOrStr {
+    data object Minute : MinuteOrStr
+    data class Other(val value: JsString) : MinuteOrStr
+}
+
+class MinuteOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeMinuteOrStr(v: MinuteOrStr?): MinuteOrStrWire = when (v) {
+    null -> MinuteOrStrWire(0, null)
+    MinuteOrStr.Minute -> MinuteOrStrWire(1, null)
+    is MinuteOrStr.Other -> MinuteOrStrWire(-1, v.value)
+}
+
+fun decodeMinuteOrStr(arm: Int, s0: JsAny?): MinuteOrStr? = when (arm) {
+    0 -> null
+    1 -> MinuteOrStr.Minute
+    -1 -> MinuteOrStr.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("MinuteOrStr: arm $arm")
+}
+
+enum class SoftOrLoud(val index: Int) {
+    Soft(1),
+    Loud(2);
+
+    companion object {
+        fun fromIndex(index: Int): SoftOrLoud = entries.first { it.index == index }
+    }
+}
+
+sealed interface SoftOrLoudOrBool {
+    data object Soft : SoftOrLoudOrBool
+    data object Loud : SoftOrLoudOrBool
+    data class Bool(val value: Boolean) : SoftOrLoudOrBool
+}
+
+class SoftOrLoudOrBoolWire(val arm: Int, val s0: Int)
+
+fun encodeSoftOrLoudOrBool(v: SoftOrLoudOrBool?): SoftOrLoudOrBoolWire = when (v) {
+    null -> SoftOrLoudOrBoolWire(0, 0)
+    SoftOrLoudOrBool.Soft -> SoftOrLoudOrBoolWire(1, 0)
+    SoftOrLoudOrBool.Loud -> SoftOrLoudOrBoolWire(2, 0)
+    is SoftOrLoudOrBool.Bool -> SoftOrLoudOrBoolWire(3, (if (v.value) 1 else 0))
+}
+
+fun decodeSoftOrLoudOrBool(arm: Int, s0: Int): SoftOrLoudOrBool? = when (arm) {
+    0 -> null
+    1 -> SoftOrLoudOrBool.Soft
+    2 -> SoftOrLoudOrBool.Loud
+    3 -> SoftOrLoudOrBool.Bool((s0 != 0))
+    else -> throw IllegalStateException("SoftOrLoudOrBool: arm $arm")
+}
+
+value class V1OrV2(val value: Int) {
+    companion object {
+        val V1 = V1OrV2(1)
+        val V2 = V1OrV2(2)
+    }
+}
+
+sealed interface F64OrBool {
+    data class F64(val value: Double) : F64OrBool
+    data class Bool(val value: Boolean) : F64OrBool
+}
+
+class F64OrBoolWire(val arm: Int, val s0: Double, val s1: Int)
+
+fun encodeF64OrBool(v: F64OrBool?): F64OrBoolWire = when (v) {
+    null -> F64OrBoolWire(0, 0.0, 0)
+    is F64OrBool.F64 -> F64OrBoolWire(1, v.value, 0)
+    is F64OrBool.Bool -> F64OrBoolWire(2, 0.0, (if (v.value) 1 else 0))
+}
+
+fun decodeF64OrBool(arm: Int, s0: Double, s1: Int): F64OrBool? = when (arm) {
+    0 -> null
+    1 -> F64OrBool.F64(s0)
+    2 -> F64OrBool.Bool((s1 != 0))
+    else -> throw IllegalStateException("F64OrBool: arm $arm")
+}
+
+sealed interface WarmOrCool {
+    data object Warm : WarmOrCool
+    data object Cool : WarmOrCool
+    data class Other(val value: JsString) : WarmOrCool
+}
+
+class WarmOrCoolWire(val arm: Int, val s0: JsAny?)
+
+fun encodeWarmOrCool(v: WarmOrCool?): WarmOrCoolWire = when (v) {
+    null -> WarmOrCoolWire(0, null)
+    WarmOrCool.Warm -> WarmOrCoolWire(1, null)
+    WarmOrCool.Cool -> WarmOrCoolWire(2, null)
+    is WarmOrCool.Other -> WarmOrCoolWire(-1, v.value)
+}
+
+fun decodeWarmOrCool(arm: Int, s0: JsAny?): WarmOrCool? = when (arm) {
+    0 -> null
+    1 -> WarmOrCool.Warm
+    2 -> WarmOrCool.Cool
+    -1 -> WarmOrCool.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("WarmOrCool: arm $arm")
+}
+
+sealed interface WarmOrCoolOrBool {
+    data object Warm : WarmOrCoolOrBool
+    data object Cool : WarmOrCoolOrBool
+    data class Bool(val value: Boolean) : WarmOrCoolOrBool
+    data class Other(val value: JsString) : WarmOrCoolOrBool
+}
+
+class WarmOrCoolOrBoolWire(val arm: Int, val s0: Int, val s1: JsAny?)
+
+fun encodeWarmOrCoolOrBool(v: WarmOrCoolOrBool?): WarmOrCoolOrBoolWire = when (v) {
+    null -> WarmOrCoolOrBoolWire(0, 0, null)
+    WarmOrCoolOrBool.Warm -> WarmOrCoolOrBoolWire(1, 0, null)
+    WarmOrCoolOrBool.Cool -> WarmOrCoolOrBoolWire(2, 0, null)
+    is WarmOrCoolOrBool.Bool -> WarmOrCoolOrBoolWire(3, (if (v.value) 1 else 0), null)
+    is WarmOrCoolOrBool.Other -> WarmOrCoolOrBoolWire(-1, 0, v.value)
+}
+
+fun decodeWarmOrCoolOrBool(arm: Int, s0: Int, s1: JsAny?): WarmOrCoolOrBool? = when (arm) {
+    0 -> null
+    1 -> WarmOrCoolOrBool.Warm
+    2 -> WarmOrCoolOrBool.Cool
+    3 -> WarmOrCoolOrBool.Bool((s0 != 0))
+    -1 -> WarmOrCoolOrBool.Other(s1!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("WarmOrCoolOrBool: arm $arm")
+}
+
+value class V0OrV5OrV10(val value: Int) {
+    companion object {
+        val V0 = V0OrV5OrV10(0)
+        val V5 = V0OrV5OrV10(5)
+        val V10 = V0OrV5OrV10(10)
+    }
+}
+
+sealed interface WeekOrStr {
+    data object Week : WeekOrStr
+    data class Other(val value: JsString) : WeekOrStr
+}
+
+class WeekOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeWeekOrStr(v: WeekOrStr?): WeekOrStrWire = when (v) {
+    null -> WeekOrStrWire(0, null)
+    WeekOrStr.Week -> WeekOrStrWire(1, null)
+    is WeekOrStr.Other -> WeekOrStrWire(-1, v.value)
+}
+
+fun decodeWeekOrStr(arm: Int, s0: JsAny?): WeekOrStr? = when (arm) {
+    0 -> null
+    1 -> WeekOrStr.Week
+    -1 -> WeekOrStr.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("WeekOrStr: arm $arm")
+}
+
+sealed interface XOrStr {
+    data object X : XOrStr
+    data class Other(val value: JsString) : XOrStr
+}
+
+class XOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeXOrStr(v: XOrStr?): XOrStrWire = when (v) {
+    null -> XOrStrWire(0, null)
+    XOrStr.X -> XOrStrWire(1, null)
+    is XOrStr.Other -> XOrStrWire(-1, v.value)
+}
+
+fun decodeXOrStr(arm: Int, s0: JsAny?): XOrStr? = when (arm) {
+    0 -> null
+    1 -> XOrStr.X
+    -1 -> XOrStr.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("XOrStr: arm $arm")
+}
+
+sealed interface LoOrHiOrF64 {
+    data object Lo : LoOrHiOrF64
+    data object Hi : LoOrHiOrF64
+    data class F64(val value: Double) : LoOrHiOrF64
+    data class Other(val value: JsString) : LoOrHiOrF64
+}
+
+class LoOrHiOrF64Wire(val arm: Int, val s0: Double, val s1: JsAny?)
+
+fun encodeLoOrHiOrF64(v: LoOrHiOrF64?): LoOrHiOrF64Wire = when (v) {
+    null -> LoOrHiOrF64Wire(0, 0.0, null)
+    LoOrHiOrF64.Lo -> LoOrHiOrF64Wire(1, 0.0, null)
+    LoOrHiOrF64.Hi -> LoOrHiOrF64Wire(2, 0.0, null)
+    is LoOrHiOrF64.F64 -> LoOrHiOrF64Wire(3, v.value, null)
+    is LoOrHiOrF64.Other -> LoOrHiOrF64Wire(-1, 0.0, v.value)
+}
+
+fun decodeLoOrHiOrF64(arm: Int, s0: Double, s1: JsAny?): LoOrHiOrF64? = when (arm) {
+    0 -> null
+    1 -> LoOrHiOrF64.Lo
+    2 -> LoOrHiOrF64.Hi
+    3 -> LoOrHiOrF64.F64(s0)
+    -1 -> LoOrHiOrF64.Other(s1!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("LoOrHiOrF64: arm $arm")
+}
+
+enum class GzipOrDeflateOrDeflateRaw(val index: Int) {
+    Gzip(1),
+    Deflate(2),
+    DeflateRaw(3);
+
+    companion object {
+        fun fromIndex(index: Int): GzipOrDeflateOrDeflateRaw = entries.first { it.index == index }
+    }
+}
+
+enum class CoverOrContain(val index: Int) {
+    Cover(1),
+    Contain(2);
+
+    companion object {
+        fun fromIndex(index: Int): CoverOrContain = entries.first { it.index == index }
+    }
+}
+
+sealed interface AutoOrStr {
+    data object Auto : AutoOrStr
+    data class Other(val value: JsString) : AutoOrStr
+}
+
+class AutoOrStrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeAutoOrStr(v: AutoOrStr?): AutoOrStrWire = when (v) {
+    null -> AutoOrStrWire(0, null)
+    AutoOrStr.Auto -> AutoOrStrWire(1, null)
+    is AutoOrStr.Other -> AutoOrStrWire(-1, v.value)
+}
+
+fun decodeAutoOrStr(arm: Int, s0: JsAny?): AutoOrStr? = when (arm) {
+    0 -> null
+    1 -> AutoOrStr.Auto
+    -1 -> AutoOrStr.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("AutoOrStr: arm $arm")
+}
+
+enum class FillOrStroke(val index: Int) {
+    Fill(1),
+    Stroke(2);
+
+    companion object {
+        fun fromIndex(index: Int): FillOrStroke = entries.first { it.index == index }
+    }
+}
+
+enum class DoneOrQueued(val index: Int) {
+    Done(1),
+    Queued(2);
+
+    companion object {
+        fun fromIndex(index: Int): DoneOrQueued = entries.first { it.index == index }
+    }
+}
+
+enum class AllOrDirty(val index: Int) {
+    All(1),
+    Dirty(2);
+
+    companion object {
+        fun fromIndex(index: Int): AllOrDirty = entries.first { it.index == index }
+    }
+}
+
+enum class LightOrDark(val index: Int) {
+    Light(1),
+    Dark(2);
+
+    companion object {
+        fun fromIndex(index: Int): LightOrDark = entries.first { it.index == index }
+    }
+}
+
+sealed interface BoolOrUntilFound {
+    data class Bool(val value: Boolean) : BoolOrUntilFound
+    data object UntilFound : BoolOrUntilFound
+}
+
+class BoolOrUntilFoundWire(val arm: Int, val s0: Int)
+
+fun encodeBoolOrUntilFound(v: BoolOrUntilFound?): BoolOrUntilFoundWire = when (v) {
+    null -> BoolOrUntilFoundWire(0, 0)
+    is BoolOrUntilFound.Bool -> BoolOrUntilFoundWire(1, (if (v.value) 1 else 0))
+    BoolOrUntilFound.UntilFound -> BoolOrUntilFoundWire(2, 0)
+}
+
+fun decodeBoolOrUntilFound(arm: Int, s0: Int): BoolOrUntilFound? = when (arm) {
+    0 -> null
+    1 -> BoolOrUntilFound.Bool((s0 != 0))
+    2 -> BoolOrUntilFound.UntilFound
+    else -> throw IllegalStateException("BoolOrUntilFound: arm $arm")
+}
+
+sealed interface F64OrAutoOrReadableStream {
+    data class F64(val value: Double) : F64OrAutoOrReadableStream
+    data object Auto : F64OrAutoOrReadableStream
+    data class ReadableStream(val value: fixtures.enums.ReadableStream) : F64OrAutoOrReadableStream
+}
+
+class F64OrAutoOrReadableStreamWire(val arm: Int, val s0: Double, val s1: JsAny?)
+
+fun encodeF64OrAutoOrReadableStream(v: F64OrAutoOrReadableStream?): F64OrAutoOrReadableStreamWire = when (v) {
+    null -> F64OrAutoOrReadableStreamWire(0, 0.0, null)
+    is F64OrAutoOrReadableStream.F64 -> F64OrAutoOrReadableStreamWire(1, v.value, null)
+    F64OrAutoOrReadableStream.Auto -> F64OrAutoOrReadableStreamWire(2, 0.0, null)
+    is F64OrAutoOrReadableStream.ReadableStream -> F64OrAutoOrReadableStreamWire(3, 0.0, v.value)
+}
+
+fun decodeF64OrAutoOrReadableStream(arm: Int, s0: Double, s1: JsAny?): F64OrAutoOrReadableStream? = when (arm) {
+    0 -> null
+    1 -> F64OrAutoOrReadableStream.F64(s0)
+    2 -> F64OrAutoOrReadableStream.Auto
+    3 -> F64OrAutoOrReadableStream.ReadableStream(s1!!.unsafeCast<ReadableStream>())
+    else -> throw IllegalStateException("F64OrAutoOrReadableStream: arm $arm")
+}
+
+sealed interface NoneOrBufferOrAuto {
+    data object None : NoneOrBufferOrAuto
+    data class Buffer(val value: ByteArray) : NoneOrBufferOrAuto
+    data object Auto : NoneOrBufferOrAuto
+    data class Other(val value: JsString) : NoneOrBufferOrAuto
+}
+
+class NoneOrBufferOrAutoWire(val arm: Int, val s0: JsAny?)
+
+fun encodeNoneOrBufferOrAuto(v: NoneOrBufferOrAuto?): NoneOrBufferOrAutoWire = when (v) {
+    null -> NoneOrBufferOrAutoWire(0, null)
+    NoneOrBufferOrAuto.None -> NoneOrBufferOrAutoWire(1, null)
+    is NoneOrBufferOrAuto.Buffer -> NoneOrBufferOrAutoWire(2, tsgen.runtime.typedArray("Uint8Array", v.value))
+    NoneOrBufferOrAuto.Auto -> NoneOrBufferOrAutoWire(3, null)
+    is NoneOrBufferOrAuto.Other -> NoneOrBufferOrAutoWire(-1, v.value)
+}
+
+fun decodeNoneOrBufferOrAuto(arm: Int, s0: JsAny?): NoneOrBufferOrAuto? = when (arm) {
+    0 -> null
+    1 -> NoneOrBufferOrAuto.None
+    2 -> NoneOrBufferOrAuto.Buffer(tsgen.runtime.byteArray(s0!!))
+    3 -> NoneOrBufferOrAuto.Auto
+    -1 -> NoneOrBufferOrAuto.Other(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("NoneOrBufferOrAuto: arm $arm")
+}
+
+sealed interface F64OrStr {
+    data class F64(val value: Double) : F64OrStr
+    data class Str(val value: String) : F64OrStr
+}
+
+class F64OrStrWire(val arm: Int, val s0: Double, val s1: JsAny?)
+
+fun encodeF64OrStr(v: F64OrStr?): F64OrStrWire = when (v) {
+    null -> F64OrStrWire(0, 0.0, null)
+    is F64OrStr.F64 -> F64OrStrWire(1, v.value, null)
+    is F64OrStr.Str -> F64OrStrWire(2, 0.0, v.value.toJsString())
+}
+
+fun decodeF64OrStr(arm: Int, s0: Double, s1: JsAny?): F64OrStr? = when (arm) {
+    0 -> null
+    1 -> F64OrStr.F64(s0)
+    2 -> F64OrStr.Str(s1!!.unsafeCast<JsString>().toString())
+    else -> throw IllegalStateException("F64OrStr: arm $arm")
+}
+
+sealed interface ReadableStreamOrAll {
+    data class ReadableStream(val value: fixtures.enums.ReadableStream) : ReadableStreamOrAll
+    data object All : ReadableStreamOrAll
+}
+
+class ReadableStreamOrAllWire(val arm: Int, val s0: JsAny?)
+
+fun encodeReadableStreamOrAll(v: ReadableStreamOrAll?): ReadableStreamOrAllWire = when (v) {
+    null -> ReadableStreamOrAllWire(0, null)
+    is ReadableStreamOrAll.ReadableStream -> ReadableStreamOrAllWire(1, v.value)
+    ReadableStreamOrAll.All -> ReadableStreamOrAllWire(2, null)
+}
+
+fun decodeReadableStreamOrAll(arm: Int, s0: JsAny?): ReadableStreamOrAll? = when (arm) {
+    0 -> null
+    1 -> ReadableStreamOrAll.ReadableStream(s0!!.unsafeCast<ReadableStream>())
+    2 -> ReadableStreamOrAll.All
+    else -> throw IllegalStateException("ReadableStreamOrAll: arm $arm")
+}
+
+sealed interface AllOrReadableStream {
+    data object All : AllOrReadableStream
+    data class ReadableStream(val value: fixtures.enums.ReadableStream) : AllOrReadableStream
+}
+
+class AllOrReadableStreamWire(val arm: Int, val s0: JsAny?)
+
+fun encodeAllOrReadableStream(v: AllOrReadableStream?): AllOrReadableStreamWire = when (v) {
+    null -> AllOrReadableStreamWire(0, null)
+    AllOrReadableStream.All -> AllOrReadableStreamWire(1, null)
+    is AllOrReadableStream.ReadableStream -> AllOrReadableStreamWire(2, v.value)
+}
+
+fun decodeAllOrReadableStream(arm: Int, s0: JsAny?): AllOrReadableStream? = when (arm) {
+    0 -> null
+    1 -> AllOrReadableStream.All
+    2 -> AllOrReadableStream.ReadableStream(s0!!.unsafeCast<ReadableStream>())
+    else -> throw IllegalStateException("AllOrReadableStream: arm $arm")
 }
 
 /** `err`, thrown across the boundary. */

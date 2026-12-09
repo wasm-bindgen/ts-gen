@@ -10,7 +10,7 @@ pub mod inner {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Inner")]
-        pub fn grade(g: f64) -> Result<ExcludeGradeAuto, JsValue>;
+        pub fn grade(g: V0OrV1OrV2) -> Result<V0OrV1OrV2, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -18,13 +18,13 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Dial;
         #[wasm_bindgen(constructor, js_namespace = "Inner", catch)]
-        pub fn new(g: f64) -> Result<Dial, JsValue>;
+        pub fn new(g: V0OrV1OrV2) -> Result<Dial, JsValue>;
         #[wasm_bindgen(method, catch)]
-        pub fn turn(this: &Dial, g: f64) -> Result<(), JsValue>;
+        pub fn turn(this: &Dial, g: V0OrV1OrV2) -> Result<(), JsValue>;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , getter)]
-        pub fn start() -> ExcludeGradeAuto;
+        pub fn start() -> V0OrV1OrV2;
         # [wasm_bindgen (static_method_of = Dial , js_namespace = "Inner" , setter)]
-        pub fn set_start(val: ExcludeGradeAuto);
+        pub fn set_start(val: V0OrV1OrV2);
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -32,57 +32,15 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> ExcludeGradeAuto;
+        pub fn grade(this: &Graded) -> V0OrV1OrV2;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: ExcludeGradeAuto);
+        pub fn set_grade(this: &Graded, val: V0OrV1OrV2);
     }
     impl Graded {
-        #[doc = " Construct with `grade: 0`."]
-        pub fn new_0() -> Graded {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `grade: 1`."]
-        pub fn new_1() -> Graded {
-            Self::builder_1().build()
-        }
-        #[doc = " Construct with `grade: 2`."]
-        pub fn new_2() -> Graded {
-            Self::builder_2().build()
-        }
-        #[doc = " Start a builder with `grade: 0`."]
-        pub fn builder_0() -> GradedBuilder {
+        pub fn new(grade: V0OrV1OrV2) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(ExcludeGradeAuto::N0);
-            GradedBuilder { inner }
-        }
-        #[doc = " Start a builder with `grade: 1`."]
-        pub fn builder_1() -> GradedBuilder {
-            let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(ExcludeGradeAuto::N1);
-            GradedBuilder { inner }
-        }
-        #[doc = " Start a builder with `grade: 2`."]
-        pub fn builder_2() -> GradedBuilder {
-            let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(ExcludeGradeAuto::N2);
-            GradedBuilder { inner }
-        }
-    }
-    pub struct GradedBuilder {
-        inner: Graded,
-    }
-    impl GradedBuilder {
-        pub fn grade(self, val: ExcludeGradeAuto) -> Self {
-            self.inner.set_grade(val);
-            self
-        }
-        pub fn build(self) -> Graded {
-            self.inner
-        }
-    }
-    impl From<Graded> for GradedBuilder {
-        fn from(inner: Graded) -> Self {
-            Self { inner }
+            inner.set_grade(grade);
+            inner
         }
     }
     #[wasm_bindgen(experimental_generic_mono)]
@@ -101,7 +59,7 @@ pub mod inner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Valued;
         #[wasm_bindgen(method, getter)]
-        pub fn value(this: &Valued) -> ExcludeValueStringArray;
+        pub fn value(this: &Valued) -> StrOrF64;
         #[wasm_bindgen(method, setter)]
         pub fn set_value(this: &Valued, val: impl ::wasm_bindgen::JsStringLike);
         #[wasm_bindgen(method, setter, js_name = "value")]
@@ -123,7 +81,7 @@ pub mod inner {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn grade(g: f64) -> Result<ExcludeGradeAuto, JsValue>;
+    pub fn grade(g: V0OrV1OrV2) -> Result<V0OrV1OrV2, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -131,57 +89,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Graded;
     #[wasm_bindgen(method, getter)]
-    pub fn grade(this: &Graded) -> ExcludeGradeAuto;
+    pub fn grade(this: &Graded) -> V0OrV1OrV2;
     #[wasm_bindgen(method, setter)]
-    pub fn set_grade(this: &Graded, val: ExcludeGradeAuto);
+    pub fn set_grade(this: &Graded, val: V0OrV1OrV2);
 }
 impl Graded {
-    #[doc = " Construct with `grade: 0`."]
-    pub fn new_0() -> Graded {
-        Self::builder_0().build()
-    }
-    #[doc = " Construct with `grade: 1`."]
-    pub fn new_1() -> Graded {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `grade: 2`."]
-    pub fn new_2() -> Graded {
-        Self::builder_2().build()
-    }
-    #[doc = " Start a builder with `grade: 0`."]
-    pub fn builder_0() -> GradedBuilder {
+    pub fn new(grade: V0OrV1OrV2) -> Graded {
         let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto::N0);
-        GradedBuilder { inner }
-    }
-    #[doc = " Start a builder with `grade: 1`."]
-    pub fn builder_1() -> GradedBuilder {
-        let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto::N1);
-        GradedBuilder { inner }
-    }
-    #[doc = " Start a builder with `grade: 2`."]
-    pub fn builder_2() -> GradedBuilder {
-        let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_grade(ExcludeGradeAuto::N2);
-        GradedBuilder { inner }
-    }
-}
-pub struct GradedBuilder {
-    inner: Graded,
-}
-impl GradedBuilder {
-    pub fn grade(self, val: ExcludeGradeAuto) -> Self {
-        self.inner.set_grade(val);
-        self
-    }
-    pub fn build(self) -> Graded {
-        self.inner
-    }
-}
-impl From<Graded> for GradedBuilder {
-    fn from(inner: Graded) -> Self {
-        Self { inner }
+        inner.set_grade(grade);
+        inner
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -197,14 +113,10 @@ extern "C" {
 pub mod fine {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Fine")]
-        pub fn grade(g: f64) -> Result<FineExcludeGradeAuto, JsValue>;
+        pub fn grade(g: V0OrV5OrV10) -> Result<V0OrV5OrV10, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -212,64 +124,22 @@ pub mod fine {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> FineExcludeGradeAuto;
+        pub fn grade(this: &Graded) -> V0OrV5OrV10;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: FineExcludeGradeAuto);
+        pub fn set_grade(this: &Graded, val: V0OrV5OrV10);
     }
     impl Graded {
-        #[doc = " Construct with `grade: 0`."]
-        pub fn new_0() -> Graded {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `grade: 5`."]
-        pub fn new_5() -> Graded {
-            Self::builder_5().build()
-        }
-        #[doc = " Construct with `grade: 10`."]
-        pub fn new_10() -> Graded {
-            Self::builder_10().build()
-        }
-        #[doc = " Start a builder with `grade: 0`."]
-        pub fn builder_0() -> GradedBuilder {
+        pub fn new(grade: V0OrV5OrV10) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(FineExcludeGradeAuto::N0);
-            GradedBuilder { inner }
-        }
-        #[doc = " Start a builder with `grade: 5`."]
-        pub fn builder_5() -> GradedBuilder {
-            let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(FineExcludeGradeAuto::N5);
-            GradedBuilder { inner }
-        }
-        #[doc = " Start a builder with `grade: 10`."]
-        pub fn builder_10() -> GradedBuilder {
-            let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(FineExcludeGradeAuto::N10);
-            GradedBuilder { inner }
-        }
-    }
-    pub struct GradedBuilder {
-        inner: Graded,
-    }
-    impl GradedBuilder {
-        pub fn grade(self, val: FineExcludeGradeAuto) -> Self {
-            self.inner.set_grade(val);
-            self
-        }
-        pub fn build(self) -> Graded {
-            self.inner
-        }
-    }
-    impl From<Graded> for GradedBuilder {
-        fn from(inner: Graded) -> Self {
-            Self { inner }
+            inner.set_grade(grade);
+            inner
         }
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn level(l: f64) -> Result<ExcludeLevelTop, JsValue>;
+    pub fn level(l: V0OrV1) -> Result<V0OrV1, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -277,47 +147,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Levelled;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Levelled) -> ExcludeLevelTop;
+    pub fn level(this: &Levelled) -> V0OrV1;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Levelled, val: ExcludeLevelTop);
+    pub fn set_level(this: &Levelled, val: V0OrV1);
 }
 impl Levelled {
-    #[doc = " Construct with `level: 0`."]
-    pub fn new_0() -> Levelled {
-        Self::builder_0().build()
-    }
-    #[doc = " Construct with `level: 1`."]
-    pub fn new_1() -> Levelled {
-        Self::builder_1().build()
-    }
-    #[doc = " Start a builder with `level: 0`."]
-    pub fn builder_0() -> LevelledBuilder {
+    pub fn new(level: V0OrV1) -> Levelled {
         let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(ExcludeLevelTop::N0);
-        LevelledBuilder { inner }
-    }
-    #[doc = " Start a builder with `level: 1`."]
-    pub fn builder_1() -> LevelledBuilder {
-        let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(ExcludeLevelTop::N1);
-        LevelledBuilder { inner }
-    }
-}
-pub struct LevelledBuilder {
-    inner: Levelled,
-}
-impl LevelledBuilder {
-    pub fn level(self, val: ExcludeLevelTop) -> Self {
-        self.inner.set_level(val);
-        self
-    }
-    pub fn build(self) -> Levelled {
-        self.inner
-    }
-}
-impl From<Levelled> for LevelledBuilder {
-    fn from(inner: Levelled) -> Self {
-        Self { inner }
+        inner.set_level(level);
+        inner
     }
 }
 pub mod steep {
@@ -326,7 +164,7 @@ pub mod steep {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Steep")]
-        pub fn level(l: f64) -> Result<SteepExcludeLevelTop, JsValue>;
+        pub fn level(l: V0OrV7) -> Result<V0OrV7, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -334,88 +172,44 @@ pub mod steep {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Levelled;
         #[wasm_bindgen(method, getter)]
-        pub fn level(this: &Levelled) -> SteepExcludeLevelTop;
+        pub fn level(this: &Levelled) -> V0OrV7;
         #[wasm_bindgen(method, setter)]
-        pub fn set_level(this: &Levelled, val: SteepExcludeLevelTop);
+        pub fn set_level(this: &Levelled, val: V0OrV7);
     }
     impl Levelled {
-        #[doc = " Construct with `level: 0`."]
-        pub fn new_0() -> Levelled {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `level: 7`."]
-        pub fn new_7() -> Levelled {
-            Self::builder_7().build()
-        }
-        #[doc = " Start a builder with `level: 0`."]
-        pub fn builder_0() -> LevelledBuilder {
+        pub fn new(level: V0OrV7) -> Levelled {
             let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_level(SteepExcludeLevelTop::N0);
-            LevelledBuilder { inner }
-        }
-        #[doc = " Start a builder with `level: 7`."]
-        pub fn builder_7() -> LevelledBuilder {
-            let inner: Levelled = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_level(SteepExcludeLevelTop::N7);
-            LevelledBuilder { inner }
-        }
-    }
-    pub struct LevelledBuilder {
-        inner: Levelled,
-    }
-    impl LevelledBuilder {
-        pub fn level(self, val: SteepExcludeLevelTop) -> Self {
-            self.inner.set_level(val);
-            self
-        }
-        pub fn build(self) -> Levelled {
-            self.inner
-        }
-    }
-    impl From<Levelled> for LevelledBuilder {
-        fn from(inner: Levelled) -> Self {
-            Self { inner }
+            inner.set_level(level);
+            inner
         }
     }
 }
 pub mod coarse {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
-    pub mod wide {
-        #[allow(unused_imports)]
-        use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Coarse")]
+        pub fn grade() -> Result<V0OrV50, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Coarse")]
-        pub fn grade() -> Result<CoarseExcludeGradeAuto, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Coarse")]
-        pub fn wide() -> Result<ExcludeGradeAuto2, JsValue>;
+        pub fn wide() -> Result<V0OrV100, JsValue>;
     }
 }
 pub mod mixed {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
+    #[wasm_bindgen(experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_namespace = "Mixed")]
+        pub fn grade() -> Result<V0OrV9, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Mixed")]
-        pub fn grade() -> Result<MixedExcludeGradeAuto, JsValue>;
-    }
-    #[wasm_bindgen(experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_namespace = "Mixed")]
-        pub fn root() -> Result<MixedExcludeGradeAuto2, JsValue>;
+        pub fn root() -> Result<V0OrV1OrV2, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -423,57 +217,15 @@ pub mod mixed {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Graded;
         #[wasm_bindgen(method, getter)]
-        pub fn grade(this: &Graded) -> MixedExcludeGradeAuto2;
+        pub fn grade(this: &Graded) -> V0OrV1OrV2;
         #[wasm_bindgen(method, setter)]
-        pub fn set_grade(this: &Graded, val: MixedExcludeGradeAuto2);
+        pub fn set_grade(this: &Graded, val: V0OrV1OrV2);
     }
     impl Graded {
-        #[doc = " Construct with `grade: 0`."]
-        pub fn new_0() -> Graded {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `grade: 1`."]
-        pub fn new_1() -> Graded {
-            Self::builder_1().build()
-        }
-        #[doc = " Construct with `grade: 2`."]
-        pub fn new_2() -> Graded {
-            Self::builder_2().build()
-        }
-        #[doc = " Start a builder with `grade: 0`."]
-        pub fn builder_0() -> GradedBuilder {
+        pub fn new(grade: V0OrV1OrV2) -> Graded {
             let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(MixedExcludeGradeAuto2::N0);
-            GradedBuilder { inner }
-        }
-        #[doc = " Start a builder with `grade: 1`."]
-        pub fn builder_1() -> GradedBuilder {
-            let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(MixedExcludeGradeAuto2::N1);
-            GradedBuilder { inner }
-        }
-        #[doc = " Start a builder with `grade: 2`."]
-        pub fn builder_2() -> GradedBuilder {
-            let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_grade(MixedExcludeGradeAuto2::N2);
-            GradedBuilder { inner }
-        }
-    }
-    pub struct GradedBuilder {
-        inner: Graded,
-    }
-    impl GradedBuilder {
-        pub fn grade(self, val: MixedExcludeGradeAuto2) -> Self {
-            self.inner.set_grade(val);
-            self
-        }
-        pub fn build(self) -> Graded {
-            self.inner
-        }
-    }
-    impl From<Graded> for GradedBuilder {
-        fn from(inner: Graded) -> Self {
-            Self { inner }
+            inner.set_grade(grade);
+            inner
         }
     }
 }
@@ -483,7 +235,7 @@ pub mod near {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Near")]
-        pub fn range(r: f64) -> Result<ExcludeRangeAny, JsValue>;
+        pub fn range(r: V0OrV1) -> Result<V0OrV1, JsValue>;
     }
 }
 pub mod far {
@@ -492,7 +244,7 @@ pub mod far {
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Far")]
-        pub fn range(r: f64) -> Result<FarExcludeRangeAny, JsValue>;
+        pub fn range(r: V0OrV9) -> Result<V0OrV9, JsValue>;
     }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
@@ -500,47 +252,15 @@ pub mod far {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Ranged;
         #[wasm_bindgen(method, getter)]
-        pub fn range(this: &Ranged) -> FarExcludeRangeAny;
+        pub fn range(this: &Ranged) -> V0OrV9;
         #[wasm_bindgen(method, setter)]
-        pub fn set_range(this: &Ranged, val: FarExcludeRangeAny);
+        pub fn set_range(this: &Ranged, val: V0OrV9);
     }
     impl Ranged {
-        #[doc = " Construct with `range: 0`."]
-        pub fn new_0() -> Ranged {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `range: 9`."]
-        pub fn new_9() -> Ranged {
-            Self::builder_9().build()
-        }
-        #[doc = " Start a builder with `range: 0`."]
-        pub fn builder_0() -> RangedBuilder {
+        pub fn new(range: V0OrV9) -> Ranged {
             let inner: Ranged = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_range(FarExcludeRangeAny::N0);
-            RangedBuilder { inner }
-        }
-        #[doc = " Start a builder with `range: 9`."]
-        pub fn builder_9() -> RangedBuilder {
-            let inner: Ranged = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_range(FarExcludeRangeAny::N9);
-            RangedBuilder { inner }
-        }
-    }
-    pub struct RangedBuilder {
-        inner: Ranged,
-    }
-    impl RangedBuilder {
-        pub fn range(self, val: FarExcludeRangeAny) -> Self {
-            self.inner.set_range(val);
-            self
-        }
-        pub fn build(self) -> Ranged {
-            self.inner
-        }
-    }
-    impl From<Ranged> for RangedBuilder {
-        fn from(inner: Ranged) -> Self {
-            Self { inner }
+            inner.set_range(range);
+            inner
         }
     }
 }
@@ -550,14 +270,10 @@ pub mod fi {
     pub mod ne {
         #[allow(unused_imports)]
         use super::*;
-        pub mod scale {
-            #[allow(unused_imports)]
-            use super::*;
-        }
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
             # [wasm_bindgen (catch , js_namespace = ["Fi" , "ne"])]
-            pub fn grade() -> Result<FineExcludeGradeAuto2, JsValue>;
+            pub fn grade() -> Result<V0OrV3, JsValue>;
         }
         #[wasm_bindgen(experimental_generic_mono)]
         extern "C" {
@@ -565,47 +281,15 @@ pub mod fi {
             #[derive(Debug, Clone, PartialEq, Eq)]
             pub type Graded;
             #[wasm_bindgen(method, getter)]
-            pub fn grade(this: &Graded) -> FineExcludeGradeAuto2;
+            pub fn grade(this: &Graded) -> V0OrV3;
             #[wasm_bindgen(method, setter)]
-            pub fn set_grade(this: &Graded, val: FineExcludeGradeAuto2);
+            pub fn set_grade(this: &Graded, val: V0OrV3);
         }
         impl Graded {
-            #[doc = " Construct with `grade: 0`."]
-            pub fn new_0() -> Graded {
-                Self::builder_0().build()
-            }
-            #[doc = " Construct with `grade: 3`."]
-            pub fn new_3() -> Graded {
-                Self::builder_3().build()
-            }
-            #[doc = " Start a builder with `grade: 0`."]
-            pub fn builder_0() -> GradedBuilder {
+            pub fn new(grade: V0OrV3) -> Graded {
                 let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-                inner.set_grade(FineExcludeGradeAuto2::N0);
-                GradedBuilder { inner }
-            }
-            #[doc = " Start a builder with `grade: 3`."]
-            pub fn builder_3() -> GradedBuilder {
-                let inner: Graded = JsCast::unchecked_into(js_sys::Object::new());
-                inner.set_grade(FineExcludeGradeAuto2::N3);
-                GradedBuilder { inner }
-            }
-        }
-        pub struct GradedBuilder {
-            inner: Graded,
-        }
-        impl GradedBuilder {
-            pub fn grade(self, val: FineExcludeGradeAuto2) -> Self {
-                self.inner.set_grade(val);
-                self
-            }
-            pub fn build(self) -> Graded {
-                self.inner
-            }
-        }
-        impl From<Graded> for GradedBuilder {
-            fn from(inner: Graded) -> Self {
-                Self { inner }
+                inner.set_grade(grade);
+                inner
             }
         }
     }
@@ -630,14 +314,10 @@ impl DeepExcludeGradeAuto {
 pub mod deep {
     #[allow(unused_imports)]
     use super::*;
-    pub mod scale {
-        #[allow(unused_imports)]
-        use super::*;
-    }
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         #[wasm_bindgen(catch, js_namespace = "Deep")]
-        pub fn grade() -> Result<DeepExcludeGradeAuto2, JsValue>;
+        pub fn grade() -> Result<V0OrV4, JsValue>;
     }
 }
 #[wasm_bindgen(experimental_generic_mono)]
@@ -666,47 +346,15 @@ pub mod engine {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Geared;
         #[wasm_bindgen(method, getter)]
-        pub fn gear(this: &Geared) -> EngineExcludeSpeedMax;
+        pub fn gear(this: &Geared) -> V0OrV1;
         #[wasm_bindgen(method, setter)]
-        pub fn set_gear(this: &Geared, val: EngineExcludeSpeedMax);
+        pub fn set_gear(this: &Geared, val: V0OrV1);
     }
     impl Geared {
-        #[doc = " Construct with `gear: 0`."]
-        pub fn new_0() -> Geared {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `gear: 1`."]
-        pub fn new_1() -> Geared {
-            Self::builder_1().build()
-        }
-        #[doc = " Start a builder with `gear: 0`."]
-        pub fn builder_0() -> GearedBuilder {
+        pub fn new(gear: V0OrV1) -> Geared {
             let inner: Geared = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_gear(EngineExcludeSpeedMax::N0);
-            GearedBuilder { inner }
-        }
-        #[doc = " Start a builder with `gear: 1`."]
-        pub fn builder_1() -> GearedBuilder {
-            let inner: Geared = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_gear(EngineExcludeSpeedMax::N1);
-            GearedBuilder { inner }
-        }
-    }
-    pub struct GearedBuilder {
-        inner: Geared,
-    }
-    impl GearedBuilder {
-        pub fn gear(self, val: EngineExcludeSpeedMax) -> Self {
-            self.inner.set_gear(val);
-            self
-        }
-        pub fn build(self) -> Geared {
-            self.inner
-        }
-    }
-    impl From<Geared> for GearedBuilder {
-        fn from(inner: Geared) -> Self {
-            Self { inner }
+            inner.set_gear(gear);
+            inner
         }
     }
 }
@@ -730,53 +378,17 @@ pub mod runner {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Paced;
         #[wasm_bindgen(method, getter)]
-        pub fn pace(this: &Paced) -> RunnerExcludePaceMax;
+        pub fn pace(this: &Paced) -> V0OrV2;
         #[wasm_bindgen(method, setter)]
-        pub fn set_pace(this: &Paced, val: RunnerExcludePaceMax);
+        pub fn set_pace(this: &Paced, val: V0OrV2);
     }
     impl Paced {
-        #[doc = " Construct with `pace: 0`."]
-        pub fn new_0() -> Paced {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `pace: 2`."]
-        pub fn new_2() -> Paced {
-            Self::builder_2().build()
-        }
-        #[doc = " Start a builder with `pace: 0`."]
-        pub fn builder_0() -> PacedBuilder {
+        pub fn new(pace: V0OrV2) -> Paced {
             let inner: Paced = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_pace(RunnerExcludePaceMax::N0);
-            PacedBuilder { inner }
-        }
-        #[doc = " Start a builder with `pace: 2`."]
-        pub fn builder_2() -> PacedBuilder {
-            let inner: Paced = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_pace(RunnerExcludePaceMax::N2);
-            PacedBuilder { inner }
+            inner.set_pace(pace);
+            inner
         }
     }
-    pub struct PacedBuilder {
-        inner: Paced,
-    }
-    impl PacedBuilder {
-        pub fn pace(self, val: RunnerExcludePaceMax) -> Self {
-            self.inner.set_pace(val);
-            self
-        }
-        pub fn build(self) -> Paced {
-            self.inner
-        }
-    }
-    impl From<Paced> for PacedBuilder {
-        fn from(inner: Paced) -> Self {
-            Self { inner }
-        }
-    }
-}
-pub mod other {
-    #[allow(unused_imports)]
-    use super::*;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -791,104 +403,126 @@ extern "C" {
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch)]
-    pub fn toned() -> Result<ExcludeToneOff, JsValue>;
+    pub fn tone(t: SoftOrLoud) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "tone")]
+    fn __tone_true(arg0: bool) -> Result<(), JsValue>;
+}
+pub fn tone_true() -> Result<(), JsValue> {
+    __tone_true(true)
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn toned() -> Result<SoftOrLoudOrBool, JsValue>;
+}
+#[allow(dead_code)]
+pub type Pace = Speed;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Grade {
+    F64(f64),
+    Auto = "auto",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Level {
+    F64(f64),
+    Top = "top",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Speed {
+    F64(f64),
+    Max = "max",
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Tone {
+    Soft = "soft",
+    Loud = "loud",
+    Bool(bool),
+    Off = "off",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGradeAuto {
+pub enum V0OrV1OrV2 {
     N0 = 0,
     N1 = 1,
     N2 = 2,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ExcludeValueStringArray {
+pub enum StrOrF64 {
     String(String),
     F64(f64),
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FineExcludeGradeAuto {
+pub enum V0OrV5OrV10 {
     N0 = 0,
     N5 = 5,
     N10 = 10,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeLevelTop {
+pub enum V0OrV1 {
     N0 = 0,
     N1 = 1,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SteepExcludeLevelTop {
+pub enum V0OrV7 {
     N0 = 0,
     N7 = 7,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CoarseExcludeGradeAuto {
+pub enum V0OrV50 {
     N0 = 0,
     N50 = 50,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGradeAuto2 {
+pub enum V0OrV100 {
     N0 = 0,
     N100 = 100,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MixedExcludeGradeAuto {
+pub enum V0OrV9 {
     N0 = 0,
     N9 = 9,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MixedExcludeGradeAuto2 {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeRangeAny {
-    N0 = 0,
-    N1 = 1,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FarExcludeRangeAny {
-    N0 = 0,
-    N9 = 9,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FineExcludeGradeAuto2 {
+pub enum V0OrV3 {
     N0 = 0,
     N3 = 3,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DeepExcludeGradeAuto2 {
+pub enum V0OrV4 {
     N0 = 0,
     N4 = 4,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EngineExcludeSpeedMax {
-    N0 = 0,
-    N1 = 1,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RunnerExcludePaceMax {
+pub enum V0OrV2 {
     N0 = 0,
     N2 = 2,
 }
 #[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SoftOrLoud {
+    Soft = "soft",
+    Loud = "loud",
+}
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ExcludeToneOff {
+pub enum SoftOrLoudOrBool {
     Soft = "soft",
     Loud = "loud",
     Bool(bool),

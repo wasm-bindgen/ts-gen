@@ -1,8 +1,7 @@
 // A parent beyond the first has its members declared on the child, read
-// at the arguments the child passes it. One passed an argument over the
-// child's own parameter (`Boxed<T[]>`) reads at no type the IR states, so
-// its members are skipped on the child with a warning. The lowering left
-// none of them out, so the warning is the generator's own.
+// at the arguments the child passes it: the IR states them on the parent
+// alone, so one passed an argument over the child's own parameter
+// (`Boxed<T[]>`) is read by substituting it.
 
 interface Named {
   name: string;

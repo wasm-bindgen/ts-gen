@@ -1,0 +1,38 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class NeverThrows {
+  /// Always succeeds — no `try_safe_op` companion.
+  safeOp(x: f64): str;
+  /// Promise, declared infallible — a plain `Promise<Loaded>`.
+  loaded(): future<Loaded, never>;
+  /// Sync method without `@throws {never}` — keeps the `try_normal_op`
+  /// companion as usual.
+  normalOp(x: f64): str throws;
+  /// Sync with a typed throws — keeps `try_typed_op` returning the
+  /// typed error. `Throws::Type` is the existing behavior.
+  ///
+  /// ## Errors
+  ///
+  /// * `RangeError`
+  typedOp(x: f64): str throws RangeErr;
+  /// Constructor declared infallible — `new(name) -> NeverThrows`, no
+  /// `catch`.
+  new(name: str);
+}
+
+interface Loaded {
+  @js(object = { ready = ready })
+  new(ready: bool);
+  get ready(): bool;
+}
+
+/// Free function with `@throws {never}` — no `try_pure_compute`.
+pureCompute(x: f64): f64;
+/// Promise-returning free function with `@throws {never}` — no `catch`.
+infallibleFetch(url: str): future<str, never>;
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}

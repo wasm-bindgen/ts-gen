@@ -1,0 +1,678 @@
+//! The IR's declarations as Rust items, in the IR's order: a namespace
+//! and a `module` block as a Rust module, a class or interface as an
+//! `extern "C"` block of its type and members.
+
+use proc_macro2::TokenStream;
+use quote::quote;
+use ts_gen_abi::ir::{Class, ClassKind, Decl, JsEntry, Member, MemberKind};
+use ts_gen_abi::surface::Held;
+
+use crate::callables::Owner;
+use crate::dictionaries::{is_object_new, redeclared, Setter};
+use crate::families::Family;
+use crate::generics::Reading;
+use crate::names::{ident, js_namespace_attr, needs_js_name, At};
+use crate::naming;
+use crate::overloads::{js_name, Variant};
+use crate::scopes::{Key, Naming, Scope};
+use crate::types::Pos;
+use crate::wrappers::Binding;
+use crate::Gen;
+
+/// A Rust module's items, with the modules inside it where each is first
+/// declared.
+#[derive(Default)]
+pub(crate) struct Mod {
+    entries: Vec<Entry>,
+}
+
+enum Entry {
+    Item(TokenStream),
+    Mod(String, Mod),
+    /// Another name of a module beside it. A module rather than a
+    /// `pub use`, which would import a function of the name too.
+    Alias(String, String),
+}
+
+impl Mod {
+    fn child(&mut self, name: &str) -> &mut Mod {
+        let found = self
+            .entries
+            .iter()
+            .position(|e| matches!(e, Entry::Mod(n, _) if n == name));
+        let i = found.unwrap_or_else(|| {
+            self.entries
+                .push(Entry::Mod(name.to_string(), Mod::default()));
+            self.entries.len() - 1
+        });
+        match &mut self.entries[i] {
+            Entry::Mod(_, m) => m,
+            Entry::Item(_) | Entry::Alias(..) => unreachable!(),
+        }
+    }
+
+    fn at(&mut self, path: &[String]) -> &mut Mod {
+        path.iter().fold(self, |m, name| m.child(name))
+    }
+
+    fn is_empty(&self) -> bool {
+        self.entries.iter().all(|e| match e {
+            Entry::Item(item) => item.is_empty(),
+            Entry::Mod(_, m) => m.is_empty(),
+            Entry::Alias(..) => true,
+        })
+    }
+
+    pub(crate) fn tokens(&self) -> TokenStream {
+        let entries = self.entries.iter().map(|e| match e {
+            Entry::Item(t) => t.clone(),
+            Entry::Mod(_, m) if m.is_empty() => quote! {},
+            Entry::Alias(alias, of) => {
+                let (alias, of) = (ident(alias), ident(of));
+                quote! {
+                    pub mod #alias {
+                        pub use super::#of::*;
+                    }
+                }
+            }
+            Entry::Mod(name, m) => {
+                let id = ident(name);
+                let inner = m.tokens();
+                quote! {
+                    pub mod #id {
+                        #[allow(unused_imports)]
+                        use super::*;
+                        #inner
+                    }
+                }
+            }
+        });
+        quote! { #(#entries)* }
+    }
+}
+
+/// Whether `a` and `b` are overloads of one callable: one kind and JS
+/// name.
+fn same_callable(a: &Member, b: &Member) -> bool {
+    // A constructor named for the constant it passes makes the call of
+    // the unnamed one: one that builds an object, or that a variable
+    // runs, is its own.
+    let own = |m: &Member| {
+        let mut js = m.meta.attrs.js.iter();
+        js.any(|e| matches!(e, JsEntry::Object(_) | JsEntry::New(_)))
+    };
+    let same = std::mem::discriminant(&a.kind) == std::mem::discriminant(&b.kind);
+    let constructs = matches!(a.kind, MemberKind::New(_)) && !own(a) && !own(b);
+    same && (constructs || js_name(a) == js_name(b)) && a.is_static == b.is_static
+}
+
+/// The name the bindings of the overload set of `primary` are named
+/// from: the one `scope` holds for `key`, else its JS name's.
+pub(crate) fn member_base(primary: &Member, scope: &Scope, key: Option<&Key>) -> String {
+    let js = naming::to_snake_case(js_name(primary));
+    match &primary.kind {
+        MemberKind::New(_) => "new".to_string(),
+        MemberKind::Set(_) => key
+            .and_then(|k| scope.setter(k))
+            .unwrap_or(format!("set_{js}")),
+        _ => key.and_then(|k| scope.base(k)).unwrap_or(js),
+    }
+}
+
+/// The members of one JS name and kind: an overload set.
+pub(crate) fn overloads<'m>(members: impl Iterator<Item = &'m Member>) -> Vec<Vec<&'m Member>> {
+    let mut sets: Vec<Vec<&Member>> = Vec::new();
+    for m in members {
+        match sets.iter_mut().find(|s| same_callable(s[0], m)) {
+            Some(set) => set.push(m),
+            None => sets.push(vec![m]),
+        }
+    }
+    sets
+}
+
+/// The member `m` of `class`, or of the container at `at`, as a warning
+/// names it: by its module, its path and its JS name, and an accessor's
+/// form.
+fn site(m: &Member, class: Option<&Class>, at: &At<'_>) -> (String, &'static str) {
+    let module = at.module.map(|m| format!("{m}:")).unwrap_or_default();
+    // A symbol-keyed member by its key, `[Symbol.iterator]`.
+    let js = crate::calls::js_name(m);
+    let name = match (&m.kind, class) {
+        (MemberKind::New(_), Some(c)) => c.name.as_str(),
+        _ => js.as_str(),
+    };
+    let path = at.ns.iter().copied().chain(class.map(|c| c.name.as_str()));
+    let path: Vec<&str> = path.chain([name]).collect();
+    let form = match (&m.kind, class, m.is_static) {
+        (MemberKind::Get(_) | MemberKind::Set(_), None, _) => " (Variable)",
+        (MemberKind::Get(_), _, false) => " (Get)",
+        (MemberKind::Get(_), _, true) => " (StaticGet)",
+        (MemberKind::Set(_), _, false) => " (Set)",
+        (MemberKind::Set(_), _, true) => " (StaticSet)",
+        _ => "",
+    };
+    (format!("{module}{}", path.join(".")), form)
+}
+
+impl<'a> Gen<'a> {
+    /// The declarations `items` of `at`, into `root`.
+    pub(crate) fn declare(&self, items: &'a [Decl], at: &At<'a>, root: &mut Mod) {
+        let path = self.rust_mod_at(at);
+        let mut functions: Vec<&Member> = Vec::new();
+        for d in items {
+            match d {
+                Decl::Namespace(n) => {
+                    let inner = at.inside(&n.name);
+                    self.declare(&n.items, &inner, root);
+                    if let Some(e) = Self::merged(items, &n.name) {
+                        self.statics(e, at, root);
+                    }
+                    let inner = self.rust_mod_at(&inner);
+                    let Some((of, outer)) = inner.split_last() else {
+                        continue;
+                    };
+                    if root.at(&inner).is_empty() {
+                        continue;
+                    }
+                    let outer = root.at(outer);
+                    for alias in self.names.mod_aliases(&at.loc(&n.name)) {
+                        let named = |e: &Entry| match e {
+                            Entry::Mod(name, _) | Entry::Alias(name, _) => name == alias,
+                            Entry::Item(_) => false,
+                        };
+                        if !outer.entries.iter().any(named) {
+                            outer.entries.push(Entry::Alias(alias.clone(), of.clone()));
+                        }
+                    }
+                }
+                Decl::Module(m) => {
+                    let inner = At {
+                        module: Some(&m.spec),
+                        ns: Vec::new(),
+                    };
+                    self.declare(&m.items, &inner, root)
+                }
+                Decl::Class(c) => {
+                    let loc = at.loc(&c.name);
+                    let Some(held) = self.surface.ty(&loc) else {
+                        continue;
+                    };
+                    if self.stands_for_external(c, &loc) || self.is_record(&loc, c) {
+                        continue;
+                    }
+                    // The module is entered before its items are made, so
+                    // it stands where it is first declared.
+                    root.at(&path);
+                    let item = self.class(c, at, held);
+                    root.at(&path).entries.push(Entry::Item(item));
+                    for (to, item) in self.constructor_variables(c, at) {
+                        let to = self.rust_mod_at(&to);
+                        root.at(&to).entries.push(Entry::Item(item));
+                    }
+                }
+                Decl::Enum(e) => {
+                    // The namespace it merges with holds its statics.
+                    let merges = |d: &Decl| matches!(d, Decl::Namespace(n) if n.name == e.name);
+                    if !items.iter().any(merges) {
+                        self.statics(e, at, root);
+                    }
+                    let held = self.surface.ty(&at.loc(&e.name)).is_some();
+                    let item = self.enumeration(e, at);
+                    if held && !item.is_empty() {
+                        root.at(&path).entries.push(Entry::Item(item));
+                    }
+                }
+                Decl::Alias(a) => {
+                    if self.surface.ty(&at.loc(&a.name)).is_none() {
+                        continue;
+                    }
+                    match self.alias_item(a, at) {
+                        // An alias its uses read through declares nothing.
+                        Ok(item) if item.is_empty() => {}
+                        Ok(item) => root.at(&path).entries.push(Entry::Item(item)),
+                        Err(why) => self.not_bound(&a.name, &why),
+                    }
+                }
+                // An `export` is the language's to define: nothing imports it.
+                Decl::Member(m) if m.export => {}
+                // A variable is read through its static, which has no
+                // setter: one nothing reads has no binding at all.
+                Decl::Member(m) if matches!(m.kind, MemberKind::Set(_)) => {
+                    let read = |d: &Decl| match d {
+                        Decl::Member(g) => {
+                            matches!(g.kind, MemberKind::Get(_)) && js_name(g) == js_name(m)
+                        }
+                        _ => false,
+                    };
+                    let held = self.surface.value(&at.loc(m.kind.name().unwrap_or("")));
+                    if held && !items.iter().any(read) {
+                        let (name, form) = site(m, None, at);
+                        self.warn(format!(
+                            "`{name}`{form}: the IR declares no such member; skipped"
+                        ));
+                    }
+                }
+                Decl::Member(m) => {
+                    if !self.surface.value(&at.loc(m.kind.name().unwrap_or(""))) {
+                        continue;
+                    }
+                    root.at(&path);
+                    if !functions.iter().any(|f| same_callable(f, m)) {
+                        let set = items.iter().filter_map(|d| match d {
+                            Decl::Member(o) if !o.export && same_callable(o, m) => Some(o),
+                            _ => None,
+                        });
+                        self.functions(&set.collect::<Vec<_>>(), at, root);
+                    }
+                    functions.push(m);
+                }
+            }
+        }
+    }
+
+    /// The bindings of the overload set `set` of functions of `at`, into
+    /// `root`.
+    pub(crate) fn functions(&self, set: &[&Member], at: &At<'_>, root: &mut Mod) {
+        let Some(m) = set.first() else {
+            return;
+        };
+        // A variable is read through its static, which has no setter: what
+        // is written to it declares nothing.
+        if matches!(m.kind, MemberKind::Set(_)) {
+            return;
+        }
+        let path = self.rust_mod_at(at);
+        let scope = self.names.values(&path);
+        // One set of bindings for each name the module exports it under.
+        for form in self.forms(m, at) {
+            let module = at.module.map(Into::into);
+            let key = Key::Value(module, self.js_namespace(at), form.js);
+            let once = matches!(m.kind, MemberKind::Get(_));
+            if once && !scope.first(&key) {
+                continue;
+            }
+            // Each binding of a function stands in a block of its own.
+            let owner = Owner::Free;
+            // A keyed twin follows every binding of the set.
+            let mut twins = Vec::new();
+            for mut f in self.members(set, &owner, None, at, scope, Some(&key), &mut Vec::new()) {
+                let keyed = f.wrapper.as_ref().is_some_and(|w| !w.keyed.is_empty());
+                self.keyed.keep(&mut f.wrapper);
+                let block = self.extern_block(at, f.import);
+                let (beside, twin) = match f.wrapper.map(|w| w.item) {
+                    w if keyed => (None, w),
+                    w => (w, None),
+                };
+                let item = quote! { #block #beside };
+                root.at(&path).entries.push(Entry::Item(item));
+                twins.extend(twin.map(Entry::Item));
+            }
+            root.at(&path).entries.extend(twins);
+        }
+    }
+
+    /// `items` in an `extern "C"` block of `at`.
+    pub(crate) fn extern_block(&self, at: &At<'_>, items: TokenStream) -> TokenStream {
+        let mut attrs = Vec::new();
+        attrs.extend(at.module.map(|m| quote! { module = #m }));
+        if self.options.experimental_generic_mono {
+            attrs.push(quote! { experimental_generic_mono });
+        }
+        let attr = match attrs.is_empty() {
+            true => quote! { #[wasm_bindgen] },
+            false => quote! { #[wasm_bindgen(#(#attrs),*)] },
+        };
+        quote! {
+            #attr
+            extern "C" {
+                #items
+            }
+        }
+    }
+
+    /// The bindings of one overload set, the first under the bare name.
+    #[allow(clippy::too_many_arguments)]
+    fn members<'m>(
+        &self,
+        set: &[&'m Member],
+        owner: &Owner<'_>,
+        class: Option<&Class>,
+        at: &At<'_>,
+        scope: &Scope,
+        key: Option<&Key>,
+        setters: &mut Vec<Setter<'m>>,
+    ) -> Vec<Binding> {
+        let mut out = Vec::new();
+        let Some(primary) = set.first() else {
+            return out;
+        };
+        let base = member_base(primary, scope, key);
+        // A function is bound under the JS name its module exports.
+        let js = match key {
+            Some(Key::Value(.., js)) => Some(js.as_str()),
+            _ => None,
+        };
+        let cx = match class {
+            Some(c) => self.class_cx(c, at),
+            None => at.cx(),
+        };
+        // A callable is reported once, by the first of its overloads
+        // that has no binding.
+        let unbound_first = std::cell::RefCell::new(None);
+        let skipped = |m: &Member, why: String| {
+            let first = &mut *unbound_first.borrow_mut();
+            first.get_or_insert((site(m, class, at), why));
+        };
+        let said = self.diagnostics.borrow().warnings.len();
+        let unions = self.unions.borrow().clone();
+        self.site.replace(Some(site(primary, class, at).0));
+        // What a variant can't bind is asked of a scope of its own, which
+        // declares nothing here.
+        let unbound = |v: &Variant<'_>| {
+            let apart = Scope::default();
+            self.bound(|| self.callable(v, owner, &cx, at, &Naming::new(&apart, js)))
+                .err()
+        };
+        // A method's `_typed` twins follow its plain bindings, and a
+        // constructor's its own.
+        let mut twins = Vec::new();
+        let bind = |twins: &mut Vec<(Reading, &Member)>, out: &mut Vec<Binding>| {
+            for (twin, m) in twins.drain(..) {
+                let naming = Naming::new(scope, js);
+                match self.bound(|| self.callable(&twin.variant(), owner, &cx, at, &naming)) {
+                    Ok(fns) => out.extend(fns),
+                    Err(why) => skipped(m, why),
+                }
+            }
+        };
+        for v in self.variants(set, &base, &cx, at, &unbound, &mut |m, why| skipped(m, why)) {
+            let naming = Naming::new(scope, js);
+            let (plain, typed) = self.readings(&v, class, &cx, at).unzip();
+            let read = plain.as_ref().map(|r| r.variant());
+            let read = read.as_ref().unwrap_or(&v);
+            match self.bound(|| self.callable(read, owner, &cx, at, &naming)) {
+                Ok(fns) => {
+                    let set = matches!(v.member.kind, MemberKind::Set(_)) && !fns.is_empty();
+                    out.extend(fns);
+                    twins.extend(typed.flatten().map(|t| (t, v.member)));
+                    if matches!(v.member.kind, MemberKind::New(_)) {
+                        bind(&mut twins, &mut out);
+                    }
+                    if set {
+                        let name = naming.name(&v.name);
+                        setters.push(Setter { variant: v, name });
+                    }
+                }
+                Err(why) => skipped(v.member, why),
+            }
+        }
+        bind(&mut twins, &mut out);
+        self.site.take();
+        // A callable with no binding says only why: what stating its
+        // types warned of, and the enums that declared, describe nothing.
+        if out.is_empty() {
+            self.diagnostics.borrow_mut().warnings.truncate(said);
+            *self.unions.borrow_mut() = unions;
+        }
+        if let Some(((name, form), reason)) = unbound_first.take() {
+            self.skipped(&name, form, &reason, !out.is_empty());
+        }
+        out
+    }
+
+    /// A class or interface: its type and the members held with it.
+    fn class(&self, c: &'a Class, at: &At<'a>, held: Held) -> TokenStream {
+        let loc = at.loc(&c.name);
+        let id = self.type_ident(&loc);
+        let js = self.js_name(&loc);
+        let cx = self.class_cx(c, at);
+        let family = self.family(&loc);
+        let params = c.tparams.iter().map(|p| ident(&p.name));
+        let path = match c.tparams.is_empty() {
+            true => quote! { #id },
+            false => quote! { #id<#(#params),*> },
+        };
+        let (instance, deref) = self.family_parent(c, &path, &cx, at).unzip();
+        // A parent is extended once, however many of them it is.
+        let mut attrs: Vec<TokenStream> = Vec::new();
+        let mut extend = |p: TokenStream| {
+            let attr = quote! { extends = #p };
+            if !attrs.iter().any(|a| a.to_string() == attr.to_string()) {
+                attrs.push(attr);
+            }
+        };
+        if let Some(instance) = &instance {
+            extend(quote! { Object });
+            extend(instance.clone());
+        }
+        for parent in c.extends.iter().skip(instance.iter().len()) {
+            // The attribute takes a bare path, which names a generic
+            // parent at its defaults.
+            let t = ts_gen_abi::ir::Type::Named(ts_gen_abi::ir::TypeRef {
+                path: parent.path.clone(),
+                args: Vec::new(),
+            });
+            match self.ty(&t, &cx, at, Pos::Ret) {
+                // A parent no crate declares is the `JsValue` every type
+                // is already.
+                Ok(p) if self.is_unresolved(&p) => {}
+                Ok(p) => extend(p),
+                Err(why) => self.not_bound(&format!("{} extends", c.name), &why),
+            }
+        }
+        extend(quote! { Object });
+        attrs.extend(instance.map(|_| quote! { no_deref }));
+        // A shape names no JS class: any object is one.
+        let shape = c.kind == ClassKind::Interface;
+        let renamed = !shape && needs_js_name(&id, &js);
+        attrs.extend(renamed.then(|| quote! { js_name = #js }));
+        match shape {
+            true => attrs.push(quote! { is_type_of = JsValue::is_object }),
+            false => attrs.extend(js_namespace_attr(&self.js_namespace(at))),
+        }
+        let owner = Owner::Type {
+            ident: &id,
+            path: &path,
+            tparams: &c.tparams,
+            loc: &loc,
+            js_class: renamed.then_some(js.as_str()),
+            private: false,
+        };
+        // A parent beyond the first is reached through `AsRef` alone, so
+        // its members are declared here, before the type's own.
+        let inherited = self.inherited(c, &cx);
+        let kept = |m: &&Member| held.keeps(m) && !is_object_new(m);
+        let own: Vec<&Member> = c.members.iter().filter(kept).collect();
+        let beyond = inherited.beyond.iter().filter(|m| !redeclared(&own, m));
+        let declared: Vec<&Member> = beyond.chain(own.iter().copied()).collect();
+        // A constructor running another JS value stands outside the type.
+        let elsewhere = |e: &JsEntry| matches!(e, JsEntry::New(_));
+        let constructs = |m: &Member| {
+            matches!(m.kind, MemberKind::New(_)) && !m.meta.attrs.js.iter().any(elsewhere)
+        };
+        let generated: &[&str] = match c.members.iter().any(constructs) {
+            true if c.members.iter().any(is_object_new) => &["new", "builder", "build"],
+            true => &["new"],
+            false => &[],
+        };
+        let scope = Scope::of_members(declared.iter().copied(), generated);
+        let mut setters = Vec::new();
+        let bounded = c.tparams.iter().map(|p| {
+            let abi = match self.options.experimental_generic_mono {
+                true => quote! {},
+                false => quote! { ::wasm_bindgen::JsGeneric },
+            };
+            Family::declared(family, p, abi)
+        });
+        let bounded: Vec<TokenStream> = bounded.collect();
+        let (iterator, iterable) = self.iterable(c, &path, &bounded, at).unzip();
+        let mut iterator = iterator.flatten().map(Binding::import);
+        let bindings: Vec<Binding> = overloads(declared.iter().copied())
+            .iter()
+            .flat_map(|set| {
+                let key = Key::member(set[0]);
+                let private = iterator.take_if(|_| crate::sequences::is_iterator(set[0]));
+                let members =
+                    self.members(set, &owner, Some(c), at, &scope, key.as_ref(), &mut setters);
+                private.into_iter().chain(members)
+            })
+            .collect();
+        let factories = self.dictionary(c, at, &owner, (&inherited, &declared), &scope, setters);
+        let (members, wrappers): (Vec<_>, Vec<_>) =
+            bindings.into_iter().map(|b| (b.import, b.wrapper)).unzip();
+        let mut wrapped: Vec<_> = wrappers.into_iter().flatten().collect();
+        let bounded = quote! { <#(#bounded),*> };
+        let wrappers = crate::wrappers::impls(&wrapped, &id, &path, &bounded);
+        let display = scope.display().map(|(doc, caller)| {
+            let caller = ident(&caller);
+            let generics = (!c.tparams.is_empty()).then_some(&bounded);
+            quote! {
+                #doc
+                impl #generics core::fmt::Display for #path {
+                    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                        f.write_str(&self.#caller().map_err(|_| core::fmt::Error)?)
+                    }
+                }
+            }
+        });
+        let tparams = match self.declared_tparams(&c.tparams, family, &cx, at) {
+            Ok(tparams) => tparams,
+            Err(why) => {
+                self.not_bound(&c.name, &why);
+                return quote! {};
+            }
+        };
+        self.keyed.keep(&mut wrapped);
+        let block = self.extern_block(
+            at,
+            quote! {
+                #[wasm_bindgen(#(#attrs),*)]
+                #[derive(Debug, Clone, PartialEq, Eq)]
+                pub type #id #tparams;
+                #(#members)*
+            },
+        );
+        let reexport = self
+            .reexported(&loc)
+            .map(|name| quote! { pub use #id as #name; });
+        let aliases = self.names.aliases(&loc).iter().map(|alias| {
+            let alias = ident(alias);
+            quote! {
+                #[allow(dead_code)]
+                pub type #alias = #id;
+            }
+        });
+        let traits = self.family_traits(&loc, &cx, at);
+        quote! { #block #deref #iterable #wrappers #factories #traits #display #reexport #(#aliases)* }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{rust, warnings, GenerateOptions};
+
+    #[test]
+    fn an_export_is_not_imported() {
+        let ir = "ir 1;\nexport run(a: Unit): str;\nexport run(a: f64): str;\nstop();";
+        let out = rust(ir, &GenerateOptions::new());
+        assert!(!out.contains("fn run"), "{out}");
+        assert!(out.contains("pub fn stop();"), "{out}");
+        assert_eq!(warnings(ir, &GenerateOptions::new()), "");
+    }
+
+    #[test]
+    fn a_warning_names_a_member_by_its_path_and_an_accessor_by_its_form() {
+        let ir = "ir 1;\nclass C {\n  new(a: Unit);\n  get g(): Unit;\n  set s(v: Unit);\n  static get h(): Unit;\n  static set t(v: Unit);\n  @js(name = \"js\") m(a: Unit);\n}\nnamespace ns { f(a: Unit); get v(): Unit; }";
+        let said = warnings(ir, &GenerateOptions::new());
+        for of in [
+            "`C.C`:",
+            "`C.g` (Get):",
+            "`C.s` (Set):",
+            "`C.h` (StaticGet):",
+            "`C.t` (StaticSet):",
+            "`C.js`:",
+            "`ns.f`:",
+            "`ns.v` (Variable):",
+        ] {
+            let line = format!("{of} no binding for the type `Unit`; skipped");
+            assert!(said.contains(&line), "no `{line}` in:\n{said}");
+        }
+        let ir = "ir 1;\nmodule \"m\" { class C { m(a: Unit); } export { C }; }";
+        let options = GenerateOptions::new().roots(vec![crate::Root::Module("m".into())]);
+        let said = warnings(ir, &options);
+        assert_eq!(said, "`m:C.m`: no binding for the type `Unit`; skipped");
+    }
+
+    #[test]
+    fn a_warning_names_a_symbol_keyed_member_by_its_key() {
+        let ir = "ir 1;\nclass C { @js(symbol = iterator) m(): Unit; }";
+        let said = warnings(ir, &GenerateOptions::new());
+        let skipped = "`C.[Symbol.iterator]`: no binding for the type `Unit`; skipped";
+        assert_eq!(said, skipped);
+    }
+
+    #[test]
+    fn the_binding_limit_names_the_member_by_its_path() {
+        let ir = "ir 1;\nenum E { A(str); B(f64); C(bool); }\nnamespace ns { class C { m(a: union .E, b: union .E, c: union .E, d: union .E); } }";
+        let said = warnings(ir, &GenerateOptions::new());
+        let limit = "`ns.C.m`: its `union` parameters expand to 81 bindings (above the 64-binding limit), so each is taken whole";
+        assert!(said.contains(limit), "{said}");
+    }
+
+    #[test]
+    fn a_member_with_no_binding_is_skipped_for_its_reason() {
+        let ir = "ir 1;\ninterface P { @js(object = { code = 200 }) new200(); get code(): f64; }";
+        let said = warnings(ir, &GenerateOptions::new());
+        assert_eq!(said, "`P.new200`: no binding for `@js(object)`; skipped");
+    }
+
+    #[test]
+    fn a_member_with_no_binding_declares_no_enum() {
+        let ir =
+            "ir 1;\nenum E { A(u8[]); B(f64); C(str); }\ninterface I { m(p: arr<E?>): Vec<u32>; }";
+        let options = GenerateOptions {
+            experimental_generic_mono: true,
+            ..GenerateOptions::new()
+        };
+        let out = crate::rust(ir, &options);
+        assert!(!out.contains("pub enum"), "{out}");
+    }
+
+    #[test]
+    fn a_callable_is_reported_once_by_its_first_overload_without_a_binding() {
+        let ir = "ir 1;\nf(a: Unit);\nf(a: Vec<u8>);\ng(a: f64);\ng(a: Unit);\ng(a: Vec<u8>);";
+        let said = warnings(ir, &GenerateOptions::new());
+        let lines = [
+            "`f`: no binding for the type `Unit`; skipped",
+            "`g`: no binding for the type `Unit`; overload skipped",
+        ];
+        assert_eq!(said, lines.join("\n"));
+    }
+
+    #[test]
+    fn a_variable_setter_nothing_reads_is_skipped() {
+        let ir = "ir 1;\nset lone(v: str);\nget both(): str;\nset both(v: str);\nnamespace ns { set inner(v: Unit); }";
+        let said = warnings(ir, &GenerateOptions::new());
+        let lines = [
+            "`lone` (Variable): the IR declares no such member; skipped",
+            "`ns.inner` (Variable): the IR declares no such member; skipped",
+        ];
+        assert_eq!(said, lines.join("\n"));
+        let out = rust(ir, &GenerateOptions::new());
+        assert!(out.contains("pub static both: String;"), "{out}");
+        assert!(!out.contains("lone") && !out.contains("inner"), "{out}");
+    }
+
+    #[test]
+    fn a_member_with_no_binding_leaves_its_skip_as_its_only_warning() {
+        let said = crate::warnings(
+            "ir 1;\nclass A {}\nclass B {}\nf(p: arr<buffer>, q: arr<A | B>, r: Unit);\ng(p: arr<buffer>): Unit;",
+            &GenerateOptions::new(),
+        );
+        assert_eq!(
+            said,
+            "`f`: no binding for the type `Unit`; skipped\n`g`: no binding for the type `Unit`; skipped"
+        );
+    }
+}

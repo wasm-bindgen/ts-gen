@@ -391,8 +391,11 @@ fn pascal_words() {
     assert_eq!(naming::pascal("node:buffer"), "NodeBuffer");
     assert_eq!(naming::pascal("x_y"), "XY");
     assert_eq!(
-        names("f", &["a = \"\"", "a = -1", "a = 2"]),
-        ["fEmpty", "fNeg1", "f2"]
+        names(
+            "f",
+            &["a = \"\"", "a = -1", "a = 2", "a = \"*\"", "a = \"-\""]
+        ),
+        ["fEmpty", "fNeg1", "f2", "fStar", "fMinus"]
     );
 }
 

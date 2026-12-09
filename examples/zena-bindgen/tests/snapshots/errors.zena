@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -345,6 +345,13 @@ export sealed class StorageOrDOMExceptionErr {
   case StorageOrDOMExceptionErrError(value: externref)
   case StorageOrDOMExceptionErrStorageError(value: externref)
   case StorageOrDOMExceptionErrDOMException(value: externref)
+}
+
+export sealed class TypeOrRangeOrDOMExceptionErr {
+  case TypeOrRangeOrDOMExceptionErrTypeError(value: externref)
+  case TypeOrRangeOrDOMExceptionErrRangeError(value: externref)
+  case TypeOrRangeOrDOMExceptionErrDOMException(value: externref)
+  case TypeOrRangeOrDOMExceptionErrError(value: externref)
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -589,7 +596,6 @@ export extension class AbortError extends DOMException {
       return __AbortError_name((this as externref));
     }
   }
-  new() : super.__wrap(__AbortError_new());
 }
 
 /**
@@ -601,7 +607,6 @@ export extension class TimeoutError extends AbortError {
       return __TimeoutError_code((this as externref));
     }
   }
-  new() : super.__wrap(__TimeoutError_new());
 }
 
 /**
@@ -622,6 +627,58 @@ export extension class NotReadyError extends Error2 {
 }
 
 export extension class StorageError extends DOMException {
+}
+
+/** The arms of `TypeOrRangeOrDOMExceptionErr`, as its tag carries them. */
+export enum TypeOrRangeOrDOMExceptionErrArm {
+  TypeError = 1,
+  RangeError = 2,
+  DOMException = 3,
+  Error = -1,
+}
+
+/** `TypeOrRangeOrDOMExceptionErr` thrown: its arm and message. The bridge throws and catches it as the tag `("tw:tag", "TypeOrRangeOrDOMExceptionErr")`. */
+@external("tw:tag", "TypeOrRangeOrDOMExceptionErr", "tw")
+export class TypeOrRangeOrDOMExceptionErrException extends Error {
+  arm: TypeOrRangeOrDOMExceptionErrArm;
+  new(arm: TypeOrRangeOrDOMExceptionErrArm, message: String) : arm = arm, super(message) {}
+}
+
+export extension class Loader on externref {
+  settles(): Future<boolean> {
+    let r0 = __Loader_settles((this as externref));
+    return __tw_await<boolean>(r0 as externref);
+  }
+  /**
+   * ## Errors
+   *
+   * * `DOMException` — on a full store
+   * * `TypeError | RangeError`
+   */
+  several(): Future<void> {
+    let r0 = __Loader_several((this as externref));
+    return __tw_await_TypeOrRangeOrDOMExceptionErr<void>(r0 as externref);
+  }
+  hangs(): Future<void> {
+    let r0 = __Loader_hangs((this as externref));
+    return __tw_await<void>(r0 as externref);
+  }
+  /**
+   * ## Errors
+   *
+   * * `TypeError`
+   */
+  maybe(): Future<boolean> | null {
+    let r0 = __Loader_maybe((this as externref));
+    return (if (r0 == null) null else __tw_await<boolean>(r0 as externref));
+  }
+}
+
+export extension class Session on externref {
+  static open(): Future<Session> {
+    let r0 = __Session_open();
+    return __tw_await<Session>(r0 as externref);
+  }
 }
 
 export extension class AbortSignal on externref {
@@ -735,14 +792,8 @@ declare function __Kv_stop(p0: externref): void;
 @external("tw:js/global", "Kv#ready()", "tw, throws:NotReadyOrTimeoutErr")
 declare function __Kv_ready(p0: externref): void;
 
-@external("tw:js/global", "AbortError.new()", "tw")
-declare function __AbortError_new(): externref;
-
 @external("tw:js/global", "AbortError#get:name()", "tw")
 declare function __AbortError_name(p0: externref): String;
-
-@external("tw:js/global", "TimeoutError.new()", "tw")
-declare function __TimeoutError_new(): externref;
 
 @external("tw:js/global", "TimeoutError#get:code()", "tw")
 declare function __TimeoutError_code(p0: externref): f64;
@@ -755,6 +806,21 @@ declare function __NotReadyError_name(p0: externref): String;
 
 @external("tw:js/global", "NotReadyError#get:retry()", "tw")
 declare function __NotReadyError_retry(p0: externref): boolean;
+
+@external("tw:js/global", "Loader#settles()", "tw")
+declare function __Loader_settles(p0: externref): externref;
+
+@external("tw:js/global", "Loader#several()", "tw")
+declare function __Loader_several(p0: externref): externref;
+
+@external("tw:js/global", "Loader#hangs()", "tw")
+declare function __Loader_hangs(p0: externref): externref;
+
+@external("tw:js/global", "Loader#maybe()", "tw, throws:TypeErr")
+declare function __Loader_maybe(p0: externref): externref | null;
+
+@external("tw:js/global", "Session.open()", "tw")
+declare function __Session_open(): externref;
 
 @external("tw:js/global", "AbortSignal.any(arr<AbortSignal>)", "tw, throws:err")
 declare function __AbortSignal_any(p0: FixedArray<AbortSignal>): AbortSignal;
@@ -791,6 +857,12 @@ declare function __RequestInit_signal2(p0: externref, p1: AbortSignal | null): v
 
 @external("tw:js/global", "open()", "tw, throws:StorageOrDOMExceptionErr")
 declare function __open(): void;
+
+@external("tw:js/global", "connect(str)", "tw")
+declare function __connect(p0: String): externref;
+
+@external("tw:js/global", "connect(str,f64)", "tw")
+declare function __connect2(p0: String, p1: f64): externref;
 
 @external("tw:js/global", "fetch(str)", "tw")
 declare function __fetch(p0: String): externref;
@@ -887,6 +959,86 @@ export function __tw_promise_TypeOrAbortErr<T>(future: Future<T>): externref {
   return __tw_promise_with<T>(future, __tw_TypeOrAbortErr_reject);
 }
 
+@external("tw:future", "get<{T},TypeOrRangeOrDOMExceptionErr>", "tw, throws:TypeOrRangeOrDOMExceptionErr")
+declare function __tw_future_get_TypeOrRangeOrDOMExceptionErr<T>(future: externref): inline (i32, T);
+
+@external("tw:future", "error<TypeOrRangeOrDOMExceptionErr>", "tw")
+declare function __tw_future_error_TypeOrRangeOrDOMExceptionErr(future: externref): inline (i32, String);
+
+@external("tw:future", "reject<TypeOrRangeOrDOMExceptionErr>", "tw")
+declare function __tw_future_reject_TypeOrRangeOrDOMExceptionErr(resolver: externref, arm: i32, message: String): void;
+
+function __tw_TypeOrRangeOrDOMExceptionErr_get<T>(future: externref, completer: Completer<T>): boolean {
+  let (present, value) = __tw_future_get_TypeOrRangeOrDOMExceptionErr<T>(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete(value);
+  return true;
+}
+
+function __tw_TypeOrRangeOrDOMExceptionErr_fail(future: externref): Error {
+  let (arm, message) = __tw_future_error_TypeOrRangeOrDOMExceptionErr(future);
+  return new TypeOrRangeOrDOMExceptionErrException(arm as TypeOrRangeOrDOMExceptionErrArm, message);
+}
+
+function __tw_TypeOrRangeOrDOMExceptionErr_reject(resolver: externref, e: Error): void {
+  if (e is TypeOrRangeOrDOMExceptionErrException) {
+    __tw_future_reject_TypeOrRangeOrDOMExceptionErr(resolver, e.arm as i32, e.message);
+  } else {
+    __tw_future_reject_TypeOrRangeOrDOMExceptionErr(resolver, TypeOrRangeOrDOMExceptionErrArm.Error as i32, e.message);
+  }
+}
+
+export function __tw_await_TypeOrRangeOrDOMExceptionErr<T>(future: externref): Future<T> {
+  return __tw_await_with<T>(
+      future, (f: externref, c: Completer<T>): boolean => __tw_TypeOrRangeOrDOMExceptionErr_get<T>(f, c), __tw_TypeOrRangeOrDOMExceptionErr_fail);
+}
+
+export function __tw_promise_TypeOrRangeOrDOMExceptionErr<T>(future: Future<T>): externref {
+  return __tw_promise_with<T>(future, __tw_TypeOrRangeOrDOMExceptionErr_reject);
+}
+
+@external("tw:future", "get<{T},TypeErr>", "tw, throws:TypeErr")
+declare function __tw_future_get_TypeErr<T>(future: externref): inline (i32, T);
+
+@external("tw:future", "error<TypeErr>", "tw")
+declare function __tw_future_error_TypeErr(future: externref): inline (i32, String);
+
+@external("tw:future", "reject<TypeErr>", "tw")
+declare function __tw_future_reject_TypeErr(resolver: externref, arm: i32, message: String): void;
+
+function __tw_TypeErr_get<T>(future: externref, completer: Completer<T>): boolean {
+  let (present, value) = __tw_future_get_TypeErr<T>(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete(value);
+  return true;
+}
+
+function __tw_TypeErr_fail(future: externref): Error {
+  let (arm, message) = __tw_future_error_TypeErr(future);
+  return new TypeErrException(arm as TypeErrArm, message);
+}
+
+function __tw_TypeErr_reject(resolver: externref, e: Error): void {
+  if (e is TypeErrException) {
+    __tw_future_reject_TypeErr(resolver, e.arm as i32, e.message);
+  } else {
+    __tw_future_reject_TypeErr(resolver, TypeErrArm.Error as i32, e.message);
+  }
+}
+
+export function __tw_await_TypeErr<T>(future: externref): Future<T> {
+  return __tw_await_with<T>(
+      future, (f: externref, c: Completer<T>): boolean => __tw_TypeErr_get<T>(f, c), __tw_TypeErr_fail);
+}
+
+export function __tw_promise_TypeErr<T>(future: Future<T>): externref {
+  return __tw_promise_with<T>(future, __tw_TypeErr_reject);
+}
+
 /**
  * ## Errors
  *
@@ -894,6 +1046,21 @@ export function __tw_promise_TypeOrAbortErr<T>(future: Future<T>): externref {
  */
 export function open(): void {
   __open();
+}
+
+/**
+ * ## Errors
+ *
+ * * `TypeError`
+ */
+export function connect(url: String): Future<Session> {
+  let r0 = __connect(url);
+  return __tw_await_TypeErr<Session>(r0 as externref);
+}
+
+export function connectWithRetries(url: String, retries: f64): Future<Session> {
+  let r0 = __connect2(url, retries);
+  return __tw_await<Session>(r0 as externref);
 }
 
 export function fetch(input: String): Future<String> {

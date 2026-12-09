@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::context::{GlobalContext, TypeId};
 use crate::ir::{
-    EnumInit, ModuleContext, NumericEnumDecl, NumericEnumVariant, StringEnumDecl,
+    EnumInit, EnumSource, ModuleContext, NumericEnumDecl, NumericEnumVariant, StringEnumDecl,
     StringEnumVariant, TsEnumDecl, TypeAliasDecl, TypeKind, TypeRef,
 };
 use crate::parse::scope::ScopeId;
@@ -355,11 +355,6 @@ fn finish(
             _ => warn_skipped(member, value),
         }
     }
-    let mut rust_names: Vec<String> = kept
-        .iter()
-        .map(|(m, _)| crate::util::naming::to_enum_variant(m.name))
-        .collect();
-    crate::util::naming::dedup_names(&mut rust_names);
     let name = name.to_string();
     if kept.is_empty() {
         // A member without an initialiser is numeric even when its value is
@@ -389,13 +384,11 @@ fn finish(
     if numeric {
         let variants = kept
             .into_iter()
-            .zip(rust_names)
-            .map(|((member, value), rust_name)| {
+            .map(|(member, value)| {
                 let EnumValue::Num(value) = value else {
                     unreachable!("kept by kind");
                 };
                 NumericEnumVariant {
-                    rust_name,
                     js_name: member.name.to_string(),
                     value: f64_to_i64(*value, member, &name, diag),
                     doc: member.doc.clone(),
@@ -404,6 +397,11 @@ fn finish(
             .collect();
         TypeKind::NumericEnum(NumericEnumDecl { name, variants })
     } else {
+        let mut rust_names: Vec<String> = kept
+            .iter()
+            .map(|(m, _)| crate::util::naming::to_enum_variant(m.name))
+            .collect();
+        crate::util::naming::dedup_names(&mut rust_names);
         let variants = kept
             .into_iter()
             .zip(rust_names)
@@ -417,7 +415,11 @@ fn finish(
                 }
             })
             .collect();
-        TypeKind::StringEnum(StringEnumDecl { name, variants })
+        TypeKind::StringEnum(StringEnumDecl {
+            name,
+            variants,
+            source: EnumSource::Enum,
+        })
     }
 }
 
@@ -487,7 +489,7 @@ mod tests {
     fn find<'k>(kinds: &'k [TypeKind], name: &str) -> &'k TypeKind {
         kinds
             .iter()
-            .find(|k| k.name() == name)
+            .find(|k| crate::parse::declaration_name(k).as_deref() == Some(name))
             .unwrap_or_else(|| panic!("no enum `{name}`"))
     }
 

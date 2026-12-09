@@ -1,0 +1,13 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class C {}
+
+class SE {
+  init(type: str) throws;
+  init(type: str, bubbles: bool) throws;
+  init(type: str, bubbles: bool?, key: str) throws;
+  init(type: str, bubbles: bool?, key: str?, oldValue: str) throws;
+  init(type: str, bubbles: bool?, key: str?, oldValue: str?, url: union str | C) throws;
+  init(type: str, bubbles: bool?, key: str?, oldValue: str?, url: union (str | C)?, area: C) throws;
+}

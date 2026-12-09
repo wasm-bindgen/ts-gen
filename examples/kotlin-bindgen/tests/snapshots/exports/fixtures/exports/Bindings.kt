@@ -11,10 +11,10 @@ external interface Response : JsAny
 
 external interface Handler : JsAny
 
-fun Handler.fetch(request: Request, env: Env): HandlerFetchKind {
+fun Handler.fetch(request: Request, env: Env): ResponseOrFuture {
     val r2 = try { fixtures.exports.flat.Handler_fetch_Request_Env(this, request, env) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
     val s3 = fixtures.exports.flat.ret_externref()
-    return decodeHandlerFetchKind(r2, s3)!!
+    return decodeResponseOrFuture(r2, s3)!!
 }
 
 fun Handler.scheduled(time: Double) {
@@ -25,37 +25,37 @@ fun Handler.queue(batch: List<String>) {
     try { fixtures.exports.flat.Handler_queue_arr_str(this, batch.map { it.toJsString() }.toJsArray()) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }
 }
 
-/** `HandlerFetchKind` as its box: its arm's JS value. */
-fun HandlerFetchKind.toJs(): JsAny {
-    val w0 = encodeHandlerFetchKind(this)
-    return fixtures.exports.flat.box_HandlerFetchKind(w0.arm, w0.s0)!!
+/** `ResponseOrFuture` as its box: its arm's JS value. */
+fun ResponseOrFuture.toJs(): JsAny {
+    val w0 = encodeResponseOrFuture(this)
+    return fixtures.exports.flat.box_Response_future_Response(w0.arm, w0.s0)!!
 }
 
-/** The `HandlerFetchKind` a box holds; a `JsException` unless it's one of its arms. */
-fun JsAny.toHandlerFetchKind(): HandlerFetchKind {
-    val r1 = fixtures.exports.flat.unbox_HandlerFetchKind(this)
+/** The `ResponseOrFuture` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toResponseOrFuture(): ResponseOrFuture {
+    val r1 = fixtures.exports.flat.unbox_Response_future_Response(this)
     val s2 = fixtures.exports.flat.ret_externref()
-    return decodeHandlerFetchKind(r1, s2)!!
+    return decodeResponseOrFuture(r1, s2)!!
 }
 
-sealed interface HandlerFetchKind {
-    data class Response(val value: fixtures.exports.Response) : HandlerFetchKind
-    data class Future(val value: tsgen.runtime.Future<fixtures.exports.Response>) : HandlerFetchKind
+sealed interface ResponseOrFuture {
+    data class Response(val value: fixtures.exports.Response) : ResponseOrFuture
+    data class Future(val value: tsgen.runtime.Future<fixtures.exports.Response>) : ResponseOrFuture
 }
 
-class HandlerFetchKindWire(val arm: Int, val s0: JsAny?)
+class ResponseOrFutureWire(val arm: Int, val s0: JsAny?)
 
-fun encodeHandlerFetchKind(v: HandlerFetchKind?): HandlerFetchKindWire = when (v) {
-    null -> HandlerFetchKindWire(0, null)
-    is HandlerFetchKind.Response -> HandlerFetchKindWire(1, v.value)
-    is HandlerFetchKind.Future -> HandlerFetchKindWire(2, v.value.raw)
+fun encodeResponseOrFuture(v: ResponseOrFuture?): ResponseOrFutureWire = when (v) {
+    null -> ResponseOrFutureWire(0, null)
+    is ResponseOrFuture.Response -> ResponseOrFutureWire(1, v.value)
+    is ResponseOrFuture.Future -> ResponseOrFutureWire(2, v.value.raw)
 }
 
-fun decodeHandlerFetchKind(arm: Int, s0: JsAny?): HandlerFetchKind? = when (arm) {
+fun decodeResponseOrFuture(arm: Int, s0: JsAny?): ResponseOrFuture? = when (arm) {
     0 -> null
-    1 -> HandlerFetchKind.Response(s0!!.unsafeCast<Response>())
-    2 -> HandlerFetchKind.Future(tsgen.runtime.Future<Response>(s0!!, { f -> val r3 = try { fixtures.exports.flat.get_Response(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.exports.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<Response>()) }, { f -> futureErrorErr(f) }))
-    else -> throw IllegalStateException("HandlerFetchKind: arm $arm")
+    1 -> ResponseOrFuture.Response(s0!!.unsafeCast<Response>())
+    2 -> ResponseOrFuture.Future(tsgen.runtime.Future<Response>(s0!!, { f -> val r3 = try { fixtures.exports.flat.get_Response(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s4 = fixtures.exports.flat.ret_externref(); if (r3 == 0) null else tsgen.runtime.Fulfilled(s4!!.unsafeCast<Response>()) }, { f -> futureErrorErr(f) }))
+    else -> throw IllegalStateException("ResponseOrFuture: arm $arm")
 }
 
 sealed interface Err {

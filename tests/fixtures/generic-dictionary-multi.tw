@@ -1,0 +1,11 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface ResultBox<T, E> {
+  @js(object = { value = value, error = error })
+  new(value: T, error: E);
+  get value(): T;
+  set value(value: T);
+  get error(): E;
+  set error(value: E);
+}

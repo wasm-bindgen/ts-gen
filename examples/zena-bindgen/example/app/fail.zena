@@ -1,7 +1,7 @@
 // Errors, in both directions.
 import { Future } from 'zena:async';
 import {
-  DOMExceptionErrArm, DOMExceptionErrException, Env, JSON, RequestInfoStr, Response, StrOrURLStr, URL, atob,
+  DOMExceptionErrArm, DOMExceptionErrException, Env, JSON, RequestOrStrStr, Response, StrOrURLStr, URL, atob,
   fetch as jsFetch
 } from '../bindings.zena';
 import { ErrArm, ErrException } from '../std.zena';
@@ -35,13 +35,13 @@ export async function fail(env: Env): Future<Response> {
   };
   // A rejected promise is the same error, thrown by the `await`.
   let rejected = try {
-    await jsFetch(new RequestInfoStr("not a url"));
+    await jsFetch(new RequestOrStrStr("not a url"));
     "nothing"
   } catch (e) {
     if (e is ErrException && e.arm == ErrArm.TypeError) "a TypeError: " + e.message else "another Error: " + e.message
   };
   // What Zena throws, as JS catches it: the helper calls the two routes below.
-  let outward = await (await env.HELPER.fetch(new RequestInfoStr("http://helper/catch"))).text();
+  let outward = await (await env.HELPER.fetch(new RequestOrStrStr("http://helper/catch"))).text();
   return ok(`atob("not base64!") threw ${typed}\nnew URL("not a url") threw ${typeError}\n` +
     `JSON.parse("{oops") threw ${other}\nfetch("not a url") rejected with ${rejected}\n${outward}`);
 }

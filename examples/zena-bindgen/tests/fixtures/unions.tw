@@ -1,0 +1,102 @@
+ir 1;
+
+class Blob {}
+
+class Stream {}
+
+class Cell<T> {
+  get value(): T;
+}
+
+/// A union no alias names is a type of its arms' names, declared where
+/// it is first read: here `StrOrBlob`, once.
+class Body {
+  read(): str | Blob;
+  maybe(): (str | Blob)?;
+  all(): arr<str | Blob>;
+  held(): Cell<str | Blob>;
+  pair(): Cell<Tuple<str, str | Blob>>;
+}
+
+/// A union names an arm as each use writes it, here `Name`: the type's
+/// arms are the first use's, `Str` and `Blob`.
+type Name = str;
+
+write(chunk: Name | Blob);
+
+/// Two aliases of one union are one type, the first's.
+type Size = f64 | str;
+
+type Length = f64 | str;
+
+size(): Size;
+length(): Length;
+width(): f64 | str;
+
+/// An alias in a union is an arm of its name, and a union of its own.
+type Source = Blob | Stream;
+
+from(source: Source | str);
+into(sink: (Blob | Stream) | str);
+
+/// A union of literals is an enum of them, which lists a literal alias's
+/// in place: `Base | Tail` has four arms.
+type Base = "a" | "b";
+
+type Tail = "y" | "z";
+
+base(): Base;
+tail(): Tail;
+both(): Base | Tail;
+more(): Base | "c";
+
+/// One literal beside any other string is named with it, `MinuteOrStr`:
+/// a type's name is none of its arms'.
+unit(): "minute" | Str;
+
+/// A generic alias as its own argument spells one way where the union is
+/// read and another where its name is: they are one type, `ReqOrStr`.
+class Incoming<H> {}
+
+class Init {}
+
+type Props<H = Any> = Incoming<H> | Init;
+
+type Info<H = Any, P = Props<H>> = Req<H, P> | str;
+
+class Req<H = Any, P = Props<H>> {
+  new(input: union Info<Props>);
+}
+
+/// A union over a class's type parameters is one type over them.
+class Step<T> {
+  get value(): T;
+}
+
+class Done<R> {
+  get value(): R;
+}
+
+class Stepper<T, R> {
+  next(): Step<T> | Done<R>;
+}
+
+/// A type an alias or an enum names may be named as one of its arms.
+type Day = "day" | Str;
+
+enum Hour {
+  @js("hour") Hour;
+  @fallback Other(Str);
+}
+
+enum Week {
+  @js("week") Week;
+  @js("month") Month;
+}
+
+enum Year: i32 {
+  Year = 1;
+  Decade = 10;
+}
+
+span(d: Day, h: Hour, w: Week, y: Year): Day;

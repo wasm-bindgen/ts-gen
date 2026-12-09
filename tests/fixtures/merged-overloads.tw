@@ -1,0 +1,37 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+interface Stream {
+  write(data: bool) throws;
+  write(data: str) throws;
+  write(data: f64) throws;
+  get size(): f64;
+}
+
+class Widget {
+  draw(x: f64) throws;
+  draw(x: str) throws;
+}
+
+class Gadget {
+  run(x: str) throws;
+  run(x: f64) throws;
+}
+
+interface Clock {
+  now(x: str): Date throws;
+}
+
+class Codec {
+  new(id: f64) throws;
+  new(name: str) throws;
+  static from(input: ArrayBuffer): Codec throws;
+  static from(input: str): Codec throws;
+  encode(input: str): str throws;
+}
+
+interface Box {
+  put(x: f64) throws;
+  put(x: str) throws;
+}

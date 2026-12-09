@@ -1,8 +1,8 @@
 ir 1;
 
 interface Element2 {
-  @js(object)
-  new();
+  @js(object = { tag = tag })
+  new(tag: str);
   get tag(): str;
   set tag(value: str);
 }
@@ -65,8 +65,8 @@ interface Overloaded {
 }
 
 interface InlineHandlers {
-  @js(object)
-  new();
+  @js(object = { label = label })
+  new(label: str);
   get done(): fn()?;
   set done(value: fn());
   get label(): str;

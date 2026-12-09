@@ -86,7 +86,7 @@ declare function f(a?: string, b?: number | null, c?: boolean): void;
 }
 
 #[test]
-fn a_promise_rejects_with_tw_rejects_and_throws_with_throws_beside_it() {
+fn a_promise_rejects_with_what_its_throws_names() {
     let lowered = |tags: &str| {
         let doc = match tags {
             "" => String::new(),
@@ -100,32 +100,19 @@ fn a_promise_rejects_with_tw_rejects_and_throws_with_throws_beside_it() {
         ("", "a(): future<bool>;"),
         ("@throws {never}", "a(): future<bool, never>;"),
         ("@throws {TypeError}", "a(): future<bool, TypeErr>;"),
-        ("@tw-rejects {never}", "a(): future<bool, never>;"),
-        ("@tw-rejects {TypeError}", "a(): future<bool, TypeErr>;"),
         (
-            "@throws {RangeError}; @tw-rejects {TypeError}",
-            "a(): future<bool, TypeErr> throws RangeErr;",
+            "@throws {RangeError}; @throws {TypeError}",
+            "a(): future<bool, RangeOrTypeErr>;",
         ),
         (
-            "@tw-rejects {TypeError}; @throws {RangeError}",
-            "a(): future<bool, TypeErr> throws RangeErr;",
-        ),
-        (
-            "@throws {never}; @tw-rejects {TypeError}",
+            "@throws {never}; @throws {TypeError}",
             "a(): future<bool, TypeErr>;",
         ),
-        (
-            "@throws {RangeError}; @tw-rejects {never}",
-            "a(): future<bool, never> throws RangeErr;",
-        ),
-        (
-            "@throws {never}; @tw-rejects {never}",
-            "a(): future<bool, never>;",
-        ),
         // Prose alone names no type.
+        ("@throws when it fails", "a(): future<bool>;"),
         (
-            "@throws when it fails; @tw-rejects later",
-            "a(): future<bool>;",
+            "@throws {never}; @throws later",
+            "a(): future<bool, never>;",
         ),
     ] {
         assert_eq!(lowered(tags), member, "{tags}");
@@ -133,20 +120,18 @@ fn a_promise_rejects_with_tw_rejects_and_throws_with_throws_beside_it() {
 }
 
 #[test]
-fn tw_rejects_reads_the_promise_the_ir_does() {
+fn throws_reads_the_promise_the_ir_does() {
     let text = ir(r#"
 type Later<T> = Promise<T[]>;
 declare class Kv<T> {
-  /** @tw-rejects {never} */
+  /** @throws {never} */
   like(): PromiseLike<string>;
-  /** @tw-rejects {never} */
+  /** @throws {never} */
   aliased(): Later<T>;
-  /** @tw-rejects {RangeError} */
+  /** @throws {RangeError} */
   each<U>(f: (value: T) => U, limit?: number): Promise<U>;
-  /** @tw-rejects {never} */
+  /** @throws {RangeError} */
   maybe(): Promise<string> | undefined;
-  /** @tw-rejects {never} */
-  on: () => Promise<void>;
 }
 "#);
     for member in [
@@ -154,48 +139,49 @@ declare class Kv<T> {
         "aliased(): future<arr<T>, never>;",
         "each<U>(f: fn(T) -> U): future<U, RangeErr>;",
         "each<U>(f: fn(T) -> U, limit: f64): future<U, RangeErr>;",
-        "maybe(): future<str>? throws;",
-        "get on(): fn() -> future<unit>;",
+        "maybe(): future<str>? throws RangeErr;",
     ] {
         assert!(text.contains(member), "{member}\n{text}");
     }
 }
 
 #[test]
-fn tw_rejects_is_ignored_where_no_promise_is_returned() {
+fn a_leftover_tw_rejects_is_warned_of_once_and_dropped() {
     let src = r#"
 interface Kv {
-  /** @tw-rejects {TypeError} */
-  size(): number;
+  /**
+   * Reads a value.
+   * @throws {RangeError} on a bad key
+   * @tw-rejects {TypeError} when the read fails
+   */
+  get(key: string): Promise<string>;
   /** @tw-rejects {never} */
   readonly ready: Promise<void>;
 }
-/** @tw-rejects {never} */
-declare const later: () => Promise<void>;
+/** A `@tw-rejects` in prose is prose. */
+declare function size(): number;
 "#;
     let (module, gctx) = crate::parse_source(src, None).unwrap();
-    let lowered = lower(&module, &gctx);
-    let text = ts_gen_abi::text::print(&lowered.ir);
-    assert!(text.contains("size(): f64 throws;"), "{text}");
-    assert!(text.contains("get ready(): future<unit>;"), "{text}");
-    assert!(text.contains("later(): future<unit>;"), "{text}");
-    let ignored = ["`Kv.Size`: `@tw-rejects` is ignored, as it doesn't return a `Promise`"];
-    assert_eq!(lowered.diagnostics, ignored);
-    assert_eq!(lowered.ignored_tags, ignored);
-    let parsed: Vec<&str> = gctx
+    let text = ts_gen_abi::text::print(&lower(&module, &gctx).ir);
+    assert_lines(
+        &text,
+        &[
+            "  /// Reads a value.",
+            "  /// * `RangeError` — on a bad key",
+            "  get(key: str): future<str, RangeErr>;",
+            "  get ready(): future<unit>;",
+        ],
+    );
+    assert!(!text.contains("when the read fails"), "{text}");
+    let warned: Vec<(&str, u32)> = gctx
         .diagnostics
         .diagnostics
         .iter()
         .filter(|d| d.level == crate::util::diagnostics::DiagnosticLevel::Warning)
-        .map(|d| d.message.as_str())
+        .map(|d| (d.message.as_str(), d.location.as_ref().unwrap().line))
         .collect();
-    assert_eq!(
-        parsed,
-        [
-            "`@tw-rejects` on `ready` is ignored: only a function or a method takes it",
-            "`@tw-rejects` on `later` is ignored: only a function or a method takes it",
-        ]
-    );
+    let gone = "`@tw-rejects` is gone: `@throws` names what a `Promise` rejects with";
+    assert_eq!(warned, [(gone, 6), (gone, 9)]);
 }
 
 #[test]
@@ -210,6 +196,201 @@ declare module "m" {
     assert!(text.contains("interface Hidden {"), "{text}");
     assert!(!text.contains("make"), "{text}");
     assert!(text.contains("export { Shown };"), "{text}");
+}
+
+#[test]
+fn a_blocks_own_namespace_is_apart_from_another_blocks() {
+    let text = ir(r#"
+declare module "m" {
+  namespace N { interface Opts { a: string } function f(): void; }
+  export namespace Out { function f(): void; }
+  function a(o: N.Opts): void;
+  export { a, N as M };
+}
+declare module "m" {
+  namespace N { interface Opts { b: number } function g(): void; }
+  export namespace Out { function g(): void; }
+  function b(o: N.Opts): void;
+  export { b, N };
+}
+"#);
+    let count = |line: &str| text.lines().filter(|l| *l == line).count();
+    assert_lines(
+        &text,
+        &[
+            "  namespace N {",
+            "  @js(name = \"N\")",
+            "  namespace N2 {",
+            "  a(o: N.Opts) throws;",
+            "  b(o: N2.Opts) throws;",
+            "  export { Out, a, N as M, b, N2 as N };",
+        ],
+    );
+    // Each holds its own block's members, and the exported one both.
+    assert_eq!(count("    interface Opts {"), 2, "{text}");
+    assert_eq!(count("    f() throws;"), 2, "{text}");
+    assert_eq!(count("    g() throws;"), 2, "{text}");
+    assert_eq!(count("  namespace Out {"), 1, "{text}");
+}
+
+#[test]
+fn a_slice_hint_states_how_a_list_crosses() {
+    let lower = |hint: &str, ty: &str| {
+        let text = ir(&format!(
+            "/** @param v {hint} */\ndeclare function f(v: {ty}): void;"
+        ));
+        let members = text.lines().filter(|l| l.starts_with("f("));
+        members.map(str::to_string).collect::<Vec<_>>()
+    };
+    let cases: [(&str, &str, &[&str]); 8] = [
+        // The array a typed array's copy stands for, as the `Array` it is.
+        (
+            "{@slice array}",
+            "Uint8Array | number[]",
+            &["f(v: Uint8Array) throws;", "f(v: arr<u8>) throws;"],
+        ),
+        // An `Array` of `i64` values, beside the one of `BigInt` handles.
+        (
+            "{@slice array}",
+            "BigInt64Array | bigint[]",
+            &[
+                "f(v: BigInt64Array) throws;",
+                "f(v: arr<i64>) throws;",
+                "f(v: arr<bigint>) throws;",
+            ],
+        ),
+        // A list of numbers as a typed array: a copy, or a view.
+        ("{@slice copy}", "number[]", &["f(v: f64[]) throws;"]),
+        ("{@slice view}", "number[]", &["f(v: *f64[]) throws;"]),
+        (
+            "{@slice mut view}",
+            "number[]",
+            &["f(v: *mut f64[]) throws;"],
+        ),
+        (
+            "{@slice copy}",
+            "number[] | null",
+            &["f(v: f64[]!) throws;"],
+        ),
+        // A typed array alone takes no `Array`, and a list of numbers is one.
+        (
+            "{@slice array}",
+            "Uint8Array",
+            &["f(v: Uint8Array) throws;", "f(v: u8[]) throws;"],
+        ),
+        ("{@slice array}", "number[]", &["f(v: arr<f64>) throws;"]),
+    ];
+    for (hint, ty, expected) in cases {
+        assert_eq!(lower(hint, ty), expected, "{hint} on `{ty}`");
+    }
+    // Each of these is the hint's: without it the list crosses otherwise.
+    for (hint, ty, expected) in &cases[..6] {
+        assert_ne!(lower("", ty), *expected, "{hint} on `{ty}`");
+    }
+    // A list of anything else has one way to cross.
+    for ty in ["string[]", "bigint[]"] {
+        assert_eq!(lower("{@slice copy}", ty), lower("", ty), "`{ty}`");
+    }
+}
+
+#[test]
+fn a_slice_hint_on_a_property_states_how_its_setter_takes_a_list() {
+    let lower = |hint: &str, ty: &str| {
+        let src = format!("interface O {{\n  /** {hint} */\n  v: {ty};\n}}");
+        let (module, gctx) = crate::parse_source(&src, None).unwrap();
+        let lowered = lower_with(&module, &gctx, &Options::default());
+        let text = printed(&lowered);
+        let line = |l: &&str| l.starts_with("set v(") || l.starts_with("new(");
+        let members = text.lines().map(str::trim).filter(line);
+        let members: Vec<String> = members.map(str::to_string).collect();
+        (members, lowered.diagnostics.join("\n"))
+    };
+    let cases: [(&str, &str, &[&str]); 4] = [
+        (
+            "{@slice array}",
+            "Uint8Array | number[]",
+            &[
+                "new(v: Uint8Array);",
+                "new(v: arr<u8>);",
+                "set v(value: Uint8Array);",
+                "set v(value: arr<u8>);",
+            ],
+        ),
+        (
+            "{@slice copy}",
+            "number[]",
+            &["new(v: f64[]);", "set v(value: f64[]);"],
+        ),
+        // A property keeps its value past the call, so nothing lends it a
+        // view: the hint reads as a copy.
+        (
+            "{@slice view}",
+            "number[]",
+            &["new(v: f64[]);", "set v(value: f64[]);"],
+        ),
+        (
+            "{@slice mut view}",
+            "Uint8Array",
+            &[
+                "new(v: Uint8Array);",
+                "new(v: u8[]);",
+                "set v(value: Uint8Array);",
+                "set v(value: u8[]);",
+            ],
+        ),
+    ];
+    for (hint, ty, expected) in cases {
+        let (members, warnings) = lower(hint, ty);
+        assert_eq!(members, expected, "{hint} on `{ty}`");
+        let warned = warnings.contains("`O.v`: `{@slice view}` on a property reads as a copy");
+        assert_eq!(
+            warned,
+            hint.contains("view"),
+            "{hint} on `{ty}`: {warnings}"
+        );
+    }
+    for (hint, ty, expected) in &cases[..3] {
+        assert_ne!(lower("", ty).0, *expected, "{hint} on `{ty}`");
+    }
+}
+
+#[test]
+fn properties_under_a_class_like_parent_are_no_dictionary() {
+    let src = "interface Fetcher { fetch(): void; }
+        interface Stub extends Fetcher { readonly id: string; }
+        interface Deep extends Stub { name?: string; }
+        declare class Resource { constructor(id: string); }
+        interface Handle extends Resource { label: string; }
+        interface Base { a: string; }
+        interface Child extends Base { b?: number; }";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower_with(&module, &gctx, &Options::default());
+    let text = printed(&lowered);
+    let built = |name: &str| {
+        let from = text.find(&format!("interface {name} ")).unwrap();
+        let body = &text[from..];
+        body[..body.find("\n}").unwrap()].contains("@js(object")
+    };
+    // An object the bridge builds would lack the parent's methods.
+    for name in ["Stub", "Deep", "Handle"] {
+        assert!(!built(name), "`{name}` is built in\n{text}");
+    }
+    for name in ["Base", "Child"] {
+        assert!(built(name), "`{name}` isn't built in\n{text}");
+    }
+    assert_eq!(lowered.diagnostics, Vec::<String>::new());
+}
+
+#[test]
+fn a_read_only_collection_is_the_collection() {
+    let text =
+        ir("declare function f(s: ReadonlySet<string>, m: ReadonlyMap<string, number>): void;");
+    assert_lines(&text, &["f(s: Set<Str>, m: Map<Str, F64>) throws;"]);
+    assert!(!text.contains("Readonly"), "{text}");
+    // One the input declares is its own.
+    let text = ir("interface ReadonlySet<T> { has(v: T): boolean }
+        declare function f(s: ReadonlySet<string>): void;");
+    assert_lines(&text, &["f(s: ReadonlySet<Str>) throws;"]);
 }
 
 #[test]
@@ -579,12 +760,12 @@ export declare class Counter {
     assert_lines(
         &text,
         &[
-            "export two(): future<ResponseOrStr>;",
+            "export two(): future<Response | str>;",
             "export nullable(): future<Response!>;",
             "export optional(): future<Response?>;",
             "export aliased(): future<Response>;",
             "export voidish(): future<unit>;",
-            "  two(): future<ResponseOrStr>;",
+            "  two(): future<Response | str>;",
             "  nullable(): future<Response!>;",
             "  static optional(): future<Response?>;",
             "  aliased(): future<Response>;",
@@ -654,7 +835,7 @@ export declare class C {
         &[
             "export named(): NS.Aw throws;",
             "export inner(): NS.Aw throws;",
-            "export mixed(): NS.MixedThing throws;",
+            "export mixed(): NS.Mixed<Thing> throws;",
             "export each(): future<NS.Thing>;",
             "export imported(): \"mod\".ItemAw throws;",
             "export defaulted(): NS.Default throws;",
@@ -668,7 +849,7 @@ export declare class C {
             "export outside(): future<(arr<Other>, fn(Other) -> Other)>;",
             "  named(): NS.Aw throws;",
             "  inner(): NS.Aw throws;",
-            "  static mixed(): NS.MixedThing throws;",
+            "  static mixed(): NS.Mixed<Thing> throws;",
             "  static imported(): \"mod\".ItemAw throws;",
             "  each(): future<Thing>;",
         ],
@@ -718,18 +899,20 @@ export function emptyDefault(): EmptyDefault<Response>;",
         &text,
         &[
             "export typed(): Typed throws;",
-            "export picked(): Picked throws;",
-            "export keys(): Keys throws;",
-            "export top(): Top throws;",
-            "export flags(): Flags throws;",
-            "export keyList(): KeyList throws;",
-            "export val(): ValStr throws;",
-            "export tpl(): TplStr throws;",
-            "export keyDefault(): KeyDefaultResponse throws;",
-            "export topDefault(): TopDefaultResponse throws;",
-            "export tplDefault(): TplDefaultResponse throws;",
-            "export flagsDefault(): FlagsDefaultResponse throws;",
-            "export objectDefault(): ObjectDefaultResponse throws;",
+            "export picked(): Picked<str> throws;",
+            "export keys(): Keys<Thing> throws;",
+            "export top(): Top<Thing> throws;",
+            "export flags(): Flags<Thing> throws;",
+            "export keyList(): KeyList<Thing> throws;",
+            "export val(): Val<str> throws;",
+            "export tpl(): Tpl<str> throws;",
+            "export keyDefault(): KeyDefault<Response> throws;",
+            "export topDefault(): TopDefault<Response> throws;",
+            "export tplDefault(): TplDefault<Response> throws;",
+            "export flagsDefault(): FlagsDefault<Response> throws;",
+            "export objectDefault(): ObjectDefault<Response> throws;",
+            "type Picked<T> = Any | future<Any>;",
+            "type KeyDefault<T, K = Any> = T | future<T>;",
             "export unknownDefault(): future<Response>;",
             "export emptyDefault(): future<Response>;",
         ],
@@ -813,14 +996,17 @@ declare function named(x: Pair): void;
 declare function spelled(x: Blob | string): void;
 "#,
     );
-    assert!(text.contains("\ninline(x: union XKind) throws;"), "{text}");
-    assert!(
-        text.contains("\nnullable(x: union XKind) throws;"),
-        "{text}"
+    assert_lines(
+        &text,
+        &[
+            "inline(x: union Blob | f64) throws;",
+            "nullable(x: union Blob | f64) throws;",
+            "named(x: Pair) throws;",
+            // Written out, an alias's union is the union, not the alias.
+            "spelled(x: union Blob | str) throws;",
+            "type Pair = Blob | str;",
+        ],
     );
-    // Written out, an alias's union is its enum, still expanded.
-    assert!(text.contains("\nnamed(x: Pair) throws;"), "{text}");
-    assert!(text.contains("\nspelled(x: union Pair) throws;"), "{text}");
 }
 
 #[test]
@@ -841,7 +1027,34 @@ declare function bytes(x: Bytes): void;
     assert!(text.contains("\nnullable(x: Whole!) throws;"), "{text}");
     assert!(text.contains("\nshapes(x: Shapes) throws;"), "{text}");
     assert!(text.contains("\nbytes(x: Bytes) throws;"), "{text}");
-    assert!(text.contains("Buffer(buffer);"), "{text}");
+    assert!(text.contains("\ntype Bytes = buffer | str;"), "{text}");
+}
+
+#[test]
+fn a_default_states_a_union_alias_over_the_parameters_before_it() {
+    let text = ir(r#"
+interface Incoming<H = unknown> { host?: H; }
+interface Init { cache?: string; }
+type CfProperties<H = unknown> = Incoming<H> | Init;
+type OneOf<T> = T | number[];
+declare class Request<Meta = unknown, Cf = CfProperties<Meta>> { cf?: Cf; }
+type RequestInfo<Meta = unknown, Cf = CfProperties<Meta>> = Request<Meta, Cf> | string;
+declare function fetch(input: RequestInfo, other: Request<string>): Request;
+declare function one(of: OneOf<string>): OneOf<Init>;
+"#);
+    assert_lines(
+        &text,
+        &[
+            "type CfProperties<H = Any> = Incoming<H> | Init;",
+            "type OneOf<T> = T | arr<f64>;",
+            "class Request<Meta = Any, Cf = CfProperties<Meta>> {",
+            "type RequestInfo<Meta = Any, Cf = CfProperties<Meta>> = Request<Meta, Cf> | str;",
+            // A use that leaves a default out writes it with the arguments
+            // before it in place.
+            "fetch(input: union RequestInfo, other: Request<Str, CfProperties<Str>>): Request<Any, CfProperties<Any>> throws;",
+            "one(of: union OneOf<str>): OneOf<Init> throws;",
+        ],
+    );
 }
 
 #[test]
@@ -908,7 +1121,7 @@ interface Table { [key: string]: string | number; }
         "{text}"
     );
     assert!(
-        text.contains("setAt(key: str, value: union TableAtKind);"),
+        text.contains("setAt(key: str, value: union str | f64);"),
         "{text}"
     );
 }
@@ -927,7 +1140,7 @@ interface Bag { whole: Whole; generic?: Generic | null; lists: Lists; inline: Bl
     );
     assert!(text.contains("set lists(value: union Lists);"), "{text}");
     assert!(
-        text.contains("set inline(value: union BagInlineKind);"),
+        text.contains("set inline(value: union Blob | f64);"),
         "{text}"
     );
 }
@@ -955,7 +1168,7 @@ declare function clamped(v: {clamped}): void;
 declare function nested(v: ({floats})[], f: (v: {floats}) => void): void;
 declare function views(v: Views): void;
 declare function half(v: Float16List): void;
-interface Bag {{ field: Float32List; maybe?: Float32List | null; set only(v: Float32List); }}
+interface Bag {{ field: {floats}; maybe?: {floats} | null; set only(v: {floats}); }}
 "#
     ))
 }
@@ -968,45 +1181,66 @@ fn a_typed_array_alias_is_written_as_its_union_written_out() {
         "BigInt64Array | bigint[]",
         "Uint8ClampedArray | number[]",
     );
-    assert_eq!(alias, inline);
+    // A write is the same pairs either way, and a read names the alias
+    // only where the source does.
+    for text in [&alias, &inline] {
+        assert_lines(text, WRITTEN_OUT);
+    }
     assert_lines(
         &alias,
         &[
             "read(): Float32List throws;",
-            "plain(v: Float32Array) throws;",
-            "plain(v: f32[]) throws;",
-            "nullable(v: Float32Array!) throws;",
-            "nullable(v: f32[]) throws;",
-            "optional() throws;",
-            "optional(v: Float32Array) throws;",
-            "optional(v: f32[]) throws;",
-            "beside(v: Float32Array) throws;",
-            "beside(v: f32[]) throws;",
-            "beside(v: str) throws;",
-            "excluded(v: Float32Array) throws;",
-            "excluded(v: f32[]) throws;",
-            "both(a: f32[], b: f32[]) throws;",
-            "big(v: BigInt64Array) throws;",
-            "big(v: i64[]) throws;",
             "clamped(v: union ClampedList) throws;",
             "nested(v: arr<Float32List>, f: fn(Float32List)) throws;",
-            // An alias of classes alone is still passed whole.
-            "views(v: Views) throws;",
-            // Rust has no `f16` slice to bind a copy by.
-            "half(v: union Float16List) throws;",
-            // A setter's value is still the alias's enum.
             "  get field(): Float32List;",
-            "  set field(value: union Float32List);",
-            "  set maybe(value: union Float32List!);",
-            "  set only(value: union Float32List);",
+            "  get maybe(): Float32List?;",
+        ],
+    );
+    assert_lines(
+        &inline,
+        &[
+            "read(): Float32List throws;",
+            "clamped(v: union Uint8ClampedArray | arr<f64>) throws;",
+            "nested(v: arr<Float32Array | arr<f64>>, f: fn(Float32Array | arr<f64>)) throws;",
+            "  get field(): Float32Array | arr<f64>;",
+            "  get maybe(): (Float32Array | arr<f64>)?;",
         ],
     );
 }
 
-/// An alias only written out still declares its enum, which a read of
-/// the same union names.
+/// The lines [`typed_array_ir`] writes however its unions are spelled.
+const WRITTEN_OUT: &[&str] = &[
+    "plain(v: Float32Array) throws;",
+    "plain(v: f32[]) throws;",
+    "nullable(v: Float32Array!) throws;",
+    "nullable(v: f32[]) throws;",
+    "optional() throws;",
+    "optional(v: Float32Array) throws;",
+    "optional(v: f32[]) throws;",
+    "beside(v: Float32Array) throws;",
+    "beside(v: f32[]) throws;",
+    "beside(v: str) throws;",
+    "excluded(v: Float32Array) throws;",
+    "excluded(v: f32[]) throws;",
+    "both(a: f32[], b: f32[]) throws;",
+    "big(v: BigInt64Array) throws;",
+    "big(v: i64[]) throws;",
+    // An alias of classes alone is still passed whole.
+    "views(v: Views) throws;",
+    // Rust has no `f16` slice to bind a copy by.
+    "half(v: union Float16List) throws;",
+    "  set field(value: Float32Array);",
+    "  set field(value: f32[]);",
+    "  set maybe(value: Float32Array!);",
+    "  set maybe(value: f32[]);",
+    "  set only(value: Float32Array);",
+    "  set only(value: f32[]);",
+];
+
+/// An alias only written out is still declared, and a read of the same
+/// union written in place doesn't name it.
 #[test]
-fn a_typed_array_alias_only_written_out_declares_its_enum() {
+fn a_typed_array_alias_only_written_out_is_declared() {
     let text = ir("type Float32List = Float32Array | number[];
 declare function plain(v: Float32List): void;
 declare function read(): Float32Array | number[];
@@ -1016,15 +1250,15 @@ declare function read(): Float32Array | number[];
         &[
             "plain(v: Float32Array) throws;",
             "plain(v: f32[]) throws;",
-            "read(): Float32List throws;",
-            "enum Float32List {",
+            "read(): Float32Array | arr<f64> throws;",
+            "type Float32List = Float32Array | arr<f64>;",
         ],
     );
 }
 
-/// So does one a namespace names as a lib utility, and the alias it holds.
+/// So is one a namespace names as a lib utility, and the alias it holds.
 #[test]
-fn a_typed_array_alias_named_as_a_utility_declares_its_enum() {
+fn a_typed_array_alias_named_as_a_utility_is_declared() {
     let text = ir("type Float32List = Float32Array | number[];
 declare namespace N {
   type Exclude<T, U> = T | U | number[];
@@ -1037,15 +1271,15 @@ declare namespace N {
         &[
             "  plain(v: Float32Array) throws;",
             "  plain(v: f32[]) throws;",
-            "  read(): ExcludeFloat32ListString throws;",
-            "  enum ExcludeFloat32ListString {",
-            "enum Float32List {",
+            "  read(): Float32Array | arr<f64> throws;",
+            "  type Exclude<T, U> = T | U | arr<f64>;",
+            "type Float32List = Float32Array | arr<f64>;",
         ],
     );
 }
 
 #[test]
-fn an_enum_of_literals_is_never_union() {
+fn a_union_of_literals_is_never_union() {
     let text = union_ir(
         r#"
 type Method = "GET" | "POST";
@@ -1056,23 +1290,18 @@ declare function open(x: Open): void;
     );
     assert!(text.contains("\nmethod(x: Method) throws;"), "{text}");
     assert!(text.contains("\nopen(x: Open) throws;"), "{text}");
-    assert!(text.contains("@fallback Other(Str);"), "{text}");
-}
-
-/// The arms of the enum `name` in `text`, as written in it.
-#[track_caller]
-fn enum_arms(text: &str, name: &str) -> Vec<String> {
-    let head = format!("enum {name} ");
-    let mut lines = text.lines().skip_while(|l| !l.starts_with(&head));
-    assert!(lines.next().is_some(), "no `enum {name}` in\n{text}");
-    lines
-        .take_while(|l| *l != "}")
-        .map(|l| l.trim().to_string())
-        .collect()
+    assert!(
+        text.contains("\ntype Method = \"GET\" | \"POST\";"),
+        "{text}"
+    );
+    assert!(
+        text.contains("\ntype Open = \"a\" | \"b\" | Str;"),
+        "{text}"
+    );
 }
 
 #[test]
-fn an_enum_lists_its_arms_as_the_union_is_written() {
+fn a_union_lists_its_arms_as_it_is_written() {
     let text = union_ir(
         r#"
 type Sized = number | "auto" | Blob;
@@ -1085,30 +1314,17 @@ declare function b(x: 1 | string): void;
 declare function sized(x: Sized): void;
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElHiddenKind"),
-        ["Bool(bool);", r#"@js("until-found") UntilFound;"#]
-    );
-    assert_eq!(
-        enum_arms(&text, "ElMixedKind"),
-        [
-            "Blob(Blob);",
-            r#"@js("x") X;"#,
-            "F64(f64);",
-            r#"@js("y") Y;"#
-        ]
-    );
-    // Both boolean literals are one `bool`, where the first is written.
-    assert_eq!(
-        enum_arms(&text, "ElFlagKind"),
-        [r#"@js("on") On;"#, "Bool(bool);", "StrArray(arr<str>);"]
-    );
-    // A widened literal is its primitive's arm, where it's written.
-    assert_eq!(enum_arms(&text, "XKind"), ["F64(f64);", "Str(str);"]);
-    assert_lines(&text, &["b(x: union XKind) throws;"]);
-    assert_eq!(
-        enum_arms(&text, "Sized"),
-        ["F64(f64);", r#"@js("auto") Auto;"#, "Blob(Blob);"]
+    assert_lines(
+        &text,
+        &[
+            "  get hidden(): bool | \"until-found\";",
+            "  get mixed(): Blob | \"x\" | f64 | \"y\";",
+            // Both boolean literals are one `bool`, where the first is written.
+            "  get flag(): \"on\" | bool | arr<str>;",
+            // A widened literal is its primitive's arm, where it's written.
+            "b(x: union f64 | str) throws;",
+            "type Sized = f64 | \"auto\" | Blob;",
+        ],
     );
 }
 
@@ -1125,8 +1341,10 @@ declare function last(): Tagged["n"] | 1;
     .unwrap();
     let lowered = lower(&module, &gctx);
     let text = printed(&lowered);
-    assert_eq!(enum_arms(&text, "FirstKind"), ["F64(f64);", "U32(u32);"]);
-    assert_eq!(enum_arms(&text, "LastKind"), ["U32(u32);", "F64(f64);"]);
+    assert_lines(
+        &text,
+        &["first(): f64 | u32 throws;", "last(): u32 | f64 throws;"],
+    );
     // The bridge tests both as numbers, so this is the one read the
     // place of a widened literal decides.
     for (member, arm) in [("first", "F64"), ("last", "U32")] {
@@ -1157,37 +1375,31 @@ interface El {
     );
     // The arm is the primitive's, where the primitive is written, so the
     // union isn't `Count`, which lists `number` first.
-    assert_eq!(enum_arms(&text, "Count"), ["F64(f64);", "Blob(Blob);"]);
-    assert_eq!(enum_arms(&text, "ElNKind"), ["Blob(Blob);", "F64(f64);"]);
-    assert_eq!(enum_arms(&text, "ElBKind"), ["Blob(Blob);", "Bool(bool);"]);
+    assert_lines(
+        &text,
+        &[
+            "type Count = f64 | Blob;",
+            "  get count(): Count;",
+            "  get n(): Blob | f64;",
+            "  get b(): Blob | bool;",
+        ],
+    );
 }
 
 #[test]
-fn a_union_written_in_another_order_is_another_enum() {
+fn a_union_written_in_another_order_is_another_type() {
     let text = union_ir(
         r#"
-interface El { p: "auto" | Blob; q: Blob | "auto"; r: Blob | "auto"; }
+interface El { p: "auto" | Blob; q: Blob | "auto"; }
 "#,
     );
     assert_eq!(
         accessors(&text, "p"),
-        "get p(): ElPKind; set p(value: union ElPKind);"
+        r#"get p(): "auto" | Blob; set p(value: union "auto" | Blob);"#
     );
     assert_eq!(
         accessors(&text, "q"),
-        "get q(): BlobOrAuto; set q(value: union BlobOrAuto);"
-    );
-    assert_eq!(
-        accessors(&text, "r"),
-        "get r(): BlobOrAuto; set r(value: union BlobOrAuto);"
-    );
-    assert_eq!(
-        enum_arms(&text, "ElPKind"),
-        [r#"@js("auto") Auto;"#, "Blob(Blob);"]
-    );
-    assert_eq!(
-        enum_arms(&text, "BlobOrAuto"),
-        ["Blob(Blob);", r#"@js("auto") Auto;"#]
+        r#"get q(): Blob | "auto"; set q(value: union Blob | "auto");"#
     );
 }
 
@@ -1203,39 +1415,25 @@ interface El {
 }
 "#,
     );
-    // A literal alias is one arm, and a literal it already holds is still
-    // the union's own, where it's written.
-    assert_eq!(
-        enum_arms(&text, "ElLevelKind"),
-        [
-            "Blob(Blob);",
-            "Level(Level);",
-            r#"@js("off") Off;"#,
-            r#"@js("low") Low;"#
-        ]
-    );
-    assert_eq!(
-        enum_arms(&text, "ElNestedKind"),
-        ["F64(f64);", "Inner(Inner);", "Bool(bool);"]
+    // A literal alias is one arm, and a literal it already holds isn't
+    // written again.
+    assert_lines(
+        &text,
+        &[
+            "  get level(): Blob | Level | \"off\";",
+            "  get nested(): f64 | Inner | bool;",
+        ],
     );
 }
 
 #[test]
-fn an_open_sets_fallback_is_its_last_arm() {
+fn an_open_sets_str_is_its_last_arm() {
     let text = union_ir(
         r#"
 interface El { open: string | "a" | Blob | "b"; }
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElOpenKind"),
-        [
-            r#"@js("a") A;"#,
-            "Blob(Blob);",
-            r#"@js("b") B;"#,
-            "@fallback Other(Str);"
-        ]
-    );
+    assert_lines(&text, &["  get open(): \"a\" | Blob | \"b\" | Str;"]);
 }
 
 #[test]
@@ -1247,20 +1445,12 @@ interface El { tag: "none" | ArrayBufferView | string[] | ArrayBuffer; }
 declare function boxed(): Box<ArrayBufferView | ArrayBuffer>;
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElTagKind"),
-        [
-            r#"@js("none") None;"#,
-            "Buffer(buffer);",
-            "StrArray(arr<str>);"
-        ]
-    );
-    assert_eq!(
-        enum_arms(&text, "ArrayBufferOrArrayBufferView"),
-        [
-            "ArrayBuffer(ArrayBuffer);",
-            "ArrayBufferView(ArrayBufferView);"
-        ]
+    assert_lines(
+        &text,
+        &[
+            "  get tag(): \"none\" | buffer | arr<str>;",
+            "boxed(): Box<ArrayBuffer | ArrayBufferView> throws;",
+        ],
     );
 }
 
@@ -1273,11 +1463,22 @@ interface El { data: Bytes | ArrayBufferView | string | ArrayBuffer; }
 declare function whole(): ArrayBuffer | Bytes | ArrayBufferView;
 "#,
     );
-    assert_eq!(
-        enum_arms(&text, "ElDataKind"),
-        ["Buffer(buffer);", "Str(str);"]
+    assert_lines(
+        &text,
+        &["  get data(): buffer | str;", "whole(): buffer throws;"],
     );
-    assert_lines(&text, &["whole(): buffer throws;"]);
+}
+
+/// The arms of the enum `name` in `text`, as written in it.
+#[track_caller]
+fn enum_arms(text: &str, name: &str) -> Vec<String> {
+    let head = format!("enum {name} ");
+    let mut lines = text.lines().skip_while(|l| !l.starts_with(&head));
+    assert!(lines.next().is_some(), "no `enum {name}` in\n{text}");
+    lines
+        .take_while(|l| *l != "}")
+        .map(|l| l.trim().to_string())
+        .collect()
 }
 
 #[test]
@@ -1352,7 +1553,7 @@ declare function g(): Many;
 }
 
 #[test]
-fn a_union_of_tested_interfaces_is_an_enum_of_them() {
+fn a_union_of_tested_interfaces_is_a_union_of_them() {
     let text = union_ir(
         r#"
 interface Ok { kind: "ok"; }
@@ -1361,12 +1562,13 @@ declare function send(outcome: Ok | Fail): void;
 declare function result(): Ok | Fail;
 "#,
     );
-    assert_eq!(enum_arms(&text, "OkOrFail"), ["Ok(Ok);", "Fail(Fail);"]);
     assert_lines(
         &text,
         &[
-            "send(outcome: union OkOrFail) throws;",
-            "result(): OkOrFail throws;",
+            "@js(instance = [kind = \"ok\"])",
+            "@js(instance = [kind = \"fail\"])",
+            "send(outcome: union Ok | Fail) throws;",
+            "result(): Ok | Fail throws;",
         ],
     );
 }
@@ -1452,7 +1654,13 @@ interface Bag { whole: Whole; generic: Generic; }
         ..Options::default()
     };
     let lib = lower_with(&module, &gctx, &opts);
-    assert_lines(&printed(&lib), &["enum Whole {", "enum Generic {"]);
+    assert_lines(
+        &printed(&lib),
+        &[
+            "type Whole = Blob | str;",
+            "type Generic = Stream<Str> | str;",
+        ],
+    );
     let (module, gctx) = crate::parse_source(uses, None).unwrap();
     let opts = Options {
         with: vec![lib.ir],
@@ -1519,7 +1727,13 @@ declare class Sink {{ {sink} }}
             ..Options::default()
         };
         let lib = lower_with(&module, &gctx, &opts);
-        assert_lines(&printed(&lib), &["enum Float32List {", "enum Outer {"]);
+        assert_lines(
+            &printed(&lib),
+            &[
+                "type Float32List = Float32Array | arr<f64>;",
+                "type Outer = Float32List | str;",
+            ],
+        );
         let (module, gctx) = crate::parse_source(uses, None).unwrap();
         let opts = Options {
             with: vec![lib.ir],
@@ -1542,8 +1756,9 @@ declare class Sink {{ {sink} }}
                 "@js(args = (\"auto\"))",
                 "read(): Float32List throws;",
                 "  get field(): Float32List;",
-                "  set field(value: union Float32List);",
-                "  set only(value: union Float32List);",
+                "  set field(value: f32[]);",
+                "  set maybe(value: f32[]);",
+                "  set only(value: f32[]);",
             ],
         );
     }
@@ -1572,7 +1787,7 @@ declare function walk(filter: Filter): void;
             "get url(): URL;",
             "@js(name = \"Make\")",
             "make(n: f64): Make throws;",
-            "enum Filter {",
+            "type Filter = (fn(f64) -> f64) | Object;",
             "@js(name = \"Filter\")",
             "get filter(): Filter2;",
             "@js(name = \"Filter\")",
@@ -1730,7 +1945,7 @@ type Extent = Size;
 type Paint = Color;
 declare namespace Geo {
   type Point = [number, number];
-  // Neither is declared, so neither shadows the class.
+  // It isn't declared, so it doesn't shadow the class.
   type Size<T> = T extends string ? number : boolean;
   type Color = string | number;
   function origin(): Origin;
@@ -1741,7 +1956,8 @@ declare namespace Geo {
     assert!(text.contains("\n  type Point = (f64, f64);\n"), "{text}");
     assert!(text.contains("origin(): .Point throws;"), "{text}");
     assert!(text.contains("extent(): Size throws;"), "{text}");
-    assert!(text.contains("paint(): Color throws;"), "{text}");
+    assert!(text.contains("\n  type Color = str | f64;\n"), "{text}");
+    assert!(text.contains("paint(): .Color throws;"), "{text}");
 }
 
 #[test]
@@ -1801,8 +2017,10 @@ declare namespace Scoped {
     assert!(text.contains("\n  type Registry = str;\n"), "{text}");
 }
 
+/// An alias, and a namespace of aliases alone, are type exports: the
+/// function of the alias's name that isn't lowered exports no value.
 #[test]
-fn an_alias_is_nothing_to_export() {
+fn an_alias_is_exported_as_a_type() {
     let text = ir(r#"
 declare module "m" {
   export namespace Types { type Id = string; }
@@ -1813,7 +2031,7 @@ declare module "m" {
 "#);
     assert!(text.contains("\n    type Id = str;\n"), "{text}");
     assert!(text.contains("\n  type Dropped = f64;\n"), "{text}");
-    assert!(text.contains("export { kept };"), "{text}");
+    assert!(text.contains("export { kept, Types, Dropped };"), "{text}");
 }
 
 #[test]
@@ -1973,24 +2191,8 @@ fn enums(text: &str) -> Vec<&str> {
         .collect()
 }
 
-/// Each keyed member of `src` as an erasing reading has it (IR.md §13):
-/// its key, then the types of its parameters and its result.
-fn erased(src: &str) -> Vec<String> {
-    let (module, gctx) = crate::parse_source(src, None).unwrap();
-    let ir = lower(&module, &gctx).ir;
-    let keys = ts_gen_abi::key::Keys::with_libs(&ir, &[]);
-    let members = keys.members();
-    let members = members.iter().filter_map(|k| {
-        let m = ts_gen_abi::keyed::erased_member(&keys.symbols, k.member, &k.cx)?;
-        let types = m.params.iter().map(|p| &p.ty).chain([&m.result]);
-        let types: Vec<String> = types.map(|t| keys.ty(t, &k.cx)).collect();
-        Some(format!("{}: {}", k.key, types.join(", ")))
-    });
-    members.collect()
-}
-
 #[test]
-fn a_lookup_keeps_the_enum_it_reads_as_erased() {
+fn a_lookup_declares_no_enum() {
     let src = "declare class HTMLElement {}
 declare class HTMLAnchorElement extends HTMLElement {}
 declare class HTMLDivElement extends HTMLElement {}
@@ -2013,19 +2215,8 @@ interface WebSocket {
             "  addEventListener<K in keyof WebSocketEventMap>(type: K, listener: fn(WebSocketEventMap[K]) -> Any) throws;",
         ],
     );
-    // No member writes either enum, and each is what its lookup reads as.
-    assert_eq!(
-        enums(&text),
-        ["CreateElementKind", "WebSocketListenerKind"],
-        "{text}"
-    );
-    assert_eq!(
-        erased(src),
-        [
-            "Document#createElement(K): str, CreateElementKind",
-            "WebSocket#addEventListener(K,fn(WebSocketEventMap[K])->Any): str, fn(WebSocketListenerKind)->Any, unit",
-        ]
-    );
+    // What a lookup reads as erased is its map's to say (IR.md §13).
+    assert_eq!(enums(&text), [""; 0], "{text}");
 }
 
 #[test]
@@ -2050,20 +2241,12 @@ declare function addEventListener<Type extends keyof WorkerGlobalScopeEventMap>(
         &[
             "addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListener<WorkerGlobalScopeEventMap[Type]>) throws;",
             "addEventListener<Type in keyof WorkerGlobalScopeEventMap>(type: Type, handler: EventListenerObject<WorkerGlobalScopeEventMap[Type]>) throws;",
-            // The source's alias is declared where it's named.
+            // The source's aliases are declared where they're written.
             "type EventListener<EventType = Event> = fn(EventType);",
+            "type EventListenerOrEventListenerObject<EventType = Event> = EventListener<EventType> | EventListenerObject<EventType>;",
         ],
     );
-    // The lookup's values are an enum, which each overload reads as. The
-    // union of the two overloads, at that enum, is one no reading names.
-    assert_eq!(enums(&text), ["HandlerKind"], "{text}");
-    assert_eq!(
-        erased(src),
-        [
-            "addEventListener(Type,fn(WorkerGlobalScopeEventMap[Type])): str, fn(HandlerKind), unit",
-            "addEventListener(Type,EventListenerObject<WorkerGlobalScopeEventMap[Type]>): str, EventListenerObject<HandlerKind>, unit",
-        ]
-    );
+    assert_eq!(enums(&text), [""; 0], "{text}");
 }
 
 #[test]
@@ -2102,7 +2285,7 @@ declare abstract class AutoRAG {
         &["  aiSearch(params: AutoRagAiSearchRequest): future<AutoRagAiSearchResponse>;"],
     );
     assert_eq!(enums(&text), [""; 0], "{text}");
-    // An enum that only such an enum names goes with it.
+    // So has a union that only such a union names.
     let nested = "declare class A {} declare class B {} declare class D {}
 declare class C { s(p: string): Promise<A>; s(p: string): Promise<(A | B)[] | D>; }";
     let text = ir(nested);
@@ -2111,10 +2294,10 @@ declare class C { s(p: string): Promise<A>; s(p: string): Promise<(A | B)[] | D>
     let text = ir(&format!(
         "{src}\ndeclare function either(): AutoRagAiSearchResponse | Response;"
     ));
-    let [union] = enums(&text)[..] else {
-        panic!("{text}");
-    };
-    assert_lines(&text, &[&format!("either(): {union} throws;")]);
+    assert_lines(
+        &text,
+        &["either(): AutoRagAiSearchResponse | Response throws;"],
+    );
 }
 
 #[test]
@@ -2150,9 +2333,8 @@ declare class C { s(p: string): Promise<void>; s(p: string): Promise<Mode>; }";
             "interface Options {",
             "f<T>(x: T): T throws;",
             "  s(p: str): future<unit>;",
-            // A union alias is declared as its enum once it's used.
-            "enum Either {",
-            "enum Mode {",
+            "type Either = Unused | Options;",
+            "type Mode = \"a\" | \"b\";",
         ],
     );
 }
@@ -2207,16 +2389,14 @@ declare module "m" {
     assert_lines(
         &text,
         &[
-            "g(a: NonNullableAOrBCOrNull) throws;",
+            // An evaluated union is written where it's used, with no name.
+            "g(a: \"a\" | \"b.c\") throws;",
             "f(a: future<fn(...arr<PartialD>) -> A>) throws;",
-            "enum NonNullableAOrBCOrNull {",
             "interface PartialD {",
-            "  g(a: NonNullableXOrYZOrNull) throws;",
+            "  g(a: \"x\" | \"y/z\") throws;",
             "    get(): future<PromiseValueStringMsNumber>;",
-            "  enum NonNullableXOrYZOrNull {",
             "  interface PromiseValueStringMsNumber {",
-            "  g(a: NonNullablePOrQROrNull) throws;",
-            "  enum NonNullablePOrQROrNull {",
+            "  g(a: \"p\" | \"q:r\") throws;",
         ],
     );
 }
@@ -2293,5 +2473,1250 @@ declare function k(): Box<string>[\"q\"];"
         interfaces(&text),
         ["D", "Box<T>", "BoxP<T>", "BoxQ<T>", "BoxQ2"],
         "{text}"
+    );
+}
+
+/// The IR of `uses`, each `$` in it written as `ty`.
+fn spelled(uses: &str, ty: &str) -> String {
+    ir(&format!(
+        "
+type Id<T> = T;
+type Opt<T> = T | undefined;
+type Nul<T> = T | null;
+declare class Box<T = unknown, U = T | undefined> {{ t: T; u: U }}
+{}",
+        uses.replace('$', ty)
+    ))
+}
+
+#[test]
+fn an_instantiation_holding_no_value_lowers_as_written_out() {
+    let sealed = "interface Sealed { label: string; seal: $ }";
+    let text = spelled(sealed, "Opt<never>");
+    assert_eq!(text, spelled(sealed, "never | undefined"));
+    assert!(!text.contains("seal"), "{text}");
+
+    let boxed = "declare function f(b: $): void;";
+    let text = spelled(boxed, "Box<undefined>");
+    assert_eq!(
+        text,
+        spelled(boxed, "Box<undefined, undefined | undefined>")
+    );
+    assert_lines(&text, &["f(b: Box<unit, unit>) throws;"]);
+
+    let uses = [
+        "interface I { p: $; q?: $ }",
+        "interface I { [key: string]: $ }",
+        "declare function f(a: $, b: string): void;",
+        "declare function f(a?: $): void;",
+        "declare function f(): $;",
+        "declare function f(): Promise<$>;",
+        "declare function f(a: Array<$>, b: [$, string], c: (x: $) => $): void;",
+        "declare function f(b: Box<$>, c: Box<string, $>): void;",
+    ];
+    let spellings = [
+        ("Id<undefined>", "undefined"),
+        ("Id<void>", "void"),
+        ("Opt<undefined>", "undefined | undefined"),
+        ("Opt<void>", "void | undefined"),
+        ("Opt<never>", "never | undefined"),
+        ("Opt<Opt<undefined>>", "undefined"),
+        ("Nul<undefined>", "undefined | null"),
+        ("Nul<void>", "void | null"),
+        ("Opt<undefined> | string", "undefined | string"),
+    ];
+    for uses in uses {
+        for (instantiated, written) in spellings {
+            assert_eq!(
+                spelled(uses, instantiated),
+                spelled(uses, written),
+                "`{instantiated}` in `{uses}`"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_in_bound_lists_a_union_once_however_it_is_written() {
+    let text = ir(r#"
+type TimeUnit = "hour" | "minute";
+type Plural<T extends "day" | TimeUnit> = T | { day: "days"; hour: "hours"; minute: "minutes" }[T];
+interface Rounding<U extends "day" | TimeUnit> { smallestUnit?: Plural<U> }
+interface Stepped<S extends "hour" | "minute"> extends Rounding<S> { step?: S }
+declare function time(options: Rounding<TimeUnit>): void;
+declare function again(options: Rounding<Exclude<"day" | TimeUnit, "day">>): void;
+declare function minute(options: Rounding<"minute" | "hour">): void;
+declare function step(options: Stepped<"hour">): void;"#);
+    // The same literals in another order are another union.
+    assert_lines(
+        &text,
+        &[
+            r#"interface Rounding<U in (TimeUnit | "day", TimeUnit, "minute" | "hour", Hour)> {"#,
+            r#"  type PluralU = match U { TimeUnit | "day" => "day" | "hour" | "minute" | "days" | "hours" | "minutes", TimeUnit => "hour" | "minute" | "hours" | "minutes", "minute" | "hour" => "hour" | "minute" | "hours" | "minutes", Hour => "hour" | "hours" };"#,
+            r#"interface Stepped<S in ("hour" | "minute", Hour)> extends Rounding<S> {"#,
+        ],
+    );
+}
+
+#[test]
+fn a_constant_of_symbols_alone_names_its_overload_by_them() {
+    let text = ir(r#"
+declare function accept(type: ""): void;
+declare function accept(type: "*"): void;
+declare function accept(type: "<="): void;
+interface Sym { op?: "+" }"#);
+    assert_lines(
+        &text,
+        &[
+            "acceptEmpty() throws;",
+            "acceptStar() throws;",
+            "acceptLtEq() throws;",
+            "  set opPlus();",
+        ],
+    );
+}
+
+#[test]
+fn a_setter_of_no_value_is_reported_once() {
+    let src = "interface Sink { set drain(value: never); label: string; gone: never }";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let messages: Vec<&str> = lowered
+        .unlowered
+        .iter()
+        .map(|u| u.message.as_str())
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "`Sink.drain`: a setter of `never` takes no value, so it is not lowered",
+            "`Sink.gone: never` holds no value, so it is not lowered",
+        ]
+    );
+    for m in messages {
+        assert!(lowered.diagnostics.iter().any(|d| d == m), "{m}");
+    }
+}
+
+/// The constructors of `name` in `text`, each as its `@js` line and its
+/// signature.
+fn constructors(text: &str, name: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let head = format!("interface {name}");
+    let start = lines
+        .iter()
+        .position(|l| l.starts_with(&head) && l[head.len()..].starts_with([' ', '<']))
+        .unwrap_or_else(|| panic!("no `{head}` in\n{text}"));
+    let body = lines[start + 1..].iter().take_while(|l| **l != "}");
+    let body: Vec<&str> = body.map(|l| l.trim()).collect();
+    let news = body
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.starts_with("new"));
+    news.map(|(i, l)| format!("{} {l}", body[i - 1])).collect()
+}
+
+#[test]
+fn a_dictionary_is_built_from_the_properties_it_requires() {
+    let text =
+        ir("interface Keep { a: string; b: string | undefined; c?: number; d: string | null }");
+    assert_eq!(
+        constructors(&text, "Keep"),
+        ["@js(object = { a = a, b = b, d = d }) new(a: str, b: str?, d: str!);"]
+    );
+    // Nothing required is the empty object.
+    let text = ir("interface Init { status?: number }");
+    assert_eq!(constructors(&text, "Init"), ["@js(object) new();"]);
+    // A parent's properties come first, one it redeclares where it does.
+    let text = ir("
+interface Base { id: number; note?: string; tag: string }
+interface Mid<T> extends Base { value: T; tag: string }
+interface Leaf extends Mid<string> { note: string }
+interface Alone extends Base {}");
+    assert_eq!(
+        constructors(&text, "Leaf"),
+        [
+            "@js(object = { id = id, value = value, tag = tag, note = note }) \
+          new(id: f64, value: Str, tag: str, note: str);"
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Mid"),
+        ["@js(object = { id = id, value = value, tag = tag }) new(id: f64, value: T, tag: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "Alone"),
+        ["@js(object = { id = id, tag = tag }) new(id: f64, tag: str);"]
+    );
+}
+
+#[test]
+fn a_parent_named_through_an_alias_gives_its_properties() {
+    let text = ir("
+interface Base { id: string }
+interface Wide<T> { value: T }
+type BaseAlias = Base;
+type Again = BaseAlias;
+type Strings = Wide<string>;
+type ViaBaseAlias = Again & { w: string };
+interface ViaStrings extends Strings { n: number }
+interface Alone extends BaseAlias {}");
+    assert_lines(&text, &["interface ViaBaseAlias extends Base {"]);
+    assert_eq!(
+        constructors(&text, "ViaBaseAlias"),
+        ["@js(object = { id = id, w = w }) new(id: str, w: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "ViaStrings"),
+        ["@js(object = { value = value, n = n }) new(value: Str, n: f64);"]
+    );
+    assert_eq!(
+        constructors(&text, "Alone"),
+        ["@js(object = { id = id }) new(id: str);"]
+    );
+}
+
+#[test]
+fn a_required_property_of_one_literal_is_a_constant_of_the_fill() {
+    let text =
+        ir(r#"interface Reader { mode: "byob"; size: number; on: true; code: 7; none: null }"#);
+    assert_eq!(
+        constructors(&text, "Reader"),
+        [
+            r#"@js(object = { mode = "byob", size = size, on = true, code = 7, none = null }) new(size: f64);"#
+        ]
+    );
+}
+
+#[test]
+fn a_required_property_holding_no_value_leaves_no_constructor() {
+    let text = ir("interface Sealed { label: string; seal: never }");
+    assert_eq!(constructors(&text, "Sealed"), [""; 0]);
+    // `undefined` alone is the field left out.
+    let text = ir("interface Absent { label: string; gone: undefined }");
+    assert_eq!(
+        constructors(&text, "Absent"),
+        ["@js(object = { label = label }) new(label: str);"]
+    );
+}
+
+#[test]
+fn a_required_union_property_is_a_parameter_as_its_setter_takes_it() {
+    let text = ir("
+interface Address { email: string }
+interface Email { from: string | Address; to: string | string[]; subject: string }
+interface Cost { cost: { per?: number } | { total?: number } | string; at: number }");
+    assert_lines(
+        &text,
+        &[
+            "  set from(value: union str | Address);",
+            "  set cost(value: CostCostPer);",
+            "  set cost(value: CostCostTotal);",
+            "  set cost(value: str);",
+        ],
+    );
+    assert_eq!(
+        constructors(&text, "Email"),
+        ["@js(object = { from = from, to = to, subject = subject }) \
+          new(from: union str | Address, to: union str | arr<str>, subject: str);"]
+    );
+    // A union its setter expands is a constructor per overload.
+    assert_eq!(
+        constructors(&text, "Cost"),
+        [
+            "@js(object = { cost = cost, at = at }) new(cost: CostCostPer, at: f64);",
+            "@js(object = { cost = cost, at = at }) new(cost: CostCostTotal, at: f64);",
+            "@js(object = { cost = cost, at = at }) new(cost: str, at: f64);",
+        ]
+    );
+    // Every combination of overloads is one, as an argument list's is.
+    let cost = "{ per?: number } | { total?: number } | string";
+    let text = ir(&format!(
+        "interface Four {{ a: {cost}; b: {cost}; c: {cost}; d: {cost} }}"
+    ));
+    assert_eq!(constructors(&text, "Four").len(), 81);
+}
+
+#[test]
+fn what_ir_md_leaves_open_of_a_dictionary_is_the_empty_object() {
+    let empty = ["@js(object) new();"];
+    let unsettled = [
+        // A symbol names no field of a fill.
+        (
+            "interface D { [Symbol.toPrimitive]: string; n: number }",
+            "D",
+        ),
+        // A parent the input doesn't declare as an interface.
+        (
+            r#"type P = { k: "a" } | { k: "b" }; interface D extends P { c: string }"#,
+            "D",
+        ),
+        // A setter writing what the getter doesn't read.
+        (
+            "interface Style { text: string } interface D { get style(): Style; set style(text: string) }",
+            "D",
+        ),
+    ];
+    for (src, name) in unsettled {
+        assert_eq!(constructors(&ir(src), name), empty, "{src}");
+    }
+    let src = "interface D { [Symbol.toPrimitive]: string; n: number }";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    assert_eq!(
+        lowered.diagnostics,
+        ["`D`: its required `[Symbol.toPrimitive]` isn't named by an identifier, so `new()` builds the empty object and requires nothing"]
+    );
+}
+
+#[test]
+fn a_required_property_no_identifier_names_is_a_parameter_of_its_words() {
+    let src = r#"
+interface Models { "@cf/a-b": string; plain: number }
+interface Header { "content-type": string; contentType: number; "x-id"?: string }
+interface Pair { 0: string; 1: number }
+interface Words { null: string; true: number; "*": string }
+type Tag = { "tag-name": "a"; "the id": string } | { "tag-name": "b" };"#;
+    let text = ir(src);
+    // The field is the JS property, and the parameter an identifier.
+    assert_eq!(
+        constructors(&text, "Models"),
+        [r#"@js(object = { "@cf/a-b" = cfAB, plain = plain }) new(cfAB: str, plain: f64);"#]
+    );
+    // It leaves a property its own name.
+    assert_eq!(
+        constructors(&text, "Header"),
+        [
+            r#"@js(object = { "content-type" = contentType2, contentType = contentType }) new(contentType2: str, contentType: f64);"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Pair"),
+        [r#"@js(object = { "0" = v0, "1" = v1 }) new(v0: str, v1: f64);"#]
+    );
+    // A literal's word would read as the literal.
+    assert_eq!(
+        constructors(&text, "Words"),
+        [
+            r#"@js(object = { null = null_, true = true_, "*" = empty }) new(null_: str, true_: f64, empty: str);"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Tag"),
+        [
+            r#"@js(object = { "tag-name" = "a", "the id" = theId }) new a(theId: str);"#,
+            r#"@js(object = { "tag-name" = "b" }) new b();"#,
+        ]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(lower(&module, &gctx).diagnostics, [""; 0]);
+}
+
+#[test]
+fn an_index_signature_states_nothing_of_what_a_dictionary_requires() {
+    let src = r#"
+interface Open { name: string; [key: string]: unknown }
+type Req = { messages: string[]; model?: string; [key: string]: unknown };
+interface Sized { length: number; [index: number]: string }
+declare class Node {}
+declare class Leaf extends Node {}
+interface Tree { root: Leaf; depth?: number; [key: string]: Node | number | undefined }"#;
+    let text = ir(src);
+    assert_eq!(
+        constructors(&text, "Open"),
+        ["@js(object = { name = name }) new(name: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "Req"),
+        ["@js(object = { messages = messages }) new(messages: arr<str>);"]
+    );
+    // A property is checked as it's declared, not as the index's value.
+    assert_eq!(
+        constructors(&text, "Sized"),
+        ["@js(object = { length = length }) new(length: f64);"]
+    );
+    assert_eq!(
+        constructors(&text, "Tree"),
+        ["@js(object = { root = root }) new(root: Leaf);"]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(lower(&module, &gctx).diagnostics, [""; 0]);
+}
+
+#[test]
+fn a_record_parent_over_every_key_requires_nothing_of_its_own() {
+    let src = r#"
+interface Base extends Record<string, unknown> { colo: string; asn?: number }
+interface Counted extends Record<number, string> { length: number }
+interface Twice extends Base, Record<string, unknown> { city: string }"#;
+    let text = ir(src);
+    assert_eq!(
+        constructors(&text, "Base"),
+        ["@js(object = { colo = colo }) new(colo: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "Counted"),
+        ["@js(object = { length = length }) new(length: f64);"]
+    );
+    assert_eq!(
+        constructors(&text, "Twice"),
+        ["@js(object = { colo = colo, city = city }) new(colo: str, city: str);"]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(lower(&module, &gctx).diagnostics, [""; 0]);
+    // A `Record` of the keys it names requires each, and the IR has none
+    // of them; nor does it see through an alias or a type parameter.
+    let unsettled = [
+        (
+            r#"interface D extends Record<"a" | "b", string> { c: string }"#,
+            r#"Record<"a" | "b", string>"#,
+        ),
+        (
+            "type Keys = 'a' | 'b'; interface D extends Record<Keys, string> { c: string }",
+            "Record<Keys, string>",
+        ),
+        (
+            "interface D<K extends string> extends Record<K, string> { c: string }",
+            "Record<K, string>",
+        ),
+        (
+            "type Bag = Record<string, unknown>; interface D extends Bag { c: string }",
+            "Bag",
+        ),
+    ];
+    for (src, parent) in unsettled {
+        assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"], "{src}");
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        let why = format!(
+            "`D`: its parent `{parent}` isn't an interface of the input, so `new()` builds the empty object and requires nothing"
+        );
+        let diagnostics = lower(&module, &gctx).diagnostics;
+        assert!(diagnostics.contains(&why), "{diagnostics:?}");
+    }
+}
+
+#[test]
+fn a_parent_with_an_index_signature_is_a_dictionary() {
+    let src = r#"
+type Req = { messages: string[]; model?: string; [key: string]: unknown };
+type Params = Req & { stream: true };
+interface Options { [key: string]: unknown; limit: number }
+interface Multi extends Options { ids: string[] }
+interface Deep extends Multi { name: string; [index: number]: string }"#;
+    let text = ir(src);
+    // The parent's required properties come first, and a constant is
+    // filled.
+    assert_eq!(
+        constructors(&text, "Params"),
+        ["@js(object = { messages = messages, stream = true }) new(messages: arr<str>);"]
+    );
+    assert_eq!(
+        constructors(&text, "Multi"),
+        ["@js(object = { limit = limit, ids = ids }) new(limit: f64, ids: arr<str>);"]
+    );
+    assert_eq!(
+        constructors(&text, "Deep"),
+        ["@js(object = { limit = limit, ids = ids, name = name }) \
+          new(limit: f64, ids: arr<str>, name: str);"]
+    );
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert_eq!(
+        lower(&module, &gctx).diagnostics,
+        ["`Params.Stream`: the literal type `true` widens to `bool`"]
+    );
+    // A parent with a method isn't one, and nothing under it is built.
+    let src = "interface P { a: string; f(): void; [key: string]: unknown } interface D extends P { c: string }";
+    assert!(constructors(&ir(src), "D").is_empty());
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    assert!(lower(&module, &gctx).diagnostics.is_empty());
+}
+
+#[test]
+fn a_read_only_required_property_is_a_parameter_with_no_setter() {
+    let text = ir(r#"
+interface AlarmInvocationInfo { readonly isRetry: boolean; readonly retryCount: number; readonly scheduledTime: number }
+interface Entry { readonly id: string; name: string; readonly note?: string; readonly kind: "entry"; readonly level: "low" | "high" }
+type Result = { readonly ok: true; readonly value: string } | { readonly ok: false };"#);
+    assert_eq!(
+        constructors(&text, "AlarmInvocationInfo"),
+        ["@js(object = { isRetry = isRetry, retryCount = retryCount, scheduledTime = scheduledTime }) \
+          new(isRetry: bool, retryCount: f64, scheduledTime: f64);"]
+    );
+    // An optional one is left out, as one a setter writes is.
+    assert_eq!(
+        constructors(&text, "Entry"),
+        [
+            r#"@js(object = { id = id, name = name, kind = "entry", level = level }) new(id: str, name: str, level: "low" | "high");"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Result"),
+        [
+            "@js(object = { ok = true, value = value }) new true(value: str);",
+            "@js(object = { ok = false }) new false();",
+        ]
+    );
+    let setters: Vec<&str> = text.lines().filter(|l| l.contains(" set ")).collect();
+    assert_eq!(setters, ["  set name(value: str);"]);
+    // It's written as a setter would write it.
+    assert_eq!(
+        constructors(&ir("interface D { readonly bytes: Uint8Array }"), "D"),
+        [
+            "@js(object = { bytes = bytes }) new(bytes: Uint8Array);",
+            "@js(object = { bytes = bytes }) new(bytes: u8[]);",
+        ]
+    );
+}
+
+#[test]
+fn a_required_property_is_built_from_each_arm_its_setter_writes() {
+    // A typed array is written as itself and as its copy.
+    let text = ir("
+type Float32List = Float32Array | number[];
+type Floats = Float32Array | Float64Array;
+interface Bytes { bytes: Uint8Array }
+interface Message { payload: string | Uint8Array }
+interface Uniforms { weights: Float32List }
+interface Vector { values: Floats | number[] }");
+    assert_eq!(
+        constructors(&text, "Bytes"),
+        [
+            "@js(object = { bytes = bytes }) new(bytes: Uint8Array);",
+            "@js(object = { bytes = bytes }) new(bytes: u8[]);",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Message"),
+        [
+            "@js(object = { payload = payload }) new(payload: str);",
+            "@js(object = { payload = payload }) new(payload: Uint8Array);",
+            "@js(object = { payload = payload }) new(payload: u8[]);",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Uniforms"),
+        [
+            "@js(object = { weights = weights }) new(weights: Float32Array);",
+            "@js(object = { weights = weights }) new(weights: f32[]);",
+        ]
+    );
+    // An arm that is a union alias is written as the alias.
+    assert_eq!(
+        constructors(&text, "Vector"),
+        [
+            "@js(object = { values = values }) new(values: Floats);",
+            "@js(object = { values = values }) new(values: arr<f64>);",
+        ]
+    );
+    let text = ir(r#"
+type Code = "a" | "b";
+type Duration = string | number;
+interface Repeated { code: Code | "a" }
+interface Boxed { code: Code | 1 }
+interface Open { provider: Code | string }
+interface Retries { delay: Duration | (() => void) }"#);
+    assert_eq!(
+        constructors(&text, "Repeated"),
+        [
+            "@js(object = { code = code }) new(code: Code);",
+            r#"@js(object = { code = "a" }) new();"#,
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Boxed"),
+        [
+            "@js(object = { code = code }) new(code: Code);",
+            "@js(object = { code = 1 }) new();",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Open"),
+        [
+            "@js(object = { provider = provider }) new(provider: Code);",
+            "@js(object = { provider = provider }) new(provider: str);",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Retries"),
+        [
+            "@js(object = { delay = delay }) new(delay: Duration);",
+            "@js(object = { delay = delay }) new(delay: fn());",
+        ]
+    );
+}
+
+#[test]
+fn a_required_property_of_empties_alone_is_no_parameter() {
+    let text = ir("interface Settings { required: string | undefined; nullable: string | null; empties: null | undefined }");
+    assert_eq!(
+        constructors(&text, "Settings"),
+        ["@js(object = { required = required, nullable = nullable, empties = null }) new(required: str?, nullable: str!);"]
+    );
+}
+
+#[test]
+fn a_required_property_of_literals_is_a_parameter_of_their_union() {
+    let text = ir(r#"
+interface AgentMemoryMessage { role: "system" | "user" | "assistant"; content: string; timestamp?: Date }
+interface Scale { by: -1 | 2; unit: string }"#);
+    assert_eq!(
+        constructors(&text, "AgentMemoryMessage"),
+        [
+            r#"@js(object = { role = role, content = content }) new(role: "system" | "user" | "assistant", content: str);"#
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Scale"),
+        ["@js(object = { by = by, unit = unit }) new(by: -1 | 2, unit: str);"]
+    );
+    // An alias of them is the same shape as the literals written in place.
+    let text = ir(r#"
+type Level = "low" | "high";
+interface Named { level: Level; name: string }
+interface InPlace { level: "low" | "high"; name: string }"#);
+    assert_eq!(
+        constructors(&text, "Named"),
+        ["@js(object = { level = level, name = name }) new(level: Level, name: str);"]
+    );
+    assert_eq!(
+        constructors(&text, "InPlace"),
+        [r#"@js(object = { level = level, name = name }) new(level: "low" | "high", name: str);"#]
+    );
+    // Each of two is a parameter.
+    let text = ir(r#"interface Corner { side: "left" | "right"; edge: "top" | "bottom" }"#);
+    assert_eq!(
+        constructors(&text, "Corner"),
+        [
+            r#"@js(object = { side = side, edge = edge }) new(side: "left" | "right", edge: "top" | "bottom");"#
+        ]
+    );
+    // However many literals, and whatever they'd be named.
+    let digits: Vec<String> = (0..12).map(|i| format!("\"d{i}\"")).collect();
+    let digits = digits.join(" | ");
+    let text = ir(&format!(
+        r#"interface Twelve {{ d: {digits} }} interface Sep {{ sep: "a-b" | "a b" }}"#
+    ));
+    assert_eq!(
+        constructors(&text, "Twelve"),
+        [format!("@js(object = {{ d = d }}) new(d: {digits});")]
+    );
+    assert_eq!(
+        constructors(&text, "Sep"),
+        [r#"@js(object = { sep = sep }) new(sep: "a-b" | "a b");"#]
+    );
+}
+
+#[test]
+fn a_literal_beside_other_values_is_built_as_its_setter_writes_it() {
+    let text = ir(r#"
+interface A { a: string }
+interface B { b: string }
+interface Open { disposition: "inline" | string }
+interface Either { v: A | B | "x" }"#);
+    assert_eq!(
+        constructors(&text, "Open"),
+        [r#"@js(object = { disposition = disposition }) new(disposition: "inline" | Str);"#]
+    );
+    // A literal its setter passes for an overload is that constructor's
+    // constant.
+    assert_eq!(
+        constructors(&text, "Either"),
+        [
+            "@js(object = { v = v }) new(v: A);",
+            "@js(object = { v = v }) new(v: B);",
+            r#"@js(object = { v = "x" }) new();"#,
+        ]
+    );
+    // An overload of some of the arms its getter reads is a parameter
+    // of their union.
+    let text = ir(
+        r#"interface Toggle { mode: true | "x" | "y" } interface Mixed { mode: "x" | "y" | 1 | 2 | false }"#,
+    );
+    assert_eq!(
+        constructors(&text, "Toggle"),
+        [
+            r#"@js(object = { mode = mode }) new(mode: "x" | "y");"#,
+            "@js(object = { mode = true }) new();",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Mixed"),
+        [
+            "@js(object = { mode = mode }) new(mode: f64);",
+            r#"@js(object = { mode = mode }) new(mode: "x" | "y");"#,
+            "@js(object = { mode = false }) new();",
+        ]
+    );
+    // Two constants alone share a key.
+    let unsettled = [(
+        r#"interface D { v: "a" | 1 }"#,
+        "two of its constructors would share a key",
+    )];
+    for (src, why) in unsettled {
+        assert_eq!(constructors(&ir(src), "D"), ["@js(object) new();"], "{src}");
+        let (module, gctx) = crate::parse_source(src, None).unwrap();
+        let why = format!("`D`: {why}, so `new()` builds the empty object and requires nothing");
+        let diagnostics = lower(&module, &gctx).diagnostics;
+        assert!(diagnostics.contains(&why), "{diagnostics:?}");
+    }
+}
+
+#[test]
+fn a_discriminated_union_has_a_constructor_per_branch() {
+    let text = ir(r#"
+type Disc = { kind: "a"; id: string } | { kind: "b" };
+type Attachment =
+  | { disposition: "inline"; contentId: string; content: string | ArrayBuffer }
+  | { disposition: "attachment"; contentId?: undefined; content: string | ArrayBuffer };
+type ReadResult<R = any> = { done: false; value: R } | { done: true; value?: undefined };
+type Status = { code: 200; body: string } | { code: 404; reason: string };
+"#);
+    assert_eq!(
+        constructors(&text, "Disc"),
+        [
+            r#"@js(object = { kind = "a", id = id }) new a(id: str);"#,
+            r#"@js(object = { kind = "b" }) new b();"#,
+        ]
+    );
+    // Each takes its own branch's required properties.
+    assert_eq!(
+        constructors(&text, "Attachment"),
+        [
+            r#"@js(object = { disposition = "inline", contentId = contentId, content = content }) new inline(contentId: str, content: union str | ArrayBuffer);"#,
+            r#"@js(object = { disposition = "attachment", content = content }) new attachment(content: union str | ArrayBuffer);"#,
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "ReadResult"),
+        [
+            "@js(object = { done = false, value = value }) new false(value: R);",
+            "@js(object = { done = true }) new true();",
+        ]
+    );
+    assert_eq!(
+        constructors(&text, "Status"),
+        [
+            r#"@js(object = { code = 200, body = body }) new "200"(body: str);"#,
+            r#"@js(object = { code = 404, reason = reason }) new "404"(reason: str);"#,
+        ]
+    );
+    // Only the discriminant names a constructor: a branch's literals are
+    // its parameter.
+    let text = ir(r#"type Shape = { kind: "a"; level: "low" | "high" } | { kind: "b" };"#);
+    assert_eq!(
+        constructors(&text, "Shape"),
+        [
+            r#"@js(object = { kind = "a", level = level }) new a(level: "low" | "high");"#,
+            r#"@js(object = { kind = "b" }) new b();"#,
+        ]
+    );
+}
+
+#[test]
+fn a_branch_is_built_from_one_arm_of_the_property_it_narrows() {
+    let text = ir(r#"
+type Part = { type: "text"; data: string } | { type: "bytes"; data: ArrayBuffer } | { type: "none"; data: never };
+"#);
+    assert_lines(&text, &["  get data(): str | ArrayBuffer;"]);
+    // A branch that can't be built has no constructor.
+    assert_eq!(
+        constructors(&text, "Part"),
+        [
+            r#"@js(object = { type = "text", data = data }) new text(data: str);"#,
+            r#"@js(object = { type = "bytes", data = data }) new bytes(data: ArrayBuffer);"#,
+        ]
+    );
+}
+
+#[test]
+fn branches_ir_md_leaves_open_are_the_empty_object() {
+    let empty = ["@js(object) new();"];
+    let unsettled = [
+        // Two properties tell the branches apart.
+        r#"type D = { kind: "a"; type: "x" } | { kind: "b"; type: "y" };"#,
+        // Two branches of one literal and one signature, or of one name.
+        r#"type D = { kind: "a"; id: string } | { kind: "a"; id: string; note?: string };"#,
+        r#"type D = { kind: "a-b" } | { kind: "a b" };"#,
+    ];
+    for src in unsettled {
+        assert_eq!(constructors(&ir(src), "D"), empty, "{src}");
+    }
+}
+
+#[test]
+fn a_cancel_makes_a_dictionary_only_where_nothing_is_required() {
+    let lowered = |init: &str| {
+        ir(&format!(
+            "
+declare class AbortSignal {{ static any(signals: AbortSignal[]): AbortSignal; }}
+declare class AbortController {{ constructor(); readonly signal: AbortSignal; abort(): void; }}
+interface Init {{ signal?: AbortSignal; {init} }}
+declare function load(init?: Init): Promise<void>;"
+        ))
+    };
+    // The bridge makes the dictionary an overload leaves out.
+    let text = lowered("method?: string");
+    assert_lines(
+        &text,
+        &[
+            "@js(args = (init? { signal = ctl.signal }), let init = Init.new(), let ctl = AbortController.new(), cancel = ctl.abort)",
+            "load(): future<unit>;",
+        ],
+    );
+    // One with a required property isn't the bridge's to make.
+    for required in ["url: string", r#"mode: "a" | "b""#] {
+        let text = lowered(required);
+        assert_lines(&text, &["load(): future<unit>;"]);
+        assert!(!text.contains("Init.new"), "{text}");
+        assert_eq!(text.matches("cancel = ctl.abort").count(), 1, "{text}");
+    }
+}
+
+/// A module's export list names the types it exports as it names its
+/// values (IR.md §5), each under every name it's exported as. A local
+/// stays out.
+#[test]
+fn a_module_lists_the_types_it_exports() {
+    let text = ir(r#"
+declare module "m" {
+  interface _Foo { a: number }
+  interface Secret { a: number }
+  type T = _Foo;
+  type U = "a" | "b";
+  type Hidden = Secret;
+  class K { static make(): K }
+  function f(s: Secret, u: U, t: T, h: Hidden): _Foo;
+  namespace Types { type Id = _Foo; }
+  export { _Foo as Foo, _Foo as Bar, _Foo as default, T, U, K, f, Types };
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  interface Secret {",
+            "  type Hidden = Secret;",
+            "  export { K, f, _Foo as Foo, _Foo as Bar, _Foo as default, T, U, Types };",
+        ],
+    );
+}
+
+/// A block that decides its exports and exports no declaration has no
+/// list, and one that doesn't decide them exports each.
+#[test]
+fn a_modules_locals_are_not_listed() {
+    let (module, gctx) =
+        crate::parse_source("interface Secret { a: number }\nexport {};\n", Some("m")).unwrap();
+    let text = printed(&lower(&module, &gctx));
+    assert!(text.contains("interface Secret {"), "{text}");
+    assert!(!text.contains("export {"), "{text}");
+
+    let text = ir(r#"
+declare module "m" {
+  interface I { a: number }
+  enum Mode { A = "a", B = "b" }
+  function f(): I;
+}
+"#);
+    assert_lines(&text, &["  export { f, I, Mode };"]);
+}
+
+/// A type the producer names apart from a local of its name is listed
+/// by its IR name, under the name the module exports.
+#[test]
+fn a_type_named_apart_is_exported_under_its_own_name() {
+    let text = ir(r#"
+declare module "lh" {
+  interface H { x: number }
+  export function u(h: H): void;
+  export {};
+}
+declare module "lh" {
+  export interface H { y: number }
+  export function v(h: H): void;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  interface H {",
+            "  @js(name = \"H\")",
+            "  interface H2 {",
+            "  export { u, v, H2 as H };",
+        ],
+    );
+}
+
+/// One entry is the type and the value of its name, and an interface is
+/// a type under each name the module exports it as.
+#[test]
+fn a_type_and_the_value_of_its_name_are_one_entry() {
+    let text = ir(r#"
+declare module "m" {
+  interface Item { id: number }
+  const Item: Item;
+  interface Ctor { y: number }
+  var Ctor: { new(): Ctor; prototype: Ctor };
+  interface Plain { p: number }
+  export { Item, Ctor, Ctor as Make, Plain as default };
+}
+"#);
+    assert_lines(
+        &text,
+        &["  export { Item, Ctor, Ctor as Make, Plain as default };"],
+    );
+}
+
+/// A type another module declares, exported again, is not the block's:
+/// the list names declarations of the block.
+#[test]
+fn a_reexported_type_is_not_listed() {
+    let text = ir(r#"
+declare module "a" {
+  export interface T { a: number }
+}
+declare module "b" {
+  import { T } from "a";
+  export { T };
+  export { T as Again } from "a";
+  export function g(t: T): void;
+}
+interface G { g: number }
+declare module "c" {
+  export { G };
+  export function h(g: G): void;
+}
+"#);
+    assert_lines(
+        &text,
+        &["  export { T };", "  export { g };", "  export { h };"],
+    );
+}
+
+/// An entry is the type and the value of its name together, so the type
+/// name of a declaration whose value has another export name is left out.
+#[test]
+fn a_type_name_its_value_is_not_exported_under_is_left_out() {
+    let text = ir(r#"
+declare module "y" {
+  interface Item { id: number }
+  export { Item };
+}
+declare module "y" {
+  const Item: Item;
+  export { Item as Thing };
+}
+"#);
+    assert_lines(
+        &text,
+        &["  interface Item {", "  export { Item as Thing };"],
+    );
+}
+
+/// A union alias is declared as the alias it is (IR.md §3), so it's
+/// listed as any alias: one of string literals too, where a lone
+/// literal's alias declares nothing to list (IR.md §13).
+#[test]
+fn a_union_alias_is_listed_as_an_alias() {
+    let text = ir(r#"
+declare module "m" {
+  export interface A { a: number }
+  export type Either<T = A> = T | string;
+  export type Mode = "a" | "b";
+  export type Lone = "only";
+  type Local = A | number;
+  export function f(e: Either, m: Mode, l: Lone, x: Local): void;
+  export {};
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  type Either<T = A> = T | str;",
+            "  type Mode = \"a\" | \"b\";",
+            "  @js(args = (e, m, \"only\", x))",
+            "  f(e: Either, m: Mode, x: Local) throws;",
+            "  type Local = A | f64;",
+            "  export { f, A, Either, Mode };",
+        ],
+    );
+}
+
+/// A name that resolves to nothing is the class a lib type is, with
+/// nothing to say it isn't one: the warning names it, once, where the IR
+/// declares the class.
+#[test]
+fn a_name_declared_nowhere_is_reported_once() {
+    let nowhere =
+        |name: &str| format!("`{name}` is declared nowhere in the input, so it is an empty class");
+    let src = "
+declare class Mine {}
+type Kept = Aliased | string;
+declare function first(s: Secret, m: Mine, d: Date, i: Iterable<string>, u: Uint8Array): Blob;
+declare function second(s: Secret, o: Other<number>): Map<string, Secret>;
+declare function third(k: Kept): void;
+";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_lines(&text, &["class Secret {}", "class Other<T> {}"]);
+    let reported: Vec<&String> = (lowered.diagnostics.iter())
+        .filter(|d| d.contains("declared nowhere"))
+        .collect();
+    assert_eq!(
+        reported,
+        [&nowhere("Secret"), &nowhere("Other"), &nowhere("Aliased")],
+        "{text}"
+    );
+    // A `with` lib's declaration is no stub, and the lib's own is its own.
+    let (module, gctx) = crate::parse_source("declare class Secret { id: string }", None).unwrap();
+    let opts = Options {
+        lib: Some(LibOptions {
+            name: "l".to_string(),
+            roots: vec!["Secret".to_string()],
+        }),
+        ..Options::default()
+    };
+    let lib = lower_with(&module, &gctx, &opts);
+    assert_eq!(lib.diagnostics, Vec::<String>::new());
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let opts = Options {
+        with: vec![lib.ir],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    let reported: Vec<&String> = (lowered.diagnostics.iter())
+        .filter(|d| d.contains("declared nowhere"))
+        .collect();
+    assert_eq!(reported, [&nowhere("Other"), &nowhere("Aliased")]);
+    // Nor is one the IR doesn't come to name: std's `IteratorObject` takes
+    // one argument.
+    let src = "interface Entries<T> extends IteratorObject<T, BuiltinIteratorReturn, unknown> {}
+declare function entries(): Entries<string>;";
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let opts = Options {
+        with: vec![ts_gen_abi::text::parse(crate::STD_IR).unwrap()],
+        ..Options::default()
+    };
+    let lowered = lower_with(&module, &gctx, &opts);
+    assert!(!ts_gen_abi::text::print(&lowered.ir).contains("BuiltinIteratorReturn"));
+    assert_eq!(lowered.diagnostics, Vec::<String>::new());
+}
+
+/// A file read as a script has no export list, so a type it exports
+/// under another name is an alias of that name at the root (IR.md §3).
+#[test]
+fn a_script_states_a_type_exported_under_another_name() {
+    let text = ir(r#"
+interface Writable { write(data: string): boolean }
+declare class C { x: number }
+type U = string | number;
+type Id = string;
+interface Box<T, D = string> { value: T; other: D }
+export { Writable as WritableStream, C as D, U as V, Id as Key, Box as Kiste };
+"#);
+    assert_lines(
+        &text,
+        &[
+            "interface Writable {",
+            "type WritableStream = Writable;",
+            "type D = C;",
+            "type U = str | f64;",
+            "type V = U;",
+            "type Key = str;",
+            "type Kiste<T, D = str> = Box<T, D>;",
+        ],
+    );
+}
+
+/// A namespace has no export list either: the alias is declared in it,
+/// and names the type from there.
+#[test]
+fn a_namespace_states_a_type_exported_under_another_name() {
+    let text = ir(r#"
+declare namespace ns {
+  interface I { y: number }
+  export { I as J };
+  export function use(i: I): void;
+}
+"#);
+    assert_lines(&text, &["  type J = I;", "  use(i: I) throws;"]);
+
+    // One the namespace doesn't declare, under the name it has outside:
+    // the alias shadows it there, so a path to it is written past the
+    // alias (IR.md §4), the alias's own too.
+    let src = r#"
+declare class Position { lineNumber: number; }
+type editor_main_Position = Position;
+declare namespace editor_main {
+  export { editor_main_Position as Position };
+  export function at(p: Position): Position;
+}
+export { editor_main as m };
+"#;
+    let text = ir(src);
+    assert_lines(
+        &text,
+        &[
+            "  at(p: .Position): .Position throws;",
+            "  type Position = .Position;",
+            "type editor_main_Position = Position;",
+        ],
+    );
+    let (module, gctx) = crate::parse_source(src, Some("lib")).unwrap();
+    let text = printed(&lower(&module, &gctx));
+    assert_lines(
+        &text,
+        &[
+            "    at(p: \"lib\".Position): \"lib\".Position throws;",
+            "    type Position = \"lib\".Position;",
+            "  type editor_main_Position = Position;",
+            "  export { editor_main as m };",
+        ],
+    );
+
+    // A use that names a function alias by the export declares it there,
+    // once.
+    let src = r#"
+type ns_Handler = (e: string) => void;
+declare namespace ns {
+  export { ns_Handler as Handler };
+  export function on(h: Handler): void;
+}
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_lines(
+        &text,
+        &["  on(h: Handler) throws;", "  type Handler = ns_Handler;"],
+    );
+    assert_eq!(text.matches("type Handler").count(), 1, "{text}");
+    assert_eq!(lowered.diagnostics, Vec::<String>::new());
+}
+
+/// The alias is all a rename adds: a name exported as itself, a value,
+/// and a name a `module` block exports, which its list carries (IR.md
+/// §5), state none.
+#[test]
+fn only_a_type_renamed_without_an_export_list_is_an_alias() {
+    let text = ir(r#"
+interface Same { a: number }
+declare function foo(): void;
+declare const k: number;
+declare namespace ns {
+  interface Inner { b: number }
+  function bar(): void;
+  export { Inner, Inner as Inner, Inner as default, bar as baz, foo as outer };
+}
+export { Same, Same as Same, foo as renamed, k as kk, ns as other };
+"#);
+    assert!(!text.contains("type "), "{text}");
+    for name in ["renamed", "kk", "other", "baz", "outer"] {
+        assert!(!text.contains(name), "{text}");
+    }
+
+    let text = ir(r#"
+declare module "m" {
+  interface _Foo { a: number }
+  export { _Foo as Foo };
+}
+"#);
+    assert_lines(&text, &["  export { _Foo as Foo };"]);
+    assert!(!text.contains("type "), "{text}");
+
+    let src = "interface Writable { a: number }\nexport { Writable as WritableStream };\n";
+    let (module, gctx) = crate::parse_source(src, Some("m")).unwrap();
+    let text = printed(&lower(&module, &gctx));
+    assert_lines(&text, &["  export { Writable as WritableStream };"]);
+    assert!(!text.contains("type "), "{text}");
+}
+
+/// An alias takes no other declaration's name: a rename to one is
+/// reported and left out, and what named the other declaration still
+/// does.
+#[test]
+fn a_rename_to_a_taken_name_is_left_out() {
+    let left_out = |local: &str, public: &str| {
+        format!(
+            "`export {{ {local} as {public} }}`: another declaration has its name, so the alias is not lowered"
+        )
+    };
+    // `WritableStream` isn't in scope by the export, so `pipe` names the
+    // lib's.
+    let src = r#"
+interface Writable { a: number }
+declare function pipe(to: WritableStream): void;
+export { Writable as WritableStream };
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert!(!text.contains("type "), "{text}");
+    assert_lines(&text, &["pipe(to: WritableStream) throws;"]);
+    let warning = left_out("Writable", "WritableStream");
+    assert!(lowered.diagnostics.contains(&warning), "{text}");
+
+    // Left out, it shadows nothing: the outer `B` is the plain name, as
+    // it is not beside the alias `other` declares.
+    let src = r#"
+interface B { o: number }
+declare namespace ns {
+  interface A { a: number }
+  interface B { b: number }
+  export { A as B };
+  export function inner(b: B): void;
+}
+declare namespace other {
+  interface C { c: number }
+  export { C as B };
+  export function past(b: B): void;
+}
+declare namespace third {
+  type Nothing = never;
+  export { Nothing as B };
+  export function outer(b: B): void;
+}
+"#;
+    let (module, gctx) = crate::parse_source(src, None).unwrap();
+    let lowered = lower(&module, &gctx);
+    let text = printed(&lowered);
+    assert_lines(
+        &text,
+        &[
+            "  inner(b: B) throws;",
+            "  past(b: .B) throws;",
+            "  type B = C;",
+            "  outer(b: B) throws;",
+        ],
+    );
+    assert_eq!(text.matches("type ").count(), 1, "{text}");
+    let nothing =
+        "`export { Nothing as B }`: `Nothing` holds no value, so the alias is not lowered";
+    for warning in [left_out("A", "B"), nothing.to_string()] {
+        assert!(lowered.diagnostics.contains(&warning), "{warning}\n{text}");
+    }
+}
+
+/// A name the namespace exports a type under is not in scope in it, as
+/// TypeScript has it: what its members name by it is written past the
+/// alias.
+#[test]
+fn a_renamed_type_shadows_nothing_its_namespace_names() {
+    let text = ir(r#"
+interface Outer { o: number }
+declare namespace ns {
+  interface Thing { t: number }
+  interface Other { u: number }
+  export { Thing as Outer, Other as Date };
+  export function use(o: Outer, t: Thing, d: Date): void;
+}
+"#);
+    assert_lines(
+        &text,
+        &[
+            "  use(o: .Outer, t: Thing, d: .Date) throws;",
+            "  type Outer = Thing;",
+            "  type Date = Other;",
+        ],
     );
 }

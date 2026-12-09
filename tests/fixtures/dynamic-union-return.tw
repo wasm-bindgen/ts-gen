@@ -1,0 +1,37 @@
+// ts-gen-wasm-bindgen
+// `Erased.Tags`: the literal type `32` widens to `f64`
+// `FetchValue`: the literal type `32` widens to `f64`
+// `FetchMaybe`: the literal type `32` widens to `f64`
+ir 1;
+with std;
+
+interface Erased {
+  @js(object = { content = content, tags = tags })
+  new(content: union str | buffer, tags: arr<f64 | "foo">);
+  /// Mixed primitives + objects — no LUB, becomes a dynamic union.
+  get content(): str | buffer;
+  /// Inner-erased generic — outer Array stays as `Vec<JsValue>`, or takes
+  /// the union's enum as its element under per-monomorphization.
+  get tags(): arr<f64 | "foo">;
+}
+
+@js(instance = [variant = "a"] | [variant = "b"])
+interface NoErasure {
+  @js(object = { variant = variant, name = name })
+  new(variant: "a" | "b", name: str);
+  /// Literal widening — lowers to `string`, no enum synthesised.
+  get variant(): "a" | "b";
+  /// Plain type — no enum synthesised.
+  get name(): str;
+}
+
+/// The awaited value is a top-level return: the enum is synthesised.
+fetchValue(): future<f64 | "foo">;
+
+interface Lookup {
+  /// A result admitting `null` keeps the enum, inside its carrier.
+  find(name: str): (str | ArrayBuffer)! throws;
+}
+
+/// As does an awaited one.
+fetchMaybe(): future<(f64 | "foo")?>;

@@ -116,6 +116,83 @@ fn body_enum_slots() {
 }
 
 #[test]
+fn an_enum_layout_carries_its_test_order() {
+    let ir = parse(
+        r#"
+class C {}
+interface I {}
+enum Base {
+  Text(str);
+  Obj(I);
+}
+enum Child extends Base {
+  Num(f64);
+  Inst(C);
+  @fallback Other(Any);
+}
+"#,
+    );
+    let p = profile("all-linear");
+    let l = Layouts::new(&ir, &p);
+    let layout = l
+        .enum_of(&Path::new(["Child"]), &Context::default(), Flow::ToLang)
+        .unwrap();
+    let names: Vec<&str> = layout
+        .tests
+        .iter()
+        .map(|i| layout.arms[*i].name.as_str())
+        .collect();
+    // The child's arms by kind, then the base's, then the fallback.
+    assert_eq!(names, ["Inst", "Num", "Obj", "Text", "Other"]);
+    assert_eq!(layout.own_tier, 2);
+    let ranks: Vec<u8> = layout.arms.iter().map(|a| a.rank).collect();
+    assert_eq!(ranks, [3, 2, 3, 1, 4]);
+}
+
+#[test]
+fn an_arm_is_tested_as_what_its_alias_names() {
+    let ranks = |src: &str| {
+        let ir = parse(src);
+        let p = profile("all-linear");
+        let l = Layouts::new(&ir, &p);
+        let layout = l
+            .enum_of(&Path::new(["E"]), &Context::default(), Flow::ToLang)
+            .unwrap();
+        let ranks: Vec<u8> = layout.arms.iter().map(|a| a.rank).collect();
+        (ranks, layout.tests.clone())
+    };
+    let aliased = ranks(
+        r#"
+class C {}
+interface I {}
+type Text<T> = str!;
+type Inst = C?;
+type Either = I | f64;
+enum E {
+  A(I);
+  B(Text<I>);
+  D(Inst);
+  G(Either);
+}
+"#,
+    );
+    let written = ranks(
+        r#"
+class C {}
+interface I {}
+enum E {
+  A(I);
+  B(str!);
+  D(C?);
+  G(I | f64);
+}
+"#,
+    );
+    assert_eq!(aliased, written);
+    assert_eq!(aliased, (vec![2, 3, 1, 2], vec![2, 0, 3, 1]));
+}
+
+#[test]
 fn first_fit_never_needs_more_slots_than_positional() {
     let ir = parse(
         r#"
@@ -728,13 +805,17 @@ class Store {
     let lit = |s: &str| Type::Lit(Literal::Str(s.into()));
 
     // Erased, a key is a string and an index what every key gives: an
-    // open map's value, a closed one's declared enum, else `Any`.
+    // open map's value, else a closed one's union of its properties'
+    // types, and `Any` where an index names no property of one.
     let on = member(&keys, "Target#on(K,fn(M[K]))");
     let s = l.member(on, &[]).unwrap();
     assert_eq!(s.params[1].repr.ty, "str");
     assert_eq!(s.params[2].repr.ty, "fn(Event)");
     let read = member(&keys, "Store#read(K)");
-    assert_eq!(l.member(read, &[]).unwrap().results[0].repr.ty, "BagValue");
+    assert_eq!(
+        l.member(read, &[]).unwrap().results[0].repr.ty,
+        "f64|str|Bag"
+    );
     let deep = member(&keys, "Store#deep(K)");
     assert_eq!(l.member(deep, &[]).unwrap().results[0].repr.ty, "Any");
     let label = member(&keys, "Store#label()");

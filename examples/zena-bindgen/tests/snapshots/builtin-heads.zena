@@ -13,7 +13,7 @@ export extension class str__X on externref {
       __X_a2((this as externref), value);
     }
   }
-  new() : super(__X_new());
+  new(a: f64) : super(__X_new(a));
 }
 
 @spelling("mut_.Y")
@@ -26,7 +26,7 @@ export extension class mut__Y on externref {
       __Y_b2((this as externref), value);
     }
   }
-  new() : super(__Y_new());
+  new(b: f64) : super(__Y_new(b));
 }
 
 @spelling("Outer.f64_.Z")
@@ -39,7 +39,7 @@ export extension class Outer_f64__Z on externref {
       __Z_c2((this as externref), value);
     }
   }
-  new() : super(__Z_new());
+  new(c: f64) : super(__Z_new(c));
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -55,8 +55,8 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-@external("tw:js/global", "str_.X.new()", "tw")
-declare function __X_new(): externref;
+@external("tw:js/global", "str_.X.new(f64)", "tw")
+declare function __X_new(p0: f64): externref;
 
 @external("tw:js/global", "str_.X#get:a()", "tw")
 declare function __X_a(p0: externref): f64;
@@ -64,8 +64,8 @@ declare function __X_a(p0: externref): f64;
 @external("tw:js/global", "str_.X#set:a(f64)", "tw")
 declare function __X_a2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "mut_.Y.new()", "tw")
-declare function __Y_new(): externref;
+@external("tw:js/global", "mut_.Y.new(f64)", "tw")
+declare function __Y_new(p0: f64): externref;
 
 @external("tw:js/global", "mut_.Y#get:b()", "tw")
 declare function __Y_b(p0: externref): f64;
@@ -73,8 +73,8 @@ declare function __Y_b(p0: externref): f64;
 @external("tw:js/global", "mut_.Y#set:b(f64)", "tw")
 declare function __Y_b2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "Outer.f64_.Z.new()", "tw")
-declare function __Z_new(): externref;
+@external("tw:js/global", "Outer.f64_.Z.new(f64)", "tw")
+declare function __Z_new(p0: f64): externref;
 
 @external("tw:js/global", "Outer.f64_.Z#get:c()", "tw")
 declare function __Z_c(p0: externref): f64;

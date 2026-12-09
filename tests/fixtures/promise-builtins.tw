@@ -1,0 +1,120 @@
+// ts-gen-wasm-bindgen --lib-name promise-builtins --export promise-builtins --export .sleep .Cache .scheduler --export node:fs --export fs --export cloudflare:sockets --export bun:sqlite --export user-lib --export npm:lodash --export jsr:@std/path --export https://esm.sh/foo
+ir 1;
+
+/// A global function.
+sleep(ms: f64): future<unit>;
+
+class Cache {
+  /// A global class's method.
+  match(url: str): future<str?>;
+  /// `@throws` types the rejection: the `async fn` form is
+  /// `Result<(), TypeError>`, and the `_promise` form a
+  /// `Promise<Undefined, TypeError>`.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError` — on a non-GET request
+  put(url: str, body: str): future<unit, TypeErr>;
+  /// A global class's static.
+  static open(name: str): future<Cache>;
+}
+
+namespace scheduler {
+  /// A function of a global namespace.
+  wait(ms: f64): future<unit>;
+}
+
+enum TypeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @fallback Error(Str);
+}
+
+module "promise-builtins" {
+  /// The `--lib-name` module.
+  load(url: str): future<str>;
+  /// Typed: `Promise<Number, TypeError>`.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError` — on a malformed key
+  count(key: str): future<f64, TypeErr>;
+  /// Declared `async`.
+  size(key: str): future<f64>;
+
+  class Store {
+    /// A method of the module's class.
+    get(key: str): future<str>;
+    /// Declared `async`.
+    put(key: str, value: str): future<unit>;
+    /// Declared `async`.
+    static open(name: str): future<Store>;
+  }
+
+  enum TypeErr {
+    @js(instance = TypeError) TypeError(Str);
+    @fallback Error(Str);
+  }
+
+  export { load, count, size, Store };
+}
+
+module "node:fs" {
+  /// A `node:` module.
+  readFile(path: str): future<str>;
+
+  export { readFile };
+}
+
+module "fs" {
+  /// A bare Node module.
+  readFile(path: str): future<str>;
+
+  export { readFile };
+}
+
+module "cloudflare:sockets" {
+  interface Socket {
+    /// A `cloudflare:` module's method.
+    close(): future<unit>;
+  }
+
+  /// A `cloudflare:` module.
+  connect(address: str): future<Socket>;
+
+  export { connect, Socket };
+}
+
+module "bun:sqlite" {
+  /// Any other specifier with a `scheme:`.
+  open(path: str): future<f64>;
+
+  export { open };
+}
+
+module "user-lib" {
+  /// A package.
+  fetchText(url: str): future<str>;
+
+  export { fetchText };
+}
+
+module "npm:lodash" {
+  /// A package registry's scheme.
+  fetchText(url: str): future<str>;
+
+  export { fetchText };
+}
+
+module "jsr:@std/path" {
+  /// A package registry's scheme.
+  fetchText(url: str): future<str>;
+
+  export { fetchText };
+}
+
+module "https://esm.sh/foo" {
+  /// A URL.
+  fetchText(url: str): future<str>;
+
+  export { fetchText };
+}

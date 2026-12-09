@@ -1,0 +1,38 @@
+// ts-gen-wasm-bindgen --export dep --export main
+// parse (x5) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+module "dep" {
+  class _Foo {
+    new() throws;
+    bar() throws;
+    static helper() throws;
+  }
+
+  namespace _Foo {
+    type Mode = "a" | "b";
+  }
+
+  makeFoo(): _Foo throws;
+
+  interface Holder {
+    @js(object = { foo = foo, alias = alias })
+    new(foo: _Foo, alias: _Foo);
+    get foo(): _Foo;
+    set foo(value: _Foo);
+    get alias(): _Foo;
+    set alias(value: _Foo);
+  }
+
+  type Alias = _Foo;
+
+  export { _Foo as Foo, makeFoo, Alias, Holder };
+}
+
+module "main" {
+  take(f: "dep"._Foo, a: "dep"._Foo, h: "dep".Holder, d: "dep"._Foo, da: "dep"._Foo, m: "dep"._Foo.Mode): "dep"._Foo throws;
+
+  class Sub extends "dep"._Foo {}
+
+  export { take, Sub };
+}

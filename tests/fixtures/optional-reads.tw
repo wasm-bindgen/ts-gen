@@ -1,0 +1,58 @@
+// ts-gen-wasm-bindgen --lib-name optional-reads --export optional-reads
+// `Settings.Stamp`: `Moment & Tagged` reads as `Moment` alone
+// `Settings.Cleared`: `Moment & Tagged` reads as `Moment` alone
+// `Settings.Maybe`: `Moment & Tagged` reads as `Moment` alone
+// `Settings.Value`: `Moment & Tagged` reads as `Moment` alone
+// `Registry.Missing`: `Moment & Tagged` reads as `Moment` alone
+// `Registry.Cleared`: `Moment & Tagged` reads as `Moment` alone
+ir 1;
+
+module "optional-reads" {
+  class Moment {
+    new() throws;
+  }
+
+  class Tagged {
+    new() throws;
+  }
+
+  interface Settings {
+    @js(object = { maybe = maybe, value = value })
+    new(maybe: Moment?, value: Moment);
+    /// Anything, `null`, or absent: all in-band.
+    get data(): Any?;
+    set data(value: Any);
+    /// Anything, `null`, or absent: all in-band.
+    get detail(): Any?;
+    set detail(value: Any);
+    /// No member subtypes the other, so it erases.
+    get stamp(): Moment?;
+    set stamp(value: Moment);
+    /// Erased, `null`, or absent.
+    get cleared(): Moment?;
+    set cleared(value: Moment!);
+    /// Required, but admitting `undefined`.
+    get maybe(): Moment?;
+    set maybe(value: Moment);
+    /// Always present, so bare.
+    get value(): Moment;
+    set value(value: Moment);
+  }
+
+  class Registry {
+    /// Absent.
+    static get missing(): Moment?;
+    static set missing(value: Moment);
+    /// Present, holding `null`.
+    static get cleared(): Moment?;
+    static set cleared(value: Moment!);
+    /// The top type, holding `null`.
+    static get anything(): Any?;
+    static set anything(value: Any);
+  }
+
+  /// Settings with every field set (`"full"`), none (`"empty"`) or `null`s.
+  settings(kind: str): Settings throws;
+
+  export { Moment, Tagged, Registry, settings, Settings };
+}

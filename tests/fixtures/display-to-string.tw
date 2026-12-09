@@ -1,0 +1,62 @@
+// ts-gen-wasm-bindgen --lib-name display-to-string --export display-to-string --export .StampOptions .Stamp .SubStamp .Moment .Pure .Strict .Boxed .Labelled .Radix .Opaque .labelled
+ir 1;
+
+interface StampOptions {
+  @js(object)
+  new();
+  get upper(): bool?;
+  set upper(value: bool);
+}
+
+class Stamp {
+  new(label: str) throws;
+  toString(): str throws;
+  toString(options: StampOptions): str throws;
+}
+
+class SubStamp extends Stamp {}
+
+class Moment {
+  new(label: str) throws;
+  toString(): str throws;
+  toString(options: StampOptions): str throws;
+}
+
+class Pure {
+  new(label: str) throws;
+  toString(): str;
+}
+
+class Strict {
+  new(label: str) throws;
+  /// ## Errors
+  ///
+  /// * `RangeError` — when the label is empty
+  toString(): str throws RangeErr;
+}
+
+class Boxed<T> {
+  new(value: T) throws;
+  toString(): str throws;
+}
+
+interface Labelled {
+  toString(): str throws;
+}
+
+class Radix {
+  new() throws;
+  toString(radix: f64): str throws;
+}
+
+class Opaque {
+  new() throws;
+  toString(): f64 throws;
+}
+
+labelled(label: str): Labelled throws;
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}

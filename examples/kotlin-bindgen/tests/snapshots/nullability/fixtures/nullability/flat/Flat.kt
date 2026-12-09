@@ -123,9 +123,9 @@ external fun leadOpt_str(p0: JsAny?)
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun leadOpt_str_f64(p0: JsAny?, p1: Double)
 
-/** tw:js/global Bag.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Bag_new(): JsAny?
+/** tw:js/global Bag.new(Any,Any) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Bag_new_Any_Any(p0: JsAny?, p1: JsAny?): JsAny?
 
 /** tw:js/global Bag#set:value(Any) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -175,9 +175,9 @@ external fun leadAny_Any_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun listen_fn_str_Any(p0: JsAny?)
 
-/** tw:js/global Props.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Props_new(): JsAny?
+/** tw:js/global Props.new(Signal!,Signal?,Signal?) */
+@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
+external fun Props_new_Signal_Signal_Signal(p0: JsAny?, p1: JsAny?, p2: JsAny?): JsAny?
 
 /** tw:js/global Props#get:opt() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

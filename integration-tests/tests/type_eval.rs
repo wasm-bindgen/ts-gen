@@ -3,10 +3,10 @@
 use js_sys::JsString;
 use ts_gen_integration_tests::type_eval::scoped::PartialSettings;
 use ts_gen_integration_tests::type_eval::{
-    indexed, later_promise, listed, mapped, omitted, patch, ExcludeUnitHour, FlagsAOrB, Holder,
-    Indexed, KeyOfExtended, Leads, LooseOptions, Mixed, Named, NotMinute, OptionKey, PartialBox,
-    PartialOptions, Patch, PickOptionsNameOrSize, Plural, PluralHourOrMinute, ReadonlyOptions,
-    RequiredOptions, Rounding, Sized_, Supplier, Unit,
+    indexed, later_promise, listed, mapped, omitted, patch, ExtraOrNameOrSizeOrFixed, FlagsAOrB,
+    Holder, HourOrMinuteOrHoursOrMinutes, Indexed, Leads, LooseOptions, MinuteOrSecond, Mixed,
+    Named, NotMinute, OptionKey, PartialBox, PartialOptions, PickOptionsNameOrSize, Plural,
+    ReadonlyOptions, RequiredOptions, Rounding, Sized_, Supplier, Unit,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -21,7 +21,7 @@ fn evaluated_types_compile(
     holder: &Holder<JsString>,
     loose: &LooseOptions,
     flags: &FlagsAOrB,
-    open: &Patch,
+    open: &wasm_bindgen::JsValue,
     leads: &Leads,
     supplier: &Supplier,
     held: &Indexed,
@@ -53,7 +53,7 @@ fn evaluated_types_compile(
     omitted(&picked);
     let _: String = picked.name();
     let _: Option<f64> = Sized_::builder().size(3.0).build().size();
-    let named = Named::new();
+    let named = Named::new("n", true);
     named.set_name("n");
     named.set_label("l");
     let _: bool = named.fixed();
@@ -63,10 +63,10 @@ fn evaluated_types_compile(
     let _: Option<Plural> = rounding.smallest_unit();
     rounding.set_smallest_unit(Plural::Hours);
     let _ = (
-        ExcludeUnitHour::Minute,
+        MinuteOrSecond::Minute,
         NotMinute::Hour,
-        KeyOfExtended::Extra,
+        ExtraOrNameOrSizeOrFixed::Extra,
         OptionKey::Fixed,
-        PluralHourOrMinute::Minutes,
+        HourOrMinuteOrHoursOrMinutes::Minutes,
     );
 }

@@ -10,9 +10,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Attachment;
     #[wasm_bindgen(method, getter)]
-    pub fn disposition(this: &Attachment) -> AttachmentDisposition;
+    pub fn disposition(this: &Attachment) -> InlineOrAttachment;
     #[wasm_bindgen(method, setter)]
-    pub fn set_disposition(this: &Attachment, val: AttachmentDisposition);
+    pub fn set_disposition(this: &Attachment, val: InlineOrAttachment);
     #[wasm_bindgen(method, getter, js_name = "contentId")]
     pub fn content_id(this: &Attachment) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "contentId")]
@@ -38,17 +38,22 @@ impl Attachment {
     #[doc = " Start a builder with `disposition: \"inline\"`."]
     pub fn builder_inline(content_id: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(AttachmentDisposition::Inline);
+        inner.__set_disposition_str("inline");
         inner.set_content_id(content_id);
         AttachmentBuilder { inner }
     }
     #[doc = " Start a builder with `disposition: \"attachment\"`."]
     pub fn builder_attachment(filename: impl ::wasm_bindgen::JsStringLike) -> AttachmentBuilder {
         let inner: Attachment = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_disposition(AttachmentDisposition::Attachment);
+        inner.__set_disposition_str("attachment");
         inner.set_filename(filename);
         AttachmentBuilder { inner }
     }
+}
+#[wasm_bindgen(module = "discriminated-union-enum", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "disposition")]
+    fn __set_disposition_str(this: &Attachment, val: &str);
 }
 pub struct AttachmentBuilder {
     inner: Attachment,
@@ -77,9 +82,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Reply;
     #[wasm_bindgen(method, getter)]
-    pub fn code(this: &Reply) -> ReplyCode;
+    pub fn code(this: &Reply) -> V200OrV404;
     #[wasm_bindgen(method, setter)]
-    pub fn set_code(this: &Reply, val: ReplyCode);
+    pub fn set_code(this: &Reply, val: V200OrV404);
     #[wasm_bindgen(method, getter)]
     pub fn body(this: &Reply) -> Option<String>;
     #[wasm_bindgen(method, getter, js_name = "body")]
@@ -105,17 +110,22 @@ impl Reply {
     #[doc = " Start a builder with `code: 200`."]
     pub fn builder_200(body: impl ::wasm_bindgen::JsStringLike) -> ReplyBuilder {
         let inner: Reply = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(ReplyCode::N200);
+        inner.__set_code_f64(200.0);
         inner.set_body(body);
         ReplyBuilder { inner }
     }
     #[doc = " Start a builder with `code: 404`."]
     pub fn builder_404(reason: impl ::wasm_bindgen::JsStringLike) -> ReplyBuilder {
         let inner: Reply = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_code(ReplyCode::N404);
+        inner.__set_code_f64(404.0);
         inner.set_reason(reason);
         ReplyBuilder { inner }
     }
+}
+#[wasm_bindgen(module = "discriminated-union-enum", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "code")]
+    fn __set_code_f64(this: &Reply, val: f64);
 }
 pub struct ReplyBuilder {
     inner: Reply,
@@ -144,11 +154,11 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Payload;
     #[wasm_bindgen(method, getter)]
-    pub fn kind(this: &Payload) -> PayloadKind;
+    pub fn kind(this: &Payload) -> TextOrBinary;
     #[wasm_bindgen(method, setter)]
-    pub fn set_kind(this: &Payload, val: PayloadKind);
+    pub fn set_kind(this: &Payload, val: TextOrBinary);
     #[wasm_bindgen(method, getter)]
-    pub fn data(this: &Payload) -> PayloadDataKind;
+    pub fn data(this: &Payload) -> StrOrArrayBuffer;
     #[wasm_bindgen(method, setter)]
     pub fn set_data(this: &Payload, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "data")]
@@ -157,43 +167,23 @@ extern "C" {
 impl Payload {
     #[doc = " Construct with `kind: \"text\"`."]
     pub fn new_text(data: impl ::wasm_bindgen::JsStringLike) -> Payload {
-        Self::builder_text(data).build()
+        let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_kind_str("text");
+        inner.set_data(data);
+        inner
     }
     #[doc = " Construct with `kind: \"binary\"`."]
     pub fn new_binary(data: &ArrayBuffer) -> Payload {
-        Self::builder_binary(data).build()
-    }
-    #[doc = " Start a builder with `kind: \"text\"`."]
-    pub fn builder_text(data: impl ::wasm_bindgen::JsStringLike) -> PayloadBuilder {
         let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(PayloadKind::Text);
-        inner.set_data(data);
-        PayloadBuilder { inner }
-    }
-    #[doc = " Start a builder with `kind: \"binary\"`."]
-    pub fn builder_binary(data: &ArrayBuffer) -> PayloadBuilder {
-        let inner: Payload = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_kind(PayloadKind::Binary);
+        inner.__set_kind_str("binary");
         inner.set_data_with_array_buffer(data);
-        PayloadBuilder { inner }
+        inner
     }
 }
-pub struct PayloadBuilder {
-    inner: Payload,
-}
-impl PayloadBuilder {
-    pub fn kind(self, val: PayloadKind) -> Self {
-        self.inner.set_kind(val);
-        self
-    }
-    pub fn build(self) -> Payload {
-        self.inner
-    }
-}
-impl From<Payload> for PayloadBuilder {
-    fn from(inner: Payload) -> Self {
-        Self { inner }
-    }
+#[wasm_bindgen(module = "discriminated-union-enum", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "kind")]
+    fn __set_kind_str(this: &Payload, val: &str);
 }
 #[wasm_bindgen(module = "discriminated-union-enum", experimental_generic_mono)]
 extern "C" {
@@ -202,25 +192,25 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AttachmentDisposition {
+pub enum InlineOrAttachment {
     Inline = "inline",
     Attachment = "attachment",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReplyCode {
+pub enum V200OrV404 {
     N200 = 200,
     N404 = 404,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PayloadKind {
+pub enum TextOrBinary {
     Text = "text",
     Binary = "binary",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum PayloadDataKind {
+pub enum StrOrArrayBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }

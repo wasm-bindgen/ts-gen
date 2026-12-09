@@ -1,11 +1,11 @@
+// parse (x2) warning: Found export declaration without --lib-name; treating as global
+// parse (x1) warning: Conditional types are not supported, reading as an untyped value
+// parse (x1) warning: typeof type queries are not supported, reading as an untyped value
 // `Tree`: recursive alias `Tree` reads as `Any`
-// `type Modes`: `("r" | "w")[]` takes an enum, which no use declares, so the alias is not lowered
-// `type Lonely`: `Point | string` takes the enum `Lonely`, which no use declares, so the alias is not lowered
-// `type OneOf`: `T | string` is an enum for each use's type arguments, so the alias is not lowered
 // `type Cond`: `conditional type` has no IR type, so the alias is not lowered
 // `type Never`: `never` holds no value, so the alias is not lowered
 // `type Nothing`: `void` holds no value, so the alias is not lowered
-// `type FlagMode`: another declaration has its name, so the alias is not lowered
+// `type PointErr`: another declaration has its name, so the alias is not lowered
 // `Spot`: `typeof Point` is the class the alias `Spot` names, so the value is not lowered
 ir 1;
 
@@ -15,8 +15,8 @@ class Point {
 }
 
 interface Box<T> {
-  @js(object)
-  new();
+  @js(object = { value = value })
+  new(value: T);
   get value(): T;
   set value(value: T);
 }
@@ -43,14 +43,18 @@ on(h: Handler) throws;
 put(v: Value): arr<Value> throws;
 read(): ArrayBuffer throws;
 view(): ArrayBufferView throws;
-fields(): Record<FieldsKind> throws;
+fields(): Record<str | bool> throws;
+/// ## Errors
+///
+/// * `Point`
+locate() throws PointErr;
 
 @js(instance = [mode = "on"] | [mode = "off"])
 interface Flag {
-  @js(object)
-  new();
-  get mode(): FlagMode;
-  set mode(value: FlagMode);
+  @js(object = { mode = mode })
+  new(mode: "on" | "off");
+  get mode(): "on" | "off";
+  set mode(value: "on" | "off");
 }
 
 @js(name = "Corner")
@@ -59,26 +63,17 @@ get corner(): Corner2;
 set corner(value: Corner2);
 
 interface Corner2 {
-  @js(object)
-  new();
+  @js(object = { origin = origin })
+  new(origin: Point);
   get origin(): Point;
 }
 
 type Handler = fn(str);
 
-enum Value {
-  Str(str);
-  F64(f64);
-}
+type Value = str | f64;
 
-enum FieldsKind {
-  Str(str);
-  Bool(bool);
-}
-
-enum FlagMode {
-  @js("on") On;
-  @js("off") Off;
+enum PointErr extends err {
+  @js(instance = Point) Point(Str);
 }
 
 type Id = str;
@@ -115,7 +110,15 @@ type Values = arr<Value>;
 
 type Bytes = buffer;
 
-type Fields = Record<FieldsKind>;
+type Fields = Record<str | bool>;
+
+type Modes = arr<"r" | "w">;
+
+type Lonely = Point | str;
+
+type OneOf<T> = T | str;
+
+type FlagMode = str;
 
 type Spot = Point;
 
@@ -123,13 +126,15 @@ type Corner = Point;
 
 module "shapes" {
   interface Square {
-    @js(object)
-    new();
+    @js(object = { side = side })
+    new(side: f64);
     get side(): f64;
     set side(value: f64);
   }
 
   type Size = f64;
+
+  export { Size, Square };
 }
 
 interface Record<V> {

@@ -554,18 +554,6 @@ fn convert_function_type(
     }
 }
 
-/// Convert oxc `FormalParameters` to our IR `Param` list, with no
-/// enclosing scope. Use [`convert_formal_params_scoped`] for parsing
-/// paths that already have a `ParseCtx` to thread.
-pub fn convert_formal_params(
-    params: &FormalParameters<'_>,
-    diag: &mut DiagnosticCollector,
-) -> Vec<crate::ir::Param> {
-    let mut scratch = ScopeArena::new();
-    let root = scratch.create_root();
-    convert_formal_params_with_arena(params, root, &mut scratch, diag)
-}
-
 /// Convert oxc `FormalParameters` to our IR `Param` list, scoped at
 /// the given `ScopeId` for nested type resolution.
 pub fn convert_formal_params_scoped(

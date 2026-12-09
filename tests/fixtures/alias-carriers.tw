@@ -1,0 +1,12 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class A {}
+
+k(cb: fn(A?)) throws;
+k2(cb: CB) throws;
+a(x: arr<str?>) throws;
+
+type CB = fn(A?);
+
+type M = str?;

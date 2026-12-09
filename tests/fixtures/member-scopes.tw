@@ -1,0 +1,119 @@
+// ts-gen-wasm-bindgen --lib-name member-scopes-mod --export ia --export ic --export ix --export ib2 --export .QN .QFoo .Loc .NN --export .Ev .Win .GN .X --export member-scopes-mod
+ir 1;
+
+namespace QN {
+  interface Loc {
+    @js(object = { l = l })
+    new(l: f64);
+    get l(): f64;
+    set l(value: f64);
+  }
+}
+
+class QFoo {
+  new(l: QN.Loc) throws;
+  static mk(l: QN.Loc): QFoo throws;
+  go() throws;
+}
+
+interface Loc {
+  @js(object = { g = g })
+  new(g: str);
+  get g(): str;
+  set g(value: str);
+}
+
+namespace NN {
+  interface Loc {
+    @js(object = { l = l })
+    new(l: f64);
+    get l(): f64;
+    set l(value: f64);
+  }
+
+  class NFoo {
+    new(l: .Loc) throws;
+    static mk(l: .Loc): NFoo throws;
+    go() throws;
+  }
+}
+
+interface Ev {
+  @js(object = { e = e })
+  new(e: f64);
+  get e(): f64;
+  set e(value: f64);
+}
+
+interface Win {
+  get a(): Ev;
+  set a(value: Ev);
+  l(): Ev throws;
+  get b(): "ia".T;
+  set b(value: "ia".T);
+  m(): "ia".T throws;
+}
+
+namespace GN {
+  gl(e: Ev) throws;
+  gm(e: "ia".T) throws;
+}
+
+class X {
+  new(e: "ia".T, n: f64) throws;
+  new(e: Ev) throws;
+  static sl(e: Ev) throws;
+  static sm(e: "ia".T) throws;
+  x() throws;
+}
+
+module "ia" {
+  interface T {
+    @js(object = { a = a })
+    new(a: f64);
+    get a(): f64;
+    set a(value: f64);
+  }
+
+  export { T };
+}
+
+module "ic" {
+  interface T {
+    @js(object = { c = c })
+    new(c: f64);
+    get c(): f64;
+    set c(value: f64);
+  }
+
+  export { T };
+}
+
+module "ix" {
+  interface U extends "ic".T {
+    get ua(): "ia".T;
+    set ua(value: "ia".T);
+    ma(): "ia".T throws;
+    get ub(): "ic".T;
+    set ub(value: "ic".T);
+    mb(): "ic".T throws;
+  }
+
+  class K {
+    get ka(): "ia".T;
+    set ka(value: "ia".T);
+    get kb(): "ic".T;
+    set kb(value: "ic".T);
+  }
+
+  export { K, U };
+}
+
+module "ib2" {
+  namespace NS {
+    ga(t: "ia".T) throws;
+    gb(t: "ic".T) throws;
+  }
+
+  export { NS };
+}

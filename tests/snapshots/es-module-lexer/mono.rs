@@ -148,12 +148,148 @@ extern "C" {
     pub fn at(this: &ImportSpecifier) -> Option<Vec<ArrayTuple<(JsString, JsString)>>>;
 }
 impl ImportSpecifier {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> ImportSpecifier {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `t` - Type of import statement"]
+    #[doc = " * `s` - Start of module specifier"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `import { a } from 'asdf'`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " source.substring(imports[0].s, imports[0].e);"]
+    #[doc = " // Returns \"asdf\""]
+    #[doc = " ```"]
+    #[doc = " * `e` - End of module specifier"]
+    #[doc = " * `ss` - Start of import statement"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `import { a } from 'asdf'`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " source.substring(imports[0].ss, imports[0].se);"]
+    #[doc = " // Returns \"import { a } from 'asdf';\""]
+    #[doc = " ```"]
+    #[doc = " * `se` - End of import statement"]
+    #[doc = " * `d` - If this import keyword is a dynamic import, this is the start value."]
+    #[doc = " If this import keyword is a static import, this is -1."]
+    #[doc = " If this import keyword is an import.meta expresion, this is -2."]
+    #[doc = " * `a` - If this import has an import attribute, this is the start value."]
+    #[doc = " Otherwise this is `-1`."]
+    #[doc = " * `at` - Parsed import attributes as an array of [key, value] tuples."]
+    #[doc = " If this import has no attributes, this is `null`."]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `import foo from 'bar' with { type: \"json\" }`;"]
+    #[doc = " const [imports] = parse(source);"]
+    #[doc = " imports[0].at;"]
+    #[doc = " // Returns [['type', 'json']]"]
+    #[doc = " ```"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `import foo from 'bar' with { type: \"json\", integrity: \"sha384-...\" }`;"]
+    #[doc = " const [imports] = parse(source);"]
+    #[doc = " imports[0].at;"]
+    #[doc = " // Returns [['type', 'json'], ['integrity', 'sha384-...']]"]
+    #[doc = " ```"]
+    pub fn new(
+        t: ImportType,
+        s: f64,
+        e: f64,
+        ss: f64,
+        se: f64,
+        d: f64,
+        a: f64,
+        at: &[ArrayTuple<(JsString, JsString)>],
+    ) -> ImportSpecifier {
+        let inner: ImportSpecifier = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_t(t);
+        inner.set_s(s);
+        inner.set_e(e);
+        inner.set_ss(ss);
+        inner.set_se(se);
+        inner.set_d(d);
+        inner.set_a(a);
+        inner.set_at(at);
+        inner
+    }
+    #[doc = " * `t` - Type of import statement"]
+    #[doc = " * `s` - Start of module specifier"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `import { a } from 'asdf'`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " source.substring(imports[0].s, imports[0].e);"]
+    #[doc = " // Returns \"asdf\""]
+    #[doc = " ```"]
+    #[doc = " * `e` - End of module specifier"]
+    #[doc = " * `ss` - Start of import statement"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `import { a } from 'asdf'`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " source.substring(imports[0].ss, imports[0].se);"]
+    #[doc = " // Returns \"import { a } from 'asdf';\""]
+    #[doc = " ```"]
+    #[doc = " * `se` - End of import statement"]
+    #[doc = " * `d` - If this import keyword is a dynamic import, this is the start value."]
+    #[doc = " If this import keyword is a static import, this is -1."]
+    #[doc = " If this import keyword is an import.meta expresion, this is -2."]
+    #[doc = " * `a` - If this import has an import attribute, this is the start value."]
+    #[doc = " Otherwise this is `-1`."]
+    pub fn new_with_null(
+        t: ImportType,
+        s: f64,
+        e: f64,
+        ss: f64,
+        se: f64,
+        d: f64,
+        a: f64,
+    ) -> ImportSpecifier {
+        let inner: ImportSpecifier = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_t(t);
+        inner.set_s(s);
+        inner.set_e(e);
+        inner.set_ss(ss);
+        inner.set_se(se);
+        inner.set_d(d);
+        inner.set_a(a);
+        inner.set_at_with_null();
+        inner
+    }
+}
+#[wasm_bindgen(module = "es-module-lexer", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_t(this: &ImportSpecifier, val: ImportType);
+    #[wasm_bindgen(method, setter)]
+    fn set_s(this: &ImportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_e(this: &ImportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_ss(this: &ImportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_se(this: &ImportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_d(this: &ImportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_a(this: &ImportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_at(this: &ImportSpecifier, val: &[ArrayTuple<(JsString, JsString)>]);
+    #[wasm_bindgen(method, setter, js_name = "at")]
+    fn __set_at_with_null(this: &ImportSpecifier, val: &::wasm_bindgen::JsValue);
+}
+impl ImportSpecifier {
+    fn set_at_with_null(&self) {
+        self.__set_at_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 #[wasm_bindgen(module = "es-module-lexer", experimental_generic_mono)]
@@ -289,13 +425,85 @@ extern "C" {
     pub fn le(this: &ExportSpecifier) -> f64;
 }
 impl ExportSpecifier {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> ExportSpecifier {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    #[doc = " * `n` - Exported name"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `export default []`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " exports[0].n;"]
+    #[doc = " // Returns \"default\""]
+    #[doc = " ```"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `export const asdf = 42`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " exports[0].n;"]
+    #[doc = " // Returns \"asdf\""]
+    #[doc = " ```"]
+    #[doc = " * `s` - Start of exported name"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `export default []`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " source.substring(exports[0].s, exports[0].e);"]
+    #[doc = " // Returns \"default\""]
+    #[doc = " ```"]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const source = `export { 42 as asdf }`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " source.substring(exports[0].s, exports[0].e);"]
+    #[doc = " // Returns \"asdf\""]
+    #[doc = " ```"]
+    #[doc = " * `e` - End of exported name"]
+    #[doc = " * `ls` - Start of local name, or -1."]
+    #[doc = ""]
+    #[doc = " ## Example"]
+    #[doc = ""]
+    #[doc = " ```js"]
+    #[doc = " const asdf = 42;"]
+    #[doc = " const source = `export { asdf as a }`;"]
+    #[doc = " const [imports, exports] = parse(source);"]
+    #[doc = " source.substring(exports[0].ls, exports[0].le);"]
+    #[doc = " // Returns \"asdf\""]
+    #[doc = " ```"]
+    #[doc = " * `le` - End of local name, or -1."]
+    pub fn new(
+        n: impl ::wasm_bindgen::JsStringLike,
+        s: f64,
+        e: f64,
+        ls: f64,
+        le: f64,
+    ) -> ExportSpecifier {
+        let inner: ExportSpecifier = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_n(n);
+        inner.set_s(s);
+        inner.set_e(e);
+        inner.set_ls(ls);
+        inner.set_le(le);
+        inner
     }
+}
+#[wasm_bindgen(module = "es-module-lexer", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_n(this: &ExportSpecifier, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, setter)]
+    fn set_s(this: &ExportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_e(this: &ExportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_ls(this: &ExportSpecifier, val: f64);
+    #[wasm_bindgen(method, setter)]
+    fn set_le(this: &ExportSpecifier, val: f64);
 }
 #[wasm_bindgen(module = "es-module-lexer", experimental_generic_mono)]
 extern "C" {

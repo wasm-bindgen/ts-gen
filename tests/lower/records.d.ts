@@ -19,3 +19,8 @@ interface List {
   [index: number]: string;
   readonly length: number;
 }
+
+interface Keyed {
+  [key: symbol]: string;
+  label: string;
+}

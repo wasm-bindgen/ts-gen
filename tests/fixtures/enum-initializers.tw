@@ -1,0 +1,58 @@
+// ts-gen-wasm-bindgen --lib-name enum-initializers --export enum-initializers
+// parse (x1) warning: Enum `Cycle::A` has no constant value, skipping it
+// parse (x1) warning: Enum `Loop::B` has no constant value, skipping it
+ir 1;
+
+module "enum-initializers" {
+  enum Base: i32 {
+    Default = 2;
+    Other = 4;
+  }
+
+  enum Later: i32 {
+    X = 16;
+  }
+
+  enum Mode: i32 {
+    A = 2;
+    B = 3;
+    C = 10;
+    D = 19;
+    E = 4;
+  }
+
+  namespace Ns {
+    enum Inner {
+      @js("inner") Value;
+    }
+  }
+
+  enum Label {
+    @js("inner") Inner;
+    @js("inner-label") Joined;
+  }
+
+  enum Merged: i32 {
+    A = 1;
+    B = 2;
+    C = 3;
+  }
+
+  enum Restart: i32 {
+    A = 5;
+    B = 0;
+    C = 1;
+  }
+
+  enum Cycle: i32 {
+    Fixed = 1;
+  }
+
+  enum Loop: i32 {
+    C = 1;
+  }
+
+  useAll(mode: Mode, label: Label, merged: Merged, restart: Restart, cycle: Cycle, loop: Loop) throws;
+
+  export { Ns, useAll, Base, Later, Mode, Label, Merged, Restart, Cycle, Loop };
+}

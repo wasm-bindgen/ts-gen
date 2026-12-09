@@ -4,51 +4,27 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type KeepAlive = Number;
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Options;
     #[wasm_bindgen(method, getter, js_name = "keepAlive")]
-    pub fn keep_alive(this: &Options) -> KeepAliveKind;
+    pub fn keep_alive(this: &Options) -> KeepAlive;
     #[wasm_bindgen(method, setter, js_name = "keepAlive")]
-    pub fn set_keep_alive(this: &Options, val: KeepAliveKind);
+    pub fn set_keep_alive(this: &Options, val: KeepAlive);
     #[wasm_bindgen(method, getter)]
     pub fn label(this: &Options) -> Option<String>;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &Options, val: &str);
 }
 impl Options {
-    #[doc = " Construct with `keepAlive: 0`."]
-    pub fn new_0() -> Options {
-        Self::builder_0().build()
+    pub fn new(keep_alive: KeepAlive) -> Options {
+        Self::builder(keep_alive).build()
     }
-    #[doc = " Construct with `keepAlive: 1`."]
-    pub fn new_1() -> Options {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `keepAlive: 2`."]
-    pub fn new_2() -> Options {
-        Self::builder_2().build()
-    }
-    #[doc = " Start a builder with `keepAlive: 0`."]
-    pub fn builder_0() -> OptionsBuilder {
+    pub fn builder(keep_alive: KeepAlive) -> OptionsBuilder {
         let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_keep_alive(KeepAliveKind::N0);
-        OptionsBuilder { inner }
-    }
-    #[doc = " Start a builder with `keepAlive: 1`."]
-    pub fn builder_1() -> OptionsBuilder {
-        let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_keep_alive(KeepAliveKind::N1);
-        OptionsBuilder { inner }
-    }
-    #[doc = " Start a builder with `keepAlive: 2`."]
-    pub fn builder_2() -> OptionsBuilder {
-        let inner: Options = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_keep_alive(KeepAliveKind::N2);
+        inner.set_keep_alive(keep_alive);
         OptionsBuilder { inner }
     }
 }
@@ -80,61 +56,29 @@ extern "C" {
     pub fn set_scale(this: &Scaled, val: f64);
 }
 impl Scaled {
-    #[doc = " Construct with `scale: -1`."]
-    pub fn new_neg_1() -> Scaled {
-        Self::builder_neg_1().build()
-    }
-    #[doc = " Construct with `scale: 0.5`."]
-    pub fn new_0_5() -> Scaled {
-        Self::builder_0_5().build()
-    }
-    #[doc = " Start a builder with `scale: -1`."]
-    pub fn builder_neg_1() -> ScaledBuilder {
+    pub fn new(scale: f64) -> Scaled {
         let inner: Scaled = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_scale(-1.0);
-        ScaledBuilder { inner }
-    }
-    #[doc = " Start a builder with `scale: 0.5`."]
-    pub fn builder_0_5() -> ScaledBuilder {
-        let inner: Scaled = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_scale(0.5);
-        ScaledBuilder { inner }
-    }
-}
-pub struct ScaledBuilder {
-    inner: Scaled,
-}
-impl ScaledBuilder {
-    pub fn scale(self, val: f64) -> Self {
-        self.inner.set_scale(val);
-        self
-    }
-    pub fn build(self) -> Scaled {
-        self.inner
-    }
-}
-impl From<Scaled> for ScaledBuilder {
-    fn from(inner: Scaled) -> Self {
-        Self { inner }
+        inner.set_scale(scale);
+        inner
     }
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn level() -> LevelReturn;
+    pub fn level() -> KeepAlive;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "level")]
-    pub fn try_level() -> Result<LevelReturn, JsValue>;
+    pub fn try_level() -> Result<KeepAlive, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn direction() -> DirectionReturn;
+    pub fn direction() -> Neg1OrV0OrV1;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "direction")]
-    pub fn try_direction() -> Result<DirectionReturn, JsValue>;
+    pub fn try_direction() -> Result<Neg1OrV0OrV1, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
@@ -142,15 +86,30 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Feedback;
     #[wasm_bindgen(method, getter)]
-    pub fn value(this: &Feedback) -> Option<FeedbackValue>;
+    pub fn value(this: &Feedback) -> Option<Neg1OrV1>;
 }
 impl Feedback {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Feedback {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(value: Neg1OrV1) -> Feedback {
+        let inner: Feedback = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_value(value);
+        inner
+    }
+    pub fn new_with_null() -> Feedback {
+        let inner: Feedback = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_value_with_null();
+        inner
+    }
+}
+#[wasm_bindgen(module = "literal-discriminants")]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_value(this: &Feedback, val: Neg1OrV1);
+    #[wasm_bindgen(method, setter, js_name = "value")]
+    fn __set_value_with_null(this: &Feedback, val: &::wasm_bindgen::JsValue);
+}
+impl Feedback {
+    fn set_value_with_null(&self) {
+        self.__set_value_with_null(&::wasm_bindgen::JsValue::NULL)
     }
 }
 #[wasm_bindgen(module = "literal-discriminants")]
@@ -182,74 +141,68 @@ extern "C" {
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn size() -> SizeKind;
+    pub fn size() -> AutoOrF64;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "size")]
-    pub fn try_size() -> Result<SizeKind, JsValue>;
+    pub fn try_size() -> Result<AutoOrF64, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn repeat() -> RepeatKind;
+    pub fn repeat() -> BoolOrXOrY;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "repeat")]
-    pub fn try_repeat() -> Result<RepeatKind, JsValue>;
+    pub fn try_repeat() -> Result<BoolOrXOrY, JsValue>;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
-    pub fn flag() -> FlagKind;
+    pub fn flag() -> BoolOrArrayBuffer;
 }
 #[wasm_bindgen(module = "literal-discriminants")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "flag")]
-    pub fn try_flag() -> Result<FlagKind, JsValue>;
+    pub fn try_flag() -> Result<BoolOrArrayBuffer, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum KeepAliveKind {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
+#[repr(u32)]
+pub enum KeepAlive {
+    N0 = 0u32,
+    N1 = 1u32,
+    N2 = 2u32,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LevelReturn {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DirectionReturn {
+pub enum Neg1OrV0OrV1 {
     Neg1 = -1,
     N0 = 0,
     N1 = 1,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FeedbackValue {
+pub enum Neg1OrV1 {
     Neg1 = -1,
     N1 = 1,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum SizeKind {
+pub enum AutoOrF64 {
     Auto = "auto",
     F64(f64),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum RepeatKind {
+pub enum BoolOrXOrY {
     Bool(bool),
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FlagKind {
+pub enum BoolOrArrayBuffer {
     Bool(bool),
     ArrayBuffer(ArrayBuffer),
 }

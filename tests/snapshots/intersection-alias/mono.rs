@@ -15,13 +15,16 @@ extern "C" {
     pub fn colo_js_string(this: &Base) -> JsString;
 }
 impl Base {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Base {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(colo: impl ::wasm_bindgen::JsStringLike) -> Base {
+        let inner: Base = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_colo(this: &Base, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -34,12 +37,8 @@ extern "C" {
     pub fn country_js_string(this: &Geo) -> Option<JsString>;
 }
 impl Geo {
-    #[allow(clippy::new_without_default)]
     pub fn new() -> Geo {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+        JsCast::unchecked_into(js_sys::Object::new())
     }
 }
 impl Default for Geo {
@@ -56,13 +55,16 @@ extern "C" {
     pub fn success(this: &Response) -> bool;
 }
 impl Response {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Response {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(success: bool) -> Response {
+        let inner: Response = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_success(success);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_success(this: &Response, val: bool);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -83,19 +85,23 @@ extern "C" {
         HostMetadata: ::wasm_bindgen::convert::IntoWasmAbi;
 }
 impl<HostMetadata: ::wasm_bindgen::convert::IntoWasmAbi> Properties<HostMetadata> {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> Properties<HostMetadata> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(
+        colo: impl ::wasm_bindgen::JsStringLike,
+        host_metadata: HostMetadata,
+    ) -> Properties<HostMetadata> {
+        let inner: Properties<HostMetadata> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        inner.set_host_metadata(host_metadata);
+        inner
     }
 }
-impl Properties<JsValue> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
-    }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_colo<HostMetadata>(
+        this: &Properties<HostMetadata>,
+        val: impl ::wasm_bindgen::JsStringLike,
+    );
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -114,19 +120,17 @@ extern "C" {
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi + ::wasm_bindgen::convert::RefIntoWasmAbi>
     QueryResult<T>
 {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> QueryResult<T> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(success: bool, results: &[T]) -> QueryResult<T> {
+        let inner: QueryResult<T> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_success(success);
+        inner.set_results(results);
+        inner
     }
 }
-impl QueryResult<JsValue> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
-    }
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_success<T>(this: &QueryResult<T>, val: bool);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -135,19 +139,21 @@ extern "C" {
     pub type Stub<T = JsValue>;
 }
 impl<T: ::wasm_bindgen::convert::IntoWasmAbi> Stub<T> {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> Stub<T> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new_typed(success: bool) -> Stub<T> {
+        let inner: Stub<T> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_success(success);
+        inner
     }
 }
 impl Stub<JsValue> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
+    pub fn new(success: bool) -> Self {
+        Self::new_typed(success)
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_success<T>(this: &Stub<T>, val: bool);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -164,7 +170,7 @@ extern "C" {
         this: &Endpoint<T>,
         input: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "fetch")]
+    #[wasm_bindgen(method, catch, js_name = "fetch")]
     pub fn fetch_promise<T>(
         this: &Endpoint<T>,
         input: impl ::wasm_bindgen::JsStringLike,
@@ -183,13 +189,20 @@ extern "C" {
     pub fn set_extra(this: &Plain, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Plain {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Plain {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(
+        colo: impl ::wasm_bindgen::JsStringLike,
+        extra: impl ::wasm_bindgen::JsStringLike,
+    ) -> Plain {
+        let inner: Plain = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        inner.set_extra(extra);
+        inner
     }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_colo(this: &Plain, val: impl ::wasm_bindgen::JsStringLike);
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -257,14 +270,18 @@ extern "C" {
 impl<R: ::wasm_bindgen::convert::IntoWasmAbi> ReadResult<R> {
     #[doc = " Construct with `done: false`."]
     pub fn new_false(value: R) -> ReadResult<R> {
-        let inner: ReadResult<R> = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_done(false);
-        inner.set_value(value);
-        inner
+        Self::builder_false(value).build()
     }
     #[doc = " Construct with `done: true`."]
     pub fn new_true_typed() -> ReadResult<R> {
         Self::builder_true_typed().build()
+    }
+    #[doc = " Start a builder with `done: false`."]
+    pub fn builder_false(value: R) -> ReadResultBuilder<R> {
+        let inner: ReadResult<R> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_done(false);
+        inner.set_value(value);
+        ReadResultBuilder { inner }
     }
     #[doc = " Start a builder with `done: true`."]
     pub fn builder_true_typed() -> ReadResultBuilder<R> {

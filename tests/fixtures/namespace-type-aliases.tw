@@ -1,0 +1,65 @@
+// ts-gen-wasm-bindgen --lib-name namespace-type-aliases --export namespace-type-aliases --export .Shadowed .Events
+ir 1;
+
+namespace Events {
+  interface Shadowed {
+    @js(object = { eventsSide = eventsSide })
+    new(eventsSide: f64);
+    get eventsSide(): f64;
+    set eventsSide(value: f64);
+  }
+
+  interface Options {
+    @js(object = { name = name })
+    new(name: str);
+    get name(): str;
+    set name(value: str);
+  }
+
+  listen(name: str, options: Options): str throws;
+  pair(p: (str, f64)): (f64, str) throws;
+
+  namespace Inner {
+    find(id: str): Options throws;
+
+    type Id = str;
+
+    type Tagged<T> = (T, Shadowed);
+  }
+
+  type Listener<E> = fn(E);
+
+  type Loose<T> = T | f64;
+
+  type Name = str;
+
+  type Label = str;
+
+  type Opts = Options;
+
+  type Pair<A, B> = (A, B);
+
+  type Result<T> = (T, str);
+}
+
+interface Shadowed {
+  @js(object = { globalSide = globalSide })
+  new(globalSide: str);
+  get globalSide(): str;
+  set globalSide(value: str);
+}
+
+module "namespace-type-aliases" {
+  emit(name: str, options: Events.Options): str throws;
+  onEvent(listener: Events.Listener<str>) throws;
+  outerPair(r: (f64, str)) throws;
+  loose(x: Events.Loose<str>) throws;
+
+  class Holder<T> {
+    on(listener: Events.Listener<T>) throws;
+  }
+
+  tagged(t: (f64, Events.Shadowed)) throws;
+
+  export { emit, onEvent, outerPair, loose, Holder, tagged };
+}

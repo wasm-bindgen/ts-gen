@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Tag = JsString;
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     pub fn tags(values: &[String]) -> String;
@@ -164,8 +162,6 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "nextTag")]
     pub fn try_next_tag(tags: &AsyncIterator<JsString>) -> Result<String, JsValue>;
 }
-#[allow(dead_code)]
-pub type Tags = Array<JsString>;
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(js_name = "getTags")]
@@ -303,12 +299,12 @@ extern "C" {
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(js_name = "getValue")]
-    pub fn get_value() -> GetValueKind;
+    pub fn get_value() -> StrOrBoolArray;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "getValue")]
-    pub fn try_get_value() -> Result<GetValueKind, JsValue>;
+    pub fn try_get_value() -> Result<StrOrBoolArray, JsValue>;
 }
 #[wasm_bindgen(module = "mono-lists")]
 extern "C" {
@@ -427,7 +423,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MarkRoute;
     #[wasm_bindgen(method, getter)]
-    pub fn to(this: &MarkRoute) -> Option<MarkRouteToKind>;
+    pub fn to(this: &MarkRoute) -> Option<MarkOrStrOrPartArray>;
     #[wasm_bindgen(method, setter)]
     pub fn set_to(this: &MarkRoute, val: &Mark);
     #[wasm_bindgen(method, setter, js_name = "to")]
@@ -493,6 +489,25 @@ extern "C" {
 extern "C" {
     #[wasm_bindgen(catch, js_name = "describeRoute")]
     pub fn try_describe_route(route: &MarkRoute) -> Result<String, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    pub fn parts() -> Vec<JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "parts")]
+    pub fn try_parts() -> Result<Vec<JsValue>, JsValue>;
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    #[wasm_bindgen(js_name = "describeParts")]
+    pub fn describe_parts(values: &[JsValue]) -> String;
+}
+#[wasm_bindgen(module = "mono-lists")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "describeParts")]
+    pub fn try_describe_parts(values: &[JsValue]) -> Result<String, JsValue>;
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -601,14 +616,59 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum GetValueKind {
+pub enum Part {
+    Mark(Mark),
+    String(String),
+}
+impl ::core::convert::From<Mark> for Part {
+    fn from(value: Mark) -> Self {
+        Self::Mark(value)
+    }
+}
+impl ::core::convert::From<&Mark> for Part {
+    fn from(value: &Mark) -> Self {
+        Self::Mark(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for Part {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Part {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Part {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Part {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Part {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[allow(dead_code)]
+pub type Tag = JsString;
+#[allow(dead_code)]
+pub type Tags = Array<JsString>;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StrOrBoolArray {
     String(String),
     VecOfBool(Vec<bool>),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum MarkRouteToKind {
+pub enum MarkOrStrOrPartArray {
     Mark(Mark),
     String(String),
-    VecOfJsValue(Vec<JsValue>),
+    VecOfPart(Vec<JsValue>),
 }

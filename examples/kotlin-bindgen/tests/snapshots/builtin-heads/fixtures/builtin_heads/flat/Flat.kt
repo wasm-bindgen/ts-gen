@@ -3,9 +3,9 @@
 
 package fixtures.builtin_heads.flat
 
-/** tw:js/global str_.X.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun str_X_new(): JsAny?
+/** tw:js/global str_.X.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun str_X_new_f64(p0: Double): JsAny?
 
 /** tw:js/global str_.X#set:a(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -15,9 +15,9 @@ external fun str_X_set_a_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun str_X_get_a(p0: JsAny?): Double
 
-/** tw:js/global mut_.Y.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun mut_Y_new(): JsAny?
+/** tw:js/global mut_.Y.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun mut_Y_new_f64(p0: Double): JsAny?
 
 /** tw:js/global mut_.Y#set:b(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -39,9 +39,9 @@ external fun ret_externref(): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun take_str_X_mut_Y(p0: JsAny?, p1: JsAny?)
 
-/** tw:js/global Outer.f64_.Z.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Outer_f64_Z_new(): JsAny?
+/** tw:js/global Outer.f64_.Z.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Outer_f64_Z_new_f64(p0: Double): JsAny?
 
 /** tw:js/global Outer.f64_.Z#set:c(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

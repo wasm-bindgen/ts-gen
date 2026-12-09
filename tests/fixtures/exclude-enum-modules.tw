@@ -1,0 +1,80 @@
+// ts-gen-wasm-bindgen --lib-name grades --export grades --export other --export .Grade .grade .Level .level
+// `Grade`: the literal type `0 | 1 | 2` widens to `f64`
+// `Level`: the literal type `0 | 1` widens to `f64`
+// `Grade`: the literal type `0 | 5 | 10` widens to `f64`
+// `Grade`: the literal type `0 | 7` widens to `f64`
+// `Rate`: the literal type `0 | 3` widens to `f64`
+// `Grade`: the literal type `0 | 9` widens to `f64`
+// `Level`: the literal type `0 | 3` widens to `f64`
+// `Rate`: the literal type `0 | 4` widens to `f64`
+ir 1;
+
+grade(): 0 | 1 | 2 throws;
+level(): 0 | 1 throws;
+
+type Grade = f64 | "auto";
+
+type Level = f64 | "top";
+
+module "grades" {
+  namespace Scale {
+    type Grade = f64 | "auto";
+  }
+
+  grade(): 0 | 5 | 10 throws;
+
+  namespace Inner {
+    namespace Fine {
+      type Grade = f64 | "auto";
+    }
+
+    grade(): 0 | 7 throws;
+    outer(): 0 | 5 | 10 throws;
+  }
+
+  interface ExcludeRateMax {
+    @js(object = { x = x })
+    new(x: f64);
+    get x(): f64;
+    set x(value: f64);
+  }
+
+  namespace Slow {
+    type Rate = f64 | "max";
+  }
+
+  rate(): 0 | 3 throws;
+
+  export { grade, Inner, rate, ExcludeRateMax, Scale, Slow };
+}
+
+module "other" {
+  namespace Scale {
+    type Grade = f64 | "auto";
+  }
+
+  grade(): 0 | 9 throws;
+  global(): 0 | 1 | 2 throws;
+
+  namespace Tier {
+    type Level = f64 | "top";
+  }
+
+  level(): 0 | 3 throws;
+  rootLevel(): 0 | 1 throws;
+
+  interface ExcludeRateMax {
+    @js(object = { y = y })
+    new(y: f64);
+    get y(): f64;
+    set y(value: f64);
+  }
+
+  namespace Fast {
+    type Rate = f64 | "max";
+  }
+
+  rate(): 0 | 4 throws;
+
+  export { grade, global, level, rootLevel, rate, ExcludeRateMax, Scale, Tier, Fast };
+}

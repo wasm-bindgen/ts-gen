@@ -2,9 +2,9 @@
 package app
 
 import std.IteratorYieldResult
+import std.IteratorYieldResultOrIteratorReturnResult
 import std.Uint8Array
 import std.at
-import std.done
 import std.length
 import std.next
 import std.value
@@ -33,8 +33,12 @@ fun Uint8Array.hex(): String =
     (0 until length.toInt()).joinToString("") { at(it)!!.toString(16).padStart(2, '0') }
 
 /**
- * The values of a JS iterator of `T`. Its `next()` returns `Any`, a union
- * of its two results, so each step is read as the yield result.
+ * The values of a JS iterator of `T`. Its `next()` returns a union of its
+ * two results, which the bridge tells apart by `done`: the return result
+ * ends the sequence.
  */
 fun <T : JsAny?> std.Iterator<T>.values(): Sequence<T> =
-    generateSequence { next()!!.unsafeCast<IteratorYieldResult<T>>().takeUnless { it.done == true } }.map { it.value }
+    generateSequence {
+        val step = next() as? IteratorYieldResultOrIteratorReturnResult.IteratorYieldResult
+        step?.value?.unsafeCast<IteratorYieldResult<T>>()
+    }.map { it.value }

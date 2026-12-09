@@ -195,13 +195,16 @@ extern "C" {
     pub fn value(this: &Pending) -> Promise<JsOption<JsString>>;
 }
 impl Pending {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Pending {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(value: &Promise<JsOption<JsString>>) -> Pending {
+        let inner: Pending = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_value(value);
+        inner
     }
+}
+#[wasm_bindgen(module = "node-nullable")]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_value(this: &Pending, val: &Promise<JsOption<JsString>>);
 }
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
@@ -343,7 +346,7 @@ extern "C" {
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[wasm_bindgen(js_name = "onlyNull")]
-    fn __only_null_with_null(value: &::wasm_bindgen::JsValue) -> String;
+    fn __only_null_with_null(arg0: &::wasm_bindgen::JsValue) -> String;
 }
 #[doc = " Reports how many arguments arrived and the first."]
 pub fn only_null_with_null() -> String {
@@ -352,7 +355,7 @@ pub fn only_null_with_null() -> String {
 #[wasm_bindgen(module = "node-nullable")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "onlyNull")]
-    fn __try_only_null_with_null(value: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
+    fn __try_only_null_with_null(arg0: &::wasm_bindgen::JsValue) -> Result<String, JsValue>;
 }
 #[doc = " Reports how many arguments arrived and the first."]
 pub fn try_only_null_with_null() -> Result<String, JsValue> {

@@ -1,0 +1,50 @@
+// ts-gen-wasm-bindgen --export .ForwardableEmailMessage .arrival --export cloudflare:email --export msg:a --export msg:b --export late
+// parse (x1) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+interface ForwardableEmailMessage extends "cloudflare:email".EmailMessage {
+  reply(message: "cloudflare:email".EmailMessage): future<unit>;
+}
+
+arrival(): "late".Late throws;
+
+module "cloudflare:email" {
+  class EmailMessage {
+    new(from: str, to: str, raw: str) throws;
+    get from(): str;
+    get to(): str;
+  }
+
+  export { EmailMessage };
+}
+
+module "msg:a" {
+  class Msg {
+    new(from: str) throws;
+    get from(): str;
+  }
+
+  export { Msg };
+}
+
+module "msg:b" {
+  interface Msg {
+    @js(object = { other = other })
+    new(other: f64);
+    get other(): f64;
+    set other(value: f64);
+  }
+
+  use(m: Msg) throws;
+
+  export { use, Msg };
+}
+
+module "late" {
+  class Late {
+    new() throws;
+    get at(): f64;
+  }
+
+  export { Late };
+}

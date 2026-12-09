@@ -95,9 +95,9 @@ external fun error_err(p0: JsAny?): Int
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Counter_done(p0: JsAny?): JsAny?
 
-/** tw:js/global Options.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Options_new(): JsAny?
+/** tw:js/global Options.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Options_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Options#set:name(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

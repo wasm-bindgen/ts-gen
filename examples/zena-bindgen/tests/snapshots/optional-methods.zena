@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -304,7 +304,7 @@ export extension class Element2 on externref {
       __Element2_tag2((this as externref), value);
     }
   }
-  new() : super(__Element2_new());
+  new(tag: String) : super(__Element2_new(tag));
 }
 
 export extension class Handlers on externref {
@@ -450,11 +450,11 @@ export extension class InlineHandlers on externref {
       __InlineHandlers_label2((this as externref), value);
     }
   }
-  new() : super(__InlineHandlers_new());
+  new(label: String) : super(__InlineHandlers_new(label));
 }
 
-@external("tw:js/global", "Element2.new()", "tw")
-declare function __Element2_new(): externref;
+@external("tw:js/global", "Element2.new(str)", "tw")
+declare function __Element2_new(p0: String): externref;
 
 @external("tw:js/global", "Element2#get:tag()", "tw")
 declare function __Element2_tag(p0: externref): String;
@@ -543,8 +543,8 @@ declare function __Overloaded_get(p0: externref, p1: String): String;
 @external("tw:js/global", "Overloaded#get(f64)", "tw, throws:err")
 declare function __Overloaded_get2(p0: externref, p1: f64): f64;
 
-@external("tw:js/global", "InlineHandlers.new()", "tw")
-declare function __InlineHandlers_new(): externref;
+@external("tw:js/global", "InlineHandlers.new(str)", "tw")
+declare function __InlineHandlers_new(p0: String): externref;
 
 @external("tw:js/global", "InlineHandlers#get:done()", "tw")
 declare function __InlineHandlers_done(p0: externref): externref | null;

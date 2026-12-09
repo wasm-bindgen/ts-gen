@@ -1,0 +1,45 @@
+// ts-gen-wasm-bindgen --export Context
+// parse (x1) warning: `{ [K in keyof Env]: Env[K] }` could not be evaluated, approximating as `mapped type`
+// `Context.Exports`: `mapped type` has no IR type and reads as `Any`
+// `type Exports`: `mapped type` has no IR type, so the alias is not lowered
+ir 1;
+
+namespace Cloudflare {
+  interface Env {}
+
+  interface Stub {
+    @js(object = { id = id })
+    new(id: str);
+    get id(): str;
+  }
+
+  type Kind = "http" | "tcp";
+
+  interface Socket {
+    @js(object = { port = port })
+    new(port: f64);
+    get port(): f64;
+  }
+}
+
+namespace Storage {
+  interface Stub {
+    @js(object = { region = region })
+    new(region: str);
+    get region(): str;
+  }
+}
+
+class Context {
+  get exports(): Any;
+  get stub(): Cloudflare.Stub;
+  open(kind: Cloudflare.Kind) throws;
+  connect(target: str) throws;
+  connect(target: Cloudflare.Stub) throws;
+  connect(target: Cloudflare.Socket) throws;
+  connect(target: Storage.Stub) throws;
+}
+
+class Unrelated {
+  get n(): f64;
+}

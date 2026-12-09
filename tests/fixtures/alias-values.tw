@@ -1,0 +1,15 @@
+// ts-gen-wasm-bindgen
+// parse (x2) warning: typeof type queries are not supported, reading as an untyped value
+// `Lone`: `typeof query` has no IR type and reads as `Any`
+// `Alias`: `typeof M` is the class the alias `Alias` names, so the value is not lowered
+ir 1;
+
+class M {
+  new() throws;
+  get size(): f64;
+}
+
+get Lone(): Any;
+set Lone(value: Any);
+
+type Alias = M;

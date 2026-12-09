@@ -1,4 +1,4 @@
-js_code	fixtures.export_class_module.flat.DurableObjectState_new	tw:js/global	DurableObjectState.new()
+js_code	fixtures.export_class_module.flat.DurableObjectState_new_str	tw:js/global	DurableObjectState.new(str)
 js_code	fixtures.export_class_module.flat.DurableObjectState_get_id	tw:js/global	DurableObjectState#get:id()
 js_code	fixtures.export_class_module.flat.DurableObject_new	tw:js/global	DurableObject.new()
 js_code	fixtures.export_class_module.flat.DurableObject_get_alarm	tw:js/global	DurableObject#get:alarm()

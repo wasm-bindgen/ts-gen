@@ -22,11 +22,10 @@ extern "C" {
         this: &Cursor<T>,
     ) -> Result<CursorAddressReturn, JsValue>;
     #[wasm_bindgen(method)]
-    pub fn cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> CursorCostKind;
+    pub fn cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>) -> StrOrObject;
     #[wasm_bindgen(method, catch, js_name = "cost")]
-    pub fn try_cost<T: ::wasm_bindgen::JsGeneric>(
-        this: &Cursor<T>,
-    ) -> Result<CursorCostKind, JsValue>;
+    pub fn try_cost<T: ::wasm_bindgen::JsGeneric>(this: &Cursor<T>)
+        -> Result<StrOrObject, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -239,7 +238,7 @@ impl ImageOptionsBorderTop {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum CursorCostKind {
+pub enum StrOrObject {
     String(String),
     Object(Object),
 }

@@ -1,7 +1,3 @@
-// `type Wrapped`: `T | Part` is an enum for each use's type arguments, so the alias is not lowered
-// `type Value`: `string | number | string[]` takes the enum `Value`, which no use declares, so the alias is not lowered
-// `type Scalar`: `string | number | boolean | string[]` takes the enum `Scalar`, which no use declares, so the alias is not lowered
-// `type Value`: `string | boolean | string[]` takes the enum `Value`, which no use declares, so the alias is not lowered
 ir 1;
 
 class Blob {}
@@ -9,15 +5,15 @@ class Blob {}
 class Stream {}
 
 interface Chunk {
-  @js(object)
-  new();
+  @js(object = { size = size })
+  new(size: f64);
   get size(): f64;
   set size(value: f64);
 }
 
 interface Part {
-  @js(object)
-  new();
+  @js(object = { name = name })
+  new(name: str);
   get name(): str;
   set name(value: str);
 }
@@ -25,25 +21,25 @@ interface Part {
 send(body: Body) throws;
 sendMaybe() throws;
 sendMaybe(body: Body) throws;
-sendAny(body: union BodyKind) throws;
+sendAny(body: union str | Blob) throws;
 sendPiece(piece: Piece) throws;
 sendPayload(body: Body) throws;
 sendLoose(body: Body) throws;
 wrapDefault(w: Wrapped) throws;
-wrapBlob(w: WrappedBlob) throws;
-tagged(t: Tagged) throws;
+wrapBlob(w: Wrapped<Blob>) throws;
+tagged(t: Tagged<str>) throws;
 
 interface Handler {
   receive(body: Body) throws;
   take(piece: Piece) throws;
 }
 
-scalar(v: union ExcludeValueStringArray!) throws;
+scalar(v: union (str | f64)!) throws;
 sendRest(body: union Body) throws;
 
 interface Settings {
-  @js(object)
-  new();
+  @js(object = { id = id })
+  new(id: str);
   get id(): str;
   set id(value: str);
   get cache(): bool?;
@@ -51,8 +47,8 @@ interface Settings {
 }
 
 interface Universal {
-  @js(object)
-  new();
+  @js(object = { id = id })
+  new(id: str);
   get extra(): str?;
   set extra(value: str);
   get id(): str;
@@ -62,25 +58,29 @@ interface Universal {
 }
 
 configure(s: Universal) throws;
-compare(operand: union OperandKind) throws;
+compare(operand: union str | f64 | bool) throws;
 
 interface Filter {
   @js(object)
   new();
-  get eq(): ExcludeScalarStringArray?;
-  set eq(value: union ExcludeScalarStringArray!);
-  get ne(): ExcludeScalarStringArray?;
-  set ne(value: union ExcludeScalarStringArray);
+  get eq(): (str | f64 | bool)?;
+  set eq(value: union (str | f64 | bool)!);
+  get ne(): (str | f64 | bool)?;
+  set ne(value: union str | f64 | bool);
+}
+
+namespace Flag {
+  type Value = str | bool | arr<str>;
 }
 
 interface Flagged {
   @js(object)
   new();
-  get flag(): ExcludeValueStringArray2?;
-  set flag(value: union ExcludeValueStringArray2);
+  get flag(): (str | bool)?;
+  set flag(value: union str | bool);
 }
 
-flagged(flag: union ExcludeValueStringArray2) throws;
+flagged(flag: union str | bool) throws;
 
 class Box<T> {
   get value(): T;
@@ -88,12 +88,12 @@ class Box<T> {
 }
 
 digest(data: buffer): ArrayBuffer throws;
-store(key: str, value: union ValueKind) throws;
-storeBlob(value: union ValueKind2) throws;
+store(key: str, value: union str | buffer) throws;
+storeBlob(value: union Blob | buffer | str) throws;
 load(): buffer! throws;
-loadText(): BufferOrStr throws;
+loadText(): buffer | str throws;
 join(parts: arr<buffer>): future<buffer>;
-boxed(): Box<BufferSource> throws;
+boxed(): Box<ArrayBuffer | ArrayBufferView> throws;
 /// * `data`
 hash(data: buffer) throws;
 /// * `data`
@@ -114,89 +114,29 @@ hashBytes(data: Uint8Array) throws;
 hashBytes(data: u8[]) throws;
 
 interface Frame {
-  @js(object)
-  new();
+  @js(object = { payload = payload })
+  new(payload: buffer);
   get payload(): buffer;
   set payload(value: buffer);
-  get tag(): BufferOrStr?;
-  set tag(value: union BufferOrStr);
+  get tag(): (buffer | str)?;
+  set tag(value: union buffer | str);
 }
 
-enum Body {
-  Str(str);
-  Blob(Blob);
-  Stream(Stream);
-}
+type Body = str | Blob | Stream;
 
-enum BodyKind {
-  Str(str);
-  Blob(Blob);
-}
+type Piece = Chunk | Part;
 
-enum Piece {
-  Chunk(Chunk);
-  Part(Part);
-}
+type Wrapped<T = Chunk> = T | Part;
 
-enum Wrapped {
-  Chunk(Chunk);
-  Part(Part);
-}
-
-enum WrappedBlob {
-  Blob(Blob);
-  Part(Part);
-}
-
-enum Tagged {
-  Blob(Blob);
-  Stream(Stream);
-}
-
-enum ExcludeValueStringArray {
-  Str(str);
-  F64(f64);
-}
-
-enum OperandKind {
-  Str(str);
-  F64(f64);
-  Bool(bool);
-}
-
-enum ExcludeScalarStringArray {
-  Str(str);
-  F64(f64);
-  Bool(bool);
-}
-
-enum ExcludeValueStringArray2 {
-  Str(str);
-  Bool(bool);
-}
-
-enum ValueKind {
-  Str(str);
-  Buffer(buffer);
-}
-
-enum ValueKind2 {
-  Blob(Blob);
-  Buffer(buffer);
-  Str(str);
-}
-
-enum BufferOrStr {
-  Buffer(buffer);
-  Str(str);
-}
-
-enum BufferSource {
-  ArrayBuffer(ArrayBuffer);
-  ArrayBufferView(ArrayBufferView);
-}
+type Tagged<M = Any> = Blob | Stream;
 
 type Payload = Body;
+
+type Value = str | f64 | arr<str>;
+
+type Scalar = str | f64 | bool | arr<str>;
+
+type BufferSource = buffer;
 
 export namespace default {
   receive(body: Body) throws;

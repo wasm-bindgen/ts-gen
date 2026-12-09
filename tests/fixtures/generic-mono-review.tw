@@ -1,0 +1,31 @@
+// ts-gen-wasm-bindgen --lib-name generic-mono-review --export generic-mono-review
+ir 1;
+
+module "generic-mono-review" {
+  class S {
+    get x(): f64;
+  }
+
+  class S2 {
+    get x(): f64;
+  }
+
+  byAlias(id: str): str throws;
+  asyncByAlias(id: str): future<str>;
+  withS(s: S, s2: S2, name: str) throws;
+
+  class Holder<T> {
+    new(value: T) throws;
+    get(): T throws;
+  }
+
+  takesHolder(h: Holder<Str>, g: Holder<Str>) throws;
+  holderOfId(): Holder<Str> throws;
+  literalHolder(): Holder<"a" | "b"> throws;
+  literalUnion(): "a" | "b" throws;
+  shadowsAlias<Id>(h: Holder<Id>): Holder<Id> throws;
+
+  type Id = str;
+
+  export { S, S2, byAlias, asyncByAlias, withS, Holder, takesHolder, holderOfId, literalHolder, literalUnion, shadowsAlias, Id };
+}

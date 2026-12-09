@@ -1,0 +1,208 @@
+// ts-gen-wasm-bindgen --lib-name node:console --export node:console
+ir 1;
+with std;
+
+module "node:console" {
+  /// Options for the Console constructor.
+  interface ConsoleOptions {
+    @js(object = { stdout = stdout })
+    new(stdout: Object);
+    get stdout(): Object;
+    set stdout(value: Object);
+    get stderr(): Object?;
+    set stderr(value: Object);
+    /// Ignore errors when writing to the underlying streams.
+    /// @default true
+    get ignoreErrors(): bool?;
+    set ignoreErrors(value: bool);
+    /// Set color support for this `Console` instance.
+    /// @default 'auto'
+    get colorMode(): (bool | str)?;
+    set colorMode(value: union bool | str);
+    /// Set group indentation.
+    /// @default 2
+    get groupIndentation(): f64?;
+    set groupIndentation(value: f64);
+  }
+
+  /// The `Console` class can be used to create a simple logger with configurable
+  /// output streams and can be accessed using either `require('node:console').Console`
+  /// or `console.Console` (or their destructured counterparts).
+  class Console {
+    /// Creates a new `Console` with one or two writable stream instances.
+    /// `stdout` is a writable stream to print log or info output.
+    /// `stderr` is used for warning or error output.
+    ///
+    /// * `stdout` - A writable stream for log output
+    /// * `stderr` - A writable stream for error output
+    /// * `ignoreErrors` - Whether to ignore errors when writing
+    new(stdout: Object) throws;
+    /// Creates a new `Console` with one or two writable stream instances.
+    /// `stdout` is a writable stream to print log or info output.
+    /// `stderr` is used for warning or error output.
+    ///
+    /// * `stdout` - A writable stream for log output
+    /// * `stderr` - A writable stream for error output
+    /// * `ignoreErrors` - Whether to ignore errors when writing
+    new(stdout: Object, stderr: Object) throws;
+    /// Creates a new `Console` with one or two writable stream instances.
+    /// `stdout` is a writable stream to print log or info output.
+    /// `stderr` is used for warning or error output.
+    ///
+    /// * `stdout` - A writable stream for log output
+    /// * `stderr` - A writable stream for error output
+    /// * `ignoreErrors` - Whether to ignore errors when writing
+    new(stdout: Object, stderr: Object?, ignoreErrors: bool) throws;
+    /// A simple assertion test. If `condition` is falsy, an `AssertionError` is
+    /// written with an optional message.
+    ///
+    /// * `condition` - The condition to test
+    /// * `data` - Optional message or data
+    assert() throws;
+    /// A simple assertion test. If `condition` is falsy, an `AssertionError` is
+    /// written with an optional message.
+    ///
+    /// * `condition` - The condition to test
+    /// * `data` - Optional message or data
+    @js(args = (condition, ...data))
+    assert(condition: bool?, data: arr<Any>) throws;
+    /// Clears the console when possible.
+    clear() throws;
+    /// Maintains an internal counter and outputs to `stdout` the number of
+    /// times `count()` has been called with the given `label`.
+    ///
+    /// * `label` - The counter label
+    count() throws;
+    /// Maintains an internal counter and outputs to `stdout` the number of
+    /// times `count()` has been called with the given `label`.
+    ///
+    /// * `label` - The counter label
+    count(label: str) throws;
+    /// Resets the internal counter for the given `label`.
+    ///
+    /// * `label` - The counter label to reset
+    countReset() throws;
+    /// Resets the internal counter for the given `label`.
+    ///
+    /// * `label` - The counter label to reset
+    countReset(label: str) throws;
+    /// Prints to `stderr` with newline. Multiple arguments can be passed.
+    ///
+    /// * `data` - Values to output
+    @js(args = (...data))
+    debug(data: arr<Any>) throws;
+    /// Prints to `stderr` with newline. Multiple arguments can be passed.
+    ///
+    /// * `data` - Values to output
+    @js(args = (...data))
+    error(data: arr<Any>) throws;
+    /// Increases indentation of subsequent lines by spaces for `groupIndentation` length.
+    ///
+    /// * `data` - Optional label for the group
+    @js(args = (...data))
+    group(data: arr<Any>) throws;
+    /// An alias for `group()`.
+    ///
+    /// * `data` - Optional label for the group
+    @js(args = (...data))
+    groupCollapsed(data: arr<Any>) throws;
+    /// Decreases indentation of subsequent lines.
+    groupEnd() throws;
+    /// Prints to `stdout` with newline. Multiple arguments can be passed.
+    ///
+    /// * `data` - Values to output
+    @js(args = (...data))
+    info(data: arr<Any>) throws;
+    /// Prints to `stdout` with newline. Multiple arguments can be passed.
+    /// First argument is used as the primary message and additional arguments
+    /// are used as substitution values similar to `printf(3)`.
+    ///
+    /// * `data` - Values to output
+    @js(args = (...data))
+    log(data: arr<Any>) throws;
+    /// Try to construct a table with the columns of the properties of
+    /// `tabularData` (or use `properties`) and rows of `tabularData`.
+    ///
+    /// * `tabularData` - Data to display as a table
+    /// * `properties` - Column headers to display
+    table() throws;
+    /// Try to construct a table with the columns of the properties of
+    /// `tabularData` (or use `properties`) and rows of `tabularData`.
+    ///
+    /// * `tabularData` - Data to display as a table
+    /// * `properties` - Column headers to display
+    table(tabularData: Any) throws;
+    /// Try to construct a table with the columns of the properties of
+    /// `tabularData` (or use `properties`) and rows of `tabularData`.
+    ///
+    /// * `tabularData` - Data to display as a table
+    /// * `properties` - Column headers to display
+    table(tabularData: Any?, properties: arr<str>) throws;
+    /// Starts a timer identified by the given `label`.
+    ///
+    /// * `label` - The timer label
+    time() throws;
+    /// Starts a timer identified by the given `label`.
+    ///
+    /// * `label` - The timer label
+    time(label: str) throws;
+    /// Stops a timer previously started with `time()` and prints the result.
+    ///
+    /// * `label` - The timer label
+    timeEnd() throws;
+    /// Stops a timer previously started with `time()` and prints the result.
+    ///
+    /// * `label` - The timer label
+    timeEnd(label: str) throws;
+    /// For a timer previously started with `time()`, prints the elapsed time
+    /// and other `data` arguments.
+    ///
+    /// * `label` - The timer label
+    /// * `data` - Additional values to output
+    timeLog() throws;
+    /// For a timer previously started with `time()`, prints the elapsed time
+    /// and other `data` arguments.
+    ///
+    /// * `label` - The timer label
+    /// * `data` - Additional values to output
+    @js(args = (label, ...data))
+    timeLog(label: str?, data: arr<Any>) throws;
+    /// Prints to `stderr` the string `'Trace: '`, followed by `util.format()`
+    /// output of the message and current stack trace.
+    ///
+    /// * `data` - Values to output alongside the trace
+    @js(args = (...data))
+    trace(data: arr<Any>) throws;
+    /// Prints to `stderr` with newline. Multiple arguments can be passed.
+    ///
+    /// * `data` - Values to output
+    @js(args = (...data))
+    warn(data: arr<Any>) throws;
+    /// Starts a JavaScript CPU profile with an optional label.
+    ///
+    /// * `label` - The profile label
+    profile() throws;
+    /// Starts a JavaScript CPU profile with an optional label.
+    ///
+    /// * `label` - The profile label
+    profile(label: str) throws;
+    /// Stops the current JavaScript CPU profiling session.
+    ///
+    /// * `label` - The profile label to stop
+    profileEnd() throws;
+    /// Stops the current JavaScript CPU profiling session.
+    ///
+    /// * `label` - The profile label to stop
+    profileEnd(label: str) throws;
+    /// Adds an event with the label to the Timeline panel of the inspector.
+    ///
+    /// * `label` - The timestamp label
+    timeStamp() throws;
+    /// Adds an event with the label to the Timeline panel of the inspector.
+    ///
+    /// * `label` - The timestamp label
+    timeStamp(label: str) throws;
+  }
+
+  export { Console, ConsoleOptions };
+}

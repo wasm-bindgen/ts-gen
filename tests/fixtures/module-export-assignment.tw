@@ -1,0 +1,35 @@
+// ts-gen-wasm-bindgen --lib-name module-export-assignment --export module-export-assignment --export module-export-assignment/counter --export module-export-assignment/global
+ir 1;
+
+module "module-export-assignment" {
+  check(value: Any) throws;
+  strictEqual(actual: Any, expected: Any): bool throws;
+  get VERSION(): str;
+
+  namespace nested {
+    run(): str throws;
+  }
+
+  export { check as default, strictEqual, VERSION, nested };
+}
+
+module "module-export-assignment/counter" {
+  class Counter {
+    new(start: f64) throws;
+    get value(): f64;
+    increment() throws;
+  }
+
+  export { Counter as default };
+}
+
+module "module-export-assignment/global" {
+  greet(name: str): str throws;
+
+  class Greeter {
+    new(prefix: str) throws;
+    greet(name: str): str throws;
+  }
+
+  export { greet, Greeter };
+}

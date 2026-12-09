@@ -5,9 +5,10 @@
 use js_sys::JsString;
 use ts_gen_integration_tests::alias_unused_params_mono::{
     brand, default_return, defaults, erase, misc, ns, qualified_return, qualified_return_js_string,
-    skip, skip_return, Branded, Chained, Chosen, Color, ColorAlias, Erased, Fetcher, Handler,
-    Local, Pair, Partly, Skip, WithDefault,
+    skip, skip_return, Branded, Chained, Chosen, Color, ColorAlias, Fetcher, Handler, Local, Pair,
+    Partly, Skip, WithDefault,
 };
+use wasm_bindgen::JsValue;
 
 // Compile-only, like `alias_unused_params`: per-monomorphization lowering
 // passes an alias the same arguments, so dropped ones don't surface as
@@ -15,7 +16,7 @@ use ts_gen_integration_tests::alias_unused_params_mono::{
 #[allow(dead_code)]
 fn alias_unused_params_mono_compile() {
     let _: fn(&Branded<Local>) = brand;
-    let _: fn(&Erased) -> Partly = erase;
+    let _: fn(&JsValue) -> Partly = erase;
     let _: fn(&Skip<String, bool>) = skip;
     let _: fn(
         &WithDefault<f64>,

@@ -3,9 +3,9 @@
 
 package fixtures.export_class.flat
 
-/** tw:js/global DurableObjectState.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun DurableObjectState_new(): JsAny?
+/** tw:js/global DurableObjectState.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun DurableObjectState_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global DurableObjectState#get:id() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -71,13 +71,13 @@ external fun box_Registry(p0: JsAny?): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Registry(p0: JsAny?): JsAny?
 
-/** tw:unbox DurableObjectFetchKind */
+/** tw:unbox Response|future<Response> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_DurableObjectFetchKind(p0: JsAny?): Int
+external fun unbox_Response_future_Response(p0: JsAny?): Int
 
-/** tw:box DurableObjectFetchKind */
+/** tw:box Response|future<Response> */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_DurableObjectFetchKind(p0: Int, p1: JsAny?): JsAny?
+external fun box_Response_future_Response(p0: Int, p1: JsAny?): JsAny?
 
 /** tw:future get<Response> */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

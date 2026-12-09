@@ -643,14 +643,6 @@ impl Valid<'_, '_> {
         }
     }
 
-    fn literal(&mut self) -> Type {
-        Type::Lit(match self.src.below(3) {
-            0 => Literal::Bool(self.src.flip()),
-            1 => Literal::Int(self.src.byte() as i64 - 128),
-            _ => Literal::Str(self.fresh("key")),
-        })
-    }
-
     fn leaf(&mut self, slot: Slot, scope: &[String]) -> Type {
         match self.src.below(14) {
             0 => Type::Str,
@@ -663,7 +655,6 @@ impl Valid<'_, '_> {
             8 if slot != Slot::Arg => Type::Buffer,
             9 if slot != Slot::Elem && !gaps::no_unit(self.at) => Type::Unit,
             10 => Type::UnitBox,
-            11 if slot == Slot::Value && !gaps::no_literal(self.at) => self.literal(),
             12 => match self.carrier() {
                 Some(t) => t,
                 None => self.reference(scope).unwrap_or(Type::Str),
@@ -949,15 +940,12 @@ impl Valid<'_, '_> {
 
     /// `@js(args = (...))` over `params`: each once, in any order, among
     /// constants, with a trailing sequence spread.
-    fn args(&mut self, params: &[Param]) -> Vec<Telem> {
-        let mut elems: Vec<Telem> = params
-            .iter()
-            .map(|p| Telem::Param(p.name.clone()))
-            .collect();
+    fn args(&mut self, params: &[Param]) -> Vec<Expr> {
+        let mut elems: Vec<Expr> = params.iter().map(|p| Expr::name(&p.name)).collect();
         let spread = match params.last() {
             Some(p) if matches!(p.ty, Type::Array(_) | Type::Vec(_)) && self.src.flip() => {
                 elems.pop();
-                Some(Telem::Spread(p.name.clone()))
+                Some(Expr::Spread(p.name.clone()))
             }
             _ => None,
         };
@@ -967,11 +955,11 @@ impl Valid<'_, '_> {
         for _ in 0..self.src.count(2) {
             let at = self.src.below(elems.len() + 1);
             let constant = match self.src.below(5) {
-                0 => Telem::Undefined,
-                1 => Telem::Lit(Literal::Null),
-                2 => Telem::Lit(Literal::Bool(self.src.flip())),
-                3 => Telem::Lit(Literal::Int(self.src.byte() as i64 - 128)),
-                _ => Telem::Lit(Literal::Str(self.fresh("k"))),
+                0 => Expr::Undefined,
+                1 => Expr::Lit(Literal::Null),
+                2 => Expr::Lit(Literal::Bool(self.src.flip())),
+                3 => Expr::Lit(Literal::Int(self.src.byte() as i64 - 128)),
+                _ => Expr::Lit(Literal::Str(self.fresh("k"))),
             };
             elems.insert(at, constant);
         }
@@ -1003,10 +991,12 @@ impl Valid<'_, '_> {
         let key = Type::named(["K"]);
         let index = Type::Index(Box::new(map.clone()), Box::new(key.clone()));
         let mut params = vec![param("key", key.clone())];
-        match self.src.below(3) {
+        // The key is a value's type only here, where a variant gives it a
+        // literal type: in a callback and in a tuple too.
+        match self.src.below(6) {
             0 => {}
             1 => params.push(param("value", index.clone())),
-            _ => {
+            2 => {
                 let handler = FnType {
                     params: vec![index.clone()],
                     rest: false,
@@ -1018,8 +1008,22 @@ impl Valid<'_, '_> {
                 };
                 params.push(param("handler", Type::Fn(Box::new(handler))));
             }
+            3 => {
+                let handler = FnType {
+                    params: vec![key.clone(), index.clone()],
+                    rest: false,
+                    result: Type::Unit,
+                    throws: None,
+                };
+                params.push(param("each", Type::Fn(Box::new(handler))));
+            }
+            4 => {
+                let entry = vec![key.clone(), index.clone()];
+                params.push(param("entry", Type::Tuple(entry)));
+            }
+            _ if gaps::no_key_element() => {}
+            _ => params.push(param("keys", Type::Array(Box::new(key.clone())))),
         }
-        // The key itself is a variant's literal type.
         let result = match self.src.below(5) {
             0 => index,
             1 => Type::Unit,
@@ -1120,10 +1124,10 @@ impl Valid<'_, '_> {
             let (c, getter) = self.src.pick(&self.world.getters).clone();
             let ty = self.through(c, &scope);
             params.push(param("o", ty));
-            through = Some(Telem::Expr(Expr::Ref {
+            through = Some(Expr::Ref {
                 path: vec!["o".into(), getter],
                 call: None,
-            }));
+            });
         }
         let mut entries = Vec::new();
         let renamed = self.src.chance(24);
@@ -1134,11 +1138,11 @@ impl Valid<'_, '_> {
             let passed = &params[..params.len() - usize::from(through.is_some())];
             let mut elems = match kind {
                 // A setter assigns its one value.
-                MemberKind::Set(_) => vec![Telem::Param(params[0].name.clone())],
+                MemberKind::Set(_) => vec![Expr::name(&params[0].name)],
                 _ => self.args(passed),
             };
             if let Some(read) = through {
-                let spread = matches!(elems.last(), Some(Telem::Spread(_)));
+                let spread = matches!(elems.last(), Some(Expr::Spread(_)));
                 let at = self.src.below(elems.len() + 1 - usize::from(spread));
                 elems.insert(at, read);
             }
@@ -1269,7 +1273,7 @@ impl Valid<'_, '_> {
                 }
                 // A dictionary interface is made as `{}` (§6).
                 _ => Member {
-                    meta: js(vec![JsEntry::Object]),
+                    meta: js(vec![JsEntry::Object(Expr::object(Vec::new()))]),
                     export: false,
                     is_static: false,
                     kind: MemberKind::New(None),
@@ -1284,7 +1288,7 @@ impl Valid<'_, '_> {
                 let symbol = *self.src.pick(WELL_KNOWN_SYMBOLS);
                 m.meta.attrs.js.push(JsEntry::Symbol(symbol.into()));
             }
-            if !value && constructor && m.meta.attrs.js != [JsEntry::Object] {
+            if !value && constructor && m.meta.attrs.js.object().is_none() {
                 continue;
             }
             m.is_static = value && !constructor && self.src.chance(48);
@@ -1380,7 +1384,6 @@ impl Valid<'_, '_> {
                     let payload = (0..1 + self.src.count(1))
                         .map(|_| match self.src.below(16) {
                             14 => Type::Unit,
-                            15 => self.literal(),
                             _ => self.nested(Slot::Elem, &[], 2),
                         })
                         .collect();
@@ -1456,9 +1459,9 @@ impl Valid<'_, '_> {
                     }
                     if self.next % 5 < 2 {
                         entries.push(JsEntry::Args(vec![
-                            Telem::Param(PAYLOAD.into()),
-                            Telem::Lit(Literal::Str(self.fresh("Err"))),
-                            Telem::Undefined,
+                            Expr::name(PAYLOAD),
+                            Expr::Lit(Literal::Str(self.fresh("Err"))),
+                            Expr::Undefined,
                         ]));
                     }
                     arms.push(Arm {

@@ -33,8 +33,8 @@ leadOpt(x: str) throws;
 leadOpt(x: str?, y: f64) throws;
 
 interface Bag {
-  @js(object)
-  new();
+  @js(object = { value = value, nullable = nullable })
+  new(value: Any, nullable: Any);
   get value(): Any;
   set value(value: Any);
   get nullable(): Any;
@@ -51,8 +51,8 @@ leadAny(a: Any?, b: f64) throws;
 listen(cb: fn(str?, Any?)) throws;
 
 interface Props {
-  @js(object)
-  new();
+  @js(object = { reqNull = reqNull, reqUndef = reqUndef, reqBoth = reqBoth })
+  new(reqNull: Signal!, reqUndef: Signal?, reqBoth: Signal?);
   get opt(): Signal?;
   set opt(value: Signal);
   get optNull(): Signal?;

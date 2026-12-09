@@ -26,7 +26,7 @@ extern "C" {
     #[doc = " Set color support for this `Console` instance."]
     #[doc = " @default 'auto'"]
     #[wasm_bindgen(method, getter, js_name = "colorMode")]
-    pub fn color_mode(this: &ConsoleOptions) -> Option<ColorModeKind>;
+    pub fn color_mode(this: &ConsoleOptions) -> Option<BoolOrStr>;
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
     pub fn set_color_mode(this: &ConsoleOptions, val: bool);
     #[wasm_bindgen(method, setter, js_name = "colorMode")]
@@ -483,7 +483,7 @@ extern "C" {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ColorModeKind {
+pub enum BoolOrStr {
     Bool(bool),
     String(String),
 }

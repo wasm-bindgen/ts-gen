@@ -2,14 +2,14 @@
 import { Future, TaskGroup } from 'zena:async';
 import {
   AbortController, AbortSignal, BodyInitStr, Env, Event,
-  NoStoreOrNoCache, RequestInfoStr, RequestInit, RequestInitCfProperties, Response, fetch as jsFetch, fetchWithInit,
+  NoStoreOrNoCache, RequestOrStrStr, RequestInit, RequestInitCfProperties, Response, fetch as jsFetch, fetchWithInit,
   scheduler
 } from '../bindings.zena';
 import { ErrArm, ErrException } from '../std.zena';
 import { ok } from './reply.zena';
 
 async function slow(): Future<String> {
-  return await (await jsFetch(new RequestInfoStr("http://helper/slow"))).text();
+  return await (await jsFetch(new RequestOrStrStr("http://helper/slow"))).text();
 }
 
 async function giveUp(ms: f64): Future<String> {
@@ -20,7 +20,7 @@ async function giveUp(ms: f64): Future<String> {
 /** How many of its requests the helper saw abort, once it has seen one. */
 async function aborts(env: Env): Future<String> {
   for (var attempt = 0; attempt < 50; attempt += 1) {
-    let seen = await (await env.HELPER.fetch(new RequestInfoStr("http://helper/aborts"))).text();
+    let seen = await (await env.HELPER.fetch(new RequestOrStrStr("http://helper/aborts"))).text();
     if (seen != "0") {
       return seen;
     }
@@ -31,19 +31,19 @@ async function aborts(env: Env): Future<String> {
 
 /** `/fetch`: the helper service through its binding and through `fetch`. */
 export async function fetchRoute(env: Env): Future<Response> {
-  let bound = await (await env.HELPER.fetch(new RequestInfoStr("http://helper/notes"))).text();
+  let bound = await (await env.HELPER.fetch(new RequestOrStrStr("http://helper/notes"))).text();
   // The options object: a method, a body, and a literal enum.
   let init = new RequestInit<RequestInitCfProperties>();
   init.setMethod("POST");
   init.body = new BodyInitStr("ping");
   init.setCache(NoStoreOrNoCache.NoStore);
-  let global = await (await fetchWithInit(new RequestInfoStr("http://helper/echo"), init)).text();
+  let global = await (await fetchWithInit(new RequestOrStrStr("http://helper/echo"), init)).text();
   // A caller's own signal is kept: the bridge joins it with the one it
   // aborts on a cancel, so the timeout still rejects the future.
   let timed = new RequestInit<RequestInitCfProperties>();
   timed.signal = AbortSignal.timeout(50.0);
   let timeout = try {
-    await fetchWithInit(new RequestInfoStr("http://helper/slow"), timed);
+    await fetchWithInit(new RequestOrStrStr("http://helper/slow"), timed);
     "nothing"
   } catch (e) {
     if (e is ErrException && e.arm == ErrArm.Error) `an Error (${e.message})` else "something else"

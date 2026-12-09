@@ -1,0 +1,24 @@
+// ts-gen-wasm-bindgen --lib-name import-require-module --export import-require-module --export dep
+ir 1;
+
+module "import-require-module" {
+  class Walker {
+    new(o: "dep".Options) throws;
+    walk() throws;
+  }
+
+  walk(o: "dep".Options): Walker throws;
+
+  export { Walker, walk };
+}
+
+module "dep" {
+  interface Options {
+    @js(object = { depth = depth })
+    new(depth: f64);
+    get depth(): f64;
+    set depth(value: f64);
+  }
+
+  export { Options };
+}

@@ -1,0 +1,137 @@
+// ts-gen-wasm-bindgen --lib-name ambient-module-merge-aug --export ovi --export loc --export dflt --export ia --export ib --export ic --export mm --export mm2 --export lh
+ir 1;
+
+interface W {
+  glob() throws;
+}
+
+module "ovi" {
+  interface I {
+    @js(object = { a = a, b = b, c = c })
+    new(a: f64, b: f64, c: f64);
+    get a(): f64;
+    set a(value: f64);
+    get b(): f64;
+    set b(value: f64);
+    get c(): f64;
+    set c(value: f64);
+  }
+
+  k(x: str) throws;
+  k(x: f64) throws;
+  k(x: bool) throws;
+
+  namespace NS {
+    h(x: str) throws;
+    h(x: f64) throws;
+  }
+
+  export { k, NS, I };
+}
+
+module "loc" {
+  namespace N {
+    f() throws;
+  }
+
+  interface E {
+    @js(object = { a = a, b = b })
+    new(a: f64, b: f64);
+    get a(): f64;
+    set a(value: f64);
+    get b(): f64;
+    set b(value: f64);
+  }
+
+  @js(name = "N")
+  namespace N2 {
+    g() throws;
+  }
+
+  export { N as M, N2 as N, E };
+}
+
+module "ia" {
+  interface T {
+    @js(object = { a = a })
+    new(a: f64);
+    get a(): f64;
+    set a(value: f64);
+  }
+
+  export { T };
+}
+
+module "ic" {
+  interface T {
+    @js(object = { c = c })
+    new(c: f64);
+    get c(): f64;
+    set c(value: f64);
+  }
+
+  export { T };
+}
+
+module "ib" {
+  fa(t: "ia".T) throws;
+  fb(t: "ic".T) throws;
+
+  export { fa, fb };
+}
+
+module "dflt" {
+  namespace N {
+    f() throws;
+  }
+
+  @js(name = "N")
+  namespace N2 {
+    g() throws;
+  }
+
+  export { N as default, N2 as N };
+}
+
+module "mm2" {
+  class W {
+    new() throws;
+    static make(): .W throws;
+    w() throws;
+  }
+
+  export { W };
+}
+
+module "lh" {
+  interface H {
+    @js(object = { x = x })
+    new(x: f64);
+    get x(): f64;
+    set x(value: f64);
+  }
+
+  u(h: H) throws;
+
+  @js(name = "H")
+  interface H2 {
+    @js(object = { y = y })
+    new(y: f64);
+    get y(): f64;
+    set y(value: f64);
+  }
+
+  v(h: H2) throws;
+
+  export { u, v, H2 as H };
+}
+
+module "mm" {
+  class W {
+    new() throws;
+    static make(): .W throws;
+    w() throws;
+  }
+
+  export { W };
+}

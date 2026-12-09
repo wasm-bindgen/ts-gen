@@ -1,5 +1,5 @@
 // A type lowering makes up is declared only where the IR names it: the
-// enum of a union no alias names, and the stub of a lib type.
+// stub of a lib type. A union declares nothing.
 
 declare class Event {}
 declare class CloseEvent extends Event {}
@@ -8,8 +8,8 @@ declare class HTMLElement {}
 declare class HTMLAnchorElement extends HTMLElement {}
 declare class HTMLDivElement extends HTMLElement {}
 
-// The values of `Map[K]` have their enum where the IR writes the lookup:
-// it's what the lookup reads as erased (IR.md §13).
+// The values of `Map[K]` have no declaration where the IR writes the
+// lookup: what it reads as erased is the map's to say (IR.md §13).
 interface HTMLElementTagNameMap {
   a: HTMLAnchorElement;
   div: HTMLDivElement;
@@ -33,8 +33,8 @@ interface AddEventListenerOptions {
   once?: boolean;
 }
 
-// A union over a lookup is an overload for each arm, so the union has no
-// enum: no member writes it, and none reads as it.
+// A union over a lookup is an overload for each arm: no member writes
+// the union, and none reads as it.
 type EventListener<EventType extends Event = Event> = (event: EventType) => void;
 interface EventListenerObject<EventType extends Event = Event> {
   handleEvent(event: EventType): void;
@@ -54,8 +54,8 @@ interface Crypto {
   digest(data: Uint8Array): Uint8Array;
 }
 
-// The result of an overload another replaces. An enum that only such an
-// enum names goes with it, and so does the stub of `Response`.
+// The result of an overload another replaces. The stub of `Response`,
+// which only its union names, goes with it.
 interface SearchResponse {
   response: string;
 }
@@ -70,7 +70,7 @@ declare class Search {
 declare function dispatch(event: WebSocketEventMap[keyof WebSocketEventMap]): CloseEvent | MessageEvent;
 
 // What the source declares stays, named or not: a class, and a union
-// alias, which is its enum once anything reads it.
+// alias.
 declare class Unused {}
 type Either = Unused | Event;
 declare function pick<T extends Either>(x: T): T;

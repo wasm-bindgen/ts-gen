@@ -1,6 +1,6 @@
-//! @ts-gen --with std/std.tw
+//! @ts-gen --with abi/std.tw
 
-// `--with std/std.tw` resolves lib types against the `std` lib IR (§5)
+// `--with abi/std.tw` resolves lib types against the `std` lib IR (§5)
 // instead of stubbing them: `with std;`, and no declarations of its own
 // for `Date`, `Map` or `Uint8Array`. A lib type `std` doesn't declare is
 // still stubbed, and the input's own declarations come first.
@@ -19,15 +19,16 @@ interface Error {
 
 declare function fail(reason: string): Error;
 
-// A lib union alias read beside `undefined` or `null` is its enum, as it is
-// alone.
+// The builtin union alias read beside `undefined` or `null` is the alias,
+// as it is alone, declared where it's named.
 interface FormatSettings {
   locales?: Intl.LocalesArgument;
   required: Intl.LocalesArgument;
   nullable: Intl.LocalesArgument | null;
 }
 
-// A literal set a lib enum holds exactly is that enum.
+// A literal set written in place is its own union, whatever alias of a
+// lib holds the same literals.
 declare function display(style: "long" | "short"): void;
 
 // Type parameter defaults carry over; an `undefined` argument is `unit`.

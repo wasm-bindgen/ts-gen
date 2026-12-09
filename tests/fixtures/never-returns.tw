@@ -1,0 +1,58 @@
+// ts-gen-wasm-bindgen --lib-name never-returns --export never-returns
+// `Guard.impossible: never` holds no value, so it is not lowered
+ir 1;
+
+module "never-returns" {
+  /// Always throws an `Error` carrying `message`.
+  fail(message: str): never throws;
+  /// ## Errors
+  ///
+  /// * `RangeError` — always
+  failRange(n: f64): never throws RangeErr;
+  /// Contradicts its return type: the `never` return wins.
+  failAnyway(): never throws;
+  /// Always rejects.
+  rejectLater(message: str): future<never>;
+  /// The string overload returns; the number overload throws.
+  check(value: str): str throws;
+  check(value: f64): never throws;
+  /// Every literal arm throws.
+  @js(name = "raise", args = ("type", message))
+  raiseType(message: str): never throws;
+  @js(name = "raise", args = ("range", message))
+  raiseRange(message: str): never throws;
+  /// The `"text"` arm returns; the `"fail"` arm throws.
+  @js(name = "read", args = ("text"))
+  readText(): str throws;
+  @js(name = "read", args = ("fail"))
+  readFail(): never throws;
+  /// A variable typed as a function binds as one.
+  abort(code: f64): never throws;
+
+  class Guard {
+    new() throws;
+    /// A guard has no primitive value.
+    valueOf(): never throws;
+    /// Always rejects.
+    failLater(): future<never>;
+    static unreachable(reason: str): never throws;
+    /// Every literal arm throws.
+    @js(name = "reject", args = ("soft"))
+    rejectSoft(): never throws;
+    @js(name = "reject", args = ("hard"))
+    rejectHard(): never throws;
+  }
+
+  class Halt {
+    new() throws;
+    static stop(code: f64): never throws;
+    ok(): bool throws;
+  }
+
+  enum RangeErr {
+    @js(instance = RangeError) RangeError(Str);
+    @fallback Error(Str);
+  }
+
+  export { fail, failRange, failAnyway, rejectLater, check, raise, read, abort, Guard, Halt };
+}

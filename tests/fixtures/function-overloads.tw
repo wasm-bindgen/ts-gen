@@ -1,0 +1,49 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+parse(input: str): Object throws;
+parse(input: ArrayBuffer): Object throws;
+parse(input: str, reviver: fn() -> Any): Object throws;
+f(x: str) throws;
+f(x: f64) throws;
+
+namespace N {
+  g(x: str) throws;
+  g(x: f64) throws;
+}
+
+sz(x: str): str throws;
+sz(x: f64): f64 throws;
+gen<T>(x: T): T throws;
+gen(x: f64, y: f64): f64 throws;
+/// Reads text.
+read(x: str): str throws;
+/// Reads a byte.
+///
+/// ## Errors
+///
+/// * `RangeError` — When out of range.
+read(x: f64): f64 throws RangeErr;
+
+class Twin {
+  sz(x: str): str throws;
+  sz(x: f64): f64 throws;
+  gen<T>(x: T): T throws;
+  gen(x: f64, y: f64): f64 throws;
+  /// Reads text.
+  read(x: str): str throws;
+  /// Reads a byte.
+  ///
+  /// ## Errors
+  ///
+  /// * `RangeError` — When out of range.
+  read(x: f64): f64 throws RangeErr;
+  static of(x: str): Twin throws;
+  static of(x: f64): f64 throws;
+}
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}

@@ -1,0 +1,160 @@
+// ts-gen-wasm-bindgen --export .DOMException .Response .Body .ResponseInit .QueueContentType .BodyInit .HeadersInit .DurableObject .WebAssembly .fetch .atob .btoa .navigator .self --export cloudflare:sockets
+// `DurableObjectState` is declared nowhere in the input, so it is an empty class
+// `RequestInfo` is declared nowhere in the input, so it is an empty class
+// `RequestInit` is declared nowhere in the input, so it is an empty class
+// `Navigator` is declared nowhere in the input, so it is an empty class
+// `ServiceWorkerGlobalScope` is declared nowhere in the input, so it is an empty class
+ir 1;
+with std;
+
+/// Represents an error from a DOM operation.
+class DOMException {
+  new() throws;
+  new(message: str) throws;
+  new(message: str?, name: str) throws;
+  /// The error message.
+  get message(): str;
+  get name(): str;
+  get code(): f64;
+}
+
+/// The Response interface of the Fetch API represents the response to a request.
+class Response extends Body {
+  new() throws;
+  new(body: BodyInit) throws;
+  new(body: BodyInit?, init: ResponseInit) throws;
+  /// Returns a new Response with a network error.
+  static error(): Response throws;
+  static redirect(url: str): Response throws;
+  static redirect(url: str, status: f64): Response throws;
+  static json(any: Any): Response throws;
+  static json(any: Any, maybeInit: ResponseInit): Response throws;
+  static json(any: Any, maybeInit: Response): Response throws;
+  /// Creates a clone of this response.
+  clone(): Response throws;
+  /// The HTTP status code.
+  get status(): f64;
+  get statusText(): str;
+  get headers(): Headers;
+  get ok(): bool;
+  get url(): str;
+  get body(): ReadableStream!;
+}
+
+/// Provides methods to read the body of a request or response.
+interface Body {
+  get body(): ReadableStream!;
+  get bodyUsed(): bool;
+  /// Returns the body as an ArrayBuffer.
+  arrayBuffer(): future<ArrayBuffer>;
+  text(): future<str>;
+  json<T>(): future<T>;
+  blob(): future<Blob>;
+  formData(): future<FormData>;
+}
+
+/// Options for constructing a Response.
+interface ResponseInit {
+  @js(object)
+  new();
+  get status(): f64?;
+  set status(value: f64);
+  get statusText(): str?;
+  set statusText(value: str);
+  get headers(): HeadersInit?;
+  set headers(value: union HeadersInit);
+}
+
+type QueueContentType = "text" | "bytes" | "json" | "v8";
+
+class DurableObject {
+  get ctx(): DurableObjectState;
+  set ctx(value: DurableObjectState);
+  get env(): Record<Any>;
+  set env(value: Record<Any>);
+  alarm(): future<unit>;
+  webSocketMessage(ws: WebSocket, message: union str | ArrayBuffer): future<unit>;
+}
+
+namespace WebAssembly {
+  class Module {
+    new(bytes: ArrayBuffer) throws;
+  }
+
+  class Instance {
+    new(module: Module) throws;
+    new(module: Module, imports: Object) throws;
+    get exports(): Record<Any>;
+  }
+
+  compile(bytes: ArrayBuffer): future<Module>;
+  instantiate(module: Module): future<Instance>;
+  instantiate(module: Module, imports: Object): future<Instance>;
+}
+
+fetch(input: RequestInfo): future<Response>;
+fetch(input: RequestInfo, init: RequestInit): future<Response>;
+atob(data: str): str throws;
+btoa(data: str): str throws;
+get navigator(): Navigator;
+get self(): ServiceWorkerGlobalScope;
+
+type BodyInit = ReadableStream | str | ArrayBuffer | Blob | URLSearchParams | FormData;
+
+type HeadersInit = Headers | arr<arr<str>> | Record<Str>;
+
+module "cloudflare:sockets" {
+  connect(address: str): Socket throws;
+  connect(address: str, options: SocketOptions): Socket throws;
+
+  interface Socket {
+    close(): future<unit>;
+    get closed(): future<unit>;
+    get opened(): future<unit>;
+    get readable(): ReadableStream;
+    get writable(): WritableStream;
+    startTls(): Socket throws;
+  }
+
+  interface SocketOptions {
+    @js(object)
+    new();
+    get secureTransport(): str?;
+    set secureTransport(value: str);
+    get allowHalfOpen(): bool?;
+    set allowHalfOpen(value: bool);
+  }
+
+  export { connect, Socket, SocketOptions };
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+class ReadableStream {}
+
+class Blob {}
+
+class URLSearchParams {}
+
+class FormData {}
+
+class Headers {}
+
+class WritableStream {}
+
+class DurableObjectState {}
+
+class WebSocket {}
+
+class RequestInfo {}
+
+class RequestInit {}
+
+class Navigator {}
+
+class ServiceWorkerGlobalScope {}

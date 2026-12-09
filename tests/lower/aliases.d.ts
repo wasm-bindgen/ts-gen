@@ -1,7 +1,7 @@
 // Type aliases: each is declared as `type Name<..> = type;` where it's
 // written, and stays transparent: a use reads through it, as before.
-// A union alias is the enum its uses declare, and a function alias is
-// the one alias a use names. A declaration adds nothing else to the IR.
+// A use names a union alias and a function alias. A declaration adds
+// nothing else to the IR.
 
 declare class Point {
   x: number;
@@ -58,7 +58,7 @@ declare function on(h: Handler): void;
 // A recursive alias that isn't a function reads `Any` where it recurs.
 type Tree = Tree[];
 
-// A union alias is its enum, and an alias of one names it.
+// A union alias is an alias of its union, and an alias of one names it.
 type Value = string | number;
 type Scalar = Value;
 type Values = Value[];
@@ -67,20 +67,24 @@ declare function put(v: Value): Values;
 declare function read(): ArrayBuffer;
 declare function view(): ArrayBufferView;
 
-// An alias's type that takes an enum is declared once a use declares the
-// enum.
+// An alias's type that holds a union writes it in place.
 type Fields = Record<string, string | boolean>;
 type Modes = Array<"r" | "w">;
 declare function fields(): Fields;
 
-// What has no declaration: a union alias no use reads, or one over its
-// type parameters; a type with no IR form, or that holds no value; and a
-// name another declaration has.
+// A union alias is declared whether or not a use reads it, over its type
+// parameters too.
 type Lonely = Point | string;
 type OneOf<T> = T | string;
+
+// What has no declaration: a type with no IR form, or that holds no
+// value, and a name another declaration has.
 type Cond<T> = T extends string ? Point : Id;
 type Never = never;
 type Nothing = void;
+/** @throws {Point} */
+declare function locate(): void;
+type PointErr = Id;
 interface Flag {
   mode: "on" | "off";
 }

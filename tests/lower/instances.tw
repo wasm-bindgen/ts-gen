@@ -7,8 +7,8 @@ ir 1;
 
 @js(instance = [kind = "ok"])
 interface Ok {
-  @js(object)
-  new();
+  @js(object = { kind = "ok", value = value })
+  new(value: str);
   get kind(): str;
   get value(): str;
   set value(value: str);
@@ -16,8 +16,8 @@ interface Ok {
 
 @js(instance = [kind = "fail"])
 interface Fail {
-  @js(object)
-  new();
+  @js(object = { kind = "fail", reason = reason })
+  new(reason: str);
   get kind(): str;
   get reason(): str;
   set reason(value: str);
@@ -25,25 +25,25 @@ interface Fail {
 
 @js(instance = [kind = "queued", done = false] | [kind = "running", done = false])
 interface Pending {
-  @js(object)
-  new();
-  get kind(): PendingKind;
+  @js(object = { kind = kind, done = false })
+  new(kind: "queued" | "running");
+  get kind(): "queued" | "running";
   get done(): bool;
 }
 
 /// Tested as the `Fail` it extends.
 @js(instance = Fail)
 interface Fatal extends Fail {
-  @js(object)
-  new();
+  @js(object = { kind = "fail", reason = reason, code = code })
+  new(reason: str, code: f64);
   get code(): f64;
   set code(value: f64);
 }
 
 /// No literal a value must have: any object.
 interface Plain {
-  @js(object)
-  new();
+  @js(object = { label = label })
+  new(label: str);
   get kind(): str?;
   @js(name = "kind", args = ("plain"))
   set kindPlain();
@@ -57,16 +57,16 @@ class Shape {
 
 @js(instance = Shape[sides = 4])
 interface Square extends Shape {
-  @js(object)
-  new();
   get sides(): f64;
 }
 
 /// A discriminated union is one dictionary, tested by each branch.
 @js(instance = [ok = true] | [ok = false])
 interface Reply {
-  @js(object)
-  new();
+  @js(object = { ok = true, value = value })
+  new true(value: str);
+  @js(object = { ok = false, error = error })
+  new false(error: str);
   get ok(): bool;
   set ok(value: bool);
   get value(): str?;
@@ -76,34 +76,8 @@ interface Reply {
 }
 
 reply(): Reply throws;
-result(): OkOrFail throws;
-poll(): PollKind throws;
-fatal(): OkOrFatal throws;
-shape(): ShapeOrSquare throws;
-send(outcome: union OkOrFail) throws;
-
-enum PendingKind {
-  @js("queued") Queued;
-  @js("running") Running;
-}
-
-enum OkOrFail {
-  Ok(Ok);
-  Fail(Fail);
-}
-
-enum PollKind {
-  Ok(Ok);
-  Pending(Pending);
-  Plain(Plain);
-}
-
-enum OkOrFatal {
-  Ok(Ok);
-  Fatal(Fatal);
-}
-
-enum ShapeOrSquare {
-  Shape(Shape);
-  Square(Square);
-}
+result(): Ok | Fail throws;
+poll(): Ok | Pending | Plain throws;
+fatal(): Ok | Fatal throws;
+shape(): Shape | Square throws;
+send(outcome: union Ok | Fail) throws;

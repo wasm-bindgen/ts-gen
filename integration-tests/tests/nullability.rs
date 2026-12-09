@@ -42,11 +42,15 @@ fn nullability_signatures_compile(
     slot.set_optional_with_null();
     slot.set_required("x");
     slot.set_required_with_null();
-    let _: Slot = Slot::new(Some("r"));
-    let _: Slot = Slot::builder_with_null().optional_with_null().build();
+    let _: Slot = Slot::builder().required("r").build();
+    let _: Slot = Slot::builder()
+        .required_with_null()
+        .optional_with_null()
+        .build();
     let _: Option<String> = settings.required();
-    let _: Settings = Settings::new_with_null(None, None);
-    let _: Settings = Settings::builder(Some("r"), "x", None)
+    let _: Settings = Settings::new_with_null();
+    let _: Settings = Settings::builder("x")
+        .required("r")
         .explicit("e")
         .limit(1.0)
         .owner_with_null()
@@ -61,9 +65,9 @@ fn nullability_signatures_compile(
     Registry::set_fallback_with_null();
 
     let _: Result<Body, _> = Body::new("x");
-    let _: Result<Body, _> = Body::new_with_body_null();
+    let _: Result<Body, _> = Body::new_with_null();
     let _: Result<Body, _> = Body::new_with_length("x", 1.0);
-    let _: Result<Body, _> = Body::new_with_body_null_and_length(1.0);
+    let _: Result<Body, _> = Body::new_with_null_and_length(1.0);
     body.put("x");
     body.put_with_null();
     let _: Body = Body::from(registry_value);
@@ -91,11 +95,11 @@ fn nullability_signatures_compile(
     scalar_optional_with_str("x");
     let _: Option<Mode> = mode_both_with_m(Mode::Slow);
     let _: Option<JsString> = generic(&JsString::from("x"));
-    let _: Option<JsString> = generic_with_null();
+    let _: Option<JsString> = generic_with_null_typed();
     let _: Option<JsString> = generic_both_with_x(&JsString::from("x"));
     let _: Option<Vec<f64>> = numbers_both_with_xs(&[1.0]);
     numbers_optional_with_xs(&[1.0]);
-    bytes(&[1]);
+    bytes_with_slice(&[1]);
     bytes_with_null();
     bytes_both_with_slice(&[1]);
     bytes_both_with_uint8_array(&Uint8Array::new_with_length(1));
@@ -125,7 +129,7 @@ fn nullability_signatures_compile(
     chain_alias_with_a_and_b(None, 1.0);
     let _: Object<JsOption<Number>> = record(&Object::new().unchecked_into());
 
-    let _: Upload = Upload::new_file("path");
+    let _: Upload = Upload::builder_file("path").build();
     let _: Upload = Upload::builder_skip().path("p").build();
     let _: Cover = Cover::new_image("src");
     let _: Cover = Cover::new_blank();

@@ -30,24 +30,8 @@ extern "C" {
 }
 impl Unsealed {
     pub fn new(label: impl ::wasm_bindgen::JsStringLike) -> Unsealed {
-        Self::builder(label).build()
-    }
-    pub fn builder(label: impl ::wasm_bindgen::JsStringLike) -> UnsealedBuilder {
         let inner: Unsealed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_label(label);
-        UnsealedBuilder { inner }
-    }
-}
-pub struct UnsealedBuilder {
-    inner: Unsealed,
-}
-impl UnsealedBuilder {
-    pub fn build(self) -> Unsealed {
-        self.inner
-    }
-}
-impl From<Unsealed> for UnsealedBuilder {
-    fn from(inner: Unsealed) -> Self {
-        Self { inner }
+        inner
     }
 }

@@ -2,6 +2,7 @@
 
 pub mod annotate;
 pub mod attr;
+mod builtins;
 pub mod classify;
 pub mod ctx;
 pub mod docs;
@@ -33,7 +34,7 @@ pub fn parse_dts_files(
     lib_name: Option<&str>,
 ) -> Result<(Module, GlobalContext)> {
     let mut gctx = GlobalContext::new();
-    let mut module = Module::new(&mut gctx, lib_name);
+    let mut module = Module::new(&mut gctx);
     let global = module.global_scope;
 
     // Track which files we've already parsed to avoid cycles
@@ -86,7 +87,7 @@ pub fn parse_single_source(
     lib_name: Option<&str>,
 ) -> Result<(Module, GlobalContext)> {
     let mut gctx = GlobalContext::new();
-    let mut module = Module::new(&mut gctx, lib_name);
+    let mut module = Module::new(&mut gctx);
     let file_scope = gctx.create_child_scope(module.global_scope);
     let path = Path::new("<input>");
     let parsed = parse_single_file(source, path, lib_name, &mut gctx, file_scope)?;
@@ -101,21 +102,6 @@ pub fn parse_single_source(
 }
 
 impl Module {
-    fn new(gctx: &mut GlobalContext, lib_name: Option<&str>) -> Self {
-        // The global scope holds the built-in types (js_sys globals, web
-        // platform types) and every input's globals.
-        let global_scope = gctx.create_root_scope();
-        populate_builtin_scope(gctx, global_scope);
-        Module {
-            types: Vec::new(),
-            lib_name: lib_name.map(str::to_string),
-            global_scope,
-            file_scopes: Vec::new(),
-            file_roots: Vec::new(),
-            module_roots: Vec::new(),
-        }
-    }
-
     fn add_file(&mut self, path: PathBuf, file_scope: ScopeId, parsed: ParsedFile) {
         self.types.retain(|id| !parsed.dropped.contains(id));
         for id in parsed.types {
@@ -125,19 +111,11 @@ impl Module {
         }
         self.file_scopes.push(file_scope);
         if let Some(globals) = parsed.globals {
-            self.file_roots.push((
-                path,
-                crate::ir::Root {
-                    exports: globals,
-                    bindings: self.global_scope,
-                },
-            ));
+            self.file_roots
+                .push((path, crate::ir::Root { exports: globals }));
         }
         for (specifier, scope) in parsed.modules {
-            let root = crate::ir::Root {
-                exports: scope,
-                bindings: scope,
-            };
+            let root = crate::ir::Root { exports: scope };
             if !self.module_roots.contains(&(specifier.clone(), root)) {
                 self.module_roots.push((specifier, root));
             }
@@ -201,6 +179,11 @@ fn parse_single_file(
 
     let program = &parser_return.program;
     let doc_comments = docs::DocComments::new(&program.comments, source);
+    for tag in doc_comments.removed_tags() {
+        let message = "`@tw-rejects` is gone: `@throws` names what a `Promise` rejects with";
+        gctx.diagnostics
+            .warn_span(message, tag.start, tag.end, None, None);
+    }
 
     // Phase 1: Collect type names and populate file scope
     // Swap out diagnostics temporarily to avoid double-borrowing gctx.
@@ -650,8 +633,6 @@ fn merge_function_overloads(
                         return_type: f.return_type.clone(),
                         body_scope: f.body_scope,
                         throws: f.throws.clone(),
-                        rejects: f.rejects.clone(),
-                        async_modifier: f.async_modifier,
                         doc: decl.doc.clone(),
                     });
                     base.overloads.extend(f.overloads.iter().cloned());
@@ -814,110 +795,6 @@ fn resolve_imports(
     Ok(())
 }
 
-/// Populate the builtin scope with well-known global JS type names.
-///
-/// These are types that exist in every TypeScript environment without imports:
-/// Array, Map, Set, Promise, Error, Date, typed arrays, etc.
-/// The parser recognizes most of these and maps them to TypeRef variants directly,
-/// but registering them in the builtin scope ensures that scope resolution
-/// correctly identifies them as built-in rather than unresolved.
-fn populate_builtin_scope(gctx: &mut GlobalContext, scope: ScopeId) {
-    // js_sys types: real types available via `use js_sys::*`.
-    // Registered as opaque interfaces — resolve_alias won't look through them.
-    for &name in crate::external_map::JS_SYS_RESERVED {
-        insert_builtin(gctx, scope, name);
-    }
-
-    // Web platform built-in types (ReadableStream, Request, etc.) and
-    // js_sys classes spelled differently in Rust. Registered as opaque
-    // interfaces — codegen emits them as bare identifiers aliased through
-    // the external map's defaults, `--external`, or input files.
-    let defaults = crate::external_map::WEB_SYS_DEFAULTS
-        .iter()
-        .chain(crate::external_map::JS_SYS_RENAMES);
-    for (name, _) in defaults {
-        insert_builtin(gctx, scope, name);
-    }
-
-    populate_intl_namespace(gctx, scope);
-}
-
-/// The global `Intl` namespace of TypeScript's lib, holding the lib aliases
-/// js-sys has no type for, which lower as aliases do. Its other members
-/// name no declaration: the external map's defaults resolve the
-/// `js_sys::Intl` types by their qualified paths (`Intl.Locale`). A global
-/// `declare namespace Intl` in an input merges into it, as it does with the
-/// lib's.
-///
-/// `LocalesArgument` is the lib's `UnicodeBCP47LocaleIdentifier | Locale |
-/// readonly (UnicodeBCP47LocaleIdentifier | Locale)[] | undefined` without
-/// its `Locale` arms, so its list is a `string[]` and lowers like any other.
-/// An `Intl::Locale` is passed by its `to_string()`. The aliases are builtins,
-/// so an `--external` mapping of their path replaces them (see
-/// [`GlobalContext::resolve_path`]); `LocalesArgument` names its locale by
-/// path for a mapping of `Intl.UnicodeBCP47LocaleIdentifier` to reach it.
-fn populate_intl_namespace(gctx: &mut GlobalContext, global: ScopeId) {
-    use crate::ir::{TypeAliasDecl, TypeDeclaration, TypeKind, TypeRef};
-    let intl = gctx.create_child_scope(global);
-    gctx.scopes
-        .insert_namespace(global, "Intl".to_string(), intl);
-    let aliases = [
-        ("UnicodeBCP47LocaleIdentifier", TypeRef::String),
-        (
-            "LocalesArgument",
-            TypeRef::union([
-                TypeRef::Reference {
-                    segments: vec![
-                        "Intl".to_string(),
-                        "UnicodeBCP47LocaleIdentifier".to_string(),
-                    ],
-                    generic_args: vec![],
-                },
-                TypeRef::Array(Box::new(TypeRef::String)),
-                TypeRef::Undefined,
-            ]),
-        ),
-    ];
-    for (name, target) in aliases {
-        let type_id = gctx.insert_type(TypeDeclaration {
-            kind: TypeKind::TypeAlias(TypeAliasDecl {
-                name: name.to_string(),
-                type_params: vec![],
-                target,
-                from_module: None,
-                body_scope: intl,
-            }),
-            module_context: crate::ir::ModuleContext::Global,
-            doc: None,
-            scope_id: intl,
-        });
-        gctx.scopes.insert(intl, name.to_string(), type_id);
-        gctx.exports.insert(intl, name, name);
-        gctx.builtin_type_ids.insert(type_id);
-    }
-}
-
-/// Register `name` in `scope` as an opaque builtin interface.
-fn insert_builtin(gctx: &mut GlobalContext, scope: ScopeId, name: &str) {
-    let type_id = gctx.insert_type(crate::ir::TypeDeclaration {
-        kind: crate::ir::TypeKind::Interface(crate::ir::InterfaceDecl {
-            construct: Vec::new(),
-            name: name.to_string(),
-            js_name: name.to_string(),
-            type_params: vec![],
-            extends: vec![],
-            members: vec![],
-            classification: crate::ir::InterfaceClassification::ClassLike,
-            body_scope: scope,
-        }),
-        module_context: crate::ir::ModuleContext::Global,
-        doc: None,
-        scope_id: scope,
-    });
-    gctx.scopes.insert(scope, name.to_string(), type_id);
-    gctx.builtin_type_ids.insert(type_id);
-}
-
 /// Keep one declaration per namespace. TypeScript merges repeated
 /// `namespace Foo { ... }` blocks, which already share one member scope and
 /// so one entry in the populated members, so only the first block's
@@ -1016,10 +893,8 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
                         js_name: i.name.clone(),
                         type_params: i.type_params.clone(),
                         extends: i.extends.first().cloned(),
-                        implements: vec![],
                         is_abstract: false,
                         members: i.members.clone(),
-                        type_module_context: gctx.get_type(id).module_context.clone(),
                         body_scope: i.body_scope,
                     },
                     _ => unreachable!(),
@@ -1038,10 +913,8 @@ fn bind_constructor_vars(gctx: &mut GlobalContext, module: &mut Module) {
                     js_name: v.js_name.clone(),
                     type_params: vec![],
                     extends: None,
-                    implements: vec![],
                     is_abstract: false,
                     members: vec![],
-                    type_module_context: decl.module_context.clone(),
                     body_scope: decl.scope_id,
                 };
                 (var, class)
@@ -1219,8 +1092,6 @@ fn static_members(members: &[crate::ir::Member]) -> Vec<crate::ir::Member> {
                 return_type: m.return_type.clone(),
                 doc: m.doc.clone(),
                 throws: m.throws.clone(),
-                rejects: m.rejects.clone(),
-                async_modifier: m.async_modifier,
                 body_scope: m.body_scope,
             })),
             _ => None,
@@ -1575,8 +1446,6 @@ mod tests {
             optional: false,
             doc: None,
             throws: crate::ir::Throws::None,
-            rejects: crate::ir::Throws::None,
-            async_modifier: false,
             body_scope: ScopeId::DUMMY,
         })
     }
@@ -1617,16 +1486,14 @@ mod tests {
         }
     }
 
-    fn class(name: &str, members: Vec<Member>, ctx: ModuleContext) -> ClassDecl {
+    fn class(name: &str, members: Vec<Member>) -> ClassDecl {
         ClassDecl {
             name: name.to_string(),
             js_name: name.to_string(),
             type_params: vec![],
             extends: None,
-            implements: vec![],
             is_abstract: false,
             members,
-            type_module_context: ctx,
             body_scope: ScopeId::DUMMY,
         }
     }
@@ -1812,11 +1679,7 @@ mod tests {
             ModuleContext::Global,
         );
         let class_decl = decl(
-            TypeKind::Class(class(
-                "Widget",
-                vec![method("write")],
-                ModuleContext::Global,
-            )),
+            TypeKind::Class(class("Widget", vec![method("write")])),
             ModuleContext::Global,
         );
         let merged = merge_class_pairs(vec![iface_decl, class_decl], |d| d.scope_id);
@@ -1837,11 +1700,7 @@ mod tests {
         };
         let class_decl = |ty| {
             decl(
-                TypeKind::Class(class(
-                    "Widget",
-                    vec![overload("m", ty)],
-                    ModuleContext::Global,
-                )),
+                TypeKind::Class(class("Widget", vec![overload("m", ty)])),
                 ModuleContext::Global,
             )
         };
@@ -1893,11 +1752,7 @@ mod tests {
             ModuleContext::Global,
         );
         let module_class = decl(
-            TypeKind::Class(class(
-                "EmailMessage",
-                vec![method("constructor")],
-                module("cloudflare:email"),
-            )),
+            TypeKind::Class(class("EmailMessage", vec![method("constructor")])),
             module("cloudflare:email"),
         );
 
@@ -1919,11 +1774,11 @@ mod tests {
     #[test]
     fn test_merge_class_pairs_class_and_class_same_context() {
         let a = decl(
-            TypeKind::Class(class("Foo", vec![method("a")], ModuleContext::Global)),
+            TypeKind::Class(class("Foo", vec![method("a")])),
             ModuleContext::Global,
         );
         let b = decl(
-            TypeKind::Class(class("Foo", vec![method("b")], ModuleContext::Global)),
+            TypeKind::Class(class("Foo", vec![method("b")])),
             ModuleContext::Global,
         );
         let merged = merge_class_pairs(vec![a, b], |d| d.scope_id);
@@ -1969,9 +1824,8 @@ mod tests {
         assert_eq!(members(s), 2);
         assert!(gctx.resolve_path(file_a, "N.B").is_some());
 
-        // Each file's globals are its exports, bound in the global scope.
+        // Each file's globals are its exports.
         for (_, root) in &module.file_roots {
-            assert_eq!(root.bindings, module.global_scope);
             let exports: Vec<_> = gctx.exports.entries(root.exports).collect();
             assert_eq!(exports, [("Win", "Win"), ("N", "N")]);
         }
@@ -2642,7 +2496,7 @@ mod tests {
             [("also", "also"), ("Open", "Open"), ("too", "too")]
         );
 
-        let name_of = |id| Some(gctx.get_type(id).kind.name().to_string());
+        let name_of = |id| declaration_name(&gctx.get_type(id).kind);
         let resolve = |path: &str| gctx.resolve_path(main, path).and_then(name_of);
         assert_eq!(resolve("Foo").as_deref(), Some("_Foo"));
         assert_eq!(resolve("Def").as_deref(), Some("Def"));
@@ -2760,15 +2614,15 @@ mod tests {
             let d = gctx.get_type(id);
             if let TypeKind::Namespace(ns) = &d.kind {
                 for &member in &ns.declarations {
-                    let name = gctx.get_type(member).kind.name();
-                    placed.insert(name.to_string(), format!("namespace {}", ns.name));
+                    let name = declaration_name(&gctx.get_type(member).kind).unwrap();
+                    placed.insert(name, format!("namespace {}", ns.name));
                 }
             } else {
                 let at = match &d.module_context {
                     ModuleContext::Module(m) => format!("module {m}"),
                     ModuleContext::Global => "global".to_string(),
                 };
-                placed.insert(d.kind.name().to_string(), at);
+                placed.insert(declaration_name(&d.kind).unwrap(), at);
             }
         }
         let place = |name: &str| placed[name].as_str();

@@ -43,8 +43,6 @@ impl IfaceFirst {
         inner
     }
 }
-#[allow(dead_code)]
-pub type Prim = JsString;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -208,13 +206,6 @@ pub mod opts {
         pub fn try_make() -> Result<super::Opts, JsValue>;
     }
 }
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum Level {
-    Low = 0u32,
-    High = 1u32,
-}
 pub mod level {
     #[allow(unused_imports)]
     use super::*;
@@ -228,6 +219,13 @@ pub mod level {
         #[wasm_bindgen(catch, js_name = "parse", js_namespace = "Level")]
         pub fn try_parse(s: &str) -> Result<super::Level, JsValue>;
     }
+}
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Level {
+    Low = 0u32,
+    High = 1u32,
 }
 #[wasm_bindgen]
 extern "C" {
@@ -275,3 +273,5 @@ extern "C" {
         t: &n::T,
     ) -> Result<(), JsValue>;
 }
+#[allow(dead_code)]
+pub type Prim = JsString;

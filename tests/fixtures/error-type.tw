@@ -1,0 +1,28 @@
+// ts-gen-wasm-bindgen --error-type crate::Error
+ir 1;
+
+interface Foo {
+  /// Plain method — the `try_` companion uses the configured error type.
+  bar(x: f64): str throws;
+  /// Async method — `Result<T, crate::Error>`.
+  baz(): future<f64>;
+  /// Explicit `@throws` still wins over the configured default.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError` — when input is invalid
+  parse(input: str): f64 throws TypeErr;
+}
+
+class Resource {
+  /// Constructors always catch; the error type follows the flag.
+  new(path: str) throws;
+}
+
+/// Free function — same default-error rule.
+fetchData(url: str): future<str>;
+
+enum TypeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @fallback Error(Str);
+}

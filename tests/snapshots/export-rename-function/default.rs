@@ -4,6 +4,26 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "_listen")]
+    pub fn listen(host: &str);
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "_listen")]
+    pub fn try_listen(host: &str) -> Result<(), JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Socket;
+    #[wasm_bindgen(method, catch)]
+    pub async fn close(this: &Socket) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, js_name = "close")]
+    pub fn close_promise(this: &Socket) -> Promise<Undefined>;
+}
 pub mod node {
     #[allow(unused_imports)]
     use super::*;
@@ -82,24 +102,4 @@ pub mod node {
             pub fn try_close() -> Result<bool, JsValue>;
         }
     }
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "_listen")]
-    pub fn listen(host: &str);
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "_listen")]
-    pub fn try_listen(host: &str) -> Result<(), JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Socket;
-    #[wasm_bindgen(method, catch)]
-    pub async fn close(this: &Socket) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "close")]
-    pub fn close_promise(this: &Socket) -> Promise<Undefined>;
 }

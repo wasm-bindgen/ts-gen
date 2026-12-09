@@ -1,0 +1,19 @@
+// ts-gen-wasm-bindgen --lib-name alias-reexport-cycle --export alias-reexport-cycle
+ir 1;
+
+module "alias-reexport-cycle" {
+  interface Position {
+    get lineNumber(): f64;
+    set lineNumber(value: f64);
+  }
+
+  namespace editor_main {
+    at(p: "alias-reexport-cycle".Position): "alias-reexport-cycle".Position throws;
+
+    type Position = "alias-reexport-cycle".Position;
+  }
+
+  type editor_main_Position = Position;
+
+  export { editor_main as m };
+}

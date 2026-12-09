@@ -4,6 +4,21 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "_listen")]
+    pub fn listen(host: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Socket;
+    #[wasm_bindgen(method, catch)]
+    pub async fn close(this: &Socket) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "close")]
+    pub fn close_promise(this: &Socket) -> Promise<Undefined>;
+}
 pub mod node {
     #[allow(unused_imports)]
     use super::*;
@@ -60,19 +75,4 @@ pub mod node {
             pub fn close() -> Result<bool, JsValue>;
         }
     }
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "_listen")]
-    pub fn listen(host: impl ::wasm_bindgen::JsStringLike) -> Result<(), JsValue>;
-}
-#[wasm_bindgen(experimental_generic_mono)]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Socket;
-    #[wasm_bindgen(method, catch)]
-    pub async fn close(this: &Socket) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "close")]
-    pub fn close_promise(this: &Socket) -> Promise<Undefined>;
 }

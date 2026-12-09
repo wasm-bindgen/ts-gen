@@ -37,110 +37,7 @@ impl ModuleContext {
             ModuleContext::Module(module) => Some(module),
         }
     }
-
-    /// Whether a binding here belongs to the host: the global object, or a
-    /// builtin module, which is any specifier with a scheme (`node:fs`,
-    /// `cloudflare:sockets`, `bun:sqlite`) or a bare Node builtin (`fs`).
-    /// The host's async functions reject rather than throw, so calling one
-    /// never throws synchronously.
-    pub fn is_builtin_or_global(&self) -> bool {
-        match self {
-            ModuleContext::Global => true,
-            ModuleContext::Module(module) => {
-                has_builtin_scheme(module) || NODE_BUILTIN_MODULES.contains(&&**module)
-            }
-        }
-    }
 }
-
-/// Whether `specifier` has a builtin's `scheme:` prefix. A URL
-/// (`https://…`, `file:///…`) is not one, and neither is a package
-/// registry's scheme (`npm:lodash`, `jsr:@std/path`) or an inline or
-/// object URL's (`data:…`, `blob:…`).
-fn has_builtin_scheme(specifier: &str) -> bool {
-    match specifier.split_once(':') {
-        Some((scheme, rest)) => {
-            !scheme.is_empty()
-                && !rest.starts_with("//")
-                && !matches!(scheme, "npm" | "jsr" | "data" | "blob")
-        }
-        None => false,
-    }
-}
-
-/// Node's `require("module").builtinModules` (Node 22), the bare
-/// specifiers of its builtins. The `node:`-only ones (`node:test`,
-/// `node:sqlite`, …) are not listed there and carry a colon anyway.
-const NODE_BUILTIN_MODULES: &[&str] = &[
-    "_http_agent",
-    "_http_client",
-    "_http_common",
-    "_http_incoming",
-    "_http_outgoing",
-    "_http_server",
-    "_stream_duplex",
-    "_stream_passthrough",
-    "_stream_readable",
-    "_stream_transform",
-    "_stream_wrap",
-    "_stream_writable",
-    "_tls_common",
-    "_tls_wrap",
-    "assert",
-    "assert/strict",
-    "async_hooks",
-    "buffer",
-    "child_process",
-    "cluster",
-    "console",
-    "constants",
-    "crypto",
-    "dgram",
-    "diagnostics_channel",
-    "dns",
-    "dns/promises",
-    "domain",
-    "events",
-    "fs",
-    "fs/promises",
-    "http",
-    "http2",
-    "https",
-    "inspector",
-    "inspector/promises",
-    "module",
-    "net",
-    "os",
-    "path",
-    "path/posix",
-    "path/win32",
-    "perf_hooks",
-    "process",
-    "punycode",
-    "querystring",
-    "readline",
-    "readline/promises",
-    "repl",
-    "stream",
-    "stream/consumers",
-    "stream/promises",
-    "stream/web",
-    "string_decoder",
-    "sys",
-    "timers",
-    "timers/promises",
-    "tls",
-    "trace_events",
-    "tty",
-    "url",
-    "util",
-    "util/types",
-    "v8",
-    "vm",
-    "wasi",
-    "worker_threads",
-    "zlib",
-];
 
 // ─── Type References ─────────────────────────────────────────────────
 
@@ -170,14 +67,6 @@ impl Nullability {
 
     pub fn admits_undefined(self) -> bool {
         matches!(self, Self::Undefined | Self::Both)
-    }
-
-    pub fn with(self, other: Self) -> Self {
-        Self::of(
-            self.admits_null() || other.admits_null(),
-            self.admits_undefined() || other.admits_undefined(),
-        )
-        .unwrap()
     }
 
     /// `null` and `undefined` members for these empties, in union order.
@@ -261,14 +150,8 @@ pub enum TypeRef {
     /// TypeScript's built-in `PropertyKey` alias for `string | number |
     /// symbol`. Kept distinct from the equivalent [`TypeRef::Union`] so
     /// per-monomorphization arguments can use the `js_sys::PropertyKey`
-    /// spelling; everywhere else it lowers exactly like that union (see
-    /// [`TypeRef::property_key_members`]).
+    /// spelling; everywhere else it lowers exactly like that union.
     PropertyKey,
-    /// A `TypedArray | number[]` (or `bigint[]`) argument's slice of the
-    /// typed array's element: `Uint8Array | number[]` is `&[u8]`, passed
-    /// to JS as a `Uint8Array` view. Synthesised by codegen's overload
-    /// flattening, never parsed.
-    TypedSlice(TypedArrayElement, SharedMemory),
 
     /// The ABI scalar a `@tw-abi <type>` JSDoc tag gives a `number` or
     /// `bigint`. TS `number` is `f64`; declarations that know better
@@ -405,12 +288,12 @@ impl SharedMemory {
     }
 }
 
-/// The element of a JS typed array with a matching Rust slice ABI.
+/// The element of a JS typed array.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TypedArrayElement {
     I8,
     U8,
-    /// `Uint8ClampedArray`, whose Rust slice is wrapped in `Clamped`.
+    /// `Uint8ClampedArray`.
     U8Clamped,
     I16,
     U16,
@@ -423,50 +306,24 @@ pub enum TypedArrayElement {
 }
 
 impl TypedArrayElement {
-    const ALL: [(Self, &'static str, &'static str); 11] = [
-        (Self::I8, "Int8Array", "i8"),
-        (Self::U8, "Uint8Array", "u8"),
-        (Self::U8Clamped, "Uint8ClampedArray", "u8"),
-        (Self::I16, "Int16Array", "i16"),
-        (Self::U16, "Uint16Array", "u16"),
-        (Self::I32, "Int32Array", "i32"),
-        (Self::U32, "Uint32Array", "u32"),
-        (Self::F32, "Float32Array", "f32"),
-        (Self::F64, "Float64Array", "f64"),
-        (Self::I64, "BigInt64Array", "i64"),
-        (Self::U64, "BigUint64Array", "u64"),
+    const ALL: [(Self, &'static str); 11] = [
+        (Self::I8, "Int8Array"),
+        (Self::U8, "Uint8Array"),
+        (Self::U8Clamped, "Uint8ClampedArray"),
+        (Self::I16, "Int16Array"),
+        (Self::U16, "Uint16Array"),
+        (Self::I32, "Int32Array"),
+        (Self::U32, "Uint32Array"),
+        (Self::F32, "Float32Array"),
+        (Self::F64, "Float64Array"),
+        (Self::I64, "BigInt64Array"),
+        (Self::U64, "BigUint64Array"),
     ];
 
-    /// The element of the typed array named `name`. `Float16Array` has no
-    /// Rust slice and is `None`.
+    /// The element of the typed array named `name`. `Float16Array` is
+    /// `None`.
     pub fn of_typed_array(name: &str) -> Option<Self> {
-        Self::ALL
-            .iter()
-            .find(|(_, n, _)| *n == name)
-            .map(|(e, ..)| *e)
-    }
-
-    fn entry(self) -> &'static (Self, &'static str, &'static str) {
-        Self::ALL.iter().find(|(e, ..)| *e == self).unwrap()
-    }
-
-    /// Every typed array's name, e.g. `Uint8Array`.
-    pub fn typed_arrays() -> impl Iterator<Item = &'static str> {
-        Self::ALL.iter().map(|(_, n, _)| *n)
-    }
-
-    pub fn typed_array(self) -> &'static str {
-        self.entry().1
-    }
-
-    /// The Rust scalar, e.g. `u8`.
-    pub fn rust(self) -> &'static str {
-        self.entry().2
-    }
-
-    /// Whether the Rust slice is wrapped in `wasm_bindgen::Clamped`.
-    pub fn is_clamped(self) -> bool {
-        self == Self::U8Clamped
+        Self::ALL.iter().find(|(_, n)| *n == name).map(|(e, _)| *e)
     }
 
     /// Whether JS holds the values as `bigint` rather than `number`.
@@ -549,24 +406,6 @@ impl AbiScalar {
             Self::F64 => "f64",
         }
     }
-
-    /// The Rust scalar wasm-bindgen carries it as: `i53`/`u53` the
-    /// `i64`/`u64` a `SafeInteger` holds as a JS number, and `f16`, which
-    /// Rust has no stable type for, the JS number's `f64`.
-    pub fn rust_ident(self) -> &'static str {
-        match self {
-            Self::I53 => "i64",
-            Self::U53 => "u64",
-            Self::F16 => "f64",
-            s => s.as_str(),
-        }
-    }
-
-    /// Whether wasm-bindgen carries it as a `SafeInteger` of
-    /// [`AbiScalar::rust_ident`].
-    pub fn is_safe_integer(self) -> bool {
-        matches!(self, Self::I53 | Self::U53)
-    }
 }
 
 impl TypeRef {
@@ -642,21 +481,6 @@ impl TypeRef {
         TypeRef::union(std::iter::once(self).chain(n.members()))
     }
 
-    /// Whether `self` is a union admitting `undefined`.
-    pub fn admits_undefined(&self) -> bool {
-        self.split_empties()
-            .is_some_and(|(_, n)| n.admits_undefined())
-    }
-
-    /// `self` without `undefined`.
-    pub fn without_undefined(&self) -> TypeRef {
-        match self.split_empties() {
-            Some((core, Nullability::Both)) => core.with_empties(Nullability::Null),
-            Some((core, Nullability::Undefined)) => core,
-            _ => self.clone(),
-        }
-    }
-
     fn is_empty_type(&self) -> bool {
         matches!(self, TypeRef::Null | TypeRef::Undefined)
     }
@@ -679,22 +503,6 @@ impl TypeRef {
             }
             leaf => TypeRef::AbiScalar(scalar.on(leaf)?),
         })
-    }
-
-    /// Whether a `@tw-abi` scalar appears anywhere in `self`.
-    pub fn has_abi_scalar(&self) -> bool {
-        match self {
-            TypeRef::AbiScalar(_) => true,
-            TypeRef::Array(inner) => inner.has_abi_scalar(),
-            TypeRef::Reference { generic_args, .. } => {
-                generic_args.iter().any(TypeRef::has_abi_scalar)
-            }
-            TypeRef::Union(u) => u.members().iter().any(TypeRef::has_abi_scalar),
-            TypeRef::Intersection(items) | TypeRef::Tuple(items) => {
-                items.iter().any(TypeRef::has_abi_scalar)
-            }
-            _ => false,
-        }
     }
 
     /// Construct a single-segment, non-generic reference: `Foo`.
@@ -790,12 +598,6 @@ impl TypeRef {
         }
     }
 
-    /// Members of the `string | number | symbol` union that
-    /// [`TypeRef::PropertyKey`] abbreviates, in `lib.es5.d.ts` order.
-    pub fn property_key_members() -> Vec<TypeRef> {
-        vec![TypeRef::String, TypeRef::Number, TypeRef::Symbol]
-    }
-
     /// Render this `TypeRef` back into a TypeScript-like string.
     ///
     /// Pretty-prints structurally faithful to the source — primitives
@@ -829,8 +631,6 @@ impl TypeRef {
             TypeRef::Symbol => "symbol".into(),
             TypeRef::ArrayBufferView => "ArrayBufferView".into(),
             TypeRef::PropertyKey => "PropertyKey".into(),
-            TypeRef::TypedSlice(e, _) if e.is_bigint() => "bigint[]".into(),
-            TypeRef::TypedSlice(..) => "number[]".into(),
             TypeRef::AbiScalar(s) => s.as_str().into(),
             TypeRef::Array(inner) => {
                 // Wrap composite inner types in parens so e.g.
@@ -1081,8 +881,6 @@ impl TypeParam {
 pub struct Module {
     /// Type ids for declarations from the input files (what to generate code for).
     pub types: Vec<TypeId>,
-    /// Optional library name from `--lib-name`.
-    pub lib_name: Option<String>,
     /// The global scope: TypeScript's `globals`, the exports of the
     /// `globalThis` namespace. It holds the built-in types and the globals
     /// of every file, merged, and is consulted last in name resolution.
@@ -1099,13 +897,10 @@ pub struct Module {
     pub module_roots: Vec<(String, Root)>,
 }
 
-/// An export map, and the scope whose declarations its local names refer
-/// to. A file's globals bind in the global scope, where every file's
-/// declarations of a name have merged.
+/// An export map: a file's globals, or a module's exports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Root {
     pub exports: ScopeId,
-    pub bindings: ScopeId,
 }
 
 #[derive(Clone, Debug)]
@@ -1136,24 +931,6 @@ pub enum TypeKind {
     Namespace(NamespaceDecl),
 }
 
-impl TypeKind {
-    /// The declaration's name. A function or variable's is its Rust name.
-    pub fn name(&self) -> &str {
-        match self {
-            TypeKind::Class(c) => &c.name,
-            TypeKind::Interface(i) => &i.name,
-            TypeKind::DiscriminatedUnion(d) => &d.name,
-            TypeKind::TypeAlias(a) => &a.name,
-            TypeKind::StringEnum(e) => &e.name,
-            TypeKind::NumericEnum(e) => &e.name,
-            TypeKind::TsEnum(e) => &e.name,
-            TypeKind::Function(f) => &f.name,
-            TypeKind::Variable(v) => &v.name,
-            TypeKind::Namespace(n) => &n.name,
-        }
-    }
-}
-
 // ─── Class ───────────────────────────────────────────────────────────
 
 /// A type an `extends` clause names, with the body scope of the declaration
@@ -1174,11 +951,8 @@ pub struct ClassDecl {
     pub type_params: Vec<TypeParam>,
     /// Immediate parent class.
     pub extends: Option<Heritage>,
-    pub implements: Vec<TypeRef>,
     pub is_abstract: bool,
     pub members: Vec<Member>,
-    /// Where the type declaration itself should live.
-    pub type_module_context: ModuleContext,
     /// Scope inside this class's body — child of the enclosing scope,
     /// holding [`Binding::TypeParam`] entries for the class's own
     /// `<T, ...>`. Methods chain off this scope; codegen resolves
@@ -1283,6 +1057,19 @@ pub struct TypeAliasDecl {
 pub struct StringEnumDecl {
     pub name: String,
     pub variants: Vec<StringEnumVariant>,
+    pub source: EnumSource,
+}
+
+/// What a [`StringEnumDecl`] is in the source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EnumSource {
+    /// A TypeScript `enum`.
+    Enum,
+    /// A type alias of string literals, written or evaluated to them.
+    Alias,
+    /// A set of string literals an evaluated type left, which no
+    /// declaration names.
+    Evaluated,
 }
 
 #[derive(Clone, Debug)]
@@ -1351,8 +1138,6 @@ pub struct NumericEnumDecl {
 #[derive(Clone, Debug)]
 
 pub struct NumericEnumVariant {
-    /// PascalCase variant name.
-    pub rust_name: String,
     /// Original JS member name.
     pub js_name: String,
     /// Numeric discriminant value.
@@ -1390,23 +1175,6 @@ pub enum Throws {
     Never,
 }
 
-impl Throws {
-    /// Returns the error `TypeRef` for codegen, if any. `Never` and
-    /// `None` both yield `None` here — callers separately consult
-    /// `is_never()` to decide whether to suppress catching entirely.
-    pub fn as_type(&self) -> Option<&TypeRef> {
-        match self {
-            Throws::Type(t) => Some(t),
-            _ => None,
-        }
-    }
-
-    /// Whether this is the explicit "never throws" annotation.
-    pub fn is_never(&self) -> bool {
-        matches!(self, Throws::Never)
-    }
-}
-
 #[derive(Clone, Debug)]
 
 pub struct FunctionDecl {
@@ -1418,11 +1186,6 @@ pub struct FunctionDecl {
     pub overloads: Vec<FunctionOverload>,
     /// Failure-mode info from `@throws` JSDoc. See [`Throws`].
     pub throws: Throws,
-    /// What `@tw-rejects` says the promise it returns rejects with, apart
-    /// from what calling it throws.
-    pub rejects: Throws,
-    /// Declared `async`, so calling it never throws synchronously.
-    pub async_modifier: bool,
     /// Scope inside this function's body — see [`ClassDecl::body_scope`].
     pub body_scope: crate::parse::scope::ScopeId,
 }
@@ -1437,10 +1200,6 @@ pub struct FunctionOverload {
     /// parameters.
     pub body_scope: crate::parse::scope::ScopeId,
     pub throws: Throws,
-    /// See [`FunctionDecl::rejects`].
-    pub rejects: Throws,
-    /// See [`FunctionDecl::async_modifier`].
-    pub async_modifier: bool,
     pub doc: Option<String>,
 }
 
@@ -1601,10 +1360,6 @@ pub struct MethodMember {
     pub doc: Option<String>,
     /// Failure-mode info from `@throws` — see [`Throws`].
     pub throws: Throws,
-    /// See [`FunctionDecl::rejects`].
-    pub rejects: Throws,
-    /// See [`FunctionDecl::async_modifier`].
-    pub async_modifier: bool,
     /// Scope inside this method's body — child of the enclosing
     /// type's body scope, holding [`Binding::TypeParam`] entries for
     /// the method's own `<T, ...>`. See [`ClassDecl::body_scope`].
@@ -1693,10 +1448,6 @@ pub struct StaticMethodMember {
     pub doc: Option<String>,
     /// Failure-mode info from `@throws` — see [`Throws`].
     pub throws: Throws,
-    /// See [`FunctionDecl::rejects`].
-    pub rejects: Throws,
-    /// See [`FunctionDecl::async_modifier`].
-    pub async_modifier: bool,
     /// Scope inside this static method's body — see
     /// [`MethodMember::body_scope`].
     pub body_scope: crate::parse::scope::ScopeId,
@@ -1712,7 +1463,7 @@ pub struct TypeRegistry {
     /// Each declared name by the scope declaring it. Names in different
     /// scopes are different declarations, so a module's `interface C`
     /// doesn't change a global `interface C` + `var C` class merge.
-    pub types: HashMap<(crate::parse::scope::ScopeId, String), TypeInfo>,
+    pub types: HashMap<(crate::parse::scope::ScopeId, String), RegisteredKind>,
     /// The exports scope of each module the file has a `declare module "x"`
     /// block of, shared with every other file's blocks of it.
     pub module_scopes: HashMap<String, crate::parse::scope::ScopeId>,
@@ -1742,9 +1493,7 @@ pub struct TypeRegistry {
 impl TypeRegistry {
     /// The kind registered for `name` declared directly in `scope`.
     pub fn kind(&self, scope: crate::parse::scope::ScopeId, name: &str) -> Option<&RegisteredKind> {
-        self.types
-            .get(&(scope, name.to_string()))
-            .map(|info| &info.kind)
+        self.types.get(&(scope, name.to_string()))
     }
 
     pub fn kind_mut(
@@ -1752,18 +1501,8 @@ impl TypeRegistry {
         scope: crate::parse::scope::ScopeId,
         name: &str,
     ) -> Option<&mut RegisteredKind> {
-        self.types
-            .get_mut(&(scope, name.to_string()))
-            .map(|info| &mut info.kind)
+        self.types.get_mut(&(scope, name.to_string()))
     }
-}
-
-#[derive(Clone, Debug)]
-
-pub struct TypeInfo {
-    pub kind: RegisteredKind,
-    /// Where is this type's "primary" declaration?
-    pub primary_context: ModuleContext,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -2027,11 +1766,6 @@ mod tests {
         let s = || TypeRef::String;
         let both = TypeRef::union([s(), TypeRef::Null, TypeRef::Undefined]);
         assert_eq!(both.split_empties(), Some((s(), Nullability::Both)));
-        assert!(both.admits_undefined());
-        assert_eq!(
-            both.without_undefined(),
-            TypeRef::union([s(), TypeRef::Null])
-        );
         let pair = TypeRef::union([s(), TypeRef::Number, TypeRef::Null]);
         assert_eq!(
             pair.split_empties(),

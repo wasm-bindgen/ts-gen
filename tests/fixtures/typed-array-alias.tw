@@ -1,0 +1,52 @@
+// ts-gen-wasm-bindgen --lib-name typed-array-alias --export typed-array-alias
+ir 1;
+with std;
+
+module "typed-array-alias" {
+  uniform(location: f64, values: Float32Array) throws;
+  uniform(location: f64, values: f32[]) throws;
+  uniformMaybe(values: Float32Array!) throws;
+  uniformMaybe(values: f32[]) throws;
+  label(value: Float32Array) throws;
+  label(value: f32[]) throws;
+  label(value: str) throws;
+  /// * `data` - copied by the callee
+  write(data: Float32Array) throws;
+  /// * `data` - copied by the callee
+  write(data: f32[]) throws;
+  /// * `data` - copied by the callee
+  write(data: *f32[]) throws;
+  current(): Float32List throws;
+  half(values: union Float16List) throws;
+
+  interface Uniforms {
+    @js(object = { weights = weights })
+    new(weights: Float32Array);
+    @js(object = { weights = weights })
+    new(weights: f32[]);
+    get weights(): Float32List;
+    set weights(value: Float32Array);
+    set weights(value: f32[]);
+    get bias(): Float32List?;
+    set bias(value: Float32Array!);
+    set bias(value: f32[]);
+  }
+
+  class Program {
+    new(values: Float32Array) throws;
+    new(values: f32[]) throws;
+    set values(value: Float32Array);
+    set values(value: f32[]);
+    get values(): Float32List;
+  }
+
+  type Float32List = Float32Array | arr<f64>;
+
+  type Label = Float32List | str;
+
+  type Float16List = Float16Array | arr<f64>;
+
+  export { uniform, uniformMaybe, label, write, current, half, Program, Float32List, Label, Float16List, Uniforms };
+}
+
+class Float16Array {}

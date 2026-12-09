@@ -1,0 +1,57 @@
+// ts-gen-wasm-bindgen --export .N .R .W .Multi .Q --export m
+ir 1;
+
+namespace N {
+  class Foo {
+    new() throws;
+    static create(): Foo throws;
+    go() throws;
+  }
+
+  class Before {
+    new(x: f64) throws;
+    b() throws;
+  }
+}
+
+namespace R {
+  class Q {
+    new() throws;
+    q() throws;
+  }
+
+  class P {
+    new() throws;
+    p() throws;
+  }
+}
+
+class W {
+  new() throws;
+  static make(): W throws;
+  w() throws;
+}
+
+class Multi {
+  new() throws;
+  new(n: f64) throws;
+  new(s: str, n: f64) throws;
+  m() throws;
+}
+
+namespace Q {
+  class Qual {
+    new() throws;
+    static make(): Qual throws;
+    q() throws;
+  }
+}
+
+module "m" {
+  class W {
+    new() throws;
+    static make(): .W throws;
+  }
+
+  export { W };
+}

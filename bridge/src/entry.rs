@@ -750,9 +750,9 @@ impl<'a, 'b> Glue<'a, 'b> {
                     Some(args) => args
                         .iter()
                         .map(|t| match t {
-                            Telem::Lit(l) => lit(l),
-                            Telem::Param(_) => "msg".into(),
-                            _ => "undefined".into(),
+                            Expr::Lit(l) => lit(l),
+                            Expr::Undefined => "undefined".into(),
+                            _ => "msg".into(),
                         })
                         .collect::<Vec<_>>()
                         .join(", "),
@@ -1124,7 +1124,7 @@ impl<'a, 'b> Glue<'a, 'b> {
         }
         let mut seen: Vec<(String, &str)> = Vec::new();
         let mut total = false;
-        let templates: Vec<Vec<Telem>> = arms
+        let templates: Vec<Vec<Expr>> = arms
             .iter()
             .map(|k| match k.member.meta.attrs.js.args() {
                 Some(t) => t.to_vec(),
@@ -1132,7 +1132,7 @@ impl<'a, 'b> Glue<'a, 'b> {
                     .member
                     .params
                     .iter()
-                    .map(|p| Telem::Param(p.name.clone()))
+                    .map(|p| Expr::name(&p.name))
                     .collect(),
             })
             .collect();
@@ -1141,12 +1141,12 @@ impl<'a, 'b> Glue<'a, 'b> {
         let counts: Vec<(usize, Option<usize>)> = templates
             .iter()
             .map(|t| {
-                if matches!(t.last(), Some(Telem::Spread(_))) {
+                if matches!(t.last(), Some(Expr::Spread(_))) {
                     return (t.len() - 1, None);
                 }
                 let required = t
                     .iter()
-                    .rposition(|t| !matches!(t, Telem::Undefined | Telem::Fill { .. }))
+                    .rposition(|t| !matches!(t, Expr::Undefined | Expr::Fill { .. }))
                     .map_or(0, |i| i + 1);
                 (required, Some(t.len()))
             })
@@ -1173,33 +1173,34 @@ impl<'a, 'b> Glue<'a, 'b> {
                 conds.push(format!("$upTo(a, {})", next - 1));
             }
             for (i, t) in template.iter().enumerate() {
+                let param = |x: &Expr| {
+                    let n = x.as_name()?;
+                    m.params.iter().any(|p| p.name == n).then(|| n.to_string())
+                };
                 match t {
-                    Telem::Param(p) => binds.push((p.clone(), format!("a[{i}]"))),
-                    Telem::Spread(p) => binds.push((p.clone(), format!("a.slice({i})"))),
-                    Telem::Lit(l) => conds.push(format!("a[{i}] === {}", lit(l))),
-                    Telem::Undefined => conds.push(format!("a[{i}] === undefined")),
+                    Expr::Spread(p) => binds.push((p.clone(), format!("a.slice({i})"))),
                     // A fill binds its parameter to the object, or `null`
                     // when absent; its fields are patterns on that object.
-                    Telem::Fill { param, fields } => {
-                        binds.push((param.clone(), format!("a[{i}]")));
+                    Expr::Fill {
+                        over: Some(over),
+                        fields,
+                    } => {
+                        binds.push((over.clone(), format!("a[{i}]")));
                         let mut tests = Vec::new();
                         for (f, x) in fields {
-                            let v = prop(&format!("a[{i}]"), f);
-                            match x {
-                                Expr::Ref { path, call: None }
-                                    if path.len() == 1
-                                        && m.params.iter().any(|p| p.name == path[0]) =>
-                                {
+                            match param(x) {
+                                Some(p) => {
                                     let v = if is_ident(f) {
                                         format!("a[{i}]?.{f}")
                                     } else {
                                         format!("a[{i}]?.[{}]", js_str(f))
                                     };
-                                    binds.push((path[0].clone(), v))
+                                    binds.push((p, v))
                                 }
-                                _ => tests.push(format!(
-                                    "{v} === {}",
-                                    self.expr(x, &HashMap::new(), &k.cx)?
+                                None => tests.push(format!(
+                                    "{} === {}",
+                                    prop(&format!("a[{i}]"), f),
+                                    self.expr(b, x, &HashMap::new(), &k.cx)?
                                 )),
                             }
                         }
@@ -1207,10 +1208,13 @@ impl<'a, 'b> Glue<'a, 'b> {
                             conds.push(format!("(a[{i}] == null || {})", tests.join(" && ")));
                         }
                     }
-                    Telem::Expr(x) => conds.push(format!(
-                        "a[{i}] === {}",
-                        self.expr(x, &HashMap::new(), &k.cx)?
-                    )),
+                    x => match param(x) {
+                        Some(p) => binds.push((p, format!("a[{i}]"))),
+                        None => conds.push(format!(
+                            "a[{i}] === {}",
+                            self.expr(b, x, &HashMap::new(), &k.cx)?
+                        )),
+                    },
                 }
             }
             if !single {

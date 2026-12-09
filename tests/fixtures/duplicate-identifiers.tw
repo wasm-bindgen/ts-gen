@@ -1,0 +1,104 @@
+// ts-gen-wasm-bindgen
+// parse (x2) warning: Duplicate identifier `Dup`: interface conflicts with the type alias `Dup` declared earlier, skipping it
+// parse (x1) warning: Duplicate identifier `IfaceFirst`: type alias conflicts with the interface `IfaceFirst` declared earlier, skipping it
+// parse (x1) warning: Duplicate identifier `Prim`: interface conflicts with the type alias `Prim` declared earlier, skipping it
+// parse (x1) warning: Duplicate identifier `Mode`: type alias conflicts with the type alias `Mode` declared earlier, skipping it
+// parse (x2) warning: Duplicate identifier `TwoClasses`: class conflicts with the class `TwoClasses` declared earlier, skipping it
+// parse (x1) warning: Duplicate identifier `Widget`: type alias conflicts with the class `Widget` declared earlier, skipping it
+// parse (x1) warning: Duplicate identifier `Color`: interface conflicts with the enum `Color` declared earlier, skipping it
+// parse (x1) warning: Duplicate identifier `Later`: enum conflicts with the interface `Later` declared earlier, skipping it
+// parse (x2) warning: Duplicate identifier `T`: interface conflicts with the type alias `T` declared earlier, skipping it
+// parse (x1) warning: Duplicate identifier `Merged`: type alias conflicts with the interface `Merged` declared earlier, skipping it
+ir 1;
+
+interface Dup {
+  @js(object = { a = a })
+  new(a: f64);
+  get a(): f64;
+  set a(value: f64);
+}
+
+interface IfaceFirst {
+  @js(object = { b = b, c = c })
+  new(b: str, c: bool);
+  get b(): str;
+  set b(value: str);
+  get c(): bool;
+  set c(value: bool);
+}
+
+type Mode = "on" | "off";
+
+class TwoClasses {
+  a() throws;
+}
+
+class Widget {
+  w() throws;
+}
+
+enum Color: i32 {
+  Red = 0;
+}
+
+interface Later {
+  @js(object = { x = x })
+  new(x: f64);
+  get x(): f64;
+  set x(value: f64);
+}
+
+namespace N {
+  interface T {
+    @js(object = { a = a })
+    new(a: f64);
+    get a(): f64;
+    set a(value: f64);
+  }
+}
+
+interface Merged {
+  @js(object = { a = a, b = b })
+  new(a: f64, b: str);
+  get a(): f64;
+  set a(value: f64);
+  get b(): str;
+  set b(value: str);
+}
+
+class Both {
+  c() throws;
+  i() throws;
+}
+
+class Late {
+  c() throws;
+  i() throws;
+}
+
+class VarClass {
+  new() throws;
+  v() throws;
+}
+
+interface Opts {
+  @js(object = { a = a })
+  new(a: f64);
+  get a(): f64;
+  set a(value: f64);
+}
+
+namespace Opts {
+  make(): Opts throws;
+}
+
+enum Level: i32 {
+  Low = 0;
+  High = 1;
+  static parse(s: str): Level throws;
+}
+
+use(dup: Dup, first: IfaceFirst, prim: str, mode: Mode, two: TwoClasses, widget: Widget, color: Color, later: Later, t: N.T) throws;
+useOther(dup: Dup, first: IfaceFirst, two: TwoClasses, merged: Merged, t: N.T) throws;
+
+type Prim = str;

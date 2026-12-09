@@ -1,0 +1,74 @@
+// ts-gen-wasm-bindgen
+// `Grade`: the literal type `0 | 1` widens to `f64`
+// `Grade2`: the literal type `0 | 1` widens to `f64`
+ir 1;
+
+interface Hosts {
+  @js(object = { ipv4 = ipv4, ipv6 = ipv6, v1 = v1, v2 = v2 })
+  new(ipv4: "on" | "off", ipv6: "on" | "off", v1: 0 | 1, v2: 0 | 1);
+  get ipv4(): "on" | "off";
+  set ipv4(value: "on" | "off");
+  get ipv6(): "on" | "off";
+  set ipv6(value: "on" | "off");
+  get v1(): 0 | 1;
+  set v1(value: 0 | 1);
+  get v2(): 0 | 1;
+  set v2(value: 0 | 1);
+}
+
+pair(x1: "a" | "b", x2: "a" | "b") throws;
+utf8(): "x" | "y" throws;
+utf16(): "x" | "y" throws;
+open(mode: "r" | "w") throws;
+
+@js(instance = [level = "low"] | [level = "high"])
+interface Opts {
+  @js(object = { level = level })
+  new(level: "low" | "high");
+  get level(): "low" | "high";
+  set level(value: "low" | "high");
+}
+
+namespace N {
+  open(mode: "r" | "w") throws;
+
+  @js(instance = [level = "low"] | [level = "high"])
+  interface Opts {
+    @js(object = { level = level })
+    new(level: "low" | "high");
+    get level(): "low" | "high";
+    set level(value: "low" | "high");
+  }
+}
+
+namespace M {
+  open(mode: "r" | "w"): "r" | "w" throws;
+}
+
+grade(): 0 | 1 throws;
+grade2(): 0 | 1 throws;
+t3(): 0 | 1 | 2 throws;
+
+namespace Fourth {
+  t4(): 0 | 1 | 2 throws;
+
+  interface Held {
+    @js(object = { t = t })
+    new(t: 0 | 1 | 2);
+    get t(): 0 | 1 | 2;
+    set t(value: 0 | 1 | 2);
+  }
+
+  type T = 0 | 1 | 2 | 4;
+}
+
+class Query {
+  get builder(): "x" | "y";
+  set builder(value: "x" | "y");
+}
+
+type Grade = f64 | "auto";
+
+type Grade2 = f64 | "auto";
+
+type T = 0 | 1 | 2 | 3;

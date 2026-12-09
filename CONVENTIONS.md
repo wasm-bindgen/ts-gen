@@ -1,12 +1,15 @@
-# Conventions: TypeScript → Rust
+# Conventions: IR → Rust
 
-This document is the canonical reference for how `ts-gen` translates
-TypeScript declarations into `wasm-bindgen` Rust bindings. It covers the
-patterns we handle, what they emit, and the rules behind each translation.
+This document is the canonical reference for how `ts-gen-wasm-bindgen`
+translates the ts-gen IR ([IR.md](IR.md)) into `wasm-bindgen` Rust
+bindings. It covers the patterns we handle, what they emit, and the
+rules behind each translation. How a `.d.ts` lowers to that IR is the
+producer's, in [LOWERING.md](LOWERING.md): a section here starts from
+the IR, and names the TypeScript for orientation.
 
 Conventions are listed roughly from simplest to most complex. New
 conventions belong here first; tests and codegen come second. Keep the file
-in sync with the snapshot fixtures (`tests/fixtures/*.d.ts` paired with
+in sync with the snapshot fixtures (`tests/fixtures/*.tw` paired with
 `tests/snapshots/<name>/{default,mono}.rs`).
 
 > **Maintenance**: when changing a convention or adding a new one, update
@@ -29,7 +32,6 @@ in sync with the snapshot fixtures (`tests/fixtures/*.d.ts` paired with
 * [Dictionary builders](#dictionary-builders)
 * [Anonymous interface synthesis](#anonymous-interface-synthesis)
 * [Discriminated unions](#discriminated-unions)
-* [`var X: { new(...): T }` patterns](#var-x--new-t-patterns)
 * [Module-scoped constructor variables](#module-scoped-constructor-variables)
 * [Signature flattening](#signature-flattening)
 * [Methods + the `try_<name>` companion](#methods--the-try_name-companion)
@@ -37,83 +39,57 @@ in sync with the snapshot fixtures (`tests/fixtures/*.d.ts` paired with
   * [`never` returns keep only the catching form](#never-returns-keep-only-the-catching-form)
   * [`toString()` is `Display`](#tostring-is-display)
 * [`Promise<T>` returns become `async fn`](#promiset-returns-become-async-fn)
+* [`Iterator<T>` / `IterableIterator<T>` map to `js_sys::Iterator<T>`](#iteratort--iterableiteratort-map-to-js_sysiteratort)
+* [`Iterable<T>` returns synthesize a wrapper with `[Symbol.iterator]()`](#iterablet-returns-synthesize-a-wrapper-with-symboliterator)
+* [`[Symbol.iterator]()` makes a reference iterable](#symboliterator-makes-a-reference-iterable)
+* [In-scope generic type parameters](#in-scope-generic-type-parameters)
 * [`@throws` JSDoc → typed error](#throws-jsdoc--typed-error)
-* [`@tw-abi` JSDoc → Rust scalar](#rust-jsdoc--rust-scalar)
-* [`--annotate` side files](#--annotate-side-files)
-* [`--attr` annotations](#--attr-annotations)
+* [Inline wrappers](#inline-wrappers)
+* [`@tw-abi` JSDoc → Rust scalar](#tw-abi-jsdoc--rust-scalar)
 * [Subtyping LUB across unions](#subtyping-lub-across-unions)
 * [Module declarations and namespace nesting](#module-declarations-and-namespace-nesting)
 * [Type aliases and `export { X as Y }`](#type-aliases-and-export--x-as-y-)
 * [String and numeric enums](#string-and-numeric-enums)
 * [Type-level evaluation](#type-level-evaluation)
-* [Multiple-context name resolution](#multiple-context-name-resolution)
-* [Duplicate identifiers](#duplicate-identifiers)
 * [External type mapping and web platform defaults](#external-type-mapping-and-web-platform-defaults)
-* [`--provides` results](#--provides-results)
-* [IR lowering warnings](#ir-lowering-warnings)
+* [Producer options and warnings](#producer-options-and-warnings)
 
 ---
 
 ## Primitive types
 
-| TypeScript                      | Rust                       |
+| IR                              | Rust                       |
 | ------------------------------- | -------------------------- |
-| `string`                        | `String` / `&str`          |
-| `number`                        | `f64`                      |
-| `boolean`                       | `bool`                     |
+| `str`                           | `String` / `&str`          |
+| `f64`                           | `f64`                      |
+| `bool`                          | `bool`                     |
 | `bigint`                        | `BigInt`                   |
-| `symbol` / `unique symbol`      | `Symbol`                   |
-| `void`                          | `()` (or omitted from sig) |
-| `undefined`                     | `Undefined`                |
-| `null`                          | `()`                       |
-| `any` / `unknown`               | `JsValue`                  |
-| `never`                         | `JsValue`                  |
-| `object`                        | `Object`                   |
+| `Symbol`                        | `Symbol`                   |
+| no result                       | `()` (or omitted from sig) |
+| `unit`                          | `Undefined`                |
+| `Any`                           | `JsValue`                  |
+| `Object`                        | `Object`                   |
+
+The types are [IR.md §3](IR.md#built-in-types)'s, and
+[LOWERING.md](LOWERING.md#primitive-and-built-in-types) has the
+TypeScript each is written for.
 
 `String` vs `&str` (or `Object` vs `&Object` etc.) is chosen by argument
 position vs return position. Argument-position container types are
 borrowed by reference; return-position container types are owned.
 
-`never` is dropped from a union, so a merged `value: T` /
-`value?: never` property reads as `Option<T>` and is set with `&T` (see
-[Optional and nullable types](#optional-and-nullable-types)). A callable
-returning `never` binds only its catching form, typed `()` (see
-[`never` returns](#never-returns-keep-only-the-catching-form)).
-
-TypeScript's built-in `PropertyKey` is recognised without a declaration
-and lowers exactly like `string | number | symbol`.
+A callable returning `never` binds only its catching form, typed `()`
+(see [`never` returns](#never-returns-keep-only-the-catching-form)).
 
 ## Optional and nullable types
 
-`null` and `undefined` are ordinary union members in the IR, as in
-TypeScript. Every union is built through one constructor that keeps it
-in a canonical form: nested unions are flattened (a read also resolves
-the union aliases it names, [to their members](#union-aliases-flatten-into-the-read)),
-repeats are dropped, `void`
-inside a union is `undefined`, value members keep their source order
-and the empties come last, `null` before `undefined`. A union of one
-value and an empty is still a union, so `T | null`, JSDoc `?T` and
-`T?` are all `T | null`, and `null | undefined` is a union of the two
-empties. Optionality is a property of the declaration, not the type:
-`x?: T` and `f(x?: T)` record `optional` beside a plain `T`, and a
-parameter with a default initializer (`f(x = 1)`) is optional too.
-
-The IR states which empties a position admits, in three forms, and
-Rust follows them with no setting of its own. The producer's
-`--strict-nullable` (the CLI flag of the same name) decides only how
-`T | null | undefined` lowers:
-
-| TS                                   | IR (default)    | IR (`--strict-nullable`) |
-| ------------------------------------ | --------------- | ------------------------ |
-| `T \| undefined`, `x?: T`            | `T?`            | `T?`                     |
-| `T \| null`                          | `T!`            | `T!`                     |
-| `T \| null \| undefined`, `x?: T \| null` | `T?`     | `T?!`                    |
-
-By default either empty is valid TypeScript there, so a write passes
-`undefined`; strict keeps the two apart. Lowering then picks a carrier
-for each top-level position by direction. A read of `T!` takes the
-flexible `Option<T>`, as one of `T?` does, which reads
-`null` and `undefined` alike as `None` (wasm-bindgen#5428), where
+The IR states which empties a position admits as `T?`, `T!` or `T?!`
+([IR.md §9](IR.md#9-nullability);
+[LOWERING.md](LOWERING.md#optional-and-nullable-types) has which a
+TypeScript union lowers to), and Rust follows them with no setting of
+its own, picking a carrier for each top-level position by direction. A
+read of `T!` takes the flexible `Option<T>`, as one of `T?` does, which
+reads `null` and `undefined` alike as `None` (wasm-bindgen#5428), where
 `Nullable<T>` rejects `undefined`. A write has to choose what an empty
 crosses as: `IntoWasmAbi` sends `None` as `undefined`, so `Nullable<T>`
 carries `null`, and the two nest for `T?!`. Top-level parameters and
@@ -145,40 +121,28 @@ are never emitted.
 
 Getters, static getters, function and method returns (the `Ok` of a
 `catch` `Result` included), the awaited value of an async function and
-a [named union alias](#named-union-aliases) read whole are reads:
-`T | null`, `T | undefined` and, by default, `T | null | undefined` are
-all `Option<T>`; the strict IR's `T?!` reads as `Option<Nullable<T>>`,
-so a caller that must tell a received `null` from a received `undefined`
-(a Node-style `lookup(): string | null | undefined` returning `null` for
-an unknown key) gets each state as itself. A read admits `undefined`
-when its type does or when its declaration is optional, so `x?: T` reads
-as `Option<T>` and `x?: T | null` as `x?: T | null | undefined` does,
-for instance and static properties alike. `null |
-undefined` with nothing else holds no value but an empty, which the IR
-reads as `any`, so it is a bare `JsValue` like the top type. A read whose type
-erases to `JsValue` (an unrelated intersection, a union with no useful
-bound, an unresolved name) takes the same carrier when it admits an
-empty (`Option<JsValue>`, `Option<Nullable<JsValue>>` for `T?!`), so an
-absent field or a stored `null` reads as `None` there too. The top type is the one exception: `any` and `unknown`
-are the IR's `Any`, which holds `undefined` and `null` in-band
-(`is_undefined`, `is_null`). TypeScript itself erases a `| null` or
-`| undefined` on them, as the IR does, and an `Option` would only fold
-what the `JsValue` already tells apart, so `x?: any` (the IR's `Any?`,
-the `?` being the member's), `any | null` and
-`unknown | null | undefined` stay a bare `JsValue`.
+a [named union alias](#named-union-aliases) read whole are reads: `T?`
+and `T!` are both `Option<T>`, and `T?!` is `Option<Nullable<T>>`, so a
+caller that must tell a received `null` from a received `undefined` (a
+Node-style `lookup(): str?!` returning `null` for an unknown key) gets
+each state as itself. A read whose type erases to `JsValue` (a union
+with no useful bound, a type Rust doesn't bind) takes the same carrier
+(`Option<JsValue>`, `Option<Nullable<JsValue>>`), so an absent field or
+a stored `null` reads as `None` there too. The top type is the one
+exception: `Any` holds `undefined` and `null` in-band (`is_undefined`,
+`is_null`), and an `Option` would only fold what the `JsValue` already
+tells apart, so `Any?` and `Any!` stay a bare `JsValue`.
 
-| TS                                  | Rust read                                       |
+| IR                                  | Rust read                                       |
 | ----------------------------------- | ----------------------------------------------- |
-| `get(key): Promise<R2ObjectBody \| null>` | `async fn get(..) -> Result<Option<R2ObjectBody>, JsValue>` |
-| `get(key): Promise<string \| null>` | `async fn get(..) -> Result<Option<String>, JsValue>` |
-| `f(): Promise<number \| undefined>` | `async fn f() -> Result<Option<f64>, JsValue>`  |
-| `f<T>(): Promise<T \| null>`        | `async fn f<T>() -> Result<Option<T>, JsValue>` |
-| `lookup(): string \| null \| undefined` | `fn lookup() -> Option<String>`, strict `Option<Nullable<String>>` |
-| `readonly x?: string \| null`       | `fn x(&self) -> Option<String>`, strict `Option<Nullable<String>>` |
-| `x?: A & B` (erased)                | `fn x(&self) -> Option<JsValue>`                |
-| `x: (A & B) \| null` (erased)       | `fn x(&self) -> Option<JsValue>`                |
-| `x?: any`, `x?: unknown \| null`    | `fn x(&self) -> JsValue`                        |
-| `deserializeAttachment(): any \| null` | `fn deserialize_attachment(&self) -> JsValue` |
+| `get(key): future<R2ObjectBody!>`   | `async fn get(..) -> Result<Option<R2ObjectBody>, JsValue>` |
+| `get(key): future<str!>`            | `async fn get(..) -> Result<Option<String>, JsValue>` |
+| `f(): future<f64?>`                 | `async fn f() -> Result<Option<f64>, JsValue>`  |
+| `f<T>(): future<T!>`                | `async fn f<T>() -> Result<Option<T>, JsValue>` |
+| `lookup(): str?`, `str?!`           | `fn lookup() -> Option<String>`, `Option<Nullable<String>>` |
+| `get x(): str?`, `str?!`            | `fn x(&self) -> Option<String>`, `Option<Nullable<String>>` |
+| `get p(): Iterable<Str>?` (erased)  | `fn p(&self) -> Option<JsValue>`                |
+| `get x(): Any?`, `f(): Any`         | `-> JsValue`                                    |
 
 The awaited value [lowers like a sync return](#awaited-values-lower-like-sync-returns),
 so the carrier holds the read form (`String`, `f64`, an enum), not the
@@ -193,108 +157,95 @@ does a nullable alias declaration (`type MaybeStr = string | null` is
 `Nullable<String>` under per-monomorphization, and a `Holder<MaybeStr>`
 reads its `T` as such).
 
+An empty over an alias that admits one is the IR's one type
+([IR.md §9](IR.md#9-nullability)): a `?` replaces the empties
+under it, so with `type Rec = ("x" | "y")!` a `get r(): Rec?` reads
+`Option<Rec>` in either mode, and only a `Rec?!` keeps both empties.
+
 ### Writes
 
 Function, method and constructor arguments, setters, builder methods and
-factories expand the union instead: each empty is an arm, so a call never
-spells `f(null, undefined, x)`. The arms are the IR's: `T!` gives
-a `null` arm, and a `T?` omission. By default `T | null | undefined` is
-`T?`, so it has no `null` arm: `f(x?: T | null)` gives `f()` and
-`f_with_x(x: &T)`, and passing `undefined` stands for either empty. A
-setter keeps its `null` arm in either mode, as below.
+factories expand instead of taking a carrier, so a call never spells
+`f(null, undefined, x)`. The IR states an omission as a shorter overload
+and `null` as the parameter's `!`
+([LOWERING.md](LOWERING.md#optional-and-nullable-types)):
 
-* `null` gets a variant of its own with no argument for that position:
-  `f(x: T | null)` gives `f(x: &T)` and `f_with_null()`. A variant
-  passing only `null` never takes the bare name, which would read as
-  omitting the argument: `f(x: null)` gives `f_with_null()` alone, and
-  `f(a: null, b: null)` `f_with_a_null_and_b_null()`.
-* `undefined` is absence. A parameter is omittable when it is optional,
-  or when it is trailing and its type admits `undefined` (so a required
-  trailing `x: T | undefined` expands like `x?: T`). Trailing-ness
-  follows the omission chain: a parameter is trailing when every
-  parameter after it can be omitted too. An omittable parameter drops
-  `undefined` from its value arms, which take the plain type; one that
-  cannot be omitted keeps `Option<T>`.
-* An omitted parameter is only expressible at the end of a call. Where
-  an omittable parameter is followed by another argument in the same
-  variant (a value, or the `null` of a later parameter's `null` arm; a
-  trailing variadic, which can be empty, does not count), its
-  first arm takes `Option<T>` instead, `None` passing `undefined`, so one
-  binding serves both the value and the default:
+* A `T!` parameter gets a `null` variant of its own with no argument for
+  that position: `f(x: T!)` gives `f(x: &T)` and `f_with_null()`. A
+  variant passing only `null`, the IR's constant (`@js(args = (null))
+  f()`), never takes the bare name, which would read as omitting the
+  argument: it is `f_with_null()` alone, and two of them are
+  `f_with_a_null_and_b_null()`.
+* A `T?` parameter is one another argument follows in its overload (a
+  value, or the `null` of a later parameter's `null` arm; a trailing
+  variadic, which can be empty, does not count), since an omitted
+  parameter is only expressible at the end of a call. Its first arm
+  takes `Option<T>`, `None` passing `undefined`, so one binding serves
+  both the value and the default:
   `toLocaleString(locales?: string | string[], options?: Opts)` gives
   `to_locale_string_with_str_and_options(locales: Option<&str>, options)`,
   and `to_locale_string(undefined, options)` is
   `to_locale_string_with_str_and_options(None, options)`. Only the first
   arm of the parameter's fan-out takes the `Option` (the slice arm stays
-  `&[String]`), so no two bindings make the same call. The variant keeps
-  its name, and replaces nothing: before, the default could not be passed
-  at all. A trailing omittable parameter is still omitted. A
-  parameter's `null` arm stays as it is (`f(a?: T | null, b?: U)` gives
+  `&[String]`), so no two bindings make the same call. A parameter's
+  `null` arm stays as it is (`f(a: T?!, b: U)` gives
   `f_with_a_and_b(a: Option<&T>, b)` beside `f_with_null_and_b(b)`), and
   a parameter admitting only `null` keeps its `null` arm, with no
   `Option`. The `Option` is left out where `None` would leave something
   to infer or nothing to add: an arm naming a type parameter, a literal
-  arm, and `any` or `unknown`, whose `&JsValue` takes `undefined` itself.
-  A variant that then coincides with another overload's (`f(a?: T, b?: U)`
-  beside `f(a: T | undefined, b: U)`) is one binding.
-* A setter or builder method expresses `undefined` by not being called,
-  so `x?: T`, `x?: T | undefined` and `x: T | undefined` all give
-  `set_x(&T)`. Its `null` is a write, not an omission: a setter not
-  called writes nothing, where an omitted argument still passes the
-  `undefined` that stands for `null`. So a setter takes its property's
-  type less `undefined`, the same by default and under
-  `--strict-nullable`: `x?: T | null`, `x?: T | null | undefined` and
-  `x: T | null | undefined` all give `set_x(&T)` and
-  `set_x_with_null()`, and the builder `.x(&T)` and `.x_with_null()`. A
-  setter whose only arm is `null` is `set_x_with_null()`, by the rule
-  above.
+  arm, and `Any`, whose `&JsValue` takes `undefined` itself. A
+  [key](#keyed-members) is given as its string and a lookup by it as the
+  type every key gives, so neither is left to infer:
+  `on<T in keyof M>(type: T, handler: fn(M[T])?)` takes
+  `handler: Option<&Function<..>>`. A variant
+  that then coincides with another overload's is one binding.
+* A setter's value is `T` or `T!`, never `T?`
+  ([IR.md §9](IR.md#9-nullability)): not calling it is its `undefined`.
+  `set x(value: T!)` gives `set_x(&T)` and `set_x_with_null()`, and the
+  builder `.x(&T)` and `.x_with_null()`. A setter whose only value is
+  `null` is `set_x_with_null()`, by the rule above.
 
-| TS                                  | Write variants                                                       |
+| IR                                  | Write variants                                                       |
 | ----------------------------------- | -------------------------------------------------------------------- |
-| `f(x: T \| null)`                   | `f(x: &T)`, `f_with_null()`                                          |
-| `f(x: T \| undefined)`              | `f()`, `f_with_x(x: &T)`                                             |
-| `f(x?: T \| null)`                  | `f()`, `f_with_x(x: &T)`; strict adds `f_with_null()`                |
-| `f(x: string \| number \| null \| undefined)` | `f()`, `f_with_str(x: &str)`, `f_with_f64(x: f64)`; strict adds `f_with_null()` |
-| `f(a: T \| undefined, b: number)`   | `f(a: Option<&T>, b: f64)`                                           |
-| `f(a: T \| undefined, b?: number)`  | `f()`, `f_with_a(a: &T)`, `f_with_a_and_b(a: Option<&T>, b: f64)`    |
-| `f(a?: T, b?: U \| null, c?: V)`    | `f()`, `f_with_a(a: &T)`, `f_with_a_and_b(a: Option<&T>, b: &U)`, `f_with_a_and_null(a: Option<&T>)`, `f_with_a_and_b_and_c(a: Option<&T>, b: Option<&U>, c: &V)`, `f_with_a_and_null_and_c(a: Option<&T>, c: &V)` |
-| `f(a?: string \| string[], b?: U)`  | `f()`, `f_with_str(a: &str)`, `f_with_slice(a: &[String])`, `f_with_str_and_b(a: Option<&str>, b: &U)`, `f_with_slice_and_b(a: &[String], b: &U)` |
-| `x?: T` (setter)                    | `set_x(&T)`                                                          |
-| `x?: T \| null` (setter)            | `set_x(&T)`, `set_x_with_null()`                                     |
-| `x: T \| null \| undefined` (setter) | `set_x(&T)`, `set_x_with_null()`                                   |
-| `x?: T \| null` (builder)           | `.x(&T)`, `.x_with_null()`                                           |
-| `f(x: null)`                        | `f_with_null()`                                                      |
-| `x?: null` (setter)                 | `set_x_with_null()`                                                  |
+| `f(x: T!)`                          | `f(x: &T)`, `f_with_null()`                                          |
+| `f()`, `f(x: T)`                    | `f()`, `f_with_x(x: &T)`                                             |
+| `f()`, `f(x: T!)`                   | `f()`, `f_with_x(x: &T)`, `f_with_null()`                            |
+| `f()`, `f(x: union str \| f64)`     | `f()`, `f_with_str(x: &str)`, `f_with_f64(x: f64)`                   |
+| `f(a: T?, b: f64)`                  | `f(a: Option<&T>, b: f64)`                                           |
+| `f()`, `f(a: T)`, `f(a: T?, b: f64)` | `f()`, `f_with_a(a: &T)`, `f_with_a_and_b(a: Option<&T>, b: f64)`   |
+| `f()`, `f(a: union str \| arr<str>)`, `f(a: union (str \| arr<str>)?, b: U)` | `f()`, `f_with_str(a: &str)`, `f_with_slice(a: &[String])`, `f_with_str_and_b(a: Option<&str>, b: &U)`, `f_with_slice_and_b(a: &[String], b: &U)` |
+| `set x(value: T)`                   | `set_x(&T)`, builder `.x(&T)`                                        |
+| `set x(value: T!)`                  | `set_x(&T)`, `set_x_with_null()`, builder `.x(&T)`, `.x_with_null()` |
+| `@js(args = (null)) f()`            | `f_with_null()`                                                      |
+| `@js(args = (null)) set x()`        | `set_x_with_null()`                                                  |
 
-* **Argument position**: after the `null` arm is split off, an
-  `undefined` that cannot be omitted is `Option<&T>` around the borrowed
-  form (`Option<f64>`, `Option<ModeKind>` for an enum, `Option<&[f64]>`
+* **Argument position**: after the `null` arm is split off, a `T?`
+  that cannot be omitted is `Option<&T>` around the borrowed form
+  (`Option<f64>`, `Option<ModeKind>` for an enum, `Option<&[f64]>`
   keeping its slice mode). When `T` is a type parameter it is taken by
   value (`Option<T>`): the macro cannot borrow a generic. A `JsValue`
-  inner (`any | null`) collapses to `&JsValue` and has no `null` arm, as
+  inner (`Any`) collapses to `&JsValue` and has no `null` arm, as
   `JsValue::NULL` is the empty. Union inners fan out as usual and the
-  `null` arm sits beside them (`new_with_str(body: &str)`,
-  `new_with_blob(body: &Blob)`, `new_with_null()`), so
-  `Response(body?: BodyInit | null)` gives `new()`, `new_with_str`, ...
-  and `new_with_null()`.
+  `null` arm sits beside them: `g(body: union (str | Blob)!)` gives
+  `g(body: &str)`, `g_with_blob(body: &Blob)` and `g_with_null()`.
 * **The `null` arm** binds the import privately as `__<name>` taking
   `&JsValue` in that position (with `js_name` naming the JS member), and
   the public `<name>` wraps it, passing `&JsValue::NULL`. A type
   parameter used only by the `null` position is dropped from the
-  wrapper. The arm is `_with_null` when one parameter admits `null`; with
-  more, each is named for its parameter (`new_with_body_null`,
-  `new_with_body_null_and_length(length)`, `new_with_length_null(body)`).
-* **Properties keep TypeScript's distinction** between `x?: T` and a
-  required `x: T | undefined`. The first is set through the builder or
-  setter; the second is a required factory argument taking
-  `Option<&T>`, whose factory calls `set_x(val)` for `Some` and leaves
-  the property unset for `None`. A required `x: null | undefined` takes
-  `Option<&Null>` and calls `set_x_with_null()` for `Some`.
+  wrapper. The arm is `_with_null` when one parameter of the callable
+  has a `null` arm in the IR; with more, each is named for its parameter.
+  `Body(body: string | null, length?: number | null)` has the one by
+  default, as `length` is `f64?` (`new_with_null()`,
+  `new_with_null_and_length(length)`), and two under `--strict-nullable`
+  (`new_with_body_null`, `new_with_body_null_and_length(length)`,
+  `new_with_length_null(body)`).
+* A constructor that fills a field with `null` (`x = null`, of a
+  required `x: null | undefined`) has each factory write it, and the
+  builder has no method for it.
 * A discriminated-union branch whose property is required in one
   branch and optional in another has a merged setter of the optional
   shape; the branch factory keeps the branch's own type (a `null` branch
-  calls `set_x_with_null()`; see
-  [Per-branch required fields](#per-branch-required-fields-in-discriminated-unions)).
+  calls `set_x_with_null()`; see [Codegen shape](#codegen-shape)).
 
 ### Inner positions
 
@@ -337,20 +288,12 @@ the element.
 
 ### `--strict-nullable`
 
-`--strict-nullable` (`GenerateOptions::strict_nullable(true)`) is the
-producer's: it lowers `T | null | undefined` and `x?: T | null` to `T?!`
-rather than `T?` (see [the table above](#optional-and-nullable-types)).
-Rust reads the IR it is given, so the flag changes exactly the positions
-admitting both empties, and every name besides their `null` arms:
-
-| TS                                        | Default                    | `--strict-nullable`              |
-| ----------------------------------------- | -------------------------- | -------------------------------- |
-| `get(): string \| null`                   | `Option<String>`           | the same                         |
-| `lookup(): string \| null \| undefined`   | `Option<String>`           | `Option<Nullable<String>>`       |
-| `readonly x?: string \| null`             | `Option<String>`           | `Option<Nullable<String>>`       |
-| `x?: (A & B) \| null` (erased)            | `Option<JsValue>`          | `Option<Nullable<JsValue>>`      |
-| `f(x: string \| null)` (write)            | `f(&str)`, `f_with_null()` | the same                         |
-| `f(x?: string \| null)` (write)           | `f()`, `f_with_x(&str)`    | adds `f_with_null()`             |
+`--strict-nullable` is the producer's
+([LOWERING.md](LOWERING.md#--strict-nullable)): it lowers to `T?!` what
+the default lowers to `T?`. Rust reads the IR it is given, so the flag
+changes exactly the positions admitting both empties, which take the
+`T?!` row [above](#optional-and-nullable-types): `Option<Nullable<T>>`
+on a read, and a `_with_null` arm on a write.
 
 [Per-monomorphization](#per-monomorphization) builds on wasm-bindgen's
 unreleased stack, where the carrier of both empties is `Nullable<Option<T>>`
@@ -365,11 +308,12 @@ The `nullability`, `node-nullable` and `optional-reads` fixtures carry a
 
 ## Array and slice types
 
-`T[]`, `Array<T>` and `ReadonlyArray<T>` are the same TypeScript type
-and lower identically, to a Rust-idiomatic sequence at the top level;
-`ArrayLike<T>` is the distinct TS type that stays the `Array<U>`
-handle, for callers who want to pass a JS array reference with no
-element-wise materialisation (a bare `Array` does too):
+The IR's `arr<T>` ([IR.md §11](IR.md#11-sequences-and-memory),
+[LOWERING.md](LOWERING.md#arrays-and-typed-arrays)) is a Rust-idiomatic
+sequence at the top level; `ArrayLike<T>` is the distinct type that
+stays the `Array<U>` handle, for callers who want to pass a JS array
+reference with no element-wise materialisation (a bare `Array` does
+too):
 
 * **Argument position** → `&[T]`, which JS receives as a plain `Array`
   (see [slice modes](#slice-modes)).
@@ -381,15 +325,15 @@ resolves, through aliases, unions and [enums](#string-and-numeric-enums),
 to a string, number or boolean keeps its return-position form; every
 other element takes its inner-position handle form:
 
-| TypeScript element           | Slice / Vec element    |
+| Element                      | Slice / Vec element    |
 | ---------------------------- | ---------------------- |
-| `number`, `1 \| 2`           | `f64`                  |
-| `string`, `"a" \| "b"`       | `String`               |
+| `f64`, `1 \| 2`              | `f64`                  |
+| `str`, `"a" \| "b"`          | `String`               |
 | `Foo` (named JS / Rust type) | `Foo`                  |
-| `any` / `unknown`            | `JsValue`              |
-| `boolean`                    | `bool`                 |
-| `T \| null`                  | `JsNullable<U>`        |
-| `T[]`                        | `Array<U>`             |
+| `Any`                        | `JsValue`              |
+| `bool`                       | `bool`                 |
+| `T!`                         | `JsNullable<U>`        |
+| `arr<T>`                     | `Array<U>`             |
 
 Strings stay owned (`Vec<String>`, not `Vec<&str>`); JS-imported
 classes stay unborrowed (`&[EmailAttachment]`, not
@@ -406,17 +350,16 @@ elements are real generics.
 A union element with no common supertype erases to `JsValue`. Under
 [per-monomorphization](#per-monomorphization) it takes its
 [dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums)
-instead, read or written, so a list mixes its arms. An element admitting
+instead, read or written, so a list mixes its arms. A
+[named union alias](#named-union-aliases) that would erase is its own
+enum there (`type Part = Mark | string` gives `&[PartKind]`), read where
+its arms can be told apart. An element admitting
 `null` reads in `Option` and is written in `Nullable`, which crosses as
-`null`. A union of literals alone takes its enum too, declared or
+`null`; one that can be `undefined` is in `Option` either way, and one
+that can be both in `Nullable<Option<..>>`. A union of literals alone takes its enum too, declared or
 anonymous, so a getter reads what its setter writes. Without the flag it
-crosses as its primitive.
-
-```ts
-declare function marks(): (Mark | string)[];
-declare function describe(values: (Mark | string | null)[]): string;
-```
-
+crosses as its primitive. For `marks(): arr<Mark | str>` and
+`describe(values: arr<(Mark | str)!>): str`:
 ```rust
 pub fn marks() -> Vec<MarkOrStr>;
 pub fn describe(values: &[Nullable<MarkOrStr>]) -> String;
@@ -436,23 +379,25 @@ dangles if the callee retains it and detaches if memory grows during
 the call), a fresh plain **`Array`**, or a fresh typed-array **copy**
 the callee owns.
 
-ts-gen never emits the view: a generated binding cannot assert that a
-callee neither retains the buffer nor re-enters wasm. The TS type picks
-the copy shape instead:
+ts-gen never infers the view: a generated binding cannot assert that a
+callee neither retains the buffer nor re-enters wasm. The IR's type
+picks the copy shape instead:
 
-* A `T[]` parameter is a plain JS `Array` the callee may keep, so a
+* An `arr<T>` parameter is a plain JS `Array` the callee may keep, so a
   slice of numbers (`&[f64]` or `Option<&[f64]>`)
   gets `slice = "array"`, after resolving aliases, literal unions and
   numeric enums. Under per-monomorphization a literal union or enum is
   [the element itself](#array-and-slice-types), a slice of the enum,
-  which takes no mode.
+  which takes no mode; numbers
+  [no enum holds](#enums-rust-declares-no-type-for) stay `&[f64]` with
+  `slice = "array"`.
 * Under [per-monomorphization](#in-scope-generic-type-parameters), a
-  `T[]` whose element is a type parameter gets `slice = "array"` too:
+  `arr<T>` whose element is a type parameter gets `slice = "array"` too:
   wasm-bindgen resolves the mode per instantiation, so `T = f64` reaches
   JS as an `Array` rather than a view, and `array` fits every
   non-numeric `T`, which reaches JS as a fresh `Array` anyway.
-* A typed slice from a [typed-array union](#typed-array-unions) gets
-  `slice = "copy"`.
+* A typed array's copy (`u8[]`), alone or in a
+  [typed-array union](#typed-array-unions), gets `slice = "copy"`.
 
 ```rs
 pub fn set_weights(#[wasm_bindgen(slice = "array")] weights: &[f64]);
@@ -474,20 +419,17 @@ copy, and no inherited mode reaches a parameter it can't act on.
 
 ### `{@slice}` JSDoc hints
 
-A `{@slice view|array|copy}` inline tag in a `@param` description (or
-in a property's JSDoc, for its setter value) selects the mode for that
-parameter, overriding the inferred one where the lowering is
-slice-shaped:
-
-```ts
-/**
- * @param data {@slice view} the queue copies the data before returning
- */
-writeBuffer(offset: number, data: Uint8Array | number[]): void;
-```
+A view is an overload of its own in the IR, `data: *u8[]` beside the
+copy's `data: u8[]` ([IR.md §11](IR.md#views-t-and-mut-t)), which a
+`{@slice view}` hint states ([LOWERING.md](LOWERING.md#slice-jsdoc-hints)).
+So it is a binding of its own, which its parameter names apart from the
+copy (`_with_<param>_slice`). For `writeBuffer(offset: number, data:
+Uint8Array | number[])` hinted `view`:
 
 ```rs
-pub fn write_buffer(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]);
+pub fn write_buffer(this: &GPUQueue, offset: f64, data: &Uint8Array);
+pub fn write_buffer_with_slice(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "copy")] data: &[u8]);
+pub fn write_buffer_with_data_slice(this: &GPUQueue, offset: f64, #[wasm_bindgen(slice = "view")] data: &[u8]);
 ```
 
 `view` is the author asserting, as a fact about the host API, that the
@@ -495,154 +437,93 @@ callee neither retains the buffer past the call nor re-enters wasm —
 ts-gen never infers it, and emits it explicitly rather than as the
 bare default so the assertion is greppable in generated code.
 
-`{@slice mut view}` asserts the same, and that the callee writes into the
-view, so the slice is `&mut [T]` and the writes land in it:
-
-```ts
-/** @param buf {@slice mut view} filled by the host */
-fillView(buf: Uint8Array): void;
-```
+`*mut T[]`, a `{@slice mut view}`, asserts the same, and that the callee
+writes into the view, so the slice is `&mut [T]` and the writes land in
+it (`fillView(buf: Uint8Array)` hinted `mut view`):
 
 ```rs
-pub fn fill_view(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
+pub fn fill_view(buf: &Uint8Array);
+pub fn fill_view_with_slice(#[wasm_bindgen(slice = "copy")] buf: &[u8]);
+pub fn fill_view_with_buf_slice(#[wasm_bindgen(slice = "view")] buf: &mut [u8]);
 ```
 
-A `view` without `mut` is a shared `&[T]`, which the callee must only
-read. An unshared `mut view` has no atomics form: a copy's writes would
-never reach the slice, so it's emitted only without
+A `*T[]` is a shared `&[T]`, which the callee must only read. An
+unshared `mut view` has no atomics form: a copy's writes would never
+reach the slice, so it's emitted only without
 `target_feature = "atomics"`.
 
-A property retains its value, so a view could outlive the call that set
-it: on a property's setter, `view` reads as `copy`, with a warning, as
-the IR offers only the setter's copy.
-
-On a bare typed array, `copy` or `view` lowers the parameter to the
-element slice (`&[u8]`), the "Rust callers hold native bytes here"
-form, with the typed array kept as a `_with_` handle overload — the
-same shape a `TypedArray | number[]` union produces.
-
-A typed array with an `ArrayBuffer` argument (`Uint8Array<ArrayBuffer>`)
-is TS 5.7+'s spelling of a WebIDL buffer without `[AllowShared]`: the
-callee rejects a view of a `SharedArrayBuffer`. An atomics build's wasm
-memory is shared, so a `view` there is emitted twice, a view for builds
-without `target_feature = "atomics"` and a fresh copy for atomics builds.
-The bare form defaults to `ArrayBufferLike`, which accepts shared memory,
-so its view stays as is.
-
-```ts
-/** @param data {@slice view} */
-digest(data: Uint8Array<ArrayBuffer>): void;
-```
+An `@js(unshared)` view is one whose callee rejects a view of a
+`SharedArrayBuffer` (a typed array with an `ArrayBuffer` argument,
+`Uint8Array<ArrayBuffer>`). An atomics build's wasm memory is shared, so
+the view is emitted twice, a view for builds without
+`target_feature = "atomics"` and a fresh copy for atomics builds
+(`digest(data: Uint8Array<ArrayBuffer>)` hinted `view`):
 
 ```rs
+pub fn digest(data: &Uint8Array);
+pub fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
 #[cfg(not(target_feature = "atomics"))]
-pub fn digest(#[wasm_bindgen(slice = "view")] data: &[u8]);
+pub fn digest_with_data_slice(#[wasm_bindgen(slice = "view")] data: &[u8]);
 #[cfg(target_feature = "atomics")]
-pub fn digest(#[wasm_bindgen(slice = "copy")] data: &[u8]);
-pub fn digest_with_uint8_array(data: &Uint8Array);
+pub fn digest_with_data_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]);
 ```
 
 The split is on the whole function because wasm-bindgen doesn't evaluate
 a `cfg_attr` on a parameter.
 
-The tag is stripped from the rendered doc comment. A hint whose
-parameter's lowering isn't slice-shaped is dropped by shape, the same
-rule wasm-bindgen applies to an inherited mode (which is what lets one
-hint cover a union whose typed-array handle overload isn't a slice).
-An unknown mode or parameter name warns and is ignored.
-
 ### Typed-array unions
 
-`TypedArray | number[]` (or `bigint[]` with `BigInt64Array` /
-`BigUint64Array`) is how wasm-bindgen declares a numeric slice
-argument, and how libraries accept either form. The array alternative
-takes the typed array's element and comes first, tagged
-`#[wasm_bindgen(slice = "copy")]` so JS receives a fresh typed array it
-owns rather than a view of linear memory (which would dangle if the
-callee retained it or memory grew during the call); the typed array
-keeps a handle overload.
-
-```ts
-function take(values: Uint8Array | number[]): void;
-function take64(values: BigInt64Array | bigint[]): void;
-```
+A typed array beside an array of its numbers is how wasm-bindgen
+declares a numeric slice argument, and how libraries accept either form.
+The IR states an overload for each
+([LOWERING.md](LOWERING.md#typed-array-unions)), and Rust binds them in
+that order: the typed array's handle first, then its copy as a slice of
+the typed array's element, tagged `#[wasm_bindgen(slice = "copy")]` so
+JS receives a fresh typed array it owns rather than a view of linear
+memory (which would dangle if the callee retained it or memory grew
+during the call). An `arr<bigint>` is one more, a slice of `BigInt`,
+which its parameter names apart:
 
 ```rs
-pub fn take(#[wasm_bindgen(slice = "copy")] values: &[u8]); // a fresh `Uint8Array`
-pub fn take_with_uint8_array(values: &Uint8Array);
-pub fn take64(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a fresh `BigInt64Array`
-pub fn take64_with_big_int64_array(values: &BigInt64Array);
+pub fn take(values: &Uint8Array);
+pub fn take_with_slice(#[wasm_bindgen(slice = "copy")] values: &[u8]); // a fresh `Uint8Array`
+pub fn take64(values: &BigInt64Array);
+pub fn take64_with_slice(#[wasm_bindgen(slice = "copy")] values: &[i64]); // a fresh `BigInt64Array`
+pub fn take64_with_values_slice(values: &[BigInt]);
 ```
 
-`Uint8ClampedArray | number[]` pairs the same way, with the slice in
-the `wasm_bindgen::Clamped` wrapper that binds a `Uint8ClampedArray`:
-
-```ts
-function fill(data: Uint8ClampedArray | number[]): void;
-```
+A `union` of a typed array and an `arr<f64>`, as `Uint8ClampedArray |
+number[]` is, has the plain `Array` of numbers for its array:
 
 ```rs
-pub fn fill(#[wasm_bindgen(slice = "copy")] data: ::wasm_bindgen::Clamped<&[u8]>);
-pub fn fill_with_uint8_clamped_array(data: &Uint8ClampedArray);
+pub fn fill(data: &Uint8ClampedArray);
+pub fn fill_with_slice(#[wasm_bindgen(slice = "array")] data: &[f64]);
 ```
 
-The pairing applies after aliases and optional parameters are
-flattened, and to a generic member such as `Uint8Array<ArrayBuffer>`.
-A trailing `undefined` is omission and `null` is an arm of its own.
-Where `undefined` cannot be omitted the view keeps it (`Option<&[u8]>`).
-`Clamped` has no `Option` form, so such a `Uint8ClampedArray` view keeps
-no empty and `undefined` goes through the handle
-(`Option<&Uint8ClampedArray>`).
-It needs exactly one typed array whose element matches the array's
-(`bigint` for the 64-bit arrays, `number` for the rest), except that
-`Uint8Array | Uint8ClampedArray | number[]` pairs as the `Uint8Array`
-slice, since both hold `u8`. `Float16Array` has no Rust slice and
-doesn't pair. Modes are per-argument, so a `string[]` or `number[]`
-parameter in the same overload doesn't affect the typed slice.
+Where `undefined` cannot be omitted the slice keeps it
+(`Option<&[u8]>`). Modes are per-argument, so an `arr<str>` or
+`arr<f64>` parameter in the same overload doesn't affect the typed
+slice.
 
-The IR states the pair as two overloads, the typed array and its copy
-(`take(values: Uint8Array)` and `take(values: u8[])`), for every typed
-array with an element type (IR.md §11), so not `Uint8ClampedArray`. A
-parameter reads through an alias that holds an array beside the typed
-array to do so: `take(values: Uint8List)` with `type Uint8List =
-Uint8Array | number[]` lowers to the same two, with a `{@slice view}`
-hint's view, also beside `null` or other arms. A read of the alias is
-still its enum, and so is a setter's value, `union`: Rust binds a setter
-by the type its property declares. An alias without an array arm is
-taken as [any other](#named-union-aliases): `type Bytes = Uint8Array |
-string` is passed whole. One that holds a `Float16Array` keeps its enum
-too, `union`, since Rust has no `f16` slice to bind its copy by.
-
-A bare typed array stays the `&Uint8Array` handle: only the union
-says the callee also accepts a copy. A bare `bigint[]` stays
-`&[BigInt]` / `Vec<BigInt>`, like a scalar `bigint`. A `Vec<i64>`
-return would silently wrap values beyond 64 bits, and the argument
-matches it so a getter's value can be passed back to the setter.
-
-### Typed-array buffer arguments
-
-Since TS 5.7 the typed arrays, `DataView` and `ArrayBufferView` are
-generic over their buffer (`Uint8Array<ArrayBuffer>`,
-`Float64Array<ArrayBufferLike>`). The js-sys types aren't, so the
-argument is dropped in every position without a warning, and
-`Uint8Array<ArrayBuffer>` lowers exactly like `Uint8Array`.
+A bare typed array's copy binds the same way (`f(data: Uint8Array)` and
+`f(data: u8[])` are `f(&Uint8Array)` and `f_with_slice(&[u8])`), and so
+does a setter's and its builder method's (`set_bytes(&BigUint64Array)`
+and `set_bytes_with_slice(&[u64])`). An `arr<bigint>` stays `&[BigInt]`
+/ `Vec<BigInt>`, like a scalar `bigint`. A `Vec<i64>` return would
+silently wrap values beyond 64 bits, and the argument matches it so a
+getter's value can be passed back to the setter.
 
 ### Buffers
 
-`ArrayBuffer | ArrayBufferView`, however it's spelled (`BufferSource`
-included) and whatever else the union holds, is how a JS API says
-"bytes": the IR's `buffer` (IR.md §11). Per-monomorphization it is one
+`buffer` is how a JS API says "bytes", `ArrayBuffer | ArrayBufferView`
+however it's spelled ([IR.md §11](IR.md#11-sequences-and-memory),
+[LOWERING.md](LOWERING.md#buffers)). Per-monomorphization it is one
 argument, `impl js_sys::BufferSourceLike`, suffixed `_with_buffer` beside
 other alternatives. Bytes (`&[u8]`, `Vec<u8>`) and every buffer class
 (`ArrayBuffer`, each typed array, `DataView`, owned or borrowed) cross
-through the one import, a class as itself:
-
-```ts
-function digest(data: BufferSource): Promise<ArrayBuffer>;
-function put(key: string, value: string | ArrayBuffer | ArrayBufferView): void;
-function join(parts: BufferSource[]): Blob;
-```
-
+through the one import, a class as itself (`digest(data: buffer)`,
+`put(key: str, value: union str | buffer)`, `join(parts: arr<buffer>):
+Blob`):
 ```rs
 pub async fn digest(#[wasm_bindgen(slice = "copy")] data: impl ::js_sys::BufferSourceLike) -> Result<ArrayBuffer, JsValue>;
 pub fn put(key: impl ::wasm_bindgen::JsStringLike, value: impl ::wasm_bindgen::JsStringLike);
@@ -661,17 +542,16 @@ and is a no-op for the classes. A `{@slice view}` hint, the author
 asserting the callee reads the bytes before it returns, makes them a
 view of linear memory instead (`slice = "view"`). `impl BufferSourceLike`
 takes a shared `&[u8]`, so under `{@slice mut view}` its bytes stay a
-copy, and the `&mut [u8]` view is the `_with_slice` overload's without
-`--experimental-generic-mono`. Where `undefined`
+copy, and the `&mut [u8]` view is the `_with_slice` overload's. Where `undefined`
 can't be omitted the argument is `Option<impl js_sys::BufferSourceLike>`,
 still taking a class, and a `None` names its type (`None::<&[u8]>`). A
 list's elements arrive as an `Array` of buffers, bytes as `Uint8Array`
 copies.
 
 Without `--experimental-generic-mono` the two classes keep an overload
-each (`_with_array_buffer`, `_with_typed_array`), and a named union its
-enum, since `BufferSourceLike` isn't in a released js-sys. The bytes are
-one more overload after them, `_with_slice`, as beside a
+each (`_with_array_buffer`, `_with_typed_array`), since
+`BufferSourceLike` isn't in a released js-sys. The bytes are one more
+overload after them, `_with_slice`, as beside a
 [typed array](#typed-array-unions):
 
 ```rs
@@ -680,41 +560,62 @@ pub fn put_with_typed_array(key: &str, value: &Object);
 pub fn put_with_slice(key: &str, #[wasm_bindgen(slice = "copy")] value: &[u8]);
 ```
 
+A named alias of the union is the same `buffer` in the IR, under any
+name (`type BufferSource = buffer`), so a parameter or setter typed by
+one binds as the union written out does: `digest(data: BufferSource)`
+above per monomorphization, and without the flag an overload per class
+and the bytes, not `impl Into<BufferSource>`:
+
+```rs
+pub async fn digest(data: &ArrayBuffer) -> Result<ArrayBuffer, JsValue>;
+pub async fn digest_with_typed_array(data: &Object) -> Result<ArrayBuffer, JsValue>;
+pub async fn digest_with_slice(#[wasm_bindgen(slice = "copy")] data: &[u8]) -> Result<ArrayBuffer, JsValue>;
+```
+
+The alias's own enum has the `buffer`'s arms in the IR's order, the
+`ArrayBuffer` first, however the alias writes them: `type BufferSource =
+ArrayBufferView | ArrayBuffer` is `pub enum BufferSource {
+ArrayBuffer(ArrayBuffer), Object(Object) }`.
+
+A named union that holds the buffer beside other arms (`type Body =
+string | ArrayBuffer | ArrayBufferView`) is a union in the IR and keeps
+it without the flag ([`impl Into<Body>`](#named-union-aliases)).
+
+A buffer's bytes are one slice, a copy or the `{@slice view}` hint's
+view: the IR states the view as an overload beside the `buffer`'s
+(`peek(data: buffer)`, `peek(data: *u8[])`), which is then that buffer's
+bytes rather than a second slice.
+
 A typed array named beside the buffer (`ArrayBuffer | ArrayBufferView |
 Uint8Array`) keeps a handle overload of its own (`_with_uint8_array`) in
-both modes. The bytes stay the one slice, a copy or the `{@slice view}`
-hint's view, a `Uint8Array`'s included.
+both modes, and the copy the IR states for it (`_with_slice`), as
+[a typed array](#typed-array-unions) alone does. A `{@slice view}` beside
+that copy is named after it, by its parameter (`_with_data_slice`), and
+per-monomorphization is the `impl BufferSourceLike`'s.
 
 A `buffer` result reads as its bytes in both modes: a view contributes
 its own window of its `ArrayBuffer`, whatever its element (a
 `Float32Array` of two elements is eight bytes), and an `ArrayBuffer` all
 of it. The handle stays available as a `_js_buffer` twin, the two
-classes:
-
-```ts
-function read(key: string): ArrayBuffer | ArrayBufferView | undefined;
-```
-
+classes (`read(key: str): buffer?`):
 ```rs
 pub fn read(key: &str) -> Option<Vec<u8>>;
-pub fn read_js_buffer(key: &str) -> Option<ReadReturnKind>;
+pub fn read_js_buffer(key: &str) -> Option<Buffer>;
 ```
 
 This is a function's, method's or getter's own result, under `Option`,
 `Result` and `async`. A `buffer` inside a list, another union's enum or
-a `Promise<T>` handle stays the two classes.
+a `Promise<T>` handle stays the two classes. The helper that reads the
+bytes is declared once, at the root of the output, which every module's
+`use super::*` reaches.
 
 ## Function types
 
-A function type lowers to wasm-bindgen's typed `Function<fn(P…) -> R>`,
-with parameters and return in their inside-generic forms (`Number`,
-`JsString`, `Boolean`, `Undefined` for `void`), borrowed in argument
-position:
-
-```ts
-onTick(callback: (tick: number, label: string) => boolean): void;
-```
-
+A function type, the IR's `fn(P…) -> R`, lowers to wasm-bindgen's typed
+`Function<fn(P…) -> R>`, with parameters and return in their
+inside-generic forms (`Number`, `JsString`, `Boolean`, `Undefined` for
+no result), borrowed in argument position (`onTick(callback: fn(f64,
+str) -> bool)`):
 ```rust
 pub fn on_tick(this: &Timer, callback: &Function<fn(Number, JsString) -> Boolean>);
 ```
@@ -729,7 +630,9 @@ Two shapes lower to the untyped `Function` instead, which any
   `(first: string, ...rest: number[]) => void`): a `fn` pointer type
   has fixed arity, so there is no typed spelling of it.
 
-Parameters beyond the eighth are dropped from the typed form.
+Parameters beyond the eighth are dropped from the typed form. What a
+function type `throws` has no Rust spelling either: `fn(str) -> f64
+throws` is `Function<fn(JsString) -> Number>`.
 
 ## Outer-type ABI fan-out
 
@@ -742,55 +645,38 @@ Wasm boundary for large data:
   (`&[f64]` via `slice = "array"`).
 
 Rather than emit dual variants for every callable, ts-gen
-**defers to the TS author** to pick the form. Each ABI choice
-is exposed as a distinct TS spelling:
+**defers to the TS author** to pick the form of a sequence, which is
+exposed as a distinct TS spelling:
 
 | TS arg form        | Rust arg-pos       | Rust return-pos | Notes                                  |
 | ------------------ | ------------------ | --------------- | -------------------------------------- |
-| `string`           | `&str`             | `String`        | Idiomatic Rust; UTF-8 copy on boundary |
-| `String`           | `&JsString`        | `JsString`      | Zero-copy JS handle                    |
+| `string`, `String` | `&str`             | `String`        | Idiomatic Rust; UTF-8 copy on boundary |
 | `T[]` / `Array<T>` / `ReadonlyArray<T>` | `&[T]` | `Vec<T>` | Idiomatic Rust slice / owned vec |
 | `ArrayLike<T>`     | `&Array<U>`        | `Array<U>`      | Zero-copy JS array handle              |
 
 Where `U` is the element's inner-position lowering (`JsString`
 for `string`, `Number` for `number`, `Foo` for a named ref).
 
-Writing `String` (the JS wrapper class) gets `&JsString`; writing
-`string` (the primitive) gets `&str`. Likewise `ArrayLike<T>` (a
-genuinely wider type) gets the JS-array reference form, while the
-array types themselves get the Rust slice form — `Array<T>` and
-`T[]` are one TS type, so their spelling carries no intent. The TS
-spelling controls the choice 1:1 — no fan-out, no duplicate
-variants.
+`ArrayLike<T>` (a genuinely wider type) gets the JS-array reference
+form, while the array types themselves get the Rust slice form —
+`Array<T>` and `T[]` are one TS type, so their spelling carries no
+intent. A string has no such pair: `String`, the JS wrapper class,
+lowers to `str` as `string` does, and binds as `&str` / `String`. Under
+`--experimental-generic-mono` a string argument takes `impl
+JsStringLike`, which accepts a `JsString` handle as it is, and a string
+return has a `_js_string` variant (see
+[In-scope generic type parameters](#in-scope-generic-type-parameters)).
 
 Other arg lowerings are independent of this rule:
 
 * `&Foo` / `&Uint8Array` / `&Headers` — already JS references.
 * `bool` / `f64` / `i64` — pass-by-value primitives.
 
-### Why TS-spelling control rather than fan-out
-
-An earlier design emitted both `&str` and `&JsString` variants
-of every `string`-taking callable (`new_with_body` plus
-`new_with_js_string`), letting the *caller* pick at the call
-site. That doubled the API surface for every fan-out-eligible
-arg and cartesian-multiplied when combined with union
-expansion — a 13-required-field dict (Cloudflare worker-types'
-`AIGatewayHeaders`) ballooned to 279,936 variants. Deferring to
-the TS author keeps each callable's surface compact and makes
-the binding's perf characteristics part of the TS contract.
-
 ## Property accessors
 
-```ts
-interface Foo {
-  readonly bar: string;
-  baz: number;
-}
-```
-
-emits:
-
+A `get` member binds a getter and a `set` member a setter, named
+`set_<snake_case>` ([IR.md §6](IR.md#member-forms)). `get bar(): str;`,
+`get baz(): f64;` and `set baz(value: f64);` of an `interface Foo` emit:
 ```rust
 #[wasm_bindgen(method, getter)]
 pub fn bar(this: &Foo) -> String;
@@ -801,13 +687,15 @@ pub fn baz(this: &Foo) -> f64;
 pub fn set_baz(this: &Foo, val: f64);
 ```
 
-`readonly` properties get a getter only. Non-readonly properties get both;
-the setter is named `set_<snake_case>`.
-
 ## Naming conversion
 
 * JS `camelCase` / `PascalCase` identifiers → Rust `snake_case` for fns,
   `PascalCase` for types.
+* A declaration's Rust name comes from its IR name, and `@js(name = …)`
+  binds the JS name: `@js(name = "Queue") class Q` is
+  `#[wasm_bindgen(js_name = "Queue")] pub type Q;`, its members bound with
+  `js_class = "Queue"`. A type its module exports under its JS name keeps
+  that name, and a namespace is named by its JS name.
 * The statics that `declare const` / `let` / `var` lower to keep the
   same `snake_case` conversion (`caches` → `pub static caches`), with
   `#[allow(non_upper_case_globals)]` on the item; wasm-bindgen applies
@@ -919,20 +807,14 @@ The bindings also spell the Rust prelude bare (`Result<T, JsValue>` on
 every fallible binding, `String`, `Option<T>`, `From`/`Default`/`Clone`
 in impls), so a declaration named like anything the 2021 prelude exports
 (`Result`, `Option`, `Box`, `Default`, `From`, …; the full list is
-`RUST_PRELUDE_RESERVED` in `wasm-bindgen/src/typemap.rs`) is suffixed the same
+`RUST_PRELUDE_RESERVED` in `wasm-bindgen/src/names.rs`) is suffixed the same
 way. It is not re-exported, since `pub use Result_ as Result;` would
 shadow the prelude `Result` again, so consumers write `Result_`.
 
 ## Classes
 
-```ts
-class Greeter {
-  constructor(name: string);
-  greet(): string;
-}
-```
-
-emits a `pub type Greeter;` plus method bindings inside an
+A `class`, as `class Greeter { new(name: str) throws; greet(): str
+throws; }`, emits a `pub type Greeter;` plus method bindings inside an
 `extern "C"` block. Constructors get `#[wasm_bindgen(constructor, catch)]`
 because JS constructors can always throw.
 
@@ -948,67 +830,21 @@ pub fn new(iso_year: f64, iso_month: f64, iso_day: f64) -> Result<PlainDate, JsV
 pub fn new_with_calendar(/* … */) -> Result<PlainDate, JsValue>;
 ```
 
-`abstract` classes skip the constructor (you can't `new` an abstract
-class).
+A class the IR states no `new` for, an `abstract` one, has no
+constructor.
 
 ## Interfaces (class-like vs dictionary)
 
-Interfaces are classified by shape (see `parse/classify.rs`):
+An interface is class-like or a dictionary by what the IR states for it
+([LOWERING.md](LOWERING.md#classes-and-interfaces)):
 
-* **Class-like** — has methods, used as a type: emit `pub type Foo;` plus
+* **Class-like** — no object constructor: emit `pub type Foo;` plus
   member bindings, just like a class. No constructor.
-* **Dictionary** — properties only, no methods, used as an options bag:
-  emit `pub type Foo;` plus a Rust-side `new()` factory and (usually) a
-  fluent builder. Setters/getters are still emitted as wasm-bindgen
-  bindings, the builder just calls them. See [Dictionary builders](#dictionary-builders).
-
-Multiple interface declarations with the same name + module context merge:
-their members union, their `extends` lists merge. An interface also merges
-into a same-named class; two classes, or an interface and a type alias or
-enum, don't (see [Duplicate identifiers](#duplicate-identifiers)). As in
-TypeScript, a method's overloads accumulate across the merged declarations
-(see [signature flattening](#signature-flattening)), while a property,
-getter or setter declared again stays one binding.
-
-### Optional methods
-
-TypeScript takes `element?(e: Element): void` and
-`element?: (e: Element) => void` one for the other, and an interface whose
-methods are all optional reads the second way: each is an optional
-property of function type, so the interface is a dictionary a caller
-builds with the functions it has.
-
-```ts
-interface Handlers {
-  chunk?(chunk: Chunk): void | Promise<void>;
-  end?(): void;
-  label?: string;
-}
-```
-
-```rust
-#[wasm_bindgen(method, getter)]
-pub fn chunk(this: &Handlers) -> Option<Function<fn(Chunk) -> JsOption<Promise<Undefined>>>>;
-#[wasm_bindgen(method, setter)]
-pub fn set_chunk(this: &Handlers, val: &Function<fn(Chunk) -> JsOption<Promise<Undefined>>>);
-
-impl HandlersBuilder {
-    pub fn chunk(self, val: &Function<fn(Chunk) -> JsOption<Promise<Undefined>>>) -> Self;
-    pub fn end(self, val: &Function<fn() -> Undefined>) -> Self;
-    pub fn label(self, val: &str) -> Self;
-}
-```
-
-An inline object type reads the same way (`{ write?(chunk: string): void }`
-is a dictionary). The methods stay methods to call:
-
-* beside a required method, a construct signature, or under a parent
-  with either: the interface is an object to call through, whose method
-  needs its receiver (`interface DurableObject { fetch(…): …; alarm?(): … }`
-  keeps `alarm()`);
-* on a class;
-* where one is generic or overloaded, which a function type can't spell;
-  the interface then stays class-like as a whole.
+* **Dictionary** — an object constructor
+  ([IR.md §7](IR.md#object-constructors)): emit `pub type Foo;` plus a
+  Rust-side `new()` factory and (usually) a fluent builder.
+  Setters/getters are still emitted as wasm-bindgen bindings, the
+  builder just calls them. See [Dictionary builders](#dictionary-builders).
 
 ### Shapes have no runtime class
 
@@ -1020,14 +856,8 @@ runtime, so an `instanceof` check would fail for every value, and in a
 module the check would import a class the module doesn't export. Any
 object can carry the shape, so the type checks for one instead, and drops
 the `js_name` and `js_namespace` that would only have named the missing
-class (its members are structural, so they never read them):
-
-```ts
-declare namespace Temporal {
-  interface RoundingOptions { smallestUnit?: TimeUnit; roundingIncrement?: number; }
-}
-```
-
+class (its members are structural, so they never read them). For
+`interface RoundingOptions` in `namespace Temporal`:
 ```rust
 #[wasm_bindgen(extends = Object, is_type_of = JsValue::is_object)]
 pub type RoundingOptions;
@@ -1043,6 +873,14 @@ For a global or namespaced shape that check is `false` for every value,
 and for a shape exported from a module it imports a class the module
 doesn't export, which fails the module's load. Test shapes with
 `has_type` / `dyn_ref`, never `is_instance_of`.
+
+A class that a module declares and doesn't export is a shape as well,
+an interface in the IR: JS can't import it, so there is nothing to test
+`instanceof` against, to construct or to call a static of. `declare
+class Hidden { constructor(); static make(): Hidden; m(): void }` that
+only `export declare function reveal(): Hidden` reaches is
+`#[wasm_bindgen(extends = Object, is_type_of = JsValue::is_object)] pub
+type Hidden;` with `m` alone.
 
 In a [dynamic-union enum](#erased-return-position-unions-become-dynamic-union-enums)
 a shape arm would take every object listed after it, so shape arms
@@ -1076,10 +914,7 @@ pub fn value(this: &Named) -> String;             // Box<T>.value with T = strin
 
 `Child.a()` is reached through the deref to `Base`. A dictionary's
 factory sets the fields of all its parents, first chain included:
-`Child::new(a, c)`, `Child::builder(a, c).country(..)`. Classification
-also looks through the parents: an interface with no members of its own
-that extends dictionaries is a dictionary, one that extends a class-like
-parent is class-like.
+`Child::new(a, c)`, `Child::builder(a, c).country(..)`.
 
 As in TypeScript, `extends` inherits instance members only: properties,
 methods and index signatures. A class parent's constructor and statics
@@ -1090,10 +925,24 @@ call a `Handle` global that doesn't exist.
 
 ## Dictionary builders
 
+A dictionary's factories are the object constructors the IR states for
+it ([IR.md §7](IR.md#object-constructors)), which take the properties it
+requires.
 Required properties go in via the constructor; optional properties chain
 fluently through a wrapper that ends in `build()`. Required-ness is
 enforced by the type system, so neither `new` nor `build` needs to
-return a `Result`.
+return a `Result`. What a dictionary requires beside an index
+signature, of a `readonly` property or of one whose name is no
+identifier is the IR's to say: a factory takes what its constructor
+takes, each parameter named as its getter and setter are.
+
+```rust
+MixedWithIndex::new(name: &str)       // `{ name: string; [key: string]: any }`
+Req::builder(messages: &[String]).model("m").build()
+StreamingRequest::new(name: &str)     // `MixedWithIndex & { stream: true }`: sets `stream`
+WithRecordParent::new(colo: &str)     // `extends Record<string, unknown>`
+HeaderInit::new(content_type: &str, cfa_b: &str, plain: f64) // `"content-type"`, `"@cf/a-b"`
+```
 
 ### Why `builder(reqs)` instead of arg-free `builder()`
 
@@ -1117,22 +966,10 @@ common Rust idiom but it's not unprecedented — and it's the only
 shape that captures the "required" half of TypeScript's optional-marker
 information.
 
-
-
 ### Required + optional properties → `new(reqs)` and `builder(reqs)`
 
-```ts
-interface SendEmailMessage {
-  from: string;
-  to: string;
-  subject: string;
-  text?: string;
-  html?: string;
-}
-```
-
-emits:
-
+For `@js(object = { from = from, to = to, subject = subject }) new(from:
+str, to: str, subject: str);` beside the optional `text` and `html`:
 ```rust
 impl SendEmailMessage {
     pub fn new(from: &str, to: &str, subject: &str) -> Self {
@@ -1173,12 +1010,10 @@ is just `Self::builder(reqs).build()` for the no-optionals case.
 
 ### All-optional properties → `new()` and `builder()`
 
-```ts
-interface ResponseInit { status?: number; headers?: Headers; }
-```
-
-emits the same shape as above, but with zero-arg `new()` and `builder()`:
-
+A dictionary that requires nothing (`@js(object) new();`, as
+`interface ResponseInit { status?: number; headers?: Headers }` is)
+emits the same shape as above, but with zero-arg `new()` and
+`builder()`:
 ```rust
 let init = ResponseInit::builder().status(200.0).build();
 let init = ResponseInit::new();  // empty object
@@ -1190,22 +1025,16 @@ let init = ResponseInit::default();  // the same
 
 If every property is required (no optionals), the builder would carry
 only `build()` and is suppressed — only `new(reqs)` is emitted, with
-construction inlined. The exception is a dictionary with [literal
-factories](#literal-type-discriminator-collapse): each `new_<literal>`
-keeps its `builder_<literal>`, whose builder sets the fields the literals
-come from, so a value chosen at runtime can replace the inlined one.
+construction inlined. A required field typed as a union of literals is
+one such argument, of [the enum its getter reads](#literal-union-setters):
 
 ```rust
 impl TransitionOptions {
-    /// Construct with `direction: "next"`.
-    pub fn new_next() -> TransitionOptions { Self::builder_next().build() }
-    /// Start a builder with `direction: "next"`.
-    pub fn builder_next() -> TransitionOptionsBuilder { /* … */ }
-    // `new_previous` / `builder_previous` likewise
-}
-impl TransitionOptionsBuilder {
-    pub fn direction(self, val: TransitionOptionsDirection) -> Self { /* … */ }
-    pub fn build(self) -> TransitionOptions { /* … */ }
+    pub fn new(direction: NextOrPrevious) -> TransitionOptions {
+        let inner: TransitionOptions = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_direction(direction);
+        inner
+    }
 }
 ```
 
@@ -1237,8 +1066,8 @@ fn header(builder: ResponseInitBuilder, name: &str, value: &str) -> ResponseInit
 
 ### Required-property cartesian product across union types
 
-When a required property has union-typed setter overloads (e.g.
-`from: string | EmailAddress`), each combination of overloads across
+When a constructor takes a required property as a `union` parameter
+(e.g. `from: string | EmailAddress`), each combination of arms across
 required fields produces a distinct `new*` / `builder*` pair. The
 naming follows the standard
 [`_with_X` / `_with_X_and_Y` rule](#signature-flattening). For
@@ -1260,11 +1089,11 @@ exactly what it does. Headings use `##` (h2) and bullets use ` - ` to
 separate the field name from its description, matching the format
 used elsewhere when JSDoc is rendered to Rust:
 
-* A summary sentence naming each literal baked into the function name
-  (these don't appear as parameters): ``Construct with `direction:
-  "next"`.``, and ``Start a builder with …`` on a `builder*` variant.
+* A summary sentence naming each literal the factory fills in itself
+  (these don't appear as parameters): ``Construct with `disposition:
+  "inline"`.``, and ``Start a builder with …`` on a `builder*` variant.
 * `## Inlined fields` — bullets `` `field_name: literal_value` `` with
-  the field's JSDoc, when one of the baked-in literals' fields has any.
+  the field's JSDoc, when one of those literals' fields has any.
 * The caller-supplied fields with JSDoc, as bullets `` `field_name` ``
   in signature order, under `## Arguments` when a section precedes them.
 
@@ -1282,134 +1111,154 @@ For example:
 /// * `content` - A file attachment for an email message
 /// * `filename` - ...
 /// * `type` - ...
-pub fn new_inline(content: &str, filename: &str, type_: &str) -> EmailAttachment
+pub fn new_inline(content: &str, filename: &str, r#type: &str) -> EmailAttachment
 ```
 
 ### Literal-type discriminator collapse
 
-When a required property's union has string/number/boolean *literal*
-members (e.g. `disposition: "inline" | "attachment"`), the literal
-becomes part of the function name and the parameter is dropped. The
-user picks the variant by calling the right constructor, no string
-typo'ing required:
-
-```ts
-type EmailAttachment =
-  | { disposition: "inline"; content: string | ArrayBuffer; filename: string; type: string }
-  | { disposition: "attachment"; content: string | ArrayBuffer; filename: string; type: string };
-```
-
-emits:
-
+A field the constructor fills with a constant offers no choice: each
+factory writes it, and it is not a parameter. For `@js(object = { kind =
+"user", name = name }) new(name: str);`, of a required `kind: "user"`:
 ```rust
-EmailAttachment::new_inline(content: &str, filename: &str, type_: &str)
-EmailAttachment::new_inline_with_array_buffer(content: &ArrayBuffer, filename: &str, type_: &str)
-EmailAttachment::new_attachment(content: &str, filename: &str, type_: &str)
-EmailAttachment::new_attachment_with_array_buffer(content: &ArrayBuffer, filename: &str, type_: &str)
-```
-
-A required field whose type is a *single* literal (`certPresented:
-"0"`) offers no choice: the literal is baked into every factory, but
-the field does not contribute to the name — only fields with several
-options do. A dictionary whose required fields are all single literals
-therefore gets a plain `new()`. The branches of a discriminated union
-each pin one literal, but across branches the field is the choice, so
-it still names each branch's factory (`new_inline` / `new_attachment`
-above). The choice is the field's declared option count: when a
-dictionary's factory cartesian goes over 64 combinations and each
-field is cut to its first option, a literal-union field still names
-the one remaining factory (`new_inline`, never a bare `new` that
-silently picks `"inline"`).
-
-A number literal is baked in as a float literal matching the `f64`
-setter, and names its factory with `.` and a leading `-` spelled out
-(`scale: -1 | 0.5` → `new_neg_1()` setting `-1.0`, `new_0_5()` setting
-`0.5`).
-
-A literal that the field's [setter takes through its
-enum](#literal-union-setters) is passed as that enum's variant instead
-(`mode: true | "x" | "y"` → `new_x()` calling
-`set_mode(ModeKind::X)`).
-
-Mixed unions like `disposition: "inline" | string` produce one variant
-per literal *plus* a generic catch-all that takes the field as a
-parameter:
-
-```rust
-EmailAttachment::new_inline(content, filename, type_)        // disposition baked in
-EmailAttachment::new(disposition: &str, content, filename, type_)  // catch-all
-```
-
-### Per-branch required fields in discriminated unions
-
-When a union qualifies as a [discriminated union](#discriminated-unions),
-each `new_<discriminator>` / `builder_<discriminator>` factory derives
-its required-field set from **its own branch**, not from the merged
-shape. For
-
-```ts
-type EmailAttachment =
-  | { disposition: "inline";     contentId: string;     filename: string; type: string; content: string | ArrayBuffer; }
-  | { disposition: "attachment"; contentId?: undefined; filename: string; type: string; content: string | ArrayBuffer; };
-```
-
-`contentId` is required in the `inline` branch and absent (`?:
-undefined`) in the `attachment` branch. The factory pair reflects
-that:
-
-```rust
-EmailAttachment::new_inline(content_id: &str, filename: &str, type_: &str, content: &str)
-EmailAttachment::new_attachment(filename: &str, type_: &str, content: &str)
-```
-
-The merged `set_content_id` takes `&str` (a setter expresses
-`undefined` by not being called), so `new_inline` calls it directly.
-
-The builder wrapper (`EmailAttachmentBuilder`) still exposes a fluent
-`content_id(self, val)` setter — it reflects the merged-shape view
-that the field is optional on the type as a whole, so callers going
-through `builder_attachment(...).content_id(x).build()` aren't
-prevented from setting it. The branch invariant is enforced at the
-`new_<discriminator>` boundary, not inside the builder.
-
-### Has any `readonly` property → `new()` only, no builder
-
-A dictionary that exposes a `readonly` property can't be fully
-constructed from the JS side via plain setter calls (the runtime would
-reject the write). To avoid silently producing invalid objects, ts-gen
-falls back to emitting only `new()`:
-
-```rust
-impl FooWithReadonly {
-    pub fn new() -> Self { /* unchecked_into of new Object */ }
+impl User {
+    pub fn new(name: &str) -> User { Self::builder(name).build() }
+    pub fn builder(name: &str) -> UserBuilder {
+        let inner: User = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_kind("user");
+        inner.set_name(name);
+        UserBuilder { inner }
+    }
 }
 ```
 
-Callers must construct the underlying JS object themselves and cast
-into `FooWithReadonly` — there's no Rust-side builder for these.
+A dictionary whose required fields are all single literals
+(`certPresented: "0"`) therefore gets a plain `new()`, and
+`impl Default` with it.
+
+The branches of a [discriminated union](#discriminated-unions) each
+fill one literal, which names each branch's factory (`new_inline`,
+`new_attachment`).
+A constant is written through the property's public setter where that
+takes the constant's primitive: `inner.set_kind("user")`,
+`inner.set_done(false)`, and a number as a float literal matching the
+`f64` setter, `inner.set_code(200.0)`. Where the property has no such
+setter, because its setter takes an enum (`disposition` above reads and
+writes `InlineOrAttachment`) or it is `readonly`, the constant goes
+through a private `__set_<field>_<str|f64|bool|null>` setter, declared
+in a private `extern "C"` block after the `impl`:
+
+```rust
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "disposition")]
+    fn __set_disposition_str(this: &EmailAttachment, val: &str);
+}
+// in new_inline:
+inner.__set_disposition_str("inline");
+```
+
+A number names its branch's factory by its digits, with a leading `-`
+spelled out: `code: 200 | -1` across two branches is `new_200` and
+`new_neg1`, setting `200.0` and `-1.0`.
+
+A required property typed as a *union* of literals (`direction: "next"
+| "previous"`) is a value the caller chooses: it is one parameter, of
+[the enum its getter reads](#literal-union-setters)
+(`TransitionOptions::new(direction: NextOrPrevious)`), and no factory is
+named for a literal of it. It is one parameter however the other fields
+expand: when a dictionary's factory cartesian goes over 64 combinations
+and each union-typed field is cut to its first option, the literal
+union still takes every literal.
+
+A union with a `string` member beside its literals (`disposition:
+"inline" | string`) takes what its setter does, the `&str` that already
+covers the literals, or `impl JsStringLike` under per-monomorphization:
+
+```rust
+EmailAttachment::new(disposition: &str, content, filename, r#type)
+```
+
+Number literals beside a string literal are one `f64` parameter in the
+IR, beside a constructor filling the string, so `digits: "auto" | 0 | 1
+| 2` has `new(digits: f64)` and `new_auto()`: a factory that fills a
+literal where `new` is taken is named for the literals it fills. A
+`readonly count: 1 | 2 | "auto"` beside `width: number | "auto"`, whose
+`width` is a `union` parameter, has `new(count: f64, width: F64OrAuto)`
+and `new_with_f64(count: f64, width: f64)`, and `new_auto(width:
+F64OrAuto)` and `new_auto_with_f64(width: f64)`, which write `"auto"`
+through the private `__set_count_str`.
+
+A boolean literal beside string literals is told the same way: `mode:
+true | "x" | "y"` has `new(mode: XOrY)` and `new_true()`. The first
+takes the enum of the literals its constructor does, not the
+`BoolOrXOrY` the getter reads, whose `Bool(false)` the property doesn't
+hold, and writes it through a private `__set_mode(XOrY)`. So is a
+literal beside an enum that already holds it: `code: Code | "a"` has
+`new(code: Code)` and `new_a()`. Constructors that fill the same
+literals and differ by what they take are named apart as overloads are:
+`mode: "x" | "y" | number | false` has `new(mode: f64)`,
+`new_with_x_or_y(mode: XOrY)` and `new_false()`.
+
+A dictionary whose constructors the IR leaves open
+([IR lowering warnings](LOWERING.md#ir-lowering-warnings)) has `new()` alone, and
+each required field is a method of its builder. An interface the IR
+states no constructor for has no factory: `interface Sealed { label:
+string; seal: never }` has `set_label` and no `Sealed::new`.
+
+### A `readonly` property is a factory argument
+
+A required `readonly` property is a constructor parameter with no
+setter in the IR ([IR.md §7](IR.md#object-constructors)): the object a
+factory makes is a new one, which the factory fills, through a private
+setter declared in a private `extern "C"` block after the `impl`. For
+`interface FooWithReadonly { readonly id: string; name: string; note?:
+string }`:
+```rust
+impl FooWithReadonly {
+    pub fn new(id: &str, name: &str) -> FooWithReadonly {
+        Self::builder(id, name).build()
+    }
+    pub fn builder(id: &str, name: &str) -> FooWithReadonlyBuilder {
+        let inner: FooWithReadonly = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
+        inner.set_name(name);
+        FooWithReadonlyBuilder { inner }
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_id(this: &FooWithReadonly, val: &str);
+}
+```
+
+A union-typed `readonly` field expands as a writable one does (`new`,
+`new_with_array_buffer`), each over a private setter of its own, and a
+wrapper over a private setter is a private `fn` too: `readonly value:
+-1 | 1 | null` has `new(value: Neg1OrV1)` and `new_with_null()` and no
+public `set_value_with_null`, and the `impl Into<DayLike>` wrapper of a
+`readonly start: DayLike` is private the same way. The
+builder wrapper has the writable optional fields (`note` above): an
+optional `readonly` field has no builder method, and a dictionary with
+no other optional field has no builder.
 
 ### Optional-property union setters
 
-When an *optional* property's setter has union types, each variant
-becomes a distinct builder method with the standard `_with_<type>`
-suffix. Calling more than one of them on the same builder overwrites
-earlier values.
-
-```ts
-interface ResponseInit {
-  headers?: Headers | string[][] | Record<string, string>;
-}
-```
-
-emits builder methods `headers`, `headers_with_slice`,
-`headers_with_record`.
+When an *optional* property's setter is a `union`, each arm becomes a
+distinct builder method with the standard `_with_<type>` suffix:
+`headers?: Headers | string[][] | Record<string, string>` has `headers`,
+`headers_with_slice` and `headers_with_record`. Calling more than one of
+them on the same builder overwrites earlier values.
 
 ### Literal union setters
 
 A property's getter returns the
 [synthesised enum](#erased-return-position-unions-become-dynamic-union-enums)
-for a union of literals, so its unsuffixed setter and builder method take
-that same enum, and the getter's value can be passed straight back. The
+for a union of literals, so its unsuffixed setter and its builder method
+take that same enum, and the getter's value can be passed straight back.
+A factory's parameter for it is that enum where its constructor takes
+every literal (`inline`, `level` below), and the enum of the literals
+the constructor takes where another fills the rest (`mode`). The
 enum stands for the literal members it keeps as their own variants:
 string literals, and every member of a C-style integer enum. The other
 members keep their `_with_<type>` overloads after it.
@@ -1423,11 +1272,11 @@ interface Options {
 ```
 
 ```rust
-pub fn mode(this: &Options) -> ModeKind;
-pub fn set_mode(this: &Options, val: ModeKind);
+pub fn mode(this: &Options) -> BoolOrXOrY;
+pub fn set_mode(this: &Options, val: BoolOrXOrY);
 pub fn set_mode_with_bool(this: &Options, val: bool);
-pub fn set_inline(this: &Options, val: OptionsInline);
-pub fn set_level(this: &Options, val: OptionsLevel);
+pub fn set_inline(this: &Options, val: XOrY);
+pub fn set_level(this: &Options, val: V0OrV1OrV2);
 ```
 
 * A widened `&str` or `f64` setter would accept values outside the union,
@@ -1437,12 +1286,13 @@ pub fn set_level(this: &Options, val: OptionsLevel);
 * Number and boolean literals in a mixed union widen inside the enum too
   (`F64(f64)`, `Bool(bool)`). However many there are, they share one
   `f64` / `bool` overload: `digits?: "auto" | 0 | 1 | … | 9` gives
-  `set_digits(DigitsKind)` and `set_digits_with_f64(f64)`, where the
+  `set_digits(AutoOrF64)` and `set_digits_with_f64(f64)`, where the
   ten literals as separate alternatives would overflow the fan-out limit
   and leave only a `&JsValue` setter.
 * A named literal enum beside more literals reads as one enum of them
   all, named by its members, and in the IR the property is written as
-  that enum: `country?: Code | "T1"` has `set country(value: CodeOrT1)`,
+  that union: `country?: Code | "T1"` has
+  `set country(value: Code | "T1")`,
   which Rust takes as `set_country(CodeOrT1)` beside
   `set_country_with_code(Code)`. A parameter has no read to match: it
   takes `Code` and keeps `"T1"` as a constant. A literal that `Code`
@@ -1450,156 +1300,36 @@ pub fn set_level(this: &Options, val: OptionsLevel);
   beside `Code` in a property too, whichever enum of `Code`'s literals
   the property reads as.
 * Two named literal enums are one in the IR the same way:
-  `unit: DateUnit | TimeUnit` has `set unit(value: DateUnitOrTimeUnit)`,
+  `unit: DateUnit | TimeUnit` has `set unit(value: DateUnit | TimeUnit)`,
   where Rust keeps `set_unit(DateUnit)` and
   `set_unit_with_time_unit(TimeUnit)`. Where one of them holds the
-  other's literals, that one is the IR's enum and Rust has its setter
+  other's literals, that one is the IR's type and Rust has its setter
   alone: `size: Small | Big` gives only `set_size(Big)`, and
   `size: Code | Small`, two of the same literals, only `set_size(Code)`.
 * Literals of more than one kind don't merge in the IR, where the setter
-  differs from the getter: `mode` above reads `OptionsModeKind` there and
-  is written as `set mode(value: OptionsMode)`, the enum of `"x" | "y"`,
-  beside a constant `true`.
+  differs from the getter: `mode` above reads `"x" | "y" | bool` there
+  and is written as `set mode(value: "x" | "y")`, beside a constant
+  `true`.
 * Unions without literal members keep their per-type overloads.
 * Builder methods for optional fields follow their setter.
 
 ## Anonymous interface synthesis
 
-An inline `{ … }` type — or a union or intersection built from `{ … }`
-types and named references — that appears in a position where a named
-interface would do is promoted to a real `InterfaceDecl` so consumers
-get a typed builder rather than an opaque `Object`. Three positions
-trigger synthesis:
+An inline `{ … }` type the producer hoists is a named interface in the
+IR ([LOWERING.md](LOWERING.md#anonymous-interface-synthesis)), and binds
+as one written out: a [dictionary](#dictionary-builders) with its
+factory, or a [discriminated union](#discriminated-unions).
 
-### Parameter position
-
-```ts
-interface SendEmail {
-  send(builder: {
-    from: string | EmailAddress;
-    to: string | string[];
-    subject: string;
-    headers?: Record<string, string>;
-    // …
-  }): Promise<EmailSendResult>;
-}
-```
-
-is treated as if the user had written
-
-```ts
-interface SendEmailBuilder {
-  from: string | EmailAddress;
-  to: string | string[];
-  subject: string;
-  headers?: Record<string, string>;
-  // …
-}
-interface SendEmail {
-  send(builder: SendEmailBuilder): Promise<EmailSendResult>;
-}
-```
-
-### Method return position
-
-```ts
-declare class Cursor<T> {
-  next(): { done?: false; value: T } | { done: true; value?: never };
-}
-```
-
-is treated as if the user had written `interface CursorNextReturn<T>
-{ done?: boolean; value?: T }` and `next(): CursorNextReturn<T>`. The
-name takes the `Return` segment used by synthesized return enums.
-Enclosing type parameters that the literal mentions become the hoisted
-interface's own parameters, instantiated at the reference, so its
-getters and builder bind them. Free functions have no parent name and
-keep the `Object` erasure, as their parameters do.
-
-### Type-alias position
-
-```ts
-type R2Range = {
-  offset?: number;
-  length?: number;
-  suffix?: number;
-};
-```
-
-is treated as if the user had written `interface R2Range { … }`, and
-the alias's type parameters become the interface's. Type aliases whose
-target is a single inline literal, a union of inline literals, or an
-intersection (see below) promote directly to interfaces; aliases to
-anything else (named types, primitives, function types, generics,
-`Record<…>`, etc.) keep their existing alias semantics. The promoted
-interface is still an alias to TypeScript, so a same-named `interface`
-doesn't merge into it (see [Duplicate identifiers](#duplicate-identifiers)).
-
-### Union of inline literals
-
-When every branch of a union is itself an inline literal, the branches
-are **structurally merged** into a single member set. The merge
-covers all three positions above:
-
-```ts
-type EmailAttachment =
-  | { disposition: "inline";     contentId: string;    filename: string; … }
-  | { disposition: "attachment"; contentId?: undefined; filename: string; … };
-```
-
-The merge rules apply to the unified shape:
-
-* **Property optionality**: a property is required iff it is present
-  and non-optional in **every** branch. If any branch declares it
-  optional, or omits it entirely, the merged property is optional.
-* **Property type**: the union of the branch types where the property
-  appears. The resulting union goes through the regular union
-  resolution — [subtyping LUB](#subtyping-lub-across-unions) when the
-  members share a common ancestor, `JsValue` otherwise.
-* **Read-only**: writable iff writable in every branch where it
-  appears. A `readonly` declaration in any branch downgrades the
-  merged property to read-only.
-* **Methods of the same name**: every branch's signature survives as
-  an overload, then flows through [signature flattening](#signature-flattening)
-  to produce the disambiguated bindings.
-* **Index signatures**: dedup by structural equality; the first one
-  wins on conflict.
-
-The synthesized type lands in one of two kinds depending on whether a
-discriminator is detected (see [Discriminated unions](#discriminated-unions)):
-
-* **`InterfaceDecl`** when no shared literal-typed required field
-  exists — falls through the regular dictionary-vs-class-like
-  pipeline, the dictionary-builder treatment for property-only
-  shapes, and the union-typed setter expansion that turns
-  `from: string | EmailAddress` into separate setter and builder
-  methods.
-* **`DiscriminatedUnionDecl`** when at least one shared literal-typed
-  required field exists — gets the per-branch factory rules described
-  in the next section.
-
-### Intersections
-
-`A & B & { … }` is exactly what the user would have written as
-`interface X extends A, B { … }`, so that is what it becomes: every
-named reference in the intersection is an `extends` parent and every
-inline literal contributes own members. The result then flows through
-the regular interface pipeline, including `extends = A, extends = B`
-on the wasm-bindgen side and the dictionary builder for the own
-members. Through [inherited members](#inherited-members) every part's
-members are reachable on the result: `cf.country()` resolves on
+An intersection's interface extends its named parts, `extends = A,
+extends = B` on the wasm-bindgen side, with the dictionary builder for
+the own members. Through [inherited members](#inherited-members) every
+part's members are reachable on the result: `cf.country()` resolves on
 `IncomingRequestCfProperties`, and `EmailMessageBuilder =
 EmailReplyMessageBuilder & EmailDestinations` gets a factory over both
-parts' fields. This is what makes the common required-field refinement
-produce a usable type:
-
-```ts
-interface R2Bucket {
-  get(key: string, options: R2GetOptions & { onlyIf: R2Conditional | Headers }): …;
-  get(key: string, options?: R2GetOptions): …;
-}
-type D1Result<T = unknown> = D1Response & { results: T[] };
-```
+parts' fields. `options: R2GetOptions & { onlyIf: R2Conditional | Headers
+}` and `type D1Result<T = unknown> = D1Response & { results: T[] }` are
+`interface R2BucketOptions extends R2GetOptions` and `interface
+D1Result<T = Any> extends D1Response`:
 
 ```rust
 #[wasm_bindgen(extends = R2GetOptions, extends = Object, is_type_of = JsValue::is_object)]
@@ -1612,107 +1342,38 @@ pub type D1Result<T>;
 pub fn results<T>(this: &D1Result<T>) -> Vec<T>;
 ```
 
-Several literals in one intersection are merged with the **meet** of
-the union rules above (a value is every branch at once): a property is
-required if any branch requires it, writable if any branch allows
-writing, and a property typed differently across branches carries the
-intersection of those types, which is bounded at codegen (see
-[Intersections take their most specific member](#intersections-take-their-most-specific-member)).
+A parent no input declares is an empty class in the IR
+([IR lowering warnings](LOWERING.md#ir-lowering-warnings)) and stays a
+parent: `type X = Missing & { a: string }` is `extends = Missing,
+extends = Object` beside `pub type Missing;`. A generic first parent is
+spelled bare in `extends`, which
+wasm-bindgen reads as `Parent<JsValue>`; the type still derives `Eq`
+(see [Type-level
+generics](#type-level-generics-propagate-to-every-binding-site)).
 
-A parenthesised union of literals as a part — `R2Objects`' `& ({
-truncated: true; cursor: string } | { truncated: false })` — merges
-like a [union of inline literals](#union-of-inline-literals): `cursor`
-becomes optional. Members declared alongside win over the union's
-narrowing, so `truncated` keeps the explicit `boolean`.
-
-Every parent must be something an interface could `extends`. A type
-parameter (`T & { id: string }`) or an alias to a non-object type
-(`type Id = string`) leaves the intersection unhoisted, to be bounded
-at codegen. Aliases to other names are followed (`type Id2 = Id`), and
-so are the parents of an intersection alias, so `Id & { … }` as a parent
-refuses too. A generic alias whose target mentions its own type
-parameters (`type Branded<T> = T & { … }`, `type Same<T> = T`,
-`type Of<T> = Provider<T>`) is refused, since its arguments are not
-substituted into the target. Imported and `--external` names have no local binding and
-are allowed through. A part that only narrows in TS (a conditional
-or indexed-access type, or a union other than of literals, see
-below; parenthesised or not) has no structural reading and is dropped
-with a warning, and `object` / `unknown` add
-nothing, so `(T extends X ? … : unknown) & { fetch(): … }` is still an
-interface with `fetch`. A parent that erases at codegen (a name that
-never resolves and is reported) is dropped from `extends` rather than
-replaced, so the first real parent stays the `Deref` target; the
-literal's own members survive either way. A generic first parent is
-spelled bare in `extends`, which wasm-bindgen reads as
-`Parent<JsValue>`; the type still derives `Eq` (see
-[Type-level generics](#type-level-generics-propagate-to-every-binding-site)).
-
-In parameter position an intersection of named types alone
-(`refine(value: Derived & Base)`) is not hoisted: a fresh subtype would
-force callers to cast a value they already hold, and the bound names
-the member the value is (`&Derived`). An alias supplies a name of its
-own, so `type Person = HasName & HasAge` does hoist, with no own
-members.
-
-### Naming
-
-For **parameter** position the synthesized name is
-`<Parent><ParamSegment>` PascalCased:
-
-* `<Parent>` is the surrounding interface or class name.
-* `<ParamSegment>` is the parameter's own identifier (`builder` →
-  `Builder`).
-* Falls back to the member's JS name when the parameter is destructured
-  or otherwise unnamed (e.g. `WorkflowInstance.sendEvent({ event })`
-  synthesizes `WorkflowInstanceSendEvent`).
-
-For **type-alias** position the synthesized name is the alias's own
-name — `type R2Range = { … }` synthesizes `interface R2Range { … }`.
-
-Collisions with names already in scope (user-declared types or other
-synthesized types) get a numeric suffix: two methods on the same
-parent both taking `(options: { … })` produce `FooOptions` and
-`FooOptions2`.
-
-### Hoisting scope
-
-Only **directly-inline** type literals (or unions of such) are
-synthesized. Anonymous types nested inside a generic, an array,
-`Record<…>`, or a property of another object literal are not hoisted
-— they follow the regular type-mapping rules and erase to `Object`.
-Union members that erase to the same type are one member, so a
-property typed `{ … } | { … }` is `Option<Object>`, and `{ … } | { … }
-| string` is a two-variant `Object` / `String` dynamic union rather
-than carrying an unreachable duplicate variant.
-Inline literals inside the *body* of a hoisted interface are themselves
-hoisted recursively, using the synthesized parent's name.
+Two literals in a property's union are an interface each, shapes a
+read can't tell apart ([Shape arms go last](#shape-arms-go-last)): an
+optional property typed `{ … } | { … }` reads `Option<Object>`, and `{ …
+} | { … } | string` the two-variant `StrOrObject`, with a warning. Its
+setters take each interface.
 
 ## Discriminated unions
 
-A type alias `type Foo = A | B | …` whose branches share at least one
-**required, literal-typed** property is promoted to a
-`DiscriminatedUnionDecl` rather than a plain `InterfaceDecl`.
+A discriminated union is an interface with a named object constructor
+per branch in the IR ([IR.md §7](IR.md#object-constructors)), each
+filling its discriminant as a constant, over the getters and setters of
+the merged shape ([LOWERING.md](LOWERING.md#discriminated-unions)):
 
-A property qualifies as a discriminator when, in **every** branch, it
-is present, required (no `?:` marker), and typed as a string, number,
-or boolean literal. TypeScript's narrowing accepts all three; the
-codegen rule matches.
-
-```ts
-// String discriminator
-type EmailAttachment =
-  | { disposition: "inline";     contentId: string;     … }
-  | { disposition: "attachment"; contentId?: undefined; … };
-
-// Boolean discriminator
-type ReadableStreamReadResult<R = any> =
-  | { done: false; value: R }
-  | { done: true;  value?: undefined };
-
-// Number discriminator
-type Status =
-  | { code: 200; body: string }
-  | { code: 404; reason: string };
+```
+interface EmailAttachment {
+  @js(object = { disposition = "inline", contentId = contentId, … })
+  new inline(contentId: str, filename: str, type: str, content: union str | ArrayBuffer);
+  @js(object = { disposition = "attachment", … })
+  new attachment(filename: str, type: str, content: union str | ArrayBuffer);
+  get disposition(): "inline" | "attachment";
+  get contentId(): str?;
+  …
+}
 ```
 
 ### Codegen shape
@@ -1720,19 +1381,18 @@ type Status =
 The extern block is the same as for any other dictionary — a single
 `pub type Foo;` plus getter/setter bindings for the merged shape.
 
-The `impl Foo` block emits **per-branch** `new_*` and (when useful)
-`builder_*` factories. Each variant's required positional parameters
-are derived from **its own branch**, not from the merged shape — so
-the `EmailAttachment` `inline` branch's `contentId: string` shows up
-as a required argument in `new_inline(...)` even though the merged
-shape marks `contentId` optional.
+The `impl Foo` block emits a `new_*` and (when useful) a `builder_*`
+factory per constructor. Each takes what **its own constructor** takes,
+not what the merged shape requires — so the `inline` branch's
+`contentId: str` is an argument of `new_inline(...)` even though the
+merged shape reads `contentId` as optional.
 
 ```rust
-EmailAttachment::new_inline(content_id: &str, filename: &str, type_: &str, content: &str)
-EmailAttachment::new_inline_with_array_buffer(content_id: &str, filename: &str, type_: &str, content: &ArrayBuffer)
+EmailAttachment::new_inline(content_id: &str, filename: &str, r#type: &str, content: &str)
+EmailAttachment::new_inline_with_array_buffer(content_id: &str, filename: &str, r#type: &str, content: &ArrayBuffer)
 
-EmailAttachment::new_attachment(filename: &str, type_: &str, content: &str)
-EmailAttachment::new_attachment_with_array_buffer(filename: &str, type_: &str, content: &ArrayBuffer)
+EmailAttachment::new_attachment(filename: &str, r#type: &str, content: &str)
+EmailAttachment::new_attachment_with_array_buffer(filename: &str, r#type: &str, content: &ArrayBuffer)
 ```
 
 The literal-collapse, value-union expansion, and `_with_<type>`
@@ -1740,21 +1400,32 @@ suffixing rules described in [Dictionary builders](#dictionary-builders)
 all apply *within each branch* — branches don't influence each
 other's suffix decisions.
 
-The setter each factory calls is the merged shape's, so a discriminant
-the merged setter takes as an enum is passed as that enum's variant,
-though each branch narrows it to one literal:
+Each branch narrows its discriminant to one literal, which its factory
+fills as [a constant](#literal-type-discriminator-collapse). The merged
+shape's setter takes the enum of every branch's literal, so the constant
+goes through a private setter of its primitive, and a boolean
+discriminant, whose merged setter takes `bool`, through the public one:
 
 ```rust
-pub fn set_disposition(this: &EmailAttachment, val: EmailAttachmentDisposition);
+pub fn set_disposition(this: &EmailAttachment, val: InlineOrAttachment);
+fn __set_disposition_str(this: &EmailAttachment, val: &str);
 // in new_inline:
-inner.set_disposition(EmailAttachmentDisposition::Inline);
+inner.__set_disposition_str("inline");
 // in Status::new_200:
-inner.set_code(StatusCode::N200);
+inner.__set_code_f64(200.0);
+// in ReadableStreamReadResult::new_false:
+inner.set_done(false);
 ```
 
 Likewise a field a branch narrows to one member of the merged union
 (`data: ArrayBuffer` of `string | ArrayBuffer`) calls that member's
 overload, `inner.set_data_with_array_buffer(data)`, not the first one.
+
+A branch's factory passes `null` only where that branch's own
+constructor fills it. With `{ kind: "file"; path: string } | { kind:
+"none"; path?: null }` the merged `path` has a `set_path_with_null`
+overload, and the factories are `new_file(path: &str)` and
+`new_none()`: there is no `new_file_with_null`.
 
 ### Wrapper builder remains merged
 
@@ -1771,25 +1442,20 @@ no special branch enforcement.
 
 ### `builder_<branch>` suppression
 
-A `builder_<branch>` is only emitted when **at least one merged-optional
-field isn't already required by that branch**. If a branch's required
-set covers every merged-optional field, going through the wrapper
-would have nothing to chain — so the `new_<branch>` body is inlined
-directly:
+A `builder_<branch>` goes with each `new_<branch>` when the wrapper has
+a method to chain: a writable field that **not every branch fills**.
+Every branch then has one, the branch that fills the field included,
+and each `new_<branch>` goes through it:
 
 ```rust
-// inline branch covers `contentId` (the only merged-optional), so no builder_inline:
-EmailAttachment::new_inline(content_id, filename, type_, content) {
-    let inner: Self = JsCast::unchecked_into(js_sys::Object::new());
-    inner.set_disposition("inline");
-    inner.set_content_id(content_id);
-    // …
-    inner
+// `contentId` is the wrapper's one method; the inline branch fills it and still has builder_inline:
+EmailAttachment::new_inline(content_id, filename, r#type, content) {
+    Self::builder_inline(content_id, filename, r#type, content).build()
 }
 
-// attachment branch leaves `contentId` to the wrapper, so builder_attachment exists:
-EmailAttachment::new_attachment(filename, type_, content) {
-    Self::builder_attachment(filename, type_, content).build()
+// attachment branch leaves `contentId` to the wrapper:
+EmailAttachment::new_attachment(filename, r#type, content) {
+    Self::builder_attachment(filename, r#type, content).build()
 }
 ```
 
@@ -1798,149 +1464,12 @@ This collapses to the existing all-required dictionary rule (see
 optional fields at all — there's nothing to chain, so `new(reqs)` is
 emitted with an inlined body and no builder type is generated.
 
-## `var X: { new(...): T }` patterns
-
-The TypeScript trick of declaring a class via a variable + interface pair:
-
-```ts
-interface MyClass {
-  foo(): void;
-}
-declare var MyClass: {
-  new (n: number): MyClass;
-};
-```
-
-is bound as TypeScript binds it: the interface and the variable are two
-declarations of one symbol in their container, which may be a file's
-top level, a namespace, a `declare module` body or the global scope
-across files. The interface contributes the instance members and the
-variable's type the constructor and statics, and the symbol emits as a
-single class in that container, whichever is declared first. An
-interface written in several blocks merges the same way wherever the
-variable falls among them, as `lib.dom.d.ts` writes `MessageEvent<T>`
-around its `declare var`: the class keeps the parent its blocks extend,
-and the construct signature's return type `MessageEvent<T>` gives none.
-
-```ts
-declare namespace R {
-  interface Q { q(): void; }
-  var Q: { prototype: Q; new (): Q };
-}
-```
-
-```rust
-pub mod r {
-    #[wasm_bindgen]
-    extern "C" {
-        #[wasm_bindgen(extends = Object, js_namespace = "R")]
-        pub type Q;
-        #[wasm_bindgen(constructor, js_namespace = "R", catch)]
-        pub fn new() -> Result<Q, JsValue>;
-        #[wasm_bindgen(method)]
-        pub fn q(this: &Q);
-    }
-}
-```
-
-The TS lib spelling, where the static side is a named interface rather
-than an inline literal, merges the same way:
-
-```ts
-interface URIError extends Error { … }
-interface URIErrorConstructor {
-  new (message?: string): URIError;
-  readonly prototype: URIError;
-}
-declare var URIError: URIErrorConstructor;
-```
-
-`URIErrorConstructor` qualifies by having a construct signature and/or
-a `prototype` member; it supplies the constructor and the statics, and
-is not emitted as a type of its own. Declaration order does not matter.
-If something else refers to `URIErrorConstructor` by name it falls back
-to `JsValue` with an unresolved-type diagnostic, like any unmapped type.
-
-As TypeScript's checker types a declaration, the variable's type is
-resolved once every file is bound, from the variable's own location:
-`URIErrorConstructor`, or a qualified `N.URIErrorConstructor`, resolves
-from the variable's scope with every file's declarations of it merged,
-wherever it is declared. Its constructors and statics resolve from
-the constructor interface, so a `Loc` in `FooCtor` below is the global
-one even if `N` declares a `Loc` of its own. Only
-declarations in the same container merge into the class, so an
-`interface URIError` inside a `declare module` is a different
-declaration and leaves the global class alone, and a constructor
-interface declared outside a namespace still gives the namespace's
-class its constructor and statics:
-
-```ts
-interface FooCtor { new (): N.Foo; readonly prototype: N.Foo; create(): N.Foo; }
-declare namespace N {
-  interface Foo { go(): void; }
-  var Foo: FooCtor;
-}
-```
-
-emits `n::Foo` with `new`, `create` and `go`, binding through
-`js_namespace = "N"`. A module's constructor variable with no interface
-of its own is a class of its own (see below), taking its constructor
-and statics the same way. A global or namespace variable with no
-interface of its name is a value of the constructor interface's type,
-which stays an interface.
-
-A variable typed by an inline object literal is a class even without a
-same-named interface when the literal has constructor shape (a `new`
-signature or a `prototype` member). The construct signature's return
-type then describes the instance: an inline literal supplies the
-instance members, a named type becomes the parent:
-
-```ts
-declare const WebSocketPair: { new (): { 0: WebSocket; 1: WebSocket } };
-declare const TcpSocket: { new (address: string): Socket };
-```
-
-```rust
-pub type WebSocketPair;
-pub fn new() -> Result<WebSocketPair, JsValue>;
-#[wasm_bindgen(method, getter, js_name = "0")]
-pub fn _0(this: &WebSocketPair) -> WebSocket;
-
-#[wasm_bindgen(extends = Socket, extends = Object)]
-pub type TcpSocket;
-```
-
-A same-named interface in another file replaces that instance, as it
-does within one file.
-
-A construct signature on any other object type (`interface Factory {
-new (): Widget }`, or an inline `{ new (): T }` parameter type) is the
-type of a constructor *value*, not a constructor of that type. It is
-dropped with a warning rather than emitted as
-`#[wasm_bindgen(constructor)]` on the wrong class.
-
-A construct signature may declare its own parameters —
-`new <T>(initial: T): MyClass<T>` — which bind the class parameter of
-the same name, so the constructor lowers as
-`new<T: JsGeneric>(initial: &T) -> Result<MyClass<T>, JsValue>` (see
-[Type-level generics](#type-level-generics-propagate-to-every-binding-site)
-for the mentioned-only rule). The interface's type parameters and body
-scope carry over to the merged class.
-
 ## Module-scoped constructor variables
 
-```ts
-declare module "cloudflare:email" {
-  let _EmailMessage: {
-    prototype: EmailMessage;
-    new (from: string, to: string, raw: ReadableStream | string): EmailMessage;
-  };
-  export { _EmailMessage as EmailMessage };
-}
-```
-
-Recognised as a module-scoped class declaration. When
-`cloudflare:email` is listed in `--export`, it is emitted in the
+A module's constructor variable is a class of the module in the IR,
+under the name it is exported by
+([LOWERING.md](LOWERING.md#module-scoped-constructor-variables)).
+When `cloudflare:email` is listed in `--export`, it is emitted in the
 module's `pub mod`, with its `#[wasm_bindgen(module = "cloudflare:email")]`
 attribute attached to the extern block:
 
@@ -1963,40 +1492,17 @@ References from elsewhere are qualified, `cloudflare::email::EmailMessage`. See
 nesting](#module-declarations-and-namespace-nesting) for the
 `--export` / `--external` knobs.
 
-The `export { _EmailMessage as EmailMessage }` rename gives the class its
-public name; see [Type aliases and `export { X as Y }`](#type-aliases-and-export--x-as-y-).
-
-Upstream pairs this with a **global** `interface EmailMessage { … }`
-holding the instance shape (the constructor's return type names it).
-The two collapse into the one module-scoped class: the interface's
-members (and `extends`) move onto the class, the interface is dropped,
-and every reference to `EmailMessage` — `ForwardableEmailMessage
-extends EmailMessage`, `reply(message: EmailMessage)` — resolves to the
-class. A global reference is therefore a reference into
-`cloudflare:email` (`cloudflare::email::EmailMessage`), like any other
-[module-context declaration](#module-declarations-and-namespace-nesting).
-The interface is the one the construct signature's return type resolves
-to from the module, so another module's own `EmailMessage` is untouched.
-The collapse runs once every file's declarations have merged, so neither
-file nor declaration order matters. The interface of a class exported
-under its own name (`export let Email: { new (): Email }`) is not
-collapsed.
-
 ### Constructor variables named by a type alias
 
-```ts
-declare module "cloudflare:workers" {
-  export type RpcStub<T extends Rpc.Stubable> = Rpc.Stub<T>;
-  export const RpcStub: {
-    new <T extends Rpc.Stubable>(value: T): Rpc.Stub<T>;
-  };
-}
-```
-
-When a type alias in the same scope shares the variable's name, the alias
-stays the type, so `RpcStub<T>` remains `Rpc.Stub<T>` everywhere. The
-construct signatures become constructors of the types they return, with
-`js_class` naming the variable, and keep their own type parameters:
+A constructor the IR states with `@js(new = path)` runs `new` on the
+value at that path, and returns the type that declares it
+([IR.md §6](IR.md#member-forms)): `@js(new =
+"cloudflare:workers".RpcStub) new(value: T) throws;` in `interface
+Stub<T>` of `namespace Rpc`
+([LOWERING.md](LOWERING.md#constructor-variables-named-by-a-type-alias)).
+The alias stays the type, and the constructor binds in the variable's
+module with `js_class` naming the variable, keeping its own type
+parameters:
 
 ```rust
 pub type RpcStub<T> = super::super::rpc::Stub<T>;
@@ -2010,56 +1516,25 @@ extern "C" {
 `RpcStub::new(&value)?` runs `new RpcStub(value)` and returns a stub that
 any `Rpc.Stub<T>` parameter accepts. Overloads constructing the same type
 are named like a class's (`new`, `new_with_*`), and each type takes its
-own names. Each returned type must be an emitted extern type without a
-`new` of its own. A class constructor, a dictionary's builder, a member
-named `new`, or another variable already constructing that type would
-collide. A literal with members besides its construct signatures and
-`prototype` would leave them unreachable. In those cases the variable
-binds as a value instead (`pub static rpc_stub: Object`). Declaration
-order does not matter.
+own names. A literal with members besides its construct signatures and
+`prototype` is no constructor variable: it binds as a value instead
+(`pub static extra: Object`).
 
 ## Signature flattening
 
-TypeScript can describe a single callable in several ways that all mean
-"there are multiple shapes of arguments this accepts": explicit
-overloads, optional parameters, union-typed parameters, variadics. They
-go through one shared pipeline in
-`codegen::signatures::expand_signatures` so the binding names and
-dedup behaviour stay consistent across the four cases.
+A callable's overloads in the IR state every shape of arguments it
+accepts ([IR.md §7](IR.md#7-overloads-and-the-js-call-dsl),
+[LOWERING.md](LOWERING.md#overloads-and-parameters)): explicit
+overloads, an optional parameter's prefixes, `union` parameters and
+spread variadics. One shared pipeline binds them (`ir_callables::build`
+in `ts-gen-wasm-bindgen`), so the binding names and dedup behaviour stay
+consistent across the four.
 
-### The four input forms
-
-```ts
-// Explicit overloads — one or more sibling declarations sharing a name.
-function fetch(url: string): Promise<Response>;
-function fetch(url: string, init: RequestInit): Promise<Response>;
-
-// Optional parameters — `?` produces a truncation variant per prefix.
-function f(a: string, b?: number, c?: boolean): void;
-
-// Union-typed parameters — expand via cartesian product.
-function send(body: string | ArrayBuffer): void;
-
-// Variadic — `...args` becomes a wasm-bindgen `variadic` slice.
-function log(...args: any[]): void;
-```
-
-Conceptually all four describe the same thing: a JS callable whose
-caller has more than one valid argument shape.
-
-A function's declarations are its overloads wherever they merge:
-within a file, within a namespace, and across input files. Each
-overload of a function or method is a separate declaration, as in
-TypeScript, so each expansion keeps its own overload's return type,
-type parameters, JSDoc and `@throws`.
-
-```ts
-// a.d.ts
-declare function parse(input: string): object;
-declare function parse(input: ArrayBuffer): object;
-// b.d.ts
-declare function parse(input: string, reviver: Function): object;
-```
+Each overload is a declaration of its own, so each expansion keeps its
+own overload's return type, type parameters, doc and `throws`. The
+overloads of merged declarations are in TypeScript's overload order,
+the later declaration's first, so the later one gets the bare name (the
+`parse` and `Stream` of LOWERING.md's examples):
 
 ```rust
 pub fn parse(input: &str) -> Object;
@@ -2067,23 +1542,6 @@ pub fn parse(input: &str) -> Object;
 pub fn parse_with_array_buffer(input: &ArrayBuffer) -> Object;
 #[wasm_bindgen(js_name = "parse")]
 pub fn parse_with_reviver(input: &str, reviver: &Function) -> Object;
-```
-
-Methods, static methods and constructors are the same: every merged
-declaration of a class or interface contributes its overloads, whether
-the declarations are interfaces, an interface and a class, or
-constructor interfaces supplying a class's static side. As in
-TypeScript's overload resolution, the later declaration's overloads come
-first, each declaration's in its own order, so the later one gets the
-bare name. An overload declared identically twice is one binding, and
-when two declare the same parameters, the later one's return type wins.
-
-```ts
-interface Stream { write(data: string): void; now(): number; }
-interface Stream { write(data: number): void; write(data: string): void; now(): Date; }
-```
-
-```rust
 #[wasm_bindgen(method)]
 pub fn write(this: &Stream, data: f64);
 #[wasm_bindgen(method, js_name = "write")]
@@ -2094,41 +1552,57 @@ pub fn now(this: &Stream) -> Date;
 
 ### The pipeline
 
+A callable is bound from the overloads the IR states for it, and from
+nothing else: what TypeScript alone decides (the order of merged
+declarations, an optional parameter's prefixes, which unions expand,
+the constants of a call) is settled there.
+
 For every JS callable, `ts-gen`:
 
-1. **Per-overload expansion**: For each overload's parameter list,
-   generate every concrete variant. Optional params produce truncation
-   variants (one per prefix `[(a), (a, b), (a, b, c)]`); union params
-   expand via cartesian product (`(string | ArrayBuffer)` →
-   `[(string), (ArrayBuffer)]`); a trailing variadic stays trailing.
-   Unions inside generic type arguments do not distribute:
+1. **Per-overload expansion**: Each overload gives one binding per
+   combination of its parameters' arms. A `union` parameter has an arm
+   per arm of its enum (`(string | ArrayBuffer)` → `[(string),
+   (ArrayBuffer)]`), a literal arm being a constant of its binding; an
+   alias of string literals that is an arm is its literals, as the IR
+   lists them ([IR.md §8](IR.md#unions)), so `make(fill: union Fill)`
+   with `type Fill = Base | str` and `type Base = "off" | "on"` is
+   `make(&str)` beside the constants `make_off()` and `make_on()`; a
+   `buffer` has its classes and its bytes (see [Buffers](#buffers));
+   every other parameter is the one arm. A trailing variadic stays
+   trailing. Unions inside generic type arguments do not distribute:
    `Array<A | B>` and `Record<K, A | B>` are each one parameter shape,
    not `Array<A> | Array<B>` or `Record<K, A> | Record<K, B>`.
-   A trailing parameter admitting `undefined` truncates like an
-   optional one, and an omittable parameter followed by another argument
-   takes `Option` on its first arm (see [writes](#writes)). A parameter
-   the IR takes whole, one typed by a named union alias of plain arms,
-   does not expand: it takes the alias's enum, or its trait under
-   `--experimental-generic-mono` (see
-   [named union aliases](#named-union-aliases)). The
-   expansion is the same under
-   `--experimental-generic-mono` (see
-   [primitive union arguments](#primitive-union-arguments)).
-2. **Cross-overload dedup**: When multiple overloads expand to the same
-   concrete parameter list, drop the duplicates. Two overloads that
-   both truncate to `(callback)` produce only one binding. Duplicates
-   that differ only in the value of string-literal parameters are kept
-   as arms of one binding instead (see
+   A parameter followed by another argument that the call can leave
+   `undefined` (the `b: f64?` of `f(a: str, b: f64?, c: bool)`) takes
+   `Option`, on its first arm alone where a shorter overload omits it
+   (see [writes](#writes)). A
+   parameter the IR takes whole, one typed by a named union alias of
+   plain arms and so not flagged `union`, does not expand: it takes the
+   alias's enum, or its trait under `--experimental-generic-mono` (see
+   [named union aliases](#named-union-aliases)). The expansion is the
+   same under `--experimental-generic-mono` (see
+   [primitive union arguments](#primitive-union-arguments)). An
+   overload whose arms multiply past the binding limit takes each
+   parameter whole, with a warning. The count is of the bindings the
+   overload makes, a `!` parameter's `null` arm among them.
+2. **Cross-overload dedup**: When two bindings take the same parameter
+   list, as the IR types it or as Rust renders it, and pass the same
+   constants, the later is dropped. Two overloads that both come down to
+   `(callback)` produce only one binding. Bindings that differ only in
+   the string literal they pass are each kept, and a lone literal stays
+   apart from another overload's `string` in its place (see
    [literal-keyed overloads](#inline-wrappers)).
-3. **Suffix assignment**: Across all surviving expansions, compute
-   `_with_X` / `_with_X_and_Y` suffixes that disambiguate them. The
-   primary variant gets `""`; the others are named after the
-   parameters that distinguish them (see
+3. **Suffix assignment**: The bindings passing the same literals are a
+   group, named among themselves; a group's literals name it
+   (`get_json`) where another group passes others or none. Within a
+   group, compute `_with_X` / `_with_X_and_Y` suffixes that disambiguate
+   its bindings. The primary variant gets `""`; the others are named
+   after the parameters that distinguish them (see
    [variant names](#variant-names)).
 
-   The primary is the first overload's shortest expansion, unless a
-   shorter expansion matches its leading parameters (names and types),
-   in which case that one is the primary. An empty expansion matches
+   The primary is the first overload's shortest binding, unless a
+   shorter binding matches its leading parameters (names and types),
+   in which case that one is the primary. An empty binding matches
    any prefix, so a zero-argument overload always takes the bare name.
    Declaration order alone would let a required-options overload claim
    the bare name for its longer form:
@@ -2148,14 +1622,18 @@ For every JS callable, `ts-gen`:
    pub async fn put_with_entries(this: &Store, entries: &Object<JsString>) -> …;
    ```
 
-The output is a `Vec<{ name_suffix, params }>` — a focused
-parameter-axis result. The per-callable layer (`build_signatures`)
-then handles the orthogonal decisions (base name, async-ness, `try_`
-companions, doc, error type).
+The output is a list of `{ overload, name_suffix, params }`, each with
+the constants it passes — a focused parameter-axis result. The
+per-callable layer (`signatures::build_signatures`) then
+handles the orthogonal decisions (base name, async-ness, `try_`
+companions, doc, error type), reading each from the binding's own
+overload. A setter is not a callable in this sense: it is bound with its
+property (see [Property accessors](#property-accessors)).
 
 ### Examples
 
-Optional truncation:
+Optional truncation (`f(a: str)`, `f(a: str, b: f64)` and `f(a: str,
+b: f64?, c: bool)`):
 
 ```rust
 pub fn f(a: &str);
@@ -2163,15 +1641,16 @@ pub fn f_with_b(a: &str, b: f64);
 pub fn f_with_b_and_c(a: &str, b: Option<f64>, c: bool); // `None` passes `undefined`
 ```
 
-Union-typed parameters:
+A `union` parameter (`send(body: union str | ArrayBuffer)`):
 
 ```rust
 pub fn send(body: &str);
 pub fn send_with_array_buffer(body: &ArrayBuffer);
 ```
 
-Variadic — when it's the only differentiator from a sibling overload,
-the parameter name becomes the suffix:
+Variadic (`@js(args = (...args)) log(args: arr<Any>)`) — when it's the
+only differentiator from a sibling overload, the parameter name becomes
+the suffix:
 
 ```rust
 #[wasm_bindgen(variadic)]
@@ -2185,10 +1664,11 @@ function show(): void;
 function show(value: string | number, opts?: ShowOpts): void;
 ```
 
-Phase 1 expands overload 1 over `string | number × optional opts` to
-four variants: `(string)`, `(number)`, `(string, opts)`,
-`(number, opts)`. Phase 2 dedups against overload 0's empty `()`.
-Phase 3 assigns suffixes:
+The IR states three overloads: `show()`, `show(value: union str | f64)`
+and `show(value: union str | f64, opts: ShowOpts)`. Step 1 expands the
+last two over the union's arms to four bindings: `(string)`, `(number)`,
+`(string, opts)`, `(number, opts)`. Step 2 finds none the same as the
+empty `()`. Step 3 assigns suffixes:
 
 ```rust
 pub fn show();
@@ -2198,7 +1678,7 @@ pub fn show_with_str_and_opts(value: &str, opts: &ShowOpts);
 pub fn show_with_f64_and_opts(value: f64, opts: &ShowOpts);
 ```
 
-`compute_rust_names` in `codegen::signatures` handles the suffix
+`variant_names_with` in `abi/src/naming.rs` handles the suffix
 disambiguation, including readability adjustments when the same
 parameter name appears in multiple alternatives.
 
@@ -2243,13 +1723,20 @@ addEventListener(type: string, options?: ListenerOptions | boolean): void;
 ```rust
 pub fn decrypt(this: &Crypto, algorithm: &str, ...);
 pub fn decrypt_with_algorithm(this: &Crypto, algorithm: &EncryptAlgorithm, ...);
-pub fn add_event_listener(this: &Target, type_: &str);
-pub fn add_event_listener_with_options(this: &Target, type_: &str, options: &ListenerOptions);
-pub fn add_event_listener_with_bool(this: &Target, type_: &str, options: bool);
+pub fn add_event_listener(this: &Target, r#type: &str);
+pub fn add_event_listener_with_options(this: &Target, r#type: &str, options: &ListenerOptions);
+pub fn add_event_listener_with_bool(this: &Target, r#type: &str, options: bool);
 ```
 
 Two dictionaries at one parameter are told apart by their type names, as
 any other two types are.
+
+Another type is another type in the IR, not another spelling. A callback
+with a rest parameter is the untyped `Function` however the rest is
+typed, so `setTimeout(callback: (...args: any[]) => void, msDelay?)`
+beside `setTimeout<Args>(callback: (...args: Args) => void, msDelay?,
+...args: Args)` shares its `callback` with the primary and is
+`set_timeout_with_ms_delay_and_args`.
 
 A base name that already reads `with` (`with`, `set_with`) continues the
 suffix with `_and_`: `with(fields, options?)` gives `with` and
@@ -2323,12 +1810,11 @@ impl InstantToStringOptions {
 
 `PlainDate::compare(&date, "2024-01-01")` and
 `PlainDate::compare(DateLikeObject::new(1.0), &zoned)` both call the one
-binding, where the expansion used to emit 25 (and as many `try_`
-companions), each named for its two arm types, and
-`options.set_time_zone(other.time_zone().unwrap())` passes a read back.
+binding, and `options.set_time_zone(other.time_zone().unwrap())` passes
+a read back.
 
 * **Which aliases.** A local, non-generic alias whose target, through
-  nested aliases, is a union of two or more value arms once `null` and
+  nested aliases, is a union of two to nine value arms once `null` and
   `undefined` are set aside, each arm a string, number, boolean,
   `bigint`, `symbol`, `object`, `ArrayBufferView`, or a class or
   interface without type parameters that the output binds. Anything
@@ -2337,80 +1823,39 @@ companions), each named for its two arm types, and
   string`, see [type aliases](#type-aliases-and-export--x-as-y-)), a
   union of string literals (an enum), or an alias with a literal, array
   or function arm.
-* **Whole or expanded is the IR's to say.** The producer (`src/lower`)
-  decides it once, for every generator, as the parameter's `union` flag
-  (IR.md §7). An import's parameter or setter typed by a payload enum
-  is `union`, one binding per arm, unless it is typed by a named alias
-  each of whose arms is a string, number, boolean, `symbol`, `object`,
-  the `buffer` of `ArrayBuffer | ArrayBufferView`, or a class or
-  interface without type parameters. That one takes the enum whole:
-
-  ```ts
-  type Whole = Blob | Fields | string;
-  type Generic = Stream<string> | string;
-  type Lists = string[] | number[];
-  type Nested = Whole | number;
-  declare function whole(x: Whole): void;
-  declare function generic(x: Generic): void;
-  declare function lists(x: Lists): void;
-  declare function nested(x: Nested): void;
-  declare function inline(x: Blob | Fields | string): void;
-  declare function beside(x: Generic | Blob): void;
-  ```
-
-  ```
-  whole(x: Whole) throws;
-  generic(x: union Generic) throws;
-  lists(x: union Lists) throws;
-  nested(x: union Nested) throws;
-  inline(x: union Whole) throws;
-  beside(x: union Generic) throws;
-  beside(x: Blob) throws;
-  ```
-
-  An alias with any other arm (a generic class, an array, a function, a
-  string literal, a `bigint`, another union alias) expands, and so does
-  a union written inline, though an alias of the same members lends it
-  its enum. An alias of an array beside a typed array that pairs with a
-  copy is no parameter's enum: it is written as its union written out,
-  [an overload per arm and copy](#typed-array-unions), also inside
-  another alias. A setter's value keeps the enum, `union`, and so does
-  a parameter of an alias that holds a `Float16Array`. A number or
-  boolean literal arm reads as its primitive, and an instance of a
-  generic alias is tested by its own arms. An alias
-  beside other arms is taken as it is alone, whole or `union`, with an
-  overload per other arm it doesn't already hold. The flag doesn't ask
-  that the bridge can tell the arms apart, since a write names its arm.
-  An enum whose only payload is its `@fallback`'s (an open set of
-  literals) is whole, as its literals are. An enum a `with` lib declares
-  is a named alias's, tested by its arms as the lib declares them: a
-  parameter of one of an array beside a typed array that pairs is
-  written out too, as the lib's own build writes the alias. An alias
-  that is only written out still declares its enum, for a read of the
-  same union and an input against a lib of it to name.
+* **Whole or expanded is the IR's to say**, as the parameter's `union`
+  flag ([IR.md §7](IR.md#union-parameters)), which the producer decides
+  once for every generator
+  ([LOWERING.md](LOWERING.md#whole-or-expanded)).
 
   Rust binds a callable's parameter by the flag: `impl Into<Alias>`
   without it, and with it a binding per arm, wherever the alias stands
   in the parameter's type (`f(x: Big | null)` with `type Big = bigint |
-  string` is `f`, `f_with_str` and `f_with_null`). It used to ask
-  whether the parse names an alias there. Its setters and dictionary
-  factories still take a named alias as the parse has it
-  (`set_big(impl Into<Big>)`), and so do three readings of a callable,
-  which `just zip-diffs` lists as `r12`:
-
-  * a recursive alias beside other arms or `null` is the one type Rust
-    declares for it, where alone it expands (`count(query?: IDBValidKey
-    | IDBKeyRange)` binds `count_with_idb_valid_key(&IDBValidKey)`);
-  * an alias the IR takes whole that Rust has no enum for binds per
-    arm: a generic alias used by its defaults, or one with an arm Rust
-    doesn't bind or reads otherwise (an intersection);
-  * a `buffer` binds each of its classes and a copy.
+  string` is `f`, `f_with_str` and `f_with_null`). A recursive alias
+  expands beside other arms as it does alone (`count(query?:
+  IDBValidKey | IDBKeyRange)` binds `count_with_f64`, `count_with_str`,
+  and so on down to `count_with_idb_key_range`). A setter's value and a
+  dictionary factory's parameter bind by the flag too (`set_big(&BigInt)`
+  beside `set_big_with_str(&str)`, and `D::new(big: &BigInt)` beside
+  `D::new_with_str(big: &str)`). An alias the IR takes whole that Rust
+  declares no enum for binds per arm of the IR's union: a generic alias
+  used by its defaults (`wrapped(x: Wrapped)` with `type Wrapped<T =
+  Fields> = T | More` is `wrapped(&Fields)` and `wrapped_with_more(&More)`),
+  or one with an arm Rust doesn't bind or reads otherwise (an
+  intersection). An alias of `ArrayBuffer | ArrayBufferView` alone is
+  the IR's `buffer`, and binds as [a buffer](#buffers) does.
 * **Generic alias instances.** Where the IR takes an instance of a
   generic alias whole (`loose(x: Events.Loose<string>)` with `type
   Loose<T> = T | number`), the instance is an argument enum of its own,
-  named as the IR names it and emitted at the top level:
+  named for the alias and its arguments and emitted at the top level:
   `loose(x: impl Into<LooseStr>)`. The alias itself still lowers as
-  before.
+  before. A result of the instance reads that enum too, where it can
+  tell the arms apart as below, whichever is declared first; one that
+  can't takes an enum named by its arms. An instance with an arm its
+  callable's scope can't name (another module's unexported type) binds
+  `&JsValue`. Inside a list the instance is its union, and declares no
+  enum: `all(xs: (Loose<string> | undefined)[])` is `&[JsValue]`, and
+  per monomorphization `&[Option<StrOrF64>]`, the enum its arms read as.
 * **Shared or argument-only.** The enum is the alias's read type too
   when a read would [tell its arms apart](#arms-a-read-can-tell-apart)
   as it would the union written out: classes by `instanceof`, primitives
@@ -2421,6 +1866,19 @@ companions), each named for its two arm types, and
   (`TypeError | RangeError` reads as `Error`), is an argument enum only,
   and its reads resolve it to its members as before. An alias that is
   only ever read still uses its enum; there is no separate read enum.
+* **Any other alias names the enum its union reads as.** A top-level
+  alias without type parameters whose union is no argument enum (an
+  array or literal arm) still gives its name to the enum a read of that
+  union takes ([Naming](#naming)). An alias the output leaves out names
+  no enum: where a module declares the alias and `--export` selects
+  neither the module nor a declaration that names the alias, the union
+  written in place is the enum of its arms. The enum keeps the alias's
+  name per monomorphization, with no trait, and a parameter typed by the
+  alias still expands per arm. So does one whose union has the alias as
+  an arm: with `type Base = "" | "off" | "on"`, `type FillF = Base |
+  number` and `type Deep = FillF | boolean`, `f(c: Deep)` binds
+  `f_empty()`, `f_off()`, `f_on()`, `f(c: f64)` and `f_with_bool(c:
+  bool)`, and none takes a `FillF`.
 * **Variants and conversions.** Variants and payloads are a
   [dynamic union](#variant-kinds-and-naming)'s: a string arm is
   `String(String)`, `number` and `boolean` are `F64(f64)` and
@@ -2431,9 +1889,8 @@ companions), each named for its two arm types, and
   `f64` and `bool`. An `ArrayBufferView` arm is an `Object(Object)`
   variant, as an argument takes it, converting from `Object`, each typed
   array and `DataView`; its reads are `Uint8Array`, so its enum is an
-  argument enum only (`WebAssembly.validate(bytes: impl
-  Into<BufferSource>)`). The enum replaces the `pub type Alias = JsValue`
-  the alias used to emit.
+  argument enum only (`send(body: impl Into<Body>)` with `type Body =
+  string | ArrayBuffer | ArrayBufferView`).
 * **Nullability.** The alias's empties follow the
   [nullability model](#writes): `null` is a `_with_null` arm of its own,
   and `undefined` omits a trailing parameter. A parameter that admits
@@ -2450,8 +1907,10 @@ companions), each named for its two arm types, and
   container (`Array<PlainDateLike>`) keeps its lowering.
 * **Anonymous unions of aliases.** `relativeTo?: ZonedDateTimeLike |
   PlainDateLike` has no name of its own: its read is the
-  [flattened](#union-aliases-flatten-into-the-read) getter-named
-  `RelativeToKind`, and its setter expands per alias, each alias one
+  [flattened](#union-aliases-flatten-into-the-read)
+  `ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject`, named by the
+  arms it reads as, and its setter
+  expands per alias, each alias one
   arm, `set_relative_to(impl Into<ZonedDateTimeLike>)` and
   `set_relative_to_with_plain_date_like(impl Into<PlainDateLike>)`. The
   read enum can't stand in for them: its two dictionaries share one
@@ -2507,8 +1966,11 @@ extern "C" {
 * A parameter that admits `undefined` but cannot be omitted takes
   `Option<AliasKind>`: the trait asks only `IntoWasmAbi` of its
   implementations, since `f64` has no `OptionIntoWasmAbi`.
-* `<Alias>Kind` claims its name before any read enum is named, so a
-  getter-named enum that would collide is the one prefixed.
+* `<Alias>Kind` claims its name before any enum is named by its arms, so
+  an arm-spelled name that would collide is the one numbered. Two
+  aliases of one name are numbered from the root inwards, whichever is
+  declared first: a root `type Value` is `ValueKind`, and a namespace's
+  `Shadow.Value` is `ValueKind2`.
 
 ### `_with_<type>` suffix vocabulary
 
@@ -2519,18 +1981,23 @@ up with what callers see in the function signature:
 
 | TypeScript      | Rust (arg)       | Suffix          |
 | --------------- | ---------------- | --------------- |
-| `string` / `"x"` | `&str`          | `_with_str`     |
+| `string`        | `&str`           | `_with_str`     |
+| `"x"`           | (a constant of the call — see [literal-keyed overloads](#inline-wrappers)) | `_x` |
 | `number` / `1`  | `f64`            | `_with_f64`     |
+| a sized scalar (`i32`, `u8`, …) | `i32` | `_with_i32` |
 | `boolean` / `true` | `bool`        | `_with_bool`    |
 | `bigint`        | `BigInt`         | `_with_big_int` |
 | `symbol`        | `&Symbol`        | `_with_symbol`  |
 | `Array<T>` / `T[]` | `&[T]`        | `_with_slice`   |
 | `Uint8Array`    | `&Uint8Array`    | `_with_uint8_array` |
+| `Uint8Array` (its copy) | `&[u8]`  | `_with_slice`   |
+| `Uint8Array` (its `{@slice view}`) | `&[u8]` / `&mut [u8]` | `_with_<param>_slice` |
 | `ArrayBuffer \| ArrayBufferView` (per-monomorphization) | `impl BufferSourceLike` | `_with_buffer` |
 | `Foo` (named)   | `&Foo`           | `_with_foo`     |
 | `A.X` (qualified) | `&a::X`        | `_with_a_x`     |
 | `null`          | (dropped — see [Optional and nullable types](#optional-and-nullable-types)) | – |
 | `undefined`     | (dropped, same)  | – |
+| `unit` (a parameter of its own) | `Undefined` | `_with_undefined` |
 | `any` / `unknown` | `&JsValue`     | `_with_js_value`|
 
 For named JS types the snake-cased name doubles as the Rust
@@ -2538,22 +2005,16 @@ identifier (`Uint8Array` → `uint8_array`, also `&Uint8Array` in
 the rendered type), so there's no separate translation table —
 the same convention works in both directions. A qualified name
 snake-cases its full path, like its Rust path (`A.X` → `a::X` →
-`a_x`), so `A.X` and `B.X` don't collide.
-
-### Why a single pipeline
-
-Treating optional, union, overload, and variadic as one parameter-axis
-problem keeps suffix naming consistent (the `_with_X` rules apply to
-every binding regardless of which input form produced it),
-keeps cross-overload dedup honest (truncation collisions get dropped
-once across all input forms), and keeps the per-callable layer
-oblivious to the combinatorics.
-
-An earlier design interleaved the four expansions across the codebase
-and produced near-duplicate bindings whenever two of them combined.
+`a_x`), so `A.X` and `B.X` don't collide. An arm of a `union`
+parameter is named as its use would write it: `C` beside it in
+`NS` is `_with_c`, and `_with_ns_c` from outside.
 
 ## Methods + the `try_<name>` companion
 
+A callable the IR states `throws` can throw
+([IR.md §15](IR.md#15-exceptions)), and TypeScript carries no throw
+information, so every function, method and constructor is `throws`
+unless [annotated](LOWERING.md#throws-jsdoc).
 For sync methods and free functions, every primary binding gets a fallible
 companion that catches synchronous JS exceptions:
 
@@ -2600,8 +2061,8 @@ other constructors (always catch), setters (never catch) and property getters ar
 (a getter annotated `@throws {X}` catches under either policy; see
 [`@throws {X}` on getters](#throws-x-on-getters)). An async callable's
 sync `<name>_promise` form (below) catches under the flag like any
-other sync primary, unless calling it
-[never throws synchronously](#builtins-globals-and-async-never-throw-synchronously).
+other sync primary, and stays a `Promise<T>`, which a synchronous throw
+rejects.
 A parameterless `toString()` keeps its `try_to_string` name, since
 `to_string` is [`ToString`'s](#tostring-is-display).
 Without the flag, output is identical to the default.
@@ -2658,10 +2119,21 @@ pub fn reject_later_promise(message: &str) -> Promise<Undefined>;
   `read(kind: "fail"): never` gets only a catching `read_fail()` wrapper
   over a catching `__read_fail` binding.
 * No `try_` name is reserved for the missing twin.
-* Only a literal `never` return counts, not an alias of it. Getters
-  and properties typed `never` are unchanged (`JsValue` reads, see
-  [Primitive types](#primitive-types)), and so are constructors, which
-  always catch.
+* Only a literal `never` return counts, not an alias of it. A property
+  typed `never` has no binding, as the IR doesn't declare it
+  ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)), and
+  constructors are unchanged: they always catch.
+* Inside a type `never` is any value: nothing is read as it, and the
+  type that holds it is still one Rust names. A function type's
+  `never` result is `JsValue`, a `future<never>` a type holds is the
+  bare `Promise`, and a getter the IR does state as `never` reads
+  `JsValue` (`get onfail(): fn(str) -> never;`, `get pending():
+  arr<future<never>>;`, `get gone(): never;` of an `interface Task`):
+  ```rust
+  pub fn onfail(this: &Task) -> Function<fn(JsString) -> JsValue>;
+  pub fn pending(this: &Task) -> Vec<Promise>;
+  pub fn gone(this: &Task) -> JsValue;
+  ```
 
 ### `toString()` is `Display`
 
@@ -2711,11 +2183,10 @@ impl core::fmt::Display for PlainDate {
 
 ## `Promise<T>` returns become `async fn`
 
-```ts
-function fetch(url: string): Promise<Response>;
-```
-
-emits an async signature with `catch` (beside the sync
+A callable whose result is a `future<T, E>`
+([IR.md §16](IR.md#16-async)), as a `Promise<T>` return lowers
+(`fetch(url: str): future<Response>`), emits an async signature with
+`catch` (beside the sync
 [`_promise` form](#name_promise--the-un-awaited-form)):
 
 ```rust
@@ -2728,7 +2199,7 @@ pub async fn fetch(url: &str) -> Result<Response, JsValue>;
   returns a promise is not one an `async fn` import can call: wasm-bindgen
   awaits the returned value without looking at the caught exception. Its
   `_promise` form under `--fallible`, or `--promise-returns promise`,
-  reports that throw.
+  reports that throw, as the promise's rejection.
 * `wasm-bindgen` rewraps the `T` as `Promise<T>` on the JS side.
 * Constructors and setters never become async.
 * A `Promise`-typed *property* is a getter of the promise itself.
@@ -2751,18 +2222,27 @@ emits a sync sibling returning the typed promise itself:
 pub async fn fetch(url: &str) -> Result<Response, JsValue>;
 #[wasm_bindgen(js_name = "fetch")]
 pub fn fetch_promise(url: &str) -> Promise<Response>;
+
+// --fallible
+#[wasm_bindgen(catch, js_name = "fetch")]
+pub fn fetch_promise(url: &str) -> Promise<Response>;
 ```
 
 * The suffix is appended after any `_with_X` disambiguator
   (`fetch_with_init_promise`), as `_js_string` is.
-* Rejection travels inside the promise (`Promise<T, E>:
-  IntoFuture<Output = Result<T, E>>`), so `catch` on the sync form only
-  covers a synchronous throw. Under the default policy the form is
-  plain, like every other sync primary; under `--fallible` it catches
-  and returns `Result<Promise<T>, E>`, typed by `@throws` like the
-  primary, and `@throws {never}` makes it plain again. A builtin, a
-  global or an `async`-declared callable keeps it plain under every
-  policy (below).
+* A function whose result is a promise is an async function, and its
+  failures are the rejection
+  ([IR.md §16](IR.md#16-async)), which travels inside the promise
+  (`Promise<T, E>: IntoFuture<Output = Result<T, E>>`). So the form
+  returns `Promise<T>` under every policy, wherever the callable is
+  bound (a module, the global object) and whether or not it is declared
+  `async`. Under the default policy it is plain, like every other sync
+  primary, and a synchronous throw traps. Under `--fallible` it catches,
+  and wasm-bindgen returns a synchronous throw as a promise rejected
+  with it. `@throws {never}` makes it plain again.
+* Only where the IR states the throw apart from the rejection
+  (`future<T, E> throws X`, which no `.d.ts` lowers to) is the catching
+  form a `Result<Promise<T, E>, E>`, whose `Err` is the throw.
 * The promise rejects with what the `async fn` returns as `Err`:
   `@throws {T}` → `Promise<R, T>`, `--errors-as-error` →
   `Promise<R, Error>`, the `--error-enum` when one is generated, and
@@ -2770,62 +2250,6 @@ pub fn fetch_promise(url: &str) -> Promise<Response>;
   `Promise<R, T>` upcasts to `Promise<R>` where a JS API takes one.
 * A `Promise`-typed *property* is already a sync getter and gets no
   sibling.
-
-#### Builtins, globals and `async` never throw synchronously
-
-An async function of the host reports failure by rejecting the promise
-it returns, not by throwing, so calling it never throws synchronously.
-Its `_promise` form is a plain `Promise<T>` under `--fallible` too,
-whatever its `@throws`: on an async callable `@throws` describes the
-rejection (as `@tw-rejects` does), which both forms keep carrying. This
-covers a callable whose
-binding is
-
-* **builtin**: it resolves to a module specifier with a `scheme:`
-  prefix (`node:fs`, `cloudflare:sockets`, `bun:sqlite`, `workerd:…`),
-  or to a bare Node builtin (`fs`, `fs/promises`, `path`, …, Node's
-  `require("module").builtinModules`). The scheme is the non-empty text
-  before the first `:`. A URL, whose `:` is followed by `//`
-  (`https://esm.sh/foo`, `file:///x`), is not a builtin, and neither are
-  the schemes `npm:`, `jsr:`, `data:` and `blob:`, which name a package
-  or an inline or object URL (`npm:lodash`, `jsr:@std/path`);
-* **global**: it has no module, so it lives on the global object: global
-  functions, global classes and interfaces with their methods and
-  statics, and the functions of global namespaces.
-
-A callable's module is the one its declaration is bound in, the
-`module = "…"` its extern block carries: a `declare module "…"` body's,
-the `--lib-name` module's for a module file's declarations, and none for
-a script file's or a `declare global` block's. Callables of any other
-module, such as the `--lib-name` library, a package (`npm:lodash`
-included) or a URL, keep the `--fallible` rule.
-
-A function or method declared `async` gets the same: the modifier
-promises a rejection rather than a throw. TypeScript rejects `async` in
-an ambient context, but ts-gen parses every input, a `.ts` file passed
-by name included, as declarations, and the modifier comes through.
-
-```ts
-declare global {
-  /** @throws {TypeError} on a non-GET request */
-  function cachePut(url: string): Promise<void>;
-}
-declare module "user-lib" {
-  export function fetchText(url: string): Promise<string>;
-}
-```
-
-```rust
-// --fallible
-#[wasm_bindgen(catch, js_name = "cachePut")]
-pub async fn cache_put(url: &str) -> Result<(), TypeError>;
-#[wasm_bindgen(js_name = "cachePut")]
-pub fn cache_put_promise(url: &str) -> Promise<Undefined, TypeError>;
-
-// in the `#[wasm_bindgen(module = "user-lib")]` block
-#[wasm_bindgen(catch, js_name = "fetchText")]
-pub fn fetch_text_promise(url: &str) -> Result<Promise<JsString>, JsValue>;
-```
 
 ### `--promise-returns`
 
@@ -2905,7 +2329,7 @@ promise object itself, keeps the inside-generic wrappers:
 | `Promise<string \| null>`       | `Result<Option<String>, E>`   | `Promise<Option<String>>`     | `Promise<JsNullable<JsString>>` |
 | `Promise<number \| undefined>`  | `Result<Option<f64>, E>`      | `Promise<Option<f64>>`        | `Promise<JsOption<Number>>`  |
 | `Promise<Foo[]>`                | `Result<Vec<Foo>, E>`         | `Promise<Vec<Foo>>`           | `Promise<Array<Foo>>`        |
-| `Promise<A \| B>` (erased)      | `Result<<name>Kind, E>`       | `Promise<<name>Kind>`         | `Promise<JsValue>`           |
+| `Promise<A \| B>` (erased)      | `Result<AOrB, E>`             | `Promise<AOrB>`               | `Promise<JsValue>`           |
 | `Promise<Foo>` (named JS type)  | `Result<Foo, E>`              | `Promise<Foo>`                | `Promise<Foo>`               |
 
 The awaited value's own empties use the [read carrier](#reads)
@@ -2942,24 +2366,17 @@ families share a single dispatch:
 The inner `T` lowers like any other generic argument: type
 parameters lower to a bare ident (with the surrounding method or
 type carrying a `<T: ::wasm_bindgen::JsGeneric>` bound), tuples
-become `ArrayTuple<…>`, primitives become their JS wrapper forms.
+become `ArrayTuple<…>` (a tuple of one keeps its comma,
+`ArrayTuple<(T,)>`), primitives become their JS wrapper forms.
 
 ## `Iterable<T>` returns synthesize a wrapper with `[Symbol.iterator]()`
 
-`Iterable<T>` is the **protocol** — an object exposing
-`[Symbol.iterator](): Iterator<T>`, distinct from the iterator
-itself. wasm-bindgen has no inline way to express this, so top-level
-occurrences in return position are hoisted into a synthesized extern
-type:
-
-```ts
-interface SyncKvStorage {
-  list<T>(): Iterable<[string, T]>;
-}
-```
-
-becomes:
-
+wasm-bindgen has no inline way to express the `Iterable<T>` protocol;
+the IR states a top-level occurrence in return position as a
+synthesized interface
+([LOWERING.md](LOWERING.md#iterablet-returns)) whose one member is the
+symbol's (`@js(symbol = iterator) iterator(): Iterator<Tuple<str, T>>`,
+[IR.md §6](IR.md#member-forms)), bound as an extern type:
 ```rust
 pub type SyncKvStorageList<T: ::wasm_bindgen::JsGeneric = JsValue>;
 
@@ -2972,20 +2389,11 @@ pub fn iterator<T: ::wasm_bindgen::JsGeneric>(
 pub fn list(this: &SyncKvStorage) -> SyncKvStorageList;
 ```
 
-The wrapper's name follows the existing `<Parent><Member>`
-convention (with dedup on collision), mirroring anonymous-interface
-parameter synthesis. `AsyncIterable<T>` synthesizes the analogous
-wrapper keyed on `[Symbol.asyncIterator]`. The bracketed `js_name`
-form matches wasm-bindgen's computed-property syntax for symbol-keyed
-methods. Nested occurrences (inside unions, arrays, etc.) are not
-synthesized — they erase to `JsValue`, matching the existing
-parameter-synthesis limitation.
-
-Type parameters mentioned by the iteration item bubble up onto the
-synthesized wrapper, so `Iterable<[string, T]>` produces
-`<Parent>List<T>` rather than erasing `T`. The method returning it
-still has no argument to infer `T` from, so it hands back the wrapper
-at its default (see [uninferrable type
+The bracketed `js_name` form matches wasm-bindgen's computed-property
+syntax for symbol-keyed methods. An `Iterable<T>` the IR leaves in place
+(inside unions, arrays, etc.) erases to `JsValue`. The method returning
+the wrapper still has no argument to infer `T` from, so it hands back
+the wrapper at its default (see [uninferrable type
 parameters](#uninferrable-method-type-parameters)).
 
 ## `[Symbol.iterator]()` makes a reference iterable
@@ -3014,23 +2422,20 @@ throwing `[Symbol.iterator]()` or `next()` rethrows, as `for…of` does;
 On a generic type the impl bounds each item type that names a parameter
 by `JsGeneric + FromWasmAbi`, which is what js-sys needs to read it out
 of the iterator with and without `js_sys_unstable_apis`. Async iteration
-has no such impl.
+has no such impl: a declared `[Symbol.asyncIterator]()` binds as
+`async_iterator()` with its `try_async_iterator` companion, under
+`js_name = "[Symbol.asyncIterator]"`, returning the type it declares.
+A method of any other well-known symbol binds the same way, named for
+the symbol whatever the IR names the member: `@js(symbol = hasInstance)
+test(value: Any): bool` is `has_instance(value)` under
+`js_name = "[Symbol.hasInstance]"`. A symbol-keyed accessor has no
+binding.
 
 ## In-scope generic type parameters
 
-Bare type-parameter references (`T` in `put<T>(value: T)`) survive
-codegen as `<T: ::wasm_bindgen::JsGeneric>` declarations rather than
-being erased:
-
-```ts
-interface KeyValueStore {
-  put<T>(key: string, value: T): void;
-  get<T = unknown>(key: string): T | undefined;
-}
-```
-
-becomes:
-
+Bare type-parameter references (`T` in `put<T>(key: str, value: T)`
+and `get<T = Any>(key: str): T?`) survive codegen as
+`<T: ::wasm_bindgen::JsGeneric>` declarations rather than being erased:
 ```rust
 pub fn put<T: ::wasm_bindgen::JsGeneric>(this: &KeyValueStore, key: &str, value: &T);
 pub fn get<T: ::wasm_bindgen::JsGeneric>(this: &KeyValueStore, key: &str) -> Option<T>;
@@ -3207,6 +2612,14 @@ Methods redeclare every type parameter mentioned in their signature,
 even those inherited from the surrounding type. `js_sys` follows the
 same convention (see `js_sys::Array::for_each<T: JsGeneric>`).
 
+A type parameter a member declares and its signature never names is in
+scope for none of it and declared by no binding. Among the parameters in
+scope a bare name is a parameter's, so a type of the module named like
+one is named from the module: `class Item {}` beside
+`class Box<Item> extends .Item { put(v: Item): .Item; }` extends
+`self::Item`, and `put` takes an `Item` and returns a `self::Item`, where
+`pick<Item>(v: .Item)` is `pick(v: &Item)`.
+
 ### Uninferrable method type parameters
 
 A callable-level parameter that no argument mentions once lowered would
@@ -3354,8 +2767,19 @@ parameters thread through every site that mentions `Foo`:
   and in user code. A default lowers like an inner type argument
   (`string` → `JsString`, named types by reference, earlier parameters
   by name); when its target erases to `JsValue` (an unresolved name,
-  an alias of an erased union) the whole default is `JsValue`, type
-  arguments included. Rust accepts defaults only on the type
+  an alias of an erased union, a type argument with no binding) the
+  whole default is `JsValue`, type arguments included. Under `--experimental-generic-mono` a `string`,
+  `number` or `boolean` default is the native type a written argument
+  is there: `declare class Foo<T = string>` is
+  `pub type Foo<T = String>;`, a `number` default is `f64` and a
+  `boolean` one `bool`, so the bare `Foo` reads its value as a
+  `String`. Any other default is the same in both modes (`T = Date`,
+  `T = unknown`): an enum declared as the default is the `JsString` it
+  is without the flag (`T = Kind` with `type Kind = "a" | "b"`), and a
+  union of string literals written in place is that enum's where an
+  alias names it, and otherwise declares none and is a `string`
+  default (`T = "x" | "y"` is `JsString`, and `String` there). Rust
+  accepts defaults only on the type
   definition, so dictionary builders and helper `impl`s keep the plain
   form.
 * Every reference to the type leaves the trailing arguments that equal
@@ -3369,15 +2793,40 @@ parameters thread through every site that mentions `Foo`:
   `Holder<JsString>`. Only the trailing run goes, as Rust can't skip a
   middle argument (`Holder<unknown, Box<string>>` stays
   `Holder<JsValue, Box_<JsString>>`), and the comparison is with the
-  Rust spelling, so under `--experimental-generic-mono` a
-  `Foo<String>` is kept against a declared `T = JsString`.
+  Rust spelling. Under `--experimental-generic-mono` a written
+  `Foo<string>` is the `Foo<String>` a declared `T = string` defaults
+  to there, so it is the bare `Foo`, and `Foo<number>` against it
+  stays `Foo<f64>`. A result the IR states at its declared defaults
+  (`Foo<Str>`) is the bare name in one binding, with no `_js_string`
+  variant, as the bare name writes no string to return as a handle. A
+  default naming an earlier parameter isn't the argument the IR states
+  for it, so `Pair<string, string>` with `B = A` is `Pair` beside a
+  variant returning `Pair<JsString>`. The argument and the default are
+  compared as the declarations they name, the default where its type
+  is declared: with `T = D` in a namespace `NS` that has a `D` of its
+  own, `NS.Foo<NS.D>` is the bare `ns::Foo` from anywhere, and
+  `NS.Foo<D>` written outside `NS` names the `D` there and stays
+  `ns::Foo<D>`. An
+  `undefined` argument, `()` there, is the `Undefined` its parameter
+  defaults to: `Fetcher<undefined>` with `T = undefined` is `Fetcher`
+  in both modes, as is a `Fetcher<T>` whose `T` no argument infers.
 * Every getter / setter / method `fn` — redeclares
   `<T: ::wasm_bindgen::JsGeneric>` on the `fn` and uses
   `this: &Foo<T>`. The redeclaration is mandatory because each
   `extern "C"` `pub fn` is independent — the bound on `pub type`
   doesn't propagate to its sibling functions.
-* Constructors and static methods have no `this`, so they declare
-  only the type-level parameters their own signature mentions. A
+* Constructors, static methods and static accessors have no `this`, so
+  they declare only the type-level parameters their own signature
+  mentions: one a signature doesn't name is one no call could infer. Of
+  `class Cache<K, V>`, `static get shared(): Cache<str, V>;` declares
+  `V` alone and `static set limit(value: f64);` none:
+  ```rust
+  #[wasm_bindgen(static_method_of = Cache, getter)]
+  pub fn shared<V: JsGeneric>() -> Cache<JsString, V>;
+  #[wasm_bindgen(static_method_of = Cache, setter)]
+  pub fn set_limit(val: f64);
+  ```
+  A
   constructor that mentions some returns `Foo<…>` with the mentioned
   parameters by name and the rest at their defaults; one that
   mentions none returns the bare `Foo`, so `Foo::new()` never needs a
@@ -3504,23 +2953,11 @@ impl<T: ::wasm_bindgen::JsGeneric> EvaluationDetailsBuilder<T> {
 
 ### Primitive-constrained parameters erase
 
-A type parameter whose constraint is a primitive — `string`, `number`,
-`boolean`, `bigint`, a union of literals of one of those, or `keyof X`
-(a union of property names, read as `string`) — can only be
-instantiated with subtypes that share the primitive's ABI, so a Rust
-generic would only ever be `JsString` under another name. The
-parameter is dropped from the declaration and reads as the primitive;
-references that pass an argument for it drop that argument so the
-remaining ones line up:
-
-```ts
-interface KVNamespace<Key extends string = string> {
-  get(key: Key): Promise<string | null>;
-  list<Metadata = unknown>(): Promise<KVNamespaceListResult<Metadata, Key>>;
-}
-interface Env { TYPED: KVNamespace<"a" | "b">; }
-```
-
+A type parameter the producer erases isn't in the IR: it is dropped
+from the declaration and from every reference, where it reads as the
+primitive
+([LOWERING.md](LOWERING.md#primitive-constrained-parameters-erase)), so
+`interface KVNamespace<Key extends string>` is `interface KVNamespace`:
 ```rust
 pub type KVNamespace;
 pub async fn get(this: &KVNamespace, key: &str) -> Result<Option<String>, JsValue>;
@@ -3532,27 +2969,10 @@ pub fn typed(this: &Env) -> KVNamespace;
 beside `list_typed`; see [uninferrable type
 parameters](#uninferrable-method-type-parameters).)
 
-Method-level parameters follow the same rule
-(`tag<Level extends "info" | "warn">(level: Level)` → `level: &str`).
-
-The arguments are dropped once every input is parsed, before codegen and
-before [type-level evaluation](#type-level-evaluation), wherever the
-reference sits: inside `keyof`, an indexed access, a mapped type or an
-inline object literal too, so `Slot<"a", number>["value"]` against
-`interface Slot<K extends string, V>` reads `V` as `number`, not `"a"`.
-Everything downstream sees `KVNamespaceListResult<Metadata>`. In
-per-monomorphization mode, the erased `Key` therefore adds no
-`list_js_string` variant.
-
-A type alias's parameters don't erase, even primitive-constrained ones:
-evaluation instantiates the alias at its arguments, which reading `K` as
-`string` would lose. `Flags<"x" | "y">` against `type Flags<K extends
-string> = { [P in K]: boolean }` is a dictionary with `x` and `y`
-(`FlagsXOrY`). An alias that evaluation leaves alone lowers to its own
-name: `params: Params<P>` against `type Params<P extends string = any> =
-Record<P, string | string[]>` is `Params`, with `pub type Params =
-Object;`. An object-type alias promoted to an interface (`type Shape<K
-extends string> = { key: K }`) is an interface, and erases like one.
+In per-monomorphization mode, the erased `Key` therefore adds no
+`list_js_string` variant. An alias that keeps its parameters, `type
+Params<P = Any> = Record<str | arr<str>>;`, is `pub type Params =
+Object;`.
 
 ### Generic hoisting for parameters
 
@@ -3650,29 +3070,20 @@ union still becomes a
 
 ## `@throws` JSDoc → typed error
 
-```ts
-/**
- * @throws {ImagesError} if upload fails
- */
-upload(file: File): Promise<ImageMetadata>;
-```
+A member's `throws E`, or its future's `future<T, E>`, names what it
+fails with ([IR.md §15](IR.md#15-exceptions), [§16](IR.md#16-async)):
+an enum of the classes a `@throws` tag names
+([LOWERING.md](LOWERING.md#throws-jsdoc)). `upload(file: File):
+future<ImageMetadata, ImagesErr>` emits `Result<ImageMetadata,
+ImagesError>` instead of `Result<_, JsValue>`, and the IR's doc renders
+with its `## Errors` section.
 
-emits `Result<ImageMetadata, ImagesError>` instead of `Result<_,
-JsValue>`. Recognised forms:
-
-* `@throws {TypeError} when foo` — single type
-* `@throws {TypeError | RangeError} when bar` — inline union
-* `@throws {@link ImagesError} if foo` — `{@link X}` collapses to `X`
-* `@throws {never}` — declares the callable never throws (see below)
-* Multiple `@throws` lines aggregate into one effective union
-* `@throws Sentence describing condition.` — pure prose, no structured
-  type extracted
-
-The original prose surfaces in the rendered doc as an `## Errors` section.
-
-On a callable returning a `Promise`, `@throws` names what the promise
-rejects with, unless a [`@tw-rejects`](#tw-rejects-e--a-promises-rejection-apart-from-its-throw)
-beside it does.
+Only a throws enum types an error: one extending `err`, or one of
+message arms closed by its own fallback. A member whose `throws`, or
+whose future, names any other enum has no binding and is skipped with a
+warning (`` no binding for `throws E`, which isn't a throws enum ``).
+A member that throws several classes fails with their nearest common
+ancestor, and the output imports that class alone.
 
 ### `--error-type <path>` — configurable default error
 
@@ -3682,14 +3093,8 @@ that default with any Rust type path. wasm-bindgen's `catch` lowers to
 `take_last_exception()?`, so the type only has to implement
 `From<JsValue>`; a project can route every untyped failure into its own
 error enum. Bindings whose `@throws` JSDoc names a specific type still
-use that type — the flag is purely about the *default*.
-
-```ts
-upload(file: File): Promise<void>;
-```
-
-emits
-
+use that type — the flag is purely about the *default*. For
+`upload(file: File): future<unit>`:
 ```rust
 // default
 pub async fn upload(this: &Foo, file: &File) -> Result<(), JsValue>;
@@ -3717,7 +3122,10 @@ getter annotated `@throws {X}` is the exception. It emits `getter,
 catch` returning `Result<T, X>`, for instance and static getters alike.
 This applies with or without `--fallible`: there is no `try_` form for a
 getter, so an explicit annotation has only one possible lowering.
-Setters never catch.
+Setters never catch. The annotation is the input's own: a side file's
+or an `--attr`'s leaves the getter's IR without a `throws`
+([LOWERING.md](LOWERING.md#--annotate-side-files)), so it stays
+infallible.
 
 ```ts
 declare class Body {
@@ -3781,6 +3189,11 @@ Rules:
   goes before every builtin-rooted class, since an external error class
   almost certainly extends `Error` and the `Error` arm would otherwise
   swallow it. Declare `extends` on such a class to place it exactly.
+* The classes are variants only where a function, a method, a
+  constructor or a class's getter of the output fails with an enum that
+  has a class arm of its own, whether or not that member binds. A setter
+  and a variable catch nothing, and an untyped `throws` names no class:
+  with those alone the enum is `Other` and nothing else.
 * Every binding with a `@throws` type returns `Result<T, JsException>`:
   unions and single types alike. A single type could keep its precise
   `Result<T, TypeError>`, but then a `?`-style caller needs a `From`
@@ -3822,31 +3235,11 @@ Rules:
 
 ### `@throws {never}` — opting out of fallible variants
 
-`@throws {never}` is the explicit "this never throws" annotation. It
-combines TypeScript's bottom type with JSDoc to tell ts-gen to skip
-the fallible variants for the callable:
-
-```ts
-class NeverThrows {
-  /**
-   * @throws {never}
-   */
-  safeOp(x: number): string;
-
-  /**
-   * @throws {never}
-   */
-  loaded(): Promise<Loaded>;
-}
-
-/**
- * @throws {never}
- */
-declare function pureCompute(x: number): number;
-```
-
-emits:
-
+A member the IR states no `throws` for, or whose future never rejects,
+has no fallible variant. `@throws {never}` is the annotation that
+lowers to it ([LOWERING.md](LOWERING.md#throws-jsdoc)): `safeOp(x: f64):
+str;`, `loaded(): future<Loaded, never>;` and `pureCompute(x: f64):
+f64;` emit:
 ```rust
 // Sync methods/functions: no `try_<name>` companion.
 #[wasm_bindgen(method, js_name = "safeOp")]
@@ -3860,110 +3253,25 @@ pub async fn loaded(this: &NeverThrows) -> Loaded;
 pub fn pure_compute(x: f64) -> f64;
 ```
 
-Compare to a plain sync method, which emits both forms:
-
-```rust
-pub fn frobnicate(this: &Foo) -> String;             // panic on throw
-pub fn try_frobnicate(this: &Foo) -> Result<String, JsValue>;
-```
-
 #### Rules
 
-* **Sync callables** with `@throws {never}` get *only* the primary
-  binding — no `try_<name>` companion is emitted. Under `--fallible`
-  the primary drops its `catch` and returns `T` directly.
-* **Async callables** (returning `Promise<T>`) drop the `Result<T, _>`
-  wrapper and the `catch` attribute. The binding becomes
+* **Async callables** (`foo(): future<T, never>`) drop the
+  `Result<T, _>` wrapper and the `catch` attribute. The binding becomes
   `pub async fn foo() -> T`; its `foo_promise` form is plain under
-  every policy, as a builtin's, a global's or an `async` callable's is
-  [without the annotation](#builtins-globals-and-async-never-throw-synchronously).
-  In the IR its future never rejects: `foo(): future<T, never>`.
+  every policy.
 * **Constructors** catch by default (JS `new` can throw); annotated
   `@throws {never}` the binding drops `catch` and returns the type
   bare (`pub fn new(name: &str) -> Foo`). wasm-bindgen accepts a
   non-`catch` constructor; a throw then aborts like any other
   unguarded import.
-* **`never` returns** contradict the annotation and win: it is ignored
-  and the callable keeps only its catching form (see
-  [`never` returns](#never-returns-keep-only-the-catching-form)).
-* **Setters** never throw and never get `try_` variants regardless,
-  so the annotation is a no-op there too.
-* **Mixed annotations** like `@throws {never | TypeError}` collapse to
-  `@throws {TypeError}` (since `T | never` is just `T` in TS) — the
-  `never` arm is absorbed and the residual type drives codegen as
-  usual.
-* **Rendered doc**: `@throws {never}` lines do *not* contribute to
-  the `## Errors` section. By definition there are no errors to
-  document.
-
-### `@tw-rejects {E}` — a promise's rejection, apart from its throw
-
-A callable returning a `Promise` fails in two ways: calling it throws,
-or the promise it returns rejects. TypeScript's one `@throws` can't tell
-them apart, and the IR can (`future<T, E> throws X`,
-[IR.md §16](IR.md#16-async)). `@tw-rejects {E}` names the rejection, in
-the forms `@throws {E}` takes (a union, `{@link X}`, `{never}`, several
-lines as one union), and `@throws` beside it is then what the call
-itself throws:
-
-```ts
-interface Loader {
-  /** @tw-rejects {never} */
-  ready(): Promise<boolean>;
-  /** @tw-rejects {TypeError} when the load fails */
-  load(url: string): Promise<string>;
-  /**
-   * @throws {RangeError} on a negative offset
-   * @tw-rejects {TypeError} when the read fails
-   */
-  read(offset: number): Promise<string>;
-}
-```
-
-lowers to
-
-```ts
-ready(): future<bool, never>;
-load(url: str): future<str, TypeErr>;
-read(offset: f64): future<str, TypeErr> throws RangeErr;
-```
-
-| `@throws` | `@tw-rejects` | IR |
-|---|---|---|
-| — | — | `future<T>` |
-| `{E}` | — | `future<T, E>` |
-| `{never}` | — | `future<T, never>` |
-| — | `{E}` | `future<T, E>` |
-| — | `{never}` | `future<T, never>` |
-| `{X}` | `{E}` | `future<T, E> throws X` |
-| `{never}` | `{E}` | `future<T, E>` |
-| `{X}` | `{never}` | `future<T, never> throws X` |
-
-#### Rules
-
-* **Rust has one error** for what a call throws and what its promise
-  rejects with, so `@tw-rejects` binds as the `@throws` of the same
-  types does: `@tw-rejects {never}` as `@throws {never}`
-  (`pub async fn ready() -> bool`), `@tw-rejects {E}` as `@throws {E}`
-  (`Result<String, TypeError>`), and both tags as the classes of the
-  two together (`Result<String, Error>`, or the `--error-enum`, which
-  has a variant for each class either names). `never` in one of the two
-  leaves the other's, and `Error` alone in one, untyped as
-  `@throws {Error}` is, leaves the error untyped.
-* **Only a method or a function** takes the tag. On one that doesn't
-  return a `Promise` it's ignored, with a warning; so it is on a
-  property, a variable or a constructor. The warning is given wherever
-  in the input the tag is, on a declaration `--export` leaves out too.
-* **A line that names no type** (prose alone, or only primitives)
-  names no rejection, as such a `@throws` names no throw: `never`,
-  on another line or in the `@throws` beside it, then stands.
-* **Rendered doc**: the tag itself is consumed, as `@tw-abi` is. Its
-  type and prose join the `## Errors` section, among the `@throws`
-  lines in source order, where the tag is ignored too, and
-  `@tw-rejects {never}` contributes nothing.
-* A block tag starts its line, so the two tags are written on two.
 
 ## Inline wrappers
+
+A constant of a call is no parameter in the IR: `@js(args = (key,
+"json")) getJson(key: str)` passes the literal, and a `T!` parameter
+admits `null` ([IR.md §7](IR.md#jsargs--),
+[LOWERING.md](LOWERING.md#literal-parameters)). No extern signature
+states either.
 
 Everything ts-gen emits is an `extern "C"` binding, except where the
 extern ABI cannot express the declared type. There, the extern binding
@@ -3986,6 +3294,14 @@ a `__`-prefixed name (`__<name>`). Four constructs qualify today:
 * **Overloads keyed by a string literal**, below.
 * **Literal fields of a dictionary argument**, after it.
 
+A wrapper stands in an `impl` of its type, where `wasm-bindgen` declares
+the import it calls: over the type's parameters for a method or a
+constructor, and for a static on the type's defaults (`impl Foo`, the
+wrapper declaring each parameter it names), but for one returning the
+type itself, which is declared on that result: `static of<T>(…): Foo<T>`
+in `impl<T> Foo<T>`, and `static text<U>(…): Foo<Str, U>` in `impl<U>
+Foo<JsString, U>`.
+
 **Overloads distinguished only by a string literal.** Rust has no
 literal types, so `get(key, type: "json")` and `get(key, type:
 "arrayBuffer")` both lower to `(key: &str, type: &str)` and used to
@@ -4007,11 +3323,11 @@ interface KVNamespace {
 extern "C" {
     pub async fn get(this: &KVNamespace, key: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_text(this: &KVNamespace, key: &str, r#type: &str) -> Result<Option<String>, JsValue>;
+    async fn __get_text(this: &KVNamespace, key: &str, arg1: &str) -> Result<Option<String>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_json(this: &KVNamespace, key: &str, r#type: &str) -> Result<JsValue, JsValue>;
+    async fn __get_json(this: &KVNamespace, key: &str, arg1: &str) -> Result<JsValue, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    async fn __get_array_buffer(this: &KVNamespace, key: &str, r#type: &str) -> Result<Option<ArrayBuffer>, JsValue>;
+    async fn __get_array_buffer(this: &KVNamespace, key: &str, arg1: &str) -> Result<Option<ArrayBuffer>, JsValue>;
     // …
 }
 impl KVNamespace {
@@ -4025,52 +3341,114 @@ impl KVNamespace {
 }
 ```
 
-* A **cohort** is a set of two or more expansions that agree on every
-  parameter except string-literal ones at the same positions, from
-  separate overloads. One overload's literal union is the IR's enum of
-  it, taken whole (`CompressionStream::new(format: CompressionStreamFormat)`), a
-  number literal union a C-style one (`enum StepDirection { N0 = 0, N1 = 1 }`);
-  a union the IR splits across overloads stays a cohort
-  (`export_key_jwk` beside `export_key_raw`). A lone literal
-  (`getAll(name: "Set-Cookie")`) is not a cohort and keeps the plain
-  `&str` binding, as does a cohort that also absorbed a plain `string`
-  arm (`"a" | "b" | string`), since the plain form already covers it.
-* A literal repeated across overloads (`tag(m: "a" | "b")` beside
-  `tag(m: "b" | "c")`, or a merged declaration's copy of an overload)
-  is one arm: `tag_a`, `tag_b`, `tag_c`. It keeps the first overload's
-  return type, as TypeScript resolves a call to the first overload that
-  matches.
+* A **cohort** is the set of an overload set's bindings that each
+  pass a string literal of their own, as the IR states them: one
+  overload per literal (`@js(args = (_, "json")) get(key)`). One
+  overload's literal union is the IR's, taken whole
+  (`CompressionStream::new(format: GzipOrDeflateOrDeflateRaw)`), a
+  number literal union a C-style one (`enum V0OrV1 { N0 = 0, N1 = 1 }`),
+  and it stays whole beside another overload's lone literal:
+  `exportKey(format: "jwk", …)` beside `exportKey(format: "raw" |
+  "pkcs8" | "spki", …)` is `export_key_jwk(key)` and
+  `export_key(format: RawOrPkcs8OrSpki, key)`. A union holding a plain
+  `string` arm (`"a" | "b" | string`) keeps the plain `&str` binding,
+  since the plain form already covers it.
+* A **lone literal** is the cohort of one: the IR's constant of the
+  call (`@js(args = ("Set-Cookie")) getAll()`), which the binding
+  passes. One an alias names is the same constant: `request(type?:
+  WakeLockType)` with `type WakeLockType = "screen"` binds `request()`
+  and `request_screen()`.
+
+  ```ts
+  interface Headers { getAll(name: "Set-Cookie"): string[] }
+  interface File {
+    seek(whence: "start", offset?: number): void;
+    close(how?: "now"): void;
+  }
+  interface BrowserRun {
+    quickAction(action: "pdf", options: PdfOptions): Response;
+    quickAction(action: "screenshot", options: ScreenshotOptions): Response;
+  }
+  ```
+
+  ```rust
+  extern "C" {
+      #[wasm_bindgen(method, js_name = "getAll")]
+      fn __get_all(this: &Headers, arg0: &str) -> Vec<String>;
+      pub fn close(this: &File);
+      // …
+  }
+  impl Headers {
+      pub fn get_all(&self) -> Vec<String> {
+          self.__get_all("Set-Cookie")
+      }
+  }
+  impl File {
+      pub fn seek(&self) { /* "start" */ }
+      pub fn seek_with_offset(&self, offset: f64) { /* "start" */ }
+      pub fn close_now(&self) { /* "now" */ }
+  }
+  impl BrowserRun {
+      pub fn quick_action_pdf(&self, options: &PdfOptions) -> Response { /* "pdf" */ }
+      pub fn quick_action_screenshot(&self, options: &ScreenshotOptions) -> Response { /* … */ }
+  }
+  ```
+
+  A literal every binding of the callable passes is the callable's
+  constant, and names nothing: `get_all()`, and `seek()` beside
+  `seek_with_offset(offset)`, which their remaining parameters name as
+  they do any bindings. Where the callable has a binding that doesn't
+  pass it, the literal tells its own apart and names them, as a cohort's
+  arm is named: beside the call that omits it (`close()` and
+  `close_now()`), a `null` or a value in its place (`reset_hard()` and
+  `reset_with_null()`, `write_eof()` and `write(data)`), another
+  literal's overload (`quick_action_pdf(options)`), or another overload's
+  `string` (`get_a()` and `get(name)`, a binding of its own with its own
+  return type). The `_with_` suffix follows the literal only as the
+  remaining parameters earn it among the bindings passing that literal:
+  `importKey(format: "jwk", …)` over several algorithm types is
+  `import_key_jwk` and `import_key_jwk_with_rsa_hashed_import_params`,
+  whatever the other formats' overload takes. The other expansions are
+  named among themselves, as they are beside any cohort, so the bare
+  name is theirs even where the literal's overload is declared first:
+  `import_key(format, …)` is the overload taking the other formats' enum. A `string` in
+  the literal's own union (`"a" | string`) covers it, and stays the one
+  `&str` parameter. Its extern is named after it (`__get_all`,
+  `__close_now`). Constructors, statics and free functions follow, a
+  `buffer` result still reads as its bytes beside its `_js_buffer`
+  handle (see [Buffers](#buffers)), and an open generic class's
+  constructor keeps its `_typed` twin (`LoneClass::<T>::new_typed()`).
+* Literal unions repeated across overloads (`tag(m: "a" | "b")` beside
+  `tag(m: "b" | "c")`) are an enum each, as the IR has a union each: `tag(m:
+  AOrB)` and `tag_with_b_or_c(m: BOrC)`. A merged
+  declaration's copy of an overload is the one overload.
 * Each wrapper is named `<base>_<literal>` in snake case, followed by
   the `_with_` suffix the remaining parameters earn among the plain
   expansions and the other cohorts' remaining parameters (`get_json`,
   `get_json_with_slice`). An arm left with no
   parameter to name earns none, since the literal already sets it apart:
   `describe(format: "jwk")` beside `describe(format: "raw")` gives
-  `describe_jwk()` and `describe_raw()`. Every arm is named
-  explicitly; no arm takes the bare base name, which stays with the
+  `describe_jwk()` and `describe_raw()`. Every arm of several is named
+  explicitly; none takes the bare base name, which stays with the
   literal-free overload (`get(key)`) when there is one.
   A literal that isn't an identifier is named by its words
   (`accept(type: "text/plain")` is `accept_text_plain()`). One without
   any is its symbols spelled out (`accept(type: "*")` is `accept_star()`),
   or `empty`.
-* Arms with the same return type share one extern binding; a
-  different return type gets its own, since the extern return is what
-  wasm-bindgen converts. A binding serving every arm of the cohort is
-  named for the cohort behind a `__` prefix (`__describe` serves both
-  formats). When the arms need
-  several, each is named after its first arm instead (`__get_text`,
-  `__get_json`), since the cohort's name alone cannot tell them apart.
+* Each arm has an extern binding of its own, named after it behind a
+  `__` prefix (`__describe_jwk`, `__describe_raw`, `__get_json`), as the
+  IR has an overload for each. Its literal's position is named by its
+  index (`arg1: &str`), since the IR names no parameter there.
 * The `_promise` and `try_` companions follow per arm
   (`get_json_promise`, `try_describe_raw`) over their own extern
-  (`__get_json_promise`, `__try_describe`), and so, under
+  (`__get_json_promise`, `__try_describe_raw`), and so, under
   `--experimental-generic-mono`, does the `_js_string` return variant
-  (`describe_raw_js_string` over `__describe_js_string`). The prefix,
+  (`describe_raw_js_string` over `__describe_raw_js_string`). The prefix,
   rather than a suffix, keeps a private binding from reading as one of
-  these public variants. A cohort's binding steps aside for a plain
-  `null` arm's (`__<name>_2`).
+  these public variants.
 * A plain `null` arm beside the enum keeps `_with_null` (see
   [Writes](#writes)): `mode(kind: "x" | "y" | null)` gives `mode(kind:
-  ClashKind)` and `mode_with_null()`.
+  XOrY)` and `mode_with_null()`.
 * A generic receiver (`KVStore<Key>`) gives `impl<Key: JsGeneric>
   KVStore<Key>`; the method's own type parameters stay on the wrapper
   fn. A static's wrappers go where wasm-bindgen puts the static: one
@@ -4089,11 +3467,11 @@ impl KVNamespace {
 
   ```rust
   extern "C" {
-      pub fn pick(this: &Picker, kind: PickerKind, x: &ArrayBuffer);
-      fn __pick_with_null(this: &Picker, kind: PickerKind, x: &JsValue);
+      pub fn pick(this: &Picker, kind: AOrB, x: &ArrayBuffer);
+      fn __pick_with_null(this: &Picker, kind: AOrB, x: &JsValue);
   }
   impl Picker {
-      pub fn pick_with_null(&self, kind: PickerKind) {
+      pub fn pick_with_null(&self, kind: AOrB) {
           self.__pick_with_null(kind, &JsValue::NULL)
       }
   }
@@ -4139,11 +3517,9 @@ impl KVNamespace {
   it without the literal. A value the caller sets is overridden, and the
   caller's object is not written.
 * A single overload fills the same way under its plain name.
-* Only a required field typed by exactly an unbounded type parameter is
-  filled. One the declaration types by a literal (`mode: "byob"`) is set
-  by the dictionary's own factories ([literal-type discriminator
-  collapse](#literal-type-discriminator-collapse)), and a parameter
-  bounded by literals takes its enum.
+* A field the declaration types by a literal (`mode: "byob"`) is set
+  by the dictionary's own factories too ([literal-type discriminator
+  collapse](#literal-type-discriminator-collapse)).
 * A dictionary whose every field is such a constant, declared literals
   included, leaves the caller nothing to set: its parameter is dropped
   and the wrapper makes the object. Where that collides with the
@@ -4167,24 +3543,10 @@ impl ReadableStream {
 
 ## `@tw-abi` JSDoc → Rust scalar
 
-TS `number` lowers to `f64`, which is wrong-shaped for most of the
-numbers a platform API actually carries (`status: number` is a `u16`,
-`port: number` a `u16`, `limit: number` a `u32`). A `@tw-abi` tag forces
+A scalar of the IR (`u16`, `u32`, `i64`, …,
+[IR.md §10](IR.md#10-primitives-and-validation)), which the producer
+writes for a `@tw-abi` tag ([LOWERING.md](LOWERING.md#tw-abi-jsdoc)), is
 the Rust scalar; wasm-bindgen converts the JS number at the boundary:
-
-```ts
-interface Response {
-  /** @tw-abi u16 */
-  readonly status: number;
-  /**
-   * @tw-abi status: u16
-   * @tw-abi u32
-   */
-  withStatus(status: number, reason?: string): number;
-  /** @tw-abi u32 */
-  count(): Promise<number>;
-}
-```
 
 ```rust
 pub fn status(this: &Response) -> u16;
@@ -4192,172 +3554,27 @@ pub fn with_status(this: &Response, status: u16) -> u32;
 pub async fn count(this: &Response) -> Result<u32, JsValue>;
 ```
 
-* `@tw-abi <type>` applies to the member's own type: a property (getter,
-  setter and builder method alike) or a callable's return.
-* `@tw-abi <param>: <type>` applies to the named parameter of a method,
-  constructor or function; several tags may be stacked.
-* The scalar replaces the leaf through `| null` / `| undefined` and an
-  optional declaration (read as `Option<u16>`), `T[]` (`Vec<u8>` /
-  `&[u8]`) and a promise return's `Promise<…>` (`Promise<u32>`,
-  `Promise<Option<u32>>`).
+* A property's scalar is its getter's, its setter's and its builder
+  method's alike.
+* The scalar is the leaf under an empty (`u16?` reads as `Option<u16>`),
+  of a list (`arr<u8>` is `Vec<u8>` / `&[u8]`) and of a future
+  (`Promise<u32>`, `Promise<Option<u32>>`).
 * A generic handle's argument must be a JS type, so inside one the
   tagged leaf keeps the JS number it narrows: `Number`, or `BigInt` for
   `u64`/`i64`. A `Promise<number>` getter or argument is
   `Promise<Number>`, `number[][]` is `Vec<Array<Number>>` and
   `(number | null)[]` is `Vec<JsNullable<Number>>`; the tag still
   applies where the leaf reaches a Rust position.
-* Accepted scalars: `u8 u16 u32 u53 u64 i8 i16 i32 i53 i64 f16 f32
-  f64`. On a `bigint` leaf only `u64`/`i64` apply, crossing as a JS
-  `BigInt`. On a `number` leaf a `u64`/`i64` is the `u53`/`i53` a JS
+* `u64`/`i64` cross as a JS `BigInt`. `u53`/`i53`, the integers a JS
   number holds exactly, read as `wasm_bindgen::SafeInteger<u64>` /
   `SafeInteger<i64>`, which crosses as a number; `f16` stays `f64`,
-  since Rust has no stable `f16`. An unknown scalar, an incompatible
-  leaf, or a parameter name that does not exist is an error diagnostic
-  and the tag is ignored.
-
-Why a JSDoc tag rather than a branded alias (`type u16 = number`): the
-alias form needs the upstream declaration to *use* the alias, which an
-upstream file never does, so annotations would still have to be
-layered on — and a tag reads as what it is, a Rust-side refinement,
-while a `u16` alias in `.d.ts` suggests a TS-level distinction that
-does not exist.
-
-## `--annotate` side files
-
-Upstream declaration files (`@cloudflare/workers-types`,
-`lib.dom.d.ts`) carry no `@tw-abi`, `@throws`, `@tw-rejects` or `{@slice}` tags, and editing a
-vendored copy does not survive an upgrade. `--annotate` takes side
-`.d.ts` files that re-declare **only the members they tag**; the tags
-are applied to the input's declarations by declaration name and member
-name, and the side file is otherwise not emitted:
-
-```ts
-// annotations.d.ts
-interface Response {
-  /** @tw-abi u16 */
-  readonly status: number;
-  /** @throws {TypeError} if the body has already been used */
-  clone(): Response;
-}
-interface Console { /** @throws {never} */ log(...data: any[]): void; }
-declare abstract class Cache { /** @tw-abi ttl: u32 */ put(url: string, ttl?: number): Promise<void>; }
-```
-
-```sh
-ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
-       --annotate annotations.d.ts …
-```
-
-* `@tw-abi` applies as if written on the input member; a property's tag
-  reaches its setter too. Parameters match by name.
-* A `{@slice}` tag in a side `@param` applies to the input's parameter of
-  that name, whatever type the side file gives it.
-* `@retype` makes the side member's own type replace the input's: a
-  property getter's type, or the return of every overload of a method or
-  function. It is for an input type that erases what the API produces
-  (`get body(): ReadableStream | null`, a stream of bytes), so the side
-  file writes the type it wants:
-  `/** @retype */ readonly body: ReadableStream<Uint8Array> | null;`. A
-  property's setter keeps its own type.
-* A side property with no setter (`readonly url: string`, `get url()`)
-  makes the input's read-only: its setter is not emitted. Upstream drops
-  `readonly` on properties the runtime defines read-only (workers-types'
-  `Response.status`, `WebSocket.url`), whose setters throw a `TypeError`.
-  Such a member counts as tagged; a side file that tags a writable
-  property declares it writable (`/** @tw-abi u16 */ status: number;`).
-* `@throws` replaces the input member's failure mode. Getters are
-  infallible, so on a property it contributes only its doc.
-* `@tw-rejects` replaces what the input member's promise rejects with,
-  and leaves its `@throws` as it is, as a side `@throws` leaves its
-  `@tw-rejects`. An input `@throws {X}` that named the rejection is
-  then what the call throws.
-* A side member applies to every overload of the input method or
-  function, and the `## Errors` section its `@throws` and `@tw-rejects`
-  render is appended to the input's doc once. The rest of the side doc is not
-  carried over, so a member copied from upstream with its description
-  does not repeat it. Overloads may differ in return
-  type (`delete(key): Promise<boolean>`, `delete(keys: string[]):
-  Promise<number>`), so a return `@tw-abi` applies to the overloads that
-  can carry it.
-* A declaration, member or parameter named in the side file that does
-  not exist in the input fails the run, so a typo cannot silently miss
-  a binding; so does an invalid `@tw-abi` tag, or one whose scalar the
-  input's type cannot carry. Side members without tags are ignored,
-  whatever their description.
-* Only classes, interfaces and functions can be annotated: a
-  `declare namespace`, `declare module`, variable, or alias that sets no
-  type-parameter default (see below) in the side file fails the run
-  rather than being skipped, as does a bare name
-  that the input declares more than once (globally and inside a
-  module), since names are matched without scope.
-* A side declaration's type-parameter defaults replace the input's, by
-  parameter name; a default for a parameter the input lacks fails the
-  run. The output changes wherever a default is read: a class or
-  interface default becomes the emitted Rust default, and an alias's
-  expansion takes it. The `annotate` fixture, modelled on
-  workers-types, declares `Request<Meta = unknown, Cf = CfProperties>`
-  and `RequestInfo<Meta = unknown, Cf = CfProperties> = Request<Meta,
-  Cf> | string`, where `Cf` defaults to a union of the incoming and
-  outgoing shapes (`CfProperties = Incoming | Outgoing`), which erases.
-  The side file's `interface Request<Meta = unknown, Cf = Incoming>`
-  makes the emitted type `Request<Meta: JsGeneric = JsValue, Cf:
-  JsGeneric = Incoming>`, so a bare `Request` reads `cf()` as
-  `Incoming`. Its `type RequestInfo<Meta = unknown, Cf = Incoming> = …`
-  (whose target is ignored) makes the expansion `Request<JsValue,
-  Incoming>`, which is now `Request`'s defaults and so collapses to the
-  bare name: `fetch(input: &Request)`.
-* The side file may use `interface` for a class and need not repeat
-  type parameters or parameter types other than tagged ones; only names
-  matter.
-
-## `--attr` annotations
-
-`--attr` states on the command line what a side file states: an
-annotation at a JS path. It takes `path=attr` pairs, separated by commas
-outside parentheses, and may be repeated:
-
-```sh
-ts-gen --input index.d.ts \
-       --attr "Response.status=abi(u16),Response.status=readonly" \
-       --attr "Cache.put.ttl=abi(u32),Response.clone=throws(TypeError)" …
-```
-
-A value in parentheses needs quoting in the shell, which would read the
-parentheses itself.
-
-The pairs are written out as a side file of the members they name and
-applied as `--annotate` applies one, after any side files, so the rules
-above hold: the same matching, overloads and errors.
-
-| `--attr` | side file |
-|---|---|
-| `Owner.prop=readonly` | `readonly prop: T;` |
-| `Owner.member=abi(u16)` | `/** @tw-abi u16 */` on the member |
-| `Owner.member.param=abi(u32)` | `/** @tw-abi param: u32 */` on the member |
-| `Owner.member=throws(TypeError \| RangeError)` | `/** @throws {TypeError \| RangeError} */` |
-| `Owner.member.param=slice(view)` | `/** @param param {@slice view} */` |
-| `Owner.member=retype(ReadableStream<Uint8Array>)` | `/** @retype */` with that type |
-| `Owner.member.param=once` | — (`@once` in the IR) |
-
-* A path is `Owner.member`, `Owner.member.param`, `function` or
-  `function.param`, in JS names; `Owner.constructor` names the
-  constructor. `Owner` alone takes none of these.
-* A name that is both an instance and a static member (an interface's
-  `json()` and its `declare var`'s static `json()`) is an error, since the
-  path can't say which: a side file's `static` can.
-* Several attributes on one path repeat the path. A property that isn't
-  `readonly` stays writable, unlike a side property declared without a
-  setter.
-* `once` marks a callback parameter called at most once, `@once` in the
-  IR (IR.md §14). It shapes only the IR, so the Rust generator rejects it.
-* An unknown target, an attribute its target can't take (`readonly` on a
-  method, `slice` on a member, `throws` on a parameter), an unknown
-  attribute name or a malformed value fails the run.
+  since Rust has no stable `f16`.
 
 ## Subtyping LUB across unions
 
-`TypeRef::Union` resolution applies a Least Upper Bound across its members
-based on the subtyping lattice in `codegen::subtyping`:
+The IR writes a union by its arms ([IR.md §8](IR.md#unions)). Where Rust
+reads one as a single type, it applies a Least Upper Bound across the
+arms (`Gen::lub` in `unions.rs`), over the parents the IR declares:
 
 ```text
 TypeError                            -> Error
@@ -4381,8 +3598,31 @@ When the deepest common ancestor is `Object` (no useful narrowing), the
 union erases to `JsValue` — the existing default — unless every member is
 a shape (a dictionary or interface with no runtime class), which nothing
 can tell apart: that union reads as the `Object` they all are, with a
-warning. A user generic's type argument and a type parameter default keep
-`JsValue`, which any instantiation passes. This rule is universal:
+warning. Either warning spells the union as the IR does, its arms in
+the IR's types and each declaration by its names alone, however the
+union was reached: a variable `get key(): f64 | arr<str>;` warns of
+
+```text
+union `f64 | arr<str>` has no common supertype, erased to JsValue
+```
+
+and one of two dictionaries, `get init(): Init | Opts;`, of
+
+```text
+union `Init | Opts` of shapes can't be told apart, read as Object
+```
+
+A user generic's type argument and a type parameter default keep
+`JsValue`, which any instantiation passes, wherever the union stands in
+them: `Holder<Init | Opts | undefined>` is `Holder` (the argument's own
+empties are stated under `--experimental-generic-mono`,
+`Holder<Option<JsValue>>`), `Holder<Array<Init | Opts>>` is
+`Holder<Array>`, and `T = (Init | Opts)[]` defaults to `Array`. An
+alias's type parameter is no argument of a class, so its default is the
+object each shape is, in the carrier of its empties: `type Handler<E =
+Init | Opts | undefined> = (e: Of<E>) => void` declares `E =
+JsOption<Object>`, and `E = Option<Object>` under the flag. This rule
+is universal:
 it applies to `@throws` unions and to any TS union return type.
 [`--error-enum`](#--error-enum-name--throws-types-become-one-enum) opts
 `@throws` unions out of the LUB in favour of a generated enum.
@@ -4395,59 +3635,15 @@ record overloads for each value type.
 
 ### Intersections take their most specific member
 
-Parsing normalises every intersection: nested `&` is inlined, repeats
-and the identity elements `unknown` and `object` are dropped, since
-`A & object` is `A`, and `any` absorbs the whole intersection as in
-TypeScript. An inline `{ … }` lowers to `object`, so where an
-intersection is not hoisted to an interface (see
-[Intersections](#intersections) under anonymous interface synthesis)
-the common required-field refinement collapses to the named type, and
-`(string & {})` inside a union is the plain `string` arm. A single
-survivor is used bare; none is `Object`.
-
-Two or more surviving members reach codegen as an `Intersection` and
-are lowered to a bound. `A & B` is a subtype of every member, so each
-member is a sound upper bound and the only question is which is most
-specific: a named member whose ancestor chain contains all the others.
-Unrelated or unnamed members erase to `JsValue` with a diagnostic:
-
-```text
-Options & { onlyIf: Conditional }    -> Options     (literal refines Options)
-"a" | "b" | (string & {})            -> "a" | "b" | string
-T & { id: string }                   -> T
-Derived & Base                       -> Derived     (Derived extends Base)
-Derived & any                        -> any
-{ a: string } & { b: number }        -> Object
-Derived & Unrelated                  -> JsValue     (no member subtypes the other)
-```
-
-The IR reads an intersection as the member that is every other, wherever
-it's listed (`Base & Derived` is `Derived`), and with none as its first
-named member. A read takes that part (`Derived & Unrelated` reads as
-`Derived`). A write must be every part, so it takes the member that is
-every other (`Base & Derived` writes `Derived`, and `D1Meta &
-Record<string, unknown>` writes `D1Meta`, as every object is an open
-record). With no such member it erases to `JsValue`, with a warning at
-the parameter or setter, a static one too:
+The IR states an intersection as one of its members, the most specific
+([LOWERING.md](LOWERING.md#intersections-take-their-most-specific-member)),
+so a read and a write take that member's type alike:
 
 ```rust
 pub fn covered(this: &Store, value: &Derived); // `value: Base & Derived`
-pub fn unrelated(this: &Store, value: &JsValue);
-pub fn set_stamp(this: &Settings, val: &JsValue); // `stamp?: Moment & Tagged`
+pub fn unrelated(this: &Store, value: &Derived); // `value: Derived & Unrelated`
+pub fn set_stamp(this: &Settings, val: &Moment); // `stamp?: Moment & Tagged`
 ```
-
-An inline `{ … }` beside a named type, where the intersection doesn't
-hoist (a property, a free function's parameter), is a member of its own:
-the dictionary the IR names for it. Neither is the other, so
-`botManagement: Base & { ja3Hash: string }` writes `JsValue`; a method's
-parameter of that type hoists to an interface extending `Base` and
-writes that.
-
-Otherwise, in argument position the bound accepts slightly more than TypeScript
-does; in a return position that does not hoist (a free function, a
-property; a method's `A & { … }` return is hoisted, see
-[Method return position](#method-return-position)) the literal's extra
-fields are not reachable. Neither is unsound at the ABI.
 
 ### Erased return-position unions become dynamic-union enums
 
@@ -4471,14 +3667,14 @@ emits:
 ```rust
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum EmailAttachmentContentKind {
+pub enum StrOrBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
     ArrayBufferView(Uint8Array),
 }
 
 // inside the extern block:
-pub fn content(this: &EmailAttachment) -> EmailAttachmentContentKind;
+pub fn content(this: &EmailAttachment) -> StrOrBuffer;
 ```
 
 #### Derives
@@ -4494,12 +3690,12 @@ compared, printed and kept. One of only literal variants (`"a" | "b"`,
 ```rust
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OverflowOptionsOverflow {
+pub enum ConstrainOrReject {
     Constrain = "constrain",
     Reject = "reject",
 }
 
-assert_eq!(options.overflow(), Some(OverflowOptionsOverflow::Constrain));
+assert_eq!(options.overflow(), Some(ConstrainOrReject::Constrain));
 ```
 
 #### Shape arms go last
@@ -4523,13 +3719,13 @@ declare function pickAny(): RoundingOptions | Init | Ticket;
 ```rust
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum PickKind {
+pub enum RoundingOptionsOrTicket {
     Ticket(Ticket),
     RoundingOptions(RoundingOptions),
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum PickAnyKind {
+pub enum TicketOrObject {
     Ticket(Ticket),
     Object(Object),
 }
@@ -4537,78 +3733,142 @@ pub enum PickAnyKind {
 
 #### Naming
 
-The enum takes the IR's name for it.
+The IR names no union ([IR.md §8](IR.md#unions)): it writes one by its
+arms where it's used, and a union alias where a use names the alias. The
+enum's name is Rust's.
 
-A union of literals alone (`"a" | "b"`, `0 | 1 | 2`, `"a" | string`) is
-named for where it's used, as an
-[anonymous interface](#anonymous-interface-synthesis) is: its owner,
-then the property or parameter.
+An enum is named by the first top-level `type` alias without type
+parameters whose target is its union, in declaration order, whichever
+use reads it first, and by its arms where no alias is of it.
 
-| Use                                      | Enum                       |
-| ---------------------------------------- | -------------------------- |
-| `EmailAttachment.disposition`            | `EmailAttachmentDisposition` |
-| `new CompressionStream(format)`          | `CompressionStreamFormat`  |
-| `Canvas.draw(mode)`                      | `CanvasMode`               |
-| `Canvas.clear(mode)`, of other literals  | `CanvasClearMode`          |
-| `Canvas.draw()`'s result                 | `CanvasDrawReturn`         |
-| `align(where)`, a function               | `AlignWhere`               |
-| `paint()`'s result                       | `PaintReturn`              |
-| `theme`, a variable                      | `Theme`                    |
+```ts
+type IDBValidKey = number | string | Date | any[];
+type L = "p" | 1;
+type KeepAlive = 0 | 1;
+interface Cursor {
+  readonly key: IDBValidKey;
+  readonly primary: number | string | Date | any[];
+  readonly l: L;
+  readonly keepAlive: KeepAlive;
+}
+```
 
-* The member comes between the owner and a parameter only where the
-  shorter name is taken, and a result takes `Return` after its callable.
-  A name still taken is numbered (`CanvasClearMode2`).
-* Uses that ask for one name share the enum when their literals are the
-  same: a property's getter and setter, an overload's expansions, a
-  parameter and a property of one name under one owner. Any other use
-  has its own, so `DecompressionStream`'s `format` is
-  `DecompressionStreamFormat`, though its literals are
-  `CompressionStreamFormat`'s. An enum shared under its first use's name
-  would read as that use's everywhere else, and one named by its literals
-  (`GzipOrDeflateOrDeflateRaw`) says nothing of where a value goes.
-* A TS alias keeps its name, and names its literals wherever they're
-  written: with `type Format = "gzip" | "deflate"`, every union of those
-  two is `Format`.
-* A literal type argument isn't a use of this kind. It's spelled by its
-  literals (`RoundingOptions<"year" | "month">` → `YearOrMonth`), as the
-  instantiation it names is (`PluralYearOrMonth`), and a union of named
-  literal enums by its members (`DateUnit | TimeUnit` →
-  `DateUnitOrTimeUnit`).
-* Rust reads each as the IR names it: two properties of one interface
-  holding the same literals are two enums (`Reasoning.summary` is
-  `ReasoningSummary` beside `ReasoningGenerateSummary`), as are a
-  parameter and its callable's result (`swap(mode)` takes
-  `ReasoningMode` and returns `ReasoningSwapReturn`).
+```rust
+pub fn key(this: &Cursor) -> IDBValidKey;
+pub fn primary(this: &Cursor) -> IDBValidKey;
+pub fn l(this: &Cursor) -> L;
+pub fn keep_alive(this: &Cursor) -> KeepAlive;
 
-A union with a member that isn't a literal is `<Anchor>Kind` (`Kind`
-being the Rust idiom for a discriminated enum), where the anchor is the
-JS name of the property or callable: `content` → `ContentKind`,
-`fetch()` → `FetchKind`. An owner already ending in the anchor, or an
-anchor of `kind` itself, isn't repeated (`KVNamespace.kind` →
-`KVNamespaceKind`). One that two or more anchors share is spelled by its
-arms instead (`FileOrStr`), up to 32 characters.
+pub enum IDBValidKey { F64(f64), String(String), Date(Date), VecOfJsValue(Vec<JsValue>) }
+pub enum L { P = "p", F64(f64) }
+#[repr(u32)]
+pub enum KeepAlive { N0 = 0u32, N1 = 1u32 }
+```
 
-Its collisions resolve in three steps, most-simple to most-qualified:
+* The union written in place with an alias's arms takes the alias's
+  enum (`primary` above): with `type Format = "gzip" | "deflate"`,
+  `format: Format` and a `"gzip" | "deflate"` written in place are both
+  `Format`.
+  The alias's union is the one the IR reads
+  ([IR.md §8](IR.md#unions)), an alias of string literals among its arms
+  being its literals: with `type Base = "" | "off" | "on"` and `type
+  FillF = Base | number`, a `"" | "off" | "on" | number` written in
+  place is `FillF` too, and a parameter or a setter of it expands as one
+  of `FillF` does (`set_a(Base)`, `set_a_with_f64(f64)`).
+* A later alias of the same union is a Rust alias of the first's enum:
+  a second `type Key = number | string | Date | any[]` is
+  `pub type Key = IDBValidKey;`.
+* The top level is the output's: the global scope and the `--lib-name`
+  module. An alias in a namespace, or in a module emitted as its own
+  `pub mod`, names no enum, so two modules each declaring a `Who` share
+  no name: under `--export pkg`, `module "pkg" { type Who = A | "anon";
+  f(): Who; }` binds `f() -> AOrAnon`, the enum its arms name.
+* An alias of integer literals alone is its own enum, as an alias of
+  string literals is, its variants named for the values (`N0`, `N1`,
+  `Neg1`) under the `#[repr(u32)]` / `#[repr(i32)]` their range asks.
+  Each such alias is an enum of its own, two of the same literals
+  included.
+* Under per-monomorphization an alias that is an
+  [argument enum](#named-union-aliases) (`type Body = string | Blob`)
+  keeps its trait under the alias's name and its enum as `<Alias>Kind`.
 
-1. Bare anchor (`ContentKind`).
-2. Owner-prefixed (`EmailAttachmentContentKind`) — when a different
-   union already claimed the bare anchor.
-3. Numeric suffix (`ContentKind2`) — for a use with no owner, or when
-   the owner-prefixed name is taken too.
+A union no alias names is named by its arms, in the order written,
+joined with `Or`. The spelling is the IR's shared naming helper's, the
+one the Kotlin and Zena generators name the same union by, up to the
+length below:
 
-First-seen wins on the bare anchor.
+| Union                                      | Enum                 |
+| ------------------------------------------ | -------------------- |
+| `string \| Blob`                           | `StrOrBlob`          |
+| `string \| ArrayBuffer \| ArrayBufferView` | `StrOrBuffer`        |
+| `string \| any[]`                          | `StrOrAnyArray`      |
+| `Blob[] \| string`                         | `BlobArrayOrStr`     |
+| `Code \| "T1"`, `Code` an enum             | `CodeOrT1`           |
+| `"inline" \| "attachment"`                 | `InlineOrAttachment` |
+| `0 \| 1 \| 2`                              | `V0OrV1OrV2`         |
+| `-1 \| 0 \| 1`                             | `Neg1OrV0OrV1`       |
+| `"fast" \| "slow" \| string`               | `FastOrSlow`         |
+| `"minute" \| string`                       | `MinuteOrStr`        |
+| `"auto" \| 1`, `"auto" \| number`          | `AutoOrF64`          |
+| `true \| "x" \| "y"`                       | `BoolOrXOrY`         |
 
-Its identity is the **ordered member list**, so two erasing unions with
+* String literals beside `string` are named by the literals alone when
+  there are two or more, and with `Str` when there is one.
+* A word names every arm it spells once (`C<number> | C<string>` is
+  `C`), but for a `buffer`, which is no class `Buffer` beside it:
+  `buffer | str | Buffer` is `BufferOrStrOrBuffer`. A list of buffers
+  is named for the two classes one is, `ArrayBufferOrArrayBufferViewArray`,
+  and its variant `VecOfJsValue`, as a list of any union's is.
+* A number or boolean literal beside another kind of arm is named by
+  its primitive. Integer literals alone are named by their values.
+* A union whose shapes share the one `Object` arm
+  ([shape arms go last](#shape-arms-go-last)) is named by the arms it
+  reads as: `RoundingOptions | Init | Ticket` is `TicketOrObject`, and
+  `Alpha | string | Beta` and `Beta | Gamma | string`, over three
+  shapes, are the one `StrOrObject`.
+* A name over 64 characters keeps its leading arms, the first two
+  whatever their length and then as many as spell 48 characters with
+  them, and counts the rest: the eighteen codes of `"server_error" |
+  "rate_limit_exceeded" | "invalid_prompt" | "vector_store_timeout" |
+  …` are `ServerErrorOrRateLimitExceededOrInvalidPromptOr15More`,
+  where every arm spelled is 334 characters, and `string | Part[] |
+  Part` is `StrOrPartArrayOr1More` where `Part` is a long name. The
+  count is of the arms the name would spell, so not of the `string`
+  beside two literals or more. A name of two arms is spelled whole, as
+  is one the count wouldn't shorten (two long names and `string`) and
+  one of 64 characters, and an alias's name is never shortened. The
+  limit is Rust's: the Kotlin and Zena generators spell every arm.
+* A name already taken gets a digit suffix, a shortened one included:
+  `"code" | "T1"` beside
+  `Code | "T1"` is `CodeOrT12`. Unions whose arms name different
+  declarations are different enums, so `Foo | Bar` inside a namespace
+  declaring its own `Foo` is `FooOrBar2 { Foo(shadow::Foo), Bar(Bar) }`
+  beside the root's `FooOrBar`.
+* The name says nothing of where the union is used, and every use of
+  the same arms takes the one enum: two properties and a parameter of
+  `"auto" | "concise"` are all `AutoOrConcise`, and
+  `DecompressionStream`'s `format` takes `CompressionStream`'s
+  `GzipOrDeflateOrDeflateRaw`.
+* A literal type argument is named the same way
+  (`RoundingOptions<"year" | "month">` → `YearOrMonth`), and so is the
+  instantiation it names (`YearOrMonthOrYearsOrMonths`). An alias in
+  the argument counts as the literals it names (`B<M | "e">` with
+  `type M = "a" | "b"` → `B<AOrBOrE>`), and an argument whose literals
+  are exactly an alias's is that alias's enum (`"year" | "month"`
+  beside `type DateUnit = "year" | "month"` → `DateUnit`). Without
+  per-monomorphization such an argument is `JsString`.
+
+An enum's identity is the **ordered member list**, so two unions with
 the same members in the same order share a single synthesised enum
 (and hence a single name). Order matters at runtime — the wasm-bindgen
-dispatch tries variants in source order. The IR's enum lists its arms in
+dispatch tries variants in source order. The IR's union lists its arms in
 that order too, literals included (IR.md §8), so a name spelled by its
 arms follows it: `32 | "foo"` is `F64OrFoo`, and `Item | "auto"` beside
 `"auto" | Item` is an enum of its own. Literal discriminants don't
-dispatch by order, so where the IR gives two literal unions of the
-same values in different orders one enum, they share it too.
+dispatch by order, though the IR writes two literal unions of the same
+values in different orders as two types.
 
-The IR declares such an enum only where it names it. A union the IR
+An enum is of a union the IR writes. A union the IR
 doesn't write has none: a type parameter's union bound, which is dropped
 (`getRandomValues<T extends Int8Array | Uint8Array>`), the result of an
 overload another replaces, and a union over a lookup, which is an
@@ -4621,71 +3881,13 @@ HTMLElementTagNameMap[K]`): it's what the lookup reads as erased (IR.md
 §13). What the source declares stays, named or not: a union alias read
 anywhere is its enum, under the alias's own name.
 
-A union named by a union utility keeps
-[the utility's spelling](#type-level-evaluation) in the IR, where it's
-read and, wherever an anonymous union of its members would be written as
-one enum, where it's written. `eq?: Exclude<Value, string[]>` is
-`get eq(): ExcludeValueStringArray?` and
-`set eq(value: union ExcludeValueStringArray)`, whether or not an
-anonymous union of the same members came first and has an enum of its
-own. What `Exclude` leaves of a literal union is named the same way,
-integers and open sets included. Two utilities that spell one name over
-different members are two enums, the second numbered
-(`ExcludeValueStringArray2`). Names are taken per namespace, so one in
-a namespace over other members than the root's of its name keeps the
-name there (`Fine.ExcludeGradeAuto`).
+A union a union utility leaves is written by its arms in the IR
+([LOWERING.md](LOWERING.md#a-setters-union)), and is the one enum of
+those arms in Rust wherever it is written (`StrOrF64OrBool`).
 
-Rust has one set of names for the enums the IR names per namespace or
-module, a utility's or any other: `Foo | Bar` in a namespace `Shadow`
-with a `Foo` of its own is `Shadow.FooOrBar` in the IR, beside the
-root's `FooOrBar`. A name that is free is the root's enum's, else the
-first's in the IR, and another place's enum of that name is that enum
-where the two are the same. Any other is spelled by its path
-(`FineExcludeGradeAuto`, `ShadowFooOrBar`). A module has no path to
-spell, so what the IR numbers at the top of a module is first the enum
-of its members that kept the name: the root's union read in a module
-beside one of its own, `ExcludeGradeAuto2` there, is the root's
-`ExcludeGradeAuto`. Where a declaration or another enum has an enum's
-spelling, it has the name of an enum of its members that the IR named as
-it did before numbering either in its place, and is numbered on from
-that name if there is none (`FineExcludeGradeAuto2`, a module's own
-`ExcludeGradeAuto2`, the root's `FooOrBar2` beside a declared
-`FooOrBar`). Any other enum whose name or path is free keeps it whatever
-its members, so in a namespace the root's `Exclude` read beside one of
-that name, `Mixed.ExcludeGradeAuto2`, is `MixedExcludeGradeAuto2`, and
-no binding is skipped for its enum's name. One is skipped where the IR's
-enum isn't its union's: two unions in a namespace that spell one name,
-`Foo | Bar` over the root's `Foo` and over a nested namespace's, are one
-enum in the IR, and only the union with that enum's classes is emitted.
-
-An anonymous union that comes after takes the utility's enum, numbered
-or not, as it takes a declared alias's: once
-`flag?: Exclude<Flag.Value, string[]>` is `ExcludeValueStringArray2`,
-`later(x: string | boolean)` is `later(x: union ExcludeValueStringArray2)`.
-Integer literals alone are the exception, after a utility or an alias:
-`later(x: 0 | 1 | 2)` keeps an enum of its own (`LaterX`).
-
-A setter takes the enum its getter returns only there. These are
-written arm by arm, as an anonymous union in their place is:
-
-* An export's setter over a member that isn't a literal. Over literals
-  alone it takes the enum (`set g(value: ExcludeGAuto)`).
-* Arms the bridge can't tell apart: with
-  `type Either = Foo | Bar | string[]`, `fb: Exclude<Either, string[]>`
-  has `set fb(value: Foo)` and `set fb(value: Bar)`.
-* A typed array beside its copy: with
-  `type Bytes = Uint8Array | string | number[]`,
-  `t: Exclude<Bytes, number[]>` has `set t(value: Uint8Array)`,
-  `set t(value: u8[])` and `set t(value: str)`.
-* A lib IR (`--emit-lib`): `set y(value: str)` beside
-  `set y(value: bool)`.
-* Literals of more than one kind, which are written apart whatever names
-  them: with `type Tone = "soft" | "loud" | true | "off"`,
-  `Exclude<Tone, "off">` reads `ExcludeToneOff` and is written as the
-  enum of `"soft" | "loud"`, named for the use, beside a constant `true`.
-
-And the Rust setter of a union with a member that isn't a literal keeps
-its per-type overloads whatever the IR names: `set_eq(&str)`,
+A setter takes the union its getter returns, where the IR writes it so.
+The Rust setter of a union with a member that isn't a literal keeps
+its per-type overloads whatever the IR writes: `set_eq(&str)`,
 `set_eq_with_f64(f64)` and `set_eq_with_bool(bool)`.
 
 #### When synthesis fires
@@ -4715,12 +3917,53 @@ generic containers because wasm-bindgen requires `T: JsGeneric` for
 `Promise<T>` / `Map<K, V>` / etc. and a synthesised enum doesn't
 qualify. The awaited value of an `async fn` is a top-level return and
 does synthesise (`fetchValue(): Promise<32 | "foo">` →
-`Result<FetchValueKind, E>`).
+`Result<F64OrFoo, E>`).
 
 A read admitting an empty synthesises the enum for its other members,
 inside its [read carrier](#reads), for a getter, a callable's result and
 an awaited value alike: `find(): string | ArrayBuffer | null` →
-`Option<FindKind>`.
+`Option<StrOrArrayBuffer>`.
+
+#### A variable names no enum
+
+A variable is a `static`, not a result a binding reads, so a union that
+is its type synthesises nothing: it is the type its arms share under the
+[LUB](#subtyping-lub-across-unions), `Object` for shapes alone and
+`JsValue` where they share none, with that rule's warning, inside the
+[read carrier](#reads) of its empties. A union alias an argument takes
+whole ([named union aliases](#named-union-aliases)) reads through to its
+arms the same way, and a `buffer` is its two classes, with no bytes
+read.
+
+An enum an alias names for every read of its arms is the variable's type
+too: an alias of literals, and a top-level alias, admitting no empty, of
+a union no argument takes whole, which [names](#naming) the enum that
+union reads as. The union written in place with that alias's arms is
+the same enum.
+
+```
+class A {}
+type Mode = "r" | "w";
+type Who = A | "anon";
+type Key = f64 | str;
+get level(): ("low" | "high")?;
+get mode(): "r" | "w";
+get who(): Who!;
+get owner(): (A | arr<str>)!;
+get key(): Key;
+get source(): buffer;
+find(): Key;
+```
+
+```rust
+pub static level: Option<String>;
+pub static mode: Mode;
+pub static who: Option<Who>;
+pub static owner: Option<JsValue>;   // warns: `A | arr<str>` has no common supertype
+pub static key: JsValue;             // warns: `f64 | str` has no common supertype
+pub static source: JsValue;          // warns: `ArrayBuffer | ArrayBufferView` …
+pub fn find() -> Key;                // a result is the alias's enum
+```
 
 #### Union aliases flatten into the read
 
@@ -4734,6 +3977,12 @@ whole, as it does for [writes](#type-aliases-and-export--x-as-y-). A
 read of `x: Mode | Foo` with `type Mode = 0 | 1` is the same read as
 `x: 0 | 1 | Foo`.
 
+An alias declared in a namespace flattens the same way, named inside
+the namespace or through a qualified reference: with `namespace NS {
+type Keyish = number | string | any[] }`, a `Keyish` property inside
+`NS`, an `NS.Keyish` property or result outside it, and the union
+written in place all read `F64OrStrOrAnyArray`.
+
 #### Arms a read can tell apart
 
 wasm-bindgen dispatches a read by trying each tuple arm's runtime check
@@ -4741,11 +3990,8 @@ in order (`instanceof` for a class, `typeof` for a primitive), so the
 members become arms it can decide between:
 
 * Members lowering to the same Rust payload are one arm, the first.
-* Shapes and `Object` handles (`object`, `Record<K, V>`, an inline
-  object type) accept any object, so they are one arm, after the others,
-  as [Shape arms go last](#shape-arms-go-last) describes: one keeps its
-  type, several share an `Object` arm, with a warning, and as the last
-  arm it is the enum's `#[wasm_bindgen(fallback)]`.
+* Shapes and `Object` handles accept any object, so they are one arm,
+  after the others ([Shape arms go last](#shape-arms-go-last)).
 * A member lowering to `JsValue` takes anything, so it is one arm, last.
   The shape arm before it keeps its `is_object` check and isn't the
   fallback.
@@ -4768,13 +4014,13 @@ declare namespace Temporal {
 ```
 
 ```rust
-pub fn relative_to(this: &DurationRelativeToOptions) -> Option<RelativeToKind>;
+pub fn relative_to(this: &DurationRelativeToOptions) -> Option<ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject>;
 // The alias read whole is its own enum.
 pub fn time_zone(this: &InstantToStringOptions) -> Option<TimeZoneLike>;
 
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum RelativeToKind {
+pub enum ZonedDateTimeOrStrOrPlainDateOrPlainDateTimeOrObject {
     ZonedDateTime(temporal::ZonedDateTime),
     String(String),
     PlainDate(temporal::PlainDate),
@@ -4791,15 +4037,18 @@ A synthesised enum can mix two variant forms in the same body:
   integer literal members of a C-style enum. The variant name is
   PascalCased from the literal value (`N1`, `Neg1` for numbers); the
   discriminant is the literal itself, which wasm-bindgen routes as
-  the literal value at the FFI boundary.
+  the literal value at the FFI boundary. An alias of literals names
+  its variants as a union written in place does: two literals of one
+  PascalCased name are numbered (`"a b"` and `"A_B"` are `AB` and
+  `AB2`), and the empty string is `Empty`.
   ```rs
-  pub enum MessageRole {
+  pub enum UserOrAssistantOrSystem {
       User = "user",
       Assistant = "assistant",
       System = "system",
   }
 
-  pub enum StepDirection {
+  pub enum Neg1OrV0OrV1 {
       Neg1 = -1,
       N0 = 0,
       N1 = 1,
@@ -4819,6 +4068,9 @@ A synthesised enum can mix two variant forms in the same body:
   | `ArrayBuffer`     | `ArrayBuffer`   | `ArrayBuffer(ArrayBuffer)` |
   | `ArrayBufferView` | `Uint8Array`    | `Uint8Array(Uint8Array)` |
   | `Array<Foo>`      | `Vec<Foo>`      | `VecOfFoo(Vec<Foo>)` |
+  | `Int16Array` (`i16[]`) | `Vec<i16>` | `Int16Array(Vec<i16>)` |
+  | `u53`             | `SafeInteger<u64>` | `SafeU64(SafeInteger<u64>)` |
+  | `[string, number]` | `ArrayTuple<(JsString, Number)>` | `Tuple(ArrayTuple<…>)` |
   | `Foo` (named)     | `Foo`           | `Foo(Foo)`      |
 
 Mixed unions like `"user" | "system" | (string & NonNullable<unknown>)`
@@ -4840,38 +4092,11 @@ the shape. We specialise:
 
 ## Module declarations and namespace nesting
 
-A `declare module "<spec>" { ... }` block introduces a set of
-declarations whose `module_context` is `Module("<spec>")`. They are
-**resolved** at parse time so cross-module references work, but
-whether they are **emitted** is governed by `--export` and
-`--external`.
-
-As in TypeScript's binder, an ambient module is one symbol with one
-exports table: everything a `declare module "x"` block exports merges
-into the module, from any input file and also from a module
-augmentation (`import "x"; declare module "x" { … }` in a module file).
-An interface declared in two blocks is one type with the members of
-both, a function's declarations are its overloads, and a namespace's
-members are one module. A block's imports and, in a block with an
-export declaration (`export { … }`, `export =`), its unexported
-declarations are its own: they merge with no other block's, and a name
-in the block resolves through them first, then through the module's
-exports, its file and the globals. A block without an export
-declaration exports every declaration; one with an export declaration
-exports those with an `export` modifier and those it names. Each
-`namespace N { … }` declaration is bound the same way: what it exports
-is a member of the namespace, shared with its other declarations in any
-file, and the rest is its own.
-
-A name in a merged declaration resolves from the declaration it is
-written in, as in TypeScript: each method, property, construct
-signature and `extends` clause from its own interface or class body,
-and each namespace member from its own `namespace` block. Two files'
-`declare module "x"` blocks importing different `T`s each keep theirs
-in one merged interface, and with `import { T as Ev } from "ia"; declare
-global { interface Win { b: Ev } }` in a module file, `b` is `ia`'s `T`
-while a script's `interface Win { a: Ev }` keeps the global `Ev` for
-`a`.
+A `module "<spec>" { … }` block and a `namespace` of the IR
+([IR.md §5](IR.md#5-modules-and-import-modules), [§4](IR.md#namespaces))
+hold what [LOWERING.md](LOWERING.md#module-declarations-and-namespaces)
+binds into them. Whether a block's declarations are **emitted** is
+governed by `--export` and `--external`.
 
 An input describes an environment: its globals and the host modules
 it can import. The output mirrors it, with the globals at the top
@@ -4893,6 +4118,9 @@ exception: it is the library the output binds, so its declarations,
 the file's top-level exports and any `declare module` of that name,
 are emitted at the top level.
 
+The items of the top level, and of each `pub mod`, follow the IR's
+declaration order.
+
 A module-context declaration has exactly three possible states:
 
 1. **Exported** — `<spec>` is in `--export`. The declaration is
@@ -4912,7 +4140,7 @@ A module-context declaration has exactly three possible states:
    but a type an emitted signature reaches through an import is, as a
    type only (see [Global scope](#global-scope)). A reference that
    doesn't import the module's declaration doesn't see it at all (see
-   [The export map](#the-export-map)).
+   [The export map](LOWERING.md#the-export-map)).
 
 `--external` always wins over `--export`: a module in both is
 externalised, not emitted.
@@ -4921,145 +4149,26 @@ For `Global` declarations (top-level `declare class`, `declare
 function`, `declare const`, etc. in a script file) the rule is simpler:
 a file's globals are emitted when the file is in `--export`.
 
-A file with any top-level `import` or `export` is a module, and with
-`--lib-name` every top-level declaration in it is `Module("<lib>")`,
-with or without an `export` prefix. An unexported `interface Options`
-or `declare var _Foo` is still exported by name through
-`export { _Foo as Foo }`, or referred to by the exported declarations,
-and either way it merges and resolves with them rather than being a
-global the output never emits. As in TypeScript, `import x =
-require("m")` is such an import, but `import x = N.M`, which aliases an
-entity, makes a file a module only as `export import x = N.M`.
-
-### The export map
-
-Each block (file, `declare module` body, namespace body) exports every
-declaration unless it contains `export { … }`, `export … from`,
-`export *`, `export =` or `export default <expr>`; then only what those
-and `export` modifiers name. `export default class C {}` is a modifier.
-`export = X` adds the exports of the namespace merged with `X` as named
-exports. Per block, not per merged scope:
-
-```ts
-namespace test { export { test }; }        // exports: test
-namespace test { function after(): void; } // exports: after
-```
-
-Imports look up public names and bind the local: `export { _Foo as
-Foo }` makes `import { Foo }`, `D.Foo` and `extends Foo` all reach
-`_Foo`, and the Rust reference is `_Foo`.
-
-The output is built from export maps: each export of a selected file or
-module is emitted under its public name, a function or variable once
-per name and a type under its local name with an alias per public name
-(see [Type aliases and `export { X as Y }`](#type-aliases-and-export--x-as-y-)).
-A default export takes its local's Rust name, or `default` when a named
-export of the same declaration has it: `export { f, f as default }`
-binds `f()` and `default()`. An `export default` declaration's local
-name is not exported, also in a block without `export { … }`, so
-`export default function f()` binds only `default`, as `f()`.
-
-Qualification keys off the *resolved* declaration's `module_context`,
-not the textual name, so a global `interface Foo` and a module-scoped
-`class Foo` resolve independently — scope-chain resolution at the use
-site picks the visible one. Each module body is a child scope of its
-file, as in TypeScript: its declarations see the file's globals, but
-are not visible to the file or to other modules, and repeated
-`declare module "<spec>"` blocks share only what the module exports.
-Another file or module reaches them with `import { Foo } from
-"<spec>"`, which resolves against the module's scopes before looking
-for a file.
-
-A name resolves only from where it is written, as in TypeScript: through
-the enclosing declarations, blocks and file, then the global scope. A
-declaration the use site neither sees nor imports is not found, even
-when nothing else has its name and another file or module declares it:
-a module file's or `declare module` block's unexported declarations, or
-a module's exports from a script. TypeScript reports "Cannot find name";
-ts-gen reports an error and binds the name like any other unknown one,
-through the external map or a `use JsValue as Name;` alias, so the output
-still compiles:
-
-```ts
-// a.d.ts, a module file with --lib-name
-interface Shared { fromA(): void; }
-export declare function a(): void;
-export {};
-// main.d.ts
-export declare function useShared(s: Shared): void;
-```
-
-```text
-error: Unresolved type `Shared`. Use --external to map this type.
-```
-
-```rust
-use JsValue as Shared;
-pub fn use_shared(s: &Shared);
-```
-
-So a second file's `interface Shared` doesn't make the reference depend
-on which file comes first.
-
-A file is looked for from the directory of the file the import is
-written in, also for an import in a `declare module` block, so the
-output does not depend on where ts-gen runs: `import { P } from "pkg"`
-in a block finds the `pkg` in the `node_modules` beside its file. As in
-TypeScript, two kinds of import are not resolved, each reported with
-TypeScript's message: a relative name such as `"./dep"` in a script's
-`declare module` block (TS2439), and any import or re-export in a module
-augmentation (TS2667, TS2666), whose imports belong at the top of its
-file. A
-name such an import would bind resolves as if it were absent.
-
-```ts
-// a.d.ts, a script
-declare module "lib" {
-  import { P } from "pkg";   // a's directory's node_modules/pkg
-  import { R } from "./rel"; // warning, not resolved
-}
-// b.d.ts, a module
-import { R } from "./rel";   // b's directory's rel.d.ts, seen by the block
-declare module "lib" {
-  import { Q } from "pkg";   // warning, not resolved
-}
-```
+The output is built from the IR's export lists
+([LOWERING.md](LOWERING.md#the-export-map)): each export of a selected
+file or module is emitted under its public name, a function or variable
+once per name and a type under its local name with an alias per public
+name (see [Type aliases and `export { X as Y
+}`](#type-aliases-and-export--x-as-y-)). A default export takes its
+local's Rust name, or `default` when a named export of the same
+declaration has it: `export { f, f as default }` binds `f()` and
+`default()`. An `export default` declaration's local name is not
+exported, also in a block without `export { … }`, so `export default
+function f()` binds only `default`, as `f()`.
 
 ### Global scope
 
-As in TypeScript, there is one global scope. A script file's top-level
-declarations and every `declare global` block declare into it, after the
-built-in types, so declarations of a name in different files merge into
-one, as they do within a file:
-
-```ts
-// a.d.ts
-interface Win { a(): void; }
-// b.d.ts
-interface Win { b(): void; }
-```
-
-```rust
-pub type Win;
-pub fn a(this: &Win);
-pub fn b(this: &Win);
-```
-
-That includes the split TypeScript's own libs use, an interface in one
-file and its constructor `var` in another (`declare var X: { new(): X;
-… }` or `declare var X: XConstructor`): in either order they are one
-class, as within a file. Every file's `interface XConstructor` blocks
-are the static side of that class and are not emitted as a type, so
-`from` and `of`, which lib.es2015.core adds to `ArrayConstructor`, are
-statics of `Array`. Its construct signatures, from every file in file
-order, are the class's constructor overloads, which expand as `new`,
-`new_with_…` like any overloads. A value never takes a type's
-name, so `interface F` and `declare function F(): F` in different files
-keep `F` the interface.
-
-A file without `--lib-name` is read as a script, its globals are its
-exports, and selecting it emits each of them whole, members from other
-files included. Without `--export`, every input file is selected.
+The IR's top level is the one global scope, where the declarations of a
+name in different files are already one
+([LOWERING.md](LOWERING.md#global-scope)). A file without `--lib-name`
+is read as a script, its globals are its exports, and selecting it emits
+each of them whole, members from other files included. Without
+`--export`, every input file is selected.
 
 What a selected export's signatures reach and no selected export
 provides is emitted as a type only: an interface, alias or enum as is,
@@ -5078,7 +4187,11 @@ resolution sees the full set. `--export` defines the *output surface* —
 what actually gets emitted as public Rust code. Three forms:
 
 * **File path** (e.g. `--export types/email.d.ts`) — emit the globals
-  that file declares.
+  that file declares. This form is `ts-gen`'s: the IR is one root with
+  no record of its files, so the generator is given each of those
+  globals as a declaration (`--export .Request .fetch`, see [Root
+  selection](#root-selection)). A file with no global of its own adds
+  nothing, and it is an error when that leaves no `--export` at all.
 * **Module specifier** (e.g. `--export cloudflare:email`) — emit that
   module's declarations in its `pub mod`, attribute-attached.
 * **Declaration name** (e.g. `--export Request`, `--export
@@ -5132,8 +4245,13 @@ declaration is emitted in its module's `pub mod` with its
 `#[wasm_bindgen(module = "...")]` attribute. Files and modules listed
 alongside are selected whole.
 
-A bare dotted identifier is read as a declaration name unless it names
-a `declare module`; a name no root exports is a codegen error.
+A value that is the specifier of a module the IR declares names that
+module, and any other is read as a declaration name. A name is a path
+as the IR writes one (IR.md §4): `Request` is read in the globals and
+in every module, `.Request` in the globals alone, and `"node:fs".Stats`
+in that module. `tw:js/global` names the globals whole. A name no root
+exports, like a module the input doesn't declare, selects nothing and
+is reported as a warning.
 
 ### `--external <spec>=<path>` — redirect to a separate crate
 
@@ -5216,6 +4334,11 @@ full segment chain as an array:
 pub fn run();
 ```
 
+A namespace none of whose members is emitted has no `pub mod`: one the
+output surface holds nothing of, and one whose members all bind
+elsewhere, as a constructor interface does through its class and an
+alias that every use reads through.
+
 The module starts with `use super::*;`, so members name `js_sys` types,
 globals and the file's external aliases bare, like top-level items. A
 name resolves from where it is written, so inside a namespace a sibling
@@ -5252,17 +4375,8 @@ A namespace inside a module takes the same shape, with the members
 carrying `module = "…"` as well as `js_namespace`. This is what binds
 value members correctly: in `@types/node`, `util.inspect.defaultOptions`
 is a property of the exported function `inspect`, not an export of
-`"util"`, so it needs both:
-
-```ts
-declare module "util" {
-  export function inspect(object: any): string;
-  export namespace inspect {
-    let defaultOptions: InspectOptions;
-  }
-}
-```
-
+`"util"`, so it needs both (the `util` module of
+[LOWERING.md](LOWERING.md#module-declarations-and-namespaces)'s example):
 ```rust
 pub mod util {
     #[wasm_bindgen(module = "util")]
@@ -5290,15 +4404,12 @@ declaration with its own arity. A qualified name that resolves to
 nothing erases to `JsValue` with an error rather than matching a local
 type by its last segment.
 
-A namespace the module assigns with `export =` is the module itself, so
-its members are the module's exports and are emitted directly in the
-module's `pub mod`, without `js_namespace`. In `node:assert`
-(`function assert` + `namespace assert` + `export = assert`),
-`strictEqual` binds as `import { strictEqual }`, since the module has
-no `assert` export to reach it through.
-
-The assigned binding itself, a function, class or variable, is the
-default export of the module's ESM shape. It keeps its local Rust name
+A namespace the module assigns with `export =` is the module itself in
+the IR: its members are in the module's export list, and the assigned
+binding is the `default` entry
+([LOWERING.md](LOWERING.md#export--assigns-the-module)). So the members
+are emitted directly in the module's `pub mod`, without `js_namespace`,
+and the assigned function, class or variable keeps its local Rust name
 and binds with `js_name = "default"`:
 
 ```rust
@@ -5313,33 +4424,19 @@ pub mod node {
 }
 ```
 
-Binding the namespace members as named exports assumes the module
-exposes them that way, which Node builtins and packages with an ESM
-facade do. A plain CommonJS `module.exports = f; f.x = …` exposes only
-the default, since `cjs-module-lexer` does not detect `f.x`.
+A namespace declared outside the module that assigns it
+(`workers-types`' `declare namespace CloudflareWorkersModule` beside
+`declare module "cloudflare:workers" { export = CloudflareWorkersModule; }`)
+is the module's in the IR too, so its members are emitted in the
+module's `pub mod` with `module = "cloudflare:workers"`, and global
+references such as `CloudflareWorkersModule.WorkerEntrypoint` qualify
+to that `pub mod`. Emitting them takes `--export cloudflare:workers`.
 
-A `--lib-name` module file's top-level `export =` is handled the same
-way. The assigned namespace may also be declared outside the module, as
-`workers-types` does with `declare namespace CloudflareWorkersModule`
-and `declare module "cloudflare:workers" { export = CloudflareWorkersModule; }`.
-It is then the module's rather than a global, so its members are emitted
-in the module's `pub mod` with `module = "cloudflare:workers"`, imports
-from the module resolve to them, and global references such as
-`CloudflareWorkersModule.WorkerEntrypoint` qualify to that `pub mod`.
-Emitting them takes `--export cloudflare:workers`.
-
-This needs the namespace to be the global the name binds as a value, and
-first declared in the module's file; a later file reopening it adds to
-the module. A binding of the module's own with that name is what it
-assigns instead. A global function or class merged with the namespace,
-a namespace an earlier file declares, a second module assigning the same
-namespace, and any other `export =` of a global are skipped with a
-diagnostic.
-
-A namespace merged with a same-named class, function or interface
-(`class Foo {}` + `namespace Foo { interface Options {} }`) leaves
-that declaration as the type `Foo`, while `Foo.Options` resolves
-through the namespace, in either declaration order.
+The functions and variables of a namespace merged with a class or an
+enum are its statics in the IR ([IR.md §4](IR.md#namespaces)): with
+`namespace Foo { function helper(): void }` beside `class Foo`,
+`helper` is `Foo::helper()`, bound with `static_method_of = Foo`, and
+`pub mod foo` holds the namespace's types alone.
 
 In a module, the namespace's members bind through the name the module
 exports it under, which also names its Rust module. That differs from the
@@ -5374,20 +4471,17 @@ namespace exported under its own name as well keeps it.
 
 ## Type aliases and `export { X as Y }`
 
+The IR declares an alias as `type Name<T, U = D> = type;`
+([IR.md §3](IR.md#type-aliases), [LOWERING.md](LOWERING.md#type-aliases)),
+and a `module` block lists what it exports, and under which names
+([IR.md §5](IR.md#5-modules-and-import-modules)).
+
 * `type Foo = Bar;` → `pub type Foo = Bar;` if `Bar` is a recognised
   type, or chases the alias chain to its terminal during codegen. An
   alias inside a namespace is emitted in the namespace's `pub mod`.
-  A reference to an alias, qualified or not, lowers to its target, a
-  generic instantiation with its arguments substituted (below):
-
-  ```ts
-  declare namespace Events {
-    type Name = string;
-    type Listener<E> = (event: E) => void;
-  }
-  declare function onEvent(name: Events.Name, listener: Events.Listener<string>): void;
-  ```
-
+  A reference to a function alias lowers to its target, a generic
+  instantiation with its arguments substituted (`onEvent(name: str,
+  listener: Events.Listener<str>)` over `type Listener<E> = fn(E);`):
   ```rust
   pub mod events {
       pub type Name = JsString;
@@ -5395,22 +4489,9 @@ namespace exported under its own name as well keeps it.
   }
   pub fn on_event(name: &str, listener: &Function<fn(JsString) -> Undefined>);
   ```
-* A generic alias instantiation `Foo<A, B>` chases to the target with
-  the parameters substituted, so `type Info<M> = Request<M> | string`
-  used as `send(input: Info<Meta>)` fans out exactly like the written
-  union. A bare `Info` substitutes the parameter defaults (`any` when
-  none is declared), in order, so a default can name an earlier
-  parameter. A qualified instantiation (`Events.Result<number>` for
-  `type Result<T> = Pair<T, string>` in `Events`) lowers where it is
-  written, so the arguments keep their meaning. Each name in the target,
-  or in a default standing in for an omitted argument, that would bind
-  differently there is qualified through the path's namespaces:
-  `Events.Pair`, or `Events.X` for an `X` that an alias in
-  `Events.Inner` takes from `Events` while a global `X` exists. Each
-  namespace's export map is read forward, so a name exported under
-  several public names is reached by any of them, its own first. A
-  target naming something no such path reaches is not chased; the
-  reference then names the alias.
+* A union alias the IR names with its arguments
+  (`send(input: union Info<Meta>)` for `type Info<M> = Request<M> |
+  string`) fans out exactly like the written union.
 
   The alias itself is still emitted, as its
   [enum](#named-union-aliases) when it names a union of value arms,
@@ -5437,7 +4518,6 @@ namespace exported under its own name as well keeps it.
 
   ```rust
   pub type Branded<T> = T;
-  pub type Erased = JsValue;
   pub type Skip<A, C> = Pair<A, C>;
   pub type WithDefault<T, U = JsString> = Pair<T, U>;
   pub type Chained<U> = Pair<U, U>;
@@ -5445,44 +4525,26 @@ namespace exported under its own name as well keeps it.
   pub fn defaults(a: &Pair<Number, JsString>, b: &Pair<Number, Number>);
   ```
 
-  An alias's target, defaults included, resolves where the alias is
-  declared, through every link of an alias chain, and is qualified from
-  where it is used. A namespace that shadows one of its names still gets
-  the alias's meaning, and a bundler's re-export of a renamed declaration
-  under its original name (`export { ns_Position as Position }` inside
-  `ns`) reaches the declaration instead of naming itself again. A union
-  alias, bare or qualified (`Ns.Alias`), fans out into overloads only when
-  every alternative means the same at the use site; otherwise the
-  parameter keeps the alias whole:
+  `Erased` has no declaration: a conditional type has no IR form, so the
+  IR doesn't declare the alias and each use reads `JsValue`
+  ([IR lowering warnings](LOWERING.md#ir-lowering-warnings)).
 
-  ```ts
-  interface Inner { top: string; }
-  type TopX = Pair<Inner, Inner>;
-  type InnerOrName = Inner | string;
-  declare namespace Shadow {
-    interface Inner { shadow: boolean; }
-    function use(a: TopX, b: InnerOrName): void;
-  }
-  ```
-
+  A path in the IR resolves where it is written
+  ([IR.md §4](IR.md#paths)), and Rust qualifies it from where it is
+  used. A union alias the IR passes whole, since one of its arms means
+  something else at the use site (`use(a: Pair<.Inner, .Inner>, b:
+  InnerOrName)` in a `namespace Shadow` with an `Inner` of its own), is
+  `&JsValue`:
   ```rust
   pub mod shadow {
       pub type Inner;
       pub fn use_(a: &super::Pair<super::Inner, super::Inner>, b: &JsValue);
   }
   ```
-* An alias that reaches itself, through its own target or a parameter
-  default, directly or through other aliases, is never chased: expanding
-  it would not end. Its references name the alias, generic arguments
-  lowered as usual:
-
-  ```ts
-  type Next<T> = (next: Next<T>) => void;
-  type Ping = (pong: Pong) => void;
-  type Pong = (ping: Ping) => void;
-  declare function step(next: Next<string>, ping: Ping): void;
-  ```
-
+* A function alias that reaches itself (a back-edge,
+  [IR.md §3](IR.md#type-aliases)) is named, not expanded. Its references
+  name the alias, generic arguments lowered as usual (`type Next<T> =
+  fn(Next<T>);`, `type Pong = fn(Ping);`, `type Ping = fn(Pong);`):
   ```rust
   pub type Next<T> = Function<fn(Next<T>) -> Undefined>;
   pub type Ping = Function<fn(Pong) -> Undefined>;
@@ -5492,10 +4554,8 @@ namespace exported under its own name as well keeps it.
 
   Rust rejects a cyclic `pub type` (E0391), so such an alias only
   generates; the bindings that name it don't compile.
-* `export { Local as Public };` (sourceless) → exports what the binding
-  `Local` declares in the exporting block under the public name, as an
-  entry in its [export map](#the-export-map). A declaration of the block
-  named `Public` is a different binding and is not that export. The
+* An export list's entry `Local as Public` (`export { Local as Public };`)
+  exports what `Local` declares under the public name. The
   public names are what the module exports, so value bindings import by
   them. The first public name is the declaration's JS name, unless it is
   also exported under its own name; `default` comes last:
@@ -5537,32 +4597,22 @@ namespace exported under its own name as well keeps it.
 
   A `Local` declared outside the exporting block (an import) is left alone
   and only aliased.
-* `export { X as Y } from "...";` (with source) → registered as an import
-  from the named module.
-* `export default class C`, `export default function f` and `export
-  default x` (naming a declaration in the module) bind the declaration as
+
+  A file read as a script and a namespace have no export list in the IR,
+  so there the IR declares a type's other public name as the alias itself
+  (IR.md §3): `export { Writable as WritableStream }` is `type
+  WritableStream = Writable;`, which Rust emits as `pub type
+  WritableStream = Writable;`.
+* An entry `X as default` (`export default class C`, `export default
+  function f`, `export default x`) binds the declaration as
   the module's `default` export. A default export has no name of its own,
   so the Rust name stays the local one, as for the binding an `export =`
   assigns: the class gets `js_name = "default"` and its constructor and
   statics `js_class = "default"`, and the function or static gets
-  `js_name = "default"`. As in TypeScript, `export default x` exports every
-  meaning of `x`, so a namespace alone is the default too and its members
-  bind through `js_namespace = "default"` in a `pub mod` of its local name.
-  `export default x` of a name the module doesn't declare is skipped with
-  a diagnostic. Outside a module there is no export to
-  bind: `export default class C` and `function f` are emitted as plain
-  globals, and `export default x` is skipped.
-
-  ```ts
-  declare module "processor" {
-    export default class Processor { constructor(name: string); }
-  }
-  declare module "version" {
-    const version: string;
-    export default version;
-  }
-  ```
-
+  `js_name = "default"`. A namespace that is the default binds its
+  members through `js_namespace = "default"` in a `pub mod` of its local
+  name. For the `processor` and `version` modules of
+  [LOWERING.md](LOWERING.md#the-export-map)'s example:
   ```rust
   pub mod processor {
       #[wasm_bindgen(module = "processor")]
@@ -5584,14 +4634,22 @@ namespace exported under its own name as well keeps it.
 
 ## String and numeric enums
 
-```ts
-enum Color { Red = "red", Green = "green" }
-type Kind = "text" | "bytes";
-```
-
+A TypeScript `enum` is an `enum` declaration in the IR (`enum Color {
+@js("red") Red; @js("green") Green; }`), and a type alias over literals
+an alias of their union (`type Kind = "text" | "bytes";`;
+[IR.md §8](IR.md#8-enums), [LOWERING.md](LOWERING.md#enums)).
 Both a string `enum` and a type alias over string literals emit a
 wasm-bindgen string enum, whose variant discriminants are the JS
-string values:
+string values. An alias of one string literal (`type WakeLockType =
+"screen"`) is the exception: it declares no enum, and each use reads as
+the literal written in its place
+([IR lowering warnings](LOWERING.md#ir-lowering-warnings)). A TypeScript `enum` of
+one member is still its enum.
+
+Only as the argument of a type parameter that takes literals alone is
+such an alias an enum of one arm in the IR (`Rounding<Hour>`). Rust
+declares that enum per monomorphization, where the argument is read;
+erased, the parameter reads at its bound and the enum is not emitted.
 
 ```rust
 #[wasm_bindgen(private)]
@@ -5603,89 +4661,35 @@ pub enum Color {
 ```
 
 Numeric enums lower similarly with explicit discriminant values and a
-`#[repr(u32)]` / `#[repr(i32)]` chosen from the value range.
+`#[repr(u32)]` / `#[repr(i32)]` chosen from the value range. A type
+alias over integer literals alone (`type KeepAlive = 0 | 1;`, `type Step
+= -1 | 0 | 1;`) is such an enum too, its variants named for the values:
+```rust
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum KeepAlive {
+    N0 = 0u32,
+    N1 = 1u32,
+}
+#[repr(i32)]
+pub enum Step { Neg1 = -1i32, N0 = 0i32, N1 = 1i32 }
+```
 
 ### Member aliases and constant initialisers
 
-Member initialisers are evaluated as TypeScript does: numeric and string
-literals, unary and binary constant expressions with JS numeric
-semantics (bitwise operators on int32, `>>>` on uint32), string
-concatenation, references to the same enum's members, bare or qualified,
-and references to another enum's members through its path
-(`Base.Default`, `Ns.Inner.Value`, `Base["Other"]`), including one in
-another file. A reference into the member's own declaration can only reach
-an earlier member, but one into another declaration of the enum can reach
-any. An enum is numeric when any member evaluates to a number, so
-`Read = 1 << 0` alone is enough, and a string enum otherwise.
+The IR's enum holds the members the producer could evaluate, each with
+its value, and a member whose value repeats an earlier member's as an
+alias arm. An enum the IR doesn't declare, none of its members having a
+value, reads as each use states it: `f64`, or `JsValue`.
 
-A member without an initialiser is numbered only in a `const enum`, as
-TypeScript does: 0 as the first member of its declaration, otherwise one
-more than the previous member's value when that is a number, and no value
-after a string member or one without a value. Every enum in a `.d.ts` is
-ambient, and TypeScript treats a member without an initialiser of an
-ambient non-`const` enum as computed rather than auto-incremented: its
-value is only known at runtime, so it has no value here either, and is
-skipped as below. (tsc's own declaration emit always writes the
-initialisers out, `A = 0`.)
-
-```ts
-declare enum Computed { A, B }
-declare enum Mixed { A = 1, B, C = 4 }
-declare const enum Numbered { A, B, C = 10, D }
-```
-
-```rust
-pub type Computed = Number; // `f64` in signatures
-pub enum Mixed { A = 1, C = 4 }
-pub enum Numbered { A = 0, B = 1, C = 10, D = 11 }
-```
-
-The declarations of a merged enum, those of one name in the same namespace
-path of one scope, are evaluated in order as one enum, whose members can
-reference each other's, and emitted once at the first. The scope is the
-global scope of every file (script files and `declare global` blocks), the
-`declare module` blocks of one module, or a module file's top level, so a
-same-named enum in an imported module file stays a separate enum:
-
-```ts
-declare enum Base { Default = 2 }
-declare const enum Mode { A = Base.Default, B, C = A | 8 }
-declare enum Merged { A = 1 }
-declare enum Merged { B = A + 1 }
-```
-
-```rust
-pub enum Base { Default = 2 }
-pub enum Mode { A = 2, B = 3, C = 10 }
-pub enum Merged { A = 1, B = 2 }
-```
-
-A member whose value can't be evaluated, such as `B = Undeclared.X`, one
-in a reference cycle, a member without an initialiser of a non-`const`
-enum, or a `const enum` member continuing from one of these, is skipped
-with a diagnostic. Its value is only known at runtime, and a guessed
-discriminant could repeat a real member's value and turn that member into
-an alias of it. wasm-bindgen can't export an enum without variants, so an
-enum left with none is erased with a diagnostic. When no member has an
-initialiser it's erased to `number`, like `type Computed = number`, so it
-crosses as `f64`: TypeScript requires a computed member to be a number and
-accepts any number where the enum is expected. Otherwise it's erased to
-`JsValue`, since an initialiser that didn't evaluate, like `Undeclared.X`,
-could be a string.
-
-A member whose value repeats an earlier member's is an alias, not a
-second variant: wasm-bindgen rejects duplicate discriminants, and two
-string variants with one value could not be told apart when decoding.
-The first member with a value is the variant; later ones become
-associated consts of it, so `Version::Latest == Version::V2` holds and
-both round-trip identically:
-
-```ts
-declare enum Version { V1 = 1, V2 = 2, Latest = 2, Current = V2 }
-declare enum Flags { Read = 1 << 0, Write = 1 << 1, ReadWrite = Read | Write }
-declare enum Kind { Text = "text", Bytes = "bytes", Default = "text" }
-```
-
+An alias arm is not a second variant: wasm-bindgen rejects duplicate
+discriminants, and two string variants with one value could not be told
+apart when decoding. The arm it names is the variant, and the alias an
+associated const of it, so `Version::Latest == Version::V2` holds and
+both round-trip identically (the `Version`, `Flags` and `Kind` of
+[LOWERING.md](LOWERING.md#member-aliases-and-constant-initialisers)'s
+example):
 ```rust
 #[repr(u32)]
 pub enum Version { V1 = 1, V2 = 2 }
@@ -5761,218 +4765,68 @@ pub mod timing {
 }
 ```
 
+### Enums Rust declares no type for
+
+Rust declares an enum only for unit arms of strings, or of numbers that
+fit 32 bits ([IR.md §8](IR.md#8-enums)). Any other enum declares no
+type: one with a payload arm (`enum Value { Text(str); Count(f64); }`),
+with a unit arm of no literal, or of numbers too wide. Each use of it
+reads as the union of what its arms stand for, and binds as that union
+written in its place does; a `union` parameter of it binds an overload
+per arm.
+
+| IR                                                  | Rust                                   |
+|-----------------------------------------------------|----------------------------------------|
+| `get value(): Value`                                | `fn value() -> StrOrF64`               |
+| `set(v: union Value)`                               | `set(v: &str)`, `set_with_f64(v: f64)` |
+| `enum Any2 { Pair(str, f64); }`, `get pair(): Any2` | `fn pair() -> JsValue`                 |
+
+An enum with an arm that is no one type is any value, `JsValue`: an arm
+of several payloads, a unit arm of no literal, a payload with no Rust
+type, and an enum that holds itself. Its `static` members stay its
+namespace's functions either way.
+
 ## Type-level evaluation
 
 `keyof`, indexed access, mapped types and the object and union utilities
-describe a type in terms of others, so they have no lowering of their own.
-Once every file is parsed, ts-gen evaluates them over their concrete
-operands and rewrites each use in place. The utilities with an evaluation
-are `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `Exclude`, `Extract`
-and `NonNullable`; the rest of TypeScript's (`ReturnType`, `Awaited`, …)
-approximate to their first argument as before.
-
-```ts
-type Unit = "hour" | "minute" | "second";
-interface Options { name: string; size?: number; readonly fixed: boolean }
-
-declare function roundTo(unit: Exclude<Unit, "hour">): void;
-declare function configure(partial: Partial<Options>, picked: Pick<Options, "name">): void;
-type Sized = Pick<Options, "size">;
-type OptionKey = keyof Options;
-interface Named extends Omit<Options, "size"> { label?: string }
-```
-
-emits:
+are evaluated by the producer
+([LOWERING.md](LOWERING.md#type-level-evaluation)), so the IR holds only
+their results: a dictionary interface under the name the producer gives
+it, or a union written by its arms. Rust binds each as it binds any
+other.
 
 ```rust
-pub fn round_to(unit: ExcludeUnitHour);
+pub fn round_to(unit: MinuteOrSecond);
 pub fn configure(partial: &PartialOptions, picked: &PickOptionsName);
 
-pub enum ExcludeUnitHour { Minute = "minute", Second = "second" }
+pub enum MinuteOrSecond { Minute = "minute", Second = "second" }
 pub enum OptionKey { Name = "name", Size = "size", Fixed = "fixed" }
 
 // All-optional dictionaries with builders:
 pub type PartialOptions;   // name?, size?, fixed? (readonly)
 pub type PickOptionsName;  // name
 pub type Sized_;           // size? (`Sized` is in the prelude)
-
-// `Named` has `label`, `name` and `fixed` as its own members and no parent.
 ```
 
-* **A result named by a reference takes the reference's spelling.** A
-  string-literal result named at a use site by a reference, `keyof` or
-  indexed access becomes a string enum of that spelling, PascalCased with
-  its arguments: `Exclude<Unit, "hour">` is `ExcludeUnitHour`,
-  `Plural<"day" | TimeUnit>` is `PluralDayOrTimeUnit`, `keyof Extended` is
-  `KeyOfExtended`. An object result becomes a dictionary interface the same
-  way (`PartialOptions`). An inline union that evaluates to literals stays
-  inline, so a `"auto" | Plural<U>` field still gets its own
-  [`<Field>Kind`](#erased-return-position-unions-become-dynamic-union-enums).
-  An object utility names its dictionary wherever it is written, not only
-  where it is the whole type: `Partial<Options>[]`,
-  `Promise<Partial<Options>>` and `() => Partial<Options>` hold the
-  `PartialOptions` a `Partial<Options>` parameter takes, so a function type
-  written out and an alias of it are one type. Inside a generic alias it
-  is named at the alias's arguments: `type Opt<T> = Partial<T>[]` at
-  `Opt<Options>` is an array of `PartialOptions` too.
 * **A spelling names by its words.** The characters an identifier can't
   hold separate the words of a literal, so `NonNullable<"text/plain" |
-  "a.b" | null>` is `NonNullableTextPlainOrABOrNull`. A literal without a
-  word is its symbols spelled out (`"*"` is `Star`), or `Empty`. An
-  argument with no spelling of its own, an inline object, function or
-  tuple type, is the words of its text: `Promise<{ value: string; ms?:
-  number }>` names its dictionary `PromiseValueStringMsNumber`. The name is
-  an identifier however the reference is spelled, so inside a namespace or
-  a `declare module` it names the declaration beside it. Two results whose
-  spellings have the same words are numbered: `Exclude<"b.c" | "d" | "e",
-  "e">` is `ExcludeBCOrDOrEE` and `Exclude<"b-c" | "d" | "e", "e">` is
-  `ExcludeBCOrDOrEE2`.
-* **An argument filling the alias's role replaces it.** A one-argument
-  alias name is read as its first PascalCase word, the head, then the
-  role its argument plays. When the role's last word is also a word of
-  the argument's spelling, the argument names the role, and the result is
-  the head followed by the argument: `PartialTemporalLike<ZonedDateTimeLikeObject>`
-  is `PartialZonedDateTimeLikeObject` (role `TemporalLike`, argument
-  `…LikeObject`), and `PluralizeUnit<"day" | TimeUnit>` is
-  `PluralizeDayOrTimeUnit` (role `Unit`). Otherwise, or with a one-word
-  alias name (`Plural`) or several arguments, the name is the alias
-  followed by its arguments, as is a short name some declaration or
-  another instantiation already has. An instantiation keeps its name at
-  every use, so `PartialTemporalLike<DateLikeObject>` is the one
-  `PartialDateLikeObject` in both `PlainDate#with` and `PlainMonthDay#with`.
-* **One shape is one type.** Two evaluations with the same members in the
-  same scope share a declaration, under the first name given, whichever
-  declarations write them: `Omit<Options, "fixed">` in one function and
-  `Pick<Options, "name" | "size">` in another are the same dictionary. An
-  evaluation is a utility's or a mapped type's result. The first name is
-  the first in the order the declarations are evaluated: the aliases, in
-  the order declared, then the rest in theirs, each member in turn. So a
-  promoted alias's name comes before a use's, `type Sized = Pick<Options,
-  "size">` making every `Pick<Options, "size">` a `Sized_`, and otherwise
-  the name depends on which use is declared first. A
-  utility that changes nothing keeps the type it was given: `Partial<T>`
-  over an all-optional `T` is `T`. So does a mapped type over `keyof T`
-  whose result has exactly `T`'s members:
-  `PartialTemporalLike<TimeLikeObject>`, which only makes optional what
-  already is, is `TimeLikeObject`.
-* **An inline object type is its declaration's own.** It isn't an
-  evaluation: it is named for where it is written, `<Owner><Member>`, and
-  shares a dictionary with the same members only under the same
-  declaration or the same name. `type AiImageClassificationOutput = {
-  score?: number; label?: string }[]` and an `AiObjectDetectionOutput`
-  written the same way are an `AiImageClassificationOutputItem` and an
-  `AiObjectDetectionOutputItem`, and neither is a `Partial<Scored>` with
-  those members.
-* **Reading a type's members declares nothing of its own.** `I["q"]`,
-  `keyof I` and `Pick<I, "q">` evaluate every member of `I`. The
-  dictionaries its members name are `I`'s, the ones its own declaration
-  has, whichever of the two is declared first. Where the reader's are
-  types of its own, the members of `Box<T>` at `Box<string>`, only those
-  the result names are declared: `Box<string>["q"]` declares a dictionary
-  for `q` and none for `p`.
-* **An alias to an evaluated type is promoted.** `type Sized = Pick<…>`
-  is the dictionary `Sized_`; `type OptionKey = keyof Options` is the enum
-  `OptionKey`. A utility over such an alias reads it evaluated, so
-  `Exclude<Unit, Minute>` and `Pick<Options, Exclude<OptionKey, "fixed">>`
-  work wherever the alias is declared.
-* **A dictionary capturing a type parameter is generic over it.** Inside
-  `interface Holder<T> { partial: Partial<Box<T>> }` the field is
-  `PartialBox<T>`, a dictionary declared with `T` as its own parameter;
-  the parameter it stays generic over is left out of its name.
-* **A utility in `extends` flattens.** wasm-bindgen inheritance is
-  `extends = Parent`, which needs a declared parent, so `Omit<…>`,
-  `Pick<…>`, `Partial<…>` and an instantiated generic alias in an
-  interface's `extends` list become the interface's own members, after
-  the members it declares itself. A property several parents carry
-  (`Pick<V, "id">` and `Omit<V, "values">` both carry `id`) is a member
-  once, typed by the first parent to name it, and one the interface
-  declares itself keeps its own type. A plain parent, generic or not, stays
-  `extends = Parent` as before, and `Deref` reaches its members.
-* **Generic aliases instantiate only when they must.** `Foo<Bar>` stays a
-  Rust generic alias unless `Foo`'s target contains one of these
-  constructs, in which case each instantiation evaluates with its
-  arguments. The alias's own declaration evaluates at its parameters'
-  bounds, so `type Plural<T extends Unit> = T | { … }[T]` is the enum
-  `Plural` of every unit, and an instantiation at the bound shares it.
-* **An alias every use instantiates isn't emitted.** A use of a generic
-  alias like `type PartialLike<T> = { [P in keyof T]?: T[P] }` is
-  replaced by its instantiation, so nothing in the output names the
-  alias, and its own declaration would only be `pub type PartialLike =
-  JsValue`. Its export isn't a root of the output surface: it is emitted
-  when a signature still reaches it (a use that couldn't be evaluated
-  keeps naming it), or when `--export` selects it. An alias promoted to
-  its own enum, like `Plural` above, is a type of its own and stays.
-* **A type parameter out of scope evaluates at its bound.** Inside
-  `interface Rounding<U extends Unit> { smallestUnit?: Plural<U> }` the
-  field is `Plural`, every unit: Rust can't vary an enum per
+  "a.b" | null>` is `TextPlainOrAB`. A literal without a
+  word is its symbols spelled out (`"*"` is `Star`), or `Empty`. Two
+  results whose spellings have the same words are numbered:
+  `Exclude<"b.c" | "d" | "e", "e">` is `BCOrD` and `Exclude<"b-c" | "d" |
+  "e", "e">` is `BCOrD2`.
+* **An alias to an evaluated type** is its declaration: `type Sized =
+  Pick<…>` is the dictionary `Sized_`, and `type OptionKey = keyof
+  Options` is the enum `OptionKey`. An alias the IR doesn't declare, one
+  every use instantiates, has no item, and `--export` of its name
+  selects nothing.
+* **An associated type reads at its bound.** Inside `interface
+  Rounding<U extends Unit> { smallestUnit?: Plural<U> }` the field is an
+  associated type of `U` in the IR
+  ([IR.md §13](IR.md#associated-types)), which Rust reads by its row for
+  the bound, `Plural`, every unit: Rust can't vary an enum per
   instantiation, and the bound is the one type every instantiation is
   assignable to.
-* **Mapped types** evaluate over a literal key set. Over `keyof T`
-  (possibly through `Exclude`) they are homomorphic: a property keeps the
-  optionality and `readonly` it has in `T` unless a `?` / `-?` /
-  `readonly` modifier says otherwise, and keeps its type when the mapped
-  type gives none. An `as` clause is not followed.
-* **Indexed access on an optional property admits `undefined`.**
-  `Options["size"]` is `number | undefined`, so a function returning it
-  returns `Option<f64>`. `-?` and `Required` remove the `undefined` again
-  from a property they make required, as TypeScript does:
-  `Required<Options>` has `size: f64`, while a `note: string | undefined`
-  that was never optional keeps its `undefined`.
-* **`never`** is dropped from a union and erases to `JsValue` alone.
-* **What can't be evaluated keeps its old lowering**, with a warning: a
-  utility is its first argument (`Partial<Widget>` over a class with
-  methods is `Widget`, since a method has no property type), and `keyof`,
-  indexed access and mapped types erase to `JsValue`. An unconstrained
-  type parameter is the usual cause.
-
-## Multiple-context name resolution
-
-When the same name appears in different `ModuleContext`s (e.g. a global
-`interface EmailMessage` and a `cloudflare:email`-scoped class
-`EmailMessage`), they remain distinct types. `merge_class_pairs` keys on
-`(name, ModuleContext)` to keep them separate. Same-context same-name
-still merges as expected, as long as TypeScript allows the pair (see
-[Duplicate identifiers](#duplicate-identifiers)).
-
-## Duplicate identifiers
-
-Declarations of one name in one container (a file's top level, a
-namespace, a `declare module` body, or the global scope across files)
-merge only as TypeScript merges them. TypeScript reports "Duplicate
-identifier" for a declaration whose keyword can't merge with one the
-name already has:
-
-| Later declaration | Conflicts with an earlier                 |
-| ----------------- | ----------------------------------------- |
-| `type`            | `type`, `interface`, `class`, `enum`      |
-| `class`           | `type`, `class`, `enum`                   |
-| `interface`       | `type`, `enum`                            |
-| `enum`            | `type`, `interface`, `class`              |
-
-What a `type` alias becomes doesn't matter: one [promoted to an
-interface](#type-alias-position), a discriminated union or a string enum
-is still an alias, so it merges with no interface. As in TypeScript's
-binder, the first declaration keeps the name. The later one is skipped
-with a warning pointing at its name, and nothing of it is emitted, not
-even the interfaces its inline literals would hoist:
-
-```ts
-type Dup = { a: number };
-interface Dup { b: string }   // warning: Duplicate identifier `Dup`: interface conflicts with the type alias `Dup` declared earlier, skipping it
-```
-
-```rust
-pub type Dup;
-pub fn a(this: &Dup) -> f64;   // no `b`
-```
-
-Everything else still merges: interfaces with interfaces and with a
-class, enums with enums, a namespace with a class, function, enum or
-alias, an alias with a constructor `var` (see [Constructor variables
-named by a type alias](#constructor-variables-named-by-a-type-alias)),
-an interface with a constructor `var`, and a function's overloads. Only
-these four keywords are checked: a value TypeScript also rejects, such as
-a `var` beside a `class` or an `enum`, merges as before.
 
 ## External type mapping and web platform defaults
 
@@ -6001,6 +4855,16 @@ The resolution order at each use site is:
    * The one `js_sys` class whose Rust spelling differs from TS,
      `URIError`, maps to `::js_sys::UriError`
      (`external_map::JS_SYS_RENAMES`).
+   * The lib's `IteratorResult<T>`, the object an iterator's `next()`
+     returns, is `js_sys::IteratorNext<T>`. The lib declares it an alias
+     of its yield and its return result, and js-sys has the one type for
+     both, with `done()` and `value()`: no union reads through it, and
+     `TReturn` has no place in it. `next(): IteratorResult<number>` is
+     `-> IteratorNext<Number>`, `type A = IteratorResult<number>` is
+     `pub type A = IteratorNext<Number>;`, and `IteratorResult<number> |
+     string` has the two arms `IteratorNext<Number>` and a string. js-sys
+     has no type for any other alias of the lib, and a member typed by
+     one has no binding.
    * The lib's `Intl` namespace: `Intl.<Name>` maps to
      `::js_sys::Intl::<Name>` for each type js-sys has there
      (`external_map::JS_SYS_INTL`): the `Collator`, `DateTimeFormat`,
@@ -6014,10 +4878,42 @@ The resolution order at each use site is:
 
    The `js_sys` defaults survive `--no-web-sys`, as they need nothing
    beyond js-sys.
-4. **Fallback**: emit a `#[allow(dead_code)] use JsValue as Foo;`
-   alias plus an error diagnostic so the output still compiles while
-   surfacing the missing mapping. A qualified name erases to `JsValue`
-   in place.
+4. **Fallback**: a lib name none of these maps (`ArrayIterator`) is a
+   `#[allow(dead_code)] use JsValue as Foo;` alias plus an error
+   diagnostic, so the output still compiles while surfacing the missing
+   mapping. A qualified name erases to `JsValue` in place.
+
+A name nothing declares, in the input or the lib, is in the IR a class
+of no members at the root, as `declare class Empty {}` is, and nothing
+there tells the two apart. So a memberless class or interface at the
+root is told by its name alone: it is the lib type of that name where a
+step above knows the name, whatever the input says of it, and any other
+is a declaration, emitted as an opaque type wherever it stands among the
+rest:
+
+```ts
+declare function make(): Empty;
+declare class Empty {}
+declare function useSecret(s: Secret): void;
+declare class Response {}
+declare function load(): Response;
+```
+
+```rust
+use ::web_sys::Response;
+pub type Empty;
+pub type Secret;
+pub fn make() -> Empty;
+pub fn use_secret(s: &Secret);
+pub fn load() -> Response;
+```
+
+A name used with type arguments is declared with as many type
+parameters (`open(s: ReadableStream<string>, r: WeakRef<object>)` gives
+`class ReadableStream<T> {}` and `class WeakRef<T> {}`) and is the lib
+type of that name all the same. Only the `js_sys` containers take type
+arguments, so it is named bare, `open(s: &ReadableStream, r: &WeakRef)`,
+and a warning says the arguments are not emitted.
 
 User mappings always override the defaults. The `js_sys` short-circuit
 is unaffected by `--no-web-sys` — those names are part of the
@@ -6076,209 +4972,23 @@ pub fn to_locale_string_with_slice_and_options(
 ) -> String;
 ```
 
-Under [per-monomorphization](#in-scope-generic-type-parameters) the single
-locale takes `impl JsStringLike` and the list `&[impl JsStringLike]`, as
-every `string` and `string[]` argument does, and the locale before options
-`Option<&str>`.
+## Producer options and warnings
 
-## `--provides` results
+What the producer decides reaches Rust only as the IR, and
+[LOWERING.md](LOWERING.md) specifies it: its options
+(`--strict-nullable`, `--annotate`, `--attr`, `--provides`), how
+declarations merge and resolve, type-level evaluation, and the
+[warnings](LOWERING.md#ir-lowering-warnings) of what it reads less
+precisely than the TypeScript says. The generator takes none of those
+options and repeats none of those warnings.
 
-`--provides` states what the module provides to JS, which the IR producer
-(`src/lower`) lowers to exports ([IR.md §17](IR.md#17-exports)): a `.d.ts`
-whose exports are the module's, or `Name[.member,...]`, an input interface
-the default export implements. It shapes the IR, so the Rust generator
-doesn't take it.
-
-A result that is declared as a type or its promise is provided as the
-promise: `T | Promise<T>` as `Promise<T>`, and `void | Promise<void>` as
-`Promise<void>`. The module is the one producing the value, JS awaits
-either, and so the provider may always return the promise. It's one rule
-for every result the module provides: that of a function, of a member of
-an exported object (the default export's `fetch`), and of an instance or
-static method of an exported class.
-
-```ts
-// An input declares:
-type Awaitable<T> = T | Promise<T>;
-
-// The `--provides` file:
-export declare function version(): string | Promise<string>;
-
-export declare class Counter extends DurableObject {
-  constructor(ctx: DurableObjectState, env: Env);
-  fetch(request: Request): Response | Promise<Response>;
-  alarm(): void | Promise<void>;
-  find(key: string): Response | null | Promise<Response | null>;
-  reset(): Awaitable<number>;
-  static open(name: string): Counter | Promise<Counter>;
-}
-```
-
-```
-export version(): future<str>;
-
-export class Counter extends DurableObject {
-  new(ctx: DurableObjectState, env: Env) throws;
-  fetch(request: Request): future<Response>;
-  alarm(): future<unit>;
-  find(key: str): future<Response!>;
-  reset(): future<f64>;
-  static open(name: str): future<Counter>;
-}
-```
-
-* The result is a union of exactly one `Promise<P>` and the members that
-  together are `P`, in any order: `T | Promise<T>`,
-  `A | B | Promise<A | B>`, `T | null | Promise<T | null>`,
-  `T | undefined | Promise<T | undefined>`, and `void | Promise<void>`,
-  whose `void` is `undefined` as in any union. It is written out, or named
-  by a type alias at its type arguments (`Awaitable<number>` above). The
-  alias is one an input declares: a `type` in the `--provides` file itself
-  declares nothing, and isn't seen.
-* Every other result is provided as declared: a `Promise<T>` alone, one
-  with no promise in it, and a union whose other members aren't its one
-  promise's type. `Promise<A> | Promise<B>`, `A | Promise<B>` and
-  `A | B | Promise<A>` keep every member, and so does `T | PromiseLike<T>`:
-  only `Promise` is taken for the promise. Left as declared too:
-  * Members that are the promise's type only once resolved. They are
-    compared as written: `true | false | Promise<boolean>`,
-    `A | B | Promise<AB>` for `type AB = A | B`, function types whose
-    parameter names differ, and `(A & B) | Promise<B & A>` don't match.
-  * An alias that isn't the whole result: `Awaitable<T> | null` is not
-    expanded.
-  * An alias that names a type which means something else, or isn't
-    visible, where the result is written. The promise is read there, so
-    for `type Aw = Thing | Promise<Thing>` in a namespace or module with
-    its own `Thing`, a result `NS.Aw` stays the alias, unless the
-    `--provides` file's `Thing` is that same one. An alias the shape is
-    reached through is such a name: for
-    `export type Chain = Awaitable<number>` in a module that declares
-    `Awaitable`, a file that imports `Chain` alone keeps it as declared,
-    and one that imports `Awaitable` too has `future<f64>`. A type
-    parameter's default is one of the alias's names whether or not the
-    result gives the argument.
-  * An alias over a type with no evaluated form (`typeof x`, a conditional
-    type, `keyof T` of a type parameter), wherever it's declared. A type
-    parameter's default isn't evaluated either: with one that is an inline
-    object, template, mapped, `keyof` or indexed-access type
-    (`type Dflt<T = { a: number }> = T | Promise<T>`), `Dflt<Response>`
-    stays as declared though it gives the argument. The usual defaults are
-    followed: `unknown`, `any`, `void`, `{}`, `object`, `never`, a named
-    type, `Record<…>` and `string[]`.
-  * An alias whose default names an earlier parameter
-    (`type Aw<T, U = T> = T | Promise<U>`): the default is not
-    substituted, so `Aw<Response>` doesn't match.
-* The rule is a call result's alone. A property of an exported class keeps
-  its declared type, as its getter's result and its setter's parameter: it
-  has no call for JS to await, and a writable one hands back the value JS
-  set. That holds for a property of function type, result included
-  (`handler: () => T | Promise<T>` is a getter of `fn() -> TOrFuture`),
-  where the same property of an exported object is a provided function and
-  takes the rule. A parameter keeps its type too, being a value JS passes.
-* It applies only to what `--provides` names. Everywhere else, in an
-  import's result or a function type's, `T | Promise<T>` stays an enum
-  with a `Future` arm, and `void | Promise<void>` a `future<unit>?`.
-* An exported class's methods took the rule later than functions did. An
-  IR produced before then has such a method as the enum
-  (`fetch(request: Request): ResponseOrFuture throws`) or the nullable
-  future (`alarm(): future<unit>? throws`), where it is now `future<T>`:
-  the language's implementation of it returns the future.
-
-## IR lowering warnings
-
-Whatever the IR producer (`src/lower`) reads less precisely than the
-TypeScript says, by widening, dropping or merging, it reports as a
-warning located at its use (`` `Owner.Anchor` ``), so every known loss
-can be reviewed and later improved on. tests/workers-types.diagnostics
-lists them for workers-types. The kinds are:
-
-* **Widened**
-  * A literal type widens to its primitive: `"text"` to `str`, `0.5 | 1`
-    to `f64`, `true` to `bool`. A lone string literal result and a
-    literal type argument (`KVNamespaceGetOptions<"text">`) are the usual
-    cases. Literal parameters are kept as `@js(args)` constants instead.
-  * `null` alone reads as `Any?`.
-  * A constructor's own type parameter, which the IR has no place for,
-    reads as its default, its class or interface bound, or `Any`.
-  * A union over type parameters reads as `Any`, since an enum has no
-    type parameters to carry it.
-* **Absent values merged**
-  * `T | null | undefined` reads as `T?`, one absence writing
-    `undefined`, or as `T?!` under `--strict-nullable`. `T | null` keeps
-    `null` at any depth (`T!`).
-  * `undefined`, `void` or `never` inside another type, other than as a
-    type argument, reads as `Any?`.
-  * `never` as a type argument reads as `unit`, except `Promise<never>`,
-    which reads as `future<never>`. An `undefined` or `void` argument, or
-    default, reads as `unit` too.
-* **Read as `Any`**
-  * A type with no IR form (a conditional type, `typeof x`, an
-    unevaluated intersection), a recursive alias, an empty tuple, a lib
-    type outside the `with` libs, a type declared outside the input, and
-    a value named as a type.
-  * Type parameters of a generic `--provides` class, in its instance and
-    static members and its base. A method's own type parameter of the
-    same name is kept.
-* **Narrowed**
-  * An intersection with no member that is every other (`Derived` of
-    `Base & Derived`) reads as its first named member alone.
-  * A type parameter bounded by anything but a class, interface or enum
-    is unbounded.
-* **Dropped**
-  * A member or parameter of type `never`: the overload is uncallable.
-  * A property whose type holds no value (`undefined`, `never`).
-  * An index signature keyed by neither string nor number.
-  * Construct signatures returning anything but a class or interface:
-    the value keeps its getter.
-  * An unevaluated TS `enum`.
-  * A type alias's own declaration (`type Name = type;`, IR.md §3), when
-    its type has no IR form (a conditional type), holds no value
-    (`never`, `void`), is a union over its own type parameters (an enum
-    for each use's type arguments), would add an enum or a lib type that
-    no use declares, or names a function alias that is itself dropped,
-    or when another declaration has its name. Its uses still read
-    through it.
-  * A value named as a type alias, where both are one class: `declare
-    var SVGMatrix: typeof DOMMatrix` beside `type SVGMatrix = DOMMatrix`.
-    The IR keeps the alias, which names the class, and the value has no
-    Rust static. Any other value named as an alias is renamed (below),
-    as is this one where the alias has no declaration.
-
-  A dropped member, property, index signature or construct signature has
-  no Rust binding. The Rust generator repeats its warning once, where it
-  would bind it, so not for a declaration `--export` leaves out. A
-  binding it skips that wasn't dropped here has the generator's own
-  warning (`the IR doesn't state the parse's reading; skipped`), as does
-  an overload set of which only some were.
-* **Renamed**
-  * Overloads whose keys collide, and a parameter repeating an earlier
-    one's name.
-  * A value named as a type of its scope, without a warning, as its JS
-    name is kept. TypeScript keeps types and values in separate
-    namespaces, and the IR has one (IR.md §4), so `declare const
-    Cloudflare: Cloudflare` beside `interface Cloudflare` is the getter
-    `cloudflare`, `@js(name = "Cloudflare")`: the name in lower camel
-    case (`URL` is `url`), numbered where a type, value or namespace of
-    the scope has it (`env2`). A `var`'s getter and setter take one name.
-    A function the module provides (`--provides`) is renamed the same
-    way, and is still exported to JS under its own name.
-    The Rust binding is the same either way: a static is named for its
-    JS name in snake case, with `js_name` where they differ.
-* **Read as another arm**
-  * A payload enum with arms the bridge tests the same way, such as two
-    interfaces (any object), two numbers, two arrays or two tuples of one
-    length: reading one, the first of them in discrimination order takes
-    every value of the others (IR.md §8). An interface that declares a
-    required property of a literal type (`kind: "ok"`) is tested by it
-    (`@js(instance = ...)`, IR.md §4), so two of them are only reported
-    when they declare the same literals. An array ahead of a tuple is
-    reported with it, as it takes the tuple too. The warning is located
-    at each member that reads the enum, by its key
-    (`` `RequestInit#get:body()` ``), and names the result or the
-    parameter, the enum, the arms and the test they share. A JS value is
-    read into an import's result, a getter's included, an export's
-    parameter, the arguments of a callback JS calls and the result of one
-    JS provides, also through `T?`, `arr<T>`, a tuple, `future<T>` and
-    the payloads of an enum read there. A parameter or setter that only
-    writes the enum isn't reported. Nor, yet, is an enum read as the type
-    argument of a class or interface (`Map<Str, E>`).
+* A member, property, index signature or construct signature the
+  producer dropped has no Rust binding, and its warning is printed
+  whether or not `--export` selects its declaration. A binding the Rust
+  generator skips that wasn't dropped there has the generator's own
+  warning (`no binding for` the type it couldn't state). An overload set of which only some
+  were dropped binds the rest.
+* A value the producer renamed beside a type of its name
+  (`@js(name = "Cloudflare") get cloudflare()`) binds as any other: a
+  static is named for its JS name in snake case, with `js_name` where
+  they differ.

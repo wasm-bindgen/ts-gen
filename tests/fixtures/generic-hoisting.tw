@@ -1,0 +1,29 @@
+// ts-gen-wasm-bindgen --lib-name generic-hoisting --export generic-hoisting
+ir 1;
+
+module "generic-hoisting" {
+  class Envelope<Meta = Any, Body = Loose> {
+    new(label: str) throws;
+    get label(): str;
+    forward(other: Envelope<Any, Loose>): str throws;
+    copy(): Envelope<Any, Loose> throws;
+  }
+
+  class Courier {
+    new(first: Envelope<Any, Loose>) throws;
+    send(envelope: Envelope<Any, Loose>): str throws;
+    sendLabelled(envelope: Envelope<Str, Loose>): str throws;
+    sendAsync(envelope: Envelope<Any, Loose>): future<str>;
+    sendEither(envelope: union Envelope<Any, Loose> | str): str throws;
+    sendMaybe(envelope: Envelope<Any, Loose>?, tag: str): str throws;
+    static check(envelope: Envelope<Any, Loose>): str throws;
+  }
+
+  post(envelope: Envelope<Any, Loose>): str throws;
+  postAsync(envelope: Envelope<Any, Loose>): future<str>;
+  relay<Meta>(envelope: Envelope<Any, Loose>, meta: Meta): str throws;
+
+  type Loose = f64 | str;
+
+  export { Envelope, Courier, post, postAsync, relay, Loose };
+}

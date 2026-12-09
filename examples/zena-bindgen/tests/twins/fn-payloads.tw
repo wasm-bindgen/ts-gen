@@ -1,0 +1,19 @@
+ir 1;
+
+class Event {
+  get type(): str;
+}
+
+interface EventListenerObject {
+  handleEvent(event: Event);
+}
+
+type Listener = fn(Event) | EventListenerObject;
+
+class EventTarget<EventMap = Any?> {
+  new();
+  addEventListener(type: str, listener: union Listener);
+  get onevent(): (fn(Event) | EventListenerObject)?;
+}
+
+listen(type: str, listener: union fn(Event) | EventListenerObject);

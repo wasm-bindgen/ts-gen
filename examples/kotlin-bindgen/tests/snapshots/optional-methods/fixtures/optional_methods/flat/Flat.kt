@@ -3,9 +3,9 @@
 
 package fixtures.optional_methods.flat
 
-/** tw:js/global Element2.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Element2_new(): JsAny?
+/** tw:js/global Element2.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Element2_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global Element2#set:tag(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -150,9 +150,9 @@ external fun Overloaded_get_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
 external fun Overloaded_get_f64(p0: JsAny?, p1: Double): Double
 
-/** tw:js/global InlineHandlers.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun InlineHandlers_new(): JsAny?
+/** tw:js/global InlineHandlers.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun InlineHandlers_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global InlineHandlers#get:done() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

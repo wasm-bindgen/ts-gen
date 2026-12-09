@@ -1,0 +1,94 @@
+// ts-gen-wasm-bindgen --lib-name slice-hints --export slice-hints
+// `Target.buffer`: `{@slice view}` on a property reads as a copy, as the property retains its value
+ir 1;
+with std;
+
+module "slice-hints" {
+  /// Retains the received array for `first()` to read.
+  ///
+  /// * `data` - consumed synchronously by the host
+  keepView(data: Float64Array) throws;
+  /// Retains the received array for `first()` to read.
+  ///
+  /// * `data` - consumed synchronously by the host
+  keepView(data: f64[]) throws;
+  /// Retains the received array for `first()` to read.
+  ///
+  /// * `data` - consumed synchronously by the host
+  keepView(data: *f64[]) throws;
+  /// * `data`
+  keepCopy(data: Float64Array) throws;
+  /// * `data`
+  keepCopy(data: f64[]) throws;
+  /// Reads element 0 of the last retained array.
+  first(): f64 throws;
+  /// * `values` - a plain `Array` instead of the typed copy
+  entries(values: BigInt64Array): str throws;
+  /// * `values` - a plain `Array` instead of the typed copy
+  entries(values: arr<i64>): str throws;
+  /// * `values` - a plain `Array` instead of the typed copy
+  entries(values: arr<bigint>): str throws;
+  /// * `values` - a plain `Array` instead of the typed copy
+  bytes(values: Uint8Array): str throws;
+  /// * `values` - a plain `Array` instead of the typed copy
+  bytes(values: arr<u8>): str throws;
+  /// * `values`
+  listCopy(values: f64[]): str throws;
+  /// * `values` - read before the call returns
+  listView(values: *f64[]): str throws;
+  /// * `bytes`
+  digest(bytes: Uint8Array): str throws;
+  /// * `bytes`
+  digest(bytes: u8[]): str throws;
+  /// * `data`
+  keepUnsharedView(data: Uint8Array) throws;
+  /// * `data`
+  keepUnsharedView(data: u8[]) throws;
+  /// * `data`
+  keepUnsharedView(@js(unshared) data: *u8[]) throws;
+  /// * `data`
+  keepSharedView(data: Uint8Array) throws;
+  /// * `data`
+  keepSharedView(data: u8[]) throws;
+  /// * `data`
+  keepSharedView(data: *u8[]) throws;
+  /// * `buf` - filled by the host
+  fillView(buf: Uint8Array) throws;
+  /// * `buf` - filled by the host
+  fillView(buf: u8[]) throws;
+  /// * `buf` - filled by the host
+  fillView(buf: *mut u8[]) throws;
+  /// * `buf`
+  fillUnsharedView(buf: Uint8Array) throws;
+  /// * `buf`
+  fillUnsharedView(buf: u8[]) throws;
+  /// * `buf`
+  fillUnsharedView(@js(unshared) buf: *mut u8[]) throws;
+
+  interface Target {
+    @js(object)
+    new();
+    /// The write destination.
+    get buffer(): (Float64Array | arr<f64>)?;
+    set buffer(value: Float64Array);
+    set buffer(value: f64[]);
+  }
+
+  describeTarget(target: Target): str throws;
+
+  interface Weights {
+    @js(object = { values = values })
+    new(values: Float64Array);
+    @js(object = { values = values })
+    new(values: arr<f64>);
+    get values(): Float64Array | arr<f64>;
+    set values(value: Float64Array);
+    set values(value: arr<f64>);
+    get samples(): arr<f64>?;
+    set samples(value: f64[]);
+  }
+
+  describeWeights(weights: Weights): str throws;
+
+  export { keepView, keepCopy, first, entries, bytes, listCopy, listView, digest, keepUnsharedView, keepSharedView, fillView, fillUnsharedView, describeTarget, describeWeights, Target, Weights };
+}

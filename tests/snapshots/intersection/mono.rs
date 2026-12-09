@@ -6,8 +6,6 @@ use ::js_sys::Date as Foreign;
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-use JsValue as Missing;
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -165,8 +163,6 @@ impl Unrelated {
         inner
     }
 }
-#[allow(dead_code)]
-pub type Str = JsString;
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -183,10 +179,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "get")]
-    pub fn get_promise(
-        this: &Store,
-        key: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    pub fn get_promise(this: &Store, key: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_store_options(
         this: &Store,
@@ -204,7 +197,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &StoreOptions,
-    ) -> Result<Promise<Option<JsString>>, JsValue>;
+    ) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub async fn get_with_get_options(
         this: &Store,
@@ -222,7 +215,7 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
         options: &GetOptions,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
     #[wasm_bindgen(method, catch)]
     pub fn refine(this: &Store, value: &Derived) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -236,7 +229,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn same(this: &Store, value: &Derived) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn unrelated(this: &Store, value: &JsValue) -> Result<(), JsValue>;
+    pub fn unrelated(this: &Store, value: &Derived) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn shape(this: &Store, value: &StoreValue) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -326,10 +319,8 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Shelf , getter)]
     pub fn odd() -> Derived;
     # [wasm_bindgen (static_method_of = Shelf , setter)]
-    pub fn set_odd(val: &JsValue);
+    pub fn set_odd(val: &Derived);
 }
-#[allow(dead_code)]
-pub type Branded<T> = T;
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Derived , extends = Unrelated , extends = Object , is_type_of = JsValue :: is_object)]
@@ -411,7 +402,7 @@ extern "C" {
     pub fn fetch_promise(
         this: &Fetcher,
         input: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
 }
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
@@ -452,7 +443,7 @@ extern "C" {
     pub fn fetch_promise<T>(
         this: &GenericStub<T>,
         input: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
     #[wasm_bindgen(method, getter)]
     pub fn id<T>(this: &GenericStub<T>) -> String;
     #[wasm_bindgen(method, getter, js_name = "id")]
@@ -460,7 +451,7 @@ extern "C" {
 }
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
-    # [wasm_bindgen (extends = Fetcher , extends = Object , is_type_of = JsValue :: is_object)]
+    # [wasm_bindgen (extends = Missing , extends = Fetcher , extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Unknown;
     #[wasm_bindgen(method, catch)]
@@ -477,7 +468,7 @@ extern "C" {
     pub fn fetch_promise(
         this: &Unknown,
         input: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<JsString>, JsValue>;
+    ) -> Promise<JsString>;
     #[wasm_bindgen(method, getter)]
     pub fn id(this: &Unknown) -> String;
     #[wasm_bindgen(method, getter, js_name = "id")]
@@ -496,10 +487,35 @@ extern "C" {
     pub fn set_extra(this: &Ext, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Ext {
-    pub fn new(extra: impl ::wasm_bindgen::JsStringLike) -> Ext {
-        let inner: Ext = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_extra(extra);
-        inner
+    pub fn new() -> Ext {
+        Self::builder().build()
+    }
+    pub fn builder() -> ExtBuilder {
+        ExtBuilder {
+            inner: JsCast::unchecked_into(js_sys::Object::new()),
+        }
+    }
+}
+impl Default for Ext {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+pub struct ExtBuilder {
+    inner: Ext,
+}
+impl ExtBuilder {
+    pub fn extra(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_extra(val);
+        self
+    }
+    pub fn build(self) -> Ext {
+        self.inner
+    }
+}
+impl From<Ext> for ExtBuilder {
+    fn from(inner: Ext) -> Self {
+        Self { inner }
     }
 }
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
@@ -508,65 +524,17 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Message;
     #[wasm_bindgen(method, getter)]
-    pub fn role(this: &Message) -> MessageRole;
+    pub fn role(this: &Message) -> UserOrAssistant;
     #[wasm_bindgen(method, setter)]
     pub fn set_role(this: &Message, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Message {
-    #[doc = " Construct with `role: \"user\"`."]
-    pub fn new_user() -> Message {
-        Self::builder_user().build()
-    }
-    #[doc = " Construct with `role: \"assistant\"`."]
-    pub fn new_assistant() -> Message {
-        Self::builder_assistant().build()
-    }
     pub fn new(role: impl ::wasm_bindgen::JsStringLike) -> Message {
-        Self::builder(role).build()
-    }
-    #[doc = " Start a builder with `role: \"user\"`."]
-    pub fn builder_user() -> MessageBuilder {
-        let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_role("user");
-        MessageBuilder { inner }
-    }
-    #[doc = " Start a builder with `role: \"assistant\"`."]
-    pub fn builder_assistant() -> MessageBuilder {
-        let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_role("assistant");
-        MessageBuilder { inner }
-    }
-    pub fn builder(role: impl ::wasm_bindgen::JsStringLike) -> MessageBuilder {
         let inner: Message = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_role(role);
-        MessageBuilder { inner }
+        inner
     }
 }
-pub struct MessageBuilder {
-    inner: Message,
-}
-impl MessageBuilder {
-    pub fn role(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_role(val);
-        self
-    }
-    pub fn build(self) -> Message {
-        self.inner
-    }
-}
-impl From<Message> for MessageBuilder {
-    fn from(inner: Message) -> Self {
-        Self { inner }
-    }
-}
-#[allow(dead_code)]
-pub type Str2 = JsString;
-#[allow(dead_code)]
-pub type ViaStr2 = JsString;
-#[allow(dead_code)]
-pub type ViaStr = JsString;
-#[allow(dead_code)]
-pub type ViaViaStr = JsString;
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -596,8 +564,6 @@ impl ViaBranded {
         inner
     }
 }
-#[allow(dead_code)]
-pub type BaseAlias = Base;
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Base , extends = Object , is_type_of = JsValue :: is_object)]
@@ -611,14 +577,16 @@ extern "C" {
     pub fn set_w(this: &ViaBaseAlias, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl ViaBaseAlias {
-    pub fn new(w: impl ::wasm_bindgen::JsStringLike) -> ViaBaseAlias {
+    pub fn new(
+        id: impl ::wasm_bindgen::JsStringLike,
+        w: impl ::wasm_bindgen::JsStringLike,
+    ) -> ViaBaseAlias {
         let inner: ViaBaseAlias = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_id(id);
         inner.set_w(w);
         inner
     }
 }
-#[allow(dead_code)]
-pub type Same<T> = T;
 #[wasm_bindgen(module = "intersection", experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -649,12 +617,34 @@ impl ViaSame {
     }
 }
 #[allow(dead_code)]
+pub type Str = JsString;
+#[allow(dead_code)]
+pub type Branded<T> = T;
+#[allow(dead_code)]
+pub type Str2 = JsString;
+#[allow(dead_code)]
+pub type ViaStr2 = JsString;
+#[allow(dead_code)]
+pub type ViaStr = JsString;
+#[allow(dead_code)]
+pub type ViaViaStr = JsString;
+#[allow(dead_code)]
+pub type BaseAlias = Base;
+#[allow(dead_code)]
+pub type Same<T> = T;
+#[allow(dead_code)]
 pub type ProviderOf<T> = Provider<Array<T>>;
 #[allow(dead_code)]
-pub type ViaProviderOf = JsValue;
+pub type ViaProviderOf = Provider<Array<JsString>>;
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Missing;
+}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum MessageRole {
+pub enum UserOrAssistant {
     User = "user",
     Assistant = "assistant",
     String(String),

@@ -10,6 +10,13 @@
 //!   "decls": [..], "members": [..] }
 //! ```
 //!
+//! A module's `"exports"` are its export list's entries (§5): `"name"`
+//! and `"alias"` as written, and what the entry names of the block's
+//! declarations, by `"path"`: its `"type"` (a class, interface, enum or
+//! alias) and its `"namespace"`, each null where it names none. A type
+//! export has no member: no member's `"scope"` and JS name are the
+//! module's and the entry's.
+//!
 //! A member whose layout can't be computed under the profile carries
 //! `"error"` in place of `"sig"`, and its approximations under `"warnings"`.
 //! A member's `"scope"` is its module block and `"namespace"` its enclosing
@@ -24,7 +31,8 @@
 //! `"recs"` by its `"ty"`, with `"name"` for a generator that declares it
 //! by name. A function type's `"fn"` is the type as its operations and its
 //! `"recs"` entry name it: its `"ty"` without the empties of where it
-//! stands.
+//! stands. Where the recursion grows (§13: the alias's `"grows"`), what
+//! recurs is the alias's erased reading, whatever the arguments written.
 //!
 //! A type parameter names nothing outside its member, so the protocol
 //! operations of a type that names one are its erasure's (§13): a box's
@@ -67,6 +75,13 @@
 //! An exported class, an enum and a function type the language provides
 //! carry `"box"` and `"unbox"`: the `tw:box` and `tw:unbox` imports of the
 //! type and their core types, for a generator's box helpers (§13).
+//!
+//! A union (§8) is the enum of its arms where it's used: `"kind": "enum"`,
+//! whose `"enum"` has `"origin": "union"`, the union's spelling as its
+//! `"path"`, and a `"name"` made of its arms' names. It has no declaration
+//! to carry its `"box"` and `"unbox"`, so they're beside its `"enum"`, as
+//! are its `"boxed"` and, where its `"enum"` isn't as JS gives it, its
+//! `"layout"`.
 //!
 //! Under `throws = status` (§15) an import that reports a status leads its
 //! core results with it. A member's import `"sig"`, a `"box"`/`"unbox"`,
@@ -316,6 +331,20 @@ fn boxing(
     )
 }
 
+/// An enum's layout as the language passes it to JS, where a function it
+/// holds makes that another than JS gives (§18).
+fn boxed(
+    l: &Layouts<'_>,
+    from_js: &crate::layout::Result<std::rc::Rc<EnumLayout>>,
+    to_js: crate::layout::Result<std::rc::Rc<EnumLayout>>,
+) -> Json {
+    match (from_js, to_js) {
+        (Ok(from_js), Ok(to_js)) if *from_js != to_js => enum_layout(l, &to_js),
+        (Ok(_), Err(e)) => Json::obj().set("error", Json::str(e.to_string())).done(),
+        _ => Json::Null,
+    }
+}
+
 /// Whether a value of `r` holds a function outside a box, which is the
 /// language's flowing to JS and JS's flowing back (§18). A recursive
 /// one's layouts are under `recs`, each way.
@@ -514,9 +543,26 @@ fn walk_decls<'a>(
                     Json::Arr(
                         es.iter()
                             .map(|e| {
+                                let at = |d: &Decl| {
+                                    key::location(&Location {
+                                        module: Some(m.spec.clone()),
+                                        path: d.name().into_iter().map(Into::into).collect(),
+                                    })
+                                };
+                                let named = |ns: bool| {
+                                    let kind = |d: &&Decl| match d {
+                                        Decl::Namespace(_) => ns,
+                                        Decl::Class(_) | Decl::Enum(_) | Decl::Alias(_) => !ns,
+                                        Decl::Module(_) | Decl::Member(_) => false,
+                                    };
+                                    let named = m.items.iter().filter(kind).find(|d| e.names(d));
+                                    Json::opt_str(named.map(at))
+                                };
                                 Json::obj()
                                     .set("name", Json::str(&e.name))
                                     .set("alias", Json::opt_str(e.alias.clone()))
+                                    .set("type", named(false))
+                                    .set("namespace", named(true))
                                     .done()
                             })
                             .collect(),
@@ -617,11 +663,7 @@ fn walk_decls<'a>(
                     l.unbox(&t, cx),
                 );
                 let from_js = l.enum_of(&path, cx, Flow::ToLang);
-                let boxed = match (&from_js, l.enum_of(&path, cx, Flow::ToJs)) {
-                    (Ok(from_js), Ok(to_js)) if *from_js != to_js => enum_layout(l, &to_js),
-                    (Ok(_), Err(e)) => Json::obj().set("error", Json::str(e.to_string())).done(),
-                    _ => Json::Null,
-                };
+                let boxed = boxed(l, &from_js, l.enum_of(&path, cx, Flow::ToJs));
                 let layout = match from_js {
                     Ok(layout) => ("layout", enum_layout(l, &layout)),
                     Err(err) => ("error", Json::str(err.to_string())),
@@ -662,6 +704,7 @@ fn walk_decls<'a>(
                         .set("tparams", Json::Arr(tparams))
                         .set("type", Json::str(l.keys.ty(&this, &acx)))
                         .set("recursive", Json::Bool(l.keys.symbols.recursive(&at)))
+                        .set("grows", Json::Bool(l.keys.symbols.grows(&at)))
                         .set(
                             "repr",
                             match a.tparams.is_empty() {
@@ -819,7 +862,7 @@ fn member(l: &Layouts<'_>, k: &Keyed<'_>, variant: Option<String>) -> Json {
     let spread = |p: String| {
         m.meta.attrs.js.args().is_some_and(|args| {
             args.iter()
-                .any(|t| matches!(t, Telem::Spread(n) if name(n) == p))
+                .any(|t| matches!(t, Expr::Spread(n) if name(n) == p))
         })
     };
     let params = m
@@ -1115,11 +1158,46 @@ pub fn repr(l: &Layouts<'_>, r: &Repr) -> Json {
         Kind::Enum {
             layout,
             nullable: n,
-        } => nullable(
-            o.set("kind", Json::str("enum"))
-                .set("enum", enum_layout(l, layout)),
-            *n,
-        ),
+        } => {
+            let o = o
+                .set("kind", Json::str("enum"))
+                .set("enum", enum_layout(l, layout));
+            // A union has no declaration to carry its box, nor its layout
+            // each way. They're laid out from its name, as the bridge
+            // reads the import.
+            let o = match (&layout.origin, crate::text::parse_type(&layout.path)) {
+                (Origin::Union { params }, Ok(t)) if params.is_empty() && layout.lib.is_none() => {
+                    let cx = Context::default();
+                    let (box_, unbox) = boxing(l, &layout.path, l.box_(&t, &cx), l.unbox(&t, &cx));
+                    // A union names an arm as each use writes it, and spells as
+                    // it does where an alias is its own argument: here, as this one.
+                    let way = |flow| match l.repr(&t, &cx, flow)?.kind {
+                        Kind::Enum {
+                            layout: mut way, ..
+                        } => {
+                            let u = std::rc::Rc::make_mut(&mut way);
+                            u.path.clone_from(&layout.path);
+                            for (a, named) in u.arms.iter_mut().zip(&layout.arms) {
+                                a.name.clone_from(&named.name);
+                            }
+                            Ok(way)
+                        }
+                        _ => Err(crate::layout::Error::Invalid(layout.path.clone())),
+                    };
+                    let from_js = way(Flow::ToLang);
+                    let here = match &from_js {
+                        Ok(from_js) if from_js != layout => enum_layout(l, from_js),
+                        _ => Json::Null,
+                    };
+                    o.some("layout", here)
+                        .some("boxed", boxed(l, &from_js, way(Flow::ToJs)))
+                        .some("box", box_)
+                        .some("unbox", unbox)
+                }
+                _ => o,
+            };
+            nullable(o, *n)
+        }
         Kind::Host { of, nullable: n } => {
             let o = o.set("kind", Json::str("host"));
             let o = match of {
@@ -1262,6 +1340,7 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
         Origin::Decl(_) => "decl",
         Origin::Err => "err",
         Origin::Nested => "nested",
+        Origin::Union { .. } => "union",
     };
     let shape = match &e.shape {
         Shape::Index => Json::obj().set("kind", Json::str("index")).done(),
@@ -1295,10 +1374,15 @@ fn enum_layout(l: &Layouts<'_>, e: &EnumLayout) -> Json {
                 .done()
         })
         .collect();
+    let name = match &e.origin {
+        Origin::Union { .. } => Json::str(e.union_name()),
+        _ => Json::Null,
+    };
     Json::obj()
         .set("path", Json::str(&e.path))
         .set("lib", lib_name(l, e.lib))
         .set("origin", Json::str(origin))
+        .some("name", name)
         .set("shape", shape)
         .set("arms", Json::Arr(arms))
         .done()

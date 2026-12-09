@@ -1,0 +1,27 @@
+// ts-gen-wasm-bindgen --export codes --export uses
+// parse (x2) warning: Found export declaration without --lib-name; treating as global
+// `Held.Code`: the literal type `1` widens to `f64`
+ir 1;
+
+module "codes" {
+  type Code = "x" | "y";
+
+  export { Code };
+}
+
+module "uses" {
+  interface Held {
+    @js(object = { code = code })
+    new(code: "codes".Code!);
+    @js(object = { code = 1 })
+    new();
+    get code(): ("codes".Code | f64)!;
+    set code(value: "codes".Code!);
+    @js(name = "code", args = (1))
+    set code1();
+  }
+
+  type Maybe<T> = T!;
+
+  export { Held, Maybe };
+}

@@ -11,9 +11,9 @@ external fun Point_set_x_f64(p0: JsAny?, p1: Double)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Point_get_x(p0: JsAny?): Double
 
-/** tw:js/global Box.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Box_new(): JsAny?
+/** tw:js/global Box.new(T) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Box_new_T(p0: JsAny?): JsAny?
 
 /** tw:js/global Box#set:value(T) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -67,7 +67,7 @@ external fun Geo_origin(): JsAny?
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun on_fn_str(p0: JsAny?)
 
-/** tw:js/global put(Value) */
+/** tw:js/global put(str|f64) */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun put_Value(p0: Int, p1: JsAny?, p2: Double): JsAny?
 
@@ -83,13 +83,26 @@ external fun view(): JsAny?
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun fields(): JsAny?
 
-/** tw:js/global Flag.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Flag_new(): JsAny?
+/** tw:err PointErr */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun err_PointErr(p0: JsAny?): Int
 
-/** tw:js/global Flag#set:mode(FlagMode) */
+/**
+ * ## Errors
+ *
+ * * `Point`
+ */
+/** tw:js/global locate() */
+@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
+external fun locate()
+
+/** tw:js/global Flag.new("on"|"off") */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Flag_new_on_off(p0: Int): JsAny?
+
+/** tw:js/global Flag#set:mode("on"|"off") */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
-external fun Flag_set_mode_FlagMode(p0: JsAny?, p1: Int)
+external fun Flag_set_mode_on_off(p0: JsAny?, p1: Int)
 
 /** tw:js/global Flag#get:mode() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
@@ -103,13 +116,17 @@ external fun set_corner_Corner2(p0: JsAny?)
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun get_corner(): JsAny?
 
-/** tw:js/global Corner2.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Corner2_new(): JsAny?
+/** tw:js/global Corner2.new(Point) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Corner2_new_Point(p0: JsAny?): JsAny?
 
 /** tw:js/global Corner2#get:origin() */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun Corner2_get_origin(p0: JsAny?): JsAny?
+
+/** shapes Square.new(f64) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun Square_new_f64(p0: Double): JsAny?
 
 /** shapes Square#set:side(f64) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -127,7 +144,7 @@ external fun Record_at_str(p0: JsAny?, p1: JsAny?): JsAny?
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun Record_setAt_str_V(p0: JsAny?, p1: JsAny?, p2: JsAny?)
 
-/** tw:unbox Value */
+/** tw:unbox str|f64 */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun unbox_Value(p0: JsAny?): Int
 
@@ -135,29 +152,33 @@ external fun unbox_Value(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun ret_f64(): Double
 
-/** tw:box Value */
+/** tw:box str|f64 */
 @JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
 external fun box_Value(p0: Int, p1: JsAny?, p2: Double): JsAny?
 
-/** tw:unbox FieldsKind */
+/** tw:unbox PointErr */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_FieldsKind(p0: JsAny?): Int
+external fun unbox_PointErr(p0: JsAny?): Int
 
-/** tw:ret i32 */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun ret_i32(): Int
+/** tw:box PointErr */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_PointErr(p0: Int, p1: JsAny?): JsAny?
 
-/** tw:box FieldsKind */
-@JsFun("(p0, p1, p2) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_FieldsKind(p0: Int, p1: JsAny?, p2: Int): JsAny?
-
-/** tw:unbox FlagMode */
+/** tw:unbox Point|str */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun unbox_FlagMode(p0: JsAny?): Int
+external fun unbox_Lonely(p0: JsAny?): Int
 
-/** tw:box FlagMode */
+/** tw:box Point|str */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_Lonely(p0: Int, p1: JsAny?): JsAny?
+
+/** tw:unbox "on"|"off" */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
-external fun box_FlagMode(p0: Int): JsAny?
+external fun unbox_on_off(p0: JsAny?): Int
+
+/** tw:box "on"|"off" */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun box_on_off(p0: Int): JsAny?
 
 /** tw:box fn(str) */
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")

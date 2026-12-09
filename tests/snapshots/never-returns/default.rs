@@ -55,20 +55,24 @@ extern "C" {
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "raise")]
-    fn __raise(kind: &str, message: &str) -> Result<(), JsValue>;
+    fn __raise_type(arg0: &str, message: &str) -> Result<(), JsValue>;
 }
 #[doc = " Every literal arm throws."]
 pub fn raise_type(message: &str) -> Result<(), JsValue> {
-    __raise("type", message)
+    __raise_type("type", message)
 }
-#[doc = " Every literal arm throws."]
+#[wasm_bindgen(module = "never-returns")]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "raise")]
+    fn __raise_range(arg0: &str, message: &str) -> Result<(), JsValue>;
+}
 pub fn raise_range(message: &str) -> Result<(), JsValue> {
-    __raise("range", message)
+    __raise_range("range", message)
 }
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
     #[wasm_bindgen(js_name = "read")]
-    fn __read_text(kind: &str) -> String;
+    fn __read_text(arg0: &str) -> String;
 }
 #[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
 pub fn read_text() -> String {
@@ -77,7 +81,7 @@ pub fn read_text() -> String {
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __try_read_text(kind: &str) -> Result<String, JsValue>;
+    fn __try_read_text(arg0: &str) -> Result<String, JsValue>;
 }
 #[doc = " The `\"text\"` arm returns; the `\"fail\"` arm throws."]
 pub fn try_read_text() -> Result<String, JsValue> {
@@ -86,7 +90,7 @@ pub fn try_read_text() -> Result<String, JsValue> {
 #[wasm_bindgen(module = "never-returns")]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "read")]
-    fn __read_fail(kind: &str) -> Result<(), JsValue>;
+    fn __read_fail(arg0: &str) -> Result<(), JsValue>;
 }
 pub fn read_fail() -> Result<(), JsValue> {
     __read_fail("fail")
@@ -116,16 +120,17 @@ extern "C" {
     # [wasm_bindgen (static_method_of = Guard , catch)]
     pub fn unreachable(reason: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = "reject")]
-    fn __reject(this: &Guard, kind: &str) -> Result<(), JsValue>;
+    fn __reject_soft(this: &Guard, arg0: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = "reject")]
+    fn __reject_hard(this: &Guard, arg0: &str) -> Result<(), JsValue>;
 }
 impl Guard {
     #[doc = " Every literal arm throws."]
     pub fn reject_soft(&self) -> Result<(), JsValue> {
-        self.__reject("soft")
+        self.__reject_soft("soft")
     }
-    #[doc = " Every literal arm throws."]
     pub fn reject_hard(&self) -> Result<(), JsValue> {
-        self.__reject("hard")
+        self.__reject_hard("hard")
     }
 }
 #[wasm_bindgen(module = "never-returns")]

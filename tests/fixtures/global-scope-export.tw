@@ -1,0 +1,83 @@
+// ts-gen-wasm-bindgen --export .Win .Proc .f .XV .VX .XC .CX .XF .FX .SX
+ir 1;
+
+interface Win {
+  a() throws;
+  b() throws;
+}
+
+interface OnlyA {
+  @js(object = { x = x })
+  new(x: f64);
+  get x(): f64;
+  set x(value: f64);
+}
+
+get proc(): Proc;
+set proc(value: Proc);
+
+class XV {
+  new() throws;
+  static stat() throws;
+  inst() throws;
+}
+
+class VX {
+  new() throws;
+  static stat() throws;
+  inst() throws;
+}
+
+class XC {
+  new() throws;
+  static stat() throws;
+  inst() throws;
+}
+
+interface XF {
+  @js(object = { a = a })
+  new(a: f64);
+  get a(): f64;
+  set a(value: f64);
+}
+
+@js(name = "FX")
+fx(): FX throws;
+
+class XS {
+  new(n: f64) throws;
+  new() throws;
+  static added(): XS throws;
+  inst() throws;
+}
+
+interface Proc {
+  @js(object = { pid = pid })
+  new(pid: f64);
+  get pid(): f64;
+  set pid(value: f64);
+}
+
+f(w: Win, o: OnlyA) throws;
+
+class CX {
+  new() throws;
+  static stat() throws;
+  inst() throws;
+}
+
+@js(name = "XF")
+xf(): XF throws;
+
+interface FX {
+  @js(object = { a = a })
+  new(a: f64);
+  get a(): f64;
+  set a(value: f64);
+}
+
+class SX {
+  new() throws;
+  static added(): SX throws;
+  inst() throws;
+}

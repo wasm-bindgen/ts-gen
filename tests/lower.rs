@@ -1,14 +1,24 @@
 //! Producer tests: `.d.ts` → IR.
 //!
-//! Every `.d.ts` in `tests/lower/` is lowered and compared against the
-//! IR snapshot beside it (`<name>.tw`), headed by the lowering diagnostics
-//! as `//` comments. Every produced IR, including one per fixture of the
-//! Rust snapshot suite, must print, read back equal, and pass strict
-//! validation.
+//! Every `.d.ts` in `tests/fixtures/` and `tests/lower/` is lowered and
+//! compared against the IR beside it (`<name>.tw`), headed by its
+//! diagnostics as `//` comments: those of the parse, then the lowering's.
+//! Every IR must print, read back equal, and pass strict validation.
+//!
+//! A fixture of `tests/fixtures/` is lowered as `ts-gen --lang
+//! wasm-bindgen` lowers it, against std, and its IR's first line holds
+//! the arguments the generator is then run with: the `--lib-name`, and
+//! the fixture's own with each `--export` of a file as the globals that
+//! file declares. The generator's tests start from these files
+//! (`wasm-bindgen/tests/snapshot.rs`, `integration-tests/build.rs`), and
+//! none reads a `.d.ts`. A fixture of `tests/lower/` is lowered as
+//! `ts-gen --ir` lowers it, against the libs it names, for the generators
+//! that take any IR.
 //!
 //! Fixtures take `//! @ts-gen` directives: `--lib-name`, `--input`,
 //! `--annotate`, `--attr`, `--provides`, `--no-cancel`, `--strict-nullable`,
-//! `--bound` and `--with`. To update snapshots after intentional changes:
+//! `--bound` and `--with` are the producer's, and any other argument is
+//! the generator's. To update snapshots after intentional changes:
 //!
 //! ```sh
 //! BLESS=1 cargo test --test lower
@@ -20,14 +30,24 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
 }
 
+/// The fixtures of `tests/fixtures/` lowered under `--strict-nullable`
+/// too, into `<name>.strict.tw`.
+const STRICT: &[&str] = &["node-nullable", "nullability", "optional-reads"];
+
+/// The first line of an IR the Rust generator takes, before its
+/// arguments.
+const GENERATOR: &str = "// ts-gen-wasm-bindgen";
+
 #[derive(Default)]
 struct Directives {
     lib_name: Option<String>,
     inputs: Vec<PathBuf>,
     annotate: Vec<PathBuf>,
-    attrs: Vec<ts_gen::parse::attr::Attr>,
+    attrs: Vec<String>,
     provides: Vec<String>,
     opts: ts_gen::lower::Options,
+    /// The arguments that aren't the producer's, as written.
+    generator: Vec<String>,
 }
 
 fn directives(fixture: &Path) -> Directives {
@@ -51,12 +71,7 @@ fn directives(fixture: &Path) -> Directives {
                         s.to_string()
                     }
                 })),
-                "--attr" => d.attrs.extend(
-                    args.next()
-                        .map(|s| ts_gen::parse::attr::parse(s).unwrap())
-                        .into_iter()
-                        .flatten(),
-                ),
+                "--attr" => d.attrs.extend(args.next().map(Into::into)),
                 "--no-cancel" => d.opts.cancel = false,
                 "--strict-nullable" => d.opts.strict_nullable = true,
                 "--with" => d.opts.with.extend(args.next().map(|p| {
@@ -67,36 +82,43 @@ fn directives(fixture: &Path) -> Directives {
                     .opts
                     .bounds
                     .extend(args.next().map(|b| ts_gen::lower::parse_bound(b).unwrap())),
-                _ => {}
+                other => d.generator.push(other.into()),
             }
         }
     }
     d
 }
 
+/// How a fixture is lowered: as `ts-gen --lang wasm-bindgen` does, for
+/// the generator it then runs, or as `ts-gen --ir` does.
+#[derive(Clone, Copy, PartialEq)]
+enum For {
+    Generator,
+    Ir,
+}
+
 /// The IR text of `fixture`, headed by its diagnostics, or what's wrong
 /// with it.
-fn produce(fixture: &Path) -> Result<String, String> {
+fn produce(fixture: &Path, to: For, strict: bool) -> Result<String, String> {
     let mut d = directives(fixture);
+    d.opts.strict_nullable |= strict;
+    if to == For::Generator {
+        d.opts
+            .with
+            .push(ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap());
+    } else if !d.generator.is_empty() {
+        return Err(format!("`{}` is no option of `--ir`", d.generator[0]));
+    }
     let mut files = vec![fixture.to_path_buf()];
     files.extend(d.inputs);
-    let (module, mut gctx) =
-        ts_gen::parse(&files, d.lib_name.as_deref()).map_err(|e| e.to_string())?;
-    if !d.annotate.is_empty() {
-        let (side, sgctx) =
-            ts_gen::parse(&d.annotate, d.lib_name.as_deref()).map_err(|e| e.to_string())?;
-        let errors = ts_gen::parse::annotate::apply(&mut gctx, &module, &side, &sgctx);
-        if !errors.is_empty() {
-            return Err(errors.join("\n"));
-        }
-    }
-    let errors = ts_gen::parse::attr::apply(&mut gctx, &module, &d.attrs, d.lib_name.as_deref());
-    if !errors.is_empty() {
-        return Err(errors.join("\n"));
-    }
-    d.opts
-        .once
-        .extend(ts_gen::parse::attr::once_paths(&d.attrs));
+    let attrs = ts_gen::parse::attr::parse_all(&d.attrs)?;
+    let load = ts_gen::input::Load {
+        lib_name: d.lib_name.as_deref(),
+        annotate: &d.annotate,
+        attrs: &attrs,
+    };
+    let (module, mut gctx) = ts_gen::input::load(&files, &load).map_err(|e| e.to_string())?;
+    d.opts.once.extend(ts_gen::parse::attr::once_paths(&attrs));
     for spec in &d.provides {
         let p = ts_gen::provides::resolve(spec, &module, &mut gctx).map_err(|e| e.to_string())?;
         d.opts.provides.fns.extend(p.fns);
@@ -118,11 +140,84 @@ fn produce(fixture: &Path) -> Result<String, String> {
         return Err(format!("{}\n{text}", errors.join("\n")));
     }
     let mut out = String::new();
+    if to == For::Generator {
+        let mut args: Vec<String> = Vec::new();
+        if let Some(name) = &d.lib_name {
+            args.extend(["--lib-name".into(), name.clone()]);
+        }
+        let globals = ts_gen::input::file_globals(&module, &gctx, &lowered.ir, &d.opts.with);
+        args.extend(export_globals(&d.generator, &globals)?);
+        out.push_str(format!("{GENERATOR} {}", args.join(" ")).trim_end());
+        out.push('\n');
+    }
+    for line in parse_diagnostics(&gctx) {
+        out.push_str(&format!("// parse {line}\n"));
+    }
     for diag in &lowered.diagnostics {
-        out.push_str(&format!("// {diag}\n"));
+        out.push_str(&format!("// {}\n", diag.replace('\n', "\n// ")));
     }
     out.push_str(&text);
     Ok(out)
+}
+
+/// The generator's arguments, as `ts-gen` passes them: each `--export`
+/// value that names a file is the globals the file declares.
+fn export_globals(
+    args: &[String],
+    globals: &[(PathBuf, Vec<ts_gen_abi::ir::Path>)],
+) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    let mut args = args.iter().peekable();
+    let (mut given, mut kept) = (false, false);
+    while let Some(arg) = args.next() {
+        if arg != "--export" && arg != "-E" {
+            out.push(arg.clone());
+            continue;
+        }
+        given = true;
+        let mut values = Vec::new();
+        while let Some(value) = args.next_if(|a| !a.starts_with('-')) {
+            let file = root().join(value);
+            if !file.exists() {
+                values.push(value.clone());
+                continue;
+            }
+            let file = file.canonicalize().unwrap_or(file);
+            let globals = globals.iter().filter(|(path, _)| *path == file);
+            let paths = globals.flat_map(|(_, paths)| paths);
+            values.extend(paths.map(ts_gen_abi::text::print_path));
+        }
+        if !values.is_empty() {
+            kept = true;
+            out.push(arg.clone());
+            out.extend(values);
+        }
+    }
+    match given && !kept {
+        true => Err("--export: the files named declare no global".into()),
+        false => Ok(out),
+    }
+}
+
+/// The parse's warnings and errors, each once with how often it occurs:
+/// the parse reports each occurrence, without a location.
+fn parse_diagnostics(gctx: &ts_gen::context::GlobalContext) -> Vec<String> {
+    use ts_gen::util::diagnostics::DiagnosticLevel;
+    let mut lines: Vec<(String, usize)> = Vec::new();
+    for d in &gctx.diagnostics.diagnostics {
+        let level = match d.level {
+            DiagnosticLevel::Error => "error",
+            DiagnosticLevel::Warning => "warning",
+            DiagnosticLevel::Info => continue,
+        };
+        let line = format!("{level}: {}", d.message.replace('\n', " "));
+        match lines.iter_mut().find(|(l, _)| *l == line) {
+            Some((_, n)) => *n += 1,
+            None => lines.push((line, 1)),
+        }
+    }
+    let lines = lines.into_iter();
+    lines.map(|(line, n)| format!("(x{n}) {line}")).collect()
 }
 
 /// The first item that reads back differently, in its debug form.
@@ -153,39 +248,76 @@ fn first_difference(a: &[ts_gen_abi::ir::Decl], b: &[ts_gen_abi::ir::Decl]) -> S
     format!("{} items read back as {}", a.len(), b.len())
 }
 
-fn dts_files(dir: &Path) -> Vec<PathBuf> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+/// The files of `dir` whose name ends in `suffix`, as their name before
+/// it.
+fn stems(dir: &Path, suffix: &str) -> Vec<String> {
+    let mut stems: Vec<String> = std::fs::read_dir(dir)
         .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.to_string_lossy().ends_with(".d.ts"))
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter_map(|name| name.strip_suffix(suffix).map(String::from))
         .collect();
-    files.sort();
-    files
+    stems.sort();
+    stems
+}
+
+/// An IR snapshot: its file, the fixture it is lowered from, and how.
+struct Snapshot {
+    path: PathBuf,
+    fixture: PathBuf,
+    to: For,
+    strict: bool,
+}
+
+fn snapshot_list() -> Vec<Snapshot> {
+    let mut out = Vec::new();
+    for (dir, to) in [("tests/fixtures", For::Generator), ("tests/lower", For::Ir)] {
+        let dir = root().join(dir);
+        for name in stems(&dir, ".d.ts") {
+            let fixture = dir.join(format!("{name}.d.ts"));
+            let mut push = |file: String, strict| {
+                out.push(Snapshot {
+                    path: dir.join(file),
+                    fixture: fixture.clone(),
+                    to,
+                    strict,
+                })
+            };
+            push(format!("{name}.tw"), false);
+            if to == For::Generator && STRICT.contains(&name.as_str()) {
+                push(format!("{name}.strict.tw"), true);
+            }
+        }
+    }
+    out
 }
 
 #[test]
 fn snapshots() {
     let bless = std::env::var_os("BLESS").is_some();
+    let list = snapshot_list();
+    let produced: Vec<Result<String, String>> = std::thread::scope(|s| {
+        let runs: Vec<_> = list
+            .iter()
+            .map(|snap| s.spawn(|| produce(&snap.fixture, snap.to, snap.strict)))
+            .collect();
+        runs.into_iter().map(|run| run.join().unwrap()).collect()
+    });
     let mut failures = Vec::new();
-    for fixture in dts_files(&root().join("tests/lower")) {
-        let name = fixture
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .replace(".d.ts", "");
-        let snapshot = fixture.with_file_name(format!("{name}.tw"));
-        let actual = match produce(&fixture) {
+    for (snap, actual) in list.iter().zip(produced) {
+        let name = snap.path.file_name().unwrap().to_string_lossy();
+        let actual = match actual {
             Ok(text) => text,
             Err(e) => {
-                failures.push(format!("{name}: {e}"));
+                let head: Vec<&str> = e.lines().take(12).collect();
+                failures.push(format!("{name}: {}", head.join("\n")));
                 continue;
             }
         };
         if bless {
-            std::fs::write(&snapshot, &actual).unwrap();
+            std::fs::write(&snap.path, &actual).unwrap();
             continue;
         }
-        let expected = std::fs::read_to_string(&snapshot).unwrap_or_default();
+        let expected = std::fs::read_to_string(&snap.path).unwrap_or_default();
         if expected != actual {
             let diff = similar::TextDiff::from_lines(&expected, &actual);
             failures.push(format!(
@@ -194,21 +326,36 @@ fn snapshots() {
             ));
         }
     }
-    assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
-}
-
-/// Every Rust snapshot fixture lowers to a valid IR.
-#[test]
-fn every_fixture_lowers() {
-    let mut failures = Vec::new();
-    for fixture in dts_files(&root().join("tests/fixtures")) {
-        if let Err(e) = produce(&fixture) {
-            let name = fixture.file_name().unwrap().to_string_lossy().to_string();
-            let head: Vec<&str> = e.lines().take(12).collect();
-            failures.push(format!("{name}: {}", head.join("\n")));
+    // An IR whose fixture is gone, or is no longer lowered that way.
+    for dir in ["tests/fixtures", "tests/lower"] {
+        let dir = root().join(dir);
+        for name in stems(&dir, ".tw") {
+            let path = dir.join(format!("{name}.tw"));
+            if !list.iter().any(|snap| snap.path == path) {
+                failures.push(format!("{}: no fixture lowers to it", path.display()));
+            }
         }
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));
+}
+
+/// The README's library example, `parse_source` then `lower_with` against
+/// std, gives the IR the CLI's reading of the file does.
+#[test]
+fn library_api_matches_the_cli() {
+    let fixture = root().join("tests/fixtures/inline-return.d.ts");
+    let source = std::fs::read_to_string(&fixture).unwrap();
+    let (module, gctx) = ts_gen::parse_source(&source, None).unwrap();
+    let options = ts_gen::lower::Options {
+        with: vec![ts_gen_abi::text::parse(ts_gen_abi::STD_IR).unwrap()],
+        ..Default::default()
+    };
+    let ir = ts_gen::lower::lower_with(&module, &gctx, &options).ir;
+    let snapshot = std::fs::read_to_string(fixture.with_file_name("inline-return.tw")).unwrap();
+    assert!(
+        ir == ts_gen_abi::text::parse(&snapshot).unwrap(),
+        "the library's IR differs from tests/fixtures/inline-return.tw"
+    );
 }
 
 /// `--attr` states what a side file does: the same tags at the same

@@ -1027,13 +1027,9 @@ impl<'a> CollectCtx<'a> {
             scope_id: scope,
         });
         self.gctx.scopes.insert(binds, name.to_string(), ns_type_id);
-        self.registry.types.insert(
-            (scope, name.to_string()),
-            ir::TypeInfo {
-                kind: ir::RegisteredKind::Namespace,
-                primary_context: ctx.clone(),
-            },
-        );
+        self.registry
+            .types
+            .insert((scope, name.to_string()), ir::RegisteredKind::Namespace);
         ns_scope
     }
 }

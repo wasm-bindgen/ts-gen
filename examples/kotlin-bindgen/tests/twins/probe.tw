@@ -1,0 +1,121 @@
+ir 1;
+
+enum ProbeError extends err {
+  @js(instance = RangeError) Busy(Str);
+}
+
+type Mode = "off" | u32;
+
+type Listener = (fn(str) -> str) | str;
+
+type Reply = (fn(u32) -> u32) | str;
+
+/// workers-types' `TailStream.TailEventHandlerType`, its event a string.
+type TailEventHandler = fn(str) -> future<unit>?;
+
+type TailEventHandlerType = TailEventHandler | TailEventHandlerObject;
+
+interface TailEventHandlerObject {
+}
+
+class Shelf<T> {
+  first(): T;
+}
+
+interface Record<V> {
+  @js(index)
+  setAt(key: str, value: V);
+}
+
+namespace WebAssembly {
+  class Memory {
+  }
+
+  type ExportValue = (fn() -> Any) | Memory;
+
+  type ImportValue = ExportValue | f64;
+}
+
+class AbortSignal {
+}
+
+class AbortController {
+  new();
+  get signal(): AbortSignal;
+  abort();
+}
+
+namespace ext {
+  shelf(): Shelf<Str>;
+  stock<T>(item: T): future<Shelf<T>>;
+  size(s: Shelf<Any?>): u32;
+  none(): Str?;
+  apply(f: fn(u32) -> u32, x: u32): u32;
+  seen(v: Str?);
+  seenNull(v: Str!);
+  pair(v: str?!): str?!;
+  later(f: fn(u32) -> future<u32>, x: u32): future<u32>;
+  settle(p: future<str>): future<str>;
+  bytes(v: u8[]): u8[];
+  words(xs: arr<str>): arr<str>;
+  @js(args = (sep, ...parts))
+  join(sep: str, parts: arr<str>): str;
+  pick<This = Any?>(x: u32): u32;
+  soon(f: fn());
+  listen(l: (fn(str) -> str) | str, x: str): str;
+  attempt<T>(f: fn() -> future<T>): future<T>;
+  wrong(): future<str>;
+  wrongBusy(): future<str, ProbeError>;
+  @js(let c = AbortController.new(), args = (c.signal), cancel = c.abort)
+  hang(): future<str>;
+  imports(): Record<WebAssembly.ImportValue>;
+  instantiate(imports: Record<WebAssembly.ImportValue>): str;
+  ask(f: fn(str) -> Reply, x: str): str;
+  each(fs: Arr<fn(str, str) -> str>, x: str): str;
+  tail(handler: TailEventHandlerType, event: str): future<str>;
+  tailHandler(awaits: bool): TailEventHandler | TailEventHandlerObject;
+  tailed(): str;
+  /// lib.dom's `ontouchstart` under `--strict-nullable`, its event a string.
+  ontouchstart(n: u32): (fn(str) -> Any)?!;
+}
+
+export class Counter {
+  new();
+  get n(): u32;
+}
+
+export namespace probe {
+  split(n: u32): (u32, bool);
+  check(n: u32): u32 throws ProbeError;
+  settle(ok: bool): future<str, ProbeError>;
+  absent(v: Str?): bool;
+  anyNone(v: Any): bool;
+  pairs(): str;
+  imported(): bool;
+  counter(): Any;
+  count(v: Any): u32;
+  mode(n: u32): Any;
+  modeOf(v: Any): u32;
+  adder(): Any;
+  callBoxed(f: Any, x: u32): u32;
+  none(): Str?;
+  writeNones();
+  asyncCallback(x: u32): future<u32>;
+  made(): future<str>;
+  bytes(): u32;
+  hinted(): u32;
+  words(): str;
+  join(): str;
+  soon(): future<str>;
+  listen(): str;
+  attempt(): future<str>;
+  generic(): future<str>;
+  mistaken(): future<str>;
+  cancelled(): future<str>;
+  imports(): str;
+  reply(): str;
+  boxedCallbacks(): str;
+  resolvedCallback(): future<fn(u32) -> str>;
+  tail(): future<str>;
+  touch(): str;
+}

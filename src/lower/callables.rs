@@ -16,15 +16,16 @@ use ts_gen_abi::resolve::Location;
 use ts_gen_abi::text::print_type;
 
 use super::types::{
-    boxed, int_carrier, int_literals, pair_typed_arrays, pairs_beside_array, split_empties,
-    with_empties, Leaf, Leaves, Named, Read, Site, Tcx,
+    boxed, int_carrier, int_literals, int_union, pair_typed_arrays, pairs_beside_array,
+    split_empties, with_empties, Leaf, Leaves, Read, Site, Tcx,
 };
 use super::{names, Lowerer, Place};
 use crate::context::TypeId;
 use crate::ir::{
-    ClassDecl, DiscriminatedUnionDecl, FunctionDecl, Heritage, InterfaceClassification,
-    InterfaceDecl, Member, NumericEnumDecl, Param, SharedMemory, SliceModeHint, StringEnumDecl,
-    Throws, TypeKind, TypeParam, TypeRef, VariableDecl,
+    ClassDecl, DiscriminatedUnionDecl, FunctionDecl, GetterMember, Heritage,
+    InterfaceClassification, InterfaceDecl, Member, NumericEnumDecl, Param, SetterMember,
+    SharedMemory, SliceModeHint, StringEnumDecl, Throws, TypeKind, TypeParam, TypeRef,
+    VariableDecl,
 };
 use crate::parse::scope::ScopeId;
 
@@ -49,7 +50,7 @@ type LiteralFields = (Vec<usize>, Vec<(String, abi::Expr)>);
 /// One expanded overload's parameters and JS argument list.
 struct Variant {
     params: Vec<abi::Param>,
-    args: Vec<abi::Telem>,
+    args: Vec<abi::Expr>,
     /// Whether `args` differs from the parameters in order.
     shaped: bool,
     slots: Vec<Slot>,
@@ -278,14 +279,15 @@ impl Lowerer<'_> {
         let instance = self.interface_instance(i, &parents);
         let extends = parents.into_iter().map(|(_, r)| r).collect();
         let mut out = Vec::new();
-        if self.is_dictionary(id, 0) {
-            out.push(Overload::plain(object_ctor()));
-        }
         for m in &i.members {
             self.member(m, &cx, &mut out);
         }
         for m in self.symbol_members(id, &i.js_name) {
             self.member(&m, &cx, &mut out);
+        }
+        if self.is_dictionary(id, 0) {
+            let built = self.properties(id, &cx, 0).map(|fields| vec![fields]);
+            out.splice(0..0, self.object_ctors(built, None, &cx));
         }
         symbol_keys(&mut out);
         resolve_conflicts(&mut out, &mut self.diagnostics);
@@ -408,17 +410,17 @@ impl Lowerer<'_> {
                     _ if p.variadic => return None,
                     _ if name == "message" && !message => {
                         message = true;
-                        args.push(abi::Telem::Param(abi::PAYLOAD.into()));
+                        args.push(abi::Expr::name(abi::PAYLOAD));
                     }
                     Some((_, l)) => {
                         read = true;
-                        args.push(abi::Telem::Lit(l.clone()));
+                        args.push(abi::Expr::Lit(l.clone()));
                     }
-                    None if p.optional => args.push(abi::Telem::Undefined),
+                    None if p.optional => args.push(abi::Expr::Undefined),
                     None => return None,
                 }
             }
-            while args.last() == Some(&abi::Telem::Undefined) {
+            while args.last() == Some(&abi::Expr::Undefined) {
                 args.pop();
             }
             (message && read).then_some(abi::JsEntry::Args(args))
@@ -487,16 +489,61 @@ impl Lowerer<'_> {
             return false;
         };
         match i.classification {
-            InterfaceClassification::Dictionary => true,
+            InterfaceClassification::Dictionary => !self.under_class_like(id, depth),
             _ if !i.members.is_empty() || i.extends.is_empty() || depth > 16 => false,
             _ => i.extends.iter().all(|h| {
-                let TypeRef::Reference { segments, .. } = &h.type_ref else {
-                    return false;
-                };
                 let cx = Tcx::new(h.scope, &Place::default(), "");
-                self.resolve_id(segments, &cx)
+                self.parent_id(&h.type_ref, &cx)
                     .is_some_and(|p| self.is_dictionary(p, depth + 1))
             }),
+        }
+    }
+
+    /// Whether a parent of an interface, however far up, is a class or a
+    /// class-like interface: an object built of the interface's properties
+    /// would lack that parent's methods.
+    fn under_class_like(&self, id: TypeId, depth: usize) -> bool {
+        let TypeKind::Interface(i) = &self.gctx.get_type(id).kind else {
+            return false;
+        };
+        depth <= 16
+            && i.extends.iter().any(|h| {
+                let cx = Tcx::new(h.scope, &Place::default(), "");
+                let parent = self.parent_id(&h.type_ref, &cx);
+                parent.is_some_and(|p| match &self.gctx.get_type(p).kind {
+                    TypeKind::Class(_) => true,
+                    TypeKind::Interface(parent) => {
+                        let plain = |m: &Member| {
+                            matches!(
+                                m,
+                                Member::Getter(_) | Member::Setter(_) | Member::IndexSignature(_)
+                            )
+                        };
+                        !parent.members.iter().all(plain) || self.under_class_like(p, depth + 1)
+                    }
+                    _ => false,
+                })
+            })
+    }
+
+    /// The declaration a parent names, through the aliases of it (`type
+    /// BaseAlias = Base`).
+    fn parent_id(&self, t: &TypeRef, cx: &Tcx) -> Option<TypeId> {
+        let TypeRef::Reference { segments, .. } = t else {
+            return None;
+        };
+        let id = self.resolve_id(segments, cx)?;
+        match &self.gctx.get_type(id).kind {
+            TypeKind::TypeAlias(a) if a.type_params.is_empty() && !cx.aliases.contains(&id) => {
+                let mut aliases = (*cx.aliases).clone();
+                aliases.push(id);
+                let cx = Tcx {
+                    aliases: std::rc::Rc::new(aliases),
+                    ..cx.at(a.body_scope)
+                };
+                self.parent_id(&a.target, &cx)
+            }
+            _ => Some(id),
         }
     }
 
@@ -519,10 +566,19 @@ impl Lowerer<'_> {
         );
         let mut cx = Tcx::owned(d.body_scope, &place, &d.js_name, &ir);
         cx.this = self.this_type(id, &tparams, &place);
-        let mut out = vec![Overload::plain(object_ctor())];
+        let mut out = Vec::new();
         for m in &d.members {
             self.member(m, &cx, &mut out);
         }
+        let by = match d.discriminators.as_slice() {
+            [by] => Ok(by.as_str()),
+            _ => Err("more than one property tells its branches apart".to_string()),
+        };
+        let branches = by.clone().map(|_| {
+            let branches = d.branches.iter();
+            branches.map(|b| fields(b, &d.members, &cx)).collect()
+        });
+        out.splice(0..0, self.object_ctors(branches, by.ok(), &cx));
         resolve_conflicts(&mut out, &mut self.diagnostics);
         let out = out.into_iter().map(|o| o.member).collect();
         let mut meta = self.decl_meta(id, doc, &d.js_name);
@@ -622,7 +678,7 @@ impl Lowerer<'_> {
     /// subtype constraint on a class or interface is the bound.
     ///
     /// A parameter bounded by string literals stays generic, bounded `in`
-    /// the enums it's instantiated at, its bound's enum first (#199).
+    /// the sets of them it's instantiated at, its bound's first (#199).
     /// Config bounds (`Owner.Param`) replace the bound.
     fn tparams(
         &mut self,
@@ -647,7 +703,7 @@ impl Lowerer<'_> {
                         Some(abi::Bound::In(vec![t]))
                     }
                     t if self.is_unit_enum(&t, place) => Some(abi::Bound::In(vec![t])),
-                    // A payload enum's values aren't types to pick from.
+                    // A union's values aren't types to pick from.
                     t @ abi::Type::Named(_) if !self.is_enum(&t, place) => {
                         Some(abi::Bound::Subtype(t))
                     }
@@ -672,10 +728,20 @@ impl Lowerer<'_> {
                     ts.clone()
                 })
             });
-            let default = p
-                .default
-                .as_ref()
-                .map(|d| boxed(self.type_arg(d, false, &cx.anchored(&p.name))));
+            let lit = decl
+                .map(|ir| (place.clone(), ir.to_string(), k))
+                .filter(|key| self.lit_args.contains_key(key));
+            let default = p.default.as_ref().map(|d| {
+                let t = self.type_arg(d, lit.is_some(), &cx.anchored(&p.name));
+                // The default is an instantiation, whether or not a use
+                // leaves the argument out.
+                if let Some(key) = lit {
+                    if self.literal_set(&t, place).is_some() && !self.in_bound(&key, &t) {
+                        self.lit_args.entry(key).or_default().push(t.clone());
+                    }
+                }
+                boxed(t)
+            });
             out.push(abi::TypeParam {
                 name: p.name.clone(),
                 bound: match configured {
@@ -735,6 +801,7 @@ impl Lowerer<'_> {
             Member::Setter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
+                s.slice_mode,
                 names::doc(&s.doc),
                 false,
                 &cx.at(s.scope),
@@ -742,6 +809,7 @@ impl Lowerer<'_> {
             Member::StaticSetter(s) => out.extend(self.setter(
                 &s.js_name,
                 &s.type_ref,
+                None,
                 names::doc(&s.doc),
                 true,
                 &cx.at(s.scope),
@@ -758,7 +826,6 @@ impl Lowerer<'_> {
                     },
                     Some(&m.return_type),
                     &m.throws,
-                    &m.rejects,
                     names::doc(&m.doc),
                     &cx,
                 ))
@@ -775,7 +842,6 @@ impl Lowerer<'_> {
                     },
                     Some(&m.return_type),
                     &m.throws,
-                    &m.rejects,
                     names::doc(&m.doc),
                     &cx,
                 ))
@@ -821,7 +887,6 @@ impl Lowerer<'_> {
                     },
                     None,
                     &c.throws,
-                    &Throws::None,
                     names::doc(&c.doc),
                     &cx,
                 ))
@@ -900,6 +965,43 @@ impl Lowerer<'_> {
         })
     }
 
+    /// The arms a property `js` is written by: its type's, a list among
+    /// them crossing as a `{@slice}` hint on the property states.
+    fn written(
+        &mut self,
+        js: &str,
+        ty: &TypeRef,
+        hint: Option<SliceModeHint>,
+        cx: &Tcx,
+    ) -> (Vec<Arm>, bool) {
+        let (arms, union) = self.arms(ty, cx);
+        let Some(hint) = hint.filter(|_| !cx.export) else {
+            return (arms, union);
+        };
+        // A property keeps its value past the call, so nothing lends it a
+        // view.
+        let hint = match hint {
+            SliceModeHint::View { .. } => {
+                let owner = cx.owner.as_ref().map_or(String::new(), |o| format!("{o}."));
+                self.warn(format!(
+                    "`{owner}{js}`: `{{@slice view}}` on a property reads as a copy, as the property retains its value"
+                ));
+                SliceModeHint::Copy
+            }
+            hint => hint,
+        };
+        let mut raw = Vec::new();
+        self.arm_leaves(ty, cx, &mut raw);
+        let listed: Vec<&abi::Type> = raw
+            .iter()
+            .filter_map(|(l, _)| match l {
+                Leaf::Ty(abi::Type::Array(e)) => Some(&**e),
+                _ => None,
+            })
+            .collect();
+        (hinted(arms, hint, &listed), union)
+    }
+
     /// A setter per value arm. `undefined` is expressed by not setting,
     /// and `null` is written. An export receives either absence from JS,
     /// so its value arms are plain `T?`.
@@ -907,12 +1009,13 @@ impl Lowerer<'_> {
         &mut self,
         js: &str,
         ty: &TypeRef,
+        hint: Option<SliceModeHint>,
         doc: Option<String>,
         is_static: bool,
         cx: &Tcx,
     ) -> Vec<Overload> {
-        let cx = cx.anchored(js);
-        let (mut arms, union) = self.arms(ty, &cx);
+        let cx = cx.anchored(js).set();
+        let (mut arms, union) = self.written(js, ty, hint, &cx);
         if cx.export {
             arms = fold_absent(arms, true);
         } else {
@@ -946,6 +1049,17 @@ impl Lowerer<'_> {
                 if out.is_empty() { doc.clone() } else { None },
             ));
         }
+        // A property's getter has said so of the property.
+        let owner = cx.declared();
+        let said = |u: &super::Unlowered| u.owner == owner && u.name.as_deref() == Some(js);
+        if out.is_empty() && !self.unlowered.iter().any(said) {
+            let owner = cx.owner.as_ref().map_or(String::new(), |o| format!("{o}."));
+            let message = format!(
+                "`{owner}{js}`: a setter of `{}` takes no value, so it is not lowered",
+                ty.format_ts()
+            );
+            self.unlowered(&cx, Some(js), message);
+        }
         // A setter of a constant is named for it, conflict or not: a bare
         // `set p()` would read as the property's own setter.
         if out.iter().any(|o| o.member.params.is_empty()) {
@@ -973,7 +1087,6 @@ impl Lowerer<'_> {
             },
             Some(&f.return_type),
             &f.throws,
-            &f.rejects,
             doc,
             &cx,
         ));
@@ -989,7 +1102,6 @@ impl Lowerer<'_> {
                 },
                 Some(&o.return_type),
                 &o.throws,
-                &o.rejects,
                 names::doc(&o.doc),
                 &cx,
             ));
@@ -1039,7 +1151,7 @@ impl Lowerer<'_> {
             .into_iter()
             .collect();
         if !v.is_const {
-            out.extend(self.setter(&v.js_name, &v.type_ref, None, is_static, &cx));
+            out.extend(self.setter(&v.js_name, &v.type_ref, None, None, is_static, &cx));
         }
         out
     }
@@ -1125,7 +1237,6 @@ impl Lowerer<'_> {
                 },
                 None,
                 &f.throws,
-                &Throws::None,
                 doc.clone(),
                 &cx,
             );
@@ -1146,26 +1257,33 @@ impl Lowerer<'_> {
         Some(out)
     }
 
-    /// The payload enum a union of values (not only literals) reads as,
-    /// when one can hold every member, and whether an import writes the
-    /// union inline: a `union` parameter then, whatever its arms, where an
-    /// alias's waits on `expand_unions`. A named union is an enum, an
+    /// The union a parameter of values (not only literals) is written as,
+    /// when one type can hold every member, and whether an import writes
+    /// it inline: a `union` parameter then, whatever its arms, where an
+    /// alias's waits on `expand_unions`. A union `alias` is one type, an
     /// export's when told apart, since it comes from JS, and an import's
     /// unless its parameter is written out ([`pairs_beside_array`]). An
-    /// import's anonymous one is when told apart and its typed arrays
-    /// don't pair with copies, but not in a lib, whose enum names every
-    /// input against it would lose. An evaluated one (`Exclude<...>`) is an
-    /// enum where an anonymous one is, under the name it reads as.
+    /// import's union no alias names is when told apart and its typed
+    /// arrays don't pair with copies, but not in a lib, whose inputs name
+    /// its types.
     fn union_enum(
         &mut self,
         l: &Leaves,
-        named: Option<&Named>,
+        alias: Option<&TypeRef>,
         cx: &Tcx,
     ) -> Option<(abi::Type, bool)> {
-        // An arm over a key isn't an enum's: enums have no type parameters.
+        // A union over a key is an overload per arm (IR.md §13).
         let keyed = |t: &abi::Type| {
             let mut keyed = false;
-            t.walk(&mut |t| keyed |= matches!(t, abi::Type::Index(..) | abi::Type::Lit(_)));
+            t.walk(&mut |t| {
+                keyed |= match t {
+                    abi::Type::Index(..) => true,
+                    abi::Type::Named(r) => {
+                        matches!(r.path.segments.as_slice(), [k] if self.keyed.contains(k))
+                    }
+                    _ => false,
+                }
+            });
             keyed
         };
         if l.values.iter().any(keyed) {
@@ -1182,7 +1300,7 @@ impl Lowerer<'_> {
             return None;
         }
         let union = !cx.export;
-        let fits = match named.filter(|n| n.id.is_some()) {
+        let fits = match alias {
             Some(_) if cx.export => self.discriminable(l, cx),
             Some(_) => !(cx.written_out() && pairs_beside_array(&l.values)),
             None => {
@@ -1195,18 +1313,15 @@ impl Lowerer<'_> {
         if !fits {
             return None;
         }
-        let whole = Leaves {
-            null: false,
-            undefined: false,
-            ..l.clone()
+        let (t, inline) = match alias.and_then(|m| self.alias_ref(m, cx)) {
+            Some((t, _)) => (t, false),
+            None => (self.join(l.value(), cx, Read::Inner).0, union),
         };
-        let (t, _) = self.join(whole, cx, Read::Inner, named.cloned());
-        let inline = union && named.is_none_or(|n| n.id.is_none());
         self.is_enum(&t, &cx.place).then_some((t, inline))
     }
 
     /// The arms of a written value: each value type, `null` as a constant,
-    /// literals as constants or one enum, and whether its value arm is a
+    /// literals as constants or one union, and whether its value arm is a
     /// `union` parameter as written.
     fn arms(&mut self, ty: &TypeRef, cx: &Tcx) -> (Vec<Arm>, bool) {
         if let Some(t) = self.assoc_type(ty, cx) {
@@ -1217,87 +1332,84 @@ impl Lowerer<'_> {
         self.arm_leaves(ty, cx, &mut raw);
         let raw: Vec<Leaf> = raw.into_iter().map(|(l, _)| l).collect();
         let mut l = Leaves::of(raw);
-        // The name a read gives it, whatever kind of enum it is.
-        let named = self.union_name(ty, cx);
         // `any` holds `null` and `undefined` itself (IR.md §9).
         if l.top {
             return (vec![Arm::Value(abi::Type::Any)], false);
         }
-        // Only a reference to a union alias is written out.
-        let alias = match ty {
-            TypeRef::Reference {
-                segments,
-                generic_args,
-            } => self.union_alias_name(segments, generic_args, cx).is_some(),
-            _ => false,
-        };
-        if alias && cx.written_out() && pairs_beside_array(&l.values) {
-            self.name_written_out(ty, cx);
+        // The alias a read names it by.
+        let alias = self.alias_named(ty, cx).map(|(m, ..)| m);
+        // One a write reads through is still declared, for a read to name
+        // and for an input against a lib of it.
+        if alias.is_some() && cx.written_out() && pairs_beside_array(&l.values) {
+            self.join_type(ty, cx, Read::Inner);
         }
-        if let Some((t, union)) = self.union_enum(&l, named.as_ref(), cx) {
+        if let Some((t, union)) = self.union_enum(&l, alias.as_ref(), cx) {
             return (
                 whole(t, l.null, l.undefined, self.opts.strict_nullable),
                 union,
             );
         }
         // An evaluated union left with one alias (`Exclude<Like, number>`)
-        // reads that alias's enum as its one leaf.
-        let union = named.as_ref().is_some_and(|n| n.id.is_none())
+        // reads that alias's union as its one leaf.
+        let union = alias.is_none()
+            && self.evaluates(ty)
             && !cx.export
             && l.strs.is_empty()
             && l.nums.is_empty()
             && l.bools.is_empty()
             && matches!(l.values.as_slice(), [v] if self.is_enum(v, &cx.place));
-        // An alias beside `null` names a payload enum only: its literals
-        // stay the use's, as the Rust generator reads them.
-        let named = named.filter(|n| n.id.is_none() || matches!(ty, TypeRef::Reference { .. }));
-        // Literals beside a boolean are a part of the enum a utility names.
-        let whole = named
-            .clone()
-            .filter(|n| n.id.is_some() || l.bools.is_empty());
+        // An alias beside `null` names a union with a value arm only: its
+        // literals stay the use's.
+        let alias = alias.filter(|_| matches!(ty, TypeRef::Reference { .. }));
+        let alias = alias.as_ref();
+        let lit = |s: &String| abi::Type::Lit(abi::Literal::Str(s.clone()));
         let mut arms = Vec::new();
         if l.open {
             let strs = std::mem::take(&mut l.strs);
-            let named = whole
-                .clone()
-                .filter(|_| l.values.is_empty() && l.nums.is_empty());
-            let strs: Vec<Leaf> = strs.into_iter().map(Leaf::Str).collect();
-            arms.push(Arm::Value(self.payload_enum(&strs, true, cx, named)));
+            let mut set: Vec<abi::Type> = strs.iter().map(lit).collect();
+            set.push(abi::Type::StrBox);
+            let value = abi::Type::Union(set);
+            arms.push(Arm::Value(match l.values.is_empty() && l.nums.is_empty() {
+                true => self.alias_of_value(alias, value, cx),
+                false => value,
+            }));
         }
-        if let Some(t) = named.as_ref().and_then(|n| self.named_literal(n, &l, cx)) {
-            arms.push(Arm::Value(t));
+        // String literals and sets of them alone are the one union they
+        // read as: an alias's own, and a property's or a variable's.
+        let sets = !l.open
+            && !l.values.is_empty()
+            && l.nums.is_empty()
+            && l.bools.is_empty()
+            && (l.values.iter()).all(|v| self.literal_set(v, &cx.place).is_some());
+        if sets && alias.is_some() {
+            let value = self.union(&l, cx);
+            arms.push(Arm::Value(self.alias_of_value(alias, value, cx)));
             l.values.clear();
             l.strs.clear();
         }
-        // A property or variable over string enums, and any string
-        // literals, is written as the one enum it reads as. Literals that
-        // one of its own enums holds merge nothing, and stay beside them:
-        // the enum they read as may be another of the same literals.
-        let merged = match cx.site {
-            Site::Value if !l.open => self.merged_literal(&l, cx),
-            _ => None,
-        };
-        let literals = |t: &abi::Type| {
-            let mut set = self.literal_set(t, &cx.place)?;
-            set.sort();
-            Some(set)
-        };
-        let held = |t: &abi::Type| l.values.iter().any(|v| literals(v) == literals(t));
-        let merged = merged.filter(|t| l.strs.is_empty() || !held(t));
-        if let Some(t) = merged {
-            arms.push(Arm::Value(t));
-            l.values.clear();
-            l.strs.clear();
+        let merges = sets
+            && matches!(cx.site, Site::Value | Site::Set)
+            && (l.values.len() > 1 || !l.values.is_empty() && !l.strs.is_empty());
+        if merges {
+            let value = self.union(&l, cx);
+            // Literals that one of its own sets holds merge nothing, and
+            // stay beside it.
+            if l.strs.is_empty() || !l.values.contains(&value) {
+                arms.push(Arm::Value(value));
+                l.values.clear();
+                l.strs.clear();
+            }
         }
         match l.strs.len() {
             0 => {}
             1 => arms.push(Arm::Const(abi::Literal::Str(l.strs[0].clone()))),
             _ => {
                 let strs = std::mem::take(&mut l.strs);
-                let named = whole
-                    .clone()
-                    .filter(|_| l.values.is_empty() && l.nums.is_empty());
-                arms.push(Arm::Value(self.literal_enum(&strs, cx, named)));
+                let value = abi::Type::Union(strs.iter().map(lit).collect());
+                arms.push(Arm::Value(match l.values.is_empty() && l.nums.is_empty() {
+                    true => self.alias_of_value(alias, value, cx),
+                    false => value,
+                }));
             }
         }
         match l.nums.as_slice() {
@@ -1307,7 +1419,8 @@ impl Lowerer<'_> {
             }
             nums => match int_literals(nums) {
                 Some(ints) if l.values.is_empty() && arms.is_empty() => {
-                    arms.push(Arm::Value(self.int_enum(&ints, cx, whole)))
+                    let value = int_union(&ints);
+                    arms.push(Arm::Value(self.alias_of_value(alias, value, cx)))
                 }
                 _ => {
                     if !l.values.contains(&abi::Type::Scalar(abi::Scalar::F64)) {
@@ -1342,7 +1455,6 @@ impl Lowerer<'_> {
         sig: Sig<'_>,
         ret: Option<&TypeRef>,
         throws: &Throws,
-        rejects: &Throws,
         doc: Option<String>,
         cx: &Tcx,
     ) -> Vec<Overload> {
@@ -1350,34 +1462,10 @@ impl Lowerer<'_> {
             Form::Method(_) => self.keyed_sig(&sig, ret, cx),
             _ => None,
         };
-        let fails = (throws, rejects);
         let Some((params, kret, keys)) = keyed else {
             let none = Vec::new();
-            return self.callable_as(form, is_static, tparams, sig, ret, fails, doc, cx, none);
+            return self.callable_as(form, is_static, tparams, sig, ret, throws, doc, cx, none);
         };
-        // The evaluated reading declares the enums an erasing reading of
-        // the keyed one names.
-        let evaluated = Sig {
-            params: sig.params,
-            scope: sig.scope,
-        };
-        let said = self.diagnostics.len();
-        let left_out = self.unlowered.len();
-        let ignored = self.ignored_tags.len();
-        self.callable_as(
-            form.clone(),
-            is_static,
-            tparams,
-            evaluated,
-            ret,
-            fails,
-            doc.clone(),
-            cx,
-            Vec::new(),
-        );
-        self.diagnostics.truncate(said);
-        self.unlowered.truncate(left_out);
-        self.ignored_tags.truncate(ignored);
         self.keyed = keys.iter().map(|k| k.name.clone()).collect();
         let written = Sig {
             params: &params,
@@ -1385,7 +1473,7 @@ impl Lowerer<'_> {
         };
         let kret = kret.as_ref();
         let out = self.callable_as(
-            form, is_static, tparams, written, kret, fails, doc, cx, keys,
+            form, is_static, tparams, written, kret, throws, doc, cx, keys,
         );
         self.keyed.clear();
         out
@@ -1453,8 +1541,7 @@ impl Lowerer<'_> {
         plain.then_some((params, ret, keys))
     }
 
-    /// [`Self::callable`], with `keys` among its type parameters, and
-    /// what it throws and its promise rejects with as `fails`.
+    /// [`Self::callable`], with `keys` among its type parameters.
     #[allow(clippy::too_many_arguments)]
     fn callable_as(
         &mut self,
@@ -1463,7 +1550,7 @@ impl Lowerer<'_> {
         tparams: &[TypeParam],
         sig: Sig<'_>,
         ret: Option<&TypeRef>,
-        (throws, rejects): (&Throws, &Throws),
+        throws: &Throws,
         doc: Option<String>,
         cx: &Tcx,
         keys: Vec<abi::TypeParam>,
@@ -1553,39 +1640,21 @@ impl Lowerer<'_> {
             Throws::Type(t) => Some(self.throws_enum(t, cx)),
             _ => None,
         };
-        let rejection = match (rejects, &result) {
-            (Throws::None, _) => None,
-            (Throws::Type(t), abi::Type::Future(..)) => Some(self.throws_enum(t, cx)),
-            (Throws::Never, abi::Type::Future(..)) => Some(abi::Path::never()),
-            _ => {
-                self.warn_ignored_tag(format!(
-                    "{}: `@tw-rejects` is ignored, as it doesn't return a `Promise`",
-                    cx.location()
-                ));
-                None
-            }
-        };
         // A `never` return always throws, whatever `@throws` says. A
-        // promise's `@throws` names its rejections, unless `@tw-rejects`
-        // does: then it's what the call itself throws.
+        // promise's `@throws` names its rejections: a call that returns
+        // one fails by rejecting it.
         let throws = match (throws, &mut result) {
             _ if matches!(ret, Some(TypeRef::Never)) => {
                 Some(specific.unwrap_or_else(abi::Path::err))
             }
-            (_, abi::Type::Future(_, e)) => match rejection {
-                Some(r) => {
-                    *e = r;
-                    specific
+            (_, abi::Type::Future(_, e)) => {
+                match (specific, throws) {
+                    (Some(s), _) => *e = s,
+                    (None, Throws::Never) => *e = abi::Path::never(),
+                    _ => {}
                 }
-                None => {
-                    match (specific, throws) {
-                        (Some(s), _) => *e = s,
-                        (None, Throws::Never) => *e = abi::Path::never(),
-                        _ => {}
-                    }
-                    None
-                }
-            },
+                None
+            }
             (Throws::Never, _) => None,
             _ => Some(specific.unwrap_or_else(abi::Path::err)),
         };
@@ -1747,13 +1816,7 @@ impl Lowerer<'_> {
             }
             false => vec![abi::Path::err()],
         };
-        let named = Named {
-            name,
-            place: cx.place.clone(),
-            id: None,
-            utility: false,
-        };
-        match self.synth_enum_with(key, out, extends, cx, named) {
+        match self.declare_enum(key, &name, out, extends, cx) {
             abi::Type::Named(r) => r.path,
             _ => abi::Path::err(),
         }
@@ -1826,7 +1889,10 @@ impl Lowerer<'_> {
         let controller = path(self, "AbortController")?;
         let signal = path(self, "AbortSignal")?;
         let (index, param, ty, id) = self.signal_param(sig, cx)?;
-        let dictionary = match (self.is_dictionary(id, 0), self.ty(&ty, cx)) {
+        // The bridge makes the empty object: a dictionary requiring nothing.
+        let required = self.properties(id, cx, 0);
+        let empty = required.map_or(true, |fields| fields.iter().all(|f| f.get.optional));
+        let dictionary = match (self.is_dictionary(id, 0) && empty, self.ty(&ty, cx)) {
             (true, abi::Type::Named(r)) => Some(r.path),
             _ => None,
         };
@@ -1965,8 +2031,15 @@ impl Lowerer<'_> {
                 // An export receives JS `null` as its own absence.
                 if cx.export {
                     arms = fold_absent(arms, false);
-                } else if let Some(SliceModeHint::View { mutable }) = p.slice_mode {
-                    arms = with_views(arms, mutable);
+                } else if let Some(hint) = p.slice_mode {
+                    let listed: Vec<&abi::Type> = raw
+                        .iter()
+                        .filter_map(|(l, _)| match l {
+                            Leaf::Ty(abi::Type::Array(e)) => Some(&**e),
+                            _ => None,
+                        })
+                        .collect();
+                    arms = hinted(arms, hint, &listed);
                 }
                 let admits_undefined = arms.iter().any(|a| matches!(a, Arm::Undefined));
                 (arms, admits_undefined)
@@ -2072,7 +2145,7 @@ impl Lowerer<'_> {
                         }
                         Arm::Const(lit) => v.push_const(name, lit),
                         Arm::Undefined => {
-                            v.args.push(abi::Telem::Undefined);
+                            v.args.push(abi::Expr::Undefined);
                             v.shaped = true;
                         }
                     }
@@ -2080,7 +2153,7 @@ impl Lowerer<'_> {
                 if let (true, Some(t)) = (spread, &rest_ty) {
                     let name = &pnames[fixed.len()];
                     v.params.push(param(name, t.clone()));
-                    v.args.push(abi::Telem::Spread(name.clone()));
+                    v.args.push(abi::Expr::Spread(name.clone()));
                     v.slots.push(Slot::Param {
                         name: name.clone(),
                         ty: t.clone(),
@@ -2111,8 +2184,8 @@ impl Variant {
             p.ty = abi::Type::Nullable(Box::new(p.ty.clone()), false);
             *ty = p.ty.clone();
         }
-        *arg = abi::Telem::Fill {
-            param: p.name.clone(),
+        *arg = abi::Expr::Fill {
+            over: Some(p.name.clone()),
             fields,
         };
         self.shaped = true;
@@ -2126,7 +2199,7 @@ impl Variant {
             tag,
         });
         self.params.push(param(name, ty));
-        self.args.push(abi::Telem::Param(name.into()));
+        self.args.push(abi::Expr::name(name));
     }
 
     /// Pass a `dictionary` the bridge makes, with `fields` set, where the
@@ -2147,15 +2220,15 @@ impl Variant {
                 value: value.clone(),
             });
         }
-        self.args.push(abi::Telem::Fill {
-            param: name.into(),
+        self.args.push(abi::Expr::Fill {
+            over: Some(name.into()),
             fields,
         });
         self.shaped = true;
     }
 
     fn push_const(&mut self, name: &str, value: abi::Literal) {
-        self.args.push(abi::Telem::Lit(value.clone()));
+        self.args.push(abi::Expr::Lit(value.clone()));
         self.slots.push(Slot::Const {
             name: name.into(),
             value,
@@ -2347,25 +2420,65 @@ fn fold_absent(arms: Vec<Arm>, undefined: bool) -> Vec<Arm> {
         .collect()
 }
 
-/// `{@slice view}`: a `*T[]` view beside each `T[]` copy, and a `*u8[]`
-/// beside a `buffer`, zero-copy over a memory (IR.md §11). `{@slice mut
-/// view}` says the callee writes into it too, as `*mut T[]`.
-fn with_views(arms: Vec<Arm>, mutable: bool) -> Vec<Arm> {
-    let view = |t: &abi::Type| {
+/// A parameter's arms under its `{@slice …}` hint (IR.md §11).
+///
+/// * `view`: a `*T[]` view beside each `T[]` copy, and a `*u8[]` beside a
+///   `buffer`, zero-copy over a memory. `mut view` says the callee writes
+///   into it too, as `*mut T[]`. A list of numbers is lent as its view.
+/// * `copy`: a list of numbers is passed as its typed array, `T[]`.
+/// * `array`: the copy standing for a list, where one is `listed` beside
+///   the typed array, is passed as the `Array` the list declares, `arr<T>`:
+///   a list of numbers, or of `bigint` for a 64-bit copy. A typed array
+///   alone takes none.
+fn hinted(arms: Vec<Arm>, hint: SliceModeHint, listed: &[&abi::Type]) -> Vec<Arm> {
+    use abi::Type as T;
+    fn under_empties(t: T, f: &dyn Fn(T) -> T) -> T {
+        match t {
+            T::Nullable(inner, null) => T::Nullable(Box::new(under_empties(*inner, f)), null),
+            t => f(t),
+        }
+    }
+    let numbers = |t: &T| matches!(t, T::Scalar(s) if ts_gen_abi::validate::is_vec_element(*s));
+    // Whether a list of `l` is the one a copy of `elem` stands for.
+    let lists = |l: &T, elem: &T| match elem {
+        T::Scalar(abi::Scalar::I64 | abi::Scalar::U64) => *l == T::BigInt,
+        _ => matches!(l, T::Scalar(_)),
+    };
+    let stated = |t: T| match (hint, t) {
+        (SliceModeHint::Copy, T::Array(elem)) if numbers(&elem) => T::Vec(elem),
+        (SliceModeHint::View { mutable }, T::Array(elem)) if numbers(&elem) => {
+            T::View { mutable, elem }
+        }
+        (SliceModeHint::Array, T::Vec(elem)) if listed.iter().any(|l| lists(l, &elem)) => {
+            T::Array(elem)
+        }
+        (_, t) => t,
+    };
+    let view = |t: &T| {
+        let SliceModeHint::View { mutable } = hint else {
+            return None;
+        };
         let elem = match t {
-            abi::Type::Vec(e) => e.clone(),
-            abi::Type::Buffer => Box::new(abi::Type::Scalar(abi::Scalar::U8)),
+            T::Vec(e) => e.clone(),
+            T::Buffer => Box::new(T::Scalar(abi::Scalar::U8)),
             _ => return None,
         };
-        Some(abi::Type::View { mutable, elem })
+        Some(T::View { mutable, elem })
     };
     let mut out: Vec<Arm> = Vec::new();
     for a in arms {
+        let a = match a {
+            Arm::Value(t) => Arm::Value(under_empties(t, &stated)),
+            a => a,
+        };
         let view = match &a {
             Arm::Value(t) => view(t),
             _ => None,
         };
-        out.push(a);
+        // A list beside its typed array is the one copy, or the one view.
+        if !out.contains(&a) {
+            out.push(a);
+        }
         // A `buffer` and a `u8[]` arm share the one view of bytes.
         if let Some(v) = view.map(Arm::Value) {
             if !out.contains(&v) {
@@ -2565,16 +2678,12 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
         let object = names::unique(param, taken);
         let ctl = names::unique("ctl", |n| taken(n) || n == object);
         if !v.shaped {
-            v.args = v
-                .params
-                .iter()
-                .map(|p| abi::Telem::Param(p.name.clone()))
-                .collect();
+            v.args = v.params.iter().map(|p| abi::Expr::name(&p.name)).collect();
             v.shaped = true;
         }
-        v.args.resize(cancel.index, abi::Telem::Undefined);
-        v.args.push(abi::Telem::Fill {
-            param: object.clone(),
+        v.args.resize(cancel.index, abi::Expr::Undefined);
+        v.args.push(abi::Expr::Fill {
+            over: Some(object.clone()),
             fields: vec![(
                 "signal".into(),
                 path(vec![ctl.clone(), "signal".into()], None),
@@ -2601,11 +2710,7 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
     }
     let ctl = names::unique("ctl", |n| v.params.iter().any(|p| p.name == n));
     if !v.shaped {
-        v.args = v
-            .params
-            .iter()
-            .map(|p| abi::Telem::Param(p.name.clone()))
-            .collect();
+        v.args = v.params.iter().map(|p| abi::Expr::name(&p.name)).collect();
         v.shaped = true;
     }
     let mut any = cancel.signal.segments.clone();
@@ -2619,14 +2724,17 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
     );
     for t in &mut v.args {
         match t {
-            abi::Telem::Param(p) if p == param => {
-                *t = abi::Telem::Fill {
-                    param: param.to_string(),
+            abi::Expr::Fill {
+                over: Some(p),
+                fields,
+            } if p == param => {
+                fields.push(("signal".into(), joined.clone()));
+            }
+            t if t.as_name() == Some(param) => {
+                *t = abi::Expr::Fill {
+                    over: Some(param.to_string()),
                     fields: vec![("signal".into(), joined.clone())],
                 };
-            }
-            abi::Telem::Fill { param: p, fields } if p == param => {
-                fields.push(("signal".into(), joined.clone()));
             }
             _ => {}
         }
@@ -2637,23 +2745,354 @@ fn cancellable(v: &mut Variant, cancel: &Cancel) -> Vec<abi::JsEntry> {
     ]
 }
 
-/// `@js(object) new();` for a dictionary.
-fn object_ctor() -> abi::Member {
-    abi::Member {
-        meta: abi::Meta {
-            attrs: abi::Attrs {
-                js: vec![abi::JsEntry::Object],
-                ..Default::default()
-            },
-            ..Default::default()
-        },
-        export: false,
-        is_static: false,
-        kind: abi::MemberKind::New(None),
-        tparams: Vec::new(),
-        params: Vec::new(),
-        result: abi::Type::Unit,
-        throws: None,
+/// A property an object is built with.
+struct Field<'m> {
+    /// As the object's declaration has it: a branch's own, of a
+    /// discriminated union.
+    get: &'m GetterMember,
+    set: Option<&'m SetterMember>,
+    /// As the interface reads it.
+    read: &'m GetterMember,
+    /// The declaration its types are read in, at the place of the
+    /// interface that is built.
+    cx: Tcx,
+}
+
+/// The properties `members` declare, read in `cx` as `read` has them.
+fn fields<'m>(members: &'m [Member], read: &'m [Member], cx: &Tcx) -> Vec<Field<'m>> {
+    let getter = |members: &'m [Member], js: &str| {
+        members.iter().find_map(|m| match m {
+            Member::Getter(g) if g.js_name == js => Some(g),
+            _ => None,
+        })
+    };
+    let field = |m: &'m Member| {
+        let Member::Getter(get) = m else { return None };
+        let set = members.iter().find_map(|m| match m {
+            Member::Setter(s) if s.js_name == get.js_name => Some(s),
+            _ => None,
+        });
+        let read = getter(read, &get.js_name)?;
+        let cx = cx.clone();
+        Some(Field { get, set, read, cx })
+    };
+    members.iter().filter_map(field).collect()
+}
+
+/// The parameter that takes the required property `js`: its name, or
+/// where that is no identifier, or would read as a literal (`null`), its
+/// words in lower camel case, which no property has (`taken`). The fill's
+/// field is still `js` (IR.md §7).
+fn field_param(js: &str, taken: impl FnMut(&str) -> bool) -> String {
+    let literal = |s: &str| ["undefined", "null", "true", "false"].contains(&s);
+    if ts_gen_abi::text::is_ident(js) && !literal(js) {
+        return js.to_string();
+    }
+    let mut words = names::camel(&names::pascal(js));
+    if !words.starts_with(char::is_alphabetic) {
+        words.insert(0, 'v');
+    }
+    if literal(&words) {
+        words.push('_');
+    }
+    names::unique(&words, taken)
+}
+
+/// Whether `t` is the lib's `Record` over every string or number, as
+/// written: an index signature, with no property of its own. Over any
+/// other key it may be the properties its keys name.
+fn is_index_record(t: &TypeRef) -> bool {
+    let TypeRef::Reference {
+        segments,
+        generic_args,
+    } = t
+    else {
+        return false;
+    };
+    let every = matches!(
+        generic_args.as_slice(),
+        [TypeRef::String | TypeRef::Number, _]
+    );
+    segments.len() == 1 && segments[0] == "Record" && every
+}
+
+/// Whether a property read as `p`, a union of `arms`, holds a `v` of the
+/// arms `vs` (IR.md §7): `p` itself, `p` less its empties, or arms of its
+/// union.
+fn holds(p: &abi::Type, arms: &[abi::Type], v: &abi::Type, vs: &[abi::Type]) -> bool {
+    let (p, pu, pn) = split_empties(p.clone());
+    let (v, vu, vn) = split_empties(v.clone());
+    let held = p == v || p == abi::Type::Any || vs.iter().all(|v| arms.contains(v));
+    (pu || !vu) && (pn || !vn) && held
+}
+
+/// Whether a property read as `p`, a union of `arms`, holds the constant
+/// `v`.
+fn holds_literal(p: &abi::Type, arms: &[abi::Type], v: &abi::Literal) -> bool {
+    use abi::{Literal as L, Scalar, Type as T};
+    let (p, _, null) = split_empties(p.clone());
+    let arm = |a: &T| match (a, v) {
+        (T::Any, _) => true,
+        (T::Lit(l), _) => l == v,
+        (T::Str | T::StrBox, L::Str(_)) => true,
+        (T::Scalar(s) | T::ScalarBox(s), L::Bool(_)) => *s == Scalar::Bool,
+        (T::Scalar(s) | T::ScalarBox(s), L::Int(_)) => *s != Scalar::Bool,
+        _ => false,
+    };
+    match v {
+        L::Null => null || p == T::Any,
+        _ => arms.iter().any(arm),
+    }
+}
+
+impl<'a> Lowerer<'a> {
+    /// The properties of the dictionary `id`, a parent's before its own
+    /// and a redeclared one where it's redeclared. An error says what
+    /// keeps them from being listed.
+    fn properties(&mut self, id: TypeId, cx: &Tcx, depth: usize) -> Result<Vec<Field<'a>>, String> {
+        let gctx = self.gctx;
+        let TypeKind::Interface(i) = &gctx.get_type(id).kind else {
+            return Ok(Vec::new());
+        };
+        let plain = |m: &Member| {
+            matches!(
+                m,
+                Member::Getter(_) | Member::Setter(_) | Member::IndexSignature(_)
+            )
+        };
+        if depth > 16 || (depth > 0 && !i.members.iter().all(plain)) {
+            return Err(format!("its parent `{}` isn't a dictionary", i.js_name));
+        }
+        let keyed = self.symbol_members(id, &i.js_name);
+        let keyed = keyed.iter().find_map(|m| match m {
+            Member::Getter(g) if !g.optional => Some(&g.js_name),
+            _ => None,
+        });
+        if let Some(js) = keyed {
+            return Err(format!("its required `{js}` isn't named by an identifier"));
+        }
+        let mut out: Vec<Field<'a>> = Vec::new();
+        for h in &i.extends {
+            let hcx = cx.at(h.scope);
+            let parent = self.parent_id(&h.type_ref, &hcx);
+            if parent.is_none() && is_index_record(&h.type_ref) {
+                continue;
+            }
+            let parent = parent.zip(self.parent(&h.type_ref, &hcx));
+            let parent = parent.and_then(|(pid, r)| match &gctx.get_type(pid).kind {
+                TypeKind::Interface(p) => Some((pid, p, r)),
+                _ => None,
+            });
+            let Some((pid, p, r)) = parent else {
+                let parent = h.type_ref.format_ts();
+                return Err(format!(
+                    "its parent `{parent}` isn't an interface of the input"
+                ));
+            };
+            // The parent's type parameters are the arguments it's extended at.
+            let kept = p
+                .type_params
+                .iter()
+                .filter(|t| !self.dropped(t, p.body_scope));
+            let kept: Vec<&TypeParam> = kept.collect();
+            if kept.len() != r.args.len() {
+                return Err(format!(
+                    "its parent `{}` leaves a type argument out",
+                    p.js_name
+                ));
+            }
+            let mut subst = (*cx.subst).clone();
+            subst.extend(kept.iter().map(|t| t.name.clone()).zip(r.args));
+            let pcx = Tcx {
+                scope: p.body_scope,
+                owner: Some(p.js_name.clone()),
+                subst: std::rc::Rc::new(subst),
+                ..cx.clone()
+            };
+            for f in self.properties(pid, &pcx, depth + 1)? {
+                out.retain(|o| o.get.js_name != f.get.js_name);
+                out.push(f);
+            }
+        }
+        for f in fields(&i.members, &i.members, cx) {
+            out.retain(|o| o.get.js_name != f.get.js_name);
+            out.push(f);
+        }
+        Ok(out)
+    }
+
+    /// The arms of `t`, read at `from`: a union's, each set of string
+    /// literals as its literals (IR.md §8), or `t` alone.
+    fn arms_of(&self, t: &abi::Type, from: &Place) -> Vec<abi::Type> {
+        let arms = match t {
+            abi::Type::Union(arms) => arms.as_slice(),
+            t => std::slice::from_ref(t),
+        };
+        let lit = |s| abi::Type::Lit(abi::Literal::Str(s));
+        let arm = |a: &abi::Type| match self.literal_set(a, from) {
+            Some(set) => set.into_iter().map(lit).collect(),
+            None => vec![a.clone()],
+        };
+        arms.iter().flat_map(arm).collect()
+    }
+
+    /// The object constructors of a dictionary (IR.md §7): one set of
+    /// properties per branch, a discriminated union's named for the literal
+    /// its `discriminant` holds. Where the properties can't be listed, or
+    /// IR.md leaves what they state open, it's the empty object's alone.
+    fn object_ctors(
+        &mut self,
+        branches: Result<Vec<Vec<Field<'_>>>, String>,
+        discriminant: Option<&str>,
+        cx: &Tcx,
+    ) -> Vec<Overload> {
+        let stated = branches.and_then(|branches| {
+            let mut out = Vec::new();
+            for fields in &branches {
+                out.extend(self.builds(fields, discriminant)?);
+            }
+            let keys: Vec<String> = out.iter().map(|o| local_key(&o.member)).collect();
+            match keys.iter().enumerate().all(|(i, k)| !keys[..i].contains(k)) {
+                true => Ok(out),
+                false => Err("two of its constructors would share a key".into()),
+            }
+        });
+        stated.unwrap_or_else(|why| {
+            self.warn(format!(
+                "{}: {why}, so `new()` builds the empty object and requires nothing",
+                cx.location()
+            ));
+            self.builds(&[], None).unwrap_or_default()
+        })
+    }
+
+    /// The constructors that build an object of `fields`: each required
+    /// one is a parameter as its setter takes it, and a constant where it
+    /// holds one literal, which names the constructor where it's the
+    /// `discriminant`. None where one holds no value.
+    fn builds(
+        &mut self,
+        fields: &[Field<'_>],
+        discriminant: Option<&str>,
+    ) -> Result<Vec<Overload>, String> {
+        let strict = self.opts.strict_nullable;
+        // Each required property, the parameter that takes it, its arms,
+        // and whether they're `union`.
+        let mut choices: Vec<(&str, String, Vec<Arm>, bool)> = Vec::new();
+        for f in fields.iter().filter(|f| !f.get.optional) {
+            let js = f.get.js_name.as_str();
+            let (ty, scope) = match f.set {
+                Some(s) => (&s.type_ref, s.scope),
+                None => (&f.get.type_ref, f.get.scope),
+            };
+            let cx = f.cx.at(scope).anchored(js).set();
+            let mut raw = Vec::new();
+            self.arm_leaves(ty, &cx, &mut raw);
+            if raw.is_empty() {
+                return Ok(Vec::new());
+            }
+            let hint = f.set.and_then(|s| s.slice_mode);
+            let (mut arms, union) = self.written(js, ty, hint, &cx);
+            let undefined = arms.contains(&Arm::Undefined);
+            arms.retain(|a| *a != Arm::Undefined);
+            if arms.is_empty() {
+                continue;
+            }
+            let name = field_param(js, |n| {
+                fields.iter().any(|f| f.get.js_name == n) || choices.iter().any(|c| c.1 == n)
+            });
+            // An absent one rides on the first value arm, as an argument's.
+            if let (true, Some(Arm::Value(t))) = (
+                undefined,
+                arms.iter_mut().find(|a| matches!(a, Arm::Value(_))),
+            ) {
+                *t = with_empties(std::mem::replace(t, abi::Type::Unit), false, true, strict);
+            }
+            let rcx = f.cx.at(f.read.scope).anchored(js);
+            let (read, js_null) = self.result(&f.read.type_ref, &rcx, f.read.optional);
+            let read = if js_null { with_null(read) } else { read };
+            // Its arms as they're written, through an alias of them, and
+            // each typed array's copy (IR.md §11).
+            let mut own = Vec::new();
+            self.arm_leaves(&f.read.type_ref, &rcx.set(), &mut own);
+            let own = Leaves::of(own.into_iter().map(|(l, _)| l).collect());
+            let (own, _) = self.join(own.value(), &rcx, Read::Inner);
+            let mut own = self.arms_of(&own, &rcx.place);
+            own.extend(pair_typed_arrays(own.clone()));
+            // A hinted list is written as the hint states it.
+            let stated = |t: &abi::Type| match (hint?, t) {
+                (SliceModeHint::Array, abi::Type::Vec(e)) => Some(abi::Type::Array(e.clone())),
+                (SliceModeHint::Array, _) => None,
+                (_, abi::Type::Array(e)) if matches!(**e, abi::Type::Scalar(_)) => {
+                    Some(abi::Type::Vec(e.clone()))
+                }
+                _ => None,
+            };
+            let stated: Vec<abi::Type> = own.iter().filter_map(stated).collect();
+            own.extend(stated);
+            let held = |a: &Arm| match a {
+                Arm::Value(t) => {
+                    let arms = self.arms_of(&split_empties(t.clone()).0, &rcx.place);
+                    holds(&read, &own, t, &arms)
+                }
+                Arm::Const(l) => holds_literal(&read, &own, l),
+                Arm::Undefined => true,
+            };
+            if let Some(a) = arms.iter().find(|a| !held(a)) {
+                let written = match a {
+                    Arm::Value(t) => print_type(t),
+                    Arm::Const(l) => print_type(&abi::Type::Lit(l.clone())),
+                    Arm::Undefined => String::new(),
+                };
+                return Err(format!(
+                    "its required `{js}` is written as `{written}`, which isn't its `{}` or an arm of it",
+                    print_type(&read)
+                ));
+            }
+            choices.push((js, name, arms, union));
+        }
+        let mut out = Vec::new();
+        let combos: Vec<Vec<Arm>> = choices.iter().map(|c| c.2.clone()).collect();
+        for combo in product(&combos) {
+            let mut v = Variant {
+                params: Vec::new(),
+                args: Vec::new(),
+                shaped: false,
+                slots: Vec::new(),
+                lets: Vec::new(),
+            };
+            let mut fill = Vec::new();
+            for ((js, name, _, union), arm) in choices.iter().zip(combo) {
+                let value = match arm {
+                    Arm::Value(t) => {
+                        v.push_param(name, t, None);
+                        v.params.last_mut().unwrap().union = *union;
+                        abi::Expr::name(name)
+                    }
+                    Arm::Const(value) => {
+                        if discriminant == Some(*js) {
+                            let name = js.to_string();
+                            let value = value.clone();
+                            v.slots.push(Slot::Const { name, value });
+                        }
+                        abi::Expr::Lit(value)
+                    }
+                    Arm::Undefined => continue,
+                };
+                fill.push((js.to_string(), value));
+            }
+            let named = v.slots.iter().any(|s| matches!(s, Slot::Const { .. }));
+            let unit = abi::Type::Unit;
+            let mut o = build(&Form::Ctor, false, v, Vec::new(), unit, false, None, None);
+            let object = abi::JsEntry::Object(abi::Expr::object(fill));
+            o.member.meta.attrs.js.push(object);
+            out.push(o);
+            if named {
+                let last = out.len() - 1;
+                rename_group(&mut out, &[last]);
+            }
+        }
+        Ok(out)
     }
 }
 

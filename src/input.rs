@@ -1,13 +1,13 @@
-//! Reading `.d.ts` inputs: what every front end does before it lowers or
-//! generates.
+//! Reading `.d.ts` inputs: what every front end does before it lowers.
 
 use std::path::PathBuf;
 
 use anyhow::{bail, Result};
+use ts_gen_abi::ir as abi;
+use ts_gen_abi::surface::{surface, Root};
 use walkdir::WalkDir;
 
 use crate::context::GlobalContext;
-use crate::external_map::ExternalMap;
 use crate::ir::Module;
 
 /// The `.d.ts` files `paths` name: each file as given, and every `.d.ts`
@@ -37,8 +37,8 @@ pub fn resolve_input_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
 pub struct Load<'a> {
     /// The JS module specifier of an input with top-level exports.
     pub lib_name: Option<&'a str>,
-    /// Side `.d.ts` files or directories whose `@tw-abi`, `@throws` and
-    /// `@tw-rejects` tags are layered onto the inputs' declarations.
+    /// Side `.d.ts` files or directories whose `@tw-abi` and `@throws`
+    /// tags are layered onto the inputs' declarations.
     pub annotate: &'a [PathBuf],
     /// `--attr` annotations, applied after the side files; `once` is the
     /// lowering's.
@@ -46,15 +46,8 @@ pub struct Load<'a> {
 }
 
 /// Parses the inputs and applies `--annotate`, printing the diagnostics.
-/// `externals` sets up the external map after the parse and before the
-/// annotations are applied.
-pub fn load(
-    files: &[PathBuf],
-    opts: &Load,
-    externals: impl FnOnce(&mut ExternalMap),
-) -> Result<(Module, GlobalContext)> {
+pub fn load(files: &[PathBuf], opts: &Load) -> Result<(Module, GlobalContext)> {
     let (module, mut gctx) = crate::parse(files, opts.lib_name)?;
-    externals(&mut gctx.external_map);
 
     // A diagnostic the inputs and the side files both report prints once.
     let mut seen = Default::default();
@@ -82,4 +75,29 @@ pub fn load(
 
     gctx.diagnostics.emit_unseen(&mut seen);
     Ok((module, gctx))
+}
+
+/// The globals each input file declares that `ir`, the lowering of
+/// `module` against `libs`, holds: the canonical path of each file with
+/// the rooted paths of its globals (`.Request`). The IR is one root, with
+/// no record of the files, so a generator selects a file by these.
+pub fn file_globals(
+    module: &Module,
+    gctx: &GlobalContext,
+    ir: &abi::Ir,
+    libs: &[abi::Ir],
+) -> Vec<(PathBuf, Vec<abi::Path>)> {
+    let rooted = |(public, _)| abi::Path::rooted([public]);
+    let globals = |root: &crate::ir::Root| gctx.exports.entries(root.exports).map(rooted);
+    let files = module.file_roots.iter();
+    let mut files: Vec<_> = files
+        .map(|(path, root)| (path.clone(), globals(root).collect::<Vec<_>>()))
+        .collect();
+    let roots = files.iter().flat_map(|(_, paths)| paths);
+    let roots: Vec<Root> = roots.cloned().map(Root::Decl).collect();
+    let held = surface(ir, &libs.iter().collect::<Vec<_>>(), &roots);
+    for (_, paths) in &mut files {
+        paths.retain(|path| !held.missing().contains(&Root::Decl(path.clone())));
+    }
+    files
 }

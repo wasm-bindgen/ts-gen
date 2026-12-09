@@ -148,16 +148,6 @@ impl TypeScope {
     pub fn get_binding(&self, name: &str) -> Option<Binding> {
         self.names.get(name).copied()
     }
-
-    /// Iterate over declared-type bindings only. Type-parameter
-    /// bindings are skipped — most iteration callers (export
-    /// resolution, namespace assembly) want declarations only.
-    pub fn iter(&self) -> impl Iterator<Item = (&String, TypeId)> {
-        self.names.iter().filter_map(|(k, v)| match v {
-            Binding::Declared(id) => Some((k, *id)),
-            Binding::TypeParam | Binding::Erased(_) => None,
-        })
-    }
 }
 
 /// Arena that owns all scopes. Scopes are created via `create_root` and

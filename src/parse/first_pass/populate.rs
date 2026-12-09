@@ -299,7 +299,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                         .docs
                         .for_span(export.span.start)
                         .or_else(|| self.docs.for_span(class.span.start));
-                    let class_decl = convert_class_decl(class, ctx, scope, &mut self.parse_ctx());
+                    let class_decl = convert_class_decl(class, scope, &mut self.parse_ctx());
                     if let Some(decl) = class_decl {
                         declarations.push(ir::TypeDeclaration {
                             kind: ir::TypeKind::Class(decl),
@@ -463,7 +463,7 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         let doc = self.lookup_doc(dcx.export_span_start, class.span.start);
         let module_context = dcx.module_context.clone();
         let scope = dcx.scope;
-        let class_decl = convert_class_decl(class, &module_context, scope, &mut self.parse_ctx());
+        let class_decl = convert_class_decl(class, scope, &mut self.parse_ctx());
         if let Some(d) = class_decl {
             declarations.push(dcx.decl(ir::TypeKind::Class(d), doc));
             declarations.extend(self.drain_synth(&module_context, scope));
@@ -694,10 +694,8 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 js_name: name.to_string(),
                 type_params: vec![],
                 extends: None,
-                implements: vec![],
                 is_abstract: false,
                 members,
-                type_module_context: dcx.module_context.clone(),
                 body_scope: dcx.scope,
             }),
             doc,
@@ -710,10 +708,9 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
         dcx: &DeclCtx<'_>,
         declarations: &mut Vec<ir::TypeDeclaration>,
     ) {
-        let (doc, info) = self.lookup_callable_doc(dcx.export_span_start, var_decl.span.start);
+        let doc = self.lookup_doc(dcx.export_span_start, var_decl.span.start);
         for declarator in &var_decl.declarations {
             if let Some(name) = var_declarator_name(declarator) {
-                crate::parse::members::no_rejects(&info, &name, self.diag);
                 let merged_with_iface = self.registry.kind(dcx.scope, &name)
                     == Some(&ir::RegisteredKind::MergedClassLike);
                 let alias_ctor = self
@@ -778,8 +775,6 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                             // Variable-as-function form (`var foo: () => T`) doesn't
                             // typically carry @throws JSDoc; leave empty.
                             throws: ir::Throws::None,
-                            rejects: ir::Throws::None,
-                            async_modifier: false,
                             // Var-as-function bindings have no surface type
                             // parameters; their body scope is the enclosing.
                             body_scope: dcx.scope,
@@ -854,8 +849,6 @@ impl<'a, 'docs> PopulateCtx<'a, 'docs> {
                 return_type,
                 overloads: vec![],
                 throws: ir::Throws::None,
-                rejects: ir::Throws::None,
-                async_modifier: false,
                 body_scope,
             });
         }

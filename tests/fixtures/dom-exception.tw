@@ -1,0 +1,16 @@
+// ts-gen-wasm-bindgen
+ir 1;
+with std;
+
+class Codec {
+  /// ## Errors
+  ///
+  /// * `DOMException` — when the codec is closed
+  encode(input: str): Uint8Array throws DOMExceptionErr;
+}
+
+enum DOMExceptionErr extends err {
+  @js(instance = DOMException) DOMException(Str);
+}
+
+class DOMException {}

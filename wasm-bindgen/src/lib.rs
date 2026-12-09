@@ -1,66 +1,38 @@
-//! `ts-gen-wasm-bindgen`: generate `wasm-bindgen` Rust bindings from
-//! TypeScript `.d.ts` files.
+//! `ts-gen-wasm-bindgen`: generate `wasm-bindgen` Rust bindings from the
+//! ts-gen IR.
 //!
-//! The main entry point is [`generate`], which takes a parsed IR [`Module`]
-//! (from [`ts_gen::parse`] or [`ts_gen::parse_source`]) and produces
-//! formatted Rust source code as a string.
+//! The entry point is [`generate_from_ir`], which takes an IR (`ts-gen`
+//! lowers `.d.ts` files to one, against [`ts_gen_abi::STD_IR`]) and
+//! produces formatted Rust source code as a string.
 
-pub mod classes;
-pub mod discriminated_unions;
-pub mod enums;
-pub mod error_enum;
+mod aliases;
+mod buffers;
+mod callables;
+mod calls;
+mod decls;
+mod dictionaries;
+mod enums;
+mod errors;
+mod externals;
 mod families;
-pub mod from_ir;
-pub mod functions;
-pub(crate) mod inline_wrappers;
-mod ir_callables;
-mod ir_types;
-pub(crate) mod keyed;
-pub(crate) mod null_arms;
-pub mod signatures;
-pub mod subtyping;
-pub mod surface;
-mod type_params;
-pub mod typemap;
+mod generics;
+mod keyed;
+mod names;
+mod naming;
+mod overloads;
+mod scopes;
+mod sequences;
+mod types;
+mod unions;
+mod wrappers;
 
-use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::cell::RefCell;
 
-use proc_macro2::TokenStream;
-use quote::quote;
+use ts_gen_abi::ir::{Decl, Ir};
+use ts_gen_abi::resolve::Symbols;
+use ts_gen_abi::surface::{Root, Surface};
 
-use ts_gen::ir::{InterfaceClassification, Module, TypeDeclaration, TypeKind, TypeRef};
-use ts_gen::parse::scope::ScopeId;
-use ts_gen::util::diagnostics::DiagnosticCollector;
-
-use typemap::CodegenContext;
-
-/// Convert an optional doc string into `/// ...` doc-comment attributes.
-///
-/// Returns an empty `TokenStream` if `doc` is `None`.
-pub(crate) fn doc_tokens(doc: &Option<String>) -> TokenStream {
-    match doc {
-        Some(text) => {
-            let lines: Vec<TokenStream> = text
-                .lines()
-                .map(|line| {
-                    // Non-empty lines get a leading space so the rendered
-                    // doc reads `/// foo` rather than `///foo`. Empty
-                    // lines stay bare so blank-line separators don't
-                    // emit as a stray `#[doc = " "]`.
-                    let line = if line.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" {line}")
-                    };
-                    quote! { #[doc = #line] }
-                })
-                .collect();
-            quote! { #(#lines)* }
-        }
-        None => quote! {},
-    }
-}
+pub use externals::ExternalMap;
 
 /// How a `Promise<T>`-returning method or function is bound.
 ///
@@ -121,33 +93,21 @@ pub struct GenerateOptions {
     /// `JsGeneric` bounds and cross the ABI at their concrete Rust types.
     experimental_generic_mono: bool,
 
-    /// Keep `T | null | undefined` three-state in the IR, as `T?!` (see
-    /// the `strict_nullable` method).
-    strict_nullable: bool,
-
-    /// The output surface — the authoritative list of inputs (files /
-    /// modules) whose declarations are emitted. The `--input` set
-    /// still defines the *type universe* for resolution; `exports`
-    /// only selects what gets emitted as public Rust code.
+    /// The output surface: the roots whose declarations are emitted. The
+    /// IR still defines the *type universe* for resolution; the roots only
+    /// select what gets emitted as public Rust code.
     ///
-    /// * Empty → implicit default: emit every input file's global
-    ///   declarations. No module-context declarations are emitted.
-    /// * Non-empty → authoritative: emit exactly the listed files'
-    ///   globals plus the listed modules' exports, and the types their
-    ///   signatures reach. Each module is
+    /// * Empty → implicit default: emit the IR's globals. No `module`
+    ///   block's declarations are emitted.
+    /// * Non-empty → authoritative: emit exactly what the roots hold, and
+    ///   the types their signatures reach. Each module is
     ///   emitted in a `pub mod` named by its specifier (`node:fs` →
     ///   `node::fs`), except the `--lib-name` module, which is emitted
     ///   at the top level.
     ///
     /// A module that is fully covered by `--external` is always
     /// suppressed from emission regardless of its presence here.
-    exports: HashSet<ExportSpec>,
-
-    /// Emit every declaration from the parse, none from the IR.
-    legacy_codegen: bool,
-
-    /// Report, as info, each reading the IR zip takes from the parse.
-    zip_diffs: bool,
+    roots: Vec<Root>,
 }
 
 impl GenerateOptions {
@@ -195,200 +155,37 @@ impl GenerateOptions {
         self
     }
 
-    /// Emit every declaration from the parse, none from the IR.
-    pub fn legacy_codegen(mut self, enabled: bool) -> Self {
-        self.legacy_codegen = enabled;
-        self
-    }
-
-    /// Report each type the IR zip reads from the parse in place of the
-    /// IR's, which emitting from the IR would change.
-    pub fn zip_diffs(mut self, enabled: bool) -> Self {
-        self.zip_diffs = enabled;
-        self
-    }
-
-    /// Keep `T | null | undefined` and `x?: T | null` three-state, as the
-    /// IR's `T?!`: a read is `Option<Nullable<T>>` and a write gains a
-    /// `_with_null` form. By default they're `T?`, which reads as
-    /// `Option<T>` and writes `undefined`. `T | null` reads as `Option<T>`
-    /// either way.
-    pub fn strict_nullable(mut self, enabled: bool) -> Self {
-        self.strict_nullable = enabled;
-        self
-    }
-
-    /// Select the input files and modules emitted as public Rust code.
-    pub fn exports(mut self, exports: HashSet<ExportSpec>) -> Self {
-        self.exports = exports;
+    /// Select the roots emitted as public Rust code.
+    pub fn roots(mut self, roots: Vec<Root>) -> Self {
+        self.roots = roots;
         self
     }
 }
 
-/// A single entry in [`GenerateOptions::exports`].
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum ExportSpec {
-    /// Canonical path of an input file whose globals are emitted.
-    File(PathBuf),
-    /// JS module specifier whose declarations are emitted in its
-    /// `pub mod`.
-    Module(String),
-    /// Public name of an export, optionally dotted through namespaces.
-    /// Emits that export of every file's globals and every module, as if
-    /// its root were listed with only that export in it.
-    Decl(String),
+/// The warnings a generation reports.
+#[derive(Clone, Debug, Default)]
+pub struct Diagnostics {
+    pub warnings: Vec<String>,
+    pub errors: Vec<String>,
 }
 
-/// Generate Rust source code from a parsed IR module + global context.
-///
-/// Returns the formatted source as a string, ready to be written to a file.
-pub fn generate(module: &Module, gctx: &ts_gen::context::GlobalContext) -> anyhow::Result<String> {
-    generate_with_options(module, gctx, &GenerateOptions::default())
-}
-
-/// Generate Rust source code with explicit options.
-pub fn generate_with_options(
-    module: &Module,
-    gctx: &ts_gen::context::GlobalContext,
-    options: &GenerateOptions,
-) -> anyhow::Result<String> {
-    let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
-    diagnostics.emit();
-    format_tokens(tokens, options)
-}
-
-/// [`generate_with_options`], giving the generator's diagnostics instead of
-/// printing them.
-pub fn generate_with_diagnostics(
-    module: &Module,
-    gctx: &ts_gen::context::GlobalContext,
-    options: &GenerateOptions,
-) -> anyhow::Result<(String, DiagnosticCollector)> {
-    let (tokens, diagnostics) = generate_tokens(module, gctx, options)?;
-    Ok((format_tokens(tokens, options)?, diagnostics))
-}
-
-fn format_tokens(tokens: TokenStream, options: &GenerateOptions) -> anyhow::Result<String> {
-    // Validate that the tokens are valid Rust syntax.
-    let mut file = syn::parse2::<syn::File>(tokens.clone()).map_err(|e| {
-        anyhow::anyhow!("generated tokens are not valid syn:\n{e}\n\nTokens:\n{tokens}")
-    })?;
-    inline_wrappers::apply(&mut file);
-    split_unshared_views(&mut file.items);
-    signatures::state_abi_bounds(
-        &mut file.items,
-        options.promise_returns == PromiseReturns::Promise,
-    );
-    inline_wrappers::copy_abi_bounds(&mut file.items);
-    null_arms::apply(&mut file.items);
-    let formatted = rustfmt(&quote::ToTokens::to_token_stream(&file).to_string())?;
-    // Prepend a header comment. Line comments don't survive `quote!`
-    // token generation, so they have to be emitted as plain text
-    // after formatting.
-    Ok(format!(
-        "// Generated by ts-gen. Do not edit.\n\n{formatted}"
-    ))
-}
-
-/// Placeholder `slice` value for [`typemap::SliceMode::UnsharedView`], which
-/// [`split_unshared_views`] replaces before the output is rendered.
-pub(crate) const UNSHARED_VIEW: &str = "__ts_gen_unshared_view";
-
-/// Split every extern fn with a [`typemap::SliceMode::UnsharedView`]
-/// argument into a `view` without `target_feature = "atomics"` and a `copy`
-/// with it. An atomics build's memory is shared, so a view there would be a
-/// `SharedArrayBuffer` view the callee rejects. Only a whole-fn `#[cfg]`
-/// reaches wasm-bindgen: it reads a parameter's `cfg_attr` unevaluated.
-fn split_unshared_views(items: &mut [syn::Item]) {
-    for item in items {
-        match item {
-            syn::Item::Mod(syn::ItemMod {
-                content: Some((_, items)),
-                ..
-            }) => split_unshared_views(items),
-            syn::Item::ForeignMod(foreign) => {
-                foreign.items = std::mem::take(&mut foreign.items)
-                    .into_iter()
-                    .flat_map(|item| match item {
-                        syn::ForeignItem::Fn(f) if has_unshared_view(&f) => {
-                            let mut fns = vec![syn::ForeignItem::Fn(with_unshared_views(
-                                &f,
-                                syn::parse_quote!(#[cfg(not(target_feature = "atomics"))]),
-                                "view",
-                            ))];
-                            // A copy's writes never reach a `&mut [T]`, so a
-                            // written view has no atomics form.
-                            if !has_unshared_mut_view(&f) {
-                                fns.push(syn::ForeignItem::Fn(with_unshared_views(
-                                    &f,
-                                    syn::parse_quote!(#[cfg(target_feature = "atomics")]),
-                                    "copy",
-                                )));
-                            }
-                            fns
-                        }
-                        item => vec![item],
-                    })
-                    .collect();
-            }
-            _ => {}
+impl Diagnostics {
+    pub(crate) fn warn(&mut self, message: impl Into<String>) {
+        let message = message.into();
+        if !self.warnings.contains(&message) {
+            self.warnings.push(message);
         }
     }
-}
 
-fn unshared_view_attr() -> syn::Attribute {
-    syn::parse_quote!(#[wasm_bindgen(slice = #UNSHARED_VIEW)])
-}
-
-fn has_unshared_view(f: &syn::ForeignItemFn) -> bool {
-    let marker = unshared_view_attr();
-    f.sig.inputs.iter().any(|arg| match arg {
-        syn::FnArg::Typed(pat) => pat.attrs.contains(&marker),
-        syn::FnArg::Receiver(_) => false,
-    })
-}
-
-fn has_unshared_mut_view(f: &syn::ForeignItemFn) -> bool {
-    let marker = unshared_view_attr();
-    f.sig.inputs.iter().any(|arg| match arg {
-        syn::FnArg::Typed(pat) => pat.attrs.contains(&marker) && is_mut_slice(&pat.ty),
-        syn::FnArg::Receiver(_) => false,
-    })
-}
-
-/// `&mut [T]`, or `Option<&mut [T]>`.
-fn is_mut_slice(t: &syn::Type) -> bool {
-    match t {
-        syn::Type::Reference(r) => r.mutability.is_some(),
-        syn::Type::Path(p) => p.path.segments.last().is_some_and(|s| match &s.arguments {
-            syn::PathArguments::AngleBracketed(a) if s.ident == "Option" => a
-                .args
-                .iter()
-                .any(|a| matches!(a, syn::GenericArgument::Type(t) if is_mut_slice(t))),
-            _ => false,
-        }),
-        _ => false,
-    }
-}
-
-fn with_unshared_views(
-    f: &syn::ForeignItemFn,
-    cfg: syn::Attribute,
-    mode: &str,
-) -> syn::ForeignItemFn {
-    let marker = unshared_view_attr();
-    let mut f = f.clone();
-    f.attrs.insert(0, cfg);
-    for arg in &mut f.sig.inputs {
-        if let syn::FnArg::Typed(pat) = arg {
-            for attr in &mut pat.attrs {
-                if *attr == marker {
-                    *attr = syn::parse_quote!(#[wasm_bindgen(slice = #mode)]);
-                }
-            }
+    /// Print the warnings to stderr.
+    pub fn emit(&self) {
+        for w in &self.warnings {
+            eprintln!("[ts-gen warning]: {w}");
+        }
+        for e in &self.errors {
+            eprintln!("[ts-gen error]: {e}");
         }
     }
-    f
 }
 
 /// Format Rust source via `rustfmt`.
@@ -423,1011 +220,393 @@ fn rustfmt(code: &str) -> anyhow::Result<String> {
     }
 }
 
-/// `std/std.tw`, the JS standard library as a lib IR.
-fn std_ir() -> &'static ts_gen_abi::ir::Ir {
-    static STD: std::sync::OnceLock<ts_gen_abi::ir::Ir> = std::sync::OnceLock::new();
-    STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen::STD_IR).expect("std/std.tw parses"))
+/// The JS standard library as a lib IR.
+fn std_ir() -> &'static Ir {
+    static STD: std::sync::OnceLock<Ir> = std::sync::OnceLock::new();
+    STD.get_or_init(|| ts_gen_abi::text::parse(ts_gen_abi::STD_IR).expect("the std lib IR parses"))
 }
 
-/// Generate the token stream for a full module.
-///
-/// `Promise<T>` awaitability used to require an emitted `PromiseExt` trait
-/// (orphan rule prevented an `IntoFuture` impl from generated code), but
-/// upstream `js_sys` now implements `IntoFuture` for `Promise<T>` directly,
-/// so callers get `.await` for free without anything generated here.
-fn generate_tokens(
-    module: &Module,
-    gctx: &ts_gen::context::GlobalContext,
-    options: &GenerateOptions,
-) -> anyhow::Result<(TokenStream, DiagnosticCollector)> {
-    let surface = surface::Surface::build(module, gctx, options);
-    let mut cgctx = CodegenContext::from_module_full(module, gctx, options, Some(&surface))?;
-    if !options.legacy_codegen {
-        // The input's lib types resolve against std (`with std`).
-        let opts = ts_gen::lower::Options {
-            with: vec![std_ir().clone()],
-            strict_nullable: options.strict_nullable,
-            keyed: false,
-            ..Default::default()
-        };
-        let lowered = ts_gen::lower::lower_with(module, gctx, &opts);
-        for ignored in &lowered.ignored_tags {
-            cgctx.warn(ignored.as_str());
-        }
-        let mut ir = from_ir::IrDecls::new(lowered, &|name| cgctx.declares(name));
-        if options.experimental_generic_mono {
-            ir.monomorphize();
-        }
-        cgctx.ir = Some(ir);
-        let opts = ts_gen::lower::Options {
-            with: vec![std_ir().clone()],
-            strict_nullable: options.strict_nullable,
-            ..Default::default()
-        };
-        let keyed = ts_gen::lower::lower_with(module, gctx, &opts).ir;
-        cgctx.keyed = Some(keyed::Keyed::new(keyed, vec![std_ir()], surface.emitted()));
-    }
-    let cgctx = cgctx;
+/// What every emitter reads: the IR with its scope analysis and surface,
+/// and the generation's settings.
+pub(crate) struct Gen<'a> {
+    pub(crate) symbols: Symbols<'a>,
+    pub(crate) surface: Surface,
+    pub(crate) options: &'a GenerateOptions,
+    pub(crate) externals: ExternalMap,
+    pub(crate) lib_name: Option<&'a str>,
+    /// The `module` blocks `--external` covers whole, which another crate
+    /// declares.
+    pub(crate) externalised: std::collections::HashSet<String>,
+    /// The enums the unions read so far are declared as.
+    pub(crate) unions: RefCell<unions::Table>,
+    pub(crate) names: scopes::Names,
+    /// The enums standing for one literal each.
+    pub(crate) literals: std::collections::HashSet<ts_gen_abi::resolve::Location>,
+    /// The enums read as their arms.
+    pub(crate) reading: RefCell<enums::Readings>,
+    pub(crate) families: families::Families<'a>,
+    pub(crate) keyed: keyed::Keyed<'a>,
+    /// The external types named bare, each with the path its `use` names.
+    pub(crate) uses: RefCell<std::collections::BTreeMap<String, String>>,
+    /// Whether a binding reads a `buffer` result as its bytes.
+    pub(crate) reads_bytes: std::cell::Cell<bool>,
+    /// The member whose overloads are being bound, as a warning names it.
+    pub(crate) site: RefCell<Option<String>>,
+    diagnostics: RefCell<Diagnostics>,
+}
 
-    let preamble = quote! {
+impl Gen<'_> {
+    pub(crate) fn warn(&self, message: impl Into<String>) {
+        self.diagnostics.borrow_mut().warn(message);
+    }
+
+    /// What `bind` makes, less the warnings, the errors and the imports
+    /// of one that made nothing: they describe no binding.
+    pub(crate) fn bound<T>(
+        &self,
+        bind: impl FnOnce() -> Result<T, types::Unbound>,
+    ) -> Result<T, types::Unbound> {
+        let said = |d: &Diagnostics| (d.warnings.len(), d.errors.len());
+        let (warnings, errors) = said(&self.diagnostics.borrow());
+        let uses = self.uses.borrow().clone();
+        let made = bind();
+        if made.is_err() {
+            let mut diagnostics = self.diagnostics.borrow_mut();
+            diagnostics.warnings.truncate(warnings);
+            diagnostics.errors.truncate(errors);
+            *self.uses.borrow_mut() = uses;
+        }
+        made
+    }
+
+    pub(crate) fn error(&self, message: impl Into<String>) {
+        let message = message.into();
+        let errors = &mut self.diagnostics.borrow_mut().errors;
+        if !errors.contains(&message) {
+            errors.push(message);
+        }
+    }
+
+    /// The declaration or member `of` has no binding, for `reason`.
+    pub(crate) fn not_bound(&self, of: &str, reason: &str) {
+        self.skipped(of, "", reason, false)
+    }
+
+    /// The member `of`, an accessor with its `form`, has no binding:
+    /// `overload` where others of its callable are bound.
+    pub(crate) fn skipped(&self, of: &str, form: &str, reason: &str, overload: bool) {
+        let skipped = match overload {
+            true => "overload skipped",
+            false => "skipped",
+        };
+        self.warn(format!("`{of}`{form}: no binding for {reason}; {skipped}"));
+    }
+}
+
+/// Generate Rust source from an IR, with the generator's warnings.
+/// `lib_name` is the specifier of the `module` block emitted at the top
+/// level, and `externals` sets up the external map.
+pub fn generate_from_ir(
+    ir: Ir,
+    lib_name: Option<&str>,
+    externals: impl FnOnce(&mut ExternalMap),
+    options: &GenerateOptions,
+) -> anyhow::Result<(String, Diagnostics)> {
+    let mut map = ExternalMap::new();
+    externals(&mut map);
+    generate(ir, None, lib_name, map, options)
+}
+
+/// [`generate_from_ir`], with the surface `held` of the IR as it was
+/// given, where `ir` is that IR read again.
+fn generate(
+    ir: Ir,
+    held: Option<Surface>,
+    lib_name: Option<&str>,
+    map: ExternalMap,
+    options: &GenerateOptions,
+) -> anyhow::Result<(String, Diagnostics)> {
+    let libs = [std_ir()];
+    let read_again = held.is_some();
+    let (externalised, partial) = names::externalised(&ir, &map, &options.roots);
+    let external = |root: &&Root| matches!(root, Root::Module(m) if externalised.contains(m));
+    let mut roots: Vec<Root> = options
+        .roots
+        .iter()
+        .filter(|r| !external(r))
+        .cloned()
+        .collect();
+    if options.roots.is_empty() {
+        roots.push(Root::Global);
+    }
+    // Reach stops at a module `--external` maps, as at a lib.
+    let mut reached = std::borrow::Cow::Borrowed(&ir);
+    if !externalised.is_empty() {
+        let mapped = |d: &Decl| matches!(d, Decl::Module(m) if externalised.contains(&m.spec));
+        reached.to_mut().items.retain(|d| !mapped(d));
+    }
+    let gen = Gen {
+        symbols: Symbols::with_libs(&ir, &libs),
+        surface: held.unwrap_or_else(|| ts_gen_abi::surface::surface(&reached, &libs, &roots)),
+        externalised,
+        options,
+        externals: map,
+        lib_name,
+        unions: RefCell::default(),
+        names: scopes::Names::default(),
+        literals: Default::default(),
+        reading: RefCell::default(),
+        families: families::Families::new(&ir, &libs, options.experimental_generic_mono),
+        keyed: keyed::Keyed::new(&ir),
+        uses: RefCell::default(),
+        reads_bytes: Default::default(),
+        site: RefCell::default(),
+        diagnostics: RefCell::default(),
+    };
+    let mut gen = gen;
+    gen.names = scopes::Names::build(&gen, &ir.items);
+    let mut literals = Default::default();
+    aliases::bound_elements(
+        &gen.symbols,
+        &ir.items,
+        &names::At::default(),
+        &mut literals,
+    );
+    gen.literals = literals;
+    // An enum Rust declares no type for is the union of its arms to
+    // every binding, so the IR is read again, once, with each written
+    // as one.
+    if let Some(read) = gen.enums_as_unions(&ir).filter(|_| !read_again) {
+        let (surface, map) = (gen.surface.clone(), gen.externals.clone());
+        return generate(read, Some(surface), lib_name, map, options);
+    }
+    partial.into_iter().for_each(|warning| gen.warn(warning));
+    let named = |root: &Root| match root {
+        Root::Module(spec) => Some(spec.clone()),
+        // A spec that isn't a path is one lexical segment.
+        Root::Decl(path) if path.base == ts_gen_abi::ir::Base::Lexical => {
+            Some(path.segments.join("."))
+        }
+        Root::Decl(path) => Some(ts_gen_abi::text::print_path(path)),
+        Root::Ir | Root::Global => None,
+    };
+    let mut missing: Vec<String> = gen.surface.missing().iter().filter_map(named).collect();
+    missing.sort();
+    for name in missing {
+        gen.warn(format!(
+            "`--export {name}`: no module or declaration named `{name}` in the IR"
+        ));
+    }
+    let mut root = decls::Mod::default();
+    gen.name_aliases(&ir.items);
+    gen.declare(&ir.items, &names::At::default(), &mut root);
+    let items = root.tokens();
+    let keyed = gen.keyed_support();
+    let unions = gen.union_enums();
+    let error_enum = options.error_enum.as_deref();
+    let error_enum = error_enum.map(|name| gen.error_enum(name, &ir.items));
+    let bytes = gen.bytes_helper();
+    let uses = gen.external_uses();
+    let tokens = quote::quote! {
         #[allow(unused_imports)]
         use wasm_bindgen::prelude::*;
         #[allow(unused_imports)]
         use js_sys::*;
-    };
-
-    // Partial-coverage diagnostic: when a module is explicitly
-    // emitted but only *some* of its types resolve through the
-    // external map, the user has a mismatch — call it out so they
-    // can either expand the external map to cover the rest or drop
-    // the partial mapping.
-    let mut module_groups: std::collections::BTreeMap<
-        std::rc::Rc<str>,
-        Vec<ts_gen::context::TypeId>,
-    > = std::collections::BTreeMap::new();
-    for &type_id in &module.types {
-        let decl = gctx.get_type(type_id);
-        if let ts_gen::ir::ModuleContext::Module(m) = &decl.module_context {
-            module_groups.entry(m.clone()).or_default().push(type_id);
-        }
-    }
-    for (spec, ids) in &module_groups {
-        if cgctx.externalised_modules.contains(spec.as_ref()) {
-            continue;
-        }
-        if !options
-            .exports
-            .contains(&ExportSpec::Module(spec.to_string()))
-        {
-            continue;
-        }
-        let unresolved = cgctx.external_module_unresolved(spec, ids);
-        if !unresolved.is_empty() && unresolved.len() < ids.len() {
-            cgctx.warn(format!(
-                "module \"{spec}\" partially externalised; emitting bindings for \
-                 unresolved types: {}",
-                unresolved.join(", ")
-            ));
-        }
-    }
-
-    let mut root = ModTree::default();
-    for &type_id in &module.types {
-        for decl in surface.get(type_id) {
-            root.at(&cgctx.module_path(&decl.module_context)).insert(
-                type_id,
-                decl,
-                Vec::new(),
-                &surface,
-            );
-        }
-    }
-    let global_items = root.generate(&mut Vec::new(), &cgctx);
-    cgctx.emit_path.replace(Vec::new());
-
-    let error_enum = options.error_enum.as_deref().map(|name| {
-        let mut names = error_enum::collect_throws_names(&module.types, &surface);
-        if let Some(ir) = &cgctx.ir {
-            names = error_enum::ir_throws_names(names, &ir.error_classes(), &cgctx);
-        }
-        error_enum::generate_error_enum(name, &names, &cgctx)
-    });
-
-    for name in &surface.missing {
-        cgctx.error(format!(
-            "`--export {name}`: no declaration named `{name}` in the input files"
-        ));
-    }
-
-    // Dynamic-union enums synthesised during the per-declaration
-    // emit pass. Lowering their payloads can record externals (a
-    // `Worker` reachable only through a `<Name>Kind` arm), so they
-    // are built before the `use` statements are collected.
-    let dynamic_unions = generate_dynamic_unions(&cgctx);
-    let instances: Vec<TokenStream> = cgctx
-        .alias_instances
-        .borrow()
-        .iter()
-        .map(|(.., union)| {
-            let name = typemap::make_ident(union.instance.as_deref().unwrap_or_default());
-            generate_union_alias_enum(&name, union, &cgctx, &ts_gen::ir::ModuleContext::Global)
-        })
-        .collect();
-
-    let external_uses = cgctx.external_use_tokens();
-
-    if let Some(zip) = &cgctx.zip {
-        let mut diffs = zip.diffs.take();
-        diffs.sort();
-        diffs.dedup();
-        for d in diffs {
-            cgctx.diagnostics.borrow_mut().info(format!("zip: {d}"));
-        }
-    }
-    let diagnostics = cgctx.take_diagnostics();
-    let keyed = cgctx.keyed.as_ref().map(|k| k.support());
-
-    let tokens = quote! {
-        #preamble
-        #external_uses
-        #(#global_items)*
-        #dynamic_unions
-        #(#instances)*
-        #error_enum
+        #uses
+        #items
         #keyed
+        #unions
+        #error_enum
+        #bytes
     };
-    Ok((tokens, diagnostics))
+    let file = syn::parse2::<syn::File>(tokens.clone()).map_err(|e| {
+        anyhow::anyhow!("generated tokens are not valid syn:\n{e}\n\nTokens:\n{tokens}")
+    })?;
+    let formatted = rustfmt(&quote::ToTokens::to_token_stream(&file).to_string())?;
+    Ok((
+        format!("// Generated by ts-gen. Do not edit.\n\n{formatted}"),
+        gen.diagnostics.into_inner(),
+    ))
 }
 
-/// Emit the synthesised dynamic-union enums collected on `cgctx`
-/// during the per-declaration pass. Each enum lowers each member
-/// type via the regular return-position path, resolved from the
-/// scope and module of the union's first use site.
-fn generate_dynamic_unions(cgctx: &CodegenContext) -> TokenStream {
-    use ts_gen::ir::TypeRef as T;
-    // Lowering a payload can register a further union (a list of a union as
-    // an arm), so each entry is cloned out and the registry re-read by index.
-    let entry = |i: usize| {
-        let registry = cgctx.dynamic_unions.borrow();
-        registry.by_key.get_index(i).map(|(_, info)| info.clone())
-    };
-    let enums: Vec<TokenStream> = (0..)
-        .map_while(entry)
-        .map(|info| {
-            let enum_ident = typemap::make_ident(&info.rust_name);
-            if info.merged_shapes.len() > 1 {
-                let names: Vec<String> = info.merged_shapes.iter().map(|m| m.format_ts()).collect();
-                cgctx.warn(format!(
-                    "`{}` in one union can't be told apart at runtime; they share one `Object` arm \
-                     of `{}`",
-                    names.join("`, `"),
-                    info.rust_name
-                ));
-            }
-            let members = &info.members;
-            let variants: Vec<TokenStream> = members
-                .iter()
-                .zip(dynamic_union_variant_names(members))
-                .map(|(m, variant_name)| {
-                    let variant_ident = typemap::make_ident(&variant_name);
-                    match m {
-                        // Literal members become discriminant variants.
-                        // `typemap::dynamic_union_members` only keeps
-                        // number literals when every member is a 32-bit
-                        // integer literal (a C-style enum), and widens
-                        // boolean literals to `boolean`.
-                        T::StringLiteral(s) => quote! { #variant_ident = #s },
-                        T::NumberLiteral(n) if n.fract() == 0.0 => {
-                            let lit = proc_macro2::Literal::i64_unsuffixed(n.abs() as i64);
-                            let sign = (*n < 0.0).then(|| quote! { - });
-                            quote! { #variant_ident = #sign #lit }
-                        }
-                        _ => {
-                            let payload = typemap::to_syn_type(
-                                m,
-                                typemap::TypePosition::RETURN,
-                                Some(cgctx),
-                                info.scope,
-                                &info.from_module,
-                            );
-                            quote! { #variant_ident(#payload) }
-                        }
-                    }
-                })
-                .collect();
-            let fallback = info.fallback.then(|| quote! { , fallback });
-            let has_payload = members.iter().any(|m| {
-                !matches!(m, T::StringLiteral(_))
-                    && !matches!(m, T::NumberLiteral(n) if n.fract() == 0.0)
-            });
-            let derives = enums::enum_derives(has_payload);
-            quote! {
-                #[wasm_bindgen(private #fallback)]
-                #derives
-                pub enum #enum_ident {
-                    #(#variants),*
-                }
-            }
-        })
-        .collect();
-    quote! { #(#enums)* }
+#[cfg(test)]
+pub(crate) fn rust(ir: &str, options: &GenerateOptions) -> String {
+    let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+    let (rust, _) = generate_from_ir(ir, None, |_| {}, options).expect("the IR generates");
+    let body = rust.split_once("use wasm_bindgen::prelude::*;\n");
+    body.map_or(rust.clone(), |(_, items)| items.to_string())
 }
 
-/// Variant names for the members of a synthesised dynamic union, in member
-/// order. A name already taken in the enum (a `string` arm next to a
-/// `"String"` literal) is numbered, first-seen wins.
-pub(crate) fn dynamic_union_variant_names(members: &[ts_gen::ir::TypeRef]) -> Vec<String> {
-    use ts_gen::ir::TypeRef as T;
-    let mut used = std::collections::HashSet::new();
-    members
-        .iter()
-        .map(|m| {
-            let base = match m {
-                T::StringLiteral(s) => ts_gen::util::naming::to_pascal_case(s),
-                T::NumberLiteral(n) if n.fract() == 0.0 => {
-                    ts_gen::util::naming::number_literal_pascal(*n)
-                }
-                _ => dynamic_union_variant_name(m),
-            };
-            if used.insert(base.clone()) {
-                return base;
-            }
-            (2..)
-                .map(|i| format!("{base}{i}"))
-                .find(|candidate| used.insert(candidate.clone()))
-                .unwrap()
-        })
-        .collect()
-}
-
-/// Pick a Rust variant name for a `TypeRef` member of a synthesised
-/// dynamic union.
-///
-/// Variants are named after the **Rust payload type** rather than
-/// the TypeScript spelling, so the rendered enum reads consistently:
-///
-/// ```rust,ignore
-/// pub enum ContentKind {
-///     String(String),
-///     F64(f64),
-///     Bool(bool),
-///     ArrayBuffer(ArrayBuffer),
-///     Uint8Array(Uint8Array),    // not `ArrayBufferView` — that's the TS spelling
-/// }
-/// ```
-///
-/// The mapping mirrors `to_syn_type` at return position:
-///
-/// | TypeScript        | Rust (return)   | Variant name    |
-/// | ----------------- | --------------- | --------------- |
-/// | `string`          | `String`        | `String`        |
-/// | `number`          | `f64`           | `F64`           |
-/// | `bigint`          | `BigInt`        | `BigInt`        |
-/// | `boolean`         | `bool`          | `Bool`          |
-/// | `symbol`          | `Symbol`        | `Symbol`        |
-/// | `ArrayBufferView` | `Uint8Array`    | `Uint8Array`    |
-/// | `Foo` (named)     | `Foo`           | `Foo`           |
-fn dynamic_union_variant_name(ty: &TypeRef) -> String {
-    use ts_gen::ir::TypeRef as T;
-    use ts_gen::util::naming::to_pascal_case;
-    match ty {
-        T::Boolean | T::BooleanLiteral(_) => "Bool".to_string(),
-        T::Number | T::NumberLiteral(_) => "F64".to_string(),
-        T::AbiScalar(s) if s.is_safe_integer() => format!("Safe{}", s.rust_ident().to_uppercase()),
-        T::AbiScalar(s) => s.rust_ident().to_uppercase(),
-        T::String | T::StringLiteral(_) | T::Template { .. } => "String".to_string(),
-        T::BigInt => "BigInt".to_string(),
-        T::Void | T::Undefined => "Undefined".to_string(),
-        T::Null => "Null".to_string(),
-        T::Any | T::Unknown => "JsValue".to_string(),
-        T::Object => "Object".to_string(),
-        T::Symbol => "Symbol".to_string(),
-        // Return-position lowering specialises `ArrayBufferView` to
-        // `Uint8Array` (see `to_syn_type`), so the variant name
-        // matches the payload.
-        T::ArrayBufferView => "Uint8Array".to_string(),
-        T::TypedSlice(e, _) => e.typed_array().to_string(),
-        // `Array<T>` / `T[]` lowers to `Vec<T>` in return position.
-        T::Array(inner) => format!("VecOf{}", dynamic_union_variant_name(inner)),
-        T::Reference { segments, .. } => {
-            // Use the last segment for qualified paths.
-            to_pascal_case(segments.last().map(|s| s.as_str()).unwrap_or("Unknown"))
-        }
-        T::Tuple(_) => "Tuple".to_string(),
-        T::Union(_) | T::PropertyKey => "JsValue".to_string(),
-        T::Intersection(_) => "JsValue".to_string(),
-        T::Function(_) => "Function".to_string(),
-        T::Unresolved(_)
-        | T::Never
-        | T::KeyOf(_)
-        | T::IndexedAccess(..)
-        | T::Mapped(_)
-        | T::ObjectLiteral(_) => "JsValue".to_string(),
-    }
-}
-
-/// The unit enum `id` from the IR, when there is one.
-fn ir_unit_enum(
-    cgctx: &CodegenContext,
-    id: ts_gen::context::TypeId,
-    name: &str,
-    js_namespace: &[String],
-) -> Option<TokenStream> {
-    cgctx.ir.as_ref()?.unit_enum(id, name, js_namespace)
-}
-
-/// Generate tokens for a single declaration.
-fn generate_declaration(
-    id: ts_gen::context::TypeId,
-    decl: &TypeDeclaration,
-    cgctx: &CodegenContext,
-    value_names: &mut functions::ValueNames,
-) -> Option<TokenStream> {
-    match &decl.kind {
-        TypeKind::Class(c) => Some(classes::generate_class(
-            c,
-            &decl.module_context,
-            Some(cgctx),
-            decl.scope_id,
-        )),
-        TypeKind::Interface(i) => match classes::effective_classification(i, Some(cgctx)) {
-            InterfaceClassification::ClassLike | InterfaceClassification::Unclassified => {
-                Some(classes::generate_class_like_interface(
-                    i,
-                    &decl.module_context,
-                    Some(cgctx),
-                    &[],
-                    decl.scope_id,
-                ))
-            }
-            InterfaceClassification::Dictionary => Some(classes::generate_dictionary_extern(
-                i,
-                &decl.module_context,
-                Some(cgctx),
-                &[],
-                decl.scope_id,
-            )),
-        },
-        TypeKind::DiscriminatedUnion(d) => {
-            Some(discriminated_unions::generate_discriminated_union(
-                d,
-                &decl.module_context,
-                Some(cgctx),
-                decl.scope_id,
-            ))
-        }
-        TypeKind::StringEnum(e) => Some(
-            ir_unit_enum(cgctx, id, &e.name, &[]).unwrap_or_else(|| enums::generate_string_enum(e)),
-        ),
-        TypeKind::NumericEnum(e) => Some(
-            ir_unit_enum(cgctx, id, &e.name, &[])
-                .unwrap_or_else(|| enums::generate_numeric_enum(e, &[])),
-        ),
-        // Evaluated into one of the above once parsing ends.
-        TypeKind::TsEnum(_) => None,
-        TypeKind::Function(f) => Some(functions::generate_function(
-            f,
-            &decl.module_context,
-            Some(cgctx),
-            &decl.doc,
-            decl.scope_id,
-            value_names,
-        )),
-        TypeKind::Variable(v) => Some(functions::generate_variable(
-            v,
-            &decl.module_context,
-            Some(cgctx),
-            &decl.doc,
-            &[],
-            decl.scope_id,
-            value_names,
-        )),
-        TypeKind::TypeAlias(alias) => Some(generate_type_alias(
-            alias,
-            cgctx,
-            decl.scope_id,
-            &decl.module_context,
-        )),
-        // Namespaces are `ModTree` children.
-        TypeKind::Namespace(_) => None,
-    }
-}
-
-/// Generate output for a TypeAlias declaration.
-///
-/// - Local alias: `pub type WritableStream = Writable;`
-/// - External re-export: `pub use external_crate::Foo;`
-fn generate_type_alias(
-    alias: &ts_gen::ir::TypeAliasDecl,
-    cgctx: &CodegenContext,
-    scope: ScopeId,
-    from_module: &ts_gen::ir::ModuleContext,
-) -> TokenStream {
-    if let Some(ref module) = alias.from_module {
-        // External re-export: resolve through external map. The
-        // target name is the bare ident from the alias target if
-        // available, otherwise the alias name itself.
-        let type_name = alias.target.as_ident().unwrap_or(alias.name.as_str());
-        if let Some(rust_path) = cgctx.resolve_external(type_name, module) {
-            let path: syn::Path = syn::parse_str(&rust_path.path).unwrap_or_else(|_| {
-                syn::Path::from(syn::Ident::new("JsValue", proc_macro2::Span::call_site()))
-            });
-            let name = typemap::make_ident(&alias.name);
-            if alias.name == type_name {
-                return quote! { pub use #path; };
-            } else {
-                return quote! { pub use #path as #name; };
-            }
-        }
-        cgctx.warn(format!(
-            "No external mapping for `{}` from \"{module}\" — emitting JsValue alias",
-            type_name,
-        ));
-        let name = typemap::make_ident(&alias.name);
-        return quote! {
-            #[allow(dead_code)]
-            pub type #name = JsValue;
-        };
-    }
-
-    // Local alias — only emit if the target resolves to a known type.
-    // We only inspect bare references here; generic instantiations
-    // and qualified paths flow through to `to_syn_type` unchanged.
-    if let Some(target_name) = alias.target.as_ident() {
-        let is_type_param = matches!(
-            cgctx
-                .gctx
-                .scopes
-                .resolve_binding(alias.body_scope, target_name),
-            Some(ts_gen::parse::scope::Binding::TypeParam)
-        );
-        let resolves_local = cgctx
-            .gctx
-            .scopes
-            .resolve(alias.body_scope, target_name)
-            .is_some_and(|id| cgctx.local_type_ids.contains(&id));
-        if !is_type_param
-            && !resolves_local
-            && !ts_gen::external_map::JS_SYS_RESERVED.contains(&target_name)
-        {
-            cgctx.warn(format!(
-                "Type alias `{}` targets unknown type `{target_name}`, skipping",
-                alias.name
-            ));
-            return quote! {};
-        }
-    }
-
-    let renamed = cgctx.renamed_locals.get(&alias.name);
-    let name = typemap::make_ident(renamed.map_or(alias.name.as_str(), String::as_str));
-    let public_alias = if renamed.is_some() && !typemap::is_prelude_reserved(&alias.name) {
-        let public = typemap::make_ident(&alias.name);
-        quote! { pub use #name as #public; }
-    } else {
-        quote! {}
-    };
-
-    if let Some(union) = cgctx.union_alias_of(alias) {
-        let item = generate_union_alias_enum(&name, &union, cgctx, from_module);
-        return quote! { #item #public_alias };
-    }
-
-    let target = cgctx.alias_target(alias, from_module);
-
-    // Identity — skip.
-    if target.to_string() == alias.name {
-        return quote! {};
-    }
-
-    // A union alias that erases names nothing a use site can't spell as
-    // `JsValue`, and every use resolves through it to its members, so it
-    // is dead. One that reaches itself is named by its uses, one moved
-    // aside by a collision is re-exported, and a generic one is named by an
-    // instantiation that can't be chased (`H.Either<number>` reaching an
-    // unexported member), so those stay.
-    let union_alias = cgctx
-        .resolve_alias(&alias.name, scope)
-        .is_some_and(|(target, _)| matches!(target.as_ref(), ts_gen::ir::TypeRef::Union(_)));
-    if union_alias
-        && renamed.is_none()
-        && alias.type_params.is_empty()
-        && target.to_string() == "JsValue"
-    {
-        return quote! {};
-    }
-
-    // Type-parameter declaration so aliases that mention generics
-    // survive codegen: `pub type Handler<Env, Props> = …;` rather
-    // than the bare `Handler = …` that would leave `Props`
-    // undeclared. Type aliases use plain `<T, U>` (no `JsGeneric`
-    // bound) — they're erased at use-site monomorphisation. Parameters
-    // the target doesn't mention are dropped, matching every use site.
-    // `None` for an alias without type parameters.
-    let generics = match cgctx.alias_params(alias, from_module) {
-        Some(params) => {
-            let idents = alias
-                .type_params
-                .iter()
-                .enumerate()
-                .filter(|&(i, _)| params.kept[i])
-                .map(|(i, tp)| {
-                    let ident = typemap::make_ident(&tp.name);
-                    match &tp.default {
-                        Some(default) if params.defaulted[i] => {
-                            let default = cgctx.alias_param_default(default, alias, from_module);
-                            quote! { #ident = #default }
-                        }
-                        _ => quote! { #ident },
-                    }
-                })
-                .collect::<Vec<_>>();
-            if idents.is_empty() {
-                quote! {}
-            } else {
-                quote! { <#(#idents),*> }
-            }
-        }
-        None => quote! {},
-    };
-
-    quote! {
-        #[allow(dead_code)]
-        pub type #name #generics = #target;
-        #public_alias
-    }
-}
-
-/// The enum of a named union alias (see [`CodegenContext::union_alias`]):
-/// a wasm-bindgen enum with one tuple variant per arm, which crosses the
-/// ABI as the arm's value, and `From` conversions from each arm's natural
-/// Rust argument, so a parameter taking `impl Into<Alias>` accepts any of
-/// them. Its payloads and variant names are a read enum's, and where a read
-/// can tell the arms apart it is the alias's read type too, the shape arm
-/// last as its `fallback`.
-///
-/// Under per-monomorphization the alias's name is a trait instead, which
-/// each arm's argument types implement, so an argument taking `impl Alias`
-/// crosses the ABI as the arm's own type; the enum is `<Alias>Kind` and
-/// implements the trait too, so a read can be passed straight back.
-fn generate_union_alias_enum(
-    name: &syn::Ident,
-    union: &typemap::UnionAlias,
-    cgctx: &CodegenContext,
-    from_module: &ts_gen::ir::ModuleContext,
-) -> TokenStream {
-    use ts_gen::ir::TypeRef;
-    let enum_name = union
-        .kind
-        .as_deref()
-        .map_or_else(|| name.clone(), typemap::make_ident);
-    // A handle converts by value and by reference (a clone of the handle).
-    let handle = |ty: &TokenStream| {
-        vec![
-            (ty.clone(), quote! { value }),
-            (quote! { &#ty }, quote! { value.clone() }),
-        ]
-    };
-    let mut arms: Vec<&TypeRef> = Vec::new();
-    let mut payloads: Vec<TokenStream> = Vec::new();
-    let mut sources: Vec<Vec<(TokenStream, TokenStream)>> = Vec::new();
-    let mut arguments: Vec<TokenStream> = Vec::new();
-    let mut viewed: Vec<bool> = Vec::new();
-    for arm in &union.arms {
-        // A view is written as the `Object` an argument takes, from any
-        // typed array or `DataView`.
-        let views = (arm == &TypeRef::ArrayBufferView).then(|| {
-            ts_gen::ir::TypedArrayElement::typed_arrays()
-                .chain(["DataView"])
-                .map(|n| {
-                    let n = typemap::make_ident(n);
-                    quote! { ::js_sys::#n }
-                })
-                .collect::<Vec<_>>()
-        });
-        let arm = match arm {
-            TypeRef::ArrayBufferView => &TypeRef::Object,
-            arm => arm,
-        };
-        let payload = typemap::to_syn_type(
-            arm,
-            typemap::TypePosition::RETURN,
-            Some(cgctx),
-            union.scope,
-            from_module,
-        );
-        // Two arms lowering alike are one variant.
-        if payloads
-            .iter()
-            .any(|p| p.to_string() == payload.to_string())
-        {
-            continue;
-        }
-        // Each source type with the expression turning `value` into the
-        // payload, and the argument types the trait takes for the arm.
-        let (from, args) = match arm {
-            TypeRef::String => {
-                let string = quote! { ::std::string::String };
-                let js = quote! { ::js_sys::JsString };
-                (
-                    vec![
-                        (quote! { &str }, quote! { #string::from(value) }),
-                        (string.clone(), quote! { value }),
-                        (quote! { &#string }, quote! { value.clone() }),
-                        (js.clone(), quote! { #string::from(value) }),
-                        (quote! { &#js }, quote! { #string::from(value) }),
-                    ],
-                    // As `JsStringLike` takes.
-                    vec![
-                        quote! { &str },
-                        string.clone(),
-                        quote! { &#string },
-                        quote! { &::std::boxed::Box<str> },
-                        quote! { &::std::borrow::Cow<'_, str> },
-                        js.clone(),
-                        quote! { &#js },
-                    ],
-                )
-            }
-            TypeRef::Number | TypeRef::Boolean => (
-                vec![(payload.clone(), quote! { value })],
-                vec![payload.clone()],
-            ),
-            _ => (
-                handle(&payload),
-                vec![payload.clone(), quote! { &#payload }],
-            ),
-        };
-        let (mut from, mut args) = (from, args);
-        for view in views.iter().flatten() {
-            from.push((view.clone(), quote! { #payload::from(value) }));
-            from.push((quote! { &#view }, quote! { #payload::from(value.clone()) }));
-            args.extend([view.clone(), quote! { &#view }]);
-        }
-        viewed.push(views.is_some());
-        arms.push(arm);
-        payloads.push(payload);
-        sources.push(from);
-        for arg in args {
-            if !arguments.iter().any(|a| a.to_string() == arg.to_string()) {
-                arguments.push(arg);
-            }
-        }
-    }
-    let arms: Vec<TypeRef> = arms.into_iter().cloned().collect();
-    let mut variants = Vec::new();
-    let mut conversions = Vec::new();
-    let mut expected = Vec::new();
-    for ((((variant_name, payload), from), arm), viewed) in dynamic_union_variant_names(&arms)
-        .into_iter()
-        .zip(&payloads)
-        .zip(sources)
-        .zip(&arms)
-        .zip(viewed)
-    {
-        expected.push(match arm {
-            _ if viewed => "ArrayBufferView".to_string(),
-            TypeRef::String => "string".to_string(),
-            TypeRef::Number => "number".to_string(),
-            TypeRef::Boolean => "boolean".to_string(),
-            // The arm's own type name, which the impl is for and a user can
-            // search for, rather than the PascalCased variant name.
-            _ => {
-                let path = payload.to_string().replace(' ', "");
-                path.rsplit("::").next().unwrap_or(&path).to_string()
-            }
-        });
-        let variant = typemap::make_ident(&variant_name);
-        variants.push(quote! { #variant(#payload) });
-        for (source, expr) in from {
-            conversions.push(quote! {
-                impl ::core::convert::From<#source> for #enum_name {
-                    fn from(value: #source) -> Self {
-                        Self::#variant(#expr)
-                    }
-                }
-            });
-        }
-    }
-    let fallback = union.fallback.then(|| quote! { , fallback });
-    let derives = enums::enum_derives(true);
-    let item = quote! {
-        #[wasm_bindgen(private #fallback)]
-        #derives
-        pub enum #enum_name {
-            #(#variants),*
-        }
-        #(#conversions)*
-    };
-    if union.kind.is_none() {
-        return item;
-    }
-    // rustc lists only a few implementors, and a string arm alone brings
-    // seven, so the error names the alias's arms instead.
-    let message = format!("`{{Self}}` is not a `{name}`");
-    let label = match expected.split_last() {
-        Some((last, [])) => format!("expected {last}"),
-        Some((last, rest)) => format!("expected {} or {last}", rest.join(", ")),
-        None => String::new(),
-    };
-    quote! {
-        #[diagnostic::on_unimplemented(message = #message, label = #label)]
-        pub trait #name: ::wasm_bindgen::convert::IntoWasmAbi {}
-        #(impl #name for #arguments {})*
-        impl #name for #enum_name {}
-        #item
-    }
-}
-
-/// `js_namespace = "Outer"` for one segment, `js_namespace = ["Outer",
-/// "Inner"]` for a nested namespace, so a member binds to its full JS path.
-pub(crate) fn js_namespace_attr(js_namespace: &[String]) -> Option<TokenStream> {
-    match js_namespace {
-        [] => None,
-        [ns] => Some(quote! { js_namespace = #ns }),
-        segments => Some(quote! { js_namespace = [#(#segments),*] }),
-    }
-}
-
-/// The top level of the output, or one `pub mod` in it. A declared module
-/// (`node:fs` → `node::fs`) and a namespace each get one, and share it when
-/// their paths meet, as `cloudflare:email` and a global
-/// `namespace Cloudflare` do under `cloudflare`.
-#[derive(Default)]
-struct ModTree<'d> {
-    entries: Vec<ModEntry<'d>>,
-    children: HashMap<String, ModTree<'d>>,
-    /// The other public names of each child's namespace, which alias it.
-    aliases: HashMap<String, Vec<String>>,
-}
-
-enum ModEntry<'d> {
-    /// A declaration and the JS path of the namespaces enclosing it.
-    Item(ts_gen::context::TypeId, &'d TypeDeclaration, Vec<String>),
-    /// A child `pub mod`, at the position of its first declaration.
-    Mod(String),
-}
-
-impl<'d> ModTree<'d> {
-    fn child(&mut self, name: &str) -> &mut ModTree<'d> {
-        if !self.children.contains_key(name) {
-            self.entries.push(ModEntry::Mod(name.to_string()));
-        }
-        self.children.entry(name.to_string()).or_default()
-    }
-
-    fn at(&mut self, path: &[String]) -> &mut ModTree<'d> {
-        path.iter().fold(self, |node, name| node.child(name))
-    }
-
-    /// Add `decl`, whose enclosing namespaces have the JS path
-    /// `js_namespace`. A namespace becomes a child holding those of its
-    /// members that are in the surface, under the name it binds by in JS.
-    fn insert(
-        &mut self,
-        id: ts_gen::context::TypeId,
-        decl: &'d TypeDeclaration,
-        mut js_namespace: Vec<String>,
-        surface: &'d surface::Surface<'d>,
-    ) {
-        match &decl.kind {
-            TypeKind::Namespace(ns) => {
-                let name = surface.mod_name(id, &ns.name);
-                let aliases = self.aliases.entry(name.clone()).or_default();
-                for public in surface.names(id).iter().filter(|&p| p != "default") {
-                    let alias = ts_gen::util::naming::to_snake_case(public);
-                    if alias != name && !aliases.contains(&alias) {
-                        aliases.push(alias);
-                    }
-                }
-                let child = self.child(&name);
-                js_namespace.push(surface.js_name(id, &ns.name).to_string());
-                for &member in &ns.declarations {
-                    for decl in surface.get(member) {
-                        child.insert(member, decl, js_namespace.clone(), surface);
-                    }
-                }
-            }
-            _ => self.entries.push(ModEntry::Item(id, decl, js_namespace)),
-        }
-    }
-
-    /// Generate this module's items. `path` is its `pub mod` path.
-    fn generate(&self, path: &mut Vec<String>, cgctx: &CodegenContext) -> Vec<TokenStream> {
-        let mut value_names =
-            functions::ValueNames::new(self.entries.iter().filter_map(|entry| match entry {
-                ModEntry::Item(_, decl, js_namespace) => Some((*decl, js_namespace.as_slice())),
-                ModEntry::Mod(_) => None,
-            }));
-        // A child module's `use super::*` brings its parent's statics into
-        // scope too.
-        let outer_statics = cgctx.statics_in_scope.borrow().clone();
-        cgctx
-            .statics_in_scope
-            .borrow_mut()
-            .extend(value_names.statics().iter().cloned());
-        let mut items = Vec::new();
-        for entry in &self.entries {
-            match entry {
-                ModEntry::Item(id, decl, js_namespace) => {
-                    cgctx.emit_path.replace(path.clone());
-                    cgctx.current_decl.set(Some(*id));
-                    ir_callables::report_unnamed(cgctx, *id);
-                    items.extend(if js_namespace.is_empty() {
-                        generate_declaration(*id, decl, cgctx, &mut value_names)
-                    } else {
-                        generate_ns_declaration(*id, decl, js_namespace, cgctx, &mut value_names)
-                    });
-                }
-                ModEntry::Mod(name) => {
-                    path.push(name.clone());
-                    let members = self.children[name].generate(path, cgctx);
-                    path.pop();
-                    let ident = typemap::make_ident(name);
-                    // Members name `js_sys` types, globals and the file's
-                    // external aliases bare, exactly like top-level items.
-                    items.push(quote! {
-                        pub mod #ident {
-                            #[allow(unused_imports)]
-                            use super::*;
-                            #(#members)*
-                        }
-                    });
-                    // A module alias rather than `pub use`, which would also
-                    // import a same-named function under the alias.
-                    let aliases = self.aliases.get(name).into_iter().flatten();
-                    for alias in aliases.filter(|a| !self.children.contains_key(*a)) {
-                        let alias = typemap::make_ident(alias);
-                        items.push(quote! {
-                            pub mod #alias {
-                                pub use super::#ident::*;
-                            }
-                        });
-                    }
-                }
-            }
-        }
-        cgctx.statics_in_scope.replace(outer_statics);
-        items
-    }
-}
-
-/// Generate tokens for a declaration inside a namespace.
-/// Adds `js_namespace` attribute to extern blocks so wasm_bindgen emits
-/// the correct JS access (e.g., `WebAssembly.Module`).
-fn generate_ns_declaration(
-    id: ts_gen::context::TypeId,
-    decl: &TypeDeclaration,
-    js_namespace: &[String],
-    cgctx: &CodegenContext,
-    value_names: &mut functions::ValueNames,
-) -> Option<TokenStream> {
-    match &decl.kind {
-        TypeKind::Class(c) => Some(classes::generate_class_with_js_namespace(
-            c,
-            &decl.module_context,
-            js_namespace,
-            Some(cgctx),
-            decl.scope_id,
-        )),
-        TypeKind::Interface(i) => match classes::effective_classification(i, Some(cgctx)) {
-            InterfaceClassification::ClassLike | InterfaceClassification::Unclassified => {
-                Some(classes::generate_class_like_interface(
-                    i,
-                    &decl.module_context,
-                    Some(cgctx),
-                    js_namespace,
-                    decl.scope_id,
-                ))
-            }
-            InterfaceClassification::Dictionary => Some(classes::generate_dictionary_extern(
-                i,
-                &decl.module_context,
-                Some(cgctx),
-                js_namespace,
-                decl.scope_id,
-            )),
-        },
-        TypeKind::DiscriminatedUnion(d) => {
-            // Discriminated unions don't currently support `js_namespace`
-            // (no observed cases in the wild). Emit without the namespace
-            // attribute — if a real case shows up we can thread it
-            // through `ClassConfig::js_namespace` like the others.
-            Some(discriminated_unions::generate_discriminated_union(
-                d,
-                &decl.module_context,
-                Some(cgctx),
-                decl.scope_id,
-            ))
-        }
-        TypeKind::Function(f) => Some(functions::generate_function_with_js_namespace(
-            f,
-            &decl.module_context,
-            js_namespace,
-            Some(cgctx),
-            &decl.doc,
-            decl.scope_id,
-            value_names,
-        )),
-        TypeKind::StringEnum(e) => Some(
-            ir_unit_enum(cgctx, id, &e.name, &[]).unwrap_or_else(|| enums::generate_string_enum(e)),
-        ),
-        TypeKind::NumericEnum(e) => Some(
-            ir_unit_enum(cgctx, id, &e.name, js_namespace)
-                .unwrap_or_else(|| enums::generate_numeric_enum(e, js_namespace)),
-        ),
-        TypeKind::TsEnum(_) => None,
-        TypeKind::Variable(v) => Some(functions::generate_variable(
-            v,
-            &decl.module_context,
-            Some(cgctx),
-            &decl.doc,
-            js_namespace,
-            decl.scope_id,
-            value_names,
-        )),
-        TypeKind::TypeAlias(alias) => Some(generate_type_alias(
-            alias,
-            cgctx,
-            decl.scope_id,
-            &decl.module_context,
-        )),
-        // Namespaces are `ModTree` children.
-        TypeKind::Namespace(_) => None,
-    }
+/// The warnings of generating `ir`, one a line.
+#[cfg(test)]
+pub(crate) fn warnings(ir: &str, options: &GenerateOptions) -> String {
+    let ir = ts_gen_abi::text::parse(ir).expect("the IR parses");
+    let (_, diagnostics) = generate_from_ir(ir, None, |_| {}, options).expect("the IR generates");
+    diagnostics.warnings.join("\n")
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{js_namespace_attr, split_unshared_views, UNSHARED_VIEW};
-    use quote::{quote, ToTokens};
+    use super::*;
+
+    fn mono() -> GenerateOptions {
+        GenerateOptions::new()
+            .experimental_generic_mono(true)
+            .fallible(true)
+    }
 
     #[test]
-    fn unshared_views_split_on_target_feature_atomics() {
-        let mut file: syn::File = syn::parse2(quote! {
-            pub mod inner {
-                extern "C" {
-                    #[wasm_bindgen(js_name = "keep")]
-                    pub fn keep(#[wasm_bindgen(slice = #UNSHARED_VIEW)] data: &[u8], n: f64);
-                    pub fn other(#[wasm_bindgen(slice = "view")] data: &[u8]);
-                }
-            }
-        })
-        .unwrap();
-        split_unshared_views(&mut file.items);
-        let expected: syn::File = syn::parse2(quote! {
-            pub mod inner {
-                extern "C" {
-                    #[cfg(not(target_feature = "atomics"))]
-                    #[wasm_bindgen(js_name = "keep")]
-                    pub fn keep(#[wasm_bindgen(slice = "view")] data: &[u8], n: f64);
-                    #[cfg(target_feature = "atomics")]
-                    #[wasm_bindgen(js_name = "keep")]
-                    pub fn keep(#[wasm_bindgen(slice = "copy")] data: &[u8], n: f64);
-                    pub fn other(#[wasm_bindgen(slice = "view")] data: &[u8]);
-                }
-            }
-        })
-        .unwrap();
-        assert_eq!(
-            file.to_token_stream().to_string(),
-            expected.to_token_stream().to_string()
+    fn a_class_is_a_type_and_its_members() {
+        let out = rust(
+            "ir 1;\nclass Greeter { new(name: str) throws; greet(): str throws; get size(): f64; set size(value: f64); static make(): Greeter; }",
+            &GenerateOptions::new(),
+        );
+        for item in [
+            "pub type Greeter;",
+            "#[wasm_bindgen(constructor, catch)]\n    pub fn new(name: &str) -> Result<Greeter, JsValue>;",
+            "#[wasm_bindgen(method)]\n    pub fn greet(this: &Greeter) -> String;",
+            "#[wasm_bindgen(method, catch, js_name = \"greet\")]\n    pub fn try_greet(this: &Greeter) -> Result<String, JsValue>;",
+            "#[wasm_bindgen(method, getter)]\n    pub fn size(this: &Greeter) -> f64;",
+            "#[wasm_bindgen(method, setter)]\n    pub fn set_size(this: &Greeter, val: f64);",
+            "pub fn make() -> Greeter;",
+        ] {
+            assert!(out.contains(item), "no `{item}` in:\n{out}");
+        }
+    }
+
+    #[test]
+    fn fallible_folds_the_try_companion() {
+        let out = rust("ir 1;\nclass A { go(): str throws; }", &mono());
+        assert!(out.contains("#[wasm_bindgen(method, catch)]\n    pub fn go(this: &A) -> Result<String, JsValue>;"), "{out}");
+        assert!(!out.contains("try_go"), "{out}");
+    }
+
+    #[test]
+    fn a_path_resolves_in_the_scope_it_is_written_in() {
+        let ir = "ir 1;\nclass Loc {}\nnamespace NN {\n  class Loc {}\n  class User { near(l: Loc); far(l: .Loc); }\n}\nclass Top { take(l: NN.Loc); }";
+        let out = rust(ir, &GenerateOptions::new());
+        assert!(out.contains("pub fn near(this: &User, l: &Loc);"), "{out}");
+        assert!(
+            out.contains("pub fn far(this: &User, l: &super::Loc);"),
+            "{out}"
+        );
+        assert!(
+            out.contains("pub fn take(this: &Top, l: &nn::Loc);"),
+            "{out}"
         );
     }
 
     #[test]
-    fn js_namespace_attr_spells_one_segment_bare_and_nested_as_an_array() {
-        let attr = |path: &[&str]| {
-            let path: Vec<String> = path.iter().map(|s| s.to_string()).collect();
-            js_namespace_attr(&path).map(|t| t.to_string())
-        };
-        assert_eq!(attr(&[]), None);
-        assert_eq!(
-            attr(&["Outer"]).as_deref(),
-            Some("js_namespace = \"Outer\"")
+    fn an_interface_is_a_shape() {
+        let out = rust(
+            "ir 1;\ninterface Opts { get depth(): f64; }\nclass C { use(o: Opts); }",
+            &GenerateOptions::new(),
         );
-        assert_eq!(
-            attr(&["Outer", "Inner"]).as_deref(),
-            Some("js_namespace = [\"Outer\" , \"Inner\"]")
+        assert!(out.contains("is_type_of = JsValue :: is_object"), "{out}");
+    }
+
+    #[test]
+    fn overloads_are_named_for_what_they_add() {
+        let out = rust(
+            "ir 1;\nclass Multi { new() throws; new(n: f64) throws; new(s: str, n: f64) throws; }",
+            &mono(),
+        );
+        assert!(
+            out.contains("pub fn new() -> Result<Multi, JsValue>;"),
+            "{out}"
+        );
+        assert!(
+            out.contains("pub fn new_with_n(n: f64) -> Result<Multi, JsValue>;"),
+            "{out}"
+        );
+        assert!(out.contains("pub fn new_with_s_and_n("), "{out}");
+    }
+
+    #[test]
+    fn a_method_declares_the_type_parameters_it_names() {
+        let ir =
+            "ir 1;\ninterface Details<T> { get value(): T; set value(value: T); get key(): str; }";
+        let erased = rust(ir, &GenerateOptions::new());
+        assert!(
+            erased.contains("pub type Details<T: ::wasm_bindgen::JsGeneric = JsValue>;"),
+            "{erased}"
+        );
+        assert!(
+            erased.contains("pub fn value<T: ::wasm_bindgen::JsGeneric>(this: &Details<T>) -> T;"),
+            "{erased}"
+        );
+        assert!(
+            erased.contains(
+                "pub fn set_value<T: ::wasm_bindgen::JsGeneric>(this: &Details<T>, val: &T);"
+            ),
+            "{erased}"
+        );
+        let mono = rust(ir, &mono());
+        assert!(mono.contains("pub type Details<T = JsValue>;"), "{mono}");
+        assert!(
+            mono.contains("T: ::wasm_bindgen::convert::FromWasmAbi;"),
+            "{mono}"
+        );
+        assert!(
+            mono.contains("pub fn set_value<T>(this: &Details<T>, val: T)"),
+            "{mono}"
+        );
+        assert!(
+            mono.contains("pub fn key_js_string<T>(this: &Details<T>) -> JsString;"),
+            "{mono}"
+        );
+    }
+
+    #[test]
+    fn a_future_is_an_async_fn_beside_its_promise() {
+        let ir = "ir 1;\ninterface Holder<T> { get v(): T; }\nclass Flags { load(key: str): future<Holder<Str>>; tags(): future<arr<str>>; count(): future<f64>; }";
+        let erased = rust(ir, &GenerateOptions::new());
+        assert!(
+            erased.contains(
+                "pub async fn load(this: &Flags, key: &str) -> Result<Holder<JsString>, JsValue>;"
+            ),
+            "{erased}"
+        );
+        assert!(
+            erased.contains(
+                "pub fn load_promise(this: &Flags, key: &str) -> Promise<Holder<JsString>>;"
+            ),
+            "{erased}"
+        );
+        assert!(
+            erased.contains("pub async fn tags(this: &Flags) -> Result<Vec<String>, JsValue>;"),
+            "{erased}"
+        );
+        assert!(
+            erased.contains("pub fn tags_promise(this: &Flags) -> Promise<Array<JsString>>;"),
+            "{erased}"
+        );
+        let mono = rust(ir, &mono());
+        assert!(
+            mono.contains("-> Result<Holder<String>, JsValue>;"),
+            "{mono}"
+        );
+        assert!(mono.contains("pub async fn load_js_string("), "{mono}");
+        assert!(
+            mono.contains(
+                "pub async fn tags_js_string(this: &Flags) -> Result<Array<JsString>, JsValue>;"
+            ),
+            "{mono}"
+        );
+        assert!(!mono.contains("count_js_string"), "{mono}");
+    }
+
+    #[test]
+    fn a_namespace_is_a_module_and_a_js_namespace() {
+        let out = rust(
+            "ir 1;\nnamespace Outer { namespace Inner { class Thing { static make(): Thing throws; } run() throws; } }",
+            &mono(),
+        );
+        assert!(out.contains("pub mod outer {"), "{out}");
+        assert!(out.contains("pub mod inner {"), "{out}");
+        assert!(
+            out.contains("js_namespace = [\"Outer\" , \"Inner\"]"),
+            "{out}"
         );
     }
 }

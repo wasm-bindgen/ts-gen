@@ -4,6 +4,24 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
+pub mod timing {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(private)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum DurationUnit {
+        Second = "second",
+        Minute = "minute",
+        Hour = "hour",
+    }
+    #[wasm_bindgen(private, js_namespace = "Timing")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum Precision {
+        Coarse = 1u32,
+        Fine = 2u32,
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DurationUnit {
@@ -22,22 +40,4 @@ pub enum TimingDurationUnit {
 pub enum Precision {
     Low = 1u32,
     High = 2u32,
-}
-pub mod timing {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(private)]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum DurationUnit {
-        Second = "second",
-        Minute = "minute",
-        Hour = "hour",
-    }
-    #[wasm_bindgen(private, js_namespace = "Timing")]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    #[repr(u32)]
-    pub enum Precision {
-        Coarse = 1u32,
-        Fine = 2u32,
-    }
 }

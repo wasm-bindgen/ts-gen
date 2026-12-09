@@ -1,6 +1,6 @@
 //! Small `.d.ts` texts, over the declarations and types whose lowering
-//! turns on `null` and `undefined` (IR.md §9, CONVENTIONS.md), and the
-//! tags that say how a call fails: `@throws` and `@tw-rejects` (§16).
+//! turns on `null` and `undefined` (IR.md §9, LOWERING.md), and the
+//! tag that says how a call fails: `@throws` (§16).
 //!
 //! This is the producer's input, and through it the Rust generator's, so
 //! every text is one TypeScript accepts: a name is declared before it's
@@ -278,8 +278,8 @@ const BASE: &[(&str, &str)] = &[
     ("Fault", "declare class Fault extends Error {}"),
 ];
 
-/// What a `@throws` or a `@tw-rejects` says, as the text after the tag
-/// on each of its lines, in the forms CONVENTIONS.md reads: `never`, a
+/// What a `@throws` says, as the text after the tag on each of its
+/// lines, in the forms LOWERING.md reads: `never`, a
 /// builtin error, `Error`, a link, a class, a name nothing declares, a
 /// union with `never`, several lines, and lines that name no type.
 /// `Fault` is an error class a text declares. `A` isn't an error, and
@@ -712,38 +712,28 @@ impl<'s, 'a> Dts<'s, 'a> {
 
     /// A member's doc comment, at times: `@tw-nullish`, or how it fails.
     fn doc(&mut self) -> String {
-        // The tags are of the draws `@tw-nullish` leaves.
+        // The tags are of half the draws `@tw-nullish` leaves.
         const NULLISH: usize = 256 - 16;
-        let tagged = (FAILS.len() + 1) * (FAILS.len() + 1);
         match self.src.byte() as usize {
             draw if draw >= NULLISH => "/** @tw-nullish */ ".into(),
-            draw => self.fails((draw + tagged).saturating_sub(NULLISH)),
+            draw => self.fails(draw.saturating_sub(NULLISH / 2)),
         }
     }
 
-    /// `@throws` and `@tw-rejects`, each absent or one of `FAILS` by
-    /// `choice`: none for 0.
+    /// `@throws`, absent or one of `FAILS` by `choice`: none for 0.
     fn fails(&mut self, choice: usize) -> String {
-        let absent_or = FAILS.len() + 1;
         let own = self.classes.last().map(|(name, _)| name.clone());
         let mut lines = Vec::new();
-        for (tag, at) in [
-            ("@throws", choice % absent_or),
-            ("@tw-rejects", choice / absent_or % absent_or),
-        ] {
-            let Some(at) = at.checked_sub(1) else {
-                continue;
-            };
-            for line in FAILS[at] {
-                if line.contains("Fault") {
-                    self.base("Fault");
-                }
-                let line = match &own {
-                    Some(own) => line.replace("{A}", &format!("{{{own}}}")),
-                    None => line.to_string(),
-                };
-                lines.push(format!("{tag} {line}"));
+        let at = (choice % (FAILS.len() + 1)).checked_sub(1);
+        for line in at.map_or(&[][..], |at| FAILS[at]) {
+            if line.contains("Fault") {
+                self.base("Fault");
             }
+            let line = match &own {
+                Some(own) => line.replace("{A}", &format!("{{{own}}}")),
+                None => line.to_string(),
+            };
+            lines.push(format!("@throws {line}"));
         }
         doc_comment(&lines)
     }
@@ -952,10 +942,6 @@ impl<'s, 'a> Dts<'s, 'a> {
         let optional = self.src.chance(64);
         let mark = if optional { "?" } else { "" };
         let ty = self.ty(Pos::Value);
-        let ty = match readonly.is_empty() && gaps::setter_unread(self, &ty) {
-            true => Ty::named("A"),
-            false => ty,
-        };
         let doc = self.doc();
         let text = format!("{doc}{modifiers}{readonly}{name}{mark}: {ty};");
         let prop = Prop { name, optional, ty };
@@ -967,20 +953,12 @@ impl<'s, 'a> Dts<'s, 'a> {
     fn accessors(&mut self, spare: usize) -> String {
         let name = self.member("p");
         let get = self.ty(Pos::Value);
-        let get = match gaps::setter_unread(self, &get) {
-            true => Ty::named("A"),
-            false => get,
-        };
         let plain = gaps::setter_takes_no_empty(self, &get);
         let set = match self.src.below(3) {
             0 => get.clone(),
             _ if plain => get.clone(),
             1 => get.clone().or(&[NULL]),
             _ => get.clone().or(&[UNDEFINED]),
-        };
-        let set = match gaps::setter_unread(self, &set) {
-            true => get.clone(),
-            false => set,
         };
         let doc = self.spare_fails(spare);
         format!("{doc}get {name}(): {get};\nset {name}(value: {set});")
@@ -1002,23 +980,22 @@ fn later(spare: usize) -> bool {
 /// both.
 ///
 /// `later` returns a `Promise` of the type, and a suffix says how a
-/// member like it fails: `t` is its `@throws` and `r` its `@tw-rejects`,
-/// of `n` for `never`, `e` and `x` for two types, `u` for the union of
-/// the two, `m` for `never | E` and `p` for prose alone. Each is written
+/// member like it fails: each `t` is a line of its `@throws`, of `n` for
+/// `never`, `e` and `x` for two types, `u` for the union of the two, `m`
+/// for `never | E` and `p` for prose alone. The first three are written
 /// through `type SP = Promise<T>` too, as `_s`.
 pub fn siblings(src: &mut Source, target: For) -> String {
     sided(src, target).inline
 }
 
-/// The text of [`siblings`], and the same with its `@throws` and
-/// `@tw-rejects` in a side file (CONVENTIONS.md, "`--annotate` side
-/// files"): both of them, or one, the other left where it is.
+/// The text of [`siblings`], and the same with its `@throws` in a side
+/// file (LOWERING.md, "`--annotate` side files").
 pub struct Sided {
     /// Each tag on its member.
     pub inline: String,
-    /// The text without the tags the side file has.
+    /// The text without its tags.
     pub plain: String,
-    /// `Sib` with only the members it has a tag for, each under its own.
+    /// `Sib` with only the members that have a tag, each under its own.
     pub side: String,
 }
 
@@ -1106,29 +1083,21 @@ pub fn sided(src: &mut Source, target: For) -> Sided {
         g.base("Fault");
     }
     let throws = |of: &str| format!("@throws {{{of}}}");
-    let rejects = |of: &str| format!("@tw-rejects {{{of}}}");
-    let prose = "@tw-rejects when it fails".to_string();
+    let prose = "@throws when it fails".to_string();
     let either = format!("{x} | {e}");
-    // The rows of CONVENTIONS.md's table, each through `SP` too, and
-    // then the forms a tag takes.
+    // What a `Promise` rejects with, each through `SP` too, and then
+    // the forms the tag takes.
     let rows = [
         ("_tn", vec![throws("never")]),
         ("_te", vec![throws(e)]),
         ("_tx", vec![throws(x)]),
-        ("_rn", vec![rejects("never")]),
-        ("_re", vec![rejects(e)]),
-        ("_tx_re", vec![throws(x), rejects(e)]),
-        ("_tn_re", vec![throws("never"), rejects(e)]),
-        ("_tx_rn", vec![throws(x), rejects("never")]),
     ];
     let forms = [
         ("_tu", vec![throws(&either)]),
-        ("_ru", vec![rejects(&either)]),
-        ("_rm", vec![rejects(&format!("never | {e}"))]),
-        ("_rp", vec![rejects("string"), prose.clone()]),
-        ("_rx_re", vec![rejects(x), rejects(e)]),
-        ("_rn_rp", vec![rejects("never"), prose.clone()]),
-        ("_tn_rp", vec![throws("never"), prose]),
+        ("_tm", vec![throws(&format!("never | {e}"))]),
+        ("_tp", vec![throws("string"), prose.clone()]),
+        ("_tx_te", vec![throws(x), throws(e)]),
+        ("_tn_tp", vec![throws("never"), prose]),
     ];
     put(written.later_s, "later_s(): SP;".into());
     // The members with a tag, each as its doc comment's lines and its
@@ -1148,11 +1117,6 @@ pub fn sided(src: &mut Source, target: For) -> Sided {
         let later = format!("later{suffix}(): Promise<{t}>;");
         tag(written.later, lines, later);
     }
-    // Where no `Promise` is returned, and on a property.
-    let ignored = [rejects(e)];
-    tag(true, &ignored, format!("res_re(): {t};"));
-    tag(true, &ignored, format!("last_re(x: {t}): void;"));
-    tag(true, &ignored, format!("prop_re: {t};"));
     g.push(format!(
         "type S = {t};\ntype SN = {n};\ntype G<X> = X;\ntype SP = Promise<{t}>;"
     ));
@@ -1160,25 +1124,22 @@ pub fn sided(src: &mut Source, target: For) -> Sided {
         let lines: Vec<&str> = members.iter().flat_map(|m| m.lines()).collect();
         format!("declare class Sib {{\n  {}\n}}\n", lines.join("\n  "))
     };
-    // The tags the side file has: all, `@tw-rejects` or `@throws`.
-    let moved = *g.src.pick(&["@", "@tw-rejects", "@throws"]);
-    let with = |keep: &dyn Fn(&String) -> bool, untagged: bool| {
+    let with = |tags: bool| {
         let member = |(lines, member): &(Vec<String>, String)| {
-            let lines: Vec<String> = lines.iter().filter(|l| keep(l)).cloned().collect();
-            let written = untagged || !lines.is_empty();
-            written.then(|| format!("{}{member}", doc_comment(&lines)))
+            let lines = if tags { &lines[..] } else { &[] };
+            format!("{}{member}", doc_comment(lines))
         };
-        tagged.iter().filter_map(member).collect::<Vec<String>>()
+        tagged.iter().map(member).collect::<Vec<String>>()
     };
     let declared = g.finish();
-    let body = |keep: &dyn Fn(&String) -> bool| {
-        let members = members.iter().cloned().chain(with(keep, true));
+    let body = |tags: bool| {
+        let members = members.iter().cloned().chain(with(tags));
         format!("{declared}{}", class(members.collect()))
     };
     Sided {
-        inline: body(&|_| true),
-        plain: body(&|line| !line.starts_with(moved)),
-        side: class(with(&|line| line.starts_with(moved), false)),
+        inline: body(true),
+        plain: body(false),
+        side: class(with(true)),
     }
 }
 

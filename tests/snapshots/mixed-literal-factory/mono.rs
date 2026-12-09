@@ -10,64 +10,29 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type BoolOrStrings;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &BoolOrStrings) -> BoolOrStringsModeKind;
+    pub fn mode(this: &BoolOrStrings) -> BoolOrXOrY;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &BoolOrStrings, val: BoolOrStringsModeKind);
+    pub fn set_mode(this: &BoolOrStrings, val: BoolOrXOrY);
     #[wasm_bindgen(method, setter, js_name = "mode")]
     pub fn set_mode_with_bool(this: &BoolOrStrings, val: bool);
 }
 impl BoolOrStrings {
+    pub fn new(mode: XOrY) -> BoolOrStrings {
+        let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_mode(mode);
+        inner
+    }
     #[doc = " Construct with `mode: true`."]
     pub fn new_true() -> BoolOrStrings {
-        Self::builder_true().build()
-    }
-    #[doc = " Construct with `mode: \"x\"`."]
-    pub fn new_x() -> BoolOrStrings {
-        Self::builder_x().build()
-    }
-    #[doc = " Construct with `mode: \"y\"`."]
-    pub fn new_y() -> BoolOrStrings {
-        Self::builder_y().build()
-    }
-    #[doc = " Start a builder with `mode: true`."]
-    pub fn builder_true() -> BoolOrStringsBuilder {
         let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode_with_bool(true);
-        BoolOrStringsBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: \"x\"`."]
-    pub fn builder_x() -> BoolOrStringsBuilder {
-        let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(BoolOrStringsModeKind::X);
-        BoolOrStringsBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: \"y\"`."]
-    pub fn builder_y() -> BoolOrStringsBuilder {
-        let inner: BoolOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(BoolOrStringsModeKind::Y);
-        BoolOrStringsBuilder { inner }
+        inner
     }
 }
-pub struct BoolOrStringsBuilder {
-    inner: BoolOrStrings,
-}
-impl BoolOrStringsBuilder {
-    pub fn mode(self, val: BoolOrStringsModeKind) -> Self {
-        self.inner.set_mode(val);
-        self
-    }
-    pub fn mode_with_bool(self, val: bool) -> Self {
-        self.inner.set_mode_with_bool(val);
-        self
-    }
-    pub fn build(self) -> BoolOrStrings {
-        self.inner
-    }
-}
-impl From<BoolOrStrings> for BoolOrStringsBuilder {
-    fn from(inner: BoolOrStrings) -> Self {
-        Self { inner }
-    }
+#[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &BoolOrStrings, val: XOrY);
 }
 #[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
 extern "C" {
@@ -75,64 +40,29 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type NumberOrStrings;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &NumberOrStrings) -> NumberOrStringsModeKind;
+    pub fn mode(this: &NumberOrStrings) -> F64OrXOrY;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &NumberOrStrings, val: NumberOrStringsModeKind);
+    pub fn set_mode(this: &NumberOrStrings, val: F64OrXOrY);
     #[wasm_bindgen(method, setter, js_name = "mode")]
     pub fn set_mode_with_f64(this: &NumberOrStrings, val: f64);
 }
 impl NumberOrStrings {
+    pub fn new(mode: XOrY) -> NumberOrStrings {
+        let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_mode(mode);
+        inner
+    }
     #[doc = " Construct with `mode: 0`."]
     pub fn new_0() -> NumberOrStrings {
-        Self::builder_0().build()
-    }
-    #[doc = " Construct with `mode: \"x\"`."]
-    pub fn new_x() -> NumberOrStrings {
-        Self::builder_x().build()
-    }
-    #[doc = " Construct with `mode: \"y\"`."]
-    pub fn new_y() -> NumberOrStrings {
-        Self::builder_y().build()
-    }
-    #[doc = " Start a builder with `mode: 0`."]
-    pub fn builder_0() -> NumberOrStringsBuilder {
         let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode_with_f64(0.0);
-        NumberOrStringsBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: \"x\"`."]
-    pub fn builder_x() -> NumberOrStringsBuilder {
-        let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(NumberOrStringsModeKind::X);
-        NumberOrStringsBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: \"y\"`."]
-    pub fn builder_y() -> NumberOrStringsBuilder {
-        let inner: NumberOrStrings = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(NumberOrStringsModeKind::Y);
-        NumberOrStringsBuilder { inner }
+        inner
     }
 }
-pub struct NumberOrStringsBuilder {
-    inner: NumberOrStrings,
-}
-impl NumberOrStringsBuilder {
-    pub fn mode(self, val: NumberOrStringsModeKind) -> Self {
-        self.inner.set_mode(val);
-        self
-    }
-    pub fn mode_with_f64(self, val: f64) -> Self {
-        self.inner.set_mode_with_f64(val);
-        self
-    }
-    pub fn build(self) -> NumberOrStrings {
-        self.inner
-    }
-}
-impl From<NumberOrStrings> for NumberOrStringsBuilder {
-    fn from(inner: NumberOrStrings) -> Self {
-        Self { inner }
-    }
+#[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &NumberOrStrings, val: XOrY);
 }
 #[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
 extern "C" {
@@ -140,90 +70,36 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Mixed;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Mixed) -> MixedModeKind;
+    pub fn mode(this: &Mixed) -> XOrYOrF64OrBool;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Mixed, val: MixedModeKind);
+    pub fn set_mode(this: &Mixed, val: XOrYOrF64OrBool);
     #[wasm_bindgen(method, setter, js_name = "mode")]
     pub fn set_mode_with_f64(this: &Mixed, val: f64);
     #[wasm_bindgen(method, setter, js_name = "mode")]
     pub fn set_mode_with_bool(this: &Mixed, val: bool);
 }
 impl Mixed {
-    #[doc = " Construct with `mode: \"x\"`."]
-    pub fn new_x() -> Mixed {
-        Self::builder_x().build()
+    pub fn new(mode: f64) -> Mixed {
+        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_mode_with_f64(mode);
+        inner
     }
-    #[doc = " Construct with `mode: \"y\"`."]
-    pub fn new_y() -> Mixed {
-        Self::builder_y().build()
-    }
-    #[doc = " Construct with `mode: 1`."]
-    pub fn new_1() -> Mixed {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `mode: 2`."]
-    pub fn new_2() -> Mixed {
-        Self::builder_2().build()
+    pub fn new_with_x_or_y(mode: XOrY) -> Mixed {
+        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
+        inner.__set_mode(mode);
+        inner
     }
     #[doc = " Construct with `mode: false`."]
     pub fn new_false() -> Mixed {
-        Self::builder_false().build()
-    }
-    #[doc = " Start a builder with `mode: \"x\"`."]
-    pub fn builder_x() -> MixedBuilder {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(MixedModeKind::X);
-        MixedBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: \"y\"`."]
-    pub fn builder_y() -> MixedBuilder {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode(MixedModeKind::Y);
-        MixedBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: 1`."]
-    pub fn builder_1() -> MixedBuilder {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(1.0);
-        MixedBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: 2`."]
-    pub fn builder_2() -> MixedBuilder {
-        let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode_with_f64(2.0);
-        MixedBuilder { inner }
-    }
-    #[doc = " Start a builder with `mode: false`."]
-    pub fn builder_false() -> MixedBuilder {
         let inner: Mixed = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode_with_bool(false);
-        MixedBuilder { inner }
+        inner
     }
 }
-pub struct MixedBuilder {
-    inner: Mixed,
-}
-impl MixedBuilder {
-    pub fn mode(self, val: MixedModeKind) -> Self {
-        self.inner.set_mode(val);
-        self
-    }
-    pub fn mode_with_f64(self, val: f64) -> Self {
-        self.inner.set_mode_with_f64(val);
-        self
-    }
-    pub fn mode_with_bool(self, val: bool) -> Self {
-        self.inner.set_mode_with_bool(val);
-        self
-    }
-    pub fn build(self) -> Mixed {
-        self.inner
-    }
-}
-impl From<Mixed> for MixedBuilder {
-    fn from(inner: Mixed) -> Self {
-        Self { inner }
-    }
+#[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "mode")]
+    fn __set_mode(this: &Mixed, val: XOrY);
 }
 #[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
 extern "C" {
@@ -231,57 +107,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Level;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Level) -> LevelLevel;
+    pub fn level(this: &Level) -> V0OrV1OrV2;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Level, val: LevelLevel);
+    pub fn set_level(this: &Level, val: V0OrV1OrV2);
 }
 impl Level {
-    #[doc = " Construct with `level: 0`."]
-    pub fn new_0() -> Level {
-        Self::builder_0().build()
-    }
-    #[doc = " Construct with `level: 1`."]
-    pub fn new_1() -> Level {
-        Self::builder_1().build()
-    }
-    #[doc = " Construct with `level: 2`."]
-    pub fn new_2() -> Level {
-        Self::builder_2().build()
-    }
-    #[doc = " Start a builder with `level: 0`."]
-    pub fn builder_0() -> LevelBuilder {
+    pub fn new(level: V0OrV1OrV2) -> Level {
         let inner: Level = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(LevelLevel::N0);
-        LevelBuilder { inner }
-    }
-    #[doc = " Start a builder with `level: 1`."]
-    pub fn builder_1() -> LevelBuilder {
-        let inner: Level = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(LevelLevel::N1);
-        LevelBuilder { inner }
-    }
-    #[doc = " Start a builder with `level: 2`."]
-    pub fn builder_2() -> LevelBuilder {
-        let inner: Level = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(LevelLevel::N2);
-        LevelBuilder { inner }
-    }
-}
-pub struct LevelBuilder {
-    inner: Level,
-}
-impl LevelBuilder {
-    pub fn level(self, val: LevelLevel) -> Self {
-        self.inner.set_level(val);
-        self
-    }
-    pub fn build(self) -> Level {
-        self.inner
-    }
-}
-impl From<Level> for LevelBuilder {
-    fn from(inner: Level) -> Self {
-        Self { inner }
+        inner.set_level(level);
+        inner
     }
 }
 #[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
@@ -290,45 +124,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Open;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Open) -> OpenMode;
+    pub fn mode(this: &Open) -> XOrStr;
     #[wasm_bindgen(method, setter)]
     pub fn set_mode(this: &Open, val: impl ::wasm_bindgen::JsStringLike);
 }
 impl Open {
-    #[doc = " Construct with `mode: \"x\"`."]
-    pub fn new_x() -> Open {
-        Self::builder_x().build()
-    }
     pub fn new(mode: impl ::wasm_bindgen::JsStringLike) -> Open {
-        Self::builder(mode).build()
-    }
-    #[doc = " Start a builder with `mode: \"x\"`."]
-    pub fn builder_x() -> OpenBuilder {
-        let inner: Open = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_mode("x");
-        OpenBuilder { inner }
-    }
-    pub fn builder(mode: impl ::wasm_bindgen::JsStringLike) -> OpenBuilder {
         let inner: Open = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_mode(mode);
-        OpenBuilder { inner }
-    }
-}
-pub struct OpenBuilder {
-    inner: Open,
-}
-impl OpenBuilder {
-    pub fn mode(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-        self.inner.set_mode(val);
-        self
-    }
-    pub fn build(self) -> Open {
-        self.inner
-    }
-}
-impl From<Open> for OpenBuilder {
-    fn from(inner: Open) -> Self {
-        Self { inner }
+        inner
     }
 }
 #[wasm_bindgen(module = "mixed-literal-factory", experimental_generic_mono)]
@@ -337,9 +141,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Optional;
     #[wasm_bindgen(method, getter)]
-    pub fn mode(this: &Optional) -> Option<OptionalMode>;
+    pub fn mode(this: &Optional) -> Option<XOrY>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_mode(this: &Optional, val: OptionalMode);
+    pub fn set_mode(this: &Optional, val: XOrY);
 }
 impl Optional {
     pub fn new() -> Optional {
@@ -360,7 +164,7 @@ pub struct OptionalBuilder {
     inner: Optional,
 }
 impl OptionalBuilder {
-    pub fn mode(self, val: OptionalMode) -> Self {
+    pub fn mode(self, val: XOrY) -> Self {
         self.inner.set_mode(val);
         self
     }
@@ -375,21 +179,27 @@ impl From<Optional> for OptionalBuilder {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum BoolOrStringsModeKind {
+pub enum BoolOrXOrY {
     Bool(bool),
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum XOrY {
+    X = "x",
+    Y = "y",
+}
+#[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum NumberOrStringsModeKind {
+pub enum F64OrXOrY {
     F64(f64),
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum MixedModeKind {
+pub enum XOrYOrF64OrBool {
     X = "x",
     Y = "y",
     F64(f64),
@@ -397,20 +207,14 @@ pub enum MixedModeKind {
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LevelLevel {
+pub enum V0OrV1OrV2 {
     N0 = 0,
     N1 = 1,
     N2 = 2,
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum OpenMode {
+pub enum XOrStr {
     X = "x",
     String(String),
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OptionalMode {
-    X = "x",
-    Y = "y",
 }

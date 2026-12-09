@@ -1,0 +1,62 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface Pair<A, B> {
+  @js(object = { a = a, b = b })
+  new(a: A, b: B);
+  get a(): A;
+  set a(value: A);
+  get b(): B;
+  set b(value: B);
+}
+
+interface Inner {
+  @js(object = { top = top })
+  new(top: str);
+  get top(): str;
+  set top(value: str);
+}
+
+namespace Shadow {
+  interface Inner {
+    @js(object = { shadow = shadow })
+    new(shadow: bool);
+    get shadow(): bool;
+    set shadow(value: bool);
+  }
+
+  use(a: Pair<.Inner, .Inner>, b: Pair<.Inner, .Inner>) throws;
+  wrapped(a: arr<Pair<.Inner, .Inner>>, b: future<Pair<.Inner, .Inner>>): Pair<.Inner, .Inner>! throws;
+  either(a: InnerOrName, b: InnerOrName): InnerOrName throws;
+  name(n: Names) throws;
+  own(i: Inner) throws;
+
+  interface Mode {
+    @js(object = { shadow = shadow })
+    new(shadow: bool);
+    get shadow(): bool;
+    set shadow(value: bool);
+  }
+
+  hold(h: Holder<.Mode>): Holder<.Mode> throws;
+  next(): future<.Mode>;
+}
+
+type Mode = "fast" | "slow";
+
+class Holder<T> {
+  new(value: T) throws;
+  get(): T throws;
+}
+
+type InnerOrName = Inner | str;
+
+type Names = str | f64;
+
+type TopX = Pair<Inner, Inner>;
+
+type TopAll<T = Inner> = Pair<T, T>;
+
+type Chained = InnerOrName;
+
+type TopMode = Mode;

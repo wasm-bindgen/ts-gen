@@ -10,296 +10,67 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Hosts;
     #[wasm_bindgen(method, getter)]
-    pub fn ipv4(this: &Hosts) -> HostsIpv4;
+    pub fn ipv4(this: &Hosts) -> OnOrOff;
     #[wasm_bindgen(method, setter)]
-    pub fn set_ipv4(this: &Hosts, val: HostsIpv4);
+    pub fn set_ipv4(this: &Hosts, val: OnOrOff);
     #[wasm_bindgen(method, getter)]
-    pub fn ipv6(this: &Hosts) -> HostsIpv6;
+    pub fn ipv6(this: &Hosts) -> OnOrOff;
     #[wasm_bindgen(method, setter)]
-    pub fn set_ipv6(this: &Hosts, val: HostsIpv6);
+    pub fn set_ipv6(this: &Hosts, val: OnOrOff);
     #[wasm_bindgen(method, getter)]
-    pub fn v1(this: &Hosts) -> HostsV1;
+    pub fn v1(this: &Hosts) -> V0OrV1;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v1(this: &Hosts, val: HostsV1);
+    pub fn set_v1(this: &Hosts, val: V0OrV1);
     #[wasm_bindgen(method, getter)]
-    pub fn v2(this: &Hosts) -> HostsV2;
+    pub fn v2(this: &Hosts) -> V0OrV1;
     #[wasm_bindgen(method, setter)]
-    pub fn set_v2(this: &Hosts, val: HostsV2);
+    pub fn set_v2(this: &Hosts, val: V0OrV1);
 }
 impl Hosts {
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 0`."]
-    pub fn new_on_on_0_0() -> Hosts {
-        Self::builder_on_on_0_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 1`."]
-    pub fn new_on_on_0_1() -> Hosts {
-        Self::builder_on_on_0_1().build()
-    }
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 0`."]
-    pub fn new_on_on_1_0() -> Hosts {
-        Self::builder_on_on_1_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 1`."]
-    pub fn new_on_on_1_1() -> Hosts {
-        Self::builder_on_on_1_1().build()
-    }
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 0`."]
-    pub fn new_on_off_0_0() -> Hosts {
-        Self::builder_on_off_0_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 1`."]
-    pub fn new_on_off_0_1() -> Hosts {
-        Self::builder_on_off_0_1().build()
-    }
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 0`."]
-    pub fn new_on_off_1_0() -> Hosts {
-        Self::builder_on_off_1_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 1`."]
-    pub fn new_on_off_1_1() -> Hosts {
-        Self::builder_on_off_1_1().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 0`."]
-    pub fn new_off_on_0_0() -> Hosts {
-        Self::builder_off_on_0_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 1`."]
-    pub fn new_off_on_0_1() -> Hosts {
-        Self::builder_off_on_0_1().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 0`."]
-    pub fn new_off_on_1_0() -> Hosts {
-        Self::builder_off_on_1_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 1`."]
-    pub fn new_off_on_1_1() -> Hosts {
-        Self::builder_off_on_1_1().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 0`."]
-    pub fn new_off_off_0_0() -> Hosts {
-        Self::builder_off_off_0_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 1`."]
-    pub fn new_off_off_0_1() -> Hosts {
-        Self::builder_off_off_0_1().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 0`."]
-    pub fn new_off_off_1_0() -> Hosts {
-        Self::builder_off_off_1_0().build()
-    }
-    #[doc = " Construct with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 1`."]
-    pub fn new_off_off_1_1() -> Hosts {
-        Self::builder_off_off_1_1().build()
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 0`."]
-    pub fn builder_on_on_0_0() -> HostsBuilder {
+    pub fn new(ipv4: OnOrOff, ipv6: OnOrOff, v1: V0OrV1, v2: V0OrV1) -> Hosts {
         let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 1`."]
-    pub fn builder_on_on_0_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 0`."]
-    pub fn builder_on_on_1_0() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 1`."]
-    pub fn builder_on_on_1_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 0`."]
-    pub fn builder_on_off_0_0() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 1`."]
-    pub fn builder_on_off_0_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 0`."]
-    pub fn builder_on_off_1_0() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"on\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 1`."]
-    pub fn builder_on_off_1_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::On);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 0`."]
-    pub fn builder_off_on_0_0() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 0` and `v2: 1`."]
-    pub fn builder_off_on_0_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 0`."]
-    pub fn builder_off_on_1_0() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"on\"`, `v1: 1` and `v2: 1`."]
-    pub fn builder_off_on_1_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::On);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 0`."]
-    pub fn builder_off_off_0_0() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 0` and `v2: 1`."]
-    pub fn builder_off_off_0_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N0);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 0`."]
-    pub fn builder_off_off_1_0() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N0);
-        HostsBuilder { inner }
-    }
-    #[doc = " Start a builder with `ipv4: \"off\"`, `ipv6: \"off\"`, `v1: 1` and `v2: 1`."]
-    pub fn builder_off_off_1_1() -> HostsBuilder {
-        let inner: Hosts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_ipv4(HostsIpv4::Off);
-        inner.set_ipv6(HostsIpv6::Off);
-        inner.set_v1(HostsV1::N1);
-        inner.set_v2(HostsV2::N1);
-        HostsBuilder { inner }
-    }
-}
-pub struct HostsBuilder {
-    inner: Hosts,
-}
-impl HostsBuilder {
-    pub fn ipv4(self, val: HostsIpv4) -> Self {
-        self.inner.set_ipv4(val);
-        self
-    }
-    pub fn ipv6(self, val: HostsIpv6) -> Self {
-        self.inner.set_ipv6(val);
-        self
-    }
-    pub fn v1(self, val: HostsV1) -> Self {
-        self.inner.set_v1(val);
-        self
-    }
-    pub fn v2(self, val: HostsV2) -> Self {
-        self.inner.set_v2(val);
-        self
-    }
-    pub fn build(self) -> Hosts {
-        self.inner
-    }
-}
-impl From<Hosts> for HostsBuilder {
-    fn from(inner: Hosts) -> Self {
-        Self { inner }
+        inner.set_ipv4(ipv4);
+        inner.set_ipv6(ipv6);
+        inner.set_v1(v1);
+        inner.set_v2(v2);
+        inner
     }
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn pair(x1: PairX1, x2: PairX2);
+    pub fn pair(x1: AOrB, x2: AOrB);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "pair")]
-    pub fn try_pair(x1: PairX1, x2: PairX2) -> Result<(), JsValue>;
+    pub fn try_pair(x1: AOrB, x2: AOrB) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn utf8() -> Utf8Return;
+    pub fn utf8() -> XOrY;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "utf8")]
-    pub fn try_utf8() -> Result<Utf8Return, JsValue>;
+    pub fn try_utf8() -> Result<XOrY, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn utf16() -> Utf16Return;
+    pub fn utf16() -> XOrY;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "utf16")]
-    pub fn try_utf16() -> Result<Utf16Return, JsValue>;
+    pub fn try_utf16() -> Result<XOrY, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn open(mode: OpenMode);
+    pub fn open(mode: ROrW);
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "open")]
-    pub fn try_open(mode: OpenMode) -> Result<(), JsValue>;
+    pub fn try_open(mode: ROrW) -> Result<(), JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
@@ -307,47 +78,15 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Opts;
     #[wasm_bindgen(method, getter)]
-    pub fn level(this: &Opts) -> OptsLevel;
+    pub fn level(this: &Opts) -> LowOrHigh;
     #[wasm_bindgen(method, setter)]
-    pub fn set_level(this: &Opts, val: OptsLevel);
+    pub fn set_level(this: &Opts, val: LowOrHigh);
 }
 impl Opts {
-    #[doc = " Construct with `level: \"low\"`."]
-    pub fn new_low() -> Opts {
-        Self::builder_low().build()
-    }
-    #[doc = " Construct with `level: \"high\"`."]
-    pub fn new_high() -> Opts {
-        Self::builder_high().build()
-    }
-    #[doc = " Start a builder with `level: \"low\"`."]
-    pub fn builder_low() -> OptsBuilder {
+    pub fn new(level: LowOrHigh) -> Opts {
         let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(OptsLevel::Low);
-        OptsBuilder { inner }
-    }
-    #[doc = " Start a builder with `level: \"high\"`."]
-    pub fn builder_high() -> OptsBuilder {
-        let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
-        inner.set_level(OptsLevel::High);
-        OptsBuilder { inner }
-    }
-}
-pub struct OptsBuilder {
-    inner: Opts,
-}
-impl OptsBuilder {
-    pub fn level(self, val: OptsLevel) -> Self {
-        self.inner.set_level(val);
-        self
-    }
-    pub fn build(self) -> Opts {
-        self.inner
-    }
-}
-impl From<Opts> for OptsBuilder {
-    fn from(inner: Opts) -> Self {
-        Self { inner }
+        inner.set_level(level);
+        inner
     }
 }
 pub mod n {
@@ -356,12 +95,12 @@ pub mod n {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "N")]
-        pub fn open(mode: OpenMode2);
+        pub fn open(mode: ROrW);
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "open", js_namespace = "N")]
-        pub fn try_open(mode: OpenMode2) -> Result<(), JsValue>;
+        pub fn try_open(mode: ROrW) -> Result<(), JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -369,47 +108,15 @@ pub mod n {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Opts;
         #[wasm_bindgen(method, getter)]
-        pub fn level(this: &Opts) -> OptsLevel2;
+        pub fn level(this: &Opts) -> LowOrHigh;
         #[wasm_bindgen(method, setter)]
-        pub fn set_level(this: &Opts, val: OptsLevel2);
+        pub fn set_level(this: &Opts, val: LowOrHigh);
     }
     impl Opts {
-        #[doc = " Construct with `level: \"low\"`."]
-        pub fn new_low() -> Opts {
-            Self::builder_low().build()
-        }
-        #[doc = " Construct with `level: \"high\"`."]
-        pub fn new_high() -> Opts {
-            Self::builder_high().build()
-        }
-        #[doc = " Start a builder with `level: \"low\"`."]
-        pub fn builder_low() -> OptsBuilder {
+        pub fn new(level: LowOrHigh) -> Opts {
             let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_level(OptsLevel2::Low);
-            OptsBuilder { inner }
-        }
-        #[doc = " Start a builder with `level: \"high\"`."]
-        pub fn builder_high() -> OptsBuilder {
-            let inner: Opts = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_level(OptsLevel2::High);
-            OptsBuilder { inner }
-        }
-    }
-    pub struct OptsBuilder {
-        inner: Opts,
-    }
-    impl OptsBuilder {
-        pub fn level(self, val: OptsLevel2) -> Self {
-            self.inner.set_level(val);
-            self
-        }
-        pub fn build(self) -> Opts {
-            self.inner
-        }
-    }
-    impl From<Opts> for OptsBuilder {
-        fn from(inner: Opts) -> Self {
-            Self { inner }
+            inner.set_level(level);
+            inner
         }
     }
 }
@@ -419,57 +126,53 @@ pub mod m {
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "M")]
-        pub fn open(mode: OpenMode3) -> OpenReturn;
+        pub fn open(mode: ROrW) -> ROrW;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "open", js_namespace = "M")]
-        pub fn try_open(mode: OpenMode3) -> Result<OpenReturn, JsValue>;
+        pub fn try_open(mode: ROrW) -> Result<ROrW, JsValue>;
     }
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade() -> ExcludeGradeAuto;
+    pub fn grade() -> V0OrV1;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade")]
-    pub fn try_grade() -> Result<ExcludeGradeAuto, JsValue>;
+    pub fn try_grade() -> Result<V0OrV1, JsValue>;
 }
 #[wasm_bindgen]
 extern "C" {
-    pub fn grade2() -> ExcludeGrade2Auto;
+    pub fn grade2() -> V0OrV1;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "grade2")]
-    pub fn try_grade2() -> Result<ExcludeGrade2Auto, JsValue>;
+    pub fn try_grade2() -> Result<V0OrV1, JsValue>;
 }
-#[allow(dead_code)]
-pub type T = Number;
 #[wasm_bindgen]
 extern "C" {
-    pub fn t3() -> ExcludeTV3;
+    pub fn t3() -> V0OrV1OrV2;
 }
 #[wasm_bindgen]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "t3")]
-    pub fn try_t3() -> Result<ExcludeTV3, JsValue>;
+    pub fn try_t3() -> Result<V0OrV1OrV2, JsValue>;
 }
 pub mod fourth {
     #[allow(unused_imports)]
     use super::*;
-    #[allow(dead_code)]
-    pub type T = Number;
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(js_namespace = "Fourth")]
-        pub fn t4() -> ExcludeTV4;
+        pub fn t4() -> V0OrV1OrV2;
     }
     #[wasm_bindgen]
     extern "C" {
         #[wasm_bindgen(catch, js_name = "t4", js_namespace = "Fourth")]
-        pub fn try_t4() -> Result<ExcludeTV4, JsValue>;
+        pub fn try_t4() -> Result<V0OrV1OrV2, JsValue>;
     }
     #[wasm_bindgen]
     extern "C" {
@@ -477,58 +180,25 @@ pub mod fourth {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub type Held;
         #[wasm_bindgen(method, getter)]
-        pub fn t(this: &Held) -> ExcludeTV4;
+        pub fn t(this: &Held) -> V0OrV1OrV2;
         #[wasm_bindgen(method, setter)]
-        pub fn set_t(this: &Held, val: ExcludeTV4);
+        pub fn set_t(this: &Held, val: V0OrV1OrV2);
     }
     impl Held {
-        #[doc = " Construct with `t: 0`."]
-        pub fn new_0() -> Held {
-            Self::builder_0().build()
-        }
-        #[doc = " Construct with `t: 1`."]
-        pub fn new_1() -> Held {
-            Self::builder_1().build()
-        }
-        #[doc = " Construct with `t: 2`."]
-        pub fn new_2() -> Held {
-            Self::builder_2().build()
-        }
-        #[doc = " Start a builder with `t: 0`."]
-        pub fn builder_0() -> HeldBuilder {
+        pub fn new(t: V0OrV1OrV2) -> Held {
             let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_t(ExcludeTV4::N0);
-            HeldBuilder { inner }
-        }
-        #[doc = " Start a builder with `t: 1`."]
-        pub fn builder_1() -> HeldBuilder {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_t(ExcludeTV4::N1);
-            HeldBuilder { inner }
-        }
-        #[doc = " Start a builder with `t: 2`."]
-        pub fn builder_2() -> HeldBuilder {
-            let inner: Held = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_t(ExcludeTV4::N2);
-            HeldBuilder { inner }
+            inner.set_t(t);
+            inner
         }
     }
-    pub struct HeldBuilder {
-        inner: Held,
-    }
-    impl HeldBuilder {
-        pub fn t(self, val: ExcludeTV4) -> Self {
-            self.inner.set_t(val);
-            self
-        }
-        pub fn build(self) -> Held {
-            self.inner
-        }
-    }
-    impl From<Held> for HeldBuilder {
-        fn from(inner: Held) -> Self {
-            Self { inner }
-        }
+    #[wasm_bindgen(private, js_namespace = "Fourth")]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(u32)]
+    pub enum T {
+        N0 = 0u32,
+        N1 = 1u32,
+        N2 = 2u32,
+        N4 = 4u32,
     }
 }
 #[wasm_bindgen]
@@ -537,123 +207,67 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Query;
     #[wasm_bindgen(method, getter)]
-    pub fn builder(this: &Query) -> QueryBuilder;
+    pub fn builder(this: &Query) -> XOrY;
     #[wasm_bindgen(method, setter)]
-    pub fn set_builder(this: &Query, val: QueryBuilder);
+    pub fn set_builder(this: &Query, val: XOrY);
+}
+#[allow(dead_code)]
+pub type Grade2 = Grade;
+#[wasm_bindgen(private)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum T {
+    N0 = 0u32,
+    N1 = 1u32,
+    N2 = 2u32,
+    N3 = 3u32,
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Grade {
+    F64(f64),
+    Auto = "auto",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HostsIpv4 {
+pub enum OnOrOff {
     On = "on",
     Off = "off",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HostsIpv6 {
-    On = "on",
-    Off = "off",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HostsV1 {
+pub enum V0OrV1 {
     N0 = 0,
     N1 = 1,
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HostsV2 {
-    N0 = 0,
-    N1 = 1,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PairX1 {
+pub enum AOrB {
     A = "a",
     B = "b",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PairX2 {
-    A = "a",
-    B = "b",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Utf8Return {
+pub enum XOrY {
     X = "x",
     Y = "y",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Utf16Return {
-    X = "x",
-    Y = "y",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OpenMode {
+pub enum ROrW {
     R = "r",
     W = "w",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OptsLevel {
+pub enum LowOrHigh {
     Low = "low",
     High = "high",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OpenMode2 {
-    R = "r",
-    W = "w",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OptsLevel2 {
-    Low = "low",
-    High = "high",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OpenMode3 {
-    R = "r",
-    W = "w",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OpenReturn {
-    R = "r",
-    W = "w",
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGradeAuto {
-    N0 = 0,
-    N1 = 1,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeGrade2Auto {
-    N0 = 0,
-    N1 = 1,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeTV3 {
+pub enum V0OrV1OrV2 {
     N0 = 0,
     N1 = 1,
     N2 = 2,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExcludeTV4 {
-    N0 = 0,
-    N1 = 1,
-    N2 = 2,
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum QueryBuilder {
-    X = "x",
-    Y = "y",
 }

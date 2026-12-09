@@ -1,0 +1,34 @@
+// ts-gen-wasm-bindgen
+// parse (x1) warning: Call signature on `CodecConstructor` is not supported, skipping
+// parse (x1) warning: Construct signature on `Factory` is not a class constructor, skipping
+ir 1;
+with std;
+
+/// A named codec.
+class Codec {
+  new(name: str) throws;
+  /// Wire format version.
+  static get version(): f64;
+  static isCodec(value: Any): bool throws;
+  get name(): str;
+  encode(input: str): Uint8Array throws;
+}
+
+class Registry {
+  new() throws;
+  lookup(name: str): Codec? throws;
+}
+
+interface Factory {
+  @js(object = { label = label })
+  new(label: str);
+  get label(): str;
+  set label(value: str);
+}
+
+interface Widget {
+  @js(object = { id = id })
+  new(id: f64);
+  get id(): f64;
+  set id(value: f64);
+}

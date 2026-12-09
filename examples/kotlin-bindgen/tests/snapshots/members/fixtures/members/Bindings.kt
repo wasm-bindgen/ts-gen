@@ -202,8 +202,8 @@ fun Counter(start: Double): Counter {
     return r0!!.unsafeCast<Counter>()
 }
 
-fun Options(): Options {
-    val r0 = fixtures.members.flat.Options_new()
+fun Options(name: String): Options {
+    val r0 = fixtures.members.flat.Options_new_str(name.toJsString())
     return r0!!.unsafeCast<Options>()
 }
 

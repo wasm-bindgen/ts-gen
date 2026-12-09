@@ -27,20 +27,6 @@ fn split_info(opt: Option<(String, JsDocInfo)>) -> (Option<String>, JsDocInfo) {
     }
 }
 
-/// Warn of a `@tw-rejects` on a property, a variable or a constructor,
-/// which isn't a callable returning the promise it describes.
-pub(crate) fn no_rejects(
-    info: &JsDocInfo,
-    site: &str,
-    diag: &mut crate::util::diagnostics::DiagnosticCollector,
-) {
-    if !matches!(info.rejects(), Throws::None) {
-        diag.warn(format!(
-            "`@tw-rejects` on `{site}` is ignored: only a function or a method takes it"
-        ));
-    }
-}
-
 /// Parse a `{@slice <mode>}` mode name into a [`SliceModeHint`], warning
 /// on an unknown mode.
 fn slice_hint(
@@ -344,8 +330,6 @@ pub(crate) fn try_synthesize_iterable_return(
             }
         )),
         throws: Throws::None,
-        rejects: Throws::None,
-        async_modifier: false,
         body_scope: iter_method_body,
     });
 
@@ -373,7 +357,7 @@ pub(crate) fn try_synthesize_iterable_return(
     })
 }
 
-/// Like `convert_formal_params`, but additionally hoists any directly-
+/// Like `convert_formal_params_scoped`, but additionally hoists any directly-
 /// inline `TSTypeLiteral` parameter types into named `InterfaceDecl`s
 /// using the existing interface-building pipeline.
 ///
@@ -944,7 +928,6 @@ fn convert_property_signature_named(
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Vec<Member> {
     let (doc, info) = split_info(ctx.docs.info_for_span(prop.span.start));
-    no_rejects(&info, &js_name, ctx.diag);
     let slice_mode = slice_hint(info.slice_mode.as_deref(), &js_name, ctx.diag);
 
     let mut type_ref = prop
@@ -1013,9 +996,6 @@ fn method_signature(
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Vec<Member> {
     let (doc, info) = split_info(ctx.docs.info_for_span(method.span.start));
-    if method.kind != TSMethodSignatureKind::Method {
-        no_rejects(&info, &js_name, ctx.diag);
-    }
 
     let mut type_params = convert_type_params(method.type_parameters.as_ref(), ctx.diag);
 
@@ -1096,8 +1076,6 @@ fn method_signature(
             optional: method.optional,
             doc,
             throws: info.throws(),
-            rejects: info.rejects(),
-            async_modifier: false,
             body_scope,
         })],
     }
@@ -1156,9 +1134,6 @@ fn class_method(
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Vec<Member> {
     let (doc, info) = split_info(ctx.docs.info_for_span(method.span.start));
-    if method.kind != MethodDefinitionKind::Method {
-        no_rejects(&info, &js_name, ctx.diag);
-    }
 
     let func = &method.value;
     let mut type_params = convert_type_params(func.type_parameters.as_ref(), ctx.diag);
@@ -1283,8 +1258,6 @@ fn class_method(
                     return_type,
                     doc,
                     throws: info.throws(),
-                    rejects: info.rejects(),
-                    async_modifier: func.r#async,
                     body_scope,
                 })]
             } else {
@@ -1297,8 +1270,6 @@ fn class_method(
                     optional: method.optional,
                     doc,
                     throws: info.throws(),
-                    rejects: info.rejects(),
-                    async_modifier: func.r#async,
                     body_scope,
                 })]
             }
@@ -1332,7 +1303,6 @@ fn convert_class_property_named(
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Vec<Member> {
     let (doc, info) = split_info(ctx.docs.info_for_span(prop.span.start));
-    no_rejects(&info, &js_name, ctx.diag);
     let slice_mode = slice_hint(info.slice_mode.as_deref(), &js_name, ctx.diag);
 
     let mut type_ref = prop
@@ -1415,7 +1385,6 @@ fn convert_accessor_property_named(
     ctx: &mut ParseCtx<'_, '_>,
 ) -> Vec<Member> {
     let (doc, info) = split_info(ctx.docs.info_for_span(acc.span.start));
-    no_rejects(&info, &js_name, ctx.diag);
 
     let type_ref = acc
         .type_annotation

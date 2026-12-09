@@ -3,8 +3,8 @@ ir 1;
 namespace Outer {
   namespace Inner {
     interface Leaf {
-      @js(object)
-      new();
+      @js(object = { id = id })
+      new(id: str);
       get id(): str;
     }
 

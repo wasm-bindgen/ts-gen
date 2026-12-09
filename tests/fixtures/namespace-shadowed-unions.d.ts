@@ -1,6 +1,6 @@
 // A union in a namespace that redeclares a name the root has is read as
 // the namespace reads it: an alias's enum is the namespace's own, and one
-// with no alias is named by its path.
+// with no alias is an enum of its own, numbered after the root's.
 type Value = string | number;
 type Step = 0 | 1 | 2;
 declare class Foo {
@@ -28,9 +28,8 @@ declare namespace Shadow {
   }
 }
 
-// A namespace has one enum of a name. Where two unions there spell it,
-// one over the root's `Foo` and one over a nested namespace's, the IR's
-// enum is the second's, and the first is skipped.
+// Two unions a namespace spells alike, one over the root's `Foo` and one
+// over a nested namespace's, are two enums: the first is the root's.
 declare namespace Twice {
   function outer(): Foo | Bar;
   namespace Inner {

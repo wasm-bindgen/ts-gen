@@ -1,19 +1,17 @@
-//! Lowering makes a declaration up as it reads a type: the enum of a union
-//! no alias names, the stub of a lib type. The IR may then not write what
-//! was read: a type parameter's union bound is dropped, an overload is
-//! replaced by another, a lib's declaration takes fewer arguments. So once
-//! the IR is whole, a made-up declaration stays only where a member names
-//! it, or a declaration that stays does.
+//! Lowering makes a declaration up as it reads a type: the stub of a lib
+//! type, the enum of the errors a member throws. The IR may then not write
+//! what was read: a type parameter's union bound is dropped, an overload
+//! is replaced by another, a lib's declaration takes fewer arguments. So
+//! once the IR is whole, a made-up declaration stays only where a member
+//! names it, or a declaration that stays does.
 //!
-//! Two types name a declaration without writing its path. An index `M[K]`
-//! reads, erased, as the enum of `M`'s values (IR.md §13), which is why
-//! lowering declares it. A `buffer` is `ArrayBuffer` or `ArrayBufferView`,
-//! the classes its derived variants take (§7).
+//! A `buffer` names two declarations without writing their paths:
+//! `ArrayBuffer` and `ArrayBufferView`, the classes its derived variants
+//! take (IR.md §7).
 
 use std::collections::{HashMap, HashSet};
 
 use ts_gen_abi::ir as abi;
-use ts_gen_abi::keyed;
 use ts_gen_abi::resolve::{libs_for, Context, Location, Symbols, Target};
 use ts_gen_abi::union::BUFFER_HANDLES;
 
@@ -102,7 +100,6 @@ impl Names<'_> {
     }
 
     fn ty(&mut self, t: &abi::Type, cx: &Context<'_>) {
-        let mut index = false;
         t.walk(&mut |t| match t {
             abi::Type::Named(r) => self.path(&r.path, cx),
             abi::Type::Future(_, e) => self.path(e, cx),
@@ -112,17 +109,8 @@ impl Names<'_> {
                     self.path(&abi::Path::rooted([class]), cx);
                 }
             }
-            abi::Type::Index(..) => index = true,
             _ => {}
         });
-        if index {
-            let erased = keyed::erased(self.symbols, t, cx);
-            erased.walk(&mut |t| {
-                if let abi::Type::Named(r) = t {
-                    self.path(&r.path, cx);
-                }
-            });
-        }
     }
 
     fn tparams(&mut self, ps: &[abi::TypeParam], cx: &Context<'_>) {
@@ -140,7 +128,7 @@ impl Names<'_> {
     /// of its prefixes may name.
     fn expr(&mut self, e: &abi::Expr, cx: &Context<'_>) {
         match e {
-            abi::Expr::Lit(_) => {}
+            abi::Expr::Lit(_) | abi::Expr::Undefined | abi::Expr::Spread(_) => {}
             abi::Expr::Ref { path, call } => {
                 for n in 1..=path.len() {
                     self.path(&abi::Path::new(path[..n].iter().cloned()), cx);
@@ -148,6 +136,7 @@ impl Names<'_> {
                 call.iter().flatten().for_each(|e| self.expr(e, cx));
             }
             abi::Expr::Array(es) => es.iter().for_each(|e| self.expr(e, cx)),
+            abi::Expr::Fill { fields, .. } => fields.iter().for_each(|(_, e)| self.expr(e, cx)),
         }
     }
 
@@ -159,17 +148,11 @@ impl Names<'_> {
                     .filter_map(|p| p.of.as_ref())
                     .for_each(|p| self.path(p, cx)),
                 abi::JsEntry::Args(ts) | abi::JsEntry::Super(ts) => {
-                    for t in ts {
-                        match t {
-                            abi::Telem::Fill { fields, .. } => {
-                                fields.iter().for_each(|(_, e)| self.expr(e, cx))
-                            }
-                            abi::Telem::Expr(e) => self.expr(e, cx),
-                            _ => {}
-                        }
-                    }
+                    ts.iter().for_each(|e| self.expr(e, cx))
                 }
-                abi::JsEntry::Let(_, e) | abi::JsEntry::Cancel(e) => self.expr(e, cx),
+                abi::JsEntry::Object(e) | abi::JsEntry::Let(_, e) | abi::JsEntry::Cancel(e) => {
+                    self.expr(e, cx)
+                }
                 _ => {}
             }
         }

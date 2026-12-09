@@ -1,0 +1,23 @@
+// ts-gen-wasm-bindgen --export x:shapes
+// parse (x1) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+module "x:shapes" {
+  class Base {
+    base() throws;
+  }
+
+  class A extends Base {
+    a() throws;
+  }
+
+  class B extends Base {
+    b() throws;
+  }
+
+  list(): arr<str> | future<A | B> throws;
+
+  type Id = str;
+
+  export { list, Base, A, B, Id };
+}

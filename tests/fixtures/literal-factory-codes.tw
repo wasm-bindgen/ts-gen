@@ -1,0 +1,34 @@
+// ts-gen-wasm-bindgen
+// `Ok.Code`: the literal type `200` widens to `f64`
+// `Missing.Code`: the literal type `404` widens to `f64`
+ir 1;
+
+@js(instance = [code = 200])
+interface Ok {
+  @js(object = { code = 200, body = body })
+  new(body: str);
+  get code(): f64;
+  @js(name = "code", args = (200))
+  set code200();
+  get body(): str;
+  set body(value: str);
+}
+
+@js(instance = [code = 404])
+interface Missing {
+  @js(object = { code = 404, path = path })
+  new(path: str);
+  get code(): f64;
+  @js(name = "code", args = (404))
+  set code404();
+  get path(): str;
+}
+
+interface Either {
+  @js(object = { code = code })
+  new(code: Code);
+  get code(): Code;
+  set code(value: Code);
+}
+
+type Code = 200 | 404;

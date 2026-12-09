@@ -8,9 +8,9 @@ use ts_gen_integration_tests::primitive_unions_mono::{
     has_key, has_key_explicit_with_symbol, has_key_with_f64, lookup, send, send_with_f64,
     send_with_str, set_any, set_any_with_bool, set_any_with_f64, set_any_with_str,
     set_any_with_symbol, set_flag, set_flag_with_big_int, set_keyed, set_keyed_with_symbol,
-    set_level, set_level_with_str, set_maybe, set_maybe_with_f64, set_maybe_with_str, set_nullable,
-    set_nullable_with_f64, set_nullable_with_null, set_value, set_value_with_f64, Settings,
-    SettingsLevelKind, Store, Target,
+    set_level, set_level_auto, set_maybe, set_maybe_with_f64, set_maybe_with_str, set_nullable,
+    set_nullable_with_f64, set_nullable_with_null, set_value, set_value_with_f64, LowOrHighOrF64,
+    Settings, Store, Target,
 };
 
 // This fixture has no backing JavaScript module, so it provides compile-only
@@ -36,7 +36,7 @@ fn primitive_union_signatures_compile(js_string: &JsString, symbol: &Symbol, big
     set_keyed_with_symbol(symbol);
 
     set_level(1.0);
-    set_level_with_str("auto");
+    set_level_auto();
     // `string | number | null`: `null` is its own arm.
     set_nullable("s");
     set_nullable(js_string);
@@ -62,13 +62,13 @@ fn primitive_union_signatures_compile(js_string: &JsString, symbol: &Symbol, big
     let _: String = store.get_with_f64(3.0);
     let _: Store = Store::of(true);
 
-    let _: Settings = Settings::new_low("id", &target);
-    let _: Settings = Settings::new_with_f64_and_bool(2.0, 1.0, false);
-    let _: Settings = Settings::builder_high_with_str("id", js_string)
+    let _: Settings = Settings::new(LowOrHighOrF64::Low, "id", &target);
+    let _: Settings = Settings::new_with_f64_and_f64_and_bool(2.0, 1.0, false);
+    let _: Settings = Settings::builder_with_str(LowOrHighOrF64::High, "id", js_string)
         .label_with_bool(true)
         .build();
-    let settings = Settings::new(2.0, "id", &target);
-    settings.set_level(SettingsLevelKind::Low);
+    let settings = Settings::new_with_f64_and_str_and_target(2.0, "id", &target);
+    settings.set_level(LowOrHighOrF64::Low);
     settings.set_level_with_f64(3.0);
     settings.set_id_with_f64(4.0);
 }

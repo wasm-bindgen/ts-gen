@@ -31,9 +31,9 @@ external fun error_err(p0: JsAny?): Int
 @JsFun("() => { throw new Error('ts-gen: unlinked import') }")
 external fun rejectLater(): JsAny?
 
-/** tw:js/global A.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun A_new(): JsAny?
+/** tw:js/global A.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun A_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global A#set:a(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -43,9 +43,9 @@ external fun A_set_a_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun A_get_a(p0: JsAny?): JsAny?
 
-/** tw:js/global B.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun B_new(): JsAny?
+/** tw:js/global B.new(str) */
+@JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
+external fun B_new_str(p0: JsAny?): JsAny?
 
 /** tw:js/global B#set:b(str) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
@@ -55,9 +55,9 @@ external fun B_set_b_str(p0: JsAny?, p1: JsAny?)
 @JsFun("(p0) => { throw new Error('ts-gen: unlinked import') }")
 external fun B_get_b(p0: JsAny?): JsAny?
 
-/** tw:js/global Result.new() */
-@JsFun("() => { throw new Error('ts-gen: unlinked import') }")
-external fun Result_new(): JsAny?
+/** tw:js/global Result.new(T,arr<A>) */
+@JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")
+external fun Result_new_T_arr_A(p0: JsAny?, p1: JsAny?): JsAny?
 
 /** tw:js/global Result#set:value(T) */
 @JsFun("(p0, p1) => { throw new Error('ts-gen: unlinked import') }")

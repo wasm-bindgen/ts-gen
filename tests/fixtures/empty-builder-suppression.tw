@@ -1,0 +1,47 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+/// All fields required → no builder, only `new`.
+interface AllRequired {
+  @js(object = { name = name, count = count })
+  new(name: str, count: f64);
+  /// The thing's name.
+  get name(): str;
+  set name(value: str);
+  /// The thing's count.
+  get count(): f64;
+  set count(value: f64);
+}
+
+/// Has at least one optional field → builder still emitted.
+interface HasOptional {
+  @js(object = { name = name })
+  new(name: str);
+  /// Required.
+  get name(): str;
+  set name(value: str);
+  /// Optional.
+  get count(): f64?;
+  set count(value: f64);
+}
+
+/// All optional → zero-arg `new()` and `builder()` with chainable setters.
+interface AllOptional {
+  @js(object)
+  new();
+  /// Optional.
+  get name(): str?;
+  set name(value: str);
+  /// Optional.
+  get count(): f64?;
+  set count(value: f64);
+}
+
+/// Single required field, no optionals → no builder, just `new`.
+interface SingleRequired {
+  @js(object = { id = id })
+  new(id: str);
+  /// The id.
+  get id(): str;
+  set id(value: str);
+}

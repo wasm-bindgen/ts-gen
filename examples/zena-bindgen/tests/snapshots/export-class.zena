@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -291,11 +291,6 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export sealed class DurableObjectFetchKind {
-  case DurableObjectFetchKindResponse(value: Response)
-  case DurableObjectFetchKindFuture(value: Future<Response>)
-}
-
 export extension class Env on externref {
 }
 
@@ -311,7 +306,12 @@ export extension class DurableObjectState on externref {
       return __DurableObjectState_id((this as externref));
     }
   }
-  new() : super(__DurableObjectState_new());
+  new(id: String) : super(__DurableObjectState_new(id));
+}
+
+export sealed class ResponseOrFuture {
+  case ResponseOrFutureResponse(value: Response)
+  case ResponseOrFutureFuture(value: Future<Response>)
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -328,14 +328,14 @@ export class ErrException extends Error {
 }
 
 export extension class DurableObject on externref {
-  fetch(request: Request): DurableObjectFetchKind {
+  fetch(request: Request): ResponseOrFuture {
     let (r0, r1) = __DurableObject_fetch((this as externref), request);
-    return (__DurableObjectFetchKind_decode(r0, r1) as DurableObjectFetchKind);
+    return (__ResponseOrFuture_decode(r0, r1) as ResponseOrFuture);
   }
 }
 
-@external("tw:js/global", "DurableObjectState.new()", "tw")
-declare function __DurableObjectState_new(): externref;
+@external("tw:js/global", "DurableObjectState.new(str)", "tw")
+declare function __DurableObjectState_new(p0: String): externref;
 
 @external("tw:js/global", "DurableObjectState#get:id()", "tw")
 declare function __DurableObjectState_id(p0: externref): String;
@@ -349,9 +349,9 @@ declare function __Counter_new(p0: DurableObjectState, p1: Env): externref;
 @external("tw:unbox", "Counter", "tw")
 declare function __tw_unbox_Counter(p0: externref): anyref;
 
-export function __DurableObjectFetchKind_decode(arm: i32, s0: externref | null): DurableObjectFetchKind | null {
-  if (arm == 1) { return new DurableObjectFetchKindResponse((s0 as Response)); }
-  if (arm == 2) { return new DurableObjectFetchKindFuture(__tw_await<Response>(s0 as externref)); }
+export function __ResponseOrFuture_decode(arm: i32, s0: externref | null): ResponseOrFuture | null {
+  if (arm == 1) { return new ResponseOrFutureResponse((s0 as Response)); }
+  if (arm == 2) { return new ResponseOrFutureFuture(__tw_await<Response>(s0 as externref)); }
   return null;
 }
 

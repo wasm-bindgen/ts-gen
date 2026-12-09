@@ -1,0 +1,63 @@
+// ts-gen-wasm-bindgen --lib-name type-param-defaults --export type-param-defaults
+ir 1;
+with std;
+
+module "type-param-defaults" {
+  class Named<T = Str> {
+    get value(): T;
+    set value(value: T);
+  }
+
+  class Counted<T = F64> {
+    get value(): T;
+    set value(value: T);
+  }
+
+  class Flagged<T = Bool> {
+    get value(): T;
+    set value(value: T);
+  }
+
+  named(value: str): Named<Str> throws;
+  counted(value: f64): Counted<F64> throws;
+  flagged(value: bool): Flagged<Bool> throws;
+
+  class Label extends Named<Str> {
+    get size(): f64;
+  }
+
+  label(value: str): Label throws;
+  same(named: Named<Str>): Named<Str> throws;
+  numbered(value: f64): Named<F64> throws;
+  double(named: Named<F64>): Named<F64> throws;
+
+  class Pair<A = Str, B = A> {
+    get first(): A;
+    set first(value: A);
+    get second(): B;
+    set second(value: B);
+  }
+
+  pair(first: str, second: str): Pair<Str, Str> throws;
+  numbers(first: f64, second: f64): Pair<F64, F64> throws;
+  mixed(first: str, second: f64): Pair<Str, F64> throws;
+
+  class Stamped<T = Date> {
+    get value(): T;
+    set value(value: T);
+  }
+
+  stamped(time: f64): Stamped<Date> throws;
+  restamp(stamped: Stamped<Date>): Stamped<Date> throws;
+
+  interface Options<T = Str> {
+    @js(object)
+    new();
+    get label(): T?;
+    set label(value: T);
+  }
+
+  describe(options: Options<Str>): str throws;
+
+  export { Named, Counted, Flagged, named, counted, flagged, Label, label, same, numbered, double, Pair, pair, numbers, mixed, Stamped, stamped, restamp, describe, Options };
+}

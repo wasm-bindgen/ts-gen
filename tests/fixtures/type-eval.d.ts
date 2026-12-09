@@ -45,8 +45,8 @@ export interface Mixed extends Pick<Options, "name">, Partial<Pick<Options, "siz
 
 // Mapped types over a literal key set, homomorphic or not. Every use of
 // these generic aliases is instantiated in its place, so none names the
-// alias and it isn't emitted; a use that can't evaluate still reaches
-// `Patch`, which stays.
+// alias and it isn't emitted; a use that can't evaluate reads `JsValue`,
+// as the IR declares no alias of a mapped type.
 export type Loose<T> = { [P in keyof T]?: T[P] | undefined };
 export type Strict<T> = { [P in keyof T]-?: T[P] };
 export type Flags<K extends string> = { [P in K]: boolean };

@@ -1,0 +1,16 @@
+// ts-gen-wasm-bindgen
+// `Sealed.seal: never` holds no value, so it is not lowered
+// `Unsealed.seal: never` holds no value, so it is not lowered
+ir 1;
+
+interface Sealed {
+  get label(): str;
+  set label(value: str);
+}
+
+interface Unsealed {
+  @js(object = { label = label })
+  new(label: str);
+  get label(): str;
+  set label(value: str);
+}

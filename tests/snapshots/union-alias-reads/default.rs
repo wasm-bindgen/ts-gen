@@ -56,9 +56,10 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "shift")]
     fn __try_shift(this: &Day, offset: Offset) -> Result<Day, JsValue>;
     #[wasm_bindgen(method, js_name = "step")]
-    fn __step(this: &Day, direction: DayDirection, other: DayLike) -> String;
+    fn __step(this: &Day, direction: NextOrPrevious, other: DayLike) -> String;
     #[wasm_bindgen(method, catch, js_name = "step")]
-    fn __try_step(this: &Day, direction: DayDirection, other: DayLike) -> Result<String, JsValue>;
+    fn __try_step(this: &Day, direction: NextOrPrevious, other: DayLike)
+        -> Result<String, JsValue>;
     #[wasm_bindgen(method)]
     pub fn pick(this: &Day) -> String;
     #[wasm_bindgen(method, catch, js_name = "pick")]
@@ -141,14 +142,14 @@ impl Day {
     }
     pub fn step(
         &self,
-        direction: DayDirection,
+        direction: NextOrPrevious,
         other: impl ::core::convert::Into<DayLike>,
     ) -> String {
         self.__step(direction, other.into())
     }
     pub fn try_step(
         &self,
-        direction: DayDirection,
+        direction: NextOrPrevious,
         other: impl ::core::convert::Into<DayLike>,
     ) -> Result<String, JsValue> {
         self.__try_step(direction, other.into())
@@ -226,9 +227,9 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type FromOptions;
     #[wasm_bindgen(method, getter)]
-    pub fn overflow(this: &FromOptions) -> Option<FromOptionsOverflow>;
+    pub fn overflow(this: &FromOptions) -> Option<ConstrainOrReject>;
     #[wasm_bindgen(method, setter)]
-    pub fn set_overflow(this: &FromOptions, val: FromOptionsOverflow);
+    pub fn set_overflow(this: &FromOptions, val: ConstrainOrReject);
 }
 impl FromOptions {
     pub fn new() -> FromOptions {
@@ -249,7 +250,7 @@ pub struct FromOptionsBuilder {
     inner: FromOptions,
 }
 impl FromOptionsBuilder {
-    pub fn overflow(self, val: FromOptionsOverflow) -> Self {
+    pub fn overflow(self, val: ConstrainOrReject) -> Self {
         self.inner.set_overflow(val);
         self
     }
@@ -262,293 +263,6 @@ impl From<FromOptions> for FromOptionsBuilder {
         Self { inner }
     }
 }
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum ZonedLike {
-    Zoned(Zoned),
-    String(String),
-    ZonedFields(ZonedFields),
-}
-impl ::core::convert::From<Zoned> for ZonedLike {
-    fn from(value: Zoned) -> Self {
-        Self::Zoned(value)
-    }
-}
-impl ::core::convert::From<&Zoned> for ZonedLike {
-    fn from(value: &Zoned) -> Self {
-        Self::Zoned(value.clone())
-    }
-}
-impl ::core::convert::From<&str> for ZonedLike {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for ZonedLike {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for ZonedLike {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for ZonedLike {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for ZonedLike {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<ZonedFields> for ZonedLike {
-    fn from(value: ZonedFields) -> Self {
-        Self::ZonedFields(value)
-    }
-}
-impl ::core::convert::From<&ZonedFields> for ZonedLike {
-    fn from(value: &ZonedFields) -> Self {
-        Self::ZonedFields(value.clone())
-    }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum DayLike {
-    Day(Day),
-    Zoned(Zoned),
-    String(String),
-    DayFields(DayFields),
-}
-impl ::core::convert::From<Day> for DayLike {
-    fn from(value: Day) -> Self {
-        Self::Day(value)
-    }
-}
-impl ::core::convert::From<&Day> for DayLike {
-    fn from(value: &Day) -> Self {
-        Self::Day(value.clone())
-    }
-}
-impl ::core::convert::From<Zoned> for DayLike {
-    fn from(value: Zoned) -> Self {
-        Self::Zoned(value)
-    }
-}
-impl ::core::convert::From<&Zoned> for DayLike {
-    fn from(value: &Zoned) -> Self {
-        Self::Zoned(value.clone())
-    }
-}
-impl ::core::convert::From<&str> for DayLike {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for DayLike {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for DayLike {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for DayLike {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for DayLike {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<DayFields> for DayLike {
-    fn from(value: DayFields) -> Self {
-        Self::DayFields(value)
-    }
-}
-impl ::core::convert::From<&DayFields> for DayLike {
-    fn from(value: &DayFields) -> Self {
-        Self::DayFields(value.clone())
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Zone {
-    Zoned(Zoned),
-    String(String),
-}
-impl ::core::convert::From<Zoned> for Zone {
-    fn from(value: Zoned) -> Self {
-        Self::Zoned(value)
-    }
-}
-impl ::core::convert::From<&Zoned> for Zone {
-    fn from(value: &Zoned) -> Self {
-        Self::Zoned(value.clone())
-    }
-}
-impl ::core::convert::From<&str> for Zone {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for Zone {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for Zone {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for Zone {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for Zone {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Fields {
-    ZonedFields(ZonedFields),
-    DayFields(DayFields),
-}
-impl ::core::convert::From<ZonedFields> for Fields {
-    fn from(value: ZonedFields) -> Self {
-        Self::ZonedFields(value)
-    }
-}
-impl ::core::convert::From<&ZonedFields> for Fields {
-    fn from(value: &ZonedFields) -> Self {
-        Self::ZonedFields(value.clone())
-    }
-}
-impl ::core::convert::From<DayFields> for Fields {
-    fn from(value: DayFields) -> Self {
-        Self::DayFields(value)
-    }
-}
-impl ::core::convert::From<&DayFields> for Fields {
-    fn from(value: &DayFields) -> Self {
-        Self::DayFields(value.clone())
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Offset {
-    F64(f64),
-    String(String),
-    Bool(bool),
-}
-impl ::core::convert::From<f64> for Offset {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
-impl ::core::convert::From<&str> for Offset {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for Offset {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for Offset {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for Offset {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for Offset {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<bool> for Offset {
-    fn from(value: bool) -> Self {
-        Self::Bool(value)
-    }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum MaybeDay {
-    Day(Day),
-    Zoned(Zoned),
-    String(String),
-    DayFields(DayFields),
-}
-impl ::core::convert::From<Day> for MaybeDay {
-    fn from(value: Day) -> Self {
-        Self::Day(value)
-    }
-}
-impl ::core::convert::From<&Day> for MaybeDay {
-    fn from(value: &Day) -> Self {
-        Self::Day(value.clone())
-    }
-}
-impl ::core::convert::From<Zoned> for MaybeDay {
-    fn from(value: Zoned) -> Self {
-        Self::Zoned(value)
-    }
-}
-impl ::core::convert::From<&Zoned> for MaybeDay {
-    fn from(value: &Zoned) -> Self {
-        Self::Zoned(value.clone())
-    }
-}
-impl ::core::convert::From<&str> for MaybeDay {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for MaybeDay {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for MaybeDay {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for MaybeDay {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for MaybeDay {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<DayFields> for MaybeDay {
-    fn from(value: DayFields) -> Self {
-        Self::DayFields(value)
-    }
-}
-impl ::core::convert::From<&DayFields> for MaybeDay {
-    fn from(value: &DayFields) -> Self {
-        Self::DayFields(value.clone())
-    }
-}
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -556,7 +270,7 @@ extern "C" {
     pub type RelativeOptions;
     #[doc = " Two aliases sharing `Zoned` and `string`, with a dictionary each."]
     #[wasm_bindgen(method, getter, js_name = "relativeTo")]
-    pub fn relative_to(this: &RelativeOptions) -> Option<ZonedLikeOrDayLike>;
+    pub fn relative_to(this: &RelativeOptions) -> Option<ZonedOrStrOrDayOrObject>;
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
     fn __set_relative_to(this: &RelativeOptions, val: ZonedLike);
     #[wasm_bindgen(method, setter, js_name = "relativeTo")]
@@ -704,13 +418,13 @@ extern "C" {
 extern "C" {
     #[doc = " The kind of value named, as a function return."]
     #[wasm_bindgen(js_name = "relativeTo")]
-    pub fn relative_to(kind: &str) -> ZonedLikeOrDayLike;
+    pub fn relative_to(kind: &str) -> ZonedOrStrOrDayOrObject;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
     #[doc = " The kind of value named, as a function return."]
     #[wasm_bindgen(catch, js_name = "relativeTo")]
-    pub fn try_relative_to(kind: &str) -> Result<ZonedLikeOrDayLike, JsValue>;
+    pub fn try_relative_to(kind: &str) -> Result<ZonedOrStrOrDayOrObject, JsValue>;
 }
 #[wasm_bindgen(module = "union-alias-reads")]
 extern "C" {
@@ -775,21 +489,308 @@ extern "C" {
     #[wasm_bindgen(catch, js_name = "either")]
     pub fn try_either_with_str(item: &str) -> Result<String, JsValue>;
 }
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum DayLike {
+    Day(Day),
+    Zoned(Zoned),
+    String(String),
+    DayFields(DayFields),
+}
+impl ::core::convert::From<Day> for DayLike {
+    fn from(value: Day) -> Self {
+        Self::Day(value)
+    }
+}
+impl ::core::convert::From<&Day> for DayLike {
+    fn from(value: &Day) -> Self {
+        Self::Day(value.clone())
+    }
+}
+impl ::core::convert::From<Zoned> for DayLike {
+    fn from(value: Zoned) -> Self {
+        Self::Zoned(value)
+    }
+}
+impl ::core::convert::From<&Zoned> for DayLike {
+    fn from(value: &Zoned) -> Self {
+        Self::Zoned(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for DayLike {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for DayLike {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for DayLike {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for DayLike {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for DayLike {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<DayFields> for DayLike {
+    fn from(value: DayFields) -> Self {
+        Self::DayFields(value)
+    }
+}
+impl ::core::convert::From<&DayFields> for DayLike {
+    fn from(value: &DayFields) -> Self {
+        Self::DayFields(value.clone())
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Offset {
+    F64(f64),
+    String(String),
+    Bool(bool),
+}
+impl ::core::convert::From<f64> for Offset {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+impl ::core::convert::From<&str> for Offset {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Offset {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Offset {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Offset {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Offset {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<bool> for Offset {
+    fn from(value: bool) -> Self {
+        Self::Bool(value)
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum ZonedLike {
+    Zoned(Zoned),
+    String(String),
+    ZonedFields(ZonedFields),
+}
+impl ::core::convert::From<Zoned> for ZonedLike {
+    fn from(value: Zoned) -> Self {
+        Self::Zoned(value)
+    }
+}
+impl ::core::convert::From<&Zoned> for ZonedLike {
+    fn from(value: &Zoned) -> Self {
+        Self::Zoned(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for ZonedLike {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for ZonedLike {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for ZonedLike {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for ZonedLike {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for ZonedLike {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<ZonedFields> for ZonedLike {
+    fn from(value: ZonedFields) -> Self {
+        Self::ZonedFields(value)
+    }
+}
+impl ::core::convert::From<&ZonedFields> for ZonedLike {
+    fn from(value: &ZonedFields) -> Self {
+        Self::ZonedFields(value.clone())
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Zone {
+    Zoned(Zoned),
+    String(String),
+}
+impl ::core::convert::From<Zoned> for Zone {
+    fn from(value: Zoned) -> Self {
+        Self::Zoned(value)
+    }
+}
+impl ::core::convert::From<&Zoned> for Zone {
+    fn from(value: &Zoned) -> Self {
+        Self::Zoned(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for Zone {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Zone {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Zone {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Zone {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Zone {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Fields {
+    ZonedFields(ZonedFields),
+    DayFields(DayFields),
+}
+impl ::core::convert::From<ZonedFields> for Fields {
+    fn from(value: ZonedFields) -> Self {
+        Self::ZonedFields(value)
+    }
+}
+impl ::core::convert::From<&ZonedFields> for Fields {
+    fn from(value: &ZonedFields) -> Self {
+        Self::ZonedFields(value.clone())
+    }
+}
+impl ::core::convert::From<DayFields> for Fields {
+    fn from(value: DayFields) -> Self {
+        Self::DayFields(value)
+    }
+}
+impl ::core::convert::From<&DayFields> for Fields {
+    fn from(value: &DayFields) -> Self {
+        Self::DayFields(value.clone())
+    }
+}
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum MaybeDay {
+    Day(Day),
+    Zoned(Zoned),
+    String(String),
+    DayFields(DayFields),
+}
+impl ::core::convert::From<Day> for MaybeDay {
+    fn from(value: Day) -> Self {
+        Self::Day(value)
+    }
+}
+impl ::core::convert::From<&Day> for MaybeDay {
+    fn from(value: &Day) -> Self {
+        Self::Day(value.clone())
+    }
+}
+impl ::core::convert::From<Zoned> for MaybeDay {
+    fn from(value: Zoned) -> Self {
+        Self::Zoned(value)
+    }
+}
+impl ::core::convert::From<&Zoned> for MaybeDay {
+    fn from(value: &Zoned) -> Self {
+        Self::Zoned(value.clone())
+    }
+}
+impl ::core::convert::From<&str> for MaybeDay {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for MaybeDay {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for MaybeDay {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for MaybeDay {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for MaybeDay {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<DayFields> for MaybeDay {
+    fn from(value: DayFields) -> Self {
+        Self::DayFields(value)
+    }
+}
+impl ::core::convert::From<&DayFields> for MaybeDay {
+    fn from(value: &DayFields) -> Self {
+        Self::DayFields(value.clone())
+    }
+}
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DayDirection {
+pub enum NextOrPrevious {
     Next = "next",
     Previous = "previous",
 }
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FromOptionsOverflow {
+pub enum ConstrainOrReject {
     Constrain = "constrain",
     Reject = "reject",
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum ZonedLikeOrDayLike {
+pub enum ZonedOrStrOrDayOrObject {
     Zoned(Zoned),
     String(String),
     Day(Day),

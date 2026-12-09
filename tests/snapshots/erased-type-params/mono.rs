@@ -110,20 +110,20 @@ extern "C" {
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<JsString>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &Store,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch)]
     pub async fn list(this: &Store) -> Result<ListResult, JsValue>;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_promise(this: &Store) -> Promise<ListResult>;
     #[wasm_bindgen(method, catch, js_name = "list")]
     pub async fn list_typed<Metadata>(this: &Store) -> Result<ListResult<Metadata>, JsValue>
     where
         Metadata: 'static;
-    #[wasm_bindgen(method, js_name = "list")]
+    #[wasm_bindgen(method, catch, js_name = "list")]
     pub fn list_typed_promise<Metadata>(this: &Store) -> Promise<ListResult<Metadata>>;
     #[wasm_bindgen(method, catch)]
     pub fn tag(
@@ -221,9 +221,11 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_indexed(this: &Nested, val: f64);
     #[wasm_bindgen(method, getter)]
-    pub fn keys(this: &Nested) -> V;
+    pub fn keys(this: &Nested) -> String;
+    #[wasm_bindgen(method, getter, js_name = "keys")]
+    pub fn keys_js_string(this: &Nested) -> JsString;
     #[wasm_bindgen(method, setter)]
-    pub fn set_keys(this: &Nested, val: V);
+    pub fn set_keys(this: &Nested, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
     pub fn mapped(this: &Nested) -> NestedMapped;
     #[wasm_bindgen(method, setter)]
@@ -236,24 +238,19 @@ extern "C" {
     pub fn set_literal(this: &Nested, val: &[impl ::wasm_bindgen::JsStringLike]);
 }
 impl Nested {
+    #[doc = " Construct with `keys: \"x\"`."]
     pub fn new(
         indexed: f64,
-        keys: V,
         mapped: &NestedMapped,
         literal: &[impl ::wasm_bindgen::JsStringLike],
     ) -> Nested {
         let inner: Nested = JsCast::unchecked_into(js_sys::Object::new());
         inner.set_indexed(indexed);
-        inner.set_keys(keys);
+        inner.set_keys("x");
         inner.set_mapped(mapped);
         inner.set_literal(literal);
         inner
     }
-}
-#[wasm_bindgen(private)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum V {
-    X = "x",
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {

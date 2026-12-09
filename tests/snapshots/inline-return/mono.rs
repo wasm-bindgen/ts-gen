@@ -14,7 +14,7 @@ extern "C" {
     #[wasm_bindgen(method, catch)]
     pub fn address<T>(this: &Cursor<T>) -> Result<CursorAddressReturn, JsValue>;
     #[wasm_bindgen(method, catch)]
-    pub fn cost<T>(this: &Cursor<T>) -> Result<CursorCostKind, JsValue>;
+    pub fn cost<T>(this: &Cursor<T>) -> Result<StrOrObject, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -239,7 +239,7 @@ impl ImageOptionsBorderTop {
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum CursorCostKind {
+pub enum StrOrObject {
     String(String),
     Object(Object),
 }

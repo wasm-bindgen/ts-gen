@@ -1,0 +1,77 @@
+// ts-gen-wasm-bindgen --lib-name shape-checks --export shape-checks --export .Shapes .GlobalInit
+// `Shapes.pickAny(f64)`: the result reads `RoundingOptions | Init | Ticket`, whose arms `RoundingOptions` and `Init` can't be told apart (an object): each reads as `RoundingOptions`
+ir 1;
+
+namespace Shapes {
+  interface RoundingOptions {
+    @js(object)
+    new();
+    get smallestUnit(): Unit_?;
+    set smallestUnit(value: Unit_);
+    get roundingIncrement(): f64?;
+    set roundingIncrement(value: f64);
+  }
+
+  interface Handle {
+    close() throws;
+  }
+
+  type Unit_ = "hour" | "minute";
+
+  class Span {
+    new(hours: f64) throws;
+    new(hours: f64, unit: Unit_) throws;
+    get hours(): f64;
+    get unit(): Unit_;
+    round(options: RoundingOptions): Span throws;
+    handle(): Handle throws;
+  }
+
+  class Ticket {
+    new(id: f64) throws;
+    get id(): f64;
+  }
+
+  interface Init {
+    @js(object)
+    new();
+    get body(): str?;
+    set body(value: str);
+  }
+
+  pick(kind: f64): RoundingOptions | Ticket throws;
+  pickAny(kind: f64): RoundingOptions | Init | Ticket throws;
+  pickOrText(kind: f64): RoundingOptions | str throws;
+}
+
+interface GlobalInit {
+  @js(object)
+  new();
+  get status(): f64?;
+  set status(value: f64);
+}
+
+module "shape-checks" {
+  interface ModuleOptions {
+    @js(object)
+    new();
+    get verbose(): bool?;
+    set verbose(value: bool);
+  }
+
+  @js(instance = [kind = "a"] | [kind = "b"])
+  interface Choice {
+    @js(object = { kind = "a", a = a })
+    new a(a: f64);
+    @js(object = { kind = "b", b = b })
+    new b(b: str);
+    get kind(): "a" | "b";
+    set kind(value: "a" | "b");
+    get a(): f64?;
+    set a(value: f64);
+    get b(): str?;
+    set b(value: str);
+  }
+
+  export { ModuleOptions, Choice };
+}

@@ -1,10 +1,11 @@
+// parse (x2) warning: Found export declaration without --lib-name; treating as global
 ir 1;
 
 interface Env {}
 
 interface DurableObjectState {
-  @js(object)
-  new();
+  @js(object = { id = id })
+  new(id: str);
   get id(): str;
 }
 

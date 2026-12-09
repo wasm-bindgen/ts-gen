@@ -29,22 +29,21 @@ export extension class Stream<T> on externref {
 
 export extension class Uniforms on externref {
   // skipped Uniforms#get:weights(): `arr<f64>` payloads
-  // skipped Uniforms#set:weights(Float32List): `arr<f64>` payloads
   // skipped Uniforms#get:bias(): `arr<f64>` payloads
-  // skipped Uniforms#set:bias(Float32List): `arr<f64>` payloads
   setBias(value: Float32Array): void {
     __Uniforms_bias((this as externref), value);
   }
-  setBias(value: FixedArray<f64>): void {
+  setBias(value: FixedArray<f32>): void {
     __Uniforms_bias2((this as externref), value);
   }
   setWeights(value: Float32Array): void {
     __Uniforms_weights((this as externref), value);
   }
-  setWeights(value: FixedArray<f64>): void {
+  setWeights(value: FixedArray<f32>): void {
     __Uniforms_weights2((this as externref), value);
   }
-  new() : super(__Uniforms_new());
+  new(weights: Float32Array) : super(__Uniforms_new(weights));
+  new newWithVec(weights: FixedArray<f32>) : super(__Uniforms_new2(weights));
 }
 
 export extension class Uint8Array on externref {
@@ -80,20 +79,23 @@ export extension class TupleStrF64 on externref {
 @external("tw:js/global", "Stream#read<{T}>()", "tw, throws:err")
 declare function __Stream_read<T>(p0: externref): T;
 
-@external("tw:js/global", "Uniforms.new()", "tw")
-declare function __Uniforms_new(): externref;
+@external("tw:js/global", "Uniforms.new(Float32Array)", "tw")
+declare function __Uniforms_new(p0: Float32Array): externref;
+
+@external("tw:js/global", "Uniforms.new(f32[])", "tw")
+declare function __Uniforms_new2(p0: FixedArray<f32>): externref;
 
 @external("tw:js/global", "Uniforms#set:weights(Float32Array)", "tw")
 declare function __Uniforms_weights(p0: externref, p1: Float32Array): void;
 
-@external("tw:js/global", "Uniforms#set:weights(arr<f64>)", "tw")
-declare function __Uniforms_weights2(p0: externref, p1: FixedArray<f64>): void;
+@external("tw:js/global", "Uniforms#set:weights(f32[])", "tw")
+declare function __Uniforms_weights2(p0: externref, p1: FixedArray<f32>): void;
 
 @external("tw:js/global", "Uniforms#set:bias(Float32Array)", "tw")
 declare function __Uniforms_bias(p0: externref, p1: Float32Array): void;
 
-@external("tw:js/global", "Uniforms#set:bias(arr<f64>)", "tw")
-declare function __Uniforms_bias2(p0: externref, p1: FixedArray<f64>): void;
+@external("tw:js/global", "Uniforms#set:bias(f32[])", "tw")
+declare function __Uniforms_bias2(p0: externref, p1: FixedArray<f32>): void;
 
 @external("tw:js/global", "digest(Uint8Array)", "tw, throws:err")
 declare function __digest(p0: Uint8Array): Uint8Array;

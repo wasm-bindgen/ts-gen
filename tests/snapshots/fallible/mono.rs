@@ -31,9 +31,7 @@ extern "C" {
 #[wasm_bindgen(module = "fallible", experimental_generic_mono)]
 extern "C" {
     #[wasm_bindgen(catch, js_name = "parseLater")]
-    pub fn parse_later_promise(
-        s: impl ::wasm_bindgen::JsStringLike,
-    ) -> Result<Promise<Number>, JsValue>;
+    pub fn parse_later_promise(s: impl ::wasm_bindgen::JsStringLike) -> Promise<Number>;
 }
 #[wasm_bindgen(module = "fallible", experimental_generic_mono)]
 extern "C" {

@@ -41,27 +41,9 @@ test-kotlin *ARGS="":
 test-zena *ARGS="":
     RUST_BACKTRACE=1 cargo +stable test -p zena-bindgen {{ARGS}}
 
-# List, per fixture and configuration, the types the IR zip reads from the parse, into target/zip-diffs
-zip-diffs:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    cargo +stable build -q -p ts-gen-wasm-bindgen
-    out={{justfile_directory()}}/target/zip-diffs
-    rm -rf "$out"
-    for f in {{justfile_directory()}}/tests/fixtures/*.d.ts; do
-        name=$(basename "$f" .d.ts)
-        args=$(sed -n 's|^//! @ts-gen ||p' "$f" | tr '\n' ' ')
-        for config in "default:" "mono:--experimental-generic-mono --fallible"; do
-            mkdir -p "$out/$name"
-            {{justfile_directory()}}/target/debug/ts-gen-wasm-bindgen --input "$f" --output /dev/null $args ${config#*:} --zip-diffs 2>&1 \
-                | sed -n 's|^\[ts-gen info\]: zip: ||p' > "$out/$name/${config%%:*}.zip" || true
-        done
-    done
-    find "$out" -empty -delete
-    cat "$out"/*/*.zip 2>/dev/null | wc -l
-
-# Re-bless all snapshots
+# Re-bless all snapshots: the IRs of the fixtures first, then what each generator makes of them
 test-overwrite:
+    RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen --test lower
     RUST_BACKTRACE=1 BLESS=1 cargo +stable test -p ts-gen -p ts-gen-wasm-bindgen -p zena-bindgen
 
 # Run wasm-bindgen integration tests (requires wasm32-unknown-unknown target + Node)
@@ -74,3 +56,35 @@ test-integration *ARGS="":
     NODE_PATH={{justfile_directory()}}/integration-tests/node_modules \
     CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
         cargo +stable test -p ts-gen-integration-tests --target wasm32-unknown-unknown {{ARGS}}
+
+# Generate Rust from the declarations npm pins, workers-types (default and mono) and TypeScript's lib.dom, and check that it compiles against both js-sys APIs (requires wasm32-unknown-unknown)
+test-corpus:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{justfile_directory()}}
+    npm install --prefix integration-tests
+    # Optimized: the generator takes minutes on files this size otherwise.
+    cargo +stable build --release -p ts-gen -p ts-gen-wasm-bindgen
+    modules=integration-tests/node_modules
+    out=target/corpus
+    rm -rf $out && mkdir -p $out
+    generate() {
+        mkdir $out/$2
+        TS_GEN_WASM_BINDGEN=target/release/ts-gen-wasm-bindgen target/release/ts-gen \
+            --input "$1" --output "$out/$2/$2.rs" "${@:3}" 2> "$out/$2.log" || { tail -n 20 "$out/$2.log"; return 1; }
+    }
+    workers=$modules/@cloudflare/workers-types/index.d.ts
+    generate $workers workers_types & runs=$!
+    generate $workers workers_types_mono -- --experimental-generic-mono --fallible & runs="$runs $!"
+    # lib.dom is left out of mono: its bindings there don't compile yet.
+    generate $modules/@typescript/typescript-*/lib/lib.dom.d.ts dom & runs="$runs $!"
+    for run in $runs; do wait $run; done
+    # The integration tests' crate, as the bindings in `TS_GEN_CORPUS` alone.
+    # One file at a time and with no incremental cache to write: the three
+    # as one crate take 14GB, and more time than they do apart.
+    for flags in "" --cfg=js_sys_unstable_apis; do
+        for name in workers_types workers_types_mono dom; do
+            RUSTFLAGS=$flags CARGO_INCREMENTAL=0 TS_GEN_CORPUS=$PWD/$out/$name \
+                cargo +stable check -p ts-gen-integration-tests --lib --target wasm32-unknown-unknown
+        done
+    done

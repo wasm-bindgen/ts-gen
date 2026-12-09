@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -300,9 +300,9 @@ export sealed class TypeErr {
   case TypeErrError(value: externref)
 }
 
-export sealed class RequestInfo {
-  case RequestInfoRequest(value: Request<externref, Incoming>)
-  case RequestInfoStr(value: String)
+export sealed class CfProperties {
+  case CfPropertiesIncoming(value: Incoming)
+  case CfPropertiesOutgoing(value: Outgoing)
 }
 
 /** The arms of `TypeErr`, as its tag carries them. */
@@ -383,7 +383,7 @@ export extension class ReadableStream<R = externref> on externref {
       return __ReadableStream_locked<R>((this as externref));
     }
   }
-  new() : super(__ReadableStream_new<R>());
+  new(locked: boolean) : super(__ReadableStream_new<R>(locked));
 }
 
 export extension class Cache on externref {
@@ -459,7 +459,7 @@ export extension class Incoming on externref {
       return __Incoming_colo((this as externref));
     }
   }
-  new() : super(__Incoming_new());
+  new(colo: String) : super(__Incoming_new(colo));
 }
 
 export extension class Outgoing on externref {
@@ -468,7 +468,7 @@ export extension class Outgoing on externref {
       return __Outgoing_cacheTtl((this as externref));
     }
   }
-  new() : super(__Outgoing_new());
+  new(cacheTtl: f64) : super(__Outgoing_new(cacheTtl));
 }
 
 export extension class Request<Meta = externref, Cf = Incoming> on externref {
@@ -516,6 +516,11 @@ export extension class ArrayBuffer on externref {
 export extension class ArrayBufferView on externref {
 }
 
+export sealed class RequestOrStr {
+  case RequestOrStrRequest(value: Request<externref, Incoming>)
+  case RequestOrStrStr(value: String)
+}
+
 @external("tw:js/global", "Response#get:status()", "tw")
 declare function __Response_status(p0: externref): u16;
 
@@ -549,8 +554,8 @@ declare function __ResponseInit_statusText(p0: externref): String | null;
 @external("tw:js/global", "ResponseInit#set:statusText(str)", "tw")
 declare function __ResponseInit_statusText2(p0: externref, p1: String): void;
 
-@external("tw:js/global", "ReadableStream.new<{R}>()", "tw")
-declare function __ReadableStream_new<R>(): externref;
+@external("tw:js/global", "ReadableStream.new<{R}>(bool)", "tw")
+declare function __ReadableStream_new<R>(p0: boolean): externref;
 
 @external("tw:js/global", "ReadableStream#get:locked<{R}>()", "tw")
 declare function __ReadableStream_locked<R>(p0: externref): boolean;
@@ -597,14 +602,14 @@ declare function __Bucket_upload3(p0: externref, p1: String, p2: ArrayBufferView
 @external("tw:js/global", "Bucket#upload(str,*u8[])", "tw")
 declare function __Bucket_upload4(p0: externref, p1: String, p2: FixedArray<u8>): externref;
 
-@external("tw:js/global", "Incoming.new()", "tw")
-declare function __Incoming_new(): externref;
+@external("tw:js/global", "Incoming.new(str)", "tw")
+declare function __Incoming_new(p0: String): externref;
 
 @external("tw:js/global", "Incoming#get:colo()", "tw")
 declare function __Incoming_colo(p0: externref): String;
 
-@external("tw:js/global", "Outgoing.new()", "tw")
-declare function __Outgoing_new(): externref;
+@external("tw:js/global", "Outgoing.new(f64)", "tw")
+declare function __Outgoing_new(p0: f64): externref;
 
 @external("tw:js/global", "Outgoing#get:cacheTtl()", "tw")
 declare function __Outgoing_cacheTtl(p0: externref): f64;
@@ -645,7 +650,7 @@ declare function __size(p0: String): u32;
 @external("tw:js/global", "size(arr<str>,u32)", "tw, throws:err")
 declare function __size2(p0: array<var externref | null>, p1: u32): u32;
 
-@external("tw:js/global", "fetch(RequestInfo)", "tw")
+@external("tw:js/global", "fetch(Request<Any,Incoming>|str)", "tw")
 declare function __fetch(p0: i32, p1: externref | null): externref;
 
 export function __str_array_out(a: FixedArray<String>): array<var externref | null> {
@@ -664,10 +669,10 @@ export function __tw_trampoline(env: anyref): void {
   __tw_entered();
 }
 
-export function __RequestInfo_encode(v: RequestInfo | null): inline (i32, externref | null) {
+export function __RequestOrStr_encode(v: RequestOrStr | null): inline (i32, externref | null) {
   if (v == null) { return (0, null); }
-  if (v is RequestInfoRequest) { return (1, ((v as RequestInfoRequest).value as externref)); }
-  if (v is RequestInfoStr) { return (2, (v as RequestInfoStr).value.handle); }
+  if (v is RequestOrStrRequest) { return (1, ((v as RequestOrStrRequest).value as externref)); }
+  if (v is RequestOrStrStr) { return (2, (v as RequestOrStrStr).value.handle); }
   return (0, null);
 }
 
@@ -699,8 +704,8 @@ export function sizeWithKeysAndN(keys: FixedArray<String>, n: u32): u32 {
   return __size2(__str_array_out(keys), n);
 }
 
-export function fetch(input: RequestInfo): Future<Request<externref, Incoming>> {
-  let (t1, t2) = __RequestInfo_encode(input);
+export function fetch(input: RequestOrStr): Future<Request<externref, Incoming>> {
+  let (t1, t2) = __RequestOrStr_encode(input);
   let r0 = __fetch(t1, t2);
   return __tw_await<Request<externref, Incoming>>(r0 as externref);
 }

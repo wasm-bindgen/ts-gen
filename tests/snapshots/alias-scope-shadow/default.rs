@@ -49,128 +49,6 @@ impl Inner {
         inner
     }
 }
-#[allow(dead_code)]
-pub type TopX = Pair<Inner, Inner>;
-#[allow(dead_code)]
-pub type TopAll<T = Inner> = Pair<T, T>;
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum InnerOrName {
-    String(String),
-    Inner(Inner),
-}
-impl ::core::convert::From<&str> for InnerOrName {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for InnerOrName {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for InnerOrName {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for InnerOrName {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for InnerOrName {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Inner> for InnerOrName {
-    fn from(value: Inner) -> Self {
-        Self::Inner(value)
-    }
-}
-impl ::core::convert::From<&Inner> for InnerOrName {
-    fn from(value: &Inner) -> Self {
-        Self::Inner(value.clone())
-    }
-}
-#[wasm_bindgen(private, fallback)]
-#[derive(Clone, Debug)]
-pub enum Chained {
-    String(String),
-    Inner(Inner),
-}
-impl ::core::convert::From<&str> for Chained {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for Chained {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for Chained {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for Chained {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for Chained {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<Inner> for Chained {
-    fn from(value: Inner) -> Self {
-        Self::Inner(value)
-    }
-}
-impl ::core::convert::From<&Inner> for Chained {
-    fn from(value: &Inner) -> Self {
-        Self::Inner(value.clone())
-    }
-}
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum Names {
-    String(String),
-    F64(f64),
-}
-impl ::core::convert::From<&str> for Names {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<::std::string::String> for Names {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
-}
-impl ::core::convert::From<&::std::string::String> for Names {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
-}
-impl ::core::convert::From<::js_sys::JsString> for Names {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<&::js_sys::JsString> for Names {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
-}
-impl ::core::convert::From<f64> for Names {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
-}
 pub mod shadow {
     #[allow(unused_imports)]
     use super::*;
@@ -318,8 +196,6 @@ pub enum Mode {
     Fast = "fast",
     Slow = "slow",
 }
-#[allow(dead_code)]
-pub type TopMode = Mode;
 #[wasm_bindgen]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -332,3 +208,127 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn try_get<T: ::wasm_bindgen::JsGeneric>(this: &Holder<T>) -> Result<T, JsValue>;
 }
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum InnerOrName {
+    String(String),
+    Inner(Inner),
+}
+impl ::core::convert::From<&str> for InnerOrName {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for InnerOrName {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for InnerOrName {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for InnerOrName {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for InnerOrName {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Inner> for InnerOrName {
+    fn from(value: Inner) -> Self {
+        Self::Inner(value)
+    }
+}
+impl ::core::convert::From<&Inner> for InnerOrName {
+    fn from(value: &Inner) -> Self {
+        Self::Inner(value.clone())
+    }
+}
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum Names {
+    String(String),
+    F64(f64),
+}
+impl ::core::convert::From<&str> for Names {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Names {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Names {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Names {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Names {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for Names {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[allow(dead_code)]
+pub type TopX = Pair<Inner, Inner>;
+#[allow(dead_code)]
+pub type TopAll<T = Inner> = Pair<T, T>;
+#[wasm_bindgen(private, fallback)]
+#[derive(Clone, Debug)]
+pub enum Chained {
+    String(String),
+    Inner(Inner),
+}
+impl ::core::convert::From<&str> for Chained {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<::std::string::String> for Chained {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
+}
+impl ::core::convert::From<&::std::string::String> for Chained {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
+}
+impl ::core::convert::From<::js_sys::JsString> for Chained {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for Chained {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<Inner> for Chained {
+    fn from(value: Inner) -> Self {
+        Self::Inner(value)
+    }
+}
+impl ::core::convert::From<&Inner> for Chained {
+    fn from(value: &Inner) -> Self {
+        Self::Inner(value.clone())
+    }
+}
+#[allow(dead_code)]
+pub type TopMode = Mode;

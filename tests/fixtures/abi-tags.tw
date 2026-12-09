@@ -1,0 +1,40 @@
+// ts-gen-wasm-bindgen
+// parse (x1) error: `@tw-abi u16` on `statusText`: `string` cannot cross as `u16` (a `number` takes any scalar, a `bigint` only `i64`/`u64`)
+ir 1;
+
+interface Response {
+  get status(): u16;
+  get contentLength(): u32!;
+  withStatus(status: u16): u32 throws;
+  withStatus(status: u16, reason: str): u32 throws;
+  count(): future<u32>;
+  maybeCount(): future<u32!>;
+  uploadPart(partNumber: u16) throws;
+  bytes(): arr<u8> throws;
+  listen(ports: arr<u16>) throws;
+  get offset(): u64;
+  get size(): u53;
+  get delta(): i53;
+  get remaining(): u53!;
+  seek(offset: i53) throws;
+  sizes(): arr<u53> throws;
+  totalSize(): future<u53>;
+  get statusText(): str;
+  get closed(): future<u32>;
+  get total(): future<u64>;
+  whenReady(ready: future<u32>) throws;
+  matrix(): arr<arr<u8>> throws;
+  setMatrix(rows: arr<arr<u8>>) throws;
+  codes(): arr<u16!> throws;
+  setCodes(codes: arr<u16!>) throws;
+}
+
+interface ResponseInit {
+  @js(object)
+  new();
+  get status(): u16?;
+  set status(value: u16);
+}
+
+setTimeout(callback: fn()): i32 throws;
+setTimeout(callback: fn(), ms: u32): i32 throws;

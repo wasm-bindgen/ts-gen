@@ -1,0 +1,102 @@
+// ts-gen-wasm-bindgen
+// parse (x1) warning: Intersection `Stub`: dropping a conditional type part (no structural reading)
+// parse (x1) warning: Intersection `Endpoint`: dropping a conditional type part (no structural reading)
+ir 1;
+
+interface Base {
+  @js(object = { colo = colo })
+  new(colo: str);
+  get colo(): str;
+}
+
+interface Geo {
+  @js(object)
+  new();
+  get country(): str?;
+}
+
+interface Response {
+  @js(object = { success = success })
+  new(success: bool);
+  get success(): bool;
+}
+
+interface Properties<HostMetadata = Any> extends Base, Geo {
+  @js(object = { colo = colo, hostMetadata = hostMetadata })
+  new(colo: str, hostMetadata: HostMetadata);
+  get hostMetadata(): HostMetadata;
+  set hostMetadata(value: HostMetadata);
+}
+
+interface QueryResult<T = Any> extends Response {
+  @js(object = { success = success, results = results })
+  new(success: bool, results: arr<T>);
+  get results(): arr<T>;
+  set results(value: arr<T>);
+}
+
+interface Stub<T> extends Response {
+  @js(object = { success = success })
+  new(success: bool);
+}
+
+interface Endpoint<T> {
+  fetch(input: str): future<str>;
+}
+
+interface Plain extends Base {
+  @js(object = { colo = colo, extra = extra })
+  new(colo: str, extra: str);
+  get extra(): str;
+  set extra(value: str);
+}
+
+interface Range<R = Any> {
+  @js(object = { value = value })
+  new(value: R);
+  get offset(): f64?;
+  set offset(value: f64);
+  get value(): R;
+  set value(value: R);
+}
+
+@js(instance = [done = false] | [done = true])
+interface ReadResult<R = Any> {
+  @js(object = { done = false, value = value })
+  new false(value: R);
+  @js(object = { done = true })
+  new true();
+  get done(): bool;
+  set done(value: bool);
+  get value(): R?;
+  set value(value: R);
+}
+
+interface Listing {
+  @js(object = { truncated = truncated, objects = objects })
+  new(truncated: bool, objects: arr<str>);
+  get truncated(): bool;
+  set truncated(value: bool);
+  get cursor(): str?;
+  set cursor(value: str);
+  get objects(): arr<str>;
+  set objects(value: arr<str>);
+}
+
+interface Vector {
+  @js(object = { id = id, values = values })
+  new(id: str, values: arr<f64>);
+  get id(): str;
+  set id(value: str);
+  get values(): arr<f64>;
+  set values(value: arr<f64>);
+}
+
+interface Match {
+  @js(object = { score = score, id = id })
+  new(score: f64, id: str);
+  get score(): f64;
+  set score(value: f64);
+  get id(): str;
+  set id(value: str);
+}

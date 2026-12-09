@@ -81,8 +81,8 @@ var Item.id: Double
 
 external interface Object : JsAny
 
-fun Cloudflare(): Cloudflare {
-    val r0 = fixtures.value_names.flat.Cloudflare_new()
+fun Cloudflare(version: String): Cloudflare {
+    val r0 = fixtures.value_names.flat.Cloudflare_new_str(version.toJsString())
     return r0!!.unsafeCast<Cloudflare>()
 }
 
@@ -92,8 +92,8 @@ val cloudflare: Cloudflare
         return r0!!.unsafeCast<Cloudflare>()
     }
 
-fun URL(): URL {
-    val r0 = fixtures.value_names.flat.URL_new()
+fun URL(href: String): URL {
+    val r0 = fixtures.value_names.flat.URL_new_str(href.toJsString())
     return r0!!.unsafeCast<URL>()
 }
 
@@ -106,8 +106,8 @@ var url: URL
         fixtures.value_names.flat.set_url_URL(value)
     }
 
-fun Make(): Make {
-    val r0 = fixtures.value_names.flat.Make_new()
+fun Make(made: Boolean): Make {
+    val r0 = fixtures.value_names.flat.Make_new_bool((if (made) 1 else 0))
     return r0!!.unsafeCast<Make>()
 }
 
@@ -133,8 +133,8 @@ fun walk(filter: Filter) {
 fun walk(filter: (Double) -> Double) = walk(Filter.Fn(filter))
 fun walk(filter: Object) = walk(Filter.Object(filter))
 
-fun Env(): Env {
-    val r0 = fixtures.value_names.flat.Env_new()
+fun Env(name: String): Env {
+    val r0 = fixtures.value_names.flat.Env_new_str(name.toJsString())
     return r0!!.unsafeCast<Env>()
 }
 
@@ -150,8 +150,8 @@ val env: String
         return r0!!.unsafeCast<JsString>().toString()
     }
 
-fun Thing(): Thing {
-    val r0 = fixtures.value_names.flat.shapes_Thing_new()
+fun Thing(id: Double): Thing {
+    val r0 = fixtures.value_names.flat.shapes_Thing_new_f64(id)
     return r0!!.unsafeCast<Thing>()
 }
 
@@ -160,8 +160,8 @@ fun getThing(): String {
     return r0!!.unsafeCast<JsString>().toString()
 }
 
-fun Reply(): Reply {
-    val r0 = fixtures.value_names.flat.Reply_new()
+fun Reply(text: String): Reply {
+    val r0 = fixtures.value_names.flat.Reply_new_str(text.toJsString())
     return r0!!.unsafeCast<Reply>()
 }
 
@@ -176,8 +176,8 @@ fun Filter2(): Filter2 {
     return r0!!.unsafeCast<Filter2>()
 }
 
-fun Item(): Item {
-    val r0 = fixtures.value_names.flat.Item_new()
+fun Item(id: Double): Item {
+    val r0 = fixtures.value_names.flat.Item_new_f64(id)
     return r0!!.unsafeCast<Item>()
 }
 

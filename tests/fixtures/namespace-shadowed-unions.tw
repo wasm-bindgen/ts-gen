@@ -1,0 +1,81 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class Foo {
+  get a(): f64;
+  set a(value: f64);
+}
+
+class Bar {
+  get b(): str;
+  set b(value: str);
+}
+
+value(): Value throws;
+step(): Step throws;
+either(): Foo | Bar throws;
+
+namespace Shadow {
+  class Foo {
+    get x(): f64;
+    set x(value: f64);
+  }
+
+  value(): Value throws;
+  step(): Step throws;
+  either(): Foo | Bar throws;
+
+  interface Held {
+    @js(object = { value = value, step = step })
+    new(value: Value, step: Step);
+    get value(): Value;
+    set value(value: Value);
+    get step(): Step;
+    set step(value: Step);
+  }
+
+  type Value = str | bool;
+
+  type Step = 5 | 6;
+}
+
+namespace Twice {
+  outer(): Foo | Bar throws;
+
+  namespace Inner {
+    class Foo {
+      get y(): f64;
+      set y(value: f64);
+    }
+  }
+
+  inner(): Inner.Foo | Bar throws;
+}
+
+namespace Kept {
+  class Baz {
+    get z(): f64;
+    set z(value: f64);
+  }
+}
+
+kept(): Kept.Baz | Bar throws;
+
+namespace Again {
+  kept(): Kept.Baz | Bar throws;
+
+  interface Holder {
+    @js(object = { kept = kept })
+    new(kept: union Kept.Baz | Bar);
+    get kept(): Kept.Baz | Bar;
+    set kept(value: union Kept.Baz | Bar);
+  }
+
+  type Baz = Kept.Baz;
+}
+
+type Value = str | f64;
+
+type Step = 0 | 1 | 2;
+
+type Baz = Kept.Baz;

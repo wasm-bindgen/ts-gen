@@ -1,0 +1,82 @@
+// ts-gen-wasm-bindgen --lib-name member-scopes-mod --export ia --export ic --export ix --export ib2 --export .Ev .Win .GN .X --export member-scopes-mod
+ir 1;
+
+interface Win {
+  get b(): "ia".T;
+  set b(value: "ia".T);
+  m(): "ia".T throws;
+  get a(): Ev;
+  set a(value: Ev);
+  l(): Ev throws;
+}
+
+namespace GN {
+  gm(e: "ia".T) throws;
+  gl(e: Ev) throws;
+}
+
+interface Ev {
+  @js(object = { e = e })
+  new(e: f64);
+  get e(): f64;
+  set e(value: f64);
+}
+
+class X {
+  new(e: Ev) throws;
+  new(e: "ia".T, n: f64) throws;
+  static sm(e: "ia".T) throws;
+  static sl(e: Ev) throws;
+  x() throws;
+}
+
+module "ix" {
+  interface U extends "ic".T {
+    get ub(): "ic".T;
+    set ub(value: "ic".T);
+    mb(): "ic".T throws;
+    get ua(): "ia".T;
+    set ua(value: "ia".T);
+    ma(): "ia".T throws;
+  }
+
+  class K {
+    get ka(): "ia".T;
+    set ka(value: "ia".T);
+    get kb(): "ic".T;
+    set kb(value: "ic".T);
+  }
+
+  export { K, U };
+}
+
+module "ib2" {
+  namespace NS {
+    gb(t: "ic".T) throws;
+    ga(t: "ia".T) throws;
+  }
+
+  export { NS };
+}
+
+module "ia" {
+  interface T {
+    @js(object = { a = a })
+    new(a: f64);
+    get a(): f64;
+    set a(value: f64);
+  }
+
+  export { T };
+}
+
+module "ic" {
+  interface T {
+    @js(object = { c = c })
+    new(c: f64);
+    get c(): f64;
+    set c(value: f64);
+  }
+
+  export { T };
+}

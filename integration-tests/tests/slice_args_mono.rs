@@ -24,7 +24,7 @@ fn class_generic_slices_arrive_as_arrays() {
 #[wasm_bindgen_test]
 fn mixed_slice_modes_share_a_binding() {
     assert_eq!(
-        mixed_generic::<String>(&["a".to_string()], &[1.0], &[2.0]),
+        mixed_generic_with_slice::<String>(&["a".to_string()], &[1.0], &[2.0]),
         "Array(a) Array(1) Float64Array(2)"
     );
 }
@@ -72,7 +72,7 @@ async fn a_buffer_reads_as_its_bytes_or_its_handle() {
     assert_eq!(echo(&[5u8, 6][..]), [5, 6]);
     assert!(matches!(
         echo_js_buffer(&bytes.buffer()),
-        EchoReturnKind::ArrayBuffer(b) if b.byte_length() == 2
+        Buffer::ArrayBuffer(b) if b.byte_length() == 2
     ));
     // A view is its own window of its buffer, whatever its element.
     assert_eq!(slab("buffer"), [1, 2, 3]);
@@ -93,7 +93,9 @@ fn buffer_bytes_are_a_copy_unless_viewed() {
     assert!(owned(&[1u8, 2][..]));
     assert!(!owned_view(&[1u8, 2][..]));
     assert_eq!(peek(&[5u8, 6][..]), "Uint8Array(5,6)");
+    // The `Uint8Array`'s copy is the slice, as without mono.
     assert_eq!(peek_bytes(&[5u8, 6][..]), "view:Uint8Array(5,6)");
+    assert_eq!(peek_bytes_with_slice(&[5u8, 6]), "whole:Uint8Array(5,6)");
     let bytes = js_sys::Uint8Array::new_from_slice(&[5, 6]);
     assert_eq!(peek_bytes(&bytes.buffer()), "whole:ArrayBuffer(5,6)");
     assert_eq!(peek_bytes_with_uint8_array(&bytes), "whole:Uint8Array(5,6)");

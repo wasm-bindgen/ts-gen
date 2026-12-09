@@ -1,0 +1,21 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+interface Reasoning {
+  get generateSummary(): ("auto" | "concise")?;
+  set generateSummary(value: "auto" | "concise");
+  get summary(): ("auto" | "concise")?;
+  set summary(value: "auto" | "concise");
+  /// The same name under the same owner shares the property's enum.
+  retry(summary: "auto" | "concise") throws;
+  swap(mode: "fast" | "slow"): "fast" | "slow" throws;
+}
+
+class Pen {
+  static get tip(): "fine" | "broad";
+  static set tip(value: "fine" | "broad");
+  static get cap(): "fine" | "broad";
+  static set cap(value: "fine" | "broad");
+  get ink(): "fine" | "broad";
+  set ink(value: "fine" | "broad");
+}

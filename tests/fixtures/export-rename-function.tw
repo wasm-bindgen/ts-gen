@@ -1,0 +1,29 @@
+// ts-gen-wasm-bindgen --export ._listen .Socket --export node:thing --export node:other
+// parse (x1) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+_listen(host: str) throws;
+
+interface Socket {
+  close(): future<unit>;
+}
+
+module "node:thing" {
+  _connect(address: str): Socket throws;
+  _listen(port: f64) throws;
+  _close() throws;
+  get _version(): str;
+
+  class _Server {
+    new(port: f64) throws;
+    stop() throws;
+  }
+
+  export { _connect as connect, _listen as serve, _listen as listenOn, _close as shutdown, _version as version, _Server as Server };
+}
+
+module "node:other" {
+  _close(): bool throws;
+
+  export { _close };
+}

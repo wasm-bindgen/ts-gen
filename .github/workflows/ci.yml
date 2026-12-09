@@ -20,6 +20,8 @@ permissions:
 env:
   # Debug info is most of what a test build compiles and links.
   CARGO_PROFILE_DEV_DEBUG: '0'
+  # The workerd the Kotlin and Zena examples' worker tours run in.
+  WORKERD_VERSION: 1.20261119.1
 
 jobs:
   rustfmt:
@@ -113,7 +115,7 @@ jobs:
         gradle-version: '9.0.0'
     - uses: extractions/setup-just@v2
     # The Kotlin worker example's tour runs in workerd.
-    - run: npm i -g workerd@1.20261119.1
+    - run: npm i -g workerd@$WORKERD_VERSION
     - run: just test-kotlin ${{ matrix.tests }}
 
   # Compiles the Zena bindings with the Zena fork that carries the `tw`
@@ -163,11 +165,11 @@ jobs:
         echo "ZENA=$PWD/zena/target/release/zena-cli" >> "$GITHUB_ENV"
         echo "ZENA_REPO_ROOT=$PWD/zena" >> "$GITHUB_ENV"
     # Serves examples/zena-bindgen/example for its tour.
-    - run: npm i -g workerd@1.20261110.1
+    - run: npm i -g workerd@$WORKERD_VERSION
     - run: just test-zena
 
-  test_integration_shard:
-    name: Test (wasm-bindgen integration${{ matrix.rustflags && ', unstable js-sys' || '' }}, ${{ matrix.shard }}/2)
+  test_integration_api:
+    name: Test (wasm-bindgen integration, ${{ matrix.rustflags && 'unstable' || 'stable' }} js-sys)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -175,8 +177,6 @@ jobs:
         # Generated bindings compile against both js-sys APIs; real-generic
         # element types (`Array<String>`) need the unstable one.
         rustflags: ['', '--cfg=js_sys_unstable_apis']
-        # Each test file links its own Wasm binary, so they split over two jobs.
-        shard: [1, 2]
     env:
       # The build script generates every test's bindings.
       CARGO_PROFILE_DEV_BUILD_OVERRIDE_OPT_LEVEL: '1'
@@ -193,15 +193,32 @@ jobs:
         node-version: '20'
     - uses: extractions/setup-just@v2
     - run: just install-wasm-bindgen-cli
-    - run: just test-integration $(ls integration-tests/tests/*.rs | awk 'NR % 2 == ${{ matrix.shard }} - 1' | sed -E 's|.*/(.*)\.rs|--test \1|')
+    - run: just test-integration
       env:
         RUSTFLAGS: ${{ matrix.rustflags }}
 
-  # The required check, over every shard.
+  # The required check, over both js-sys APIs.
   test_integration:
     name: Test (wasm-bindgen integration)
     if: always()
-    needs: test_integration_shard
+    needs: test_integration_api
     runs-on: ubuntu-latest
     steps:
-    - run: test "${{ needs.test_integration_shard.result }}" = success
+    - run: test "${{ needs.test_integration_api.result }}" = success
+
+  # Real declaration files, at the versions integration-tests/package.json
+  # pins: the Rust generated from them compiles against both js-sys APIs.
+  test_corpus:
+    name: Test (corpus)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: wasm32-unknown-unknown
+    - uses: Swatinem/rust-cache@v2
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    - uses: extractions/setup-just@v2
+    - run: just test-corpus

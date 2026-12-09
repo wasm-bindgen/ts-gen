@@ -73,5 +73,7 @@ async fn promise_never_awaits_unit() {
     let guard = Guard::new().unwrap();
     let rejected: Result<(), JsValue> = guard.fail_later().await;
     assert_eq!(message(&rejected.unwrap_err()), "later");
-    let _: Promise<Undefined> = guard.fail_later_promise();
+    // Awaited: a rejection left unhandled ends the run of every test.
+    let promise: Promise<Undefined> = guard.fail_later_promise();
+    assert_eq!(message(&promise.await.unwrap_err()), "later");
 }

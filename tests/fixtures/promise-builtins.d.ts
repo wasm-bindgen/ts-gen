@@ -2,107 +2,100 @@
 //! @ts-gen --export node:fs --export fs --export cloudflare:sockets --export bun:sqlite --export user-lib --export npm:lodash --export jsr:@std/path --export https://esm.sh/foo
 
 // Fixture: under `--fallible` (the `mono` snapshot) an async callable's
-// sync `_promise` form catches a synchronous throw, except where calling
-// it never throws synchronously, because the host's async functions
-// reject rather than throw:
-// * a builtin, whose binding resolves to a specifier with a `scheme:`
-//   (`node:fs`, `cloudflare:sockets`, `bun:sqlite`) or a bare Node
-//   builtin (`fs`), but not a package registry's (`npm:`, `jsr:`), a
-//   `data:` or `blob:` URL, or a URL with a `//` (`https://…`);
-// * a global: a global function, a global class's methods and statics,
-//   a global namespace's functions;
-// * a callable declared `async`. TypeScript rejects `async` in an ambient
-//   context, but ts-gen parses every input, a `.ts` one included, as
-//   declarations, and the modifier comes through.
-// `@throws` on an async callable describes the rejection, which both
-// forms keep carrying either way. The `promise` and `async` snapshots
-// render the other `--promise-returns` modes, which have no such rule.
+// sync `_promise` form catches and returns its `Promise<T>`, which a
+// synchronous throw rejects. That holds wherever the callable is bound
+// (the `--lib-name` module, a `declare module` of any specifier, the
+// global object) and whether or not it is declared `async`, which
+// TypeScript rejects in an ambient context and ts-gen parses.
+// `@throws` on an async callable types the rejection in both forms. The
+// `promise` and `async` snapshots render the other `--promise-returns`
+// modes.
 
-/** The `--lib-name` module is the user's: `Result<Promise<JsString>, JsValue>`. */
+/** The `--lib-name` module. */
 export declare function load(url: string): Promise<string>;
 
 /**
- * Typed: `Result<Promise<Number, TypeError>, TypeError>`.
+ * Typed: `Promise<Number, TypeError>`.
  * @throws {TypeError} on a malformed key
  */
 export declare function count(key: string): Promise<number>;
 
-/** Declared `async`: plain `Promise<Number>`. */
+/** Declared `async`. */
 export declare async function size(key: string): Promise<number>;
 
 export declare class Store {
-  /** User module: `Result<Promise<JsString>, JsValue>`. */
+  /** A method of the module's class. */
   get(key: string): Promise<string>;
-  /** Declared `async`: plain. */
+  /** Declared `async`. */
   async put(key: string, value: string): Promise<void>;
-  /** Declared `async`: plain. */
+  /** Declared `async`. */
   static async open(name: string): Promise<Store>;
 }
 
 declare global {
-  /** A global function: plain `Promise<Undefined>`. */
+  /** A global function. */
   function sleep(ms: number): Promise<void>;
 
   class Cache {
-    /** A global class's method: plain. */
+    /** A global class's method. */
     match(url: string): Promise<string | undefined>;
     /**
      * `@throws` types the rejection: the `async fn` form is
-     * `Result<(), TypeError>`, and the `_promise` form, which does not
-     * catch, a `Promise<Undefined, TypeError>`.
+     * `Result<(), TypeError>`, and the `_promise` form a
+     * `Promise<Undefined, TypeError>`.
      * @throws {TypeError} on a non-GET request
      */
     put(url: string, body: string): Promise<void>;
-    /** A global class's static: plain. */
+    /** A global class's static. */
     static open(name: string): Promise<Cache>;
   }
 
   namespace scheduler {
-    /** A function of a global namespace: plain. */
+    /** A function of a global namespace. */
     function wait(ms: number): Promise<void>;
   }
 }
 
 declare module "node:fs" {
-  /** `node:` builtin: plain. */
+  /** A `node:` module. */
   export function readFile(path: string): Promise<string>;
 }
 
 declare module "fs" {
-  /** Bare Node builtin: plain. */
+  /** A bare Node module. */
   export function readFile(path: string): Promise<string>;
 }
 
 declare module "cloudflare:sockets" {
   export interface Socket {
-    /** `cloudflare:` builtin method: plain. */
+    /** A `cloudflare:` module's method. */
     close(): Promise<void>;
   }
-  /** `cloudflare:` builtin: plain. */
+  /** A `cloudflare:` module. */
   export function connect(address: string): Promise<Socket>;
 }
 
 declare module "bun:sqlite" {
-  /** Any other specifier with a `scheme:` is a builtin: plain. */
+  /** Any other specifier with a `scheme:`. */
   export function open(path: string): Promise<number>;
 }
 
 declare module "user-lib" {
-  /** A user module: `Result<Promise<JsString>, JsValue>`. */
+  /** A package. */
   export function fetchText(url: string): Promise<string>;
 }
 
 declare module "npm:lodash" {
-  /** A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`. */
+  /** A package registry's scheme. */
   export function fetchText(url: string): Promise<string>;
 }
 
 declare module "jsr:@std/path" {
-  /** A package registry's scheme is no builtin: `Result<Promise<JsString>, JsValue>`. */
+  /** A package registry's scheme. */
   export function fetchText(url: string): Promise<string>;
 }
 
 declare module "https://esm.sh/foo" {
-  /** A URL is no builtin: `Result<Promise<JsString>, JsValue>`. */
+  /** A URL. */
   export function fetchText(url: string): Promise<string>;
 }

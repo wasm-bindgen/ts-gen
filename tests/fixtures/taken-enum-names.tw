@@ -1,0 +1,91 @@
+// ts-gen-wasm-bindgen --export other --export writer --export .Foo .Bar .Grade .Value .write .read .grade .value .Held .Either .either .Levels
+// parse (x8) warning: Found export declaration without --lib-name; treating as global
+// `Grade`: the literal type `0 | 1 | 2` widens to `f64`
+ir 1;
+
+class Foo {
+  get a(): f64;
+  set a(value: f64);
+}
+
+class Bar {
+  get b(): str;
+  set b(value: str);
+}
+
+write(v: union Foo | Bar) throws;
+read(): Foo | Bar throws;
+grade(): 0 | 1 | 2 throws;
+value(v: union str | f64) throws;
+
+interface Held {
+  @js(object = { grade = grade, either = either })
+  new(grade: 0 | 1 | 2, either: union Foo | Bar);
+  get grade(): 0 | 1 | 2;
+  set grade(value: 0 | 1 | 2);
+  get either(): Foo | Bar;
+  set either(value: union Foo | Bar);
+}
+
+either(): Foo | Bar throws;
+
+@js(instance = [level = 0] | [level = 1] | [level = 2])
+interface Levels {
+  @js(object = { level = level })
+  new(level: 0 | 1 | 2);
+  get level(): 0 | 1 | 2;
+  set level(value: 0 | 1 | 2);
+}
+
+type Grade = f64 | "auto";
+
+type Value = str | f64 | arr<str>;
+
+type Either = Foo | Bar | arr<str>;
+
+module "other" {
+  interface FooOrBar {
+    @js(object = { x = x })
+    new(x: f64);
+    get x(): f64;
+    set x(value: f64);
+  }
+
+  interface ExcludeGradeAuto {
+    @js(object = { y = y })
+    new(y: f64);
+    get y(): f64;
+    set y(value: f64);
+  }
+
+  get(): FooOrBar throws;
+
+  export { get, FooOrBar, ExcludeGradeAuto };
+}
+
+module "writer" {
+  namespace Own {
+    type Value = str | bool | arr<str>;
+  }
+
+  class Foo {
+    get x(): f64;
+    set x(value: f64);
+  }
+
+  class Bar {
+    get y(): str;
+    set y(value: str);
+  }
+
+  write(v: union Foo | Bar) throws;
+  value(v: union str | bool) throws;
+
+  class Keeper {
+    new(v: union Foo | Bar) throws;
+    set kept(value: union str | bool);
+    keep(v: union Foo | Bar) throws;
+  }
+
+  export { Foo, Bar, write, value, Keeper, Own };
+}

@@ -27,6 +27,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::rc::Rc;
 
+use crate::enums;
 use crate::ir::*;
 use crate::key::{location, Keyed, Keys, Role};
 use crate::profile::{
@@ -529,27 +530,46 @@ impl FnLayout {
 /// An enum's arms and wire (§8).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnumLayout {
-    /// The canonical spelling: the enum's path, `err`, or `T?!`.
+    /// The canonical spelling: the enum's path, `err`, `T?!`, or a
+    /// union's arms.
     pub path: String,
     pub origin: Origin,
     /// The lib that declares it, by its place among the libs the IR
     /// resolves against (§5): its [`Origin::Decl`] is read in that lib's
-    /// scope. `None` for the IR's own, `err` and `T?!`.
+    /// scope, and so are a union's arms. `None` for the IR's own, `err`
+    /// and `T?!`.
     pub lib: Option<usize>,
     pub shape: Shape,
     /// In index order: base enums first, then declaration order. Aliases
     /// are left out.
     pub arms: Vec<ArmLayout>,
+    /// Discrimination order (§8), as indices into `arms`: the own arms,
+    /// then the bases', then the `@fallback`.
+    pub tests: Vec<usize>,
+    /// How many of `tests`' first entries are the own arms' tier.
+    pub own_tier: usize,
 }
 
 impl EnumLayout {
     /// What tells the enum from every other the IR and its libs lay out:
     /// an IR's declaration and a lib's can share a path (§5).
     pub fn id(&self) -> String {
-        match self.lib {
-            Some(lib) => format!("{} of lib {lib}", self.path),
-            None => self.path.clone(),
+        let mut id = self.path.clone();
+        if let Origin::Union { params } = &self.origin {
+            if !params.is_empty() {
+                id = format!("{id} over {}", params.join(","));
+            }
         }
+        match self.lib {
+            Some(lib) => format!("{id} of lib {lib}"),
+            None => id,
+        }
+    }
+
+    /// A name for a union's enum, of its arms' ([`crate::naming`]):
+    /// `StrOrBlob`. An alias a use names it through has its own.
+    pub fn union_name(&self) -> String {
+        crate::naming::enum_name(self.arms.iter().map(|a| (a.name.as_str(), a.fallback)))
     }
 }
 
@@ -560,6 +580,12 @@ pub enum Origin {
     Err,
     /// `T?!`: `{ Null; Value(T?) }` (§9).
     Nested,
+    /// A union (§8): the enum [`crate::union::decl`] makes of its arms.
+    /// `params` are the type parameters the arms name, which read erased
+    /// (§13) and tell it from a union spelled the same over declarations.
+    Union {
+        params: Vec<String>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -584,6 +610,9 @@ pub struct ArmLayout {
     pub payload: Vec<Repr>,
     /// For each wire value of the payload, in order, the slot it uses.
     pub slots: Vec<usize>,
+    /// Where its test runs within its tier (§8): 0 literal units, 1
+    /// nominal, 2 structural, 3 `typeof`, 4 `Any`.
+    pub rank: u8,
 }
 
 /// A linear `arr<T>` element (§11): the numeric values packed into memory,
@@ -770,61 +799,12 @@ pub fn gc_str(enc: Encoding) -> Def {
     }
 }
 
-/// The built-in error enum (§15).
-fn err_decl() -> Enum {
-    let class = |n: &str| InstancePred {
-        of: Some(Path::new([n])),
-        props: Vec::new(),
-    };
-    let arm = |name: &str, js: Vec<JsEntry>, fallback: bool| Arm {
-        meta: Meta {
-            attrs: Attrs {
-                js,
-                fallback,
-                once: false,
-            },
-            ..Meta::default()
-        },
-        name: name.into(),
-        payload: vec![Type::StrBox],
-        value: None,
-    };
-    Enum {
-        meta: Meta::default(),
-        name: ERR.into(),
-        carrier: None,
-        extends: Vec::new(),
-        members: Vec::new(),
-        arms: vec![
-            arm(
-                "TypeError",
-                vec![JsEntry::Instance(vec![
-                    class("TypeError"),
-                    class("RangeError"),
-                ])],
-                false,
-            ),
-            arm("Error", Vec::new(), true),
-        ],
-    }
-}
-
 /// A declared enum: where it is, in the lib that declares it (`None` for
 /// the IR itself).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 struct Site {
     loc: Location,
     lib: Option<usize>,
-}
-
-impl Site {
-    /// Where the declaration's own types are written.
-    fn context(&self) -> Context<'_> {
-        Context {
-            lib: self.lib,
-            ..self.loc.context()
-        }
-    }
 }
 
 /// `None` is the built-in `err`.
@@ -837,7 +817,6 @@ pub struct Layouts<'a> {
     /// Exported classes: `export class`, or a class in an exported
     /// namespace.
     exported: HashSet<Location>,
-    err: Enum,
     enums: RefCell<HashMap<EnumKey, Rc<EnumLayout>>>,
     pending: RefCell<Vec<EnumKey>>,
     /// The aliases being laid out, each with the function depth it began
@@ -873,7 +852,6 @@ impl<'a> Layouts<'a> {
             keys: Keys::with_libs(ir, libs),
             profile,
             exported,
-            err: err_decl(),
             enums: RefCell::new(HashMap::new()),
             pending: RefCell::new(Vec::new()),
             unfolding: RefCell::new(Vec::new()),
@@ -928,14 +906,31 @@ impl<'a> Layouts<'a> {
     }
 
     fn lower(&self, t: &Type, cx: &Context<'_>, flow: Flow) -> Result<Repr> {
-        let ty = self.keys.ty(t, cx);
+        let kind = self.kind(t, cx, flow, false)?;
+        let (_, undefined, null) = self.empties(t, cx);
+        // A back-edge is named as what it stands for, under its empties:
+        // the erased reading, where the recursion grows (§13).
+        let stands = match &kind {
+            Kind::Rec { ty, .. } => {
+                let mut back = (**ty).clone();
+                if undefined {
+                    back = Type::optional(back, false);
+                }
+                if null {
+                    back = Type::optional(back, true);
+                }
+                Some(back)
+            }
+            _ => None,
+        };
+        let global = Context::default();
+        let (t, cx) = stands.as_ref().map_or((t, cx), |t| (t, &global));
+        let ty = self.keys.name(t, cx);
         // An alias can drop its argument, and a type parameter with it.
         let erased = self
             .erasure(t, cx)
-            .map(|t| self.keys.ty(&t, cx))
+            .map(|t| self.keys.name(&t, cx))
             .filter(|erased| *erased != ty);
-        let kind = self.kind(t, cx, flow, false)?;
-        let (_, undefined, null) = self.empties(t, cx);
         Ok(Repr {
             ty,
             erased,
@@ -1097,9 +1092,17 @@ impl<'a> Layouts<'a> {
                     },
                 }
             }
-            Type::Nullable(..) if nullable => return invalid("an empty is written once"),
-            Type::Nullable(..) => {
+            Type::Nullable(..) | Type::Union(_) => {
                 let (inner, undefined, null) = self.empties(t, cx);
+                if let (Type::Union(arms), false, false) = (&inner, undefined, null) {
+                    return Ok(Kind::Enum {
+                        layout: self.union_layout(arms, cx, flow)?,
+                        nullable,
+                    });
+                }
+                if nullable {
+                    return invalid("an empty is written once");
+                }
                 if !(undefined && null) {
                     return self.kind(&inner, cx, flow, true);
                 }
@@ -1142,6 +1145,9 @@ impl<'a> Layouts<'a> {
                         .find(|(a, _)| *a == alias)
                         .map(|e| e.1);
                     if let Some(at) = at {
+                        // Where the recursion grows, the erased reading.
+                        let erased = self.keys.symbols.grown(r, cx).map(Type::Named);
+                        let t = erased.as_ref().unwrap_or(t);
                         return self.back_edge(t, cx, flow, nullable, at);
                     }
                     self.unfolding.borrow_mut().push((alias, self.fns.get()));
@@ -1156,11 +1162,7 @@ impl<'a> Layouts<'a> {
                     Some((_, t)) => return self.kind(t, cx, flow, nullable),
                     None => return invalid(format!("`{}` has no rows", r.path.segments[0])),
                 },
-                Some(Target::Err) => Kind::Enum {
-                    layout: self.enum_layout(None, flow)?,
-                    nullable,
-                },
-                Some(Target::Decl(_, TypeDecl::Enum(_))) => Kind::Enum {
+                Some(Target::Err | Target::Decl(_, TypeDecl::Enum(_))) => Kind::Enum {
                     layout: self.enum_path(&r.path, cx, flow)?,
                     nullable,
                 },
@@ -1311,13 +1313,12 @@ impl<'a> Layouts<'a> {
     }
 
     fn enum_path(&self, p: &Path, cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
-        match self.keys.symbols.resolve(p, cx) {
-            Some(Target::Err) => self.enum_layout(None, flow),
-            Some(Target::Decl(_, TypeDecl::Enum(_))) => {
-                self.enum_layout(self.site(p, cx).as_ref(), flow)
-            }
-            Some(_) => invalid(format!("`{}` isn't an enum", self.keys.path(p, cx))),
-            None => Err(Error::Unknown(self.keys.path(p, cx))),
+        match enums::resolve(&self.keys.symbols, p, cx) {
+            Some(e) => self.enum_layout(e, flow),
+            None => match self.keys.symbols.resolve(p, cx) {
+                Some(_) => invalid(format!("`{}` isn't an enum", self.keys.path(p, cx))),
+                None => Err(Error::Unknown(self.keys.path(p, cx))),
+            },
         }
     }
 
@@ -1325,7 +1326,7 @@ impl<'a> Layouts<'a> {
     /// `future<T>` to the bridge, so a rejection is `err`'s to read (§16).
     pub fn rejection(&self, e: &Path, cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
         match e.is_never() {
-            true => self.enum_layout(None, flow),
+            true => self.enum_layout(enums::EnumRef::err(), flow),
             false => self.enum_path(e, cx, flow),
         }
     }
@@ -1335,113 +1336,93 @@ impl<'a> Layouts<'a> {
         self.enum_path(p, cx, flow)
     }
 
-    fn decl_enum(&self, at: Option<&Site>) -> Result<&Enum> {
-        let Some(at) = at else {
-            return Ok(&self.err);
-        };
-        let cx = at.context();
-        let last = Path::new([at.loc.path.last().unwrap().as_str()]);
-        match self.keys.symbols.resolve(&last, &cx) {
-            Some(Target::Decl(_, TypeDecl::Enum(e))) => Ok(e),
-            _ => invalid(format!("`{}` isn't an enum", location(&at.loc))),
-        }
-    }
-
-    /// An enum's layout (`None` is the built-in `err`), computed once per
-    /// flow.
-    fn enum_layout(&self, at: Option<&Site>, flow: Flow) -> Result<Rc<EnumLayout>> {
-        let key = (at.cloned(), flow);
+    /// A declared enum's layout, or the built-in `err`'s, computed once
+    /// per flow.
+    fn enum_layout(&self, e: enums::EnumRef<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
+        let site = e.loc.clone().map(|loc| Site { loc, lib: e.lib });
+        let key = (site, flow);
         if let Some(l) = self.enums.borrow().get(&key) {
             return Ok(l.clone());
         }
-        let path = at.map_or_else(|| ERR.to_string(), |at| location(&at.loc));
+        let path = e.to_string();
         if self.pending.borrow().contains(&key) {
             return invalid(format!(
                 "`{path}` contains itself: recursive enum layouts are unsupported"
             ));
         }
         self.pending.borrow_mut().push(key.clone());
-        let built = self.build_enum(at, &path, flow);
+        let origin = match &e.loc {
+            Some(loc) => Origin::Decl(loc.clone()),
+            None => Origin::Err,
+        };
+        let built = enums::flatten(&self.keys.symbols, e)
+            .map_err(|es| {
+                let first = es.first().map_or_else(String::new, |e| e.message.clone());
+                Error::Invalid(format!("`{path}`: {first}"))
+            })
+            .and_then(|flat| self.flat_layout(&flat, &path, origin, flow));
         self.pending.borrow_mut().pop();
         let l = Rc::new(built?);
         self.enums.borrow_mut().insert(key, l.clone());
         Ok(l)
     }
 
-    fn build_enum(&self, at: Option<&Site>, path: &str, flow: Flow) -> Result<EnumLayout> {
-        // Each enum of the hierarchy once, bases first, with the context
-        // its arms are written in.
-        let mut order: Vec<Option<Site>> = Vec::new();
-        self.hierarchy(at, &mut order, &mut Vec::new())?;
-        let mut carrier = None;
-        let mut arms: Vec<(&Arm, Option<&Site>)> = Vec::new();
-        for l in &order {
-            let e = self.decl_enum(l.as_ref())?;
-            carrier = carrier.or(e.carrier);
-            for a in &e.arms {
-                if !matches!(a.value, Some(ArmValue::Alias(_))) {
-                    arms.push((a, l.as_ref()));
+    /// The layout of a union of `arms`, as [`Symbols::union`] reads them:
+    /// that of the enum they make (§8).
+    fn union_layout(&self, arms: &[Type], cx: &Context<'_>, flow: Flow) -> Result<Rc<EnumLayout>> {
+        let symbols = &self.keys.symbols;
+        let path = self.keys.name(&Type::Union(arms.to_vec()), cx);
+        let failed = |e: String| Error::Invalid(format!("`{path}`: {e}"));
+        let decl = crate::union::decl(arms).map_err(failed)?;
+        let flat = enums::flatten_union(symbols, &decl, cx)
+            .map_err(|es| failed(es.first().map_or_else(String::new, |e| e.message.clone())))?;
+        let mut params: Vec<String> = Vec::new();
+        Type::Union(arms.to_vec()).walk(&mut |t| {
+            if let Type::Named(r) = t {
+                let param = matches!(symbols.resolve(&r.path, cx), Some(Target::TypeParam));
+                if param && !params.contains(&r.path.segments[0]) {
+                    params.push(r.path.segments[0].clone());
                 }
             }
-        }
-        let payload = arms.iter().any(|(a, _)| !a.payload.is_empty());
-        let shape = match (payload, carrier) {
-            (true, Some(_)) => return invalid(format!("`{path}`: a carrier enum has payloads")),
-            (true, None) => Shape::Payload { slots: Vec::new() },
-            (false, Some(c)) if c.is_int_carrier() => Shape::Carrier(c),
-            (false, Some(c)) => {
+        });
+        let origin = Origin::Union { params };
+        Ok(Rc::new(self.flat_layout(&flat, &path, origin, flow)?))
+    }
+
+    /// The layout of a flattened enum: its indices and test order are the
+    /// hierarchy's (§8), and its slots first-fit over the arms in order.
+    fn flat_layout(
+        &self,
+        flat: &enums::Flat<'_>,
+        path: &str,
+        origin: Origin,
+        flow: Flow,
+    ) -> Result<EnumLayout> {
+        let payload = flat.arms.iter().any(|a| !a.arm.payload.is_empty());
+        let shape = match flat.shape {
+            enums::Shape::Carrier(_) if payload => {
+                return invalid(format!("`{path}`: a carrier enum has payloads"))
+            }
+            enums::Shape::Carrier(c) if !c.is_int_carrier() => {
                 return invalid(format!("`{path}`: `{}` isn't an enum carrier", c.name()))
             }
-            (false, None) => Shape::Index,
-        };
-        // Indices come from the flattened hierarchy, where a base's arms
-        // keep their own (IR.md §8).
-        let indices: HashMap<&str, i64> = match &shape {
-            Shape::Carrier(_) => HashMap::new(),
-            _ => {
-                let this = crate::enums::EnumRef {
-                    loc: at.map(|at| at.loc.clone()),
-                    lib: at.and_then(|at| at.lib),
-                    decl: self.decl_enum(at)?,
-                };
-                let flat = crate::enums::flatten(&self.keys.symbols, this).map_err(|es| {
-                    Error::Invalid(format!(
-                        "`{path}`: {}",
-                        es.first().map_or_else(String::new, |e| e.message.clone())
-                    ))
-                })?;
-                flat.arms
-                    .iter()
-                    .map(|a| (a.arm.name.as_str(), a.value))
-                    .collect()
-            }
+            enums::Shape::Carrier(c) => Shape::Carrier(c),
+            enums::Shape::Unit => Shape::Index,
+            enums::Shape::Payload => Shape::Payload { slots: Vec::new() },
         };
         let mut slots: Vec<ValType> = Vec::new();
-        let mut out = Vec::new();
-        for (a, l) in arms {
-            let fallback = a.meta.attrs.fallback;
-            let index = match (&shape, &a.value) {
-                (Shape::Carrier(_), Some(ArmValue::Int(v))) => *v,
-                (Shape::Carrier(_), _) if fallback => -1,
-                (Shape::Carrier(_), _) => {
-                    return invalid(format!("`{path}.{}` needs a value", a.name))
-                }
-                _ if fallback => -1,
-                _ => indices[a.name.as_str()],
-            };
-            let cx = l.map(Site::context).unwrap_or_default();
+        let mut arms = Vec::new();
+        for (a, rank) in flat.arms.iter().zip(&flat.ranks) {
+            let cx = a.context();
             let payload: Vec<Repr> = a
+                .arm
                 .payload
                 .iter()
                 .map(|t| self.lower(t, &cx, flow))
                 .collect::<Result<_>>()?;
             let mut used = Vec::new();
-            for v in payload
-                .iter()
-                .map(|r| self.wire(r))
-                .collect::<Result<Vec<_>>>()?
-            {
-                for v in v {
+            for r in &payload {
+                for v in self.wire(r)? {
                     let v = v.nullable();
                     let j = match (0..slots.len()).find(|j| slots[*j] == v && !used.contains(j)) {
                         Some(j) => j,
@@ -1453,65 +1434,28 @@ impl<'a> Layouts<'a> {
                     used.push(j);
                 }
             }
-            out.push(ArmLayout {
-                name: a.name.clone(),
-                index,
-                fallback,
-                js: a.meta.attrs.js.clone(),
+            arms.push(ArmLayout {
+                name: a.arm.name.clone(),
+                index: a.value,
+                fallback: a.is_fallback(),
+                js: a.arm.meta.attrs.js.clone(),
                 payload,
                 slots: used,
+                rank: *rank,
             });
         }
-        let shape = match shape {
-            Shape::Payload { .. } => Shape::Payload { slots },
-            s => s,
-        };
         Ok(EnumLayout {
             path: path.into(),
-            lib: at.and_then(|at| at.lib),
-            origin: match at {
-                Some(at) => Origin::Decl(at.loc.clone()),
-                None => Origin::Err,
+            lib: flat.this.lib,
+            origin,
+            shape: match shape {
+                Shape::Payload { .. } => Shape::Payload { slots },
+                s => s,
             },
-            shape,
-            arms: out,
+            arms,
+            tests: flat.discrimination.clone(),
+            own_tier: flat.own_tier,
         })
-    }
-
-    fn hierarchy(
-        &self,
-        at: Option<&Site>,
-        out: &mut Vec<Option<Site>>,
-        stack: &mut Vec<Option<Site>>,
-    ) -> Result<()> {
-        let key = at.cloned();
-        if out.contains(&key) {
-            return Ok(());
-        }
-        if stack.contains(&key) {
-            return invalid(format!(
-                "`{}` extends itself",
-                at.map_or_else(|| ERR.into(), |at| location(&at.loc))
-            ));
-        }
-        stack.push(key.clone());
-        let e = self.decl_enum(at)?;
-        let cx = at.map(Site::context).unwrap_or_default();
-        for b in &e.extends {
-            match self.keys.symbols.resolve(b, &cx) {
-                Some(Target::Err) => self.hierarchy(None, out, stack)?,
-                Some(Target::Decl(_, TypeDecl::Enum(_))) => {
-                    self.hierarchy(self.site(b, &cx).as_ref(), out, stack)?
-                }
-                Some(_) => {
-                    return invalid(format!("`{}` isn't an enum", self.keys.path(b, &cx)));
-                }
-                None => return Err(Error::Unknown(self.keys.path(b, &cx))),
-            }
-        }
-        stack.pop();
-        out.push(key);
-        Ok(())
     }
 
     /// `T?!` other than a box, over its `T?`: `null` is `Null`, and
@@ -1535,6 +1479,7 @@ impl<'a> Layouts<'a> {
                     js: Vec::new(),
                     payload: Vec::new(),
                     slots: Vec::new(),
+                    rank: 0,
                 },
                 ArmLayout {
                     name: "Value".into(),
@@ -1543,8 +1488,11 @@ impl<'a> Layouts<'a> {
                     js: Vec::new(),
                     payload: vec![value],
                     slots: (0..slots.len()).collect(),
+                    rank: 4,
                 },
             ],
+            tests: vec![0, 1],
+            own_tier: 2,
         }))
     }
 
@@ -1994,6 +1942,7 @@ impl<'a> Layouts<'a> {
                 elem: qb(elem),
             },
             Type::Nullable(t, null) => Type::optional(q(t), *null),
+            Type::Union(ts) => Type::Union(qs(ts)),
             // A key a type argument gives picks its property. One left a
             // value reads the index as its declaration erases it.
             Type::Index(m, k) => {

@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -344,6 +344,11 @@ export class TypeErrException extends Error {
   new(arm: TypeErrArm, message: String) : arm = arm, super(message) {}
 }
 
+export sealed class F64OrStr {
+  case F64OrStrF64(value: f64)
+  case F64OrStrStr(value: String)
+}
+
 @external("tw:js/global", "KVNamespace#getArrayBuffer(str)", "tw")
 declare function __KVNamespace_getArrayBuffer(p0: externref, p1: String): externref;
 
@@ -379,6 +384,9 @@ declare function __orNullAs(p0: f64): externref;
 
 @external("tw:js/global", "orNullOf<{T}>(f64)", "tw")
 declare function __orNullOf<T>(p0: f64): externref;
+
+@external("tw:js/global", "either(f64)", "tw")
+declare function __either(p0: f64): externref;
 
 @external("tw:js/global", "get:KV()", "tw")
 declare function __KV(): KVNamespace;
@@ -495,6 +503,29 @@ function __tw_TypeErr_get_null<T>(future: externref, completer: Completer<Option
 export function __tw_await_TypeErr_null<T>(future: externref): Future<Option<T>> {
   return __tw_await_with<Option<T>>(
       future, (f: externref, c: Completer<Option<T>>): boolean => __tw_TypeErr_get_null<T>(f, c), __tw_TypeErr_fail);
+}
+
+export function __F64OrStr_decode(arm: i32, s0: f64, s1: externref | null): F64OrStr | null {
+  if (arm == 1) { return new F64OrStrF64(s0); }
+  if (arm == 2) { return new F64OrStrStr(String.fromHandle(s1 as externref)); }
+  return null;
+}
+
+@external("tw:future", "get<f64|str>", "tw, throws:err")
+declare function __tw_future_get_enum_F64OrStr(future: externref): inline (i32, i32, f64, externref | null);
+
+function __tw_enum_F64OrStr_get(future: externref, completer: Completer<F64OrStr>): boolean {
+  let (present, arm, s0, s1) = __tw_future_get_enum_F64OrStr(future);
+  if (present == 0) {
+    return false;
+  }
+  completer.complete((__F64OrStr_decode(arm, s0, s1) as F64OrStr));
+  return true;
+}
+
+export function __tw_await_enum_F64OrStr(future: externref): Future<F64OrStr> {
+  return __tw_await_with<F64OrStr>(
+      future, (f: externref, c: Completer<F64OrStr>): boolean => __tw_enum_F64OrStr_get(f, c), __tw_err_fail);
 }
 
 @external("tw:future", "get<{T}!,TypeErr>", "tw, throws:TypeErr")
@@ -615,6 +646,14 @@ export function orNullOf<T>(n: f64): Future<Option<T>> {
   return __tw_await_null<T>(r0);
 }
 
+/**
+ * Fulfils with a string for a negative `n`, a boolean for 0, and else `n`.
+ */
+export function either(n: f64): Future<F64OrStr> {
+  let r0 = __either(n);
+  return __tw_await_enum_F64OrStr(r0 as externref);
+}
+
 export function KV(): KVNamespace {
   return __KV();
 }
@@ -712,3 +751,4 @@ export function which(x: Option<String | null>): String {
 // export anyValue(): the entry module's __export_anyValue, over the app's anyValue
 // export anyNull(): the entry module's __export_anyNull, over the app's anyNull
 // export threeStates(): the entry module's __export_threeStates, over the app's threeStates
+// export unionValue(): the entry module's __export_unionValue, over the app's unionValue

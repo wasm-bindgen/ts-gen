@@ -13,13 +13,16 @@ extern "C" {
     pub fn text(this: &Chunk) -> String;
 }
 impl Chunk {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Chunk {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(text: &str) -> Chunk {
+        let inner: Chunk = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_text(text);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_text(this: &Chunk, val: &str);
 }
 #[wasm_bindgen]
 extern "C" {

@@ -49,8 +49,8 @@ val Any_.kind: String
 
 external interface Uint8Array : JsAny
 
-fun Leaf(): Leaf {
-    val r0 = fixtures.containers.flat.Outer_Inner_Leaf_new()
+fun Leaf(id: String): Leaf {
+    val r0 = fixtures.containers.flat.Outer_Inner_Leaf_new_str(id.toJsString())
     return r0!!.unsafeCast<Leaf>()
 }
 

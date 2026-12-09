@@ -6,7 +6,7 @@
 //! types. Type paths are printed resolved, so a key never depends on where
 //! the member is written.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -21,6 +21,8 @@ pub struct Keys<'a> {
     pub symbols: Symbols<'a>,
     /// The aliases [`Keys::ty`] is spelling the expansion of.
     expanding: RefCell<Vec<Path>>,
+    /// Whether [`Keys::ty`] is spelling a [`Keys::name`].
+    naming: Cell<bool>,
 }
 
 /// Whether the language imports a member or exports it.
@@ -150,6 +152,7 @@ impl<'a> Keys<'a> {
             libs: libs.to_vec(),
             symbols: Symbols::with_libs(ir, libs),
             expanding: RefCell::new(Vec::new()),
+            naming: Cell::new(false),
         }
     }
 
@@ -176,13 +179,66 @@ impl<'a> Keys<'a> {
             {
                 format!("({s})")
             }
+            _ if self.bare_union(t, cx) => format!("({s})"),
             _ => s,
         }
     }
 
+    /// Whether `t` spells as a union's arms and no more: a union without
+    /// an empty, or an alias of one that isn't a back edge.
+    fn bare_union(&self, t: &Type, cx: &Context<'_>) -> bool {
+        match t {
+            Type::Union(_) => {
+                let (_, undefined, null) = self.symbols.empties(t, cx);
+                !(undefined || null)
+            }
+            Type::Named(r) => match self.symbols.unfold(r, cx) {
+                Some((alias, u)) if !self.expanding.borrow().contains(&alias) => {
+                    self.expanding.borrow_mut().push(alias);
+                    let bare = self.bare_union(&u, cx);
+                    self.expanding.borrow_mut().pop();
+                    bare
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+
+    /// The arms of a union, as [`Symbols::union`] reads them, in order
+    /// (§3). A union is parenthesized, and so is a function whose result
+    /// would take the `|` after it.
+    fn arms(&self, arms: &[Type], cx: &Context<'_>) -> String {
+        let spelled: Vec<String> = arms
+            .iter()
+            .enumerate()
+            .map(|(i, a)| {
+                // An arm that is a union is read already: a union that
+                // reaches itself reads on without end.
+                if let Type::Union(inner) = a {
+                    return format!("({})", self.arms(inner, cx));
+                }
+                let s = self.ty(a, cx);
+                let absorbs = i + 1 < arms.len()
+                    && s.starts_with("fn(")
+                    && matches!(self.symbols.head(a, cx),
+                        Type::Fn(f) if f.result != Type::Unit && f.throws.is_none());
+                match absorbs || self.bare_union(a, cx) {
+                    true => format!("({s})"),
+                    false => s,
+                }
+            })
+            .collect();
+        spelled.join("|")
+    }
+
     fn whole_vec(&self, t: &Type, cx: &Context<'_>) -> String {
         match t {
-            Type::Nullable(..) | Type::Vec(_) | Type::Fn(_) | Type::View { .. } => {
+            Type::Nullable(..)
+            | Type::Vec(_)
+            | Type::Fn(_)
+            | Type::View { .. }
+            | Type::Union(_) => {
                 format!("({})[]", self.ty(t, cx))
             }
             _ => format!("{}[]", self.ty(t, cx)),
@@ -229,7 +285,11 @@ impl<'a> Keys<'a> {
                 }
                 let mut s = format!("fn({})", ps.join(","));
                 if f.result != Type::Unit || f.throws.is_some() {
-                    let absorbs = matches!(&f.result, Type::Fn(g) if g.throws.is_none());
+                    let last = match &f.result {
+                        Type::Union(arms) => arms.last(),
+                        t => Some(t),
+                    };
+                    let absorbs = matches!(last, Some(Type::Fn(g)) if g.throws.is_none());
                     if absorbs && f.throws.is_some() {
                         let _ = write!(s, "->({})", self.ty(&f.result, cx));
                     } else {
@@ -244,9 +304,15 @@ impl<'a> Keys<'a> {
                 let m = if *mutable { "mut:" } else { "" };
                 format!("*{m}{}", self.whole_vec(elem, cx))
             }
-            Type::Nullable(..) => {
+            Type::Nullable(..) | Type::Union(_) => {
                 let (t, undefined, null) = self.symbols.empties(t, cx);
-                let mut s = self.operand(&t, cx);
+                let mut s = match &t {
+                    Type::Union(arms) if undefined || null => {
+                        format!("({})", self.arms(arms, cx))
+                    }
+                    Type::Union(arms) => self.arms(arms, cx),
+                    _ => self.operand(&t, cx),
+                };
                 if undefined {
                     s.push('?');
                 }
@@ -258,6 +324,7 @@ impl<'a> Keys<'a> {
             Type::Lit(l) => spaceless(text::print_type(&Type::Lit(l.clone()))),
             Type::Index(m, k) => format!("{}[{}]", self.operand(m, cx), self.ty(k, cx)),
             Type::Named(r) => {
+                let mut erased = None;
                 if let Some((alias, t)) = self.symbols.unfold(r, cx) {
                     if !self.expanding.borrow().contains(&alias) {
                         self.expanding.borrow_mut().push(alias);
@@ -265,7 +332,11 @@ impl<'a> Keys<'a> {
                         self.expanding.borrow_mut().pop();
                         return s;
                     }
+                    if self.naming.get() {
+                        erased = self.symbols.grown(r, cx);
+                    }
                 }
+                let r = erased.as_ref().unwrap_or(r);
                 let mut s = as_type(self.path(&r.path, cx));
                 if !r.args.is_empty() {
                     let _ = write!(s, "<{}>", self.list(&r.args, cx));
@@ -273,6 +344,16 @@ impl<'a> Keys<'a> {
                 s
             }
         }
+    }
+
+    /// A type as its operations name it (§13): [`Keys::ty`], but that the
+    /// back-edge of an alias whose recursion grows spells as its erased
+    /// reading, each type parameter `Any`. A key spells it as written.
+    pub fn name(&self, t: &Type, cx: &Context<'_>) -> String {
+        let was = self.naming.replace(true);
+        let s = self.ty(t, cx);
+        self.naming.set(was);
+        s
     }
 
     /// A member's key (§6). `owner` is the full path of the enclosing class,
@@ -376,8 +457,10 @@ impl<'a> Keys<'a> {
                     let statics = reachable(owner[0]);
                     for m in &c.members {
                         let instance = !m.is_static && !matches!(m.kind, MemberKind::New(_));
-                        // A constructor through another value reaches that.
-                        let through = m.meta.attrs.js.new_value().is_some();
+                        // A constructor through another value reaches that,
+                        // and an object constructor needs none.
+                        let js = &m.meta.attrs.js;
+                        let through = js.new_value().is_some() || js.object().is_some();
                         if !instance && !statics && !through {
                             continue;
                         }

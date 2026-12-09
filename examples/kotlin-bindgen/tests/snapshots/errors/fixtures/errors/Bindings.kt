@@ -157,6 +157,48 @@ val NotReadyError.retry: Boolean
 
 external interface StorageError : DOMException
 
+external interface Loader : JsAny
+
+fun Loader.settles(): tsgen.runtime.Future<Boolean> {
+    val r0 = fixtures.errors.flat.Loader_settles(this)
+    return tsgen.runtime.Future<Boolean>(r0!!, { f -> val r1 = try { fixtures.errors.flat.get_bool(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.errors.flat.ret_i32(); if (r1 == 0) null else tsgen.runtime.Fulfilled((s2 != 0)) }, { f -> futureErrorErr(f) })
+}
+
+/**
+ * ## Errors
+ *
+ * * `DOMException` — on a full store
+ * * `TypeError | RangeError`
+ */
+fun Loader.several(): tsgen.runtime.Future<Unit> {
+    val r0 = fixtures.errors.flat.Loader_several(this)
+    return tsgen.runtime.Future<Unit>(r0!!, { f -> val r3 = try { fixtures.errors.flat.get_unit_TypeOrRangeOrDOMExceptionErr(f) } catch (e: kotlin.js.JsException) { throw raiseTypeOrRangeOrDOMExceptionErr(e) }; if (r3 == 0) null else tsgen.runtime.Fulfilled(Unit) }, { f -> futureErrorTypeOrRangeOrDOMExceptionErr(f) })
+}
+
+fun Loader.hangs(): tsgen.runtime.Future<Nothing> {
+    val r0 = fixtures.errors.flat.Loader_hangs(this)
+    return tsgen.runtime.Future<Nothing>(r0!!, { f -> val r1 = try { fixtures.errors.flat.get_never(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; if (r1 == 0) null else error("a never future resolved") }, { f -> futureErrorErr(f) })
+}
+
+/**
+ * ## Errors
+ *
+ * * `TypeError`
+ */
+fun Loader.maybe(): tsgen.runtime.Future<Boolean>? {
+    val r0 = try { fixtures.errors.flat.Loader_maybe(this) } catch (e: kotlin.js.JsException) { throw raiseTypeErr(e) }
+    return r0?.let { tsgen.runtime.Future<Boolean>(it, { f -> val r1 = try { fixtures.errors.flat.get_bool(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.errors.flat.ret_i32(); if (r1 == 0) null else tsgen.runtime.Fulfilled((s2 != 0)) }, { f -> futureErrorErr(f) }) }
+}
+
+external interface Session : JsAny
+
+object SessionStatic {
+    fun open(): tsgen.runtime.Future<Session> {
+        val r0 = fixtures.errors.flat.Session_open()
+        return tsgen.runtime.Future<Session>(r0!!, { f -> val r1 = try { fixtures.errors.flat.get_Session(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.errors.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<Session>()) }, { f -> futureErrorErr(f) })
+    }
+}
+
 external interface AbortSignal : JsAny
 
 val AbortSignal.aborted: Boolean
@@ -226,16 +268,6 @@ fun DOMException(message: String?, name: String): DOMException {
     return r0!!.unsafeCast<DOMException>()
 }
 
-fun AbortError(): AbortError {
-    val r0 = fixtures.errors.flat.AbortError_new()
-    return r0!!.unsafeCast<AbortError>()
-}
-
-fun TimeoutError(): TimeoutError {
-    val r0 = fixtures.errors.flat.TimeoutError_new()
-    return r0!!.unsafeCast<TimeoutError>()
-}
-
 fun NotReadyError(): NotReadyError {
     val r0 = fixtures.errors.flat.NotReadyError_new()
     return r0!!.unsafeCast<NotReadyError>()
@@ -248,6 +280,21 @@ fun NotReadyError(): NotReadyError {
  */
 fun open() {
     try { fixtures.errors.flat.open() } catch (e: kotlin.js.JsException) { throw raiseStorageOrDOMExceptionErr(e) }
+}
+
+/**
+ * ## Errors
+ *
+ * * `TypeError`
+ */
+fun connect(url: String): tsgen.runtime.Future<Session> {
+    val r0 = fixtures.errors.flat.connect_str(url.toJsString())
+    return tsgen.runtime.Future<Session>(r0!!, { f -> val r1 = try { fixtures.errors.flat.get_Session_TypeErr(f) } catch (e: kotlin.js.JsException) { throw raiseTypeErr(e) }; val s2 = fixtures.errors.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<Session>()) }, { f -> futureErrorTypeErr(f) })
+}
+
+fun connect(url: String, retries: Double): tsgen.runtime.Future<Session> {
+    val r0 = fixtures.errors.flat.connect_str_f64(url.toJsString(), retries)
+    return tsgen.runtime.Future<Session>(r0!!, { f -> val r1 = try { fixtures.errors.flat.get_Session(f) } catch (e: kotlin.js.JsException) { throw raiseErr(e) }; val s2 = fixtures.errors.flat.ret_externref(); if (r1 == 0) null else tsgen.runtime.Fulfilled(s2!!.unsafeCast<Session>()) }, { f -> futureErrorErr(f) })
 }
 
 fun AbortController(): AbortController {
@@ -385,6 +432,19 @@ fun JsAny.toStorageOrDOMExceptionErr(): StorageOrDOMExceptionErr {
     val r1 = fixtures.errors.flat.unbox_StorageOrDOMExceptionErr(this)
     val s2 = fixtures.errors.flat.ret_externref()
     return decodeStorageOrDOMExceptionErr(r1, s2)!!
+}
+
+/** `TypeOrRangeOrDOMExceptionErr` as its box: its arm's JS value. */
+fun TypeOrRangeOrDOMExceptionErr.toJs(): JsAny {
+    val w0 = encodeTypeOrRangeOrDOMExceptionErr(this)
+    return fixtures.errors.flat.box_TypeOrRangeOrDOMExceptionErr(w0.arm, w0.s0)!!
+}
+
+/** The `TypeOrRangeOrDOMExceptionErr` a box holds; a `JsException` unless it's one of its arms. */
+fun JsAny.toTypeOrRangeOrDOMExceptionErr(): TypeOrRangeOrDOMExceptionErr {
+    val r1 = fixtures.errors.flat.unbox_TypeOrRangeOrDOMExceptionErr(this)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return decodeTypeOrRangeOrDOMExceptionErr(r1, s2)!!
 }
 
 sealed interface DOMExceptionErr {
@@ -600,6 +660,32 @@ fun decodeStorageOrDOMExceptionErr(arm: Int, s0: JsAny?): StorageOrDOMExceptionE
     else -> throw IllegalStateException("StorageOrDOMExceptionErr: arm $arm")
 }
 
+sealed interface TypeOrRangeOrDOMExceptionErr {
+    data class TypeError(val value: JsString) : TypeOrRangeOrDOMExceptionErr
+    data class RangeError(val value: JsString) : TypeOrRangeOrDOMExceptionErr
+    data class DOMException(val value: JsString) : TypeOrRangeOrDOMExceptionErr
+    data class Error(val value: JsString) : TypeOrRangeOrDOMExceptionErr
+}
+
+class TypeOrRangeOrDOMExceptionErrWire(val arm: Int, val s0: JsAny?)
+
+fun encodeTypeOrRangeOrDOMExceptionErr(v: TypeOrRangeOrDOMExceptionErr?): TypeOrRangeOrDOMExceptionErrWire = when (v) {
+    null -> TypeOrRangeOrDOMExceptionErrWire(0, null)
+    is TypeOrRangeOrDOMExceptionErr.TypeError -> TypeOrRangeOrDOMExceptionErrWire(1, v.value)
+    is TypeOrRangeOrDOMExceptionErr.RangeError -> TypeOrRangeOrDOMExceptionErrWire(2, v.value)
+    is TypeOrRangeOrDOMExceptionErr.DOMException -> TypeOrRangeOrDOMExceptionErrWire(3, v.value)
+    is TypeOrRangeOrDOMExceptionErr.Error -> TypeOrRangeOrDOMExceptionErrWire(-1, v.value)
+}
+
+fun decodeTypeOrRangeOrDOMExceptionErr(arm: Int, s0: JsAny?): TypeOrRangeOrDOMExceptionErr? = when (arm) {
+    0 -> null
+    1 -> TypeOrRangeOrDOMExceptionErr.TypeError(s0!!.unsafeCast<JsString>())
+    2 -> TypeOrRangeOrDOMExceptionErr.RangeError(s0!!.unsafeCast<JsString>())
+    3 -> TypeOrRangeOrDOMExceptionErr.DOMException(s0!!.unsafeCast<JsString>())
+    -1 -> TypeOrRangeOrDOMExceptionErr.Error(s0!!.unsafeCast<JsString>())
+    else -> throw IllegalStateException("TypeOrRangeOrDOMExceptionErr: arm $arm")
+}
+
 sealed interface Err {
     data class TypeError(val value: JsString) : Err
     data class Error(val value: JsString) : Err
@@ -701,6 +787,12 @@ fun raiseTypeErr(e: kotlin.js.JsException): TypeErrException {
     val r0 = fixtures.errors.flat.err_TypeErr(e.thrownValue)
     val s1 = fixtures.errors.flat.ret_externref()
     return TypeErrException(decodeTypeErr(r0, s1)!!)
+}
+
+fun futureErrorTypeErr(f: JsAny): TypeErrException {
+    val r3 = fixtures.errors.flat.error_TypeErr(f)
+    val s4 = fixtures.errors.flat.ret_externref()
+    return TypeErrException(decodeTypeErr(r3, s4)!!)
 }
 
 /** `TypeOrRangeErr`, thrown across the boundary. */
@@ -817,5 +909,30 @@ fun raiseStorageOrDOMExceptionErr(e: kotlin.js.JsException): StorageOrDOMExcepti
     val r0 = fixtures.errors.flat.err_StorageOrDOMExceptionErr(e.thrownValue)
     val s1 = fixtures.errors.flat.ret_externref()
     return StorageOrDOMExceptionErrException(decodeStorageOrDOMExceptionErr(r0, s1)!!)
+}
+
+/** `TypeOrRangeOrDOMExceptionErr`, thrown across the boundary. */
+class TypeOrRangeOrDOMExceptionErrException(val error: TypeOrRangeOrDOMExceptionErr) : kotlin.Exception(typeOrRangeOrDOMExceptionErrMessage(error))
+
+private fun typeOrRangeOrDOMExceptionErrMessage(error: TypeOrRangeOrDOMExceptionErr): String = when (error) {
+    is TypeOrRangeOrDOMExceptionErr.TypeError -> error.value.toString()
+    is TypeOrRangeOrDOMExceptionErr.RangeError -> error.value.toString()
+    is TypeOrRangeOrDOMExceptionErr.DOMException -> error.value.toString()
+    is TypeOrRangeOrDOMExceptionErr.Error -> error.value.toString()
+}
+
+/** `e` as `TypeOrRangeOrDOMExceptionErr`: its own error, or the fallback arm with its message. */
+fun toTypeOrRangeOrDOMExceptionErr(e: kotlin.Throwable): TypeOrRangeOrDOMExceptionErr = if (e is TypeOrRangeOrDOMExceptionErrException) e.error else TypeOrRangeOrDOMExceptionErr.Error((e.message ?: e.toString()).toJsString())
+
+fun raiseTypeOrRangeOrDOMExceptionErr(e: kotlin.js.JsException): TypeOrRangeOrDOMExceptionErrException {
+    val r1 = fixtures.errors.flat.err_TypeOrRangeOrDOMExceptionErr(e.thrownValue)
+    val s2 = fixtures.errors.flat.ret_externref()
+    return TypeOrRangeOrDOMExceptionErrException(decodeTypeOrRangeOrDOMExceptionErr(r1, s2)!!)
+}
+
+fun futureErrorTypeOrRangeOrDOMExceptionErr(f: JsAny): TypeOrRangeOrDOMExceptionErrException {
+    val r4 = fixtures.errors.flat.error_TypeOrRangeOrDOMExceptionErr(f)
+    val s5 = fixtures.errors.flat.ret_externref()
+    return TypeOrRangeOrDOMExceptionErrException(decodeTypeOrRangeOrDOMExceptionErr(r4, s5)!!)
 }
 

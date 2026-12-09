@@ -1,0 +1,34 @@
+// ts-gen-wasm-bindgen --lib-name nested-arrays --export nested-arrays
+ir 1;
+
+module "nested-arrays" {
+  class Grid {
+    rows(): future<arr<arr<str>>>;
+    putRows(rows: arr<arr<f64>>) throws;
+    names(): arr<str> throws;
+    get tags(): arr<arr<bool>>;
+    set tags(value: arr<arr<bool>>);
+  }
+
+  deep(): arr<arr<arr<str>>> throws;
+  putDeep(rows: arr<arr<arr<str>>>) throws;
+  readonlyRows(rows: arr<arr<str>>): arr<arr<str>> throws;
+  genericRows(rows: arr<arr<str>>): arr<arr<str>> throws;
+  aliasRows(rows: arr<arr<str>>): arr<arr<str>> throws;
+  maybeRows(rows: arr<arr<str>>!): arr<arr<str>>! throws;
+  forEachRow(callback: fn(arr<arr<str>>)) throws;
+  nullableStrings(values: arr<str!>): arr<str!> throws;
+  nullableRows(rows: arr<arr<str>!>): arr<arr<str>!> throws;
+  flags(values: arr<bool>): arr<bool> throws;
+  ids(values: arr<str>): arr<str> throws;
+  modes(values: arr<"a" | "b">): arr<"a" | "b"> throws;
+  counts(values: arr<1 | 2>): arr<1 | 2> throws;
+  bigints(values: arr<bigint>): arr<bigint> throws;
+  grids(values: arr<Grid>): arr<Grid> throws;
+
+  type Row = arr<str>;
+
+  type Id = str;
+
+  export { Grid, deep, putDeep, readonlyRows, genericRows, aliasRows, maybeRows, forEachRow, nullableStrings, nullableRows, flags, ids, modes, counts, bigints, grids, Row, Id };
+}

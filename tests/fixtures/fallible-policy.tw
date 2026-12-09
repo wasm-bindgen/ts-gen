@@ -1,0 +1,60 @@
+// ts-gen-wasm-bindgen --error-type crate::Error
+ir 1;
+
+class Headers {
+  new() throws;
+  new(init: Record<Str>) throws;
+  /// Sync method — `Result<Nullable<String>, crate::Error>`, no `try_get`.
+  get(name: str): str! throws;
+  /// Sync void method with a typed throws — `Result<(), TypeError>`.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError` — on an invalid header name
+  set(name: str, value: str) throws TypeErr;
+  /// Declared infallible — plain `bool`.
+  has(name: str): bool;
+  /// Async — unchanged: already a single `Result` form.
+  text(): future<str>;
+  /// Getter — infallible by default.
+  get size(): f64;
+  /// Getter with a typed throws — `Result<String, RangeError>` with `catch`.
+  ///
+  /// ## Errors
+  ///
+  /// * `RangeError` — when the body was already consumed
+  get consumedText(): str throws RangeErr;
+  /// Writable property — the setter never catches.
+  get label(): str;
+  set label(value: str);
+  /// Static method — same rule as instance methods.
+  static parse(raw: str): Headers throws;
+  /// Static getter with a typed throws.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  static get defaults(): Headers throws TypeErr;
+}
+
+/// Free function — `Result<f64, crate::Error>`.
+compute(x: f64): f64 throws;
+/// Free function declared infallible — plain `f64`.
+pureCompute(x: f64): f64;
+
+enum TypeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @fallback Error(Str);
+}
+
+enum RangeErr {
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+
+interface Record<V> {
+  @js(index)
+  at(key: str): V?;
+  @js(index)
+  setAt(key: str, value: V);
+}

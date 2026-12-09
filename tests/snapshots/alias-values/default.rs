@@ -14,11 +14,11 @@ extern "C" {
     #[wasm_bindgen(method, getter)]
     pub fn size(this: &M) -> f64;
 }
-#[allow(dead_code)]
-pub type Alias = M;
 #[wasm_bindgen]
 extern "C" {
     #[allow(non_upper_case_globals)]
     #[wasm_bindgen(thread_local_v2, js_name = "Lone")]
     pub static lone: JsValue;
 }
+#[allow(dead_code)]
+pub type Alias = M;

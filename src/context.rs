@@ -4,15 +4,9 @@
 //! The `GlobalContext` is created once, mutated during parsing (Phase 1+2),
 //! then borrowed immutably for codegen.
 
-use crate::external_map::ExternalMap;
 use crate::ir::TypeDeclaration;
 use crate::parse::scope::{PendingImport, ScopeArena, ScopeId};
 use crate::util::diagnostics::DiagnosticCollector;
-
-/// The segment that names a declaration by its id, `#decl.<id>`, where
-/// the IR's path names it otherwise than the parse does in scope: in
-/// another module, or shadowed. The parse's name for it restates it.
-pub const DECLARED: &str = "#decl";
 
 /// Well-typed index into the type arena.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -32,8 +26,6 @@ pub struct ModuleId(u32);
 /// A parsed source file / module.
 #[derive(Clone, Debug)]
 pub struct ParsedModule {
-    /// The module specifier (e.g. `"node:buffer"`, `"es-module-lexer"`).
-    pub specifier: String,
     /// The file scope in the arena.
     pub scope: ScopeId,
     /// Type ids owned by this module.
@@ -46,7 +38,6 @@ pub struct ParsedModule {
 /// - `ScopeArena`: type scopes (file, namespace, module, builtin)
 /// - Type arena: type definitions
 /// - Module registry: parsed source files
-/// - `ExternalMap`: external type mappings
 /// - `DiagnosticCollector`: warnings and info messages
 ///
 /// Arenas are append-only during parsing and read-only during codegen.
@@ -62,21 +53,12 @@ pub struct GlobalContext {
     /// (`PluralizeUnit<Units>`), kept unevaluated for the IR producer, by
     /// the declaration's body scope and the reference's TS spelling.
     pub projections: std::collections::HashMap<(ScopeId, String), Projection>,
-    /// An `Exclude` or `Extract` over an alias's values, kept for the IR
-    /// producer to name, by its TS spelling: the union it keeps in each
-    /// scope that writes it, as the alias is what that scope names.
-    pub utilities: std::collections::HashMap<String, Vec<(ScopeId, crate::ir::TypeRef)>>,
-    pub external_map: ExternalMap,
     /// Pending imports that need to be resolved during import resolution.
     pub pending_imports: Vec<PendingImport>,
-    /// `TypeId`s synthesised by `populate_builtin_scope` for global
-    /// intrinsics (`Error`, `Promise`, …) and web-platform types
-    /// (`ReadableStream`, `Headers`, …). Codegen short-circuits these
-    /// to bare-ident emission — they're either covered by `use js_sys::*`
-    /// or expected to come from a `--external` mapping at the top of the
-    /// generated file. Treating them as "local" would mark them for
-    /// emission; treating them as "unresolved" would alias them to
-    /// `JsValue` even though `js_sys` already provides them.
+    /// The built-in declarations: the opaque interfaces of the global
+    /// names no input declares (`Error`, `Promise`, `ReadableStream`, …)
+    /// and the aliases of the built-in `Intl` namespace. Lowering reads a
+    /// reference to one as a lib type.
     pub builtin_type_ids: std::collections::HashSet<TypeId>,
     /// The declarations evaluation makes for a type the source writes in
     /// place (`NonNullable<"a" | "b">`, `Partial<D>`): none of them is one
@@ -120,11 +102,6 @@ pub struct GlobalContext {
     /// the instance of, whose construct signature's return type
     /// `bind_constructor_vars` may find to be a global instance interface.
     pub(crate) constructor_classes: Vec<TypeId>,
-    /// Generic aliases type-level evaluation instantiates at every use
-    /// (`PartialLike<T> = { [P in keyof T]?: T[P] }`), so a use names the
-    /// instantiation rather than the alias. The output surface emits one
-    /// only when a signature still reaches it.
-    pub(crate) type_level_only: std::collections::HashSet<TypeId>,
     types: Vec<TypeDeclaration>,
     modules: Vec<ParsedModule>,
     /// Map from module specifier to ModuleId for fast lookup.
@@ -215,25 +192,12 @@ impl ModuleExports {
 }
 
 impl GlobalContext {
-    /// The union the utility `ty` keeps where `scope` reads it: the one
-    /// its nearest scope writes, else the last written.
-    pub fn utility(&self, ty: &crate::ir::TypeRef, scope: ScopeId) -> Option<&crate::ir::TypeRef> {
-        let written = self.utilities.get(&ty.format_ts())?;
-        let chain = self.scopes.chain(scope);
-        let near = chain
-            .iter()
-            .find_map(|s| written.iter().find(|(w, _)| w == s));
-        near.or(written.last()).map(|(_, kept)| kept)
-    }
-
     pub fn new() -> Self {
         Self {
             scopes: ScopeArena::new(),
             diagnostics: DiagnosticCollector::new(),
             literal_fills: Default::default(),
             projections: Default::default(),
-            utilities: Default::default(),
-            external_map: ExternalMap::new(),
             pending_imports: Vec::new(),
             builtin_type_ids: std::collections::HashSet::new(),
             evaluated_type_ids: std::collections::HashSet::new(),
@@ -247,7 +211,6 @@ impl GlobalContext {
             ctor_vars: Vec::new(),
             declared: std::collections::HashMap::new(),
             constructor_classes: Vec::new(),
-            type_level_only: std::collections::HashSet::new(),
             types: Vec::new(),
             modules: Vec::new(),
             module_index: std::collections::HashMap::new(),
@@ -281,9 +244,8 @@ impl GlobalContext {
     /// Register a parsed module, returning its `ModuleId`.
     pub fn register_module(&mut self, specifier: String, scope: ScopeId) -> ModuleId {
         let id = ModuleId(self.modules.len() as u32);
-        self.module_index.insert(specifier.clone(), id);
+        self.module_index.insert(specifier, id);
         self.modules.push(ParsedModule {
-            specifier,
             scope,
             types: Vec::new(),
         });
@@ -360,12 +322,6 @@ impl GlobalContext {
         }
     }
 
-    /// Whether `id` is a generic alias type-level evaluation instantiates
-    /// at every use, so that no use names the alias itself.
-    pub fn is_type_level_only(&self, id: TypeId) -> bool {
-        self.type_level_only.contains(&id)
-    }
-
     /// Read-only access to the full type arena slice.
     pub fn type_arena(&self) -> &[TypeDeclaration] {
         &self.types
@@ -375,16 +331,7 @@ impl GlobalContext {
     ///
     /// The first namespace resolves from `scope` up the chain; each later
     /// segment must be declared directly in the namespace before it.
-    ///
-    /// `#decl.<index>` is a declaration named by its id ([`DECLARED`]).
     pub fn resolve_path(&self, scope: ScopeId, path: &str) -> Option<TypeId> {
-        let by_id = path
-            .strip_prefix(DECLARED)
-            .and_then(|rest| rest.strip_prefix('.'));
-        if let Some(index) = by_id {
-            let index: u32 = index.parse().ok()?;
-            return ((index as usize) < self.types.len()).then_some(TypeId(index));
-        }
         let Some((namespaces, member)) = path.rsplit_once('.') else {
             return self.scopes.resolve(scope, path);
         };
@@ -395,13 +342,7 @@ impl GlobalContext {
             self.scopes.get(bindings).namespace(local)
         })?;
         let (local, bindings) = self.exports.binding(members, member)?;
-        let id = self.scopes.get(bindings).get(local)?;
-        // A builtin member (the lib's `Intl.LocalesArgument`) gives way to an
-        // `--external` mapping of its path, as a bare builtin does to a
-        // mapping of its name. It is replaced before codegen chases it as
-        // an alias, so the path is left to the external map.
-        let mapped = || self.external_map.resolve_qualified(path).is_some();
-        (!self.builtin_type_ids.contains(&id) || !mapped()).then_some(id)
+        self.scopes.get(bindings).get(local)
     }
 
     /// The scope a declaration of `name` in `scope` binds in: the exports a

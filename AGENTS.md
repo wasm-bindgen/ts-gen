@@ -6,8 +6,8 @@ Guidance for AI agents and human contributors working in `ts-gen`.
 
 `ts-gen` is a TypeScript binding generator. It reads `.d.ts` files and
 lowers them to a language-neutral IR; its Rust generator,
-`ts-gen-wasm-bindgen`, emits Rust source containing
-`#[wasm_bindgen] extern "C"` blocks. The output is meant to compile cleanly against `wasm-bindgen`
+`ts-gen-wasm-bindgen`, takes that IR as its only input and emits Rust
+source containing `#[wasm_bindgen] extern "C"` blocks. The output is meant to compile cleanly against `wasm-bindgen`
 and let downstream Rust code interact with JS APIs that are described
 purely by their TypeScript declarations.
 
@@ -16,51 +16,73 @@ purely by their TypeScript declarations.
 ```text
 src/
 ├── lib.rs                     # public API (`parse_source`, re-exports)
-├── main.rs                    # the `ts-gen` CLI: --lang / --ir / --json / --bridge
+├── main.rs                    # the `ts-gen` CLI: --lang / --ir / --json / --bridge; lowers,
+│                              #   and for `--lang` hands the IR to the generator
 ├── generator.rs               # `--lang <L>`: find, install and run `ts-gen-<L>`
-├── input.rs                   # input file resolution, parse + `--annotate`
-├── ir.rs                      # IR types (TypeRef, ClassDecl, …)
-├── context.rs                 # GlobalContext (scopes, registry, externals)
-├── external_map.rs            # `--external Foo=::path::Bar` resolution
-├── parse/                     # .d.ts → IR
-│   ├── annotate.rs            # `--annotate` side files: layer @tw-abi/@throws/@tw-rejects by name
-│   ├── docs.rs                # JSDoc extraction (incl. @throws, @tw-rejects, @tw-abi)
+├── input.rs                   # input file resolution, parse + `--annotate`; a file's globals
+├── ir.rs                      # the parse model: what a `.d.ts` reads as (TypeRef, ClassDecl, …)
+├── context.rs                 # GlobalContext (scopes, registry)
+├── parse/                     # .d.ts → the parse model
+│   ├── annotate.rs            # `--annotate` side files: layer @tw-abi/@throws by name
+│   ├── docs.rs                # JSDoc extraction (incl. @throws, @tw-abi)
 │   ├── members.rs             # interface / class member converters
 │   ├── merge.rs               # var + interface merging
 │   ├── classify.rs            # interface classification (class-like vs dictionary)
 │   ├── types.rs               # TS type → IR TypeRef
 │   ├── scope.rs               # scope / TypeId arena
+│   ├── builtins.rs            # the built-in global scope
 │   ├── eval.rs                # post-pass: keyof / mapped / utility type evaluation
 │   ├── first_pass/            # two-phase population
 │   │   ├── collect.rs         # phase 1: name registry
 │   │   └── populate.rs        # phase 2: full IR
 │   └── mod.rs                 # post-passes (merge_class_pairs, …)
-└── util/                      # naming, diagnostics, dedup helpers
+├── util/                      # naming, diagnostics, dedup helpers
+└── lower/                     # parse model → the ts-gen IR
 
-wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source
-├── src/
-│   ├── lib.rs                 # entry, `generate(...)`
-│   ├── main.rs                # the generator's CLI (the Rust flags)
-│   ├── classes.rs             # extern blocks for class-like types
-│   ├── functions.rs           # free function / variable bindings
-│   ├── enums.rs               # string + numeric enums
-│   ├── error_enum.rs          # `--error-enum`: @throws types → one enum
-│   ├── signatures.rs          # parameter expansion + per-callable layer
-│   ├── subtyping.rs           # builtin parents + `lub_types` (LUB)
-│   ├── surface.rs             # output surface: export roots, `--export <Name>`, closure
-│   ├── type_params.rs         # erase method type params no argument infers
-│   └── typemap.rs             # TypeRef → syn tokens, `to_return_type`, externals
-└── tests/snapshot.rs          # the snapshot harness, over the root `tests/`
+abi/                           # the `ts-gen-abi` crate: the IR, its text format and validator
+└── std.tw                     # the JS standard library as a lib IR (`STD_IR`); `tests/std.rs`
+                               #   makes it from `std/`, TypeScript's lib files and `annotate.d.ts`
+
+wasm-bindgen/                  # the `ts-gen-wasm-bindgen` crate: IR → Rust source, a transformer
+├── src/                       #   over the IR's AST and scope analysis; depends on `ts-gen-abi` alone
+│   ├── lib.rs                 # entry, `generate_from_ir(...)`; `Gen`, the state of one run
+│   ├── main.rs                # the generator's CLI: an IR file and the Rust flags
+│   ├── decls.rs               # the IR's declarations as Rust items, in the IR's order
+│   ├── names.rs, scopes.rs    # where a declaration is emitted and what it is named
+│   ├── naming.rs              # JS name → Rust name
+│   ├── externals.rs           # `--external`, `js_sys` and `web_sys` paths
+│   ├── types.rs               # an IR type as a Rust type, by position and configuration
+│   ├── sequences.rs           # function, tuple, typed array and nullable types
+│   ├── buffers.rs             # `buffer`: a handle in JS, bytes in Rust
+│   ├── unions.rs              # unions: arm expansion, the enum of a read, LUB
+│   ├── aliases.rs, enums.rs   # the item an alias or an enum declares
+│   ├── generics.rs            # type parameters, `_typed` twins, mono bounds
+│   ├── families.rs, keyed.rs  # associated types under mono; `K in keyof M` members
+│   ├── callables.rs           # one IR member as its Rust bindings
+│   ├── overloads.rs           # the variants of a callable and their `_with_` names
+│   ├── calls.rs, wrappers.rs  # `@js` entries; a binding's import and its `pub fn` wrapper
+│   ├── dictionaries.rs        # factories and builders from object constructors
+│   └── errors.rs              # what a binding fails with; `--error-enum`
+└── tests/
+    ├── snapshot.rs            # the generator's snapshots: `tests/fixtures/*.tw` → Rust
+    ├── cli.rs                 # the generator's binary on an IR file
+    └── dependencies.rs        # `cargo tree`: no `ts-gen`, no `oxc` crate
 
 tests/
-├── fixtures/*.d.ts            # input declarations
-├── snapshots/<name>/*.rs      # expected output per CLI configuration (default, mono)
+├── fixtures/<name>.d.ts       # input declarations, each with its `//! @ts-gen` flags
+├── fixtures/<name>.tw         # the IR `ts-gen --lang wasm-bindgen` lowers each to, headed
+│                              #   by the arguments it runs the generator with
+├── snapshots/<name>/*.rs      # the Rust of each IR per generator configuration (default, mono)
+├── lower/<name>.{d.ts,tw}     # declarations and the IR `ts-gen --ir` lowers each to, which
+│                              #   the Kotlin and Zena generators' tests take
+├── lower.rs                   # the producer's snapshots: `.d.ts` → `.tw`, in both directories
 └── cli.rs                     # the `ts-gen` binary, with stand-in generators
 
 integration-tests/
-├── tests/*.rs                 # hand-written integration tests
+├── tests/<name>.rs            # hand-written integration tests, each a module of `main.rs`,
+│                              #   the one test binary
 ├── js/<lib-name>/             # backing JS packages for tests that run (file: deps)
-└── build.rs                   # generates per-test bindings via the library API
+└── build.rs                   # generates per-test bindings from `tests/fixtures/*.tw`
 
 fuzz/                          # ts-gen-fuzz: generators and oracles over the IR (fuzz/README.md)
 ├── src/gen/                   # IR generators, each reading a `Source` of bytes
@@ -71,21 +93,30 @@ fuzz/                          # ts-gen-fuzz: generators and oracles over the IR
 
 ## Conventions
 
-The single source of truth for "how does construct X translate?" is
-[`CONVENTIONS.md`](CONVENTIONS.md). It catalogues every TypeScript →
-Rust pattern we handle, ordered from simplest (primitives) to most
-complex (subtyping LUB across unions).
+"How does construct X translate?" has a single source of truth on each
+side of the IR, which [`IR.md`](IR.md) specifies:
 
-**When to update `CONVENTIONS.md`:**
+* [`LOWERING.md`](LOWERING.md), TypeScript → IR: every TypeScript
+  construct the producer handles and the IR it lowers to. Every
+  generator reads that IR, so a rule there holds for all of them.
+* [`CONVENTIONS.md`](CONVENTIONS.md), IR → Rust: every pattern the Rust
+  generator binds, ordered from simplest (primitives) to most complex
+  (subtyping LUB across unions).
 
-* Adding a new TS construct → add a numbered section.
-* Changing an existing translation rule → update its section.
+**When to update which:**
+
+* Adding a new TS construct, or changing the IR one lowers to → add or
+  update its `LOWERING.md` section, and the `CONVENTIONS.md` section of
+  an IR form Rust didn't bind before.
+* Changing how Rust binds an IR form → update its `CONVENTIONS.md`
+  section.
 * Bug fix that changes user-visible output → update if the fix changes
   the documented behaviour, otherwise just add a snapshot test.
 
-A PR that changes the codegen output without a corresponding
-`CONVENTIONS.md` change is suspect — either the convention was missing
-(add it) or the change is unintentional (revisit it).
+A PR that changes the IR a `.d.ts` lowers to without a `LOWERING.md`
+change, or the codegen output without a `CONVENTIONS.md` change, is
+suspect — either the convention was missing (add it) or the change is
+unintentional (revisit it).
 
 ## Code style
 
@@ -105,6 +136,7 @@ just test                # unit + snapshot tests
 just test-overwrite      # bless snapshots after intentional output changes
 just fuzz                # fuzz the IR (fuzz/README.md)
 just test-integration    # wasm-bindgen integration tests (needs wasm32 target)
+just test-corpus         # real declaration files generate Rust that compiles (needs wasm32 target)
 just clippy              # workspace clippy with -D warnings
 just fmt                 # apply rustfmt
 just fmt-check           # CI rustfmt --check
@@ -115,25 +147,51 @@ older toolchain via `rust-toolchain.toml`. CI uses the same.
 
 ## Tests
 
-Three layers:
+Four layers:
 
 1. **Unit tests** (`cargo test --lib -p ts-gen -p ts-gen-wasm-bindgen`) —
    focused, white-box checks of
    internal helpers (parse logic, naming, subtyping LUB, signature
    expansion). New behaviour should ship with unit tests in the
-   relevant module's `#[cfg(test)] mod tests`.
-2. **Snapshot tests** (`cargo test -p ts-gen-wasm-bindgen --test snapshot`)
-   — fixture-driven.
-   Every fixture under `tests/fixtures/` is rendered under each CLI
-   configuration in `wasm-bindgen/tests/snapshot.rs` (`default`, and `mono` for
-   `--experimental-generic-mono --fallible`) into `tests/snapshots/<name>/`.
-   Re-bless
-   with `just test-overwrite` (`BLESS=1 cargo test -p ts-gen-wasm-bindgen`). Snapshot
-   diffs in PRs should match documented convention changes — silently
-   diff-only PRs are a smell.
+   relevant module's `#[cfg(test)] mod tests`. The generator's start from
+   IR text, as `ts_gen_abi::text::parse` reads it: it has no parser, in
+   its tests either.
+2. **Snapshot tests** — fixture-driven, and split at the IR, so a diff
+   says which side changed.
+   * The producer's (`cargo test -p ts-gen --test lower`): every
+     `tests/fixtures/<name>.d.ts` is lowered as `ts-gen --lang
+     wasm-bindgen` lowers it, under the `ts-gen` flags of its `//! @ts-gen`
+     header, into `<name>.tw` beside it. The IR is headed by the
+     arguments `ts-gen` runs the generator with (the header's other
+     flags, an `--export` of a file as the globals it declares) and by
+     the diagnostics of the parse and the lowering. `tests/lower/` holds
+     the fixtures lowered as `ts-gen --ir` lowers them, the same way.
+   * The generator's (`cargo test -p ts-gen-wasm-bindgen --test snapshot`):
+     every `tests/fixtures/<name>.tw` is rendered by the
+     `ts-gen-wasm-bindgen` binary under each configuration in
+     `wasm-bindgen/tests/snapshot.rs` (`default`, and `mono` for
+     `--experimental-generic-mono --fallible`) into
+     `tests/snapshots/<name>/`. It reads no `.d.ts`. `workers-types` is
+     rendered without a snapshot: the corpus check compiles the real
+     package.
+
+   Re-bless with `just test-overwrite`, which blesses the IRs and then
+   what is generated from them. A `.tw` diff is a producer change and an
+   `.rs` diff without one a generator change; either should match a
+   documented convention change — silently diff-only PRs are a smell.
 3. **Integration tests** (`integration-tests/`) — actual wasm-bindgen
    compilation + browser/V8 execution. Used for end-to-end ABI
    correctness. Lives in its own crate that only builds for `wasm32`.
+   Its bindings are generated from the fixtures' IR, and its test files
+   are the modules of one binary, so a test's JS shares its globals with
+   every other's.
+4. **Corpus check** (`just test-corpus`) — the whole pipeline on real
+   declaration files, at the versions `integration-tests/package.json`
+   pins: `@cloudflare/workers-types` (default and mono) and TypeScript's
+   `lib.dom.d.ts` (default) generate Rust that `cargo check` accepts for
+   `wasm32`, against the stable js-sys API and the unstable one. Nothing
+   is snapshotted. A construct the fixtures lack that
+   breaks here gets a fixture of its own.
 
 ## Pipeline
 
@@ -143,24 +201,35 @@ Three layers:
         └─> Phase 1: collect type names into TypeRegistry
               └─> Phase 2: populate full IR (resolve refs, merge var+iface, …)
                     └─> Post-passes (merge_class_pairs, classify, resolve imports, enums, eval)
-                          └─> Codegen (CodegenContext, to_syn_type, emitters)
-                                └─> syn::File → prettyplease → .rs
+                          └─> Lowering (`src/lower/`): the ts-gen IR, against the std lib IR
+                                │
+                                │  ts-gen-<L> --input <ir.tw> --with <lib.tw>... <flags after -->
+                                ▼
+                          Codegen (`Gen`: `Symbols` + `Surface`, then one walk over `Decl`s)
+                                └─> tokens → rustfmt → .rs
 ```
 
 The two-phase parse is essential: phase 1 establishes name → kind
 mappings so phase 2 can resolve forward references without re-walking
 the AST.
 
+The IR is the whole of what a generator is given. `ts-gen` owns the
+flags that shape it (`--lib-name`, `--annotate`, `--attr`,
+`--strict-nullable`, `--with`, …) and prints what the lowering warns of;
+a generator's flags are its language's alone. A change that needs the
+Rust generator to know something of the `.d.ts` states it in the IR.
+
 ## When in doubt
 
-* **Are the conventions documented?** Check `CONVENTIONS.md` first; the
-  pattern you're touching may already be specified there.
+* **Are the conventions documented?** Check `LOWERING.md` (TypeScript →
+  IR) and `CONVENTIONS.md` (IR → Rust) first; the pattern you're
+  touching may already be specified there.
 * **Is there a fixture?** Add one. A targeted `.d.ts` snippet in
-  `tests/fixtures/` plus its rendered snapshot is the cheapest way to
-  pin behaviour.
+  `tests/fixtures/` plus its IR and rendered snapshot is the cheapest
+  way to pin behaviour.
 * **Does the change affect the rendered output?** Run
   `just test-overwrite` and review the snapshot diff carefully.
-* **Is the change cross-cutting?** Likely belongs in `signatures.rs`
-  (per-callable layer), `typemap.rs` (per-type), or `subtyping.rs`
-  (lattice). If you're adding a new module, consider whether a helper
-  in an existing one would do.
+* **Is the change cross-cutting?** Likely belongs in `callables.rs` or
+  `overloads.rs` (per-callable layer), `types.rs` (per-type), or
+  `unions.rs` (LUB). If you're adding a new module, consider whether a
+  helper in an existing one would do.

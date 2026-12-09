@@ -1,4 +1,4 @@
-//! `std/std.tw`, the JS standard library as a lib IR (IR.md §5), is
+//! `abi/std.tw`, the JS standard library as a lib IR (IR.md §5), is
 //! produced from TypeScript's lib files in `std/typescript-<version>/` and
 //! the ABI choices in `std/annotate.d.ts`. It's checked in, pinned to that
 //! TypeScript version. To regenerate it:
@@ -76,7 +76,7 @@ fn root() -> PathBuf {
 }
 
 fn std_ir() -> ts_gen_abi::ir::Ir {
-    let src = std::fs::read_to_string(root().join("std/std.tw")).unwrap();
+    let src = std::fs::read_to_string(root().join("abi/std.tw")).unwrap();
     ts_gen_abi::text::parse(&src).unwrap()
 }
 
@@ -118,7 +118,7 @@ fn std_ir_is_current() {
         text.push_str(&format!("// {d}\n"));
     }
     text.push_str(&ts_gen_abi::text::print(&lowered.ir));
-    let path = root().join("std/std.tw");
+    let path = root().join("abi/std.tw");
     if std::env::var_os("BLESS").is_some() {
         std::fs::write(&path, &text).unwrap();
         return;
@@ -126,13 +126,15 @@ fn std_ir_is_current() {
     let current = std::fs::read_to_string(&path).unwrap_or_default();
     assert!(
         current == text,
-        "std/std.tw is stale; regenerate it with BLESS=1 cargo test --test std"
+        "abi/std.tw is stale; regenerate it with BLESS=1 cargo test --test std"
     );
     assert_eq!(std_ir(), lowered.ir);
 }
 
 /// workers-types resolves its lib types against `std` instead of
-/// stubbing them, and validates with it.
+/// stubbing them, and validates with it. What the IR can't hold of it
+/// heads its IR, `tests/fixtures/workers-types.tw`: the parse's
+/// diagnostics, then the lowering's.
 #[test]
 fn workers_types_resolve_against_std() {
     let std = std_ir();
@@ -144,7 +146,6 @@ fn workers_types_resolve_against_std() {
     };
     let lowered = ts_gen::lower::lower_with(&module, &gctx, &opts);
     assert_eq!(lowered.ir.with, ["std"]);
-    audit(&gctx, &lowered);
     let libs = [std];
     let checks = ts_gen_abi::validate::Options {
         libs: &libs,
@@ -167,44 +168,4 @@ fn workers_types_resolve_against_std() {
     for r in ROOTS.iter().filter(|r| **r != "Disposable") {
         assert!(!declared.contains(r), "workers-types still stubs `{r}`");
     }
-}
-
-/// Every construct of workers-types the IR can't hold is a diagnostic, an
-/// error or a skip with its reason, and never dropped silently: the full
-/// list is a snapshot.
-fn audit(gctx: &ts_gen::context::GlobalContext, lowered: &ts_gen::lower::Lowered) {
-    use ts_gen::util::diagnostics::DiagnosticLevel;
-    let mut text = String::from(
-        "// Produced by tests/std.rs: the parse, then the lowering, diagnostics of\n// tests/fixtures/workers-types.d.ts against std.\n",
-    );
-    // The parse reports each occurrence, without a location.
-    let mut parse: Vec<(String, usize)> = Vec::new();
-    for d in &gctx.diagnostics.diagnostics {
-        let level = match d.level {
-            DiagnosticLevel::Error => "error",
-            DiagnosticLevel::Warning => "warning",
-            DiagnosticLevel::Info => continue,
-        };
-        let line = format!("{level}: {}", d.message);
-        match parse.iter_mut().find(|(l, _)| *l == line) {
-            Some((_, n)) => *n += 1,
-            None => parse.push((line, 1)),
-        }
-    }
-    for (line, n) in parse {
-        text.push_str(&format!("parse (x{n}) {line}\n"));
-    }
-    for d in &lowered.diagnostics {
-        text.push_str(&format!("ir: {d}\n"));
-    }
-    let path = root().join("tests/workers-types.diagnostics");
-    if std::env::var_os("BLESS").is_some() {
-        std::fs::write(&path, &text).unwrap();
-        return;
-    }
-    let current = std::fs::read_to_string(&path).unwrap_or_default();
-    assert!(
-        current == text,
-        "tests/workers-types.diagnostics is stale; regenerate it with BLESS=1 cargo test --test std"
-    );
 }

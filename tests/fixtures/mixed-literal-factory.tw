@@ -1,0 +1,71 @@
+// ts-gen-wasm-bindgen --lib-name mixed-literal-factory --export mixed-literal-factory
+// `BoolOrStrings.Mode`: the literal type `true` widens to `bool`
+// `NumberOrStrings.Mode`: the literal type `0` widens to `f64`
+// `Mixed.Mode`: the literal type `1 | 2` widens to `f64`
+// `Mixed.Mode`: the literal type `false` widens to `bool`
+ir 1;
+
+module "mixed-literal-factory" {
+  @js(instance = [mode = true] | [mode = "x"] | [mode = "y"])
+  interface BoolOrStrings {
+    @js(object = { mode = mode })
+    new(mode: "x" | "y");
+    @js(object = { mode = true })
+    new();
+    get mode(): bool | "x" | "y";
+    set mode(value: "x" | "y");
+    @js(name = "mode", args = (true))
+    set modeTrue();
+  }
+
+  @js(instance = [mode = 0] | [mode = "x"] | [mode = "y"])
+  interface NumberOrStrings {
+    @js(object = { mode = mode })
+    new(mode: "x" | "y");
+    @js(object = { mode = 0 })
+    new();
+    get mode(): f64 | "x" | "y";
+    set mode(value: "x" | "y");
+    @js(name = "mode", args = (0))
+    set mode0();
+  }
+
+  interface Mixed {
+    @js(object = { mode = mode })
+    new(mode: f64);
+    @js(object = { mode = mode })
+    new(mode: "x" | "y");
+    @js(object = { mode = false })
+    new();
+    get mode(): "x" | "y" | f64 | bool;
+    set mode(value: f64);
+    @js(name = "mode")
+    set modeWithXOrY(value: "x" | "y");
+    @js(name = "mode", args = (false))
+    set modeFalse();
+  }
+
+  @js(instance = [level = 0] | [level = 1] | [level = 2])
+  interface Level {
+    @js(object = { level = level })
+    new(level: 0 | 1 | 2);
+    get level(): 0 | 1 | 2;
+    set level(value: 0 | 1 | 2);
+  }
+
+  interface Open {
+    @js(object = { mode = mode })
+    new(mode: "x" | Str);
+    get mode(): "x" | Str;
+    set mode(value: "x" | Str);
+  }
+
+  interface Optional {
+    @js(object)
+    new();
+    get mode(): ("x" | "y")?;
+    set mode(value: "x" | "y");
+  }
+
+  export { BoolOrStrings, NumberOrStrings, Mixed, Level, Open, Optional };
+}

@@ -70,6 +70,10 @@ export interface MarkRoute {
 }
 export declare function route(): MarkRoute;
 export declare function describeRoute(route: MarkRoute): string;
+// A named union is its own enum as an element.
+export type Part = Mark | string;
+export declare function parts(): Part[];
+export declare function describeParts(values: Part[]): string;
 
 // A list of literals alone takes their enum as its element too, in a
 // getter and the setter matching it.

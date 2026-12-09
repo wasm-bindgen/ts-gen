@@ -52,6 +52,95 @@ impl MixedWithIndex {
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
+    # [wasm_bindgen (extends = MixedWithIndex , extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type StreamingRequest;
+    #[wasm_bindgen(method, getter)]
+    pub fn stream(this: &StreamingRequest) -> bool;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_stream(this: &StreamingRequest, val: bool);
+    #[wasm_bindgen(method, getter)]
+    pub fn model(this: &StreamingRequest) -> Option<String>;
+    #[wasm_bindgen(method, getter, js_name = "model")]
+    pub fn model_js_string(this: &StreamingRequest) -> Option<JsString>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_model(this: &StreamingRequest, val: impl ::wasm_bindgen::JsStringLike);
+}
+impl StreamingRequest {
+    #[doc = " Construct with `stream: true`."]
+    pub fn new(name: impl ::wasm_bindgen::JsStringLike) -> StreamingRequest {
+        Self::builder(name).build()
+    }
+    #[doc = " Start a builder with `stream: true`."]
+    pub fn builder(name: impl ::wasm_bindgen::JsStringLike) -> StreamingRequestBuilder {
+        let inner: StreamingRequest = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_name(name);
+        inner.set_stream(true);
+        StreamingRequestBuilder { inner }
+    }
+}
+pub struct StreamingRequestBuilder {
+    inner: StreamingRequest,
+}
+impl StreamingRequestBuilder {
+    pub fn model(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+        self.inner.set_model(val);
+        self
+    }
+    pub fn build(self) -> StreamingRequest {
+        self.inner
+    }
+}
+impl From<StreamingRequest> for StreamingRequestBuilder {
+    fn from(inner: StreamingRequest) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type WithRecordParent;
+    #[wasm_bindgen(method, getter)]
+    pub fn colo(this: &WithRecordParent) -> String;
+    #[wasm_bindgen(method, getter, js_name = "colo")]
+    pub fn colo_js_string(this: &WithRecordParent) -> JsString;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_colo(this: &WithRecordParent, val: impl ::wasm_bindgen::JsStringLike);
+    #[wasm_bindgen(method, getter)]
+    pub fn asn(this: &WithRecordParent) -> Option<f64>;
+    #[wasm_bindgen(method, setter)]
+    pub fn set_asn(this: &WithRecordParent, val: f64);
+}
+impl WithRecordParent {
+    pub fn new(colo: impl ::wasm_bindgen::JsStringLike) -> WithRecordParent {
+        Self::builder(colo).build()
+    }
+    pub fn builder(colo: impl ::wasm_bindgen::JsStringLike) -> WithRecordParentBuilder {
+        let inner: WithRecordParent = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        WithRecordParentBuilder { inner }
+    }
+}
+pub struct WithRecordParentBuilder {
+    inner: WithRecordParent,
+}
+impl WithRecordParentBuilder {
+    pub fn asn(self, val: f64) -> Self {
+        self.inner.set_asn(val);
+        self
+    }
+    pub fn build(self) -> WithRecordParent {
+        self.inner
+    }
+}
+impl From<WithRecordParent> for WithRecordParentBuilder {
+    fn from(inner: WithRecordParent) -> Self {
+        Self { inner }
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type HasName;
@@ -141,72 +230,6 @@ pub enum HttpStatus {
     NotFound = 404u32,
     InternalServerError = 500u32,
 }
-pub mod my_module {
-    #[allow(unused_imports)]
-    use super::*;
-    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "doWork")]
-        pub async fn do_work(input: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
-    }
-    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "doWork")]
-        pub async fn do_work_js_string(
-            input: impl ::wasm_bindgen::JsStringLike,
-        ) -> Result<JsString, JsValue>;
-    }
-    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
-    extern "C" {
-        #[wasm_bindgen(catch, js_name = "doWork")]
-        pub fn do_work_promise(
-            input: impl ::wasm_bindgen::JsStringLike,
-        ) -> Result<Promise<JsString>, JsValue>;
-    }
-    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
-    extern "C" {
-        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub type WorkResult;
-        #[wasm_bindgen(method, getter)]
-        pub fn success(this: &WorkResult) -> bool;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_success(this: &WorkResult, val: bool);
-        #[wasm_bindgen(method, getter)]
-        pub fn data(this: &WorkResult) -> Option<String>;
-        #[wasm_bindgen(method, getter, js_name = "data")]
-        pub fn data_js_string(this: &WorkResult) -> Option<JsString>;
-        #[wasm_bindgen(method, setter)]
-        pub fn set_data(this: &WorkResult, val: impl ::wasm_bindgen::JsStringLike);
-    }
-    impl WorkResult {
-        pub fn new(success: bool) -> WorkResult {
-            Self::builder(success).build()
-        }
-        pub fn builder(success: bool) -> WorkResultBuilder {
-            let inner: WorkResult = JsCast::unchecked_into(js_sys::Object::new());
-            inner.set_success(success);
-            WorkResultBuilder { inner }
-        }
-    }
-    pub struct WorkResultBuilder {
-        inner: WorkResult,
-    }
-    impl WorkResultBuilder {
-        pub fn data(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
-            self.inner.set_data(val);
-            self
-        }
-        pub fn build(self) -> WorkResult {
-            self.inner
-        }
-    }
-    impl From<WorkResult> for WorkResultBuilder {
-        fn from(inner: WorkResult) -> Self {
-            Self { inner }
-        }
-    }
-}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -248,7 +271,7 @@ extern "C" {
         this: &DefaultProcessor,
         input: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<JsString, JsValue>;
-    #[wasm_bindgen(method, js_name = "process")]
+    #[wasm_bindgen(method, catch, js_name = "process")]
     pub fn process_promise(
         this: &DefaultProcessor,
         input: impl ::wasm_bindgen::JsStringLike,
@@ -380,6 +403,8 @@ extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type AsyncIterable;
+    #[wasm_bindgen(method, catch, js_name = "[Symbol.asyncIterator]")]
+    pub fn async_iterator(this: &AsyncIterable) -> Result<AsyncIterator, JsValue>;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -557,7 +582,7 @@ extern "C" {
         this: &Cache,
         key: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<Option<Map<JsString, Array<JsString>>>, JsValue>;
-    #[wasm_bindgen(method, js_name = "get")]
+    #[wasm_bindgen(method, catch, js_name = "get")]
     pub fn get_promise(
         this: &Cache,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -568,7 +593,7 @@ extern "C" {
         key: impl ::wasm_bindgen::JsStringLike,
         value: &Map<impl ::wasm_bindgen::JsStringLike, Array<impl ::wasm_bindgen::JsStringLike>>,
     ) -> Result<(), JsValue>;
-    #[wasm_bindgen(method, js_name = "set")]
+    #[wasm_bindgen(method, catch, js_name = "set")]
     pub fn set_promise(
         this: &Cache,
         key: impl ::wasm_bindgen::JsStringLike,
@@ -587,13 +612,13 @@ extern "C" {
     #[wasm_bindgen(method, setter)]
     pub fn set_method(this: &FetchOptions, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, getter)]
-    pub fn headers(this: &FetchOptions) -> Option<FetchOptionsHeadersKind>;
+    pub fn headers(this: &FetchOptions) -> Option<HeadersOrRecord>;
     #[wasm_bindgen(method, setter)]
     pub fn set_headers(this: &FetchOptions, val: &Headers);
     #[wasm_bindgen(method, setter, js_name = "headers")]
     pub fn set_headers_with_record(this: &FetchOptions, val: &Object<JsString>);
     #[wasm_bindgen(method, getter)]
-    pub fn body(this: &FetchOptions) -> Option<FetchOptionsBodyKind>;
+    pub fn body(this: &FetchOptions) -> Option<StrOrArrayBuffer>;
     #[wasm_bindgen(method, setter)]
     pub fn set_body(this: &FetchOptions, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "body")]
@@ -796,7 +821,7 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type MutableWidget;
     #[wasm_bindgen(method, getter)]
-    pub fn label(this: &MutableWidget) -> MutableWidgetLabelKind;
+    pub fn label(this: &MutableWidget) -> StrOrF64;
     #[wasm_bindgen(method, setter)]
     pub fn set_label(this: &MutableWidget, val: impl ::wasm_bindgen::JsStringLike);
     #[wasm_bindgen(method, setter, js_name = "label")]
@@ -811,29 +836,113 @@ extern "C" {
     pub fn set_callback(this: &MutableWidget, val: &Function);
 }
 impl MutableWidget {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> MutableWidget {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
+    pub fn new(
+        label: impl ::wasm_bindgen::JsStringLike,
+        id: impl ::wasm_bindgen::JsStringLike,
+        callback: &Function,
+    ) -> MutableWidget {
+        let inner: MutableWidget = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_label(label);
+        inner.set_id(id);
+        inner.set_callback(callback);
+        inner
+    }
+    pub fn new_with_f64(
+        label: f64,
+        id: impl ::wasm_bindgen::JsStringLike,
+        callback: &Function,
+    ) -> MutableWidget {
+        let inner: MutableWidget = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_label_with_f64(label);
+        inner.set_id(id);
+        inner.set_callback(callback);
+        inner
+    }
+}
+#[wasm_bindgen(experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_id(this: &MutableWidget, val: impl ::wasm_bindgen::JsStringLike);
+}
+pub mod my_module {
+    #[allow(unused_imports)]
+    use super::*;
+    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "doWork")]
+        pub async fn do_work(input: impl ::wasm_bindgen::JsStringLike) -> Result<String, JsValue>;
+    }
+    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "doWork")]
+        pub async fn do_work_js_string(
+            input: impl ::wasm_bindgen::JsStringLike,
+        ) -> Result<JsString, JsValue>;
+    }
+    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
+    extern "C" {
+        #[wasm_bindgen(catch, js_name = "doWork")]
+        pub fn do_work_promise(input: impl ::wasm_bindgen::JsStringLike) -> Promise<JsString>;
+    }
+    #[wasm_bindgen(module = "my-module", experimental_generic_mono)]
+    extern "C" {
+        # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub type WorkResult;
+        #[wasm_bindgen(method, getter)]
+        pub fn success(this: &WorkResult) -> bool;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_success(this: &WorkResult, val: bool);
+        #[wasm_bindgen(method, getter)]
+        pub fn data(this: &WorkResult) -> Option<String>;
+        #[wasm_bindgen(method, getter, js_name = "data")]
+        pub fn data_js_string(this: &WorkResult) -> Option<JsString>;
+        #[wasm_bindgen(method, setter)]
+        pub fn set_data(this: &WorkResult, val: impl ::wasm_bindgen::JsStringLike);
+    }
+    impl WorkResult {
+        pub fn new(success: bool) -> WorkResult {
+            Self::builder(success).build()
+        }
+        pub fn builder(success: bool) -> WorkResultBuilder {
+            let inner: WorkResult = JsCast::unchecked_into(js_sys::Object::new());
+            inner.set_success(success);
+            WorkResultBuilder { inner }
+        }
+    }
+    pub struct WorkResultBuilder {
+        inner: WorkResult,
+    }
+    impl WorkResultBuilder {
+        pub fn data(self, val: impl ::wasm_bindgen::JsStringLike) -> Self {
+            self.inner.set_data(val);
+            self
+        }
+        pub fn build(self) -> WorkResult {
+            self.inner
+        }
+    }
+    impl From<WorkResult> for WorkResultBuilder {
+        fn from(inner: WorkResult) -> Self {
+            Self { inner }
         }
     }
 }
 #[wasm_bindgen(private, fallback)]
 #[derive(Clone, Debug)]
-pub enum FetchOptionsHeadersKind {
+pub enum HeadersOrRecord {
     Headers(Headers),
     Record(Object<JsString>),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum FetchOptionsBodyKind {
+pub enum StrOrArrayBuffer {
     String(String),
     ArrayBuffer(ArrayBuffer),
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum MutableWidgetLabelKind {
+pub enum StrOrF64 {
     String(String),
     F64(f64),
 }

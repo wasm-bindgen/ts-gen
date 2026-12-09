@@ -14,7 +14,7 @@ B="$EX/build"
 OUT="$EX/out"
 KOUT="$B/compileSync/wasmJs/main/productionExecutable/kotlin"
 BIN="$ROOT/target/debug"
-STD="$ROOT/std/std.tw"
+STD="$ROOT/abi/std.tw"
 PROFILE="all-host, results = single, throws = js"
 KOTLIN="$ROOT/examples/kotlin-bindgen/build/install/kotlin-bindgen/bin/kotlin-bindgen"
 

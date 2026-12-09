@@ -2,8 +2,10 @@ ir 1;
 with std;
 
 interface Entry {
-  @js(object)
-  new();
+  @js(object = { created = created, tags = tags, body = body, pattern = pattern, other = other })
+  new(created: Date, tags: Map<Str, F64>, body: Uint8Array, pattern: RegExp!, other: WeakRef<Entry>);
+  @js(object = { created = created, tags = tags, body = body, pattern = pattern, other = other })
+  new(created: Date, tags: Map<Str, F64>, body: u8[], pattern: RegExp!, other: WeakRef<Entry>);
   get created(): Date;
   get tags(): Map<Str, F64>;
   get body(): Uint8Array;
@@ -12,23 +14,20 @@ interface Entry {
 }
 
 interface Error {
-  @js(object)
-  new();
+  @js(object = { code = code })
+  new(code: f64);
   get code(): f64;
 }
 
 fail(reason: str): Error throws;
 
 namespace Intl {
-  enum LocalesArgument {
-    Str(str);
-    StrArray(arr<str>);
-  }
+  type LocalesArgument = str | arr<str>;
 }
 
 interface FormatSettings {
-  @js(object)
-  new();
+  @js(object = { required = required, nullable = nullable })
+  new(required: union Intl.LocalesArgument?, nullable: union Intl.LocalesArgument?);
   get locales(): Intl.LocalesArgument?;
   set locales(value: union Intl.LocalesArgument);
   get required(): Intl.LocalesArgument?;
@@ -37,7 +36,7 @@ interface FormatSettings {
   set nullable(value: union Intl.LocalesArgument!);
 }
 
-display(style: Intl.NumberFormatOptionsCompactDisplay) throws;
+display(style: "long" | "short") throws;
 
 interface Store<Env = unit> {
   env(): Env throws;
@@ -45,18 +44,12 @@ interface Store<Env = unit> {
 
 store(s: Store<unit>): future<never>;
 describe(s: Symbol): str throws;
-keyOf(k: union KKind) throws;
+keyOf(k: union str | f64 | Symbol) throws;
 get tag(): Symbol;
 
 interface FormDataIterator<T> extends IteratorObject<T> {
   @js(symbol = iterator)
   iterator(): FormDataIterator<T> throws;
-}
-
-enum KKind {
-  Str(str);
-  F64(f64);
-  Symbol(Symbol);
 }
 
 class WeakRef<T> {}

@@ -21,6 +21,16 @@ export declare function first(): number;
 /** @param values {@slice array} a plain `Array` instead of the typed copy */
 export declare function entries(values: BigInt64Array | bigint[]): string;
 
+/** @param values {@slice array} a plain `Array` instead of the typed copy */
+export declare function bytes(values: Uint8Array | number[]): string;
+
+// A `number[]` is a slice of numbers, a plain `Array` unless a hint makes
+// it a typed array: a copy, or a view of the caller's.
+/** @param values {@slice copy} */
+export declare function listCopy(values: number[]): string;
+/** @param values {@slice view} read before the call returns */
+export declare function listView(values: number[]): string;
+
 // On a bare typed array, `copy` / `view` lowers to the element slice —
 // "Rust callers hold native bytes here" — keeping the handle overload.
 /** @param bytes {@slice copy} */
@@ -49,3 +59,15 @@ export interface Target {
 }
 
 export declare function describeTarget(target: Target): string;
+
+// On a property the hint states how its setter, and the constructor
+// parameter that fills it, take a list. A property keeps its value, so a
+// `view` there reads as a copy (`Target.buffer`).
+export interface Weights {
+  /** {@slice array} */
+  values: Float64Array | number[];
+  /** {@slice copy} */
+  samples?: number[];
+}
+
+export declare function describeWeights(weights: Weights): string;

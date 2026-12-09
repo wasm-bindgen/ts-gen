@@ -1,0 +1,25 @@
+// ts-gen-wasm-bindgen --lib-name namespace-nested --export namespace-nested --export .Outer .Other
+ir 1;
+
+namespace Outer {
+  namespace Inner {
+    class Thing {
+      static make(): Thing throws;
+    }
+
+    run() throws;
+    get LIMIT(): f64;
+
+    type Kind = "a" | "b";
+
+    enum Level: i32 {
+      One = 1;
+    }
+  }
+}
+
+namespace Other {
+  namespace Inner {
+    type Kind = "x" | "y";
+  }
+}

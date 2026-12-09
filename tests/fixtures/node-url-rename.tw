@@ -1,0 +1,14 @@
+// ts-gen-wasm-bindgen --lib-name node:url --export node:url
+ir 1;
+
+module "node:url" {
+  class _URL {
+    new(input: str) throws;
+    get href(): str;
+    static canParse(input: str): bool throws;
+  }
+
+  _fileURLToPath(url: str): str throws;
+
+  export { _URL as URL, _fileURLToPath as fileURLToPath };
+}

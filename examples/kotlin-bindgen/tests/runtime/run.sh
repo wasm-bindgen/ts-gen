@@ -4,6 +4,8 @@
 #   ts-gen --json -> kotlin-bindgen -> Kotlin/Wasm -> kotlin-bindgen link
 #   -> ts-gen --bridge.
 # hinted.d.ts joins the probe's IR as the producer lowers it.
+# `run.sh <probe.tw> <app>` builds a twin of the probe (IR.md §8) with the
+# app sources in <app>, in place of probe.tw and src/.
 # TSGEN_KOTLIN_BUILT skips installing kotlin-bindgen.
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -19,12 +21,12 @@ KOTLIN="$ROOT/examples/kotlin-bindgen/build/install/kotlin-bindgen/bin/kotlin-bi
 [ -n "${TSGEN_KOTLIN_BUILT:-}" ] || "$ROOT/examples/kotlin-bindgen/gradlew" --quiet -p "$ROOT/examples/kotlin-bindgen" installDist
 mkdir -p "$B"
 "$BIN/ts-gen" -i "$DIR/hinted.d.ts" --ir -o "$B/hinted.tw"
-{ cat "$DIR/probe.tw"; tail -n +2 "$B/hinted.tw"; } > "$B/probe.tw"
+{ cat "${1:-$DIR/probe.tw}"; tail -n +2 "$B/hinted.tw"; } > "$B/probe.tw"
 "$BIN/ts-gen" -i "$B/probe.tw" --json --profile "$PROFILE" > "$B/probe.json"
 rm -rf "$B/bindings"
 "$KOTLIN" \
   "$B/probe.json" "$B/bindings" --package probe --app-package app --runtime
-"$ROOT/examples/kotlin-bindgen/gradlew" --quiet -p "$DIR" compileProductionExecutableKotlinWasmJs
+"$ROOT/examples/kotlin-bindgen/gradlew" --quiet -p "$DIR" ${2:+-Papp="$2"} compileProductionExecutableKotlinWasmJs
 rm -rf "$OUT"
 mkdir -p "$OUT"
 "$KOTLIN" link "$KOUT/probe.wasm" "$B/bindings/links.tsv" -o "$OUT/probe.wasm"

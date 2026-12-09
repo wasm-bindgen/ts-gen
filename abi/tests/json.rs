@@ -391,6 +391,51 @@ fn namespace_js_name() {
     assert_eq!(js_name("plain"), Some(Json::Null));
 }
 
+/// An export entry names the type and the namespace it exports by their
+/// paths, and a type export has no member.
+#[test]
+fn an_export_names_its_type() {
+    let src = r#"ir 1;
+module "m" {
+  interface _Foo {}
+  interface Item {}
+  @js(name = "Item") get item(): Item;
+  namespace Types { interface Inner {} }
+  class K {}
+  export { _Foo as Foo, _Foo as default, Item, Types, K };
+}
+"#;
+    let ir = text::parse(src).unwrap();
+    validate::validate(&ir).unwrap();
+    let out = json::lower(&ir, &Profile::all_linear());
+    check(&out.pretty());
+    let entry = |i: usize, name: &str, alias: Option<&str>, ty: Option<&str>, ns: Option<&str>| {
+        let e = at(&out, &format!("decls[0].exports[{i}]"));
+        let opt = |s: Option<&str>| s.map_or(Json::Null, |s| Json::Str(s.into()));
+        let want = Json::Obj(vec![
+            ("name".into(), Json::Str(name.into())),
+            ("alias".into(), opt(alias)),
+            ("type".into(), opt(ty)),
+            ("namespace".into(), opt(ns)),
+        ]);
+        assert_eq!(*e, want);
+    };
+    entry(0, "_Foo", Some("Foo"), Some("\"m\"._Foo"), None);
+    entry(1, "_Foo", Some("default"), Some("\"m\"._Foo"), None);
+    entry(2, "Item", None, Some("\"m\".Item"), None);
+    entry(3, "Types", None, None, Some("\"m\".Types"));
+    entry(4, "K", None, Some("\"m\".K"), None);
+    assert_eq!(
+        *at(decl(&out, "\"m\"._Foo"), "kind"),
+        Json::Str("interface".into())
+    );
+    let Json::Arr(members) = at(&out, "members") else {
+        panic!("no members")
+    };
+    let keys = Vec::from_iter(members.iter().map(|m| at(m, "key").clone()));
+    assert_eq!(keys, [Json::Str("get:item()".into())]);
+}
+
 /// A function type's operations are named for the type, without the
 /// empties of where it stands, and with a result's own kept.
 #[test]
@@ -857,6 +902,70 @@ fn a_recursive_alias_in_a_box_or_a_future_ends() {
             matches!(at(arr, "boxed.elem.trampoline"), Json::Str(t) if t.starts_with("tw:call:fn("))
         );
     }
+}
+
+/// The back-edge of an alias whose recursion grows (§13) is its erased
+/// reading: one function type under `recs`, whatever the arguments of
+/// the references that reach it, and the declaration says it `"grows"`.
+#[test]
+fn a_growing_alias_is_laid_out_once() {
+    let src = "ir 1;\n\ntype Grow<T> = fn(Grow<arr<T>>);\n\ntype Feed<T> = fn(T, Feed<arr<T>>);\n\ntype Next<T> = fn(Next<T>, T);\n\ngrow(g: Grow<f64>, f: Feed<str>, n: Next<f64>);\n";
+    // The layouts of a growing alias's instantiations have no end.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let ir = text::parse(src).unwrap();
+        validate::validate(&ir).unwrap();
+        let _ = tx.send(json::lower(&ir, &Profile::parse("all-gc").unwrap()));
+    });
+    let out = rx
+        .recv_timeout(std::time::Duration::from_secs(20))
+        .expect("the lowered JSON has no end");
+    check(&out.pretty());
+    let Json::Arr(recs) = at(&out, "recs") else {
+        panic!("no recs")
+    };
+    let mut tys: Vec<&Json> = recs.iter().map(|r| at(r, "ty")).collect();
+    tys.sort_by_key(|t| t.pretty());
+    let fns = ["fn(Any,Feed<Any>)", "fn(Grow<Any>)", "fn(Next<f64>,f64)"];
+    assert_eq!(
+        tys,
+        fns.map(|f| Json::Str(f.into())).iter().collect::<Vec<_>>()
+    );
+    for (alias, grows) in [("Grow", true), ("Feed", true), ("Next", false)] {
+        assert_eq!(
+            *at(decl(&out, alias), "grows"),
+            Json::Bool(grows),
+            "{alias}"
+        );
+        assert_eq!(*at(decl(&out, alias), "recursive"), Json::Bool(true));
+    }
+    let m = member(
+        &out,
+        "grow(fn(Grow<arr<f64>>),fn(str,Feed<arr<str>>),fn(Next<f64>,f64))",
+    );
+    let g = at(m, "sig.params[0].repr");
+    assert_eq!(*at(g, "fn"), Json::Str("fn(Grow<Any>)".into()));
+    assert_eq!(
+        *at(g, "trampoline"),
+        Json::Str("tw:call:fn(Grow<Any>)".into())
+    );
+    assert_eq!(*at(g, "params[0].kind"), Json::Str("rec".into()));
+    assert_eq!(*at(g, "params[0].fn"), Json::Str("fn(Grow<Any>)".into()));
+    let f = at(m, "sig.params[1].repr");
+    assert_eq!(
+        *at(f, "trampoline"),
+        Json::Str("tw:call:fn(str,Feed<Any>)".into())
+    );
+    assert_eq!(*at(f, "params[0].kind"), Json::Str("str".into()));
+    assert_eq!(
+        *at(f, "params[1].fn"),
+        Json::Str("fn(Any,Feed<Any>)".into())
+    );
+    let n = at(m, "sig.params[2].repr");
+    assert_eq!(
+        *at(n, "trampoline"),
+        Json::Str("tw:call:fn(Next<f64>,f64)".into())
+    );
 }
 
 /// A profile's `rename.*` names the protocol for the bridge and for a

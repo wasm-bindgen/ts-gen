@@ -4,8 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[allow(dead_code)]
-pub type Id = JsString;
 #[wasm_bindgen(module = "generic-mono-review")]
 extern "C" {
     # [wasm_bindgen (extends = Object)]
@@ -116,6 +114,8 @@ extern "C" {
         h: &Holder<Id>,
     ) -> Result<Holder<Id>, JsValue>;
 }
+#[allow(dead_code)]
+pub type Id = JsString;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AOrB {

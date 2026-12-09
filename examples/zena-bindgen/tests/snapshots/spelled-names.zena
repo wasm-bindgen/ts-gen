@@ -169,7 +169,7 @@ function __tw_err_get_null_ref<V, T>(future: externref, completer: Completer<V>)
   return true;
 }
 
-function __tw_err_fail(future: externref): Error {
+export function __tw_err_fail(future: externref): Error {
   let (arm, message) = __tw_future_error(future);
   return new ErrException(arm as ErrArm, message);
 }
@@ -291,31 +291,6 @@ export function __tw_next_sleep(loop: i32): i64 {
   return (-9223372036854775808 as i64);
 }
 
-export enum N_NonNullableImagePngOrCDOrNull {
-  Image_png = 1,
-  C_d = 2,
-}
-
-export enum NonNullableTextPlainOrABOrNull {
-  Text_plain = 1,
-  A_b = 2,
-}
-
-export enum ExcludeBCOrDOrEE {
-  B_c = 1,
-  D = 2,
-}
-
-export enum ExcludeBCOrDOrEE2 {
-  BC = 1,
-  D = 2,
-}
-
-export enum NonNullableVideoMp4OrEFOrNull {
-  Video_mp4 = 1,
-  E_f = 2,
-}
-
 export extension class A on externref {
 }
 
@@ -336,7 +311,7 @@ export extension class D on externref {
   setB(value: A): void {
     __D_b2((this as externref), value);
   }
-  new() : super(__D_new());
+  new(a: A) : super(__D_new(a));
 }
 
 export extension class HelloWorldBinding on externref {
@@ -377,7 +352,7 @@ export extension class N_PromiseValueStringAtNumber on externref {
       __PromiseValueStringAtNumber_value2((this as externref), value);
     }
   }
-  new() : super(__PromiseValueStringAtNumber_new());
+  new(value: String) : super(__PromiseValueStringAtNumber_new(value));
 }
 
 export extension class PartialD on externref {
@@ -418,7 +393,12 @@ export extension class PromiseValueStringMsNumber on externref {
       __PromiseValueStringMsNumber_value2((this as externref), value);
     }
   }
-  new() : super(__PromiseValueStringMsNumber_new());
+  new(value: String) : super(__PromiseValueStringMsNumber_new(value));
+}
+
+export enum TextPlainOrAB {
+  TextPlain = 1,
+  AB = 2,
 }
 
 /** The arms of `err`, as its tag carries them. */
@@ -434,8 +414,28 @@ export class ErrException extends Error {
   new(arm: ErrArm, message: String) : arm = arm, super(message) {}
 }
 
-@external("tw:js/global", "D.new()", "tw")
-declare function __D_new(): externref;
+export enum BCOrD {
+  BC = 1,
+  D = 2,
+}
+
+export enum BCOrD2 {
+  BC = 1,
+  D = 2,
+}
+
+export enum ImagePngOrCD {
+  ImagePng = 1,
+  CD = 2,
+}
+
+export enum VideoMp4OrEF {
+  VideoMp4 = 1,
+  EF = 2,
+}
+
+@external("tw:js/global", "D.new(A)", "tw")
+declare function __D_new(p0: A): externref;
 
 @external("tw:js/global", "D#get:a()", "tw")
 declare function __D_a(p0: externref): A;
@@ -458,8 +458,8 @@ declare function __HelloWorldBinding_set(p0: externref, p1: String): externref;
 @external("tw:js/global", "N.Binding#get()", "tw")
 declare function __Binding_get(p0: externref): externref;
 
-@external("tw:js/global", "N.PromiseValueStringAtNumber.new()", "tw")
-declare function __PromiseValueStringAtNumber_new(): externref;
+@external("tw:js/global", "N.PromiseValueStringAtNumber.new(str)", "tw")
+declare function __PromiseValueStringAtNumber_new(p0: String): externref;
 
 @external("tw:js/global", "N.PromiseValueStringAtNumber#get:value()", "tw")
 declare function __PromiseValueStringAtNumber_value(p0: externref): String;
@@ -488,8 +488,8 @@ declare function __PartialD_b(p0: externref): A | null;
 @external("tw:js/global", "PartialD#set:b(A)", "tw")
 declare function __PartialD_b2(p0: externref, p1: A): void;
 
-@external("tw:js/global", "PromiseValueStringMsNumber.new()", "tw")
-declare function __PromiseValueStringMsNumber_new(): externref;
+@external("tw:js/global", "PromiseValueStringMsNumber.new(str)", "tw")
+declare function __PromiseValueStringMsNumber_new(p0: String): externref;
 
 @external("tw:js/global", "PromiseValueStringMsNumber#get:value()", "tw")
 declare function __PromiseValueStringMsNumber_value(p0: externref): String;
@@ -503,39 +503,39 @@ declare function __PromiseValueStringMsNumber_ms(p0: externref): inline (i32, f6
 @external("tw:js/global", "PromiseValueStringMsNumber#set:ms(f64)", "tw")
 declare function __PromiseValueStringMsNumber_ms2(p0: externref, p1: f64): void;
 
-@external("tw:js/global", "media(NonNullableTextPlainOrABOrNull)", "tw, throws:err")
-declare function __media(p0: NonNullableTextPlainOrABOrNull): void;
+@external("tw:js/global", "media(\"text/plain\"|\"a.b\")", "tw, throws:err")
+declare function __media(p0: TextPlainOrAB): void;
 
-@external("tw:js/global", "dotted(ExcludeBCOrDOrEE)", "tw, throws:err")
-declare function __dotted(p0: ExcludeBCOrDOrEE): void;
+@external("tw:js/global", "dotted(\"b.c\"|\"d\")", "tw, throws:err")
+declare function __dotted(p0: BCOrD): void;
 
-@external("tw:js/global", "dashed(ExcludeBCOrDOrEE2)", "tw, throws:err")
-declare function __dashed(p0: ExcludeBCOrDOrEE2): void;
+@external("tw:js/global", "dashed(\"b-c\"|\"d\")", "tw, throws:err")
+declare function __dashed(p0: BCOrD2): void;
 
-@external("tw:js/global", "N.media(N.NonNullableImagePngOrCDOrNull)", "tw, throws:err")
-declare function __N_media(p0: N_NonNullableImagePngOrCDOrNull): void;
+@external("tw:js/global", "N.media(\"image/png\"|\"c.d\")", "tw, throws:err")
+declare function __N_media(p0: ImagePngOrCD): void;
 
-@external("m", "media(\"m\".NonNullableVideoMp4OrEFOrNull)", "tw, throws:err")
-declare function __media2(p0: NonNullableVideoMp4OrEFOrNull): void;
+@external("m", "media(\"video/mp4\"|\"e.f\")", "tw, throws:err")
+declare function __media2(p0: VideoMp4OrEF): void;
 
-export function media(type_: NonNullableTextPlainOrABOrNull): void {
+export function media(type_: TextPlainOrAB): void {
   __media(type_);
 }
 
-export function dotted(a: ExcludeBCOrDOrEE): void {
+export function dotted(a: BCOrD): void {
   __dotted(a);
 }
 
-export function dashed(a: ExcludeBCOrDOrEE2): void {
+export function dashed(a: BCOrD2): void {
   __dashed(a);
 }
 
 // skipped callback(): a future of `fn(...arr<PartialD>)->A`, which is converted
 // skipped pair(future<(PartialD,str)>): a future of `(PartialD,str)`, which is converted
-export function N_media(type_: N_NonNullableImagePngOrCDOrNull): void {
+export function N_media(type_: ImagePngOrCD): void {
   __N_media(type_);
 }
 
-export function mediaWithNonNullableVideoMp4OrEFOrNull(type_: NonNullableVideoMp4OrEFOrNull): void {
+export function mediaWithVideoMp4OrEF(type_: VideoMp4OrEF): void {
   __media2(type_);
 }

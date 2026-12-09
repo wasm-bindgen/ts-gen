@@ -1,0 +1,70 @@
+// ts-gen-wasm-bindgen
+// `Placeholder.CertPresented`: the literal type `"0"` widens to `str`
+// `Placeholder.CertVerified`: the literal type `"NONE"` widens to `str`
+// `Placeholder.CertIssuerDN`: the literal type `""` widens to `str`
+// `Attachment.Kind`: the literal type `"attachment"` widens to `str`
+ir 1;
+
+@js(instance = [certPresented = "0", certVerified = "NONE", certIssuerDN = ""])
+interface Placeholder {
+  @js(object = { certPresented = "0", certVerified = "NONE", certIssuerDN = "" })
+  new();
+  get certPresented(): str;
+  @js(name = "certPresented", args = ("0"))
+  set certPresented0();
+  get certVerified(): str;
+  @js(name = "certVerified", args = ("NONE"))
+  set certVerifiedNONE();
+  get certIssuerDN(): str;
+  @js(name = "certIssuerDN", args = (""))
+  set certIssuerDNEmpty();
+  get verified(): bool?;
+  set verified(value: bool);
+}
+
+@js(instance = [kind = "attachment", disposition = "inline"] | [kind = "attachment", disposition = "attachment"])
+interface Attachment {
+  @js(object = { kind = "attachment", disposition = disposition, filename = filename })
+  new(disposition: "inline" | "attachment", filename: str);
+  get kind(): str;
+  @js(name = "kind", args = ("attachment"))
+  set kindAttachment();
+  get disposition(): "inline" | "attachment";
+  set disposition(value: "inline" | "attachment");
+  get filename(): str;
+  set filename(value: str);
+}
+
+@js(instance = [disposition = "inline"] | [disposition = "attachment"])
+interface Part {
+  @js(object = { disposition = "inline", contentId = contentId, filename = filename })
+  new inline(contentId: str, filename: str);
+  @js(object = { disposition = "attachment", filename = filename })
+  new attachment(filename: str);
+  get disposition(): "inline" | "attachment";
+  set disposition(value: "inline" | "attachment");
+  get contentId(): str?;
+  set contentId(value: str);
+  get filename(): str;
+  set filename(value: str);
+}
+
+@js(instance = [disposition = "inline"] | [disposition = "attachment"])
+interface CappedAttachment {
+  @js(object = { disposition = disposition, a = a, b = b, c = c, d = d, e = e, f = f })
+  new(disposition: "inline" | "attachment", a: union str | f64, b: union str | f64, c: union str | f64, d: union str | f64, e: union str | f64, f: union str | f64);
+  get disposition(): "inline" | "attachment";
+  set disposition(value: "inline" | "attachment");
+  get a(): str | f64;
+  set a(value: union str | f64);
+  get b(): str | f64;
+  set b(value: union str | f64);
+  get c(): str | f64;
+  set c(value: union str | f64);
+  get d(): str | f64;
+  set d(value: union str | f64);
+  get e(): str | f64;
+  set e(value: union str | f64);
+  get f(): str | f64;
+  set f(value: union str | f64);
+}

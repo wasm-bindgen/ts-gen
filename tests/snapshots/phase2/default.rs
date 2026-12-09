@@ -22,8 +22,6 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "write")]
     pub fn try_write(this: &Writable, data: &str) -> Result<bool, JsValue>;
 }
-#[allow(dead_code)]
-pub type WritableStream = Writable;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(i32)]
@@ -32,41 +30,37 @@ pub enum Priority {
     Normal = 0i32,
     High = 1i32,
 }
-#[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
-pub enum StringOrNumber {
-    String(String),
-    F64(f64),
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "send")]
+    fn __send(body: BodyInit);
 }
-impl ::core::convert::From<&str> for StringOrNumber {
-    fn from(value: &str) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
+pub fn send(body: impl ::core::convert::Into<BodyInit>) {
+    __send(body.into())
 }
-impl ::core::convert::From<::std::string::String> for StringOrNumber {
-    fn from(value: ::std::string::String) -> Self {
-        Self::String(value)
-    }
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "send")]
+    fn __try_send(body: BodyInit) -> Result<(), JsValue>;
 }
-impl ::core::convert::From<&::std::string::String> for StringOrNumber {
-    fn from(value: &::std::string::String) -> Self {
-        Self::String(value.clone())
-    }
+pub fn try_send(body: impl ::core::convert::Into<BodyInit>) -> Result<(), JsValue> {
+    __try_send(body.into())
 }
-impl ::core::convert::From<::js_sys::JsString> for StringOrNumber {
-    fn from(value: ::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    async fn __fetch(input: RequestInfo) -> Result<Response, JsValue>;
 }
-impl ::core::convert::From<&::js_sys::JsString> for StringOrNumber {
-    fn from(value: &::js_sys::JsString) -> Self {
-        Self::String(::std::string::String::from(value))
-    }
+pub async fn fetch(input: impl ::core::convert::Into<RequestInfo>) -> Result<Response, JsValue> {
+    __fetch(input.into()).await
 }
-impl ::core::convert::From<f64> for StringOrNumber {
-    fn from(value: f64) -> Self {
-        Self::F64(value)
-    }
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    fn __fetch_promise(input: RequestInfo) -> Promise<Response>;
+}
+pub fn fetch_promise(input: impl ::core::convert::Into<RequestInfo>) -> Promise<Response> {
+    __fetch_promise(input.into())
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
@@ -131,22 +125,6 @@ impl ::core::convert::From<&Blob> for BodyInit {
         Self::Blob(value.clone())
     }
 }
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "send")]
-    fn __send(body: BodyInit);
-}
-pub fn send(body: impl ::core::convert::Into<BodyInit>) {
-    __send(body.into())
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "send")]
-    fn __try_send(body: BodyInit) -> Result<(), JsValue>;
-}
-pub fn try_send(body: impl ::core::convert::Into<BodyInit>) -> Result<(), JsValue> {
-    __try_send(body.into())
-}
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum RequestInfo {
@@ -188,19 +166,41 @@ impl ::core::convert::From<&Request> for RequestInfo {
         Self::Request(value.clone())
     }
 }
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    async fn __fetch(input: RequestInfo) -> Result<Response, JsValue>;
+#[wasm_bindgen(private)]
+#[derive(Clone, Debug)]
+pub enum StringOrNumber {
+    String(String),
+    F64(f64),
 }
-pub async fn fetch(input: impl ::core::convert::Into<RequestInfo>) -> Result<Response, JsValue> {
-    __fetch(input.into()).await
+impl ::core::convert::From<&str> for StringOrNumber {
+    fn from(value: &str) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
 }
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
-    fn __fetch_promise(input: RequestInfo) -> Promise<Response>;
+impl ::core::convert::From<::std::string::String> for StringOrNumber {
+    fn from(value: ::std::string::String) -> Self {
+        Self::String(value)
+    }
 }
-pub fn fetch_promise(input: impl ::core::convert::Into<RequestInfo>) -> Promise<Response> {
-    __fetch_promise(input.into())
+impl ::core::convert::From<&::std::string::String> for StringOrNumber {
+    fn from(value: &::std::string::String) -> Self {
+        Self::String(value.clone())
+    }
 }
+impl ::core::convert::From<::js_sys::JsString> for StringOrNumber {
+    fn from(value: ::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<&::js_sys::JsString> for StringOrNumber {
+    fn from(value: &::js_sys::JsString) -> Self {
+        Self::String(::std::string::String::from(value))
+    }
+}
+impl ::core::convert::From<f64> for StringOrNumber {
+    fn from(value: f64) -> Self {
+        Self::F64(value)
+    }
+}
+#[allow(dead_code)]
+pub type WritableStream = Writable;

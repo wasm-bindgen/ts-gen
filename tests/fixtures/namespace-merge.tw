@@ -1,0 +1,48 @@
+// ts-gen-wasm-bindgen --lib-name namespace-merge --export namespace-merge
+ir 1;
+
+module "namespace-merge" {
+  class Foo {
+    m(options: Foo.Options) throws;
+  }
+
+  namespace Foo {
+    interface Options {
+      @js(object = { a = a })
+      new(a: str);
+      get a(): str;
+      set a(value: str);
+    }
+  }
+
+  makeFoo(): Foo throws;
+
+  namespace Bar {
+    type Power = "on" | "off";
+  }
+
+  class Bar {
+    power(power: Bar.Power): Bar throws;
+  }
+
+  make(config: make.Config) throws;
+
+  namespace make {
+    interface Config {
+      @js(object = { c = c })
+      new(c: str);
+      get c(): str;
+      set c(value: str);
+    }
+  }
+
+  interface Shape {
+    axis(axis: Shape.Axis) throws;
+  }
+
+  namespace Shape {
+    type Axis = "x" | "y";
+  }
+
+  export { Foo, makeFoo, Bar, make, Shape };
+}

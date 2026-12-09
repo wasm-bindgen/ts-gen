@@ -93,19 +93,21 @@ extern "C" {
     pub fn locked<R: ::wasm_bindgen::JsGeneric>(this: &ReadableStream<R>) -> bool;
 }
 impl<R: ::wasm_bindgen::JsGeneric> ReadableStream<R> {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> ReadableStream<R> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new_typed(locked: bool) -> ReadableStream<R> {
+        let inner: ReadableStream<R> = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_locked(locked);
+        inner
     }
 }
 impl ReadableStream<JsValue> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
+    pub fn new(locked: bool) -> Self {
+        Self::new_typed(locked)
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_locked<R: ::wasm_bindgen::JsGeneric>(this: &ReadableStream<R>, val: bool);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -165,28 +167,32 @@ extern "C" {
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub type Bucket;
     #[wasm_bindgen(method, catch)]
-    pub async fn put(
+    pub async fn put(this: &Bucket, key: &str, body_bytes: &Uint8Array) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, js_name = "put")]
+    pub fn put_promise(this: &Bucket, key: &str, body_bytes: &Uint8Array) -> Promise<Undefined>;
+    #[wasm_bindgen(method, catch, js_name = "put")]
+    pub async fn put_with_slice(
         this: &Bucket,
         key: &str,
-        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
+        #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "put")]
-    pub fn put_promise(
+    pub fn put_with_slice_promise(
         this: &Bucket,
         key: &str,
-        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
+        #[wasm_bindgen(slice = "copy")] body_bytes: &[u8],
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch, js_name = "put")]
-    pub async fn put_with_uint8_array(
+    pub async fn put_with_body_bytes_slice(
         this: &Bucket,
         key: &str,
-        body_bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
     ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, js_name = "put")]
-    pub fn put_with_uint8_array_promise(
+    pub fn put_with_body_bytes_slice_promise(
         this: &Bucket,
         key: &str,
-        body_bytes: &Uint8Array,
+        #[wasm_bindgen(slice = "view")] body_bytes: &[u8],
     ) -> Promise<Undefined>;
     #[wasm_bindgen(method, catch)]
     pub async fn upload(this: &Bucket, key: &str, data: &ArrayBuffer) -> Result<(), JsValue>;
@@ -284,13 +290,16 @@ extern "C" {
     pub fn colo(this: &Incoming) -> String;
 }
 impl Incoming {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Incoming {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(colo: &str) -> Incoming {
+        let inner: Incoming = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_colo(colo);
+        inner
     }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter)]
+    fn set_colo(this: &Incoming, val: &str);
 }
 #[wasm_bindgen]
 extern "C" {
@@ -301,14 +310,67 @@ extern "C" {
     pub fn cache_ttl(this: &Outgoing) -> f64;
 }
 impl Outgoing {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Outgoing {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
+    pub fn new(cache_ttl: f64) -> Outgoing {
+        let inner: Outgoing = JsCast::unchecked_into(js_sys::Object::new());
+        inner.set_cache_ttl(cache_ttl);
+        inner
     }
 }
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(method, setter, js_name = "cacheTtl")]
+    fn set_cache_ttl(this: &Outgoing, val: f64);
+}
+#[wasm_bindgen]
+extern "C" {
+    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub type Request<
+        Meta: ::wasm_bindgen::JsGeneric = JsValue,
+        Cf: ::wasm_bindgen::JsGeneric = Incoming,
+    >;
+    #[wasm_bindgen(method, getter)]
+    pub fn cf<Meta: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
+        this: &Request<Meta, Cf>,
+    ) -> Option<Cf>;
+}
+impl<Meta: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric> Request<Meta, Cf> {
+    pub fn new_typed() -> Request<Meta, Cf> {
+        JsCast::unchecked_into(js_sys::Object::new())
+    }
+}
+impl Request<JsValue, Incoming> {
+    pub fn new() -> Self {
+        Self::new_typed()
+    }
+}
+impl<Meta: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric> Default for Request<Meta, Cf> {
+    fn default() -> Self {
+        Self::new_typed()
+    }
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub async fn fetch(input: &Request) -> Result<Request, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    pub fn fetch_promise(input: &Request) -> Promise<Request>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(catch, js_name = "fetch")]
+    pub async fn fetch_with_str(input: &str) -> Result<Request, JsValue>;
+}
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_name = "fetch")]
+    pub fn fetch_with_str_promise(input: &str) -> Promise<Request>;
+}
+#[allow(dead_code)]
+pub type RequestInfo = JsValue;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum CfProperties {
@@ -334,59 +396,4 @@ impl ::core::convert::From<&Outgoing> for CfProperties {
     fn from(value: &Outgoing) -> Self {
         Self::Outgoing(value.clone())
     }
-}
-#[wasm_bindgen]
-extern "C" {
-    # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    pub type Request<
-        Meta: ::wasm_bindgen::JsGeneric = JsValue,
-        Cf: ::wasm_bindgen::JsGeneric = Incoming,
-    >;
-    #[wasm_bindgen(method, getter)]
-    pub fn cf<Meta: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric>(
-        this: &Request<Meta, Cf>,
-    ) -> Option<Cf>;
-}
-impl<Meta: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric> Request<Meta, Cf> {
-    #[allow(clippy::new_without_default)]
-    pub fn new_typed() -> Request<Meta, Cf> {
-        #[allow(unused_unsafe)]
-        unsafe {
-            JsValue::from(js_sys::Object::new()).unchecked_into()
-        }
-    }
-}
-impl Request<JsValue, Incoming> {
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        Self::new_typed()
-    }
-}
-impl<Meta: ::wasm_bindgen::JsGeneric, Cf: ::wasm_bindgen::JsGeneric> Default for Request<Meta, Cf> {
-    fn default() -> Self {
-        Self::new_typed()
-    }
-}
-#[allow(dead_code)]
-pub type RequestInfo = JsValue;
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub async fn fetch(input: &Request) -> Result<Request, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_promise(input: &Request) -> Promise<Request>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(catch, js_name = "fetch")]
-    pub async fn fetch_with_str(input: &str) -> Result<Request, JsValue>;
-}
-#[wasm_bindgen]
-extern "C" {
-    #[wasm_bindgen(js_name = "fetch")]
-    pub fn fetch_with_str_promise(input: &str) -> Promise<Request>;
 }

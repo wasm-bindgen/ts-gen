@@ -1,0 +1,2354 @@
+# Lowering: TypeScript → IR
+
+This document is the reference for how the producer (`src/`) lowers
+TypeScript declarations to the ts-gen IR: the constructs it handles, the
+IR each lowers to, and the rule behind it. [IR.md](IR.md) specifies the
+IR, and states many of the producer's rules beside the forms they
+produce; those are linked from here rather than repeated. Every
+generator reads the IR this produces, so a rule here holds for all of
+them. What the Rust generator makes of the IR is in
+[CONVENTIONS.md](CONVENTIONS.md).
+
+The IR of an example is what `ts-gen --input <file>.d.ts --ir` prints,
+less its `ir 1;` header and the declarations of the lib types it names.
+Keep the file in sync with the producer's fixtures (`tests/fixtures/*.d.ts`
+and `tests/lower/*.d.ts`, each paired with its `<name>.tw`).
+
+> **Maintenance**: when changing how a construct lowers, or lowering a
+> new one, update this file in the same PR. Diff-only snapshot changes
+> that aren't documented are a smell.
+
+## Contents
+
+* [Primitive and built-in types](#primitive-and-built-in-types)
+* [Optional and nullable types](#optional-and-nullable-types)
+* [Arrays and typed arrays](#arrays-and-typed-arrays)
+* [Unions](#unions)
+* [Intersections take their most specific member](#intersections-take-their-most-specific-member)
+* [Classes and interfaces](#classes-and-interfaces)
+* [Anonymous interface synthesis](#anonymous-interface-synthesis)
+* [Discriminated unions](#discriminated-unions)
+* [`var X: { new(...): T }` patterns](#var-x--new-t--patterns)
+* [Module-scoped constructor variables](#module-scoped-constructor-variables)
+* [Overloads and parameters](#overloads-and-parameters)
+* [`Iterable<T>` returns](#iterablet-returns)
+* [Type parameters](#type-parameters)
+* [`@throws` JSDoc](#throws-jsdoc)
+* [`@tw-abi` JSDoc](#tw-abi-jsdoc)
+* [`--annotate` side files](#--annotate-side-files)
+* [`--attr` annotations](#--attr-annotations)
+* [Module declarations and namespaces](#module-declarations-and-namespaces)
+* [Type aliases](#type-aliases)
+* [Enums](#enums)
+* [Type-level evaluation](#type-level-evaluation)
+* [Duplicate identifiers](#duplicate-identifiers)
+* [`--provides` results](#--provides-results)
+* [IR lowering warnings](#ir-lowering-warnings)
+
+---
+
+## Primitive and built-in types
+
+| TypeScript                            | IR                                              |
+| ------------------------------------- | ----------------------------------------------- |
+| `string`                              | `str`                                           |
+| `number`                              | `f64`                                           |
+| `boolean`                             | `bool`                                          |
+| `bigint`                              | `bigint`                                        |
+| `symbol` / `unique symbol`            | `Symbol`                                        |
+| `void`, `undefined`                   | no result; `unit` as a type argument            |
+| `null`                                | `Any!`; `Any?` inside another type              |
+| `any` / `unknown`                     | `Any`                                           |
+| `never`                               | `never`, as a result                            |
+| `object`                              | `Object`                                        |
+| `T[]`, `Array<T>`, `ReadonlyArray<T>` | `arr<T>`                                        |
+| `[A, B]`                              | `(A, B)`; `Tuple<A, B>` as a type argument      |
+| `(a: A, ...rest: B[]) => R`           | `fn(A, ...arr<B>) -> R`                         |
+| `Promise<T>`, `PromiseLike<T>`        | `future<T>`                                     |
+| `ReadonlySet<T>`, `ReadonlyMap<K, V>` | `Set<T>`, `Map<K, V>`, unless the input declares its own |
+
+The types are [IR.md §3](IR.md#built-in-types)'s. A `Promise<T>` result
+makes its callable async, whose failures are the future's
+([`@throws`](#throws-jsdoc)).
+
+`never` is dropped from a union, so a merged `value: T` /
+`value?: never` property is `T?` (see
+[Optional and nullable types](#optional-and-nullable-types)). A property
+that holds only `never`, `void` or `undefined` isn't lowered, nor an
+overload with a `never` parameter; inside another type `never` reads as
+`Any?`, and as a type argument `unit`. A parameter of `null` alone is a
+[constant](#literal-parameters) of the call.
+
+TypeScript's built-in `PropertyKey` is recognised without a declaration
+and lowers exactly like `string | number | symbol`.
+
+## Optional and nullable types
+
+`null` and `undefined` are ordinary union members to the producer, as in
+TypeScript. Every union is built through one constructor that keeps it
+in a canonical form: nested unions are flattened, repeats are dropped,
+`void` inside a union is `undefined`, value members keep their source
+order and the empties come last, `null` before `undefined`. A union of
+one value and an empty is still a union, so `T | null`, JSDoc `?T` and
+`T?` are all `T | null`, and `null | undefined` is a union of the two
+empties. Optionality is a property of the declaration, not the type:
+`x?: T` and `f(x?: T)` record `optional` beside a plain `T`, and a
+parameter with a default initializer (`f(x = 1)`) is optional too.
+
+The IR states which empties a position admits as `T?`, `T!` or `T?!`.
+[IR.md §9](IR.md#9-nullability) has which of them a TypeScript union
+lowers to, by default and under `--strict-nullable`, and the setter's,
+which takes its property's type less `undefined` in both modes. `any`
+and `unknown` are `Any` whatever empties the union adds, and `null |
+undefined` with nothing else is `Any?`.
+
+* `undefined` is absence. A parameter is omittable when it is optional,
+  or when it is trailing and its type admits `undefined` (so a required
+  trailing `x: T | undefined` lowers like `x?: T`). Trailing-ness
+  follows the omission chain: a parameter is trailing when every
+  parameter after it can be omitted too. An omittable parameter is an
+  [overload per prefix](#overloads-and-parameters) and drops `undefined`
+  from its type; one that cannot be omitted, or that another argument
+  follows, keeps `T?`.
+* A required `x: null | undefined` has `null` as the one value to write,
+  which the constructor fills (`x = null`) and its setter passes
+  (`@js(args = (null)) set x();`).
+
+```ts
+f1(x: T | null): void;
+f2(x: T | undefined): void;
+f3(x?: T | null): void;
+f4(a: T | undefined, b: number): void;
+f5(a?: T, b?: T | null, c?: number): void;
+```
+
+```
+f1(x: T!) throws;
+f2() throws;
+f2(x: T) throws;
+f3() throws;
+f3(x: T) throws;
+f4(a: T?, b: f64) throws;
+f5() throws;
+f5(a: T) throws;
+f5(a: T?, b: T) throws;
+f5(a: T?, b: T?, c: f64) throws;
+```
+
+### `--strict-nullable`
+
+`--strict-nullable` (library: `ts_gen::lower::Options::strict_nullable`)
+lowers `T | null | undefined` and `x?: T | null` to `T?!` rather than
+`T?`, keeping `null` apart from `undefined`: `lookup(): string | null |
+undefined` is `lookup(): str?!`, and above `f3(x: T!)`, `f5(a: T?, b:
+T!)` and `f5(a: T?, b: T?!, c: f64)`.
+
+## Arrays and typed arrays
+
+`T[]`, `Array<T>` and `ReadonlyArray<T>` are the same TypeScript type
+and lower identically, to the sequence `arr<T>`
+([IR.md §11](IR.md#11-sequences-and-memory)); `ArrayLike<T>` is the
+distinct TS type that stays a reference to the lib's class
+(`ArrayLike<Str>`).
+
+### Typed-array unions
+
+`TypedArray | number[]` (or `bigint[]` with `BigInt64Array` /
+`BigUint64Array`) is how wasm-bindgen declares a numeric slice
+argument, and how libraries accept either form. The IR states the pair
+as two overloads, the typed array and its copy, for every typed array
+with an element type, so not `Uint8ClampedArray`:
+
+```ts
+function take(values: Uint8Array | number[]): void;
+function take64(values: BigInt64Array | bigint[]): void;
+function fill(data: Uint8ClampedArray | number[]): void;
+```
+
+```
+take(values: Uint8Array) throws;
+take(values: u8[]) throws;
+take64(values: BigInt64Array) throws;
+take64(values: i64[]) throws;
+take64(values: arr<bigint>) throws;
+fill(data: union Uint8ClampedArray | arr<f64>) throws;
+```
+
+The pairing applies after aliases and optional parameters are flattened,
+and to a generic member such as `Uint8Array<ArrayBuffer>`. `Uint8Array |
+Uint8ClampedArray | number[]` pairs as the `Uint8Array` copy, with the
+`Uint8ClampedArray` an overload of its own. A parameter reads through an
+alias that holds an array beside the typed array to do so: `take(values:
+Uint8List)` with `type Uint8List = Uint8Array | number[]` lowers to the
+same two, with a `{@slice view}` hint's view, also beside `null` or
+other arms, and a setter's value does the same. An alias without an
+array arm is taken as [any other](#whole-or-expanded): `type Bytes =
+Uint8Array | string` is passed whole.
+
+A bare typed array has the copy too (`f(data: Uint8Array)` is
+`f(data: Uint8Array)` and `f(data: u8[])`), and so does a property's
+setter (`bytes?: BigUint64Array` is `set bytes(value: BigUint64Array)`
+and `set bytes(value: u64[])`). A bare `bigint[]` stays `arr<bigint>`,
+like a scalar `bigint`.
+
+### `{@slice}` JSDoc hints
+
+A `{@slice view}` inline tag in a `@param` description adds a view of
+the caller's memory as an overload of its own
+([IR.md §11](IR.md#views-t-and-mut-t)), and `{@slice mut view}` one the
+callee writes into: `data: Uint8Array | number[]` hinted `view` is the
+overloads `data: Uint8Array`, `data: u8[]` and `data: *u8[]`, and `buf:
+Uint8Array` hinted `mut view` is `buf: Uint8Array`, `buf: u8[]` and
+`buf: *mut u8[]`.
+
+A view of a typed array with an `ArrayBuffer` argument
+(`Uint8Array<ArrayBuffer>`), whose callee rejects shared memory, is
+`@js(unshared) data: *u8[]`. The tag is stripped from the doc comment,
+and an unknown mode or parameter name warns and is ignored.
+
+A tag in a property's doc comment states how the property's setter, and
+the constructor parameter that fills it, take a list: `values:
+Float64Array | number[]` hinted `array` is `set values(value:
+Float64Array)` and `set values(value: arr<f64>)`, and `samples?:
+number[]` hinted `copy` is `set samples(value: f64[])`. A property
+retains its value, so `view` and `mut view` there read as `copy`, with a
+warning.
+
+### Typed-array buffer arguments
+
+Since TS 5.7 the typed arrays, `DataView` and `ArrayBufferView` are
+generic over their buffer (`Uint8Array<ArrayBuffer>`,
+`Float64Array<ArrayBufferLike>`). The lib's classes aren't, so the
+argument is dropped in every position without a warning, and
+`Uint8Array<ArrayBuffer>` lowers exactly like `Uint8Array`.
+
+### Buffers
+
+`ArrayBuffer | ArrayBufferView`, however it's spelled (`BufferSource`
+included) and whatever else the union holds, is how a JS API says
+"bytes": the IR's `buffer` ([IR.md §11](IR.md#11-sequences-and-memory)).
+
+```ts
+function digest(data: BufferSource): Promise<ArrayBuffer>;
+function put(key: string, value: string | ArrayBuffer | ArrayBufferView): void;
+function read(key: string): ArrayBuffer | ArrayBufferView | undefined;
+```
+
+```
+digest(data: buffer): future<ArrayBuffer>;
+put(key: str, value: union str | buffer) throws;
+read(key: str): buffer? throws;
+```
+
+A named alias of the union is the same `buffer`, under any name (`type
+BufferSource = buffer`), and one that holds the buffer beside other arms
+is a union (`type Body = str | buffer`). A typed array named beside the
+buffer (`ArrayBuffer | ArrayBufferView | Uint8Array`) keeps an overload
+of its own and its copy (`buffer`, `Uint8Array`, `u8[]`), and a `{@slice
+view}` is an overload beside the buffer's (`peek(data: buffer)`,
+`peek(data: *u8[])`).
+
+## Unions
+
+A union lowers to its arms, in the order the TypeScript writes them
+([IR.md §8](IR.md#unions)), and `null` and `undefined` are its empties,
+never arms ([Optional and nullable types](#optional-and-nullable-types)).
+
+### Whole or expanded
+
+The producer (`src/lower`) decides once, for every generator, whether a
+parameter takes its union whole or expanded, as the parameter's `union`
+flag ([IR.md §7](IR.md#union-parameters)). An import's parameter or
+setter typed by a union with a value arm is `union`, one binding per
+arm, unless it is typed by a named alias each of whose arms is a string,
+number, boolean, `symbol`, `object`, the `buffer` of `ArrayBuffer |
+ArrayBufferView`, or a class or interface without type parameters. That
+one takes the union whole:
+
+```ts
+type Whole = Blob | Fields | string;
+type Generic = Stream<string> | string;
+type Lists = string[] | number[];
+type Nested = Whole | number;
+declare function whole(x: Whole): void;
+declare function generic(x: Generic): void;
+declare function lists(x: Lists): void;
+declare function nested(x: Nested): void;
+declare function inline(x: Blob | Fields | string): void;
+declare function beside(x: Generic | Blob): void;
+```
+
+```
+whole(x: Whole) throws;
+generic(x: union Generic) throws;
+lists(x: union Lists) throws;
+nested(x: union Nested) throws;
+inline(x: union Blob | Fields | str) throws;
+beside(x: union Generic) throws;
+beside(x: Blob) throws;
+```
+
+An alias with any other arm (a generic class, an array, a function, a
+string literal, a `bigint`, another union alias) expands, and so does a
+union written inline, which takes no alias's name, and is an overload
+per arm where the bridge can't tell two of its arms apart, as
+[a setter's](#a-setters-union) is. An alias of an array beside a typed array that pairs with a copy
+is no parameter's enum: it is written as its union written out, [an
+overload per arm and copy](#typed-array-unions), also inside another
+alias, and so is a setter's value. A parameter of an alias that holds a
+`Float16Array` keeps the enum, `union`. A number or boolean literal arm
+reads as its primitive, and an instance of a generic alias is tested by
+its own arms. An alias beside other arms is taken as it is alone, whole
+or `union`, with an overload per other arm it doesn't already hold. The
+flag doesn't ask that the bridge can tell the arms apart, since a write
+names its arm. An enum whose only payload is its `@fallback`'s (an open
+set of literals) is whole, as its literals are. An enum a `with` lib
+declares is a named alias's, tested by its arms as the lib declares
+them: a parameter of one of an array beside a typed array that pairs is
+written out too, as the lib's own build writes the alias. An alias that
+is only written out still declares its enum, for a read of the same
+union and an input against a lib of it to name.
+
+### A setter's union
+
+A union a union utility leaves has no name in the IR, which writes it
+by its arms as it does any other
+([type-level evaluation](#type-level-evaluation)):
+`eq?: Exclude<Value, string[]>` is `get eq(): (str | f64 | bool)?` and
+`set eq(value: union str | f64 | bool)`. What `Exclude` leaves of a
+literal union is written the same way, integers and open sets included
+(`0 | 1 | 2`, `"minute" | Str`). No union takes another's name: an
+anonymous union of the same members, before the utility or after it, in
+a namespace or at the root, is the one type in the IR.
+
+A setter takes the union its getter returns. These are written arm by
+arm, as any anonymous union in their place is:
+
+* An export's setter over a member that isn't a literal. Over literals
+  alone it takes the union (`set g(value: "a" | "b")`).
+* Arms the bridge can't tell apart: with
+  `type Either = Foo | Bar | string[]`, `fb: Exclude<Either, string[]>`
+  has `set fb(value: Foo)` and `set fb(value: Bar)`.
+* A typed array beside its copy: with
+  `type Bytes = Uint8Array | string | number[]`,
+  `t: Exclude<Bytes, number[]>` has `set t(value: Uint8Array)`,
+  `set t(value: u8[])` and `set t(value: str)`.
+* A lib IR (`--emit-lib`): `set y(value: str)` beside
+  `set y(value: bool)`.
+* Literals of more than one kind, which are written apart: with
+  `type Tone = "soft" | "loud" | true | "off"`, `Exclude<Tone, "off">`
+  reads `"soft" | "loud" | bool` and is written as `"soft" | "loud"`,
+  beside a constant `true`.
+
+## Intersections take their most specific member
+
+Parsing normalises every intersection: nested `&` is inlined, repeats
+and the identity elements `unknown` and `object` are dropped, since
+`A & object` is `A`, and `any` absorbs the whole intersection as in
+TypeScript. An inline `{ … }` reads as `object`, so where an
+intersection is not hoisted to an interface (see
+[Intersections](#intersections) under anonymous interface synthesis)
+the common required-field refinement collapses to the named type, and
+`(string & {})` inside a union is the plain `string` arm. A single
+survivor is used bare; none is `Object`.
+
+Two or more surviving members are read as one of them, a bound. `A & B`
+is a subtype of every member, so each member is a sound upper bound and
+the only question is which is most specific: a named member whose
+ancestor chain contains all the others. Unrelated members are typed as
+the first of them that names a declared type; with none it is `Any`:
+
+```text
+Options & { onlyIf: Conditional }    -> Options     (literal refines Options)
+"a" | "b" | (string & {})            -> "a" | "b" | string
+T & { id: string }                   -> T
+Derived & Base                       -> Derived     (Derived extends Base)
+Derived & any                        -> any
+{ a: string } & { b: number }        -> Object
+Derived & Unrelated                  -> Derived     (no member subtypes the other: the first)
+string & number                      -> Any         (no declared member)
+```
+
+The IR reads an intersection as the member that is every other, wherever
+it's listed (`Base & Derived` is `Derived`, and `D1Meta &
+Record<string, unknown>` is `D1Meta`, as every object is an open record),
+and with none as its first named member. A read and a write take that
+one type alike, so a write of unrelated members is typed as the first of
+them and accepts a value that is only that part:
+
+```
+covered(value: Derived) throws;    // `value: Base & Derived`
+unrelated(value: Derived) throws;  // `value: Derived & Unrelated`
+set stamp(value: Moment);          // `stamp?: Moment & Tagged`
+```
+
+The IR states the member alone, and the producer reports the parts it
+leaves out where it lowers the type (`` `Derived & Unrelated` reads as
+`Derived` alone ``).
+
+An inline `{ … }` beside a named type, where the intersection doesn't
+hoist (a property, a free function's parameter), is a member of its own:
+the dictionary the IR names for it. Neither is the other, so
+`botManagement: Base & { ja3Hash: string }` reads and writes `Base`; a
+method's parameter of that type hoists to an interface extending `Base`
+and writes that.
+
+Otherwise, in argument position the bound accepts slightly more than TypeScript
+does; in a return position that does not hoist (a free function, a
+property; a method's `A & { … }` return is hoisted, see
+[Method return position](#method-return-position)) the literal's extra
+fields are not reachable. Neither is unsound at the ABI.
+
+## Classes and interfaces
+
+A class is a `class` of the IR and an interface an `interface`
+([IR.md §4](IR.md#classes-and-interfaces)), with a member per
+declaration ([IR.md §6](IR.md#member-forms)): a property is a `get` and
+a `set`, a `readonly` one the `get` alone, and an `abstract` class has
+no `new` (you can't `new` an abstract class).
+
+```ts
+declare class Greeter {
+  constructor(name: string);
+  greet(): string;
+  readonly bar: string;
+  baz: number;
+}
+```
+
+```
+class Greeter {
+  new(name: str) throws;
+  greet(): str throws;
+  get bar(): str;
+  get baz(): f64;
+  set baz(value: f64);
+}
+```
+
+Interfaces are classified by shape (see `parse/classify.rs`):
+
+* **Class-like** — has methods, used as a type: its members, and no
+  constructor.
+* **Dictionary** — properties only, no methods, used as an options bag:
+  its getters and setters, and an object constructor over the properties
+  it requires. [IR.md §7](IR.md#object-constructors) has what the
+  constructors take and fill: required, literal, union-typed, `readonly`
+  and index-signature properties, and those whose name is no identifier.
+
+Classification looks through the parents: an interface with no members
+of its own that extends dictionaries is a dictionary, and one under a
+class or a class-like interface, however far up, is class-like whatever
+its own members: an object built of `readonly id: string` alone would
+lack the `fetch()` its parent `Fetcher` declares, so `interface Stub
+extends Fetcher { readonly id: string }` has no constructor.
+
+Multiple interface declarations with the same name + module context merge:
+their members union, their `extends` lists merge. An interface also merges
+into a same-named class; two classes, or an interface and a type alias or
+enum, don't (see [Duplicate identifiers](#duplicate-identifiers)). As in
+TypeScript, a method's overloads accumulate across the merged declarations
+(see [overloads](#overloads-and-parameters)), while a property,
+getter or setter declared again stays one member.
+
+### Optional methods
+
+TypeScript takes `element?(e: Element): void` and
+`element?: (e: Element) => void` one for the other, and an interface whose
+methods are all optional reads the second way: each is an optional
+property of function type, so the interface is a dictionary a caller
+builds with the functions it has.
+
+```ts
+interface Handlers {
+  chunk?(chunk: Chunk): void | Promise<void>;
+  end?(): void;
+  label?: string;
+}
+```
+
+```
+interface Handlers {
+  @js(object)
+  new();
+  get chunk(): (fn(Chunk) -> future<unit>?)?;
+  set chunk(value: fn(Chunk) -> future<unit>?);
+  get end(): fn()?;
+  set end(value: fn());
+  get label(): str?;
+  set label(value: str);
+}
+```
+
+An inline object type reads the same way (`{ write?(chunk: string): void }`
+is a dictionary). The methods stay methods to call:
+
+* beside a required method, a construct signature, or under a parent
+  with either: the interface is an object to call through, whose method
+  needs its receiver (`interface DurableObject { fetch(…): …; alarm?(): … }`
+  keeps `alarm()`);
+* on a class;
+* where one is generic or overloaded, which a function type can't spell;
+  the interface then stays class-like as a whole.
+
+## Anonymous interface synthesis
+
+An inline `{ … }` type — or a union or intersection built from `{ … }`
+types and named references — that appears in a position where a named
+interface would do is promoted to a named interface, so consumers
+get a typed dictionary rather than an opaque `Object`. Three positions
+name it for its declaration, and merge a union or an intersection of
+literals into one interface; in [any other](#hoisting-scope) each
+literal hoists on its own:
+
+### Parameter position
+
+```ts
+interface SendEmail {
+  send(builder: {
+    from: string | EmailAddress;
+    to: string | string[];
+    subject: string;
+    headers?: Record<string, string>;
+    // …
+  }): Promise<EmailSendResult>;
+}
+```
+
+is treated as if the user had written `interface SendEmailBuilder` with
+those members, and `send(builder: SendEmailBuilder)`.
+
+### Method return position
+
+```ts
+declare class Cursor<T> {
+  next(): { done?: false; value: T } | { done: true; value?: never };
+}
+```
+
+is treated as if the user had written `interface CursorNextReturn<T>
+{ done?: boolean; value?: T }` and `next(): CursorNextReturn<T>`. The
+name takes a `Return` segment after the method's.
+Enclosing type parameters that the literal mentions become the hoisted
+interface's own parameters, instantiated at the reference, so its
+members bind them. A free function's literals are named for the
+function: `declare function free(o: { x: number }): { y: string }` is
+`free(o: FreeO): FreeReturn`.
+
+### Type-alias position
+
+```ts
+type R2Range = {
+  offset?: number;
+  length?: number;
+  suffix?: number;
+};
+```
+
+is treated as if the user had written `interface R2Range { … }`, and
+the alias's type parameters become the interface's. Type aliases whose
+target is a single inline literal, a union of inline literals, or an
+intersection (see below) promote directly to interfaces; aliases to
+anything else (named types, primitives, function types, generics,
+`Record<…>`, etc.) keep their existing alias semantics. The promoted
+interface is still an alias to TypeScript, so a same-named `interface`
+doesn't merge into it (see [Duplicate identifiers](#duplicate-identifiers)).
+
+### Union of inline literals
+
+When every branch of a union is itself an inline literal, the branches
+are **structurally merged** into a single member set. The merge
+covers all three positions above:
+
+```ts
+type EmailAttachment =
+  | { disposition: "inline";     contentId: string;    filename: string; … }
+  | { disposition: "attachment"; contentId?: undefined; filename: string; … };
+```
+
+The merge rules apply to the unified shape:
+
+* **Property optionality**: a property is required iff it is present
+  and non-optional in **every** branch. If any branch declares it
+  optional, or omits it entirely, the merged property is optional.
+* **Property type**: the union of the branch types where the property
+  appears, a [union](#unions) like any other.
+* **Read-only**: writable iff writable in every branch where it
+  appears. A `readonly` declaration in any branch downgrades the
+  merged property to read-only.
+* **Methods of the same name**: every branch's signature survives as
+  an [overload](#overloads-and-parameters).
+* **Index signatures**: dedup by structural equality; the first one
+  wins on conflict.
+
+The synthesized type lands in one of two kinds depending on whether a
+discriminator is detected (see [Discriminated unions](#discriminated-unions)):
+
+* **An interface like any other** when no shared literal-typed required
+  field exists: [classified](#classes-and-interfaces) as a written one is, a
+  property typed `from: string | EmailAddress` a `union` setter and
+  constructor parameter.
+* **A discriminated union** when at least one shared literal-typed
+  required field exists, with the constructor per branch described in
+  the next section.
+
+### Intersections
+
+`A & B & { … }` is exactly what the user would have written as
+`interface X extends A, B { … }`, so that is what it becomes: every
+named reference in the intersection is an `extends` parent and every
+inline literal contributes own members. The result is an interface
+like any other, whose object constructor takes every part's required
+fields. This is what makes the common required-field refinement
+produce a usable type:
+
+```ts
+interface R2Bucket {
+  get(key: string, options: R2GetOptions & { onlyIf: R2Conditional | Headers }): …;
+  get(key: string, options?: R2GetOptions): …;
+}
+type D1Result<T = unknown> = D1Response & { results: T[] };
+```
+
+```
+interface R2BucketOptions extends R2GetOptions {
+  @js(object = { onlyIf = onlyIf })
+  new(onlyIf: R2Conditional);
+  @js(object = { onlyIf = onlyIf })
+  new(onlyIf: Headers);
+  get onlyIf(): R2Conditional | Headers;
+  set onlyIf(value: R2Conditional);
+  set onlyIf(value: Headers);
+}
+interface D1Result<T = Any> extends D1Response {
+  @js(object = { ok = ok, results = results })
+  new(ok: bool, results: arr<T>);
+  get results(): arr<T>;
+  set results(value: arr<T>);
+}
+```
+
+Several literals in one intersection are merged with the **meet** of
+the union rules above (a value is every branch at once): a property is
+required if any branch requires it, writable if any branch allows
+writing, and a property typed differently across branches carries the
+intersection of those types, which reads as one of them (see
+[Intersections take their most specific member](#intersections-take-their-most-specific-member)).
+
+A parenthesised union of literals as a part — `R2Objects`' `& ({
+truncated: true; cursor: string } | { truncated: false })` — merges
+like a [union of inline literals](#union-of-inline-literals): `cursor`
+becomes optional. Members declared alongside win over the union's
+narrowing, so `truncated` keeps the explicit `boolean`.
+
+Every parent must be something an interface could `extends`. A type
+parameter (`T & { id: string }`) or an alias to a non-object type (`type
+Id = string`) leaves the intersection unhoisted, to be read as one
+member. Aliases to other names are followed (`type Id2 = Id`), and so
+are the parents of an intersection alias, so `Id & { … }` as a parent
+refuses too. A generic alias as a part (`type Same<T> = T`, `type Of<T>
+= Provider<T>`) is instantiated at its arguments, and the instance's
+members are the interface's own, with no parent: with `interface
+Provider<T> { p: T }`, `type V = Of<string> & { y: string }` is an
+interface of `p: str` and `y: str`. Imported names and names the input doesn't
+declare have no local binding and are allowed through. A part that only
+narrows in TS (a conditional or indexed-access type, or a union other
+than of literals, see below; parenthesised or not) has no structural
+reading and is dropped with a warning, and `object` / `unknown` add
+nothing, so `(T extends X ? … : unknown) & { fetch(): … }` is still an
+interface with `fetch`.
+
+In parameter position an intersection of named types alone
+(`refine(value: Derived & Base)`) is not hoisted: a fresh subtype would
+force callers to cast a value they already hold, and the bound names
+the member the value is (`Derived`). An alias supplies a name of its
+own, so `type Person = HasName & HasAge` does hoist, with no own
+members.
+
+### Naming
+
+For **parameter** position the synthesized name is
+`<Parent><ParamSegment>` PascalCased:
+
+* `<Parent>` is the surrounding interface or class name.
+* `<ParamSegment>` is the parameter's own identifier (`builder` →
+  `Builder`).
+* Falls back to the member's JS name when the parameter is destructured
+  or otherwise unnamed (e.g. `WorkflowInstance.sendEvent({ event })`
+  synthesizes `WorkflowInstanceSendEvent`).
+
+For **type-alias** position the synthesized name is the alias's own
+name — `type R2Range = { … }` synthesizes `interface R2Range { … }`.
+
+A name already in scope (a declared type or another synthesized one)
+takes the member's name as well: `send2` and `send3` of `SendEmail`,
+both taking `(options: { … })`, produce `SendEmailOptions` and
+`SendEmailSend3Options`, and `Foo.m(options: { … })` beside a declared
+`FooOptions` produces `FooMOptions`.
+
+### Hoisting scope
+
+An inline literal is hoisted wherever it is written, not only in the
+three positions above: as a property's type, an array's element, a type
+argument, or an arm of a union. A property's is named
+`<Owner><Property>`, recursively (`nested: { inner: { deep: string } }`
+on `I` is `INested` over `INestedInner`), an array's the same (`arr: { z:
+number }[]` on `Nested` holds `NestedArr`), each arm of a property's
+union by its first property too (`u: { a: 1 } | { b: 2 } | string` is
+`NestedUA | NestedUB | str`), and one a type argument holds by
+[the words of the reference](#type-level-evaluation) (`Record<string, {
+z: number }>` holds a `RecordStringZNumber`).
+
+## Discriminated unions
+
+A type alias `type Foo = A | B | …` whose branches share at least one
+**required, literal-typed** property is a discriminated union: its
+interface has a named constructor per branch
+([IR.md §7](IR.md#object-constructors)).
+
+A property qualifies as a discriminator when, in **every** branch, it
+is present, required (no `?:` marker), and typed as a string, number,
+or boolean literal. TypeScript's narrowing accepts all three; the
+rule matches.
+
+```ts
+// String discriminator
+type EmailAttachment =
+  | { disposition: "inline";     contentId: string;     … }
+  | { disposition: "attachment"; contentId?: undefined; … };
+
+// Boolean discriminator
+type ReadableStreamReadResult<R = any> =
+  | { done: false; value: R }
+  | { done: true;  value?: undefined };
+
+// Number discriminator
+type Status =
+  | { code: 200; body: string }
+  | { code: 404; reason: string };
+```
+
+```
+interface ReadableStreamReadResult<R = Any> {
+  @js(object = { done = false, value = value })
+  new false(value: R);
+  @js(object = { done = true })
+  new true();
+  …
+}
+interface Status {
+  @js(object = { code = 200, body = body })
+  new "200"(body: str);
+  @js(object = { code = 404, reason = reason })
+  new "404"(reason: str);
+  …
+}
+```
+
+Each constructor is named for its branch's literal (`new inline(…)`,
+`new attachment(…)`), fills the discriminant as a constant and takes
+the fields its own branch requires. The getters and setters are those of the
+[merged shape](#union-of-inline-literals).
+
+## `var X: { new(...): T }` patterns
+
+The TypeScript trick of declaring a class via a variable + interface pair:
+
+```ts
+interface MyClass {
+  foo(): void;
+}
+declare var MyClass: {
+  new (n: number): MyClass;
+};
+```
+
+is bound as TypeScript binds it: the interface and the variable are two
+declarations of one symbol in their container, which may be a file's
+top level, a namespace, a `declare module` body or the global scope
+across files. The interface contributes the instance members and the
+variable's type the constructor and statics, and the symbol is a
+single class in that container, whichever is declared first. An
+interface written in several blocks merges the same way wherever the
+variable falls among them, as `lib.dom.d.ts` writes `MessageEvent<T>`
+around its `declare var`: the class keeps the parent its blocks extend,
+and the construct signature's return type `MessageEvent<T>` gives none.
+
+```ts
+declare namespace R {
+  interface Q { q(): void; }
+  var Q: { prototype: Q; new (): Q };
+}
+```
+
+```
+namespace R {
+  class Q {
+    new() throws;
+    q() throws;
+  }
+}
+```
+
+The TS lib spelling, where the static side is a named interface rather
+than an inline literal, merges the same way:
+
+```ts
+interface URIError extends Error { … }
+interface URIErrorConstructor {
+  new (message?: string): URIError;
+  readonly prototype: URIError;
+}
+declare var URIError: URIErrorConstructor;
+```
+
+`URIErrorConstructor` qualifies by having a construct signature and/or
+a `prototype` member; it supplies the constructor and the statics, and
+is not declared as a type of its own. Declaration order does not matter.
+If something else refers to `URIErrorConstructor` by name it reads as
+`Any` with an unresolved-type diagnostic, like any undeclared type.
+
+As TypeScript's checker types a declaration, the variable's type is
+resolved once every file is bound, from the variable's own location:
+`URIErrorConstructor`, or a qualified `N.URIErrorConstructor`, resolves
+from the variable's scope with every file's declarations of it merged,
+wherever it is declared. Its constructors and statics resolve from
+the constructor interface, so a `Loc` in `FooCtor` below is the global
+one even if `N` declares a `Loc` of its own. Only
+declarations in the same container merge into the class, so an
+`interface URIError` inside a `declare module` is a different
+declaration and leaves the global class alone, and a constructor
+interface declared outside a namespace still gives the namespace's
+class its constructor and statics:
+
+```ts
+interface FooCtor { new (): N.Foo; readonly prototype: N.Foo; create(): N.Foo; }
+declare namespace N {
+  interface Foo { go(): void; }
+  var Foo: FooCtor;
+}
+```
+
+is the class `N.Foo` with `new`, a static `create` and `go`. A module's
+constructor variable with no interface of its own is a class of its own
+(see below), taking its constructor and statics the same way. A global
+or namespace variable with no interface of its name is a value of the
+constructor interface's type, which stays an interface.
+
+A variable typed by an inline object literal is a class even without a
+same-named interface when the literal has constructor shape (a `new`
+signature or a `prototype` member). The construct signature's return
+type then describes the instance: an inline literal supplies the
+instance members, a named type becomes the parent:
+
+```ts
+declare const WebSocketPair: { new (): { 0: WebSocket; 1: WebSocket } };
+declare const TcpSocket: { new (address: string): Socket };
+```
+
+```
+class WebSocketPair {
+  new() throws;
+  get "0"(): WebSocket;
+  set "0"(value: WebSocket);
+  …
+}
+class TcpSocket extends Socket {
+  new(address: str) throws;
+}
+```
+
+A same-named interface in another file replaces that instance, as it
+does within one file.
+
+A construct signature on any other object type (`interface Factory {
+new (): Widget }`, or an inline `{ new (): T }` parameter type) is the
+type of a constructor *value*, not a constructor of that type. It is
+dropped with a warning rather than made a constructor of the wrong
+class.
+
+A construct signature may declare its own parameters — `new <T>(initial:
+T): MyClass<T>` — which bind the class parameter of the same name, so
+the constructor is `new(initial: T) throws;` in `class MyClass<T>`. A
+parameter of another name binds the class parameter the return type
+passes it as: with `interface Renamed<T>`, `new <U>(data: U):
+Renamed<U>` is `new(data: T) throws;`. The interface's type parameters
+and body scope carry over to the merged class.
+
+## Module-scoped constructor variables
+
+```ts
+declare module "cloudflare:email" {
+  let _EmailMessage: {
+    prototype: EmailMessage;
+    new (from: string, to: string, raw: ReadableStream | string): EmailMessage;
+  };
+  export { _EmailMessage as EmailMessage };
+}
+```
+
+Recognised as a module-scoped class declaration, under the name it is
+exported by ([the export map](#the-export-map)):
+
+```
+module "cloudflare:email" {
+  class EmailMessage {
+    new(from: str, to: str, raw: union ReadableStream | str) throws;
+  }
+  export { EmailMessage };
+}
+```
+
+Upstream pairs this with a **global** `interface EmailMessage { … }`
+holding the instance shape (the constructor's return type names it).
+The two collapse into the one module-scoped class: the interface's
+members (and `extends`) move onto the class, the interface is dropped,
+and every reference to `EmailMessage` — `ForwardableEmailMessage
+extends EmailMessage`, `reply(message: EmailMessage)` — resolves to the
+class. A global reference is therefore a reference into
+`cloudflare:email` (`"cloudflare:email".EmailMessage`), like any other
+[module's declaration](#module-declarations-and-namespaces).
+The interface is the one the construct signature's return type resolves
+to from the module, so another module's own `EmailMessage` is untouched.
+The collapse runs once every file's declarations have merged, so neither
+file nor declaration order matters. The interface of a class exported
+under its own name (`export let Email: { new (): Email }`) is not
+collapsed.
+
+### Constructor variables named by a type alias
+
+```ts
+declare module "cloudflare:workers" {
+  export type RpcStub<T extends Rpc.Stubable> = Rpc.Stub<T>;
+  export const RpcStub: {
+    new <T extends Rpc.Stubable>(value: T): Rpc.Stub<T>;
+  };
+}
+```
+
+When a type alias in the same scope shares the variable's name, the alias
+stays the type, so `RpcStub<T>` remains `Rpc.Stub<T>` everywhere. The
+construct signatures become constructors of the types they return, with
+`@js(new = …)` naming the variable ([IR.md §6](IR.md#member-forms)),
+whichever is declared first:
+
+```
+namespace Rpc {
+  interface Stub<T> {
+    @js(new = "cloudflare:workers".RpcStub)
+    new(value: T) throws;
+  }
+}
+module "cloudflare:workers" {
+  type RpcStub<T> = Rpc.Stub<T>;
+  export { RpcStub };
+}
+```
+
+## Overloads and parameters
+
+TypeScript can describe a single callable in several ways that all mean
+"there are multiple shapes of arguments this accepts": explicit
+overloads, optional parameters, union-typed parameters, variadics. The
+IR states all four as the callable's overloads
+([IR.md §7](IR.md#7-overloads-and-the-js-call-dsl)):
+
+```ts
+// Explicit overloads — one or more sibling declarations sharing a name.
+function fetch(url: string): Promise<Response>;
+function fetch(url: string, init: RequestInit): Promise<Response>;
+
+// Optional parameters — `?` is an overload per prefix.
+function f(a: string, b?: number, c?: boolean): void;
+
+// Union-typed parameters — one parameter, `union` where it expands.
+function send(body: string | ArrayBuffer): void;
+
+// Variadic — `...args` is spread.
+function log(...args: any[]): void;
+```
+
+```
+fetch(url: str): future<Response>;
+fetch(url: str, init: RequestInit): future<Response>;
+f(a: str) throws;
+f(a: str, b: f64) throws;
+f(a: str, b: f64?, c: bool) throws;
+send(body: union str | ArrayBuffer) throws;
+@js(args = (...args))
+log(args: arr<Any>) throws;
+```
+
+A function's declarations are its overloads wherever they merge:
+within a file, within a namespace, and across input files. Each
+overload of a function or method is a separate declaration, as in
+TypeScript, so each expansion keeps its own overload's return type,
+type parameters, JSDoc and `@throws`.
+
+```ts
+// a.d.ts
+declare function parse(input: string): object;
+declare function parse(input: ArrayBuffer): object;
+// b.d.ts
+declare function parse(input: string, reviver: Function): object;
+```
+
+```
+parse(input: str): Object throws;
+parse(input: ArrayBuffer): Object throws;
+parse(input: str, reviver: fn() -> Any): Object throws;
+```
+
+Methods, static methods and constructors are the same: every merged
+declaration of a class or interface contributes its overloads, whether
+the declarations are interfaces, an interface and a class, or
+constructor interfaces supplying a class's static side. As in
+TypeScript's overload resolution, the later declaration's overloads come
+first, each declaration's in its own order. An overload declared
+identically twice is one overload, and when two declare the same
+parameters, the later one's return type wins.
+
+```ts
+interface Stream { write(data: string): void; now(): number; }
+interface Stream { write(data: number): void; write(data: string): void; now(): Date; }
+```
+
+```
+interface Stream {
+  write(data: f64) throws;
+  write(data: str) throws;
+  now(): Date throws;
+}
+```
+
+### Literal parameters
+
+A parameter that can hold only one string literal, written in place or
+named by an alias of it, is a constant of the call and not a parameter
+([IR.md §7](IR.md#jsargs--)). An overload the constant leaves with
+another's parameters is renamed for its literal
+([IR.md §7](IR.md#overloads)). A union of literals stays a parameter,
+taken whole, and a `null` beside it its `!`:
+
+```ts
+get(key: string): Promise<string | null>;
+get(key: string, type: "text"): Promise<string | null>;
+get(key: string[], type: "json"): Promise<Map<string, any>>;
+close(how?: "now"): void;
+exportKey(format: "jwk", key: string): void;
+exportKey(format: "raw" | "pkcs8" | "spki", key: string): void;
+mode(kind: "x" | "y" | null): void;
+```
+
+```
+get(key: str): future<str!>;
+@js(name = "get", args = (key, "text"))
+getText(key: str): future<str!>;
+@js(args = (key, "json"))
+get(key: arr<str>): future<Map<Str, Any>>;
+close() throws;
+@js(name = "close", args = ("now"))
+closeNow() throws;
+@js(args = ("jwk", key))
+exportKey(key: str) throws;
+exportKey(format: "raw" | "pkcs8" | "spki", key: str) throws;
+mode(kind: ("x" | "y")!) throws;
+```
+
+A literal a dictionary argument's type fixes is a constant too, a field
+the call fills on a copy of the options
+([IR.md §7](IR.md#extended-call-shape)): `get(key, options?:
+GetOptions<"text">)` over `interface GetOptions<Type> { type: Type }` is
+`@js(name = "get", args = (key, options? { type = "text" })) getText(key:
+str, options: GetOptions<Any>?)`, and a dictionary whose every field is
+such a constant leaves no parameter.
+
+## `Iterable<T>` returns
+
+`Iterable<T>` is the **protocol** — an object exposing
+`[Symbol.iterator](): Iterator<T>`, distinct from the iterator
+itself, which is the interface the lib declares (`Iterator<T>`,
+`IterableIterator<T>` and their `Async` forms). Top-level occurrences in
+return position are hoisted into a synthesized interface:
+
+```ts
+interface SyncKvStorage {
+  list<T>(): Iterable<[string, T]>;
+}
+```
+
+```
+interface SyncKvStorage {
+  list<T>(): SyncKvStorageList<T> throws;
+}
+interface SyncKvStorageList<T> {
+  @js(symbol = iterator)
+  iterator(): Iterator<Tuple<str, T>> throws;
+}
+```
+
+The wrapper's name follows the `<Parent><Member>` convention (with dedup
+on collision), mirroring anonymous-interface parameter synthesis, and
+type parameters mentioned by the iteration item become the wrapper's
+own. `AsyncIterable<T>` synthesizes the analogous wrapper keyed on
+`[Symbol.asyncIterator]`. Nested occurrences (inside unions, arrays,
+etc.) and parameters are not synthesized: they keep the reference
+(`arr<Iterable<Str>>`). A declared `[Symbol.iterator]()` is the same
+member ([IR.md §6](IR.md#member-forms)).
+
+## Type parameters
+
+A declaration's type parameters, with their bounds and defaults, are
+the IR's ([IR.md §13](IR.md#13-boxes-reference-wire-types-and-generics)):
+`put<T>(key: str, value: T)`, `get<T = Any>(key: str): T?`,
+`pick<T: Cursor>(): T`, `class Chained<A = Str, B = A, C = F64>`. A
+parameter bounded by `keyof` a map that an indexed access reads is a
+[key](IR.md#keys): `addEventListener<Type in keyof EventMap>(type: Type,
+handler: fn(EventMap[Type]))`.
+
+### Primitive-constrained parameters erase
+
+A type parameter whose constraint is a primitive — `string`, `number`,
+`boolean`, `bigint`, `keyof X` (a union of property names, read as
+`string`) or, on a class, a method or a function, a union of literals of
+one of those — can only be instantiated with subtypes that share the primitive's ABI, so a
+generic would only ever be the primitive under another name. The
+parameter is dropped from the declaration and reads as the primitive;
+references that pass an argument for it drop that argument so the
+remaining ones line up:
+
+```ts
+interface KVNamespace<Key extends string = string> {
+  get(key: Key): Promise<string | null>;
+  list<Metadata = unknown>(): Promise<KVNamespaceListResult<Metadata, Key>>;
+}
+interface Env { TYPED: KVNamespace<"a" | "b">; }
+```
+
+```
+interface KVNamespace {
+  get(key: str): future<str!>;
+  list<Metadata = Any>(): future<KVNamespaceListResult<Metadata>>;
+}
+interface Env {
+  get TYPED(): KVNamespace;
+  …
+}
+```
+
+Method-level parameters follow the same rule
+(`tag<Level extends "info" | "warn">(level: Level)` → `tag(level: str)`).
+An interface's parameter bounded by a union of literals is kept, as a
+[key](IR.md#keys) over them: `interface B<K extends "a" | "b"> { k: K }`
+is `interface B<K in ("a" | "b", A)>`, where `B<"a">` is `B<A>` over
+`enum A { @js("a") A; }`.
+
+The arguments are dropped once every input is parsed, before
+[type-level evaluation](#type-level-evaluation), wherever the
+reference sits: inside `keyof`, an indexed access, a mapped type or an
+inline object literal too, so `Slot<"a", number>["value"]` against
+`interface Slot<K extends string, V>` reads `V` as `number`, not `"a"`.
+Everything downstream sees `KVNamespaceListResult<Metadata>`.
+
+A type alias's parameters don't erase, even primitive-constrained ones:
+evaluation instantiates the alias at its arguments, which reading `K` as
+`string` would lose. `Flags<"x" | "y">` against `type Flags<K extends
+string> = { [P in K]: boolean }` is a dictionary with `x` and `y`
+(`FlagsXOrY`). An alias that evaluation leaves alone keeps its
+parameters: `type Params<P extends string = any> = Record<P, string |
+string[]>` is `type Params<P = Any> = Record<str | arr<str>>;`. An
+object-type alias promoted to an interface (`type Shape<K extends
+string> = { key: K }`) is an interface, and erases like one.
+
+## `@throws` JSDoc
+
+What a callable fails with is its `throws` clause, or its future's
+error ([IR.md §15](IR.md#15-exceptions), [§16](IR.md#16-async)).
+Untagged, a function, method or constructor is `throws`, the built-in
+`err`, a future rejects with `err`, and a getter or setter doesn't
+throw. A `@throws` tag names the classes, as an enum of them:
+
+```ts
+/**
+ * @throws {ImagesError} if upload fails
+ */
+upload(file: File): Promise<ImageMetadata>;
+/** @throws {TypeError | RangeError} when bar */
+check(): void;
+```
+
+```
+/// ## Errors
+///
+/// * `ImagesError` — if upload fails
+upload(file: File): future<ImageMetadata, ImagesErr>;
+/// ## Errors
+///
+/// * `TypeError | RangeError` — when bar
+check() throws TypeOrRangeErr;
+
+enum ImagesErr extends err {
+  @js(instance = ImagesError) ImagesError(Str);
+}
+enum TypeOrRangeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+```
+
+Recognised forms:
+
+* `@throws {TypeError} when foo` — single type
+* `@throws {TypeError | RangeError} when bar` — inline union
+* `@throws {@link ImagesError} if foo` — `{@link X}` collapses to `X`
+* `@throws {never}` — declares the callable never throws (see below)
+* Multiple `@throws` lines aggregate into one effective union
+* `@throws Sentence describing condition.` — pure prose, no structured
+  type extracted
+
+The original prose surfaces in the doc as an `## Errors` section.
+
+On a callable returning a `Promise`, `@throws` names what the promise
+rejects with, a synchronous throw included: a function whose result is a
+promise fails by rejecting it ([IR.md §16](IR.md#16-async)). The IR is
+`future<T>` without the tag, `future<T, E>` for `@throws {E}` and
+`future<T, never>` for `@throws {never}`. `@tw-rejects`, which named the
+rejection apart from the throw, is gone: a line of it is dropped from
+the doc with a warning.
+
+* **A getter or setter** doesn't throw, and a getter the input annotates
+  `@throws {X}` does: `get consumedText(): str throws RangeErr;`. The
+  same tag from a [side file](#--annotate-side-files) or `--attr` adds
+  its doc alone.
+* **`@throws {never}`** is the explicit "this never throws" annotation:
+  the member has no `throws` (`safeOp(x: f64): str;`, a constructor's
+  `new();`), and its future never rejects (`loaded(): future<Loaded,
+  never>`). A `never` return contradicts the annotation and wins:
+  `valueOf(): never throws;`.
+* **Mixed annotations** like `@throws {never | TypeError}` collapse to
+  `@throws {TypeError}` (since `T | never` is just `T` in TS): the
+  `never` arm is absorbed.
+* **The doc**: `@throws {never}` lines do *not* contribute to
+  the `## Errors` section. By definition there are no errors to
+  document.
+
+## `@tw-abi` JSDoc
+
+TS `number` lowers to `f64`, which is wrong-shaped for most of the
+numbers a platform API actually carries (`status: number` is a `u16`,
+`port: number` a `u16`, `limit: number` a `u32`). A `@tw-abi` tag states
+the scalar ([IR.md §10](IR.md#10-primitives-and-validation)):
+
+```ts
+interface Response {
+  /** @tw-abi u16 */
+  readonly status: number;
+  /**
+   * @tw-abi status: u16
+   * @tw-abi u32
+   */
+  withStatus(status: number, reason?: string): number;
+  /** @tw-abi u32 */
+  count(): Promise<number>;
+}
+```
+
+```
+get status(): u16;
+withStatus(status: u16): u32 throws;
+withStatus(status: u16, reason: str): u32 throws;
+count(): future<u32>;
+```
+
+* `@tw-abi <type>` applies to the member's own type: a property (getter,
+  setter and builder method alike) or a callable's return.
+* `@tw-abi <param>: <type>` applies to the named parameter of a method,
+  constructor or function; several tags may be stacked.
+* The scalar replaces the leaf through `| null` / `| undefined` and an
+  optional declaration (`u16?`), `T[]` (`arr<u8>`) and a promise
+  return's `Promise<…>` (`future<u32>`, `future<u32?>`).
+* Accepted scalars: `u8 u16 u32 u53 u64 i8 i16 i32 i53 i64 f16 f32
+  f64`. On a `bigint` leaf only `u64`/`i64` apply. On a `number` leaf a
+  `u64`/`i64` is the `u53`/`i53` a JS number holds exactly. An unknown
+  scalar, an incompatible leaf, or a parameter name that does not exist
+  is an error diagnostic and the tag is ignored.
+
+Why a JSDoc tag rather than a branded alias (`type u16 = number`): the
+alias form needs the upstream declaration to *use* the alias, which an
+upstream file never does, so annotations would still have to be
+layered on — and a tag reads as what it is, an ABI refinement,
+while a `u16` alias in `.d.ts` suggests a TS-level distinction that
+does not exist.
+
+## `--annotate` side files
+
+Upstream declaration files (`@cloudflare/workers-types`,
+`lib.dom.d.ts`) carry no `@tw-abi`, `@throws` or `{@slice}` tags, and editing a
+vendored copy does not survive an upgrade. `--annotate` takes side
+`.d.ts` files that re-declare **only the members they tag**; the tags
+are applied to the input's declarations by declaration name and member
+name, and the side file is otherwise not emitted:
+
+```ts
+// annotations.d.ts
+interface Response {
+  /** @tw-abi u16 */
+  readonly status: number;
+  /** @throws {TypeError} if the body has already been used */
+  clone(): Response;
+}
+interface Console { /** @throws {never} */ log(...data: any[]): void; }
+declare abstract class Cache { /** @tw-abi ttl: u32 */ put(url: string, ttl?: number): Promise<void>; }
+```
+
+```sh
+ts-gen --input node_modules/@cloudflare/workers-types/index.d.ts \
+       --annotate annotations.d.ts …
+```
+
+* `@tw-abi` applies as if written on the input member; a property's tag
+  reaches its setter too. Parameters match by name.
+* A `{@slice}` tag in a side `@param` applies to the input's parameter of
+  that name, whatever type the side file gives it.
+* `@retype` makes the side member's own type replace the input's: a
+  property getter's type, or the return of every overload of a method or
+  function. It is for an input type that erases what the API produces
+  (`get body(): ReadableStream | null`, a stream of bytes), so the side
+  file writes the type it wants:
+  `/** @retype */ readonly body: ReadableStream<Uint8Array> | null;`. A
+  property's setter keeps its own type.
+* A side property with no setter (`readonly url: string`, `get url()`)
+  makes the input's read-only: its setter is not emitted. Upstream drops
+  `readonly` on properties the runtime defines read-only (workers-types'
+  `Response.status`, `WebSocket.url`), whose setters throw a `TypeError`.
+  Such a member counts as tagged; a side file that tags a writable
+  property declares it writable (`/** @tw-abi u16 */ status: number;`).
+* `@throws` replaces the input member's failure mode. On a property it
+  contributes only its doc: the getter stays without a `throws`, where
+  the tag written in the input [gives it one](#throws-jsdoc).
+* A side member applies to every overload of the input method or
+  function, and the `## Errors` section its `@throws` renders is
+  appended to the input's doc once. The rest of the side doc is not
+  carried over, so a member copied from upstream with its description
+  does not repeat it. Overloads may differ in return
+  type (`delete(key): Promise<boolean>`, `delete(keys: string[]):
+  Promise<number>`), so a return `@tw-abi` applies to the overloads that
+  can carry it.
+* A declaration, member or parameter named in the side file that does
+  not exist in the input fails the run, so a typo cannot silently miss
+  a binding; so does an invalid `@tw-abi` tag, or one whose scalar the
+  input's type cannot carry. Side members without tags are ignored,
+  whatever their description.
+* Only classes, interfaces and functions can be annotated: a
+  `declare namespace`, `declare module`, variable, or alias that sets no
+  type-parameter default (see below) in the side file fails the run
+  rather than being skipped, as does a bare name
+  that the input declares more than once (globally and inside a
+  module), since names are matched without scope.
+* A side declaration's type-parameter defaults replace the input's, by
+  parameter name; a default for a parameter the input lacks fails the
+  run. The IR changes wherever a default is read: a class or
+  interface default becomes the declaration's, and an alias's
+  expansion takes it. The `annotate` fixture, modelled on
+  workers-types, declares `Request<Meta = unknown, Cf = CfProperties>`
+  and `RequestInfo<Meta = unknown, Cf = CfProperties> = Request<Meta,
+  Cf> | string`, where `Cf` defaults to a union of the incoming and
+  outgoing shapes (`CfProperties = Incoming | Outgoing`), which erases.
+  The side file's `interface Request<Meta = unknown, Cf = Incoming>`
+  makes the declaration `interface Request<Meta = Any, Cf = Incoming>`,
+  so a bare `Request` reads `cf` as `Incoming`. Its `type
+  RequestInfo<Meta = unknown, Cf = Incoming> = …` (whose target is
+  ignored) makes the alias `type RequestInfo<Meta = Any, Cf = Incoming>
+  = Request<Meta, Cf> | str;`, whose bare use is `Request` at its
+  defaults.
+* The side file may use `interface` for a class and need not repeat
+  type parameters or parameter types other than tagged ones; only names
+  matter.
+
+## `--attr` annotations
+
+`--attr` states on the command line what a side file states: an
+annotation at a JS path. It takes `path=attr` pairs, separated by commas
+outside parentheses, and may be repeated:
+
+```sh
+ts-gen --input index.d.ts \
+       --attr "Response.status=abi(u16),Response.status=readonly" \
+       --attr "Cache.put.ttl=abi(u32),Response.clone=throws(TypeError)" …
+```
+
+A value in parentheses needs quoting in the shell, which would read the
+parentheses itself.
+
+The pairs are written out as a side file of the members they name and
+applied as `--annotate` applies one, after any side files, so the rules
+above hold: the same matching, overloads and errors.
+
+| `--attr` | side file |
+|---|---|
+| `Owner.prop=readonly` | `readonly prop: T;` |
+| `Owner.member=abi(u16)` | `/** @tw-abi u16 */` on the member |
+| `Owner.member.param=abi(u32)` | `/** @tw-abi param: u32 */` on the member |
+| `Owner.member=throws(TypeError \| RangeError)` | `/** @throws {TypeError \| RangeError} */` |
+| `Owner.member.param=slice(view)` | `/** @param param {@slice view} */` |
+| `Owner.member=retype(ReadableStream<Uint8Array>)` | `/** @retype */` with that type |
+| `Owner.member.param=once` | — (`@once` in the IR) |
+
+* A path is `Owner.member`, `Owner.member.param`, `function` or
+  `function.param`, in JS names; `Owner.constructor` names the
+  constructor. `Owner` alone takes none of these.
+* A name that is both an instance and a static member (an interface's
+  `json()` and its `declare var`'s static `json()`) is an error, since the
+  path can't say which: a side file's `static` can.
+* Several attributes on one path repeat the path. A property that isn't
+  `readonly` stays writable, unlike a side property declared without a
+  setter.
+* `once` marks a callback parameter called at most once, `@once` in the
+  IR ([IR.md §14](IR.md#14-handles)).
+* An unknown target, an attribute its target can't take (`readonly` on a
+  method, `slice` on a member, `throws` on a parameter), an unknown
+  attribute name or a malformed value fails the run.
+
+## Module declarations and namespaces
+
+A `declare module "<spec>" { ... }` block lowers to a `module "<spec>"
+{ … }` block, whose export list names what the module exports and under
+which names ([IR.md §5](IR.md#5-modules-and-import-modules)), and a
+`namespace` to a `namespace` ([IR.md §4](IR.md#namespaces)). Global
+declarations are the IR's top level.
+
+```ts
+declare module "util" {
+  export function inspect(object: any): string;
+  export namespace inspect {
+    let defaultOptions: InspectOptions;
+  }
+  interface InspectOptions { depth?: number }
+}
+```
+
+```
+module "util" {
+  inspect(object: Any): str throws;
+  namespace inspect {
+    get defaultOptions(): InspectOptions;
+    set defaultOptions(value: InspectOptions);
+  }
+  interface InspectOptions {
+    @js(object)
+    new();
+    get depth(): f64?;
+    set depth(value: f64);
+  }
+  export { inspect, InspectOptions };
+}
+```
+
+As in TypeScript's binder, an ambient module is one symbol with one
+exports table: everything a `declare module "x"` block exports merges
+into the module, from any input file and also from a module
+augmentation (`import "x"; declare module "x" { … }` in a module file).
+An interface declared in two blocks is one type with the members of
+both, a function's declarations are its overloads, and a namespace's
+members are one module. A block's imports and, in a block with an
+export declaration (`export { … }`, `export =`), its unexported
+declarations are its own: they merge with no other block's, and a name
+in the block resolves through them first, then through the module's
+exports, its file and the globals. A block without an export
+declaration exports every declaration; one with an export declaration
+exports those with an `export` modifier and those it names. Each
+`namespace N { … }` declaration is bound the same way: what it exports
+is a member of the namespace, shared with its other declarations in any
+file, and the rest is its own.
+
+A name in a merged declaration resolves from the declaration it is
+written in, as in TypeScript: each method, property, construct
+signature and `extends` clause from its own interface or class body,
+and each namespace member from its own `namespace` block. Two files'
+`declare module "x"` blocks importing different `T`s each keep theirs
+in one merged interface, and with `import { T as Ev } from "ia"; declare
+global { interface Win { b: Ev } }` in a module file, `b` is `ia`'s `T`
+while a script's `interface Win { a: Ev }` keeps the global `Ev` for
+`a`.
+
+A file with any top-level `import` or `export` is a module, and with
+`--lib-name` every top-level declaration in it is in `module "<lib>"`,
+with or without an `export` prefix. An unexported `interface Options`
+or `declare var _Foo` is still exported by name through
+`export { _Foo as Foo }`, or referred to by the exported declarations,
+and either way it merges and resolves with them rather than being a
+global the output never emits. As in TypeScript, `import x =
+require("m")` is such an import, but `import x = N.M`, which aliases an
+entity, makes a file a module only as `export import x = N.M`.
+Without `--lib-name` a file is read as a script, whose top-level
+declarations are globals.
+
+### The export map
+
+Each block (file, `declare module` body, namespace body) exports every
+declaration unless it contains `export { … }`, `export … from`,
+`export *`, `export =` or `export default <expr>`; then only what those
+and `export` modifiers name. `export default class C {}` is a modifier.
+`export = X` adds the exports of the namespace merged with `X` as named
+exports. Per block, not per merged scope:
+
+```ts
+namespace test { export { test }; }        // exports: test
+namespace test { function after(): void; } // exports: after
+```
+
+Imports look up public names and bind the local: `export { _Foo as
+Foo }` makes `import { Foo }`, `D.Foo` and `extends Foo` all reach
+`_Foo`, which the IR declares under that
+name and lists as `_Foo as Foo`.
+
+`export { Local as Public };` (sourceless) exports what the binding
+`Local` declares in the exporting block under the public name. A
+declaration of the block named `Public` is a different binding and is
+not that export. `export { X as Y } from "...";` (with source) is
+registered as an import from the named module.
+
+`export default class C`, `export default function f` and `export
+default x` (naming a declaration in the module) list the declaration as
+the module's `default` export. As in TypeScript, `export default x`
+exports every meaning of `x`, so a namespace alone is the default too.
+`export default x` of a name the module doesn't declare is skipped with
+a diagnostic. Outside a module there is no export to list: `export
+default class C` and `function f` are plain globals, and `export
+default x` is skipped.
+
+```ts
+declare module "processor" {
+  export default class Processor { constructor(name: string); }
+}
+declare module "version" {
+  const version: string;
+  export default version;
+}
+```
+
+```
+module "processor" {
+  class Processor {
+    new(name: str) throws;
+  }
+  export { Processor as default };
+}
+module "version" {
+  get version(): str;
+  export { version as default };
+}
+```
+
+Qualification keys off the *resolved* declaration's `module_context`,
+not the textual name, so a global `interface Foo` and a module-scoped
+`class Foo` resolve independently — scope-chain resolution at the use
+site picks the visible one. Each module body is a child scope of its
+file, as in TypeScript: its declarations see the file's globals, but
+are not visible to the file or to other modules, and repeated
+`declare module "<spec>"` blocks share only what the module exports.
+Another file or module reaches them with `import { Foo } from
+"<spec>"`, which resolves against the module's scopes before looking
+for a file.
+
+A name resolves only from where it is written, as in TypeScript: through
+the enclosing declarations, blocks and file, then the global scope. A
+declaration the use site neither sees nor imports is not found, even
+when nothing else has its name and another file or module declares it:
+a module file's or `declare module` block's unexported declarations, or
+a module's exports from a script. TypeScript reports "Cannot find name";
+ts-gen declares the name as a class of no members and warns of it:
+
+```ts
+// a.d.ts, a module file with --lib-name
+interface Shared { fromA(): void; }
+export declare function a(): void;
+export {};
+// main.d.ts
+export declare function useShared(s: Shared): void;
+```
+
+```text
+`Shared` is declared nowhere in the input, so it is an empty class
+```
+
+```
+module "lib" {
+  interface Shared {
+    fromA() throws;
+  }
+  a() throws;
+  useShared(s: .Shared) throws;
+  export { a, useShared };
+}
+
+class Shared {}
+```
+
+So a second file's `interface Shared` doesn't make the reference depend
+on which file comes first.
+
+A file is looked for from the directory of the file the import is
+written in, also for an import in a `declare module` block, so the
+output does not depend on where ts-gen runs: `import { P } from "pkg"`
+in a block finds the `pkg` in the `node_modules` beside its file. As in
+TypeScript, two kinds of import are not resolved, each reported with
+TypeScript's message: a relative name such as `"./dep"` in a script's
+`declare module` block (TS2439), and any import or re-export in a module
+augmentation (TS2667, TS2666), whose imports belong at the top of its
+file. A
+name such an import would bind resolves as if it were absent.
+
+```ts
+// a.d.ts, a script
+declare module "lib" {
+  import { P } from "pkg";   // a's directory's node_modules/pkg
+  import { R } from "./rel"; // warning, not resolved
+}
+// b.d.ts, a module
+import { R } from "./rel";   // b's directory's rel.d.ts, seen by the block
+declare module "lib" {
+  import { Q } from "pkg";   // warning, not resolved
+}
+```
+
+### Global scope
+
+As in TypeScript, there is one global scope. A script file's top-level
+declarations and every `declare global` block declare into it, after the
+built-in types, so declarations of a name in different files merge into
+one, as they do within a file:
+
+```ts
+// a.d.ts
+interface Win { a(): void; }
+// b.d.ts
+interface Win { b(): void; }
+```
+
+```
+interface Win {
+  a() throws;
+  b() throws;
+}
+```
+
+That includes the split TypeScript's own libs use, an interface in one
+file and its constructor `var` in another (`declare var X: { new(): X;
+… }` or `declare var X: XConstructor`): in either order they are one
+class, as within a file. Every file's `interface XConstructor` blocks
+are the static side of that class and are not declared as a type, so
+`from` and `of`, which lib.es2015.core adds to `ArrayConstructor`, are
+statics of `Array`. Its construct signatures, from every file in file
+order, are the class's constructor overloads. A value never takes a type's
+name, so `interface F` and `declare function F(): F` in different files
+keep `F` the interface.
+
+### `export =` assigns the module
+
+A namespace the module assigns with `export =` is the module itself, so
+its members are the module's exports, declared in the block and not
+under a `namespace`. In `node:assert` (`function assert` + `namespace
+assert` + `export = assert`), `strictEqual` binds as `import {
+strictEqual }`, since the module has no `assert` export to reach it
+through. The assigned binding itself, a function, class or variable, is
+the default export of the module's ESM shape:
+
+```ts
+declare module "node:assert" {
+  function assert(value: unknown): void;
+  namespace assert { function strictEqual(a: any, b: any): void; }
+  export = assert;
+}
+```
+
+```
+module "node:assert" {
+  assert(value: Any) throws;
+  strictEqual(a: Any, b: Any) throws;
+  export { assert as default, strictEqual };
+}
+```
+
+Binding the namespace members as named exports assumes the module
+exposes them that way, which Node builtins and packages with an ESM
+facade do. A plain CommonJS `module.exports = f; f.x = …` exposes only
+the default, since `cjs-module-lexer` does not detect `f.x`.
+
+A `--lib-name` module file's top-level `export =` is handled the same
+way. The assigned namespace may also be declared outside the module, as
+`workers-types` does with `declare namespace CloudflareWorkersModule`
+and `declare module "cloudflare:workers" { export = CloudflareWorkersModule; }`.
+It is then the module's rather than a global, so its members are declared
+in the `module "cloudflare:workers"` block, imports from the module
+resolve to them, and so do global references such as
+`CloudflareWorkersModule.WorkerEntrypoint`.
+
+This needs the namespace to be the global the name binds as a value, and
+first declared in the module's file; a later file reopening it adds to
+the module. A binding of the module's own with that name is what it
+assigns instead. A global function or class merged with the namespace,
+a namespace an earlier file declares, a second module assigning the same
+namespace, and any other `export =` of a global are skipped with a
+diagnostic.
+
+### A namespace merged with a declaration
+
+A namespace merged with a same-named class, function or interface
+(`class Foo {}` + `namespace Foo { interface Options {} }`) leaves
+that declaration as the type `Foo`, while `Foo.Options` resolves
+through the namespace, in either declaration order. The functions and
+variables of a namespace merged with a class or an enum are its statics
+([IR.md §4](IR.md#namespaces)), as they are in JS:
+
+```ts
+declare class Foo {}
+declare namespace Foo {
+  interface Options { o?: number }
+  function helper(): void;
+}
+```
+
+```
+class Foo {
+  static helper() throws;
+}
+namespace Foo {
+  interface Options {
+    @js(object)
+    new();
+    get o(): f64?;
+    set o(value: f64);
+  }
+}
+```
+
+## Type aliases
+
+The IR declares every alias where it is written, with its parameters
+and their defaults. A use names a function alias or a union alias, and
+reads through any other, writing the alias's type with the arguments in
+place ([IR.md §3](IR.md#type-aliases), which also lists the aliases
+that are left out). An alias inside a namespace is declared in the
+namespace.
+
+```ts
+declare namespace Events {
+  type Name = string;
+  type Listener<E> = (event: E) => void;
+}
+declare function onEvent(name: Events.Name, listener: Events.Listener<string>): void;
+```
+
+```
+namespace Events {
+  type Listener<E> = fn(E);
+  type Name = str;
+}
+onEvent(name: str, listener: Events.Listener<str>) throws;
+```
+
+* A generic alias instantiation `Foo<A, B>` reads through to the target
+  with the parameters substituted, and one of a union alias names it
+  with its arguments: `type Info<M> = Request<M> | string` used as
+  `send(input: Info<Meta>)` is `send(input: union Info<Meta>)`. A bare
+  `Info` substitutes the parameter defaults (`any` when none is
+  declared), in order, so a default can name an earlier parameter. A
+  qualified instantiation (`Events.Result<number>` for `type Result<T> =
+  Pair<T, string>` in `Events`) lowers where it is written, so the
+  arguments keep their meaning. Each name in the target, or in a default
+  standing in for an omitted argument, that would bind differently there
+  is qualified through the path's namespaces: `Events.Pair`, or
+  `Events.X` for an `X` that an alias in `Events.Inner` takes from
+  `Events` while a global `X` exists. Each namespace's export map is
+  read forward, so a name exported under several public names is reached
+  by any of them, its own first. A target naming something no such path
+  reaches is not chased; the reference then names the alias.
+
+* An alias's target, defaults included, resolves where the alias is
+  declared, through every link of an alias chain, and is qualified from
+  where it is used. A namespace that shadows one of its names still gets
+  the alias's meaning, and a bundler's re-export of a renamed declaration
+  under its original name (`export { ns_Position as Position }` inside
+  `ns`) reaches the declaration instead of naming itself again. A union
+  alias, bare or qualified (`Ns.Alias`), fans out into overloads only when
+  every alternative means the same at the use site; otherwise the
+  parameter keeps the alias whole:
+
+  ```ts
+  interface Inner { top: string; }
+  type TopX = Pair<Inner, Inner>;
+  type InnerOrName = Inner | string;
+  declare namespace Shadow {
+    interface Inner { shadow: boolean; }
+    function use(a: TopX, b: InnerOrName): void;
+  }
+  ```
+
+  ```
+  // in `namespace Shadow`
+  use(a: Pair<.Inner, .Inner>, b: InnerOrName) throws;
+  ```
+* An alias that reaches itself, through its own target or a parameter
+  default, directly or through other aliases, is never chased: expanding
+  it would not end. Its references name the alias
+  ([IR.md §3](IR.md#type-aliases), a back-edge): with `type Next<T> =
+  (next: Next<T>) => void`, `step(next: Next<string>)` is `step(next:
+  Next<str>)` beside `type Next<T> = fn(Next<T>);`.
+
+## Enums
+
+A TypeScript `enum` lowers to an `enum` declaration, of string literals
+or over a numeric carrier ([IR.md §8](IR.md#8-enums)). A type alias
+over literals is an alias of their union ([IR.md §8](IR.md#unions)),
+and an alias of one string literal declares nothing
+([IR lowering warnings](#ir-lowering-warnings)). A TypeScript `enum` of
+one member is still its enum.
+
+```ts
+enum Color { Red = "red", Green = "green" }
+type Kind = "text" | "bytes";
+type KeepAlive = 0 | 1;
+```
+
+```
+enum Color {
+  @js("red") Red;
+  @js("green") Green;
+}
+type Kind = "text" | "bytes";
+type KeepAlive = 0 | 1;
+```
+
+### Member aliases and constant initialisers
+
+Member initialisers are evaluated as TypeScript does: numeric and string
+literals, unary and binary constant expressions with JS numeric
+semantics (bitwise operators on int32, `>>>` on uint32), string
+concatenation, references to the same enum's members, bare or qualified,
+and references to another enum's members through its path
+(`Base.Default`, `Ns.Inner.Value`, `Base["Other"]`), including one in
+another file. A reference into the member's own declaration can only reach
+an earlier member, but one into another declaration of the enum can reach
+any. An enum is numeric when any member evaluates to a number, so
+`Read = 1 << 0` alone is enough, and a string enum otherwise.
+
+A member without an initialiser is numbered only in a `const enum`, as
+TypeScript does: 0 as the first member of its declaration, otherwise one
+more than the previous member's value when that is a number, and no value
+after a string member or one without a value. Every enum in a `.d.ts` is
+ambient, and TypeScript treats a member without an initialiser of an
+ambient non-`const` enum as computed rather than auto-incremented: its
+value is only known at runtime, so it has no value here either, and is
+skipped as below. (tsc's own declaration emit always writes the
+initialisers out, `A = 0`.)
+
+```ts
+declare enum Computed { A, B }
+declare enum Mixed { A = 1, B, C = 4 }
+declare const enum Numbered { A, B, C = 10, D }
+```
+
+```
+// `Computed` has no declaration, and is `f64` where it is used
+enum Mixed: i32 { A = 1; C = 4; }
+enum Numbered: i32 { A = 0; B = 1; C = 10; D = 11; }
+```
+
+The declarations of a merged enum, those of one name in the same namespace
+path of one scope, are evaluated in order as one enum, whose members can
+reference each other's, and declared once, at the first. The scope is the
+global scope of every file (script files and `declare global` blocks), the
+`declare module` blocks of one module, or a module file's top level, so a
+same-named enum in an imported module file stays a separate enum:
+
+```ts
+declare enum Base { Default = 2 }
+declare const enum Mode { A = Base.Default, B, C = A | 8 }
+declare enum Merged { A = 1 }
+declare enum Merged { B = A + 1 }
+```
+
+```
+enum Base: i32 { Default = 2; }
+enum Mode: i32 { A = 2; B = 3; C = 10; }
+enum Merged: i32 { A = 1; B = 2; }
+```
+
+A member whose value can't be evaluated, such as `B = Undeclared.X`, one
+in a reference cycle, a member without an initialiser of a non-`const`
+enum, or a `const enum` member continuing from one of these, is skipped
+with a diagnostic. Its value is only known at runtime, and a guessed
+discriminant could repeat a real member's value and turn that member into
+an alias of it. An
+enum left with no member is erased with a diagnostic: the IR doesn't declare
+it ([IR lowering warnings](#ir-lowering-warnings)), and each use reads
+what it is erased to. When no member has an
+initialiser it's erased to `number`, like `type Computed = number`, so it
+is `f64`: TypeScript requires a computed member to be a number and
+accepts any number where the enum is expected. Otherwise it's erased to
+`Any`, since an initialiser that didn't evaluate, like `Undeclared.X`,
+could be a string.
+
+A member whose value repeats an earlier member's is an alias arm, not a
+second arm ([IR.md §8](IR.md#arms)): the first member with a value is
+the arm, and later ones name it.
+
+```ts
+declare enum Version { V1 = 1, V2 = 2, Latest = 2, Current = V2 }
+declare enum Flags { Read = 1 << 0, Write = 1 << 1, ReadWrite = Read | Write }
+declare enum Kind { Text = "text", Bytes = "bytes", Default = "text" }
+```
+
+```
+enum Version: i32 { V1 = 1; V2 = 2; Latest = .V2; Current = .V2; }
+enum Flags: i32 { Read = 1; Write = 2; ReadWrite = 3; }
+enum Kind { @js("text") Text; @js("bytes") Bytes; Default = .Text; }
+```
+
+## Type-level evaluation
+
+`keyof`, indexed access, mapped types and the object and union utilities
+describe a type in terms of others, so they have no IR form of their own.
+Once every file is parsed, ts-gen evaluates them over their concrete
+operands and rewrites each use in place. The utilities with an evaluation
+are `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `Exclude`, `Extract`
+and `NonNullable`; the rest of TypeScript's (`ReturnType`, `Awaited`, …)
+approximate to their first argument as before.
+
+```ts
+type Unit = "hour" | "minute" | "second";
+interface Options { name: string; size?: number; readonly fixed: boolean }
+
+declare function roundTo(unit: Exclude<Unit, "hour">): void;
+declare function configure(partial: Partial<Options>, picked: Pick<Options, "name">): void;
+type Sized = Pick<Options, "size">;
+type OptionKey = keyof Options;
+interface Named extends Omit<Options, "size"> { label?: string }
+```
+
+lowers to:
+
+```
+roundTo(unit: "minute" | "second") throws;
+configure(partial: PartialOptions, picked: PickOptionsName) throws;
+type OptionKey = "name" | "size" | "fixed";
+
+// All-optional dictionaries:
+interface PartialOptions { … }   // name?, size?, fixed? (readonly)
+interface PickOptionsName { … }  // name
+interface Sized { … }            // size?
+
+// `Named` has `label`, `name` and `fixed` as its own members and no parent.
+```
+
+* **An object result named by a reference takes the reference's
+  spelling.** An object result named at a use site by a reference becomes
+  a dictionary interface of that spelling, PascalCased with its
+  arguments: `Partial<Options>` is `PartialOptions`. A literal result is
+  a union like any other, written by its literals
+  ([IR.md §8](IR.md#unions)): `Exclude<Unit, "hour">` is
+  `"minute" | "second"`.
+  An object utility names its dictionary wherever it is written, not only
+  where it is the whole type: `Partial<Options>[]`,
+  `Promise<Partial<Options>>` and `() => Partial<Options>` hold the
+  `PartialOptions` a `Partial<Options>` parameter takes, so a function type
+  written out and an alias of it are one type. Inside a generic alias it
+  is named at the alias's arguments: `type Opt<T> = Partial<T>[]` at
+  `Opt<Options>` is an array of `PartialOptions` too.
+* **A spelling names by its words.** An argument with no spelling of
+  its own, an inline object, function or tuple type, is the words of its
+  text: `Promise<{ value: string; ms?: number }>` names its dictionary
+  `PromiseValueStringMsNumber`. The name is an identifier however the
+  reference is spelled, so inside a namespace or a `declare module` it
+  names the declaration beside it.
+* **An argument filling the alias's role replaces it.** A one-argument
+  alias name is read as its first PascalCase word, the head, then the
+  role its argument plays. When the role's last word is also a word of
+  the argument's spelling, the argument names the role, and the result is
+  the head followed by the argument: `PartialTemporalLike<ZonedDateTimeLikeObject>`
+  is `PartialZonedDateTimeLikeObject` (role `TemporalLike`, argument
+  `…LikeObject`). Otherwise, or with a one-word
+  alias name (`Plural`) or several arguments, the name is the alias
+  followed by its arguments, as is a short name some declaration or
+  another instantiation already has. An instantiation keeps its name at
+  every use, so `PartialTemporalLike<DateLikeObject>` is the one
+  `PartialDateLikeObject` in both `PlainDate#with` and `PlainMonthDay#with`.
+* **One shape is one type.** Two evaluations with the same members in the
+  same scope share a declaration, under the first name given, whichever
+  declarations write them: `Omit<Options, "fixed">` in one function and
+  `Pick<Options, "name" | "size">` in another are the same dictionary. An
+  evaluation is a utility's or a mapped type's result. The first name is
+  the first in the order the declarations are evaluated: the aliases, in
+  the order declared, then the rest in theirs, each member in turn. So a
+  promoted alias's name comes before a use's, `type Sized = Pick<Options,
+  "size">` making every `Pick<Options, "size">` a `Sized`, and otherwise
+  the name depends on which use is declared first. A
+  utility that changes nothing keeps the type it was given: `Partial<T>`
+  over an all-optional `T` is `T`. So does a mapped type over `keyof T`
+  whose result has exactly `T`'s members:
+  `PartialTemporalLike<TimeLikeObject>`, which only makes optional what
+  already is, is `TimeLikeObject`.
+* **An inline object type is its declaration's own.** It isn't an
+  evaluation: it is named for where it is written, `<Owner><Member>`, and
+  shares a dictionary with the same members only under the same
+  declaration or the same name. `type AiImageClassificationOutput = {
+  score?: number; label?: string }[]` and an `AiObjectDetectionOutput`
+  written the same way are an `AiImageClassificationOutputItem` and an
+  `AiObjectDetectionOutputItem`, and neither is a `Partial<Scored>` with
+  those members.
+* **Reading a type's members declares nothing of its own.** `I["q"]`,
+  `keyof I` and `Pick<I, "q">` evaluate every member of `I`. The
+  dictionaries its members name are `I`'s, the ones its own declaration
+  has, whichever of the two is declared first. Where the reader's are
+  types of its own, the members of `Box<T>` at `Box<string>`, only those
+  the result names are declared: `Box<string>["q"]` declares a dictionary
+  for `q` and none for `p`.
+* **An alias to an evaluated type is promoted.** `type Sized = Pick<…>`
+  is the dictionary `Sized`; `type OptionKey = keyof Options` is an alias
+  of the literals. A utility over such an alias reads it evaluated, so
+  `Exclude<Unit, Minute>` and `Pick<Options, Exclude<OptionKey, "fixed">>`
+  work wherever the alias is declared.
+* **A dictionary capturing a type parameter is generic over it.** Inside
+  `interface Holder<T> { partial: Partial<Box<T>> }` the field is
+  `PartialBox<T>`, a dictionary declared with `T` as its own parameter;
+  the parameter it stays generic over is left out of its name.
+* **A utility in `extends` flattens.** A parent is a declaration, so
+  `Omit<…>`, `Pick<…>`, `Partial<…>` and an instantiated generic alias in
+  an interface's `extends` list become the interface's own members, after
+  the members it declares itself. A property several parents carry
+  (`Pick<V, "id">` and `Omit<V, "values">` both carry `id`) is a member
+  once, typed by the first parent to name it, and one the interface
+  declares itself keeps its own type. A plain parent, generic or not, stays
+  a parent.
+* **Generic aliases instantiate only when they must.** `Foo<Bar>` stays a
+  reference to the generic alias unless `Foo`'s target contains one of
+  these constructs, in which case each instantiation evaluates with its
+  arguments. The alias's own declaration evaluates at its parameters'
+  bounds, so `type Plural<T extends Unit> = T | { … }[T]` is the union
+  `Plural` of every unit, and an instantiation at the bound shares it.
+* **An alias every use instantiates isn't declared.** A use of a generic
+  alias like `type PartialLike<T> = { [P in keyof T]?: T[P] }` is
+  replaced by its instantiation, so nothing in the IR names the alias.
+  Its own type has no IR form, so the IR doesn't declare it
+  ([IR lowering warnings](#ir-lowering-warnings)): a use that couldn't
+  be evaluated reads `Any`. An alias promoted to its own union, like
+  `Plural` above, is a type of its own and stays.
+* **A type parameter bounded by literals keeps the relation.** Inside
+  `interface Rounding<U extends Unit> { smallestUnit?: Plural<U> }` the
+  field is an associated type of `U`
+  ([IR.md §13](IR.md#associated-types)), whose row for the bound is
+  `Plural`, every unit: the one type every instantiation is assignable
+  to.
+* **Mapped types** evaluate over a literal key set. Over `keyof T`
+  (possibly through `Exclude`) they are homomorphic: a property keeps the
+  optionality and `readonly` it has in `T` unless a `?` / `-?` /
+  `readonly` modifier says otherwise, and keeps its type when the mapped
+  type gives none. An `as` clause is not followed.
+* **Indexed access on an optional property admits `undefined`.**
+  `Options["size"]` is `number | undefined`, so a function returning it
+  returns `f64?`. `-?` and `Required` remove the `undefined` again
+  from a property they make required, as TypeScript does:
+  `Required<Options>` has `size: f64`, while a `note: string | undefined`
+  that was never optional keeps its `undefined`.
+* **`never`** is dropped from a union, and alone is `never`
+  ([Primitive types](CONVENTIONS.md#primitive-types)).
+* **What can't be evaluated keeps its approximation**, with a warning: a
+  utility is its first argument (`Partial<Widget>` over a class with
+  methods is `Widget`, since a method has no property type), and `keyof`,
+  indexed access and mapped types read as `Any`. An unconstrained
+  type parameter is the usual cause.
+
+## Duplicate identifiers
+
+Declarations of one name in one container (a file's top level, a
+namespace, a `declare module` body, or the global scope across files)
+merge only as TypeScript merges them. TypeScript reports "Duplicate
+identifier" for a declaration whose keyword can't merge with one the
+name already has:
+
+| Later declaration | Conflicts with an earlier                 |
+| ----------------- | ----------------------------------------- |
+| `type`            | `type`, `interface`, `class`, `enum`      |
+| `class`           | `type`, `class`, `enum`                   |
+| `interface`       | `type`, `enum`                            |
+| `enum`            | `type`, `interface`, `class`              |
+
+What a `type` alias becomes doesn't matter: one [promoted to an
+interface](#type-alias-position), a discriminated union or a string enum
+is still an alias, so it merges with no interface. As in TypeScript's
+binder, the first declaration keeps the name. The later one is skipped
+with a warning pointing at its name, and nothing of it is emitted, not
+even the interfaces its inline literals would hoist:
+
+```ts
+type Dup = { a: number };
+interface Dup { b: string }   // warning: Duplicate identifier `Dup`: interface conflicts with the type alias `Dup` declared earlier, skipping it
+```
+
+```
+interface Dup {
+  @js(object = { a = a })
+  new(a: f64);
+  get a(): f64;
+  set a(value: f64);
+}
+```
+
+Everything else still merges: interfaces with interfaces and with a
+class, enums with enums, a namespace with a class, function, enum or
+alias, an alias with a constructor `var` (see [Constructor variables
+named by a type alias](#constructor-variables-named-by-a-type-alias)),
+an interface with a constructor `var`, and a function's overloads. Only
+these four keywords are checked: a value TypeScript also rejects, such as
+a `var` beside a `class` or an `enum`, merges as before.
+
+## `--provides` results
+
+`--provides` states what the module provides to JS, which the IR producer
+(`src/lower`) lowers to exports ([IR.md §17](IR.md#17-exports)): a `.d.ts`
+whose exports are the module's, or `Name[.member,...]`, an input interface
+the default export implements.
+
+A result that is declared as a type or its promise is provided as the
+promise: `T | Promise<T>` as `Promise<T>`, and `void | Promise<void>` as
+`Promise<void>`. The module is the one producing the value, JS awaits
+either, and so the provider may always return the promise. It's one rule
+for every result the module provides: that of a function, of a member of
+an exported object (the default export's `fetch`), and of an instance or
+static method of an exported class.
+
+```ts
+// An input declares:
+type Awaitable<T> = T | Promise<T>;
+
+// The `--provides` file:
+export declare function version(): string | Promise<string>;
+
+export declare class Counter extends DurableObject {
+  constructor(ctx: DurableObjectState, env: Env);
+  fetch(request: Request): Response | Promise<Response>;
+  alarm(): void | Promise<void>;
+  find(key: string): Response | null | Promise<Response | null>;
+  reset(): Awaitable<number>;
+  static open(name: string): Counter | Promise<Counter>;
+}
+```
+
+```
+export version(): future<str>;
+
+export class Counter extends DurableObject {
+  new(ctx: DurableObjectState, env: Env) throws;
+  fetch(request: Request): future<Response>;
+  alarm(): future<unit>;
+  find(key: str): future<Response!>;
+  reset(): future<f64>;
+  static open(name: str): future<Counter>;
+}
+```
+
+* The result is a union of exactly one `Promise<P>` and the members that
+  together are `P`, in any order: `T | Promise<T>`,
+  `A | B | Promise<A | B>`, `T | null | Promise<T | null>`,
+  `T | undefined | Promise<T | undefined>`, and `void | Promise<void>`,
+  whose `void` is `undefined` as in any union. It is written out, or named
+  by a type alias at its type arguments (`Awaitable<number>` above). The
+  alias is one an input declares: a `type` in the `--provides` file itself
+  declares nothing, and isn't seen.
+* Every other result is provided as declared: a `Promise<T>` alone, one
+  with no promise in it, and a union whose other members aren't its one
+  promise's type. `Promise<A> | Promise<B>`, `A | Promise<B>` and
+  `A | B | Promise<A>` keep every member, and so does `T | PromiseLike<T>`:
+  only `Promise` is taken for the promise. Left as declared too:
+  * Members that are the promise's type only once resolved. They are
+    compared as written: `true | false | Promise<boolean>`,
+    `A | B | Promise<AB>` for `type AB = A | B`, function types whose
+    parameter names differ, and `(A & B) | Promise<B & A>` don't match.
+  * An alias that isn't the whole result: `Awaitable<T> | null` is not
+    expanded.
+  * An alias that names a type which means something else, or isn't
+    visible, where the result is written. The promise is read there, so
+    for `type Aw = Thing | Promise<Thing>` in a namespace or module with
+    its own `Thing`, a result `NS.Aw` stays the alias, unless the
+    `--provides` file's `Thing` is that same one. An alias the shape is
+    reached through is such a name: for
+    `export type Chain = Awaitable<number>` in a module that declares
+    `Awaitable`, a file that imports `Chain` alone keeps it as declared,
+    and one that imports `Awaitable` too has `future<f64>`. A type
+    parameter's default is one of the alias's names whether or not the
+    result gives the argument.
+  * An alias over a type with no evaluated form (`typeof x`, a conditional
+    type, `keyof T` of a type parameter), wherever it's declared. A type
+    parameter's default isn't evaluated either: with one that is an inline
+    object, template, mapped, `keyof` or indexed-access type
+    (`type Dflt<T = { a: number }> = T | Promise<T>`), `Dflt<Response>`
+    stays as declared though it gives the argument. The usual defaults are
+    followed: `unknown`, `any`, `void`, `{}`, `object`, `never`, a named
+    type, `Record<…>` and `string[]`.
+  * An alias whose default names an earlier parameter
+    (`type Aw<T, U = T> = T | Promise<U>`): the default is not
+    substituted, so `Aw<Response>` doesn't match.
+* The rule is a call result's alone. A property of an exported class keeps
+  its declared type, as its getter's result and its setter's parameter: it
+  has no call for JS to await, and a writable one hands back the value JS
+  set. That holds for a property of function type, result included
+  (`handler: () => T | Promise<T>` is a getter of `fn() -> TOrFuture`),
+  where the same property of an exported object is a provided function and
+  takes the rule. A parameter keeps its type too, being a value JS passes.
+* It applies only to what `--provides` names. Everywhere else, in an
+  import's result or a function type's, `T | Promise<T>` stays an enum
+  with a `Future` arm, and `void | Promise<void>` a `future<unit>?`.
+
+## IR lowering warnings
+
+Whatever the IR producer (`src/lower`) reads less precisely than the
+TypeScript says, by widening, dropping or merging, it reports as a
+warning located at its use (`` `Owner.Anchor` ``), so every known loss
+can be reviewed and later improved on. `ts-gen` prints each one
+(`[ts-gen] ir: …`) whatever it goes on to emit: a generator is given the
+IR, and repeats none of them. The head of
+`tests/fixtures/workers-types.tw` lists them for workers-types. The kinds
+are:
+
+* **Widened**
+  * A literal type widens to its primitive: `"text"` to `str`, `0.5 | 1`
+    to `f64`, `true` to `bool`. A lone string literal result and a
+    literal type argument (`KVNamespaceGetOptions<"text">`) are the usual
+    cases. Literal parameters are kept as `@js(args)` constants instead.
+    The IR has no literal type for a value (IR.md §13), so each one a
+    value has widens: a result, a getter, an element, a callback's
+    parameter. A property's write is the constant instead, as a
+    parameter is: `mode: "byob"` is `get mode(): str` beside
+    `@js(name = "mode", args = ("byob")) set modeByob()`.
+  * An alias of one string literal (`type WakeLockType = "screen"`)
+    declares no enum, and each use reads as the literal written in its
+    place: `readonly type: WakeLockType` widens to `get type(): str`,
+    `request(type?: WakeLockType)` is `request()` beside
+    `@js(name = "request", args = ("screen")) requestScreen()`, and
+    `number | AutoKeyword` is `f64 | "auto"`. An alias of the alias
+    (`type Lock = WakeLockType`) is declared as the primitive (`type
+    Lock = str`). Only as the argument of a type parameter that takes
+    literals alone is it an enum of one arm: `Rounding<Hour>` over
+    `Rounding<U extends "hour" | "minute">` names `enum Hour`, as
+    `Rounding<"hour">` does.
+  * `null` alone reads as an absent `Any`: `Any!`, or `Any?` inside
+    another type.
+  * A constructor's own type parameter, which the IR has no place for,
+    reads as its default, its class or interface bound, or `Any`.
+  * A union over type parameters reads as `Any`, since an enum has no
+    type parameters to carry it.
+* **Absent values merged**
+  * `T | null | undefined` reads as `T?`, one absence writing
+    `undefined`, or as `T?!` under `--strict-nullable`. `T | null` keeps
+    `null` at any depth (`T!`).
+  * `undefined`, `void` or `never` inside another type, other than as a
+    type argument, reads as `Any?`.
+  * `never` as a type argument reads as `unit`, except `Promise<never>`,
+    which reads as `future<never>`. An `undefined` or `void` argument, or
+    default, reads as `unit` too, and as `undefined` where the alias or
+    default it instantiates is read: `Opt<undefined>` over `type Opt<T> =
+    T | undefined` is `undefined`, as written out.
+* **Read as `Any`**
+  * A type with no IR form (a conditional type, `typeof x`, an
+    unevaluated intersection), a recursive alias, an empty tuple, a lib
+    type outside the `with` libs, a type declared outside the input, and
+    a value named as a type.
+  * Type parameters of a generic `--provides` class, in its instance and
+    static members and its base. A method's own type parameter of the
+    same name is kept.
+* **Narrowed**
+  * An intersection with no member that is every other (`Derived` of
+    `Base & Derived`) reads as its first named member alone.
+  * A type parameter bounded by anything but a class, interface or enum
+    is unbounded.
+* **Dropped**
+  * A member or parameter of type `never`: the overload is uncallable.
+  * A property whose type holds no value (`undefined`, `never`). A
+    required one leaves its dictionary without a constructor, which
+    would build it without the property: `interface Sealed { label:
+    string; seal: never }` has `set label` and no `new`.
+  * An index signature keyed by neither string nor number.
+  * Construct signatures returning anything but a class or interface:
+    the value keeps its getter.
+  * An unevaluated TS `enum`.
+  * A type alias's own declaration (`type Name = type;`, IR.md §3), when
+    its type has no IR form (a conditional type), holds no value
+    (`never`, `void`), is a union over its own type parameters (an enum
+    for each use's type arguments), would add an enum or a lib type that
+    no use declares, or names a function alias that is itself dropped,
+    or when another declaration has its name. Its uses still read
+    through it.
+  * The alias of a type exported under another name (`export { Local as
+    Public }` in a script or a namespace, IR.md §3), for the same
+    reasons.
+  * A value named as a type alias, where both are one class: `declare
+    var SVGMatrix: typeof DOMMatrix` beside `type SVGMatrix = DOMMatrix`.
+    The IR keeps the alias, which names the class, and the value has no
+    declaration. Any other value named as an alias is renamed (below),
+    as is this one where the alias has no declaration.
+
+  A dropped member, property, index signature or construct signature has
+  no declaration in the IR. An overload set of which only some were
+  dropped keeps the rest.
+* **Requiring nothing**
+  * A dictionary whose constructors IR.md §7 leaves open keeps
+    `@js(object) new()`, the empty object, and each required property
+    stays a setter. The warning names the dictionary and the reason:
+    * a required property keyed by a symbol (`[Symbol.iterator]`), which
+      no field of a fill names. One named by a string that is no
+      identifier (`"content-type"`) is a parameter
+      ([IR.md §7](IR.md#object-constructors));
+    * a required property whose setter writes what its getter doesn't
+      read (`get style(): CSSStyleDeclaration` beside `set style(cssText:
+      string)`);
+    * a parent that isn't an interface of the input (a lib type, a
+      union alias), or one given fewer type arguments than it takes. `Record<string, V>` and `Record<number, V>` are index
+      signatures alone and no such parent; a `Record` over other keys
+      (`Record<"a" | "b", V>`) is one;
+    * a discriminated union with two discriminants, or two constructors
+      that would share a key: branches of `kind: "a-b"` and `kind: "a b"`,
+      both `new aB()`, or a property of literals no one type holds (`v:
+      "a" | 1`), each a constant of its own `new()`.
+* **Declared nowhere**
+  * A name nothing declares is an empty class, as a lib type no `with`
+    lib declares is: `declare function open(s: Secret): void` with no
+    `Secret` gives `class Secret {}`. Nothing declares it when it's
+    neither in the input, nor in a `with` lib, nor one of the built-in
+    lib types (the js-sys globals, the web platform defaults, the
+    iteration interfaces), so a type of a package whose `.d.ts` isn't an
+    input is one, and so is a lib type outside those (`WeakRef`).
+    The warning names it once, not at each use, and only where the IR
+    comes to declare the class: nothing in the IR tells it from one the
+    input declares.
+* **Renamed**
+  * Overloads whose keys collide, and a parameter repeating an earlier
+    one's name.
+  * A value named as a type of its scope, without a warning, as its JS
+    name is kept. TypeScript keeps types and values in separate
+    namespaces, and the IR has one (IR.md §4), so `declare const
+    Cloudflare: Cloudflare` beside `interface Cloudflare` is the getter
+    `cloudflare`, `@js(name = "Cloudflare")`: the name in lower camel
+    case (`URL` is `url`), numbered where a type, value or namespace of
+    the scope has it (`env2`). A `var`'s getter and setter take one name.
+    A function the module provides (`--provides`) is renamed the same
+    way, and is still exported to JS under its own name.
+* **Read as another arm**
+  * A payload enum with arms the bridge tests the same way, such as two
+    interfaces (any object), two numbers, two arrays or two tuples of one
+    length: reading one, the first of them in discrimination order takes
+    every value of the others (IR.md §8). An interface that declares a
+    required property of a literal type (`kind: "ok"`) is tested by it
+    (`@js(instance = ...)`, IR.md §4), so two of them are only reported
+    when they declare the same literals. An array ahead of a tuple is
+    reported with it, as it takes the tuple too. The warning is located
+    at each member that reads the enum, by its key
+    (`` `RequestInit#get:body()` ``), and names the result or the
+    parameter, the enum, the arms and the test they share. A JS value is
+    read into an import's result, a getter's included, an export's
+    parameter, the arguments of a callback JS calls and the result of one
+    JS provides, also through `T?`, `arr<T>`, a tuple, `future<T>` and
+    the payloads of an enum read there. A parameter or setter that only
+    writes the enum isn't reported. Nor, yet, is an enum read as the type
+    argument of a class or interface (`Map<Str, E>`).

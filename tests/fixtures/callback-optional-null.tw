@@ -1,0 +1,7 @@
+// ts-gen-wasm-bindgen
+ir 1;
+
+class A {}
+
+k1(cb: fn(A?)) throws;
+k3(cb: fn(A?)) throws;

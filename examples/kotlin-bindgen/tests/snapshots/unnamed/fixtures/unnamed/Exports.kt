@@ -6,29 +6,29 @@ package fixtures.unnamed
 import kotlin.wasm.WasmExport
 
 @JsExport
-@JsName("tw:call:fn(CloseEventOrEventOrMessageEvent)->Any")
-fun trampoline_fn_CloseEventOrEventOrMessageEvent_Any(p0: JsAny?, p1: Int, p2: JsAny?): JsAny? {
+@JsName("tw:call:fn(CloseEvent|Event|MessageEvent)->Any")
+fun trampoline_fn_CloseEvent_Event_MessageEvent_Any(p0: JsAny?, p1: Int, p2: JsAny?): JsAny? {
     val f = p0!!.unsafeCast<JsReference<(CloseEventOrEventOrMessageEvent) -> JsAny?>>().get()
     val r = f(decodeCloseEventOrEventOrMessageEvent(p1, p2)!!)
     return r
 }
 
 @JsExport
-@JsName("tw:call:fn(CloseEventOrEventOrMessageEvent)")
-fun trampoline_fn_CloseEventOrEventOrMessageEvent(p0: JsAny?, p1: Int, p2: JsAny?) {
+@JsName("tw:call:fn(CloseEvent|Event|MessageEvent)")
+fun trampoline_fn_CloseEvent_Event_MessageEvent(p0: JsAny?, p1: Int, p2: JsAny?) {
     val f = p0!!.unsafeCast<JsReference<(CloseEventOrEventOrMessageEvent) -> Unit>>().get()
     f(decodeCloseEventOrEventOrMessageEvent(p1, p2)!!)
 }
 
-/** A `fn(CloseEventOrEventOrMessageEvent)->Any` as its box: a JS function calling it. */
-fun ((CloseEventOrEventOrMessageEvent) -> JsAny?).toJs(): JsAny = fixtures.unnamed.flat.box_fn_CloseEventOrEventOrMessageEvent_Any(this.toJsReference())!!
+/** A `fn(CloseEvent|Event|MessageEvent)->Any` as its box: a JS function calling it. */
+fun ((CloseEventOrEventOrMessageEvent) -> JsAny?).toJs(): JsAny = fixtures.unnamed.flat.box_fn_CloseEvent_Event_MessageEvent_Any(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */
-fun JsAny.toFnCloseEventOrEventOrMessageEventToJsAnyOpt(): (CloseEventOrEventOrMessageEvent) -> JsAny? = fixtures.unnamed.flat.unbox_fn_CloseEventOrEventOrMessageEvent_Any(this)!!.unsafeCast<JsReference<(CloseEventOrEventOrMessageEvent) -> JsAny?>>().get()
+fun JsAny.toFnCloseEventOrEventOrMessageEventToJsAnyOpt(): (CloseEventOrEventOrMessageEvent) -> JsAny? = fixtures.unnamed.flat.unbox_fn_CloseEvent_Event_MessageEvent_Any(this)!!.unsafeCast<JsReference<(CloseEventOrEventOrMessageEvent) -> JsAny?>>().get()
 
-/** A `fn(CloseEventOrEventOrMessageEvent)` as its box: a JS function calling it. */
-fun ((CloseEventOrEventOrMessageEvent) -> Unit).toJs(): JsAny = fixtures.unnamed.flat.box_fn_CloseEventOrEventOrMessageEvent(this.toJsReference())!!
+/** A `fn(CloseEvent|Event|MessageEvent)` as its box: a JS function calling it. */
+fun ((CloseEventOrEventOrMessageEvent) -> Unit).toJs(): JsAny = fixtures.unnamed.flat.box_fn_CloseEvent_Event_MessageEvent(this.toJsReference())!!
 
 /** The function a box holds; a `JsException` unless it's one this module provided. */
-fun JsAny.toFnCloseEventOrEventOrMessageEventToUnit(): (CloseEventOrEventOrMessageEvent) -> Unit = fixtures.unnamed.flat.unbox_fn_CloseEventOrEventOrMessageEvent(this)!!.unsafeCast<JsReference<(CloseEventOrEventOrMessageEvent) -> Unit>>().get()
+fun JsAny.toFnCloseEventOrEventOrMessageEventToUnit(): (CloseEventOrEventOrMessageEvent) -> Unit = fixtures.unnamed.flat.unbox_fn_CloseEvent_Event_MessageEvent(this)!!.unsafeCast<JsReference<(CloseEventOrEventOrMessageEvent) -> Unit>>().get()
 

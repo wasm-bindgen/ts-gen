@@ -4,11 +4,6 @@
 use js_sys::*;
 #[allow(unused_imports)]
 use wasm_bindgen::prelude::*;
-#[wasm_bindgen(module = "namespace-members", experimental_generic_mono)]
-extern "C" {
-    #[wasm_bindgen(catch)]
-    pub fn make() -> Result<events::Emitter, JsValue>;
-}
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
     # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -25,8 +20,6 @@ extern "C" {
 pub mod events {
     #[allow(unused_imports)]
     use super::*;
-    #[allow(dead_code)]
-    pub type Name = JsString;
     #[wasm_bindgen(experimental_generic_mono)]
     extern "C" {
         # [wasm_bindgen (extends = Object , is_type_of = JsValue :: is_object)]
@@ -86,6 +79,8 @@ pub mod events {
             }
         }
     }
+    #[allow(dead_code)]
+    pub type Name = JsString;
 }
 #[wasm_bindgen(experimental_generic_mono)]
 extern "C" {
@@ -114,4 +109,9 @@ pub mod wasm {
         #[wasm_bindgen(catch, js_namespace = "Wasm")]
         pub fn current() -> Result<Global_, JsValue>;
     }
+}
+#[wasm_bindgen(module = "namespace-members", experimental_generic_mono)]
+extern "C" {
+    #[wasm_bindgen(catch)]
+    pub fn make() -> Result<events::Emitter, JsValue>;
 }

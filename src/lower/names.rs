@@ -19,14 +19,6 @@ pub(crate) fn escape_type(js: &str) -> String {
     }
 }
 
-/// The name `escape_type` escaped, for building other names from it.
-pub(crate) fn unescape_type(ir: &str) -> &str {
-    match ir.strip_suffix('_') {
-        Some(js) if is_reserved_type(js) => js,
-        _ => ir,
-    }
-}
-
 /// The IR name of a member named `js`. `new` would read as a constructor.
 pub(crate) fn escape_member(js: &str) -> String {
     if js == "new" {
@@ -105,31 +97,6 @@ pub(crate) fn unique(name: &str, mut taken: impl FnMut(&str) -> bool) -> String 
         .map(|n| format!("{name}{n}"))
         .find(|n| !taken(n))
         .unwrap()
-}
-
-/// The arm name for a payload of type `t`.
-pub(crate) fn arm_name(t: &abi::Type) -> String {
-    use abi::Type as T;
-    match t {
-        T::Unit => "Unit".into(),
-        T::UnitBox => "Unit".into(),
-        T::Never => "Never".into(),
-        T::Scalar(s) => pascal(s.name()),
-        T::Str | T::StrBox => "Str".into(),
-        T::Buffer => "Buffer".into(),
-        T::BigInt | T::BigIntBox => "BigInt".into(),
-        T::Any => "Any".into(),
-        T::ScalarBox(s) => s.box_name().into(),
-        T::Vec(e) | T::VecBox(e) => format!("{}Vec", arm_name(e)),
-        T::Array(e) | T::ArrBox(e) => format!("{}Array", arm_name(e)),
-        T::Tuple(_) | T::TupleBox(_) => "Tuple".into(),
-        T::Future(..) => "Future".into(),
-        T::Nullable(t, _) => arm_name(t),
-        T::Fn(_) => "Fn".into(),
-        T::View { .. } => "View".into(),
-        T::Named(r) => pascal(r.path.segments.last().map_or("Named", |s| s.as_str())),
-        T::Lit(_) | T::Index(..) => ts_gen_abi::naming::type_word(t),
-    }
 }
 
 /// A doc comment, unless the JSDoc held only tags.

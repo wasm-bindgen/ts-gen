@@ -12,10 +12,10 @@ use ts_gen_abi::profile::Profile;
 /// Generate language bindings from TypeScript .d.ts files.
 ///
 /// The input is `.d.ts` files or the IR they lower to (`.tw`). By default
-/// the bindings come from a language generator (`--lang`); `--ir`, `--json`
-/// and `--bridge` emit the IR, its lowered JSON, or the JS bridge of a
-/// compiled language module instead. Arguments after `--` go to the
-/// language generator.
+/// the bindings come from a language generator (`--lang`), run on the IR;
+/// `--ir`, `--json` and `--bridge` emit the IR, its lowered JSON, or the JS
+/// bridge of a compiled language module instead. Arguments after `--` go
+/// to the language generator.
 #[derive(Parser, Debug)]
 #[command(name = "ts-gen", version, about)]
 #[command(group(ArgGroup::new("emit").multiple(false)))]
@@ -35,9 +35,13 @@ struct Cli {
     ///
     /// The generator is the binary `TS_GEN_<LANG>` names
     /// (`TS_GEN_WASM_BINDGEN`), or else one installed on first use, at
-    /// this version, into ts-gen's cache directory. It is passed the
-    /// input, the output, the `.d.ts` options given here, and the
-    /// arguments after `--`.
+    /// this version, into ts-gen's cache directory. It is run as
+    /// `ts-gen-<LANG> --input <ir.tw> --with <lib.tw>... [--lib-name
+    /// <name>] [--output <out>]` and the arguments after `--`: the IR of
+    /// the input, the lib IRs it resolves against, and the options given
+    /// here that the IR doesn't state. Among its arguments, an `--export`
+    /// value naming an input file is passed as the globals the file
+    /// declares (`.Request`).
     #[arg(long, value_name = "LANG", group = "emit")]
     lang: Option<String>,
 
@@ -74,7 +78,8 @@ struct Cli {
 
     /// The lib IRs (`lib name;`) the IR's `with` names. With `.d.ts`
     /// input, the input's lib types resolve against them instead of
-    /// being stubbed.
+    /// being stubbed. A language generator's input resolves against the
+    /// JS standard library, ts-gen's own `std`, when none is given.
     #[arg(long = "with", num_args = 1..)]
     with: Vec<PathBuf>,
 
@@ -82,9 +87,9 @@ struct Cli {
     #[arg(long)]
     lib_name: Option<String>,
 
-    /// Side `.d.ts` files whose `@tw-abi`, `@throws` and `@tw-rejects`
-    /// JSDoc tags are layered onto the input declarations, matched by
-    /// declaration and member name.
+    /// Side `.d.ts` files whose `@tw-abi` and `@throws` JSDoc tags are
+    /// layered onto the input declarations, matched by declaration and
+    /// member name.
     ///
     /// Upstream declaration files carry no such tags and editing a
     /// vendored copy does not survive an upgrade. A side file re-declares
@@ -141,35 +146,6 @@ struct Cli {
 }
 
 impl Cli {
-    /// The options that shape how `.d.ts` input is read and lowered, as
-    /// given, for the language generator's command line.
-    fn dts_args(&self) -> Vec<OsString> {
-        let mut args = Vec::new();
-        let mut list = |flag: &str, values: Vec<OsString>| {
-            if !values.is_empty() {
-                args.push(flag.into());
-                args.extend(values);
-            }
-        };
-        let strs = |v: &[String]| v.iter().map(OsString::from).collect::<Vec<_>>();
-        let paths = |v: &[PathBuf]| v.iter().map(OsString::from).collect::<Vec<_>>();
-        list("--lib-name", strs(self.lib_name.as_slice()));
-        list("--annotate", paths(&self.annotate));
-        list("--provides", strs(self.provides.as_slice()));
-        list("--attr", strs(&self.attr));
-        list("--bound", strs(&self.bound));
-        list("--with", paths(&self.with));
-        list("--emit-lib", strs(self.emit_lib.as_slice()));
-        list("--root", strs(&self.root));
-        if self.strict_nullable {
-            args.push("--strict-nullable".into());
-        }
-        if self.no_cancel {
-            args.push("--no-cancel".into());
-        }
-        args
-    }
-
     /// The first option given that only `.d.ts` input takes.
     fn dts_only(&self) -> Option<&'static str> {
         [
@@ -208,7 +184,7 @@ fn main() -> Result<()> {
         bail!("the arguments after `--` are a language generator's, and none runs here");
     }
     let libs = read_libs(&cli.with)?;
-    let ir = read_ir(&cli, &libs)?;
+    let ir = read_ir(&cli, &libs)?.ir;
     if cli.ir {
         return write_text(cli.output.as_deref(), &ts_gen_abi::text::print(&ir));
     }
@@ -256,19 +232,134 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-/// Runs the language generator and returns its exit code.
+/// Runs the language generator on the input's IR and returns its exit
+/// code.
 fn generate(cli: &Cli) -> Result<i32> {
     let lang = cli.lang.as_deref().unwrap_or("wasm-bindgen");
     generator::check_lang(lang)?;
-    let mut args: Vec<OsString> = vec!["--input".into()];
-    args.extend(cli.input.iter().map(OsString::from));
-    if let Some(output) = &cli.output {
-        args.push("--output".into());
-        args.push(output.into());
+    let scratch = Scratch::default();
+    let mut with = cli.with.clone();
+    if with.is_empty() {
+        with.push(scratch.write("std.tw", ts_gen_abi::STD_IR)?);
     }
-    args.extend(cli.dts_args());
-    args.extend(cli.generator_args.iter().cloned());
+    let libs = read_libs(&with)?;
+    let input = read_ir(cli, &libs)?;
+    let ir = match &cli.input[..] {
+        [path] if is_tw(path) => path.clone(),
+        _ => scratch.write("input.tw", &ts_gen_abi::text::print(&input.ir))?,
+    };
+    let mut args: Vec<OsString> = vec!["--input".into(), ir.into()];
+    for lib in with {
+        args.extend(["--with".into(), lib.into()]);
+    }
+    if let Some(name) = &cli.lib_name {
+        args.extend(["--lib-name".into(), name.into()]);
+    }
+    if let Some(output) = &cli.output {
+        args.extend(["--output".into(), output.into()]);
+    }
+    args.extend(input.export_globals(&cli.generator_args, &libs)?);
     generator::run(lang, &args)
+}
+
+/// The files handed to a language generator, in a directory of this
+/// process's, removed with it.
+#[derive(Default)]
+struct Scratch(std::cell::OnceCell<PathBuf>);
+
+impl Scratch {
+    fn write(&self, name: &str, text: &str) -> Result<PathBuf> {
+        if self.0.get().is_none() {
+            let since = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+            let name = format!("ts-gen-{}-{}", std::process::id(), since.as_nanos());
+            let dir = std::env::temp_dir().join(name);
+            // Not `create_dir_all`: a directory already there is another's.
+            std::fs::create_dir(&dir)
+                .with_context(|| format!("Failed to create directory: {}", dir.display()))?;
+            let _ = self.0.set(dir);
+        }
+        let path = self.0.get().expect("created").join(name);
+        std::fs::write(&path, text)
+            .with_context(|| format!("Failed to write {}", path.display()))?;
+        Ok(path)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        if let Some(dir) = self.0.get() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+}
+
+/// The input's IR, validated.
+struct Input {
+    ir: Ir,
+    /// The parse of `.d.ts` input.
+    parse: Option<(ts_gen::ir::Module, ts_gen::context::GlobalContext)>,
+}
+
+impl Input {
+    /// A generator's arguments, each `--export` value that names an input
+    /// file replaced by the globals the file declares
+    /// ([`input::file_globals`]).
+    fn export_globals(&self, args: &[OsString], libs: &[Ir]) -> Result<Vec<OsString>> {
+        // `--export=a.d.ts` and `-Ea.d.ts` are `--export a.d.ts`: a file is
+        // several values.
+        let split = |arg: &OsString| {
+            let arg_str = arg.to_str();
+            let joined = arg_str
+                .and_then(|a| a.split_once('='))
+                .filter(|(flag, _)| ["--export", "-E"].contains(flag));
+            let attached = || {
+                let value = arg_str?.strip_prefix("-E")?;
+                (!value.is_empty()).then_some(("-E", value))
+            };
+            match joined.or_else(attached) {
+                Some((flag, value)) => vec![flag.into(), value.into()],
+                None => vec![arg.clone()],
+            }
+        };
+        let args: Vec<OsString> = args.iter().flat_map(split).collect();
+        let mut globals = None;
+        let mut out = Vec::new();
+        let mut args = args.iter().peekable();
+        let (mut given, mut kept) = (false, false);
+        while let Some(arg) = args.next() {
+            if arg != "--export" && arg != "-E" {
+                out.push(arg.clone());
+                continue;
+            }
+            given = true;
+            let mut values = Vec::new();
+            while let Some(value) = args.next_if(|a| !a.to_string_lossy().starts_with('-')) {
+                if !Path::new(value).exists() {
+                    values.push(value.clone());
+                    continue;
+                }
+                let globals = globals.get_or_insert_with(|| match &self.parse {
+                    Some((module, gctx)) => input::file_globals(module, gctx, &self.ir, libs),
+                    None => Vec::new(),
+                });
+                for file in input::resolve_input_files(&[value.into()])? {
+                    let file = file.canonicalize().unwrap_or(file);
+                    let globals = globals.iter().filter(|(path, _)| *path == file);
+                    let paths = globals.flat_map(|(_, paths)| paths);
+                    values.extend(paths.map(|p| ts_gen_abi::text::print_path(p).into()));
+                }
+            }
+            if !values.is_empty() {
+                kept = true;
+                out.push(arg.clone());
+                out.extend(values);
+            }
+        }
+        if given && !kept {
+            bail!("--export: the files named declare no global");
+        }
+        Ok(out)
+    }
 }
 
 fn read_libs(paths: &[PathBuf]) -> Result<Vec<Ir>> {
@@ -290,17 +381,18 @@ fn is_tw(path: &Path) -> bool {
     path.extension().is_some_and(|e| e == "tw") && !path.is_dir()
 }
 
-/// The input's IR, validated: a `.tw` file's, or the `.d.ts` files'
-/// lowering.
-fn read_ir(cli: &Cli, libs: &[Ir]) -> Result<Ir> {
-    let ir = match &cli.input[..] {
+/// The input: a `.tw` file's IR, or the `.d.ts` files' lowering.
+fn read_ir(cli: &Cli, libs: &[Ir]) -> Result<Input> {
+    let input = match &cli.input[..] {
         [path] if is_tw(path) => {
             if let Some(flag) = cli.dts_only() {
                 bail!("{flag} applies to .d.ts input, and the input is an IR");
             }
             let src = std::fs::read_to_string(path)
                 .with_context(|| format!("Failed to read {}", path.display()))?;
-            ts_gen_abi::text::parse(&src).map_err(|e| anyhow!("{}: {e}", path.display()))?
+            let ir =
+                ts_gen_abi::text::parse(&src).map_err(|e| anyhow!("{}: {e}", path.display()))?;
+            Input { ir, parse: None }
         }
         inputs if inputs.iter().any(|p| is_tw(p)) => {
             bail!("a .tw input is the only input: it can't be combined with others")
@@ -311,16 +403,16 @@ fn read_ir(cli: &Cli, libs: &[Ir]) -> Result<Ir> {
         libs,
         ..Default::default()
     };
-    if let Err(errors) = ts_gen_abi::validate::validate_with(&ir, checks) {
+    if let Err(errors) = ts_gen_abi::validate::validate_with(&input.ir, checks) {
         for e in &errors {
             eprintln!("[ts-gen] ir: {e}");
         }
         bail!("the IR doesn't validate");
     }
-    Ok(ir)
+    Ok(input)
 }
 
-fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Ir> {
+fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Input> {
     let files = input::resolve_input_files(inputs)?;
     if files.is_empty() {
         bail!("No .d.ts files found in the specified input paths");
@@ -332,7 +424,7 @@ fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Ir> {
         annotate: &cli.annotate,
         attrs: &attrs,
     };
-    let (module, mut gctx) = input::load(&files, &load, |_| {})?;
+    let (module, mut gctx) = input::load(&files, &load)?;
     let mut opts = ts_gen::lower::Options {
         once: ts_gen::parse::attr::once_paths(&attrs),
         cancel: !cli.no_cancel,
@@ -357,7 +449,10 @@ fn lower(cli: &Cli, inputs: &[PathBuf], libs: &[Ir]) -> Result<Ir> {
     for d in &lowered.diagnostics {
         eprintln!("[ts-gen] ir: {d}");
     }
-    Ok(lowered.ir)
+    Ok(Input {
+        ir: lowered.ir,
+        parse: Some((module, gctx)),
+    })
 }
 
 /// Writes `text` to `path`, or to stdout for no path or `-`.

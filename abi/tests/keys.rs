@@ -157,6 +157,48 @@ fn member_keys() {
     assert_eq!(got, want);
 }
 
+#[test]
+fn object_constructor_keys() {
+    let src = r#"ir 1;
+interface Keep {
+  @js(object = { a = a, b = b })
+  new(a: str, b: str?);
+  get a(): str;
+  get b(): str?;
+}
+interface Disc {
+  @js(object = { kind = "a", id = id })
+  new a(id: str);
+  @js(object = { kind = "b" })
+  new b();
+  get kind(): str;
+  get id(): str?;
+}
+"#;
+    let ctors = |ir: &Ir| -> Vec<String> {
+        let members = Keys::new(ir).members().into_iter();
+        let ctors = members.filter(|k| matches!(k.member.kind, MemberKind::New(_)));
+        ctors.map(|k| k.key).collect()
+    };
+    let mut ir = text::parse(src).unwrap();
+    let want = ["Keep.new(str,str?)", "Disc.new:a(str)", "Disc.new:b()"];
+    assert_eq!(ctors(&ir), want);
+    // The fill is JS ABI only (§1): without `@js`, the same imports.
+    for d in &mut ir.items {
+        let Decl::Class(c) = d else { panic!() };
+        for m in &mut c.members {
+            m.meta.attrs.js.clear();
+        }
+    }
+    assert_eq!(ctors(&ir), want);
+    // An object constructor needs no JS value of its declaration (§5).
+    let hidden = text::parse(
+        "ir 1;\nmodule \"m\" { interface H { @js(object = { a = a }) new(a: u8); get a(): u8; } }",
+    )
+    .unwrap();
+    assert_eq!(ctors(&hidden), ["H.new(u8)"]);
+}
+
 fn class<'a>(ir: &'a Ir, name: &str) -> &'a Class {
     ir.items
         .iter()
@@ -301,6 +343,104 @@ fn canonical_spelling() {
     assert_eq!(
         Keys::new(&ir).ty(&named, &Context::default()),
         ".\"foo-bar\""
+    );
+}
+
+fn keyed(decls: &str, t: &str) -> String {
+    let ir = text::parse(&format!("ir 1;\n{decls}\nf(a: {t});")).unwrap();
+    let Some(Decl::Member(m)) = ir.items.last() else {
+        panic!()
+    };
+    let keys = Keys::new(&ir);
+    let key = keys.ty(&m.params[0].ty, &Context::default());
+    let read = text::parse_type(&key).unwrap_or_else(|e| panic!("{key}: {e}"));
+    assert_eq!(
+        keys.ty(&read, &Context::default()),
+        key,
+        "canonical spelling reads back for {t}"
+    );
+    key
+}
+
+/// A union spells as its arms in order, the same inline as through an
+/// alias (§3).
+#[test]
+fn a_union_spells_its_arms() {
+    let decls = r#"
+class Blob {}
+class Foo {}
+type Body = str | Blob;
+type Base = "a" | "b";
+type M = Foo?;
+type N = Foo!;
+type Both = Foo?!;
+type OneOf<T> = T | arr<f64>;
+type H = fn(Blob) -> str;
+type Code = 200 | 404;
+"#;
+    let cases = [
+        ("str | Blob", "str|Blob"),
+        ("Body", "str|Blob"),
+        ("Blob | str", "Blob|str"),
+        ("Body?", "(str|Blob)?"),
+        ("(str | Blob)?!", "(str|Blob)?!"),
+        ("arr<Body>", "arr<str|Blob>"),
+        ("Body[]", "(str|Blob)[]"),
+        ("(Body, f64)", "(str|Blob,f64)"),
+        ("fn(Body) -> Body", "fn(str|Blob)->str|Blob"),
+        ("fn(Blob) -> Body throws", "fn(Blob)->str|Blob|throws:err"),
+        // A union that is an arm nests, and one of literals alone never does.
+        ("(str | Blob) | f64", "(str|Blob)|f64"),
+        ("Body | f64", "(str|Blob)|f64"),
+        ("f64 | Body", "f64|(str|Blob)"),
+        (r#"Base | "c""#, r#""a"|"b"|"c""#),
+        (r#""c" | Base | "a""#, r#""c"|"a"|"b""#),
+        (r#"("a" | "b") | f64"#, r#""a"|"b"|f64"#),
+        // Integer literals alone are their number, an arm like any other.
+        ("Code | str", "(200|404)|str"),
+        // Arms aren't a set.
+        ("OneOf<arr<f64>>", "arr<f64>|arr<f64>"),
+        ("OneOf<str>", "str|arr<f64>"),
+        // An arm's empties are the union's.
+        ("M | str", "(Foo|str)?"),
+        ("N | str", "(Foo|str)!"),
+        ("M | N", "(Foo|Foo)?"),
+        ("Both | N", "(Foo|Foo)?!"),
+        ("OneOf<str?>", "(str|arr<f64>)?"),
+        ("(M | str)!", "(Foo|str)?!"),
+        ("arr<M | str>", "arr<(Foo|str)?>"),
+        ("(M | str) | f64", "((Foo|str)|f64)?"),
+        // A function arm whose result would take the `|` after it.
+        ("(fn(Blob) -> str) | Blob", "(fn(Blob)->str)|Blob"),
+        ("H | Blob", "(fn(Blob)->str)|Blob"),
+        ("Blob | H", "Blob|fn(Blob)->str"),
+        ("fn(Blob) | Blob", "fn(Blob)|Blob"),
+        (
+            "fn(Blob) -> str throws | Blob",
+            "fn(Blob)->str|throws:err|Blob",
+        ),
+    ];
+    for (src, want) in cases {
+        assert_eq!(keyed(decls, src), want, "for {src}");
+    }
+}
+
+/// A union that reaches itself isn't valid, and still spells.
+#[test]
+fn a_recursive_union_spells_its_back_edge() {
+    let spell = |decls: &str| {
+        let ir = text::parse(&format!("ir 1;\n{decls}\nf(a: A);")).unwrap();
+        let Some(Decl::Member(m)) = ir.items.last() else {
+            panic!()
+        };
+        Keys::new(&ir).ty(&m.params[0].ty, &Context::default())
+    };
+    assert_eq!(spell("type A = A | str;"), "A|str");
+    assert_eq!(spell("type A = B; type B = A? | str;"), "((A|str)|str)?");
+    assert_eq!(spell("type A = (A | A) | A;"), "(A|A)|A");
+    assert_eq!(
+        spell("type A<T> = A<arr<T>> | A<arr<T>>;"),
+        "A<arr<Any>>|A<arr<Any>>"
     );
 }
 
@@ -488,6 +628,37 @@ module "m" {
         .map(|k| k.key)
         .collect();
     assert_eq!(keys, ["get:item()", "makeA()", "makeB()"]);
+}
+
+/// A type export has no JS value: the list with it has the keys of the
+/// list without.
+#[test]
+fn a_type_export_adds_no_key() {
+    let block = |exports: &str| {
+        let src = format!(
+            r#"ir 1;
+module "m" {{
+  interface _Foo {{ get a(): f64; @js(object) new(); }}
+  interface Secret {{ touch(); }}
+  enum Mode {{ @js("a") A; }}
+  type Either = _Foo | Secret;
+  namespace Types {{ interface Inner {{ get b(): f64; }} }}
+  class K {{ new(); static make(): K; }}
+  make(s: Secret): _Foo;
+  export {{ {exports} }};
+}}
+"#
+        );
+        let ir = text::parse(&src).unwrap();
+        ts_gen_abi::validate::validate(&ir).unwrap_or_else(|e| panic!("{}", e[0]));
+        let keys = Keys::new(&ir).members();
+        Vec::from_iter(keys.into_iter().map(|k| (k.key, k.role)))
+    };
+    let values = block("K, make");
+    let types = "_Foo as Foo, _Foo as Bar, _Foo as default, Mode, Either, Types";
+    assert_eq!(block(&format!("{types}, K, make")), values);
+    assert_eq!(block(&format!("K, make, {types}")), values);
+    assert_eq!(values.len(), 7);
 }
 
 #[test]

@@ -1,0 +1,59 @@
+// ts-gen-wasm-bindgen --lib-name node-nullable --export node-nullable
+ir 1;
+
+module "node-nullable" {
+  interface Options {
+    @js(object)
+    new();
+    /// `undefined` takes the default; `null` means "no label".
+    get label(): str?!;
+    set label(value: str!);
+  }
+
+  /// `null` disables the fallback; `undefined` takes the default `"anon"`.
+  describe(name: str!): str throws;
+  /// `undefined` takes the default `1`.
+  repeat(): str throws;
+  /// `undefined` takes the default `1`.
+  repeat(count: f64): str throws;
+  /// Omitted, explicit `null`, or a value: three distinct inputs.
+  greet(): str throws;
+  /// Omitted, explicit `null`, or a value: three distinct inputs.
+  greet(name: str!): str throws;
+  /// Returns `null` for an unknown key and `undefined` for a known empty one.
+  lookup(key: str): str?! throws;
+  /// `lookup`, resolved asynchronously.
+  lookupAsync(key: str): future<str?!>;
+  /// Resolves to `null` for an unknown key.
+  find(key: str): future<Options!>;
+
+  /// `lookup` held in a property, typed `string | undefined` though it resolves
+  /// `null` for an unknown key: the awaited value is a `JsOption`.
+  interface Pending {
+    @js(object = { value = value })
+    new(value: future<str?>);
+    get value(): future<str?>;
+  }
+
+  pending(key: str): Pending throws;
+  /// Tells `undefined`, `null` and a value apart.
+  classify(): str throws;
+  /// Tells `undefined`, `null` and a value apart.
+  classify(value: str!): str throws;
+  /// An `Options` whose `label` is missing, `undefined`, `null` or `"x"`.
+  options(label: str): Options throws;
+  configure(options: Options): str throws;
+  /// How many arguments arrived, and what the last one was.
+  arity(): str throws;
+  /// How many arguments arrived, and what the last one was.
+  arity(a: str): str throws;
+  /// How many arguments arrived, and what the last one was.
+  arity(a: str?, b: f64!): str throws;
+  /// A non-trailing `undefined` is passed, not omitted.
+  pick(a: str?, b: f64): str throws;
+  /// Reports how many arguments arrived and the first.
+  @js(args = (null))
+  onlyNull(): str throws;
+
+  export { describe, repeat, greet, lookup, lookupAsync, find, pending, classify, options, configure, arity, pick, onlyNull, Options, Pending };
+}

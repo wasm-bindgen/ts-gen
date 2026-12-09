@@ -1,0 +1,91 @@
+// ts-gen-wasm-bindgen --error-enum --error-type crate::Error --external AbortError=::web_sys::AbortError
+// `AbortError` is declared nowhere in the input, so it is an empty class
+ir 1;
+with std;
+
+class DOMException extends Error {
+  get code(): f64;
+}
+
+class QuotaError extends DOMException {
+  get quota(): f64;
+}
+
+namespace Lock {
+  class HeldError extends Error {
+    get holder(): str;
+  }
+}
+
+class Store {
+  /// A union keeps both classes instead of collapsing to `Error`.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError | RangeError` — on bad input
+  put(key: str, value: str) throws TypeOrRangeErr;
+  /// A single type routes through the enum too.
+  ///
+  /// ## Errors
+  ///
+  /// * `DOMException` — when the store is closed
+  get(key: str): str! throws DOMExceptionErr;
+  /// Multiple `@throws` lines aggregate; a user subclass sorts before its
+  /// parents.
+  ///
+  /// ## Errors
+  ///
+  /// * `QuotaError` — when over quota
+  /// * `Error` — otherwise
+  grow(bytes: f64): future<unit, QuotaErr>;
+  /// A qualified name resolves through its namespace; the variant is named
+  /// by its Rust path.
+  ///
+  /// ## Errors
+  ///
+  /// * `Lock.HeldError` — when another writer holds the lock
+  lock() throws HeldErr;
+  /// Untyped — `crate::Error`, not the enum.
+  size(): f64 throws;
+  /// Typed getter.
+  ///
+  /// ## Errors
+  ///
+  /// * `TypeError`
+  get name(): str throws TypeErr;
+  /// An external class: ancestry unknown to ts-gen, so it is tested first.
+  ///
+  /// ## Errors
+  ///
+  /// * `AbortError` — when the signal fires
+  abortable() throws AbortErr;
+}
+
+enum TypeOrRangeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @js(instance = RangeError) RangeError(Str);
+  @fallback Error(Str);
+}
+
+enum DOMExceptionErr extends err {
+  @js(instance = DOMException) DOMException(Str);
+}
+
+enum QuotaErr extends err {
+  @js(instance = QuotaError) QuotaError(Str);
+}
+
+enum HeldErr extends err {
+  @js(instance = Lock.HeldError) HeldError(Str);
+}
+
+enum TypeErr {
+  @js(instance = TypeError) TypeError(Str);
+  @fallback Error(Str);
+}
+
+enum AbortErr extends err {
+  @js(instance = AbortError) AbortError(Str);
+}
+
+class AbortError {}

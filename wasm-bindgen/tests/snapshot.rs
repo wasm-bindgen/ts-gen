@@ -1,102 +1,62 @@
-//! Snapshot tests for ts-gen code generation.
+//! Snapshot tests of the generator: IR → Rust.
 //!
 //! The fixtures and snapshots are the repository's, in `tests/` at its root.
-//! Every `.d.ts` file in `tests/fixtures/` is automatically discovered and run
-//! through the `ts-gen-wasm-bindgen` binary once per entry in [`CONFIGS`], plus once
-//! per entry in [`FEATURE_CONFIGS`] naming the fixture, then each generated
-//! Rust output is compared against a blessed snapshot in
-//! `tests/snapshots/<name>/<config>.rs`. Keeping the configurations side by
+//! Every `.tw` in `tests/fixtures/` is the IR `ts-gen` lowers the `.d.ts`
+//! beside it to, headed by the arguments it runs the generator with
+//! (`tests/lower.rs` holds the two to each other). Each is run through this
+//! build of `ts-gen-wasm-bindgen` once per entry in [`CONFIGS`], and per
+//! [`PROMISE_MODES`] entry too for a fixture of [`PROMISE_FIXTURES`], and
+//! the generated Rust is compared against a blessed snapshot in
+//! `tests/snapshots/<name>/<config>.rs`, but for [`UNSNAPSHOTTED`]. Keeping the configurations side by
 //! side in one directory makes the effect of a flag on a fixture a plain
-//! `diff` between siblings.
+//! `diff` between siblings. `<name>.strict.tw` is the fixture lowered under
+//! `--strict-nullable`, and renders into `strict.rs` and `mono-strict.rs`
+//! there.
 //!
-//! Fixtures can include `//! @ts-gen <args>` directive comments at the top.
-//! The args after `//! @ts-gen` are passed **verbatim** to the CLI, so any
-//! flags the CLI supports (e.g. `--lib-name`, `--external`) just work. Flags
-//! owned by a configuration can't appear there.
+//! No `.d.ts` is read here, and nothing of `ts-gen` is run: a fixture's
+//! `//! @ts-gen` directive reaches the generator as its IR's first line.
+//! Flags owned by a configuration can't appear there.
 //!
 //! The bindings a fixture skips are listed in `tests/snapshot.skipped`,
 //! which blessing doesn't update.
 //!
-//! To add a new snapshot test, just drop a `.d.ts` file into `tests/fixtures/`.
-//! To update snapshots after intentional changes:
+//! To add a new snapshot test, drop a `.d.ts` file into `tests/fixtures/`.
+//! To update snapshots after intentional changes, the IRs first:
 //!
 //! ```sh
+//! BLESS=1 cargo test -p ts-gen --test lower
 //! BLESS=1 cargo test -p ts-gen-wasm-bindgen
 //! ```
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The CLI configurations every fixture is rendered under, as
-/// `(snapshot file stem, extra CLI args)`.
+/// The generator's configurations every IR is rendered under, as
+/// `(snapshot file stem, CLI args)`. A feature's snapshots are named after
+/// it: `strict` and `mono-strict`.
 const CONFIGS: &[(&str, &[&str])] = &[
     ("default", &[]),
     ("mono", &["--experimental-generic-mono", "--fallible"]),
 ];
 
-/// Configurations rendered only for the fixtures named with them, as
-/// `(snapshot file stem, extra CLI args, fixture stems)`. A flag whose
-/// effect is confined to one feature is snapshotted on that feature's
-/// fixtures rather than on every fixture.
-const FEATURE_CONFIGS: &[(&str, &[&str], &[&str])] = &[
-    (
-        "strict",
-        &["--strict-nullable"],
-        &["node-nullable", "nullability", "optional-reads"],
-    ),
-    (
-        "mono-strict",
-        &[
-            "--experimental-generic-mono",
-            "--fallible",
-            "--strict-nullable",
-        ],
-        &["node-nullable", "nullability", "optional-reads"],
-    ),
-    (
-        "promise",
-        &["--promise-returns", "promise"],
-        PROMISE_FIXTURES,
-    ),
-    (
-        "mono-promise",
-        &[
-            "--experimental-generic-mono",
-            "--fallible",
-            "--promise-returns",
-            "promise",
-        ],
-        PROMISE_FIXTURES,
-    ),
-    ("async", &["--promise-returns", "async"], PROMISE_FIXTURES),
-    (
-        "mono-async",
-        &[
-            "--experimental-generic-mono",
-            "--fallible",
-            "--promise-returns",
-            "async",
-        ],
-        PROMISE_FIXTURES,
-    ),
+/// The `--promise-returns` modes [`PROMISE_FIXTURES`] are rendered under
+/// too: a flag whose effect is confined to one feature is snapshotted on
+/// that feature's fixtures rather than on every fixture.
+const PROMISE_MODES: &[(&str, &[&str])] = &[
+    ("promise", &["--promise-returns", "promise"]),
+    ("async", &["--promise-returns", "async"]),
 ];
 
-/// The fixtures rendered under each `--promise-returns` mode.
 const PROMISE_FIXTURES: &[&str] = &["promise-builtins", "promise-companion", "promise-returns"];
 
-/// The configurations `fixture_stem` is rendered under.
-fn configs_for(fixture_stem: &str) -> Vec<(&'static str, &'static [&'static str])> {
-    CONFIGS
-        .iter()
-        .copied()
-        .chain(
-            FEATURE_CONFIGS
-                .iter()
-                .filter(|(_, _, fixtures)| fixtures.contains(&fixture_stem))
-                .map(|(name, args, _)| (*name, *args)),
-        )
-        .collect()
-}
+/// The fixtures rendered for their warnings alone. The corpus check
+/// compiles what the generator makes of the package itself, which a
+/// snapshot of this size would only repeat.
+const UNSNAPSHOTTED: &[&str] = &["workers-types"];
+
+/// The first line of a fixture's IR, before the generator's arguments.
+const GENERATOR: &str = "// ts-gen-wasm-bindgen";
 
 /// Root of the repository, which holds the fixtures and snapshots.
 fn crate_root() -> PathBuf {
@@ -106,54 +66,104 @@ fn crate_root() -> PathBuf {
         .to_path_buf()
 }
 
-/// Path to the compiled `ts-gen-wasm-bindgen` binary.
-///
-/// `cargo test` compiles the binary into the same target directory.
-fn ts_gen_bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_ts-gen-wasm-bindgen"))
+/// A fixture's IR: `<name>.tw`, or `<name>.<variant>.tw` for the fixture
+/// lowered under another option of `ts-gen`'s.
+struct Ir {
+    name: String,
+    variant: Option<String>,
+    path: PathBuf,
 }
 
-/// A fresh output directory for one CLI run. The name includes the process
-/// id, so concurrent test runs (e.g. from separate worktrees) don't share or
-/// delete each other's output. It's removed on drop, including when the test
-/// panics.
-struct TempDir(PathBuf);
-
-impl TempDir {
-    fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("ts-gen-{name}-{}", std::process::id()));
-        // Left over from an earlier process with the same id.
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir)
-            .unwrap_or_else(|e| panic!("Failed to create {}: {e}", dir.display()));
-        TempDir(dir)
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-/// Collect extra CLI args from `//! @ts-gen <args>` directive lines at the top
-/// of a `.d.ts` file. The text after the prefix is split on whitespace and
-/// returned as a flat list of arguments — no interpretation, just passthrough.
-fn collect_directive_args(fixture: &Path) -> Vec<String> {
-    let content = std::fs::read_to_string(fixture).unwrap_or_default();
-    let mut args = Vec::new();
-
-    for line in content.lines() {
-        let trimmed = line.trim();
-        if let Some(rest) = trimmed.strip_prefix("//! @ts-gen ") {
-            args.extend(rest.split_whitespace().map(String::from));
-        } else if !trimmed.starts_with("//") && !trimmed.is_empty() {
-            // Stop scanning once we hit non-comment content
-            break;
+impl Ir {
+    fn of(name: &str) -> Ir {
+        Ir {
+            name: name.to_string(),
+            variant: None,
+            path: crate_root().join(format!("tests/fixtures/{name}.tw")),
         }
     }
 
-    args
+    /// The arguments `ts-gen` runs the generator with, from the first line.
+    fn args(&self) -> Vec<String> {
+        let text = std::fs::read_to_string(&self.path)
+            .unwrap_or_else(|e| panic!("Failed to read {}: {e}", self.path.display()));
+        let first = text.lines().next().unwrap_or_default();
+        let args = first
+            .strip_prefix(GENERATOR)
+            .unwrap_or_else(|| panic!("{} doesn't start with `{GENERATOR}`", self.path.display()));
+        args.split_whitespace().map(String::from).collect()
+    }
+
+    /// The configurations it is rendered under, as each snapshot's file
+    /// stem and the generator's arguments.
+    fn configs(&self) -> Vec<(String, Vec<&'static str>)> {
+        let mut features: Vec<(Option<&str>, &[&str])> = vec![(self.variant.as_deref(), &[])];
+        if self.variant.is_none() && PROMISE_FIXTURES.contains(&self.name.as_str()) {
+            features.extend(
+                PROMISE_MODES
+                    .iter()
+                    .map(|(mode, args)| (Some(*mode), *args)),
+            );
+        }
+        let mut out = Vec::new();
+        for (feature, feature_args) in features {
+            for (config, config_args) in CONFIGS {
+                let stem = match feature {
+                    None => config.to_string(),
+                    Some(feature) if config_args.is_empty() => feature.to_string(),
+                    Some(feature) => format!("{config}-{feature}"),
+                };
+                out.push((stem, [*config_args, feature_args].concat()));
+            }
+        }
+        out
+    }
+
+    /// The generator on this IR as `ts-gen` runs it, writing `out`.
+    fn generator(&self, out: &Path) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ts-gen-wasm-bindgen"));
+        command
+            .current_dir(crate_root())
+            .arg("--input")
+            .arg(&self.path)
+            .args(["--with", "abi/std.tw"])
+            .args(self.args())
+            .arg("--output")
+            .arg(out);
+        command
+    }
+}
+
+/// Every IR of `tests/fixtures/`, by name.
+fn irs() -> Vec<Ir> {
+    let dir = crate_root().join("tests/fixtures");
+    let mut irs: Vec<Ir> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|e| panic!("Failed to read {}: {e}", dir.display()))
+        .filter_map(|entry| {
+            let path = entry.ok()?.path();
+            let stem = path.file_name()?.to_str()?.strip_suffix(".tw")?.to_string();
+            let (name, variant) = match stem.split_once('.') {
+                Some((name, variant)) => (name.to_string(), Some(variant.to_string())),
+                None => (stem, None),
+            };
+            Some(Ir {
+                name,
+                variant,
+                path,
+            })
+        })
+        .collect();
+    irs.sort_by(|a, b| a.path.cmp(&b.path));
+    irs
+}
+
+/// A fresh directory of this test's, under the target directory.
+fn scratch(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir)
+        .unwrap_or_else(|e| panic!("Failed to create {}: {e}", dir.display()));
+    dir
 }
 
 /// Compare `actual` against the snapshot file at `snap_path`.
@@ -221,88 +231,51 @@ fn assert_snapshot(snap_path: &Path, actual: &str) {
     );
 }
 
-/// Run the `ts-gen` CLI on a `.d.ts` fixture under every configuration and
-/// compare each generated Rust output against its blessed snapshot. Returns
-/// the bindings each configuration skips, as [`SKIPPED`] lists them.
-fn snapshot_test(fixture_name: &str) -> Vec<String> {
-    let root = crate_root();
-    let fixture = root.join("tests/fixtures").join(fixture_name);
-    let base_name = fixture_name.replace(".d.ts", "");
-    let snap_dir = root.join("tests").join("snapshots").join(&base_name);
+/// One run of the generator: an IR under a configuration.
+struct Job<'a> {
+    ir: &'a Ir,
+    config: String,
+    args: Vec<&'static str>,
+}
 
-    // Collect any extra CLI flags from directive comments
-    let extra_args = collect_directive_args(&fixture);
-    let configs = configs_for(&base_name);
-    for (_, config_args) in &configs {
-        for flag in *config_args {
-            assert!(
-                !extra_args.iter().any(|a| a == flag),
-                "{fixture_name}: `{flag}` is applied by the snapshot harness, \
-                 remove it from the `//! @ts-gen` directive"
-            );
-        }
-    }
-
-    let out_dir = TempDir::new(&format!("snapshot-{base_name}"));
-    let mut skipped = Vec::new();
-
-    // Every configuration runs at once, a large fixture being most of the suite.
-    let children: Vec<_> = configs
-        .iter()
-        .map(|(config_name, config_args)| {
-            // A directive's paths are relative to the repository root.
-            Command::new(ts_gen_bin())
-                .current_dir(&root)
-                .arg("--input")
-                .arg(&fixture)
-                .arg("--output")
-                .arg(out_dir.0.join(format!("{config_name}.rs")))
-                .args(&extra_args)
-                .args(*config_args)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-                .expect("Failed to execute ts-gen binary")
-        })
-        .collect();
-
-    for ((config_name, _), child) in configs.iter().zip(children) {
-        let out_file = out_dir.0.join(format!("{config_name}.rs"));
-        let output = child
-            .wait_with_output()
-            .expect("Failed to execute ts-gen binary");
-
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            panic!(
-                "ts-gen CLI failed for {fixture_name} ({config_name}):\n\
-                 exit code: {:?}\n\
-                 stderr:\n{stderr}\n\
-                 stdout:\n{stdout}",
-                output.status.code()
-            );
-        }
-
-        let rust_code = std::fs::read_to_string(&out_file).unwrap_or_else(|e| {
-            panic!(
-                "Failed to read generated output {}: {e}",
-                out_file.display()
-            )
-        });
-
-        assert_snapshot(&snap_dir.join(format!("{config_name}.rs")), &rust_code);
-
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        skipped.extend(
-            stderr
-                .lines()
-                .filter_map(|l| l.strip_prefix("[ts-gen warning]: "))
-                .filter(|l| l.contains("skipped"))
-                .map(|l| format!("{base_name} ({config_name}): {l}")),
+/// Runs the generator and compares the Rust against the job's snapshot.
+/// Returns the bindings the run skips, as [`SKIPPED`] lists them.
+fn render(job: &Job, out_dir: &Path) -> Vec<String> {
+    let Job { ir, config, args } = job;
+    let name = &ir.name;
+    let out_file = out_dir.join(format!("{name}.{config}.rs"));
+    let output = ir
+        .generator(&out_file)
+        .args(args)
+        .output()
+        .expect("Failed to execute the ts-gen-wasm-bindgen binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if !output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        panic!(
+            "ts-gen-wasm-bindgen failed for {name} ({config}):\n\
+             exit code: {:?}\n\
+             stderr:\n{stderr}\n\
+             stdout:\n{stdout}",
+            output.status.code()
         );
     }
-    skipped
+    let rust_code = std::fs::read_to_string(&out_file).unwrap_or_else(|e| {
+        panic!(
+            "Failed to read generated output {}: {e}",
+            out_file.display()
+        )
+    });
+    if !UNSNAPSHOTTED.contains(&name.as_str()) {
+        let snap_dir = crate_root().join("tests/snapshots").join(name);
+        assert_snapshot(&snap_dir.join(format!("{config}.rs")), &rust_code);
+    }
+    stderr
+        .lines()
+        .filter_map(|l| l.strip_prefix("[ts-gen warning]: "))
+        .filter(|l| l.contains("skipped"))
+        .map(|l| format!("{name} ({config}): {l}"))
+        .collect()
 }
 
 /// The checked-in list of the bindings the fixtures skip, which blessing
@@ -341,7 +314,7 @@ fn check_skipped(mut skipped: Vec<String>) {
 /// fixture holding exactly one file per configuration it is rendered under,
 /// so a renamed fixture or a dropped configuration can't leave stale
 /// snapshots behind.
-fn check_stale_snapshots(fixtures: &[String]) -> Vec<String> {
+fn check_stale_snapshots(irs: &[Ir]) -> Vec<String> {
     let snapshots_dir = crate_root().join("tests/snapshots");
     let mut stale = Vec::new();
     for entry in std::fs::read_dir(&snapshots_dir)
@@ -351,14 +324,16 @@ fn check_stale_snapshots(fixtures: &[String]) -> Vec<String> {
     {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().to_string();
-        if !path.is_dir() || !fixtures.contains(&format!("{name}.d.ts")) {
+        let expected_files: Vec<String> = irs
+            .iter()
+            .filter(|ir| ir.name == name && !UNSNAPSHOTTED.contains(&name.as_str()))
+            .flat_map(Ir::configs)
+            .map(|(config, _)| format!("{config}.rs"))
+            .collect();
+        if !path.is_dir() || expected_files.is_empty() {
             stale.push(path.display().to_string());
             continue;
         }
-        let expected_files: Vec<String> = configs_for(&name)
-            .iter()
-            .map(|(config, _)| format!("{config}.rs"))
-            .collect();
         for file in std::fs::read_dir(&path).into_iter().flatten().flatten() {
             if !expected_files.contains(&file.file_name().to_string_lossy().to_string()) {
                 stale.push(file.path().display().to_string());
@@ -369,86 +344,69 @@ fn check_stale_snapshots(fixtures: &[String]) -> Vec<String> {
     stale
 }
 
-/// Discover all `.d.ts` files in `tests/fixtures/` and run a snapshot test
-/// for each one. Test names are derived from the file stem.
+/// Render every IR of `tests/fixtures/` under each of its configurations,
+/// the runs spread over the machine's cores.
 #[test]
 fn snapshots() {
-    let fixtures_dir = crate_root().join("tests/fixtures");
-    let mut fixtures: Vec<_> = std::fs::read_dir(&fixtures_dir)
-        .unwrap_or_else(|e| panic!("Failed to read {}: {e}", fixtures_dir.display()))
-        .filter_map(|entry| {
-            let entry = entry.ok()?;
-            let path = entry.path();
-            if path.extension().and_then(|e| e.to_str()) == Some("ts")
-                && path.to_string_lossy().ends_with(".d.ts")
-            {
-                Some(path.file_name()?.to_string_lossy().to_string())
-            } else {
-                None
+    let irs = irs();
+    assert!(!irs.is_empty(), "No .tw fixtures found in tests/fixtures");
+    for stem in PROMISE_FIXTURES {
+        assert!(
+            irs.iter().any(|ir| ir.name == *stem),
+            "the promise configurations name a missing fixture `{stem}`"
+        );
+    }
+
+    let mut jobs = Vec::new();
+    for ir in &irs {
+        let directive = ir.args();
+        for (config, args) in ir.configs() {
+            for flag in &args {
+                assert!(
+                    !directive.iter().any(|a| a == flag),
+                    "{}: `{flag}` is applied by the snapshot harness, \
+                     remove it from the `//! @ts-gen` directive",
+                    ir.name
+                );
             }
-        })
-        .collect();
-
-    fixtures.sort();
-
-    assert!(
-        !fixtures.is_empty(),
-        "No .d.ts fixtures found in {}",
-        fixtures_dir.display()
-    );
-    for (config, _, stems) in FEATURE_CONFIGS {
-        for stem in *stems {
-            assert!(
-                fixtures.contains(&format!("{stem}.d.ts")),
-                "`{config}` configuration names a missing fixture `{stem}`"
-            );
+            jobs.push(Job { ir, config, args });
         }
     }
+
+    let out_dir = scratch("snapshots");
+    let next = AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let results: Vec<(&Job, Result<Vec<String>, String>)> = std::thread::scope(|s| {
+        let work = || {
+            let mut done = Vec::new();
+            while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                let result = std::panic::catch_unwind(|| render(job, &out_dir));
+                let result = result.map_err(|e| match e.downcast_ref::<String>() {
+                    Some(s) => s.clone(),
+                    None => e
+                        .downcast_ref::<&str>()
+                        .unwrap_or(&"unknown panic")
+                        .to_string(),
+                });
+                done.push((job, result));
+            }
+            done
+        };
+        let workers: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+        let done = workers.into_iter().flat_map(|w| w.join().unwrap());
+        done.collect()
+    });
 
     let mut failures = Vec::new();
     let mut skipped = Vec::new();
-
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let mut results: Vec<_> = std::thread::scope(|scope| {
-        let workers: Vec<_> = (0..threads)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut results = Vec::new();
-                    while let Some(fixture) =
-                        fixtures.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
-                    {
-                        results
-                            .push((fixture, std::panic::catch_unwind(|| snapshot_test(fixture))));
-                    }
-                    results
-                })
-            })
-            .collect();
-        workers
-            .into_iter()
-            .flat_map(|worker| worker.join().unwrap())
-            .collect()
-    });
-    results.sort_by_key(|(fixture, _)| *fixture);
-
-    for (fixture, result) in results {
-        if let Ok(s) = &result {
-            skipped.extend(s.iter().cloned());
-        }
-        if let Err(e) = result {
-            let msg = if let Some(s) = e.downcast_ref::<String>() {
-                s.clone()
-            } else if let Some(s) = e.downcast_ref::<&str>() {
-                s.to_string()
-            } else {
-                "unknown panic".to_string()
-            };
-            failures.push((fixture.clone(), msg));
+    for (job, result) in results {
+        match result {
+            Ok(s) => skipped.extend(s),
+            Err(msg) => failures.push((format!("{} ({})", job.ir.name, job.config), msg)),
         }
     }
-
     if !failures.is_empty() {
+        failures.sort();
         let mut report = format!("\n{} snapshot(s) failed:\n", failures.len());
         for (name, msg) in &failures {
             report.push_str(&format!("\n--- {name} ---\n{msg}\n"));
@@ -458,197 +416,45 @@ fn snapshots() {
 
     check_skipped(skipped);
 
-    let stale = check_stale_snapshots(&fixtures);
+    let stale = check_stale_snapshots(&irs);
     assert!(
         stale.is_empty(),
         "Snapshots without a fixture or configuration, delete them:\n  {}",
         stale.join("\n  ")
     );
 
-    eprintln!(
-        "All {} snapshot tests passed under {} configurations.",
-        fixtures.len(),
-        CONFIGS.len()
-    );
+    eprintln!("All {} snapshots of {} IRs passed.", jobs.len(), irs.len());
 }
 
-/// A dictionary whose required field has no setter skips its factories,
-/// warning once with the field.
-#[test]
-fn a_required_field_without_a_setter_skips_the_factories() {
-    let fixture = crate_root().join("tests/fixtures/unwritable-fields.d.ts");
-    let out_dir = TempDir::new("unwritable-fields");
-    let output = Command::new(ts_gen_bin())
-        .arg("--input")
-        .arg(&fixture)
-        .arg("--output")
-        .arg(out_dir.0.join("bindings.rs"))
+/// What the generator prints of an IR, run as `ts-gen` runs it.
+fn warnings_of(name: &str) -> String {
+    let out_dir = scratch(name);
+    let output = Ir::of(name)
+        .generator(&out_dir.join("bindings.rs"))
         .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
+        .expect("Failed to execute the ts-gen-wasm-bindgen binary");
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(output.status.success(), "{stderr}");
-    let warning = "`Sealed.seal`: a required field without a setter; `new` and `builder` skipped";
-    assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
-    assert!(!stderr.contains("`Unsealed.seal`: a required"), "{stderr}");
-}
-
-/// A member that holds no value isn't in the IR, so it has no binding: the
-/// lowering reports it, once.
-#[test]
-fn a_member_without_a_value_is_reported_once() {
-    let fixture = crate_root().join("tests/fixtures/unwritable-fields.d.ts");
-    let out_dir = TempDir::new("unlowered-member");
-    let output = Command::new(ts_gen_bin())
-        .arg("--input")
-        .arg(&fixture)
-        .arg("--output")
-        .arg(out_dir.0.join("bindings.rs"))
-        .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stderr}");
-    for owner in ["Sealed", "Unsealed"] {
-        let warning =
-            format!("[ts-gen warning]: `{owner}.seal: never` holds no value, so it is not lowered");
-        assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
-    }
-    assert!(!stderr.contains("the IR doesn't state"), "{stderr}");
-}
-
-/// The lowering covers the whole input, and its report of a member is
-/// repeated where the member would be bound: not for a declaration
-/// `--export` leaves out.
-#[test]
-fn a_member_of_an_unemitted_declaration_is_not_reported() {
-    let fixture = crate_root().join("tests/fixtures/unwritable-fields.d.ts");
-    let out_dir = TempDir::new("unlowered-export");
-    let output = Command::new(ts_gen_bin())
-        .arg("--input")
-        .arg(&fixture)
-        .args(["--export", "Sealed"])
-        .arg("--output")
-        .arg(out_dir.0.join("bindings.rs"))
-        .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stderr}");
-    let warning = "[ts-gen warning]: `Sealed.seal: never` holds no value, so it is not lowered";
-    assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
-    assert!(!stderr.contains("Unsealed"), "{stderr}");
-}
-
-/// A member the generator doesn't find in the IR, which the lowering
-/// didn't report leaving out, is skipped with the generator's warning.
-#[test]
-fn a_member_the_lowering_did_not_report_is_warned() {
-    let fixture = crate_root().join("tests/fixtures/unstated-members.d.ts");
-    let out_dir = TempDir::new("unstated-members");
-    let output = Command::new(ts_gen_bin())
-        .arg("--input")
-        .arg(&fixture)
-        .arg("--output")
-        .arg(out_dir.0.join("bindings.rs"))
-        .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stderr}");
-    for at in ["`Wide.value` (Get)", "`Wide.value` (Set)", "`Wide.put`"] {
-        let warning =
-            format!("[ts-gen warning]: {at}: the IR doesn't state the parse's reading; skipped");
-        assert_eq!(stderr.matches(&warning).count(), 1, "{stderr}");
-    }
-    assert!(!stderr.contains("is not lowered"), "{stderr}");
-}
-
-/// A `@tw-rejects` the IR ignores is warned of here too, once, and where
-/// `--export` leaves its class out.
-#[test]
-fn an_ignored_tw_rejects_is_warned_of() {
-    let fixture = crate_root().join("tests/fixtures/tw-rejects.d.ts");
-    for export in [None, Some("Failure")] {
-        let out_dir = TempDir::new("tw-rejects");
-        let mut command = Command::new(ts_gen_bin());
-        command.arg("--input").arg(&fixture);
-        command.arg("--output").arg(out_dir.0.join("bindings.rs"));
-        if let Some(name) = export {
-            command.arg("--export").arg(name);
-        }
-        let output = command.output().expect("Failed to execute ts-gen binary");
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(output.status.success(), "{stderr}");
-        let warning = "`Loader.Size`: `@tw-rejects` is ignored, as it doesn't return a `Promise`";
-        assert_eq!(stderr.matches(warning).count(), 1, "{stderr}");
-        assert_eq!(stderr.matches("@tw-rejects").count(), 1, "{stderr}");
-    }
+    stderr
 }
 
 /// Diagnostics aren't part of a snapshot, so the absence of the dropped
-/// generic argument warning is checked separately.
+/// generic argument warning is checked separately: the lowering's is
+/// absent from the head of the IR.
 #[test]
 fn typed_array_buffer_arguments_drop_without_a_warning() {
-    let fixture = crate_root().join("tests/fixtures/typed-array-buffers.d.ts");
-    let out_dir = TempDir::new("typed-array-buffers");
-    let output = Command::new(ts_gen_bin())
-        .arg("--input")
-        .arg(&fixture)
-        .arg("--output")
-        .arg(out_dir.0.join("bindings.rs"))
-        .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stderr}");
+    let stderr = warnings_of("typed-array-buffers");
     assert!(!stderr.contains("warning"), "{stderr}");
 }
 
-/// The snapshot run is from the crate root; run from elsewhere, imports in
-/// `declare module` blocks still resolve from their own file, and the
-/// imports TypeScript rejects are reported.
-#[test]
-fn ambient_module_imports_resolve_independently_of_cwd() {
-    let dir = crate_root().join("tests/fixtures/ambient-module-import-base-dir");
-    let out_dir = TempDir::new("ambient-module-import-base-dir");
-    let out_file = out_dir.0.join("bindings.rs");
-    let output = Command::new(ts_gen_bin())
-        .current_dir(&out_dir.0)
-        .arg("--input")
-        .arg(dir.with_extension("d.ts"))
-        .arg("--input")
-        .arg(dir.join("script.d.ts"))
-        .arg("--input")
-        .arg(dir.join("aug.d.ts"))
-        .args(["--lib-name", "ambient-module-import-base-dir-aug"])
-        .args(["--export", "lib"])
-        .arg("--output")
-        .arg(&out_file)
-        .output()
-        .expect("Failed to execute ts-gen binary");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(output.status.success(), "{stderr}");
-    for expected in [
-        "script.d.ts:3:23: Import or export declaration in an ambient module declaration \
-         cannot reference module through relative module name.",
-        "aug.d.ts:4:23: Imports are not permitted in module augmentations.",
-    ] {
-        assert!(stderr.contains(expected), "{stderr}");
-    }
-    assert!(!stderr.contains("Could not resolve import"), "{stderr}");
-
-    let actual = std::fs::read_to_string(&out_file).unwrap();
-    let expected = std::fs::read_to_string(
-        crate_root().join("tests/snapshots/ambient-module-import-base-dir/default.rs"),
-    )
-    .unwrap();
-    assert_eq!(actual, expected);
-}
-
-/// The README's library example, `parse_source` then `generate`, gives
-/// the CLI's output.
+/// The README's library example, `generate_from_ir` on an IR, gives the
+/// binary's output.
 #[test]
 fn library_api_matches_the_cli() {
-    let source =
-        std::fs::read_to_string(crate_root().join("tests/fixtures/inline-return.d.ts")).unwrap();
-    let (module, gctx) = ts_gen::parse_source(&source, None).unwrap();
-    let actual = ts_gen_wasm_bindgen::generate(&module, &gctx).unwrap();
+    let ir = std::fs::read_to_string(Ir::of("inline-return").path).unwrap();
+    let ir = ts_gen_abi::text::parse(&ir).unwrap();
+    let options = ts_gen_wasm_bindgen::GenerateOptions::new();
+    let (actual, _) = ts_gen_wasm_bindgen::generate_from_ir(ir, None, |_| {}, &options).unwrap();
     let snapshot = "tests/snapshots/inline-return/default.rs";
     let expected = std::fs::read_to_string(crate_root().join(snapshot)).unwrap();
     assert!(

@@ -10,8 +10,6 @@ pub enum Mode {
     Fast = "fast",
     Slow = "slow",
 }
-#[allow(dead_code)]
-pub type ModeAlias = Mode;
 #[wasm_bindgen(private)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -127,11 +125,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "nextMode")]
     pub async fn next_mode(this: &Probe) -> Result<Mode, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "nextMode")]
-    pub fn next_mode_promise(this: &Probe) -> Result<Promise<JsString>, JsValue>;
+    pub fn next_mode_promise(this: &Probe) -> Promise<JsString>;
     #[wasm_bindgen(method, catch, js_name = "maybeMode")]
     pub async fn maybe_mode(this: &Probe) -> Result<Option<Mode>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "maybeMode")]
-    pub fn maybe_mode_promise(this: &Probe) -> Result<Promise<Option<JsString>>, JsValue>;
+    pub fn maybe_mode_promise(this: &Probe) -> Promise<Option<JsString>>;
     #[wasm_bindgen(method, catch, js_name = "modeMap")]
     pub fn mode_map(this: &Probe) -> Result<Map<JsString, JsString>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeRecord")]
@@ -141,11 +139,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "modeOrNumber")]
     pub fn mode_or_number(this: &Probe) -> Result<ModeOrF64, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrString")]
-    pub fn mode_or_string(this: &Probe) -> Result<ModeOrStringKind, JsValue>;
+    pub fn mode_or_string(this: &Probe) -> Result<ModeOrStr, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrRegion")]
     pub fn mode_or_region(this: &Probe) -> Result<ModeOrRegion, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "levelOrString")]
-    pub fn level_or_string(this: &Probe) -> Result<LevelOrStringKind, JsValue>;
+    pub fn level_or_string(this: &Probe) -> Result<LevelOrStr, JsValue>;
     #[wasm_bindgen(method, catch)]
     pub fn holder(this: &Probe, h: &Holder<Mode>) -> Result<Holder<Level>, JsValue>;
     #[wasm_bindgen(method, catch)]
@@ -155,11 +153,11 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = "nextLevel")]
     pub async fn next_level(this: &Probe) -> Result<Option<Level>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "nextLevel")]
-    pub fn next_level_promise(this: &Probe) -> Result<Promise<Option<Number>>, JsValue>;
+    pub fn next_level_promise(this: &Probe) -> Promise<Option<Number>>;
     #[wasm_bindgen(method, catch, js_name = "nextDetails")]
     pub async fn next_details(this: &Probe) -> Result<Details<Mode>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "nextDetails")]
-    pub fn next_details_promise(this: &Probe) -> Result<Promise<Details<Mode>>, JsValue>;
+    pub fn next_details_promise(this: &Probe) -> Promise<Details<Mode>>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
     pub fn mode_or_number_arg(this: &Probe, x: Mode) -> Result<ModeOrF64, JsValue>;
     #[wasm_bindgen(method, catch, js_name = "modeOrNumberArg")]
@@ -174,6 +172,8 @@ extern "C" {
         x: impl ::wasm_bindgen::JsStringLike,
     ) -> Result<(), JsValue>;
 }
+#[allow(dead_code)]
+pub type ModeAlias = Mode;
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
 pub enum ModeOrF64 {
@@ -182,19 +182,21 @@ pub enum ModeOrF64 {
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum ModeOrStringKind {
+pub enum ModeOrStr {
     Mode(Mode),
     String(String),
 }
 #[wasm_bindgen(private)]
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModeOrRegion {
-    Mode(Mode),
-    Region(codes::Region),
+    Fast = "fast",
+    Slow = "slow",
+    Eu = "eu",
+    Us = "us",
 }
 #[wasm_bindgen(private)]
 #[derive(Clone, Debug)]
-pub enum LevelOrStringKind {
+pub enum LevelOrStr {
     Level(Level),
     String(String),
 }

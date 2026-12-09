@@ -1,0 +1,59 @@
+// ts-gen-wasm-bindgen --export .Request .Info .Pair .Same .Boxed .Client --export shapes --export hidden --export uses
+// parse (x3) warning: Found export declaration without --lib-name; treating as global
+ir 1;
+
+interface Request<Meta = Any> {
+  @js(object = { meta = meta })
+  new(meta: Meta);
+  get meta(): Meta;
+}
+
+class Client {
+  send(input: union Info<Request<Any>>) throws;
+  sendDefault(input: union Info) throws;
+  pairs(): future<(f64, str)>;
+  same(): future<(f64, f64)>;
+  boxed(items: arr<str>) throws;
+}
+
+type Info<Meta = Any> = Request<Meta> | str;
+
+type Pair<A, B = str> = (A, B);
+
+type Same<A, B = A> = (A, B);
+
+type Boxed<T> = arr<T>;
+
+module "shapes" {
+  interface _Shape {
+    @js(object = { sides = sides })
+    new(sides: f64);
+    get sides(): f64;
+  }
+
+  type Tagged<T> = (T, _Shape);
+
+  export { _Shape as Shape, _Shape as Polygon, Tagged };
+}
+
+module "hidden" {
+  interface Hidden {
+    @js(object = { h = h })
+    new(h: f64);
+    get h(): f64;
+  }
+
+  type Either<X> = X | Hidden;
+
+  type Triple<X, Y = str> = (X, Y, Hidden);
+
+  export { Triple, Either };
+}
+
+module "uses" {
+  tag(t: (str, "shapes"._Shape)) throws;
+  triple(t: (f64, str, "hidden".Hidden)) throws;
+  either(e: "hidden".Either<f64>) throws;
+
+  export { tag, triple, either };
+}

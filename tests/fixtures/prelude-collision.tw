@@ -1,0 +1,35 @@
+// ts-gen-wasm-bindgen --lib-name prelude-collision --export prelude-collision
+ir 1;
+
+module "prelude-collision" {
+  class Result {
+    new(ok: bool) throws;
+    get ok(): bool;
+  }
+
+  interface Option {
+    @js(object = { value = value })
+    new(value: str);
+    get value(): str;
+    set value(value: str);
+  }
+
+  interface Default {
+    @js(object)
+    new();
+    get limit(): f64?;
+    set limit(value: f64);
+  }
+
+  @js(name = "Vec")
+  class Vec_ {
+    get length(): f64;
+    set length(value: f64);
+  }
+
+  take(r: Result, o: Option): Vec_ throws;
+  take(r: Result, o: Option, d: Default): Vec_ throws;
+  label(s: str): str throws;
+
+  export { Result, Vec_ as Vec, take, label, Option, Default };
+}
