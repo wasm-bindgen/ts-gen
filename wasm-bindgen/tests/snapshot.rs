@@ -7,7 +7,7 @@
 //! build of `ts-gen-wasm-bindgen` once per entry in [`CONFIGS`], and per
 //! [`PROMISE_MODES`] entry too for a fixture of [`PROMISE_FIXTURES`], and
 //! the generated Rust is compared against a blessed snapshot in
-//! `tests/snapshots/<name>/<config>.rs`, but for [`UNSNAPSHOTTED`]. Keeping the configurations side by
+//! `tests/snapshots/<name>/<config>.rs`. Keeping the configurations side by
 //! side in one directory makes the effect of a flag on a fixture a plain
 //! `diff` between siblings. `<name>.strict.tw` is the fixture lowered under
 //! `--strict-nullable`, and renders into `strict.rs` and `mono-strict.rs`
@@ -49,11 +49,6 @@ const PROMISE_MODES: &[(&str, &[&str])] = &[
 ];
 
 const PROMISE_FIXTURES: &[&str] = &["promise-builtins", "promise-companion", "promise-returns"];
-
-/// The fixtures rendered for their warnings alone. The corpus check
-/// compiles what the generator makes of the package itself, which a
-/// snapshot of this size would only repeat.
-const UNSNAPSHOTTED: &[&str] = &["workers-types"];
 
 /// The first line of a fixture's IR, before the generator's arguments.
 const GENERATOR: &str = "// ts-gen-wasm-bindgen";
@@ -266,10 +261,8 @@ fn render(job: &Job, out_dir: &Path) -> Vec<String> {
             out_file.display()
         )
     });
-    if !UNSNAPSHOTTED.contains(&name.as_str()) {
-        let snap_dir = crate_root().join("tests/snapshots").join(name);
-        assert_snapshot(&snap_dir.join(format!("{config}.rs")), &rust_code);
-    }
+    let snap_dir = crate_root().join("tests/snapshots").join(name);
+    assert_snapshot(&snap_dir.join(format!("{config}.rs")), &rust_code);
     stderr
         .lines()
         .filter_map(|l| l.strip_prefix("[ts-gen warning]: "))
@@ -326,7 +319,7 @@ fn check_stale_snapshots(irs: &[Ir]) -> Vec<String> {
         let name = entry.file_name().to_string_lossy().to_string();
         let expected_files: Vec<String> = irs
             .iter()
-            .filter(|ir| ir.name == name && !UNSNAPSHOTTED.contains(&name.as_str()))
+            .filter(|ir| ir.name == name)
             .flat_map(Ir::configs)
             .map(|(config, _)| format!("{config}.rs"))
             .collect();

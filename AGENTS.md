@@ -171,9 +171,7 @@ Four layers:
      `ts-gen-wasm-bindgen` binary under each configuration in
      `wasm-bindgen/tests/snapshot.rs` (`default`, and `mono` for
      `--experimental-generic-mono --fallible`) into
-     `tests/snapshots/<name>/`. It reads no `.d.ts`. `workers-types` is
-     rendered without a snapshot: the corpus check compiles the real
-     package.
+     `tests/snapshots/<name>/`. It reads no `.d.ts`.
 
    Re-bless with `just test-overwrite`, which blesses the IRs and then
    what is generated from them. A `.tw` diff is a producer change and an
