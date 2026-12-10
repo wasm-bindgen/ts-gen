@@ -1,7 +1,7 @@
 // The worker: a router over the tour's routes, one topic per file in
 // app/, and the other things the module exports.
 import { Future } from 'zena:async';
-import { Env, MessageBatch, RequestOrStrStr, Response, ScheduledController, StrOrURLStr, URL } from './bindings.zena';
+import { Env, MessageBatch, RequestInfoStr, Response, ScheduledController, StrOrURLStr, URL } from './bindings.zena';
 import { Ctx, Req, note, ok, reply } from './app/reply.zena';
 import { echo, form, json, url } from './app/http.zena';
 import { crypto_ } from './app/crypto.zena';
@@ -45,8 +45,8 @@ export async function fetch(request: Req, env: Env, ctx: Ctx): Future<Response> 
     case "/fail/typed": failTyped()
     case "/fail/plain": failPlain()
     // The helper calls the worker's `scheduled` and `queue` handlers.
-    case "/scheduled": await env.HELPER.fetch(new RequestOrStrStr("http://helper/scheduled"))
-    case "/queue": await env.HELPER.fetch(new RequestOrStrStr("http://helper/queue"))
+    case "/scheduled": await env.HELPER.fetch(new RequestInfoStr("http://helper/scheduled"))
+    case "/queue": await env.HELPER.fetch(new RequestInfoStr("http://helper/queue"))
     case _: reply(404 as u16, `no route ${path}\n`)
   };
 }
